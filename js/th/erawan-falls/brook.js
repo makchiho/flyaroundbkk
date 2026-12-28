@@ -4,8 +4,8 @@ import { curve } from '../kit/mesh.js';
 import { GREY, LIME, RIM, boulder, ease, grid, noise } from './rock.js';
 const { max, min, hypot, round } = Math;
 const LIFT = 0.14; // water over its bed at the least
-/** the pans along `line`, from above to below: [{ from, to, y }], top: the level it comes from, places in metres along Q, the line in steps of a metre. Pure sums */
-export function pans(ground, line, top = 1e9, head = []) {
+/** the pans along `line`, from above to below: [{ from, to, y }], top: the level it comes from, low: that of the water it runs into, places in metres along Q, the line in steps of a metre. Pure sums */
+export function pans(ground, line, top = 1e9, head = [], low = -1e9) {
   const L = [...head, ...curve(line, 4)], Q = [L[0]]; // prettier-ignore
   for (let i = 1; i < L.length; i++) {
     const [a, b] = [L[i - 1], L[i]], n = max(1, round(hypot(b[0] - a[0], b[1] - a[1]))); // prettier-ignore
@@ -20,10 +20,13 @@ export function pans(ground, line, top = 1e9, head = []) {
   const Y = bed.map((y, i) => max(y, bed[i - 1] ?? y, bed[i - 2] ?? y, bed[i - 3] ?? y, bed[i + 1] ?? y) + LIFT);
   for (let i = Y.length - 2; i >= 0; i--) Y[i] = max(Y[i], Y[i + 1]); // nowhere uphill
   if (top < 1e9) Y.forEach((y, i) => (Y[i] = i < 6 ? top : min(y, top)));
+  // the last three metres lie level with the water it runs into: else it would end in the air over it
+  const last = low > -1e9 ? Q.length - 4 : 1e9;
+  for (let i = last; i < Q.length; i++) Y[i] = low;
   const pans = [{ from: 0, y: Y[0] }];
   for (let i = 1, step = 0.4; i < Q.length - 1; i++) {
     const p = pans.at(-1);
-    if (p.y - Y[i] < step) continue;
+    if (i === last ? p.y - low < 0.02 : p.y - Y[i] < step) continue;
     p.to = i - 0.35;
     pans.push({ from: i - 0.1, y: Y[i] });
     step = 0.26 + 0.42 * noise(i * 0.37, Q[0][0]);
@@ -34,8 +37,8 @@ export function pans(ground, line, top = 1e9, head = []) {
 /** top: how high the pool lies out of which it comes; `head` are the points from there to the line, joined straight: a
  *  curve through points so close would swing out before the long way that follows. banks: only the banks, a part for themselves, for they stop
  *  whoever comes from outside, and the falls between them do not */
-export function cascade(P, g, line, top, head, banks = false) {
-  const { Q, N, pans: all } = pans(P.ground, line, top, head), seed = Q[0][0] * 0.13; // prettier-ignore
+export function cascade(P, g, line, top, head, low, banks = false) {
+  const { Q, N, pans: all } = pans(P.ground, line, top, head, low), seed = Q[0][0] * 0.13; // prettier-ignore
   // f metres along, s to the side (right is negative as one looks down it); the dams bow downstream
   // (each side for itself: here it lies broad and still, there it squeezes through)
   const wide = (f, side = 1) => 1 + 1.35 * ease(0.25, 0.75, noise(f * 0.1, seed + side * 7)) + 0.5 * (noise(f * 0.47, seed - side * 5) - 0.3) + (top === undefined ? 0 : 1.2 * ease(3.5, 0.5, f)); // prettier-ignore

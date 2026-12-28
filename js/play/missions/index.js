@@ -8,6 +8,12 @@ import { hud } from '../hud/index.js';
 import * as world from './world.js';
 import { Lanterns } from './lanterns.js';
 import { Parade } from './parade.js';
+import { Fleet } from './fleet.js';
+import { Kite } from './kite.js';
+import { Pupils } from './pupils.js';
+import { light } from '../../th/bang-bao-light/light.js';
+import { Rocket } from './rocket.js';
+import { Guest, word } from './guest.js';
 import { W, me } from './world.js';
 import { Run, sofar } from './engine.js';
 import { flatten } from './steps.js';
@@ -25,10 +31,16 @@ let ctx = null,
   panel = null, // what the interface draws
   lanterns = null, // the way through the air
   parade = null, // stars along a lane, and whoever drives behind
+  fleet = null, // squid boats in a storm
+  pupils = null, // twenty boats that come when a bell rings
+  rocket = null, // the one of the rain festival
+  kite = null, // of the beach of Narathiwat, on its string
   fault = 0;
 const book = new Book(load(), keep);
 W.book = book;
-W.saved = () => run && !run.over && book.left(run.share());
+W.saved = () => run && !run.over && !run.guest && book.left(run.share());
+let calm = 0, // even pictures in a row, and how long they have been waited for
+  late = 0;
 let arrive = 0; // seconds of dark left at the least before a story begins that was called up from far away
 export const story = {
   book,
@@ -40,6 +52,9 @@ export const story = {
     if (!m || (!again && !book.open(m))) return false;
     if (run) end();
     else world.clear(); // whoever stood about here is wanted on the stage
+    // nothing else is offered while one runs: the word "Begin" goes where it stood
+    for (const q of next) (play.spot('story/' + q.id), drop(q));
+    ((next = []), (story.giver = null));
     const left = !again && book.s.at?.id === id ? book.s.at : null;
     // to its beginning, unless one is there already or it begins in the air
     const p = W.at(m.at);
@@ -60,11 +75,15 @@ export const story = {
     }
     // the opening flight, begun from the menu: whoever is on foot or at the wheel sits in the air first, or it would be over in the same frame
     if (m.self && play.mode !== 'fly' && !(left?.i >= 4)) {
+      // in the dark: the city below comes back in pieces, and the picture stood still for each of them
+      W.fade(1, 0);
       play.enter('fly', { sudden: true });
       W.move(m.at, { ride: 'flytuk' });
+      arrive = 0.6;
     }
     run = new Run(m, W, { book, from: left });
     W.beasts?.(m.steps);
+    W.people?.(m.steps);
     show();
     play.tell('story', 'start', id);
     return true;
@@ -77,10 +96,44 @@ export const story = {
   },
   quit() {
     if (!run) return;
-    book.left(run.over ? null : run.share());
+    if (!run.guest) book.left(run.over ? null : run.share());
     end();
   },
-  share: () => (run && !run.over ? run.share() : null),
+  share: () => (run && !run.over && !run.guest ? run.share() : null),
+  // ---- a story for two: whoever drives plays it, the friend behind sees it (guest.js) ----
+  /** the driver: does a friend sit behind? */
+  friend(on) {
+    if (run && !run.guest) run.friend = !!on;
+  },
+  /** the driver: the story as one number of 32 bits, 0 without one. To be said again whenever it has changed */
+  word: () => (run && !run.guest ? word(run, MISSIONS) : 0),
+  /** the driver: the friend has answered question `i` with `k` */
+  answer(k, i) {
+    if (run && !run.guest && run.i === i && run.step_?.theirs) run.choose(k);
+  },
+  /** the friend: what the driver's page said; 0 when they get off or the driver has gone. answered(k, i): what they picked, to be told to the driver */
+  hear(n, answered = null) {
+    if (run?.guest) {
+      const again = run.over && ((n >>> 7) & 3) === 0; // the driver has begun something new
+      if (!n && run.over) return; // a card stays until it has been read
+      if (!n || again || !run.same(n)) end();
+    }
+    if (!n) return;
+    if (!run?.guest) {
+      const no = (n & 127) - 1,
+        state = (n >>> 7) & 3;
+      if (!MISSIONS[no] || state === 1 || state === 2) return;
+      // a story of their own waits where it is
+      if (run) story.quit();
+      run = new Guest(MISSIONS, W, n);
+      show();
+    }
+    run.answered = answered;
+    const was = run.over;
+    run.hear(n);
+    if (!was && run.over === 'done') reward(run);
+    if (run.over === 'left') end();
+  },
   adopt(o) {
     if (!o) return;
     if (run?.mission.id !== o.id) {
@@ -99,6 +152,14 @@ function end() {
   world.clear();
   lanterns?.clear();
   parade = void parade?.clear();
+  fleet = void fleet?.clear();
+  pupils = void pupils?.clear();
+  light.out = false;
+  rocket = void rocket?.clear();
+  kite = void kite?.clear();
+  if (flute?.told) lull(false, false);
+  W.soars = null;
+  if (play.hero?.soil) play.hero.soil.mud = 0;
   arrive = 0;
   document.body.classList.remove('telling', 'story');
   W.fade(0, 0.5);
@@ -109,7 +170,7 @@ function show() {
   const r = run;
   panel = {
     ui: r.ui,
-    who: (id) => (id === 'radio' ? words(book.flags.mek ? ['เมฆ', 'Mek'] : ['คลื่น 77.7', '77.7']) : id === 'you' ? { th: 'คุณ', en: 'You' } : words(who(id)?.name ?? ['', ''])), // prettier-ignore
+    who: (id) => (id === 'radio' ? words(book.flags.mek ? ['เมฆ', 'Mek'] : ['วิทยุ 77.7', 'Radio 77.7']) : id === 'you' ? { th: 'คุณ', en: 'You' } : words(who(id)?.name ?? ['', ''])), // prettier-ignore
     say: () => r.say(),
     skip: () => r.skip(),
     choose: (i) => r.choose(i),
@@ -124,17 +185,32 @@ function read(r) {
   if (r !== run) return;
   const m = r.mission;
   end();
+  if (r.guest) return;
   if (m.then && !book.done[m.then]) story.start(m.then);
 }
 // the mission is over: what it brings, with the names of things on the card
 function reward(r) {
   const m = r.mission,
-    g = m.gives ?? {},
+    g = m.gives ?? {};
+  // whoever saw it from the back seat has it in their own book only if it was open to them anyway; the fare is for both
+  if (r.guest && !book.done[m.id] && !book.next().some((q) => q.id === m.id)) {
+    const baht = Math.round((g.baht ?? 0) * 0.35);
+    if (baht) W.give({ baht });
+    return void Object.assign(r.ui.card, { baht, items: (m.items ?? []).map((i) => words([`${thing(i).th} → ${from(i).th}`, `${thing(i).en} → ${from(i).en}`])) }); // prettier-ignore
+  }
+  const { at, track } = book.s,
+    had = book.done[m.id]?.best ?? 0,
     { first, best } = book.finish(m, r.time),
     baht = Math.round((g.baht ?? 0) * (first ? 1 : 0.35)),
     c = r.ui.card;
+  if (r.guest) {
+    // the time is the driver's, and a story of one's own waits where it was
+    book.done[m.id].best = had;
+    if (at?.id !== m.id) Object.assign(book.s, { at, track });
+    book.keep(book.s);
+  }
   W.give({ baht, car: first ? g.car : null });
-  Object.assign(c, { baht, best: book.done[m.id].best, record: best, items: first ? (m.items ?? []).map((i) => words([`${thing(i).th} → ${from(i).th}`, `${thing(i).en} → ${from(i).en}`])) : [] }); // prettier-ignore
+  Object.assign(c, { baht, best: r.guest ? 0 : book.done[m.id].best, record: best && !r.guest, items: first ? (m.items ?? []).map((i) => words([`${thing(i).th} → ${from(i).th}`, `${thing(i).en} → ${from(i).en}`])) : [] }); // prettier-ignore
   if (!first) for (const k of ['stamp', 'car', 'outfit', 'radio']) delete c[k];
   if (!(play.hero && changes(play.hero))) delete c.outfit; // whole figures wear their own: nothing is promised that cannot be put on
   Object.assign(
@@ -159,7 +235,7 @@ export function list() {
 export async function init(c) {
   ctx = c;
   await world.init(c);
-  play.missions = { list };
+  play.missions = { list, start: (id, o) => story.start(id, o) };
   play.story = story;
   play.hands = (input) => {
     const s = run?.step_;
@@ -221,6 +297,15 @@ export function update(dt) {
     if (fault > 5) hud.story = null;
   }
 }
+// the beach of Ko Samet listens, and falls asleep (js/th/ko-samet/flute.js). A mission asks for it with nap: { play, sleep }: the step in which the
+// player plays, and from which on they sleep
+let flute = null;
+function lull(play_, sleep) {
+  if (!flute) return void (flute = import('../../th/ko-samet/flute.js').then((m) => (flute = m)));
+  if (!flute.told) return;
+  if (flute.told.play && !play_) play.act(null);
+  Object.assign(flute.told, { play: play_, sleep });
+}
 // what the story puts into the picture and takes out of it, every frame
 function shown(dt) {
   const { ui } = run,
@@ -237,12 +322,46 @@ function shown(dt) {
   const P = run.mission.parade;
   if (P && !parade && ctx.E.scene) W.path(P.way, null, (line) => (parade = new Parade(ctx.E, W, P, line)));
   parade?.draw(me, dt, world.high, run.i > 2 ? W.vehicle.where(P.car) : null);
+  const F = run.mission.fleet;
+  if (F && !fleet && ctx.E.scene) fleet = new Fleet(ctx.E, F);
+  light.out = !!F && !F.calm && run.i < F.lit;
+  fleet?.draw(me, dt, !light.out, run.i, run.talk?.n ?? 0);
+  const C = run.mission.pupils;
+  if (C && !pupils && ctx.E.scene && run.i >= C.step - 1) pupils = new Pupils(ctx.E, C, world.people);
+  pupils?.draw(me, dt, run.i, run.talk?.n ?? run.ui.line?.n ?? 0);
+  if (run.mission.deck) world.onDeck(run.mission.deck, run.i);
+  const R = run.mission.rocket;
+  if (R && !rocket && ctx.E.scene) ((rocket = new Rocket(ctx.E, W, R)), (W.soars = () => rocket.up));
+  rocket?.draw(
+    me,
+    dt,
+    world.high,
+    run.i > R.step || (run.i === R.step && (run.talk?.n ?? run.ui.line?.n ?? 0) >= R.line),
+    run.i >= R.from,
+    run.i >= R.back,
+  );
+  const Z = run.mission.nap;
+  if (Z) lull(run.i === Z.play, run.i >= Z.sleep);
+  const K = run.mission.kite;
+  if (K && !kite && ctx.E.scene) kite = new Kite(ctx.E, W, K);
+  kite?.draw(me, dt, world.high, run.i);
   // the page's own knobs make room for words spoken in the air
   document.body.classList.add('story');
   document.body.classList.toggle('telling', air && !me.auto ? true : !!(ui.line || ui.ask || ui.wide || ui.card));
 }
+// the blue wave of Sai Buri grows with the beat, and once painted it stays
+const WAVE = 'south/paint';
+function wave() {
+  const on = run?.mission.id === WAVE,
+    k = on ? run.steps.findIndex((s) => s.paints) : -1,
+    N = run?.m?.notes;
+  if (!on) return world.painted(book.done[WAVE] ? 1 : 0);
+  if (run.i !== k || !N) return world.painted(run.i > k || run.over === 'done' ? 1 : 0);
+  world.painted(Math.max(0, Math.min(1, (run.t - N[0].at) / (N.at(-1).at - N[0].at))));
+}
 function step(dt) {
   world.read(dt);
+  wave();
   const bird = play.mode === 'fly';
   if (!run) {
     board(dt);
@@ -261,7 +380,10 @@ function step(dt) {
   world.ease(run, dt);
   // from far off one arrives in the dark, and nothing begins before the place stands
   if (arrive) {
-    if ((arrive = Math.max(0.01, arrive - dt)) > 0.01 || !W.settled()) return;
+    if ((arrive = Math.max(0.01, arrive - dt)) > 0.01 || !W.settled()) return void (calm = late = 0);
+    // the curtain rises on a picture that runs: what was still to be made is made before. A slow machine is not waited for longer than this
+    calm = dt < 0.04 ? calm + 1 : 0;
+    if (calm < 12 && (late += dt) < 1.5) return;
     arrive = 0;
     W.fade(0, 0.9);
   }

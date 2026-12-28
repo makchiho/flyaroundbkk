@@ -88,7 +88,7 @@ export function thumbs(canvas, root) {
   };
   addEventListener('resize', rest);
   rest();
-  canvas.addEventListener('pointerdown', (e) => {
+  const down = (e) => {
     if (!hands.live || hands.held || e.pointerType === 'mouse') return;
     e.preventDefault();
     touched();
@@ -103,10 +103,12 @@ export function thumbs(canvas, root) {
       stick.classList.add('on');
       T.on = true;
     } else fingers.set(e.pointerId, { what: 'look', x: e.clientX, y: e.clientY });
-  });
+  };
+  canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', (e) => {
     const f = fingers.get(e.pointerId);
-    if (!f) return;
+    // a thumb that lay there before one could walk (while arriving, under a panel) counts from where it is now, not only once it is lifted
+    if (!f) return void (e.pointerType === 'touch' && down(e));
     hands.at = 0;
     if (f.what === 'look') {
       T.lx += e.clientX - f.x;
@@ -221,14 +223,19 @@ export function thumbs(canvas, root) {
     e.type = 'button';
     e.hidden = true;
     e.append(el('span', ''));
-    buttons.push({ e, word: 'use', held: 0, wish: 'use' });
+    // and a second one above it, for a seat that has an offer of its own
+    const e2 = el('button', 'pad use also');
+    e2.type = 'button';
+    e2.hidden = true;
+    e2.append(el('span', ''));
+    buttons.push({ e: e2, word: 'also', held: 0, wish: null }, { e, word: 'use', held: 0, wish: 'use' });
     box.replaceChildren(...buttons.map((b) => b.e));
     box.className = 'pads for-' + name;
     words();
   };
   const words = () => {
     for (const b of buttons)
-      if (b.word !== 'use') {
+      if (b.word !== 'use' && b.word !== 'also') {
         b.e.setAttribute('aria-label', t(b.word));
       }
   };
@@ -240,19 +247,24 @@ export function thumbs(canvas, root) {
       for (const [id, b] of on) press(b, false, id);
       free();
     },
-    /** mode: which set of buttons; offer: what "use" would do, as words, or '' */
-    show(mode, offer) {
+    /** mode: which set of buttons; offer: what "use" would do, as words, or ''; also: { words, wish } what else one can do there */
+    show(mode, offer, also) {
       const name = play.ride?.guest ? 'guest' : SETS[mode] ? mode : mode === 'boat' ? 'boat' : play.ride ? 'drive' : 'foot';
       if (name !== set) (build(name), (offered = ''));
       stick.classList.toggle('rest', name !== 'guest' && !(hands.tilt !== null && play.ride));
       const can = play.ride?.can;
-      for (const b of buttons) if (b.word !== 'use') b.e.hidden = can?.[b.word] === false || (kept.set.pedals === 'stick' && /gas|back/.test(b.word)); // prettier-ignore
+      for (const b of buttons) if (b.word !== 'use' && b.word !== 'also') b.e.hidden = can?.[b.word] === false || (kept.set.pedals === 'stick' && /gas|back/.test(b.word)); // prettier-ignore
+      const two = buttons[buttons.length - 2];
+      two.wish = also?.wish || null;
+      two.e.hidden = !also;
+      if (also && two.said !== also.words) two.e.firstChild.textContent = two.said = also.words;
       const words = offer || '';
       if (words !== offered) {
         offered = words;
         const b = buttons[buttons.length - 1];
         b.e.hidden = !words;
         if (words) b.e.firstChild.textContent = own(words);
+        if (b.e.offsetWidth) two.e.style.setProperty('--beside', b.e.offsetWidth + 10 + 'px'); // on a low screen the second stands left of it
       }
     },
   };

@@ -13,6 +13,12 @@ const FROM = {
   cartGrill: [[-0.28, 0.02, 1.02, 1, 1]],
   cartBalls: [[0.32, 0.02, 1.04, 1, 0.6]],
   cartNoodle: [[-0.42, 0, 1.2, 0, 1]],
+  cartPorridge: [[-0.4, 0, 1.3, 0, 1.2]],
+  cartDough: [
+    [-0.34, 0.02, 1.0, 0, 0.45],
+    [0.5, -0.02, 1.25, 0, 0.6],
+  ],
+  cartCoffee: [[-0.36, 0, 1.4, 0, 0.7]],
   cartFried: [[-0.34, 0.02, 1.0, 0, 0.45]],
   cartSweets: [[-0.32, 0.02, 1.0, 0, 0.4]],
   cartSquid: [[0.24, 0.04, 1.04, 1, 0.8]],
@@ -97,7 +103,7 @@ export function update(eye, up) {
   at = (at || new THREE.Vector3()).copy(eye);
   let n = 0;
   const a = buf.array,
-    most = Q.near < 2000 ? MOST / 2 : MOST;
+    most = Q.slim ? MOST / 2 : MOST;
   if (up < 400)
     for (const s of stalls.near(eye.x, eye.z, REACH)) {
       if (!FROM[s.kind] || !stalls.isOpen(s)) continue;

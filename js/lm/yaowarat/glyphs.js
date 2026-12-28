@@ -1,7 +1,8 @@
 // Lettering for the signs: one sheet with every Chinese character, Thai letter and short word they use. Three things are drawn in three
 // channels: red the filled letter, green its outline as a bent glass tube, blue the haze of light round it.
 import * as THREE from 'three';
-import { later, spent } from '../../hooks.js';
+import { later } from '../../hooks.js';
+import { inStrips } from '../../strips.js';
 import { Q } from '../../engine.js';
 import { fonts, fit, split, FONTS } from '../../mod/shopart.js';
 
@@ -147,8 +148,10 @@ export function paint(done) {
     t.anisotropy = 8;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.generateMipmaps = true;
-    tGlyph.value = spent(t);
-    done?.();
+    inStrips(t, () => {
+      tGlyph.value = t;
+      done?.();
+    });
   };
   later(step);
 }

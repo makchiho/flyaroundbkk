@@ -214,7 +214,11 @@ solid (`solid.push`, 0.12 m, every 0.4 m; pots may be among it). Somebody's head
   what is left to the nearest (`NEAR_BY`). At the merge give the sewn ones `budget: 32500` beside our big 1, small 5, keep 8 where the painted ones are there (`SEWN`; six bodies
   of 8,000 and 4,900: with less, some of a group of monks would be the old crowd's figures; only what they really use is taken from the painted ones),
   45,000 only without them. Without that `budget` the sewn ones alone reach 51,000 (Thalang Road). `st-NAME-mid.bin` is not used by the crowd: it needs the main file, which phones do not fetch.
-  Look at a temple with four or more monks near by after the merge.
+  Four monks, a giver and two more right before the player, phone: 30,500 sewn and about 22,000 painted, so somewhat over when many robes are near.
+- **The painted figures are mended as the player's are**: `corners()` in drawn.js does the steps of `body()` in js/play/hero/figures.js, in the same order. When that
+  gets a new step, or a number of FIGURES a new meaning, drawn.js has to follow. The shoes stay the last triangles (`unshod()`), and `uCollar` takes the colour of the cloth.
+  A lost name there shows only as nobody painted at all: tools/dev/links.sh finds it in seconds.
+- **Pictures with a camera of one's own**: whoever stands between the lens and the player dissolves, hats first. Move the player as well.
 
 - **The patch of `heads` against garbage in js/mod/people.js (bac38adcc) is in**, with js/play/len.js, put together by hand with plan() in strips and the painted crowd.
   At the merge git will report the same six places again: take ours there. New code calls `inView(p, r)`, which adds the 0.9 itself, and reads `near`, `seen`, `list` as Found.

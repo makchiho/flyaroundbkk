@@ -1,6 +1,24 @@
 // The body shell of a car: paint, shut lines, grille, lamps; and its cabin, seen through the glass by following the line of sight
 // to seats, people, dashboard and out of the windows on the other side.
 // shared with buses and lorries: rays against people and boxes, head and tail lamps
+// The wipers of a windscreen that nobody of us sits behind: a pair of blades, two radians there and back, each car in its own time.
+// Gives how clear the glass is where they sweep, and the blade itself. at: place on the pane as vW has it, w, hh: its size in metres
+export const WIPE = `
+vec2 wipe(vec2 at, float w, float hh, float sd, float fw) {
+  if (uRain < .03) return vec2(0.);
+  float secs = 1.2 + .7 * fract(sd * 57.), turn = fract(uTime / secs + sd * 9.), now = 1. - cos(6.2832 * turn);
+  vec2 c = vec2(0.);
+  for (int i = 0; i < 2; i++) {
+    vec2 q = at * vec2(w * .5, hh) - vec2(i == 0 ? .446 : -.043, -.02) * vec2(w, 1.);
+    float r = length(q), an = atan(q.y, -q.x), up_ = acos(1. - clamp(an, 0., 2.)) / 6.2832;
+    float since = min(fract(turn - up_), fract(turn + up_)) * secs;
+    c.x = max(c.x, smoothstep(w * .40, w * .385, r) * step(an, 2.02) * step(-.03, q.y) * (1. - .75 * smoothstep(.05, 1.2, since)));
+    float off = abs(r * sin(an - now)) * step(0., cos(an - now));
+    c.y = max(c.y, line(off, .015, fw) * step(w * .06, r) * step(r, w * .395));
+  }
+  return c;
+}
+`;
 export const INSIDE = `
 // signed distance to an outline of six corners, given two to a vec4
 float six(vec2 p, vec4 a, vec4 b, vec4 c) {
@@ -162,7 +180,7 @@ void taillamp(inout Skin s, inout vec3 N, vec2 p, vec2 H, vec3 vt, float fw, flo
   s.a *= 1. - .6 * smoothstep(-.010, -.002, dist_);
 }
 `;
-export const CAR = `
+export const CAR = `${WIPE}
 // Looks into the cabin from the point o along d. Gives what the eye meets there; film = share of light the panes let through on the way out
 vec3 cabin(vec3 o, vec3 d, float film) {
   vec4 S = uT[12], X = uT[13], Y = uT[14];
@@ -320,6 +338,14 @@ void pane(inout Skin s, inout vec3 N, vec3 vl, float d, float fw, out vec3 glass
       c += on_ * vec3(1., .035, .018) * (t * 3.4 + box_ * .10) * (1. + 1.2 * uNight);
     }
   }
+  if (uWet > .01) {
+    // a film of water full of sky, streaks in it, and what the wipers leave free
+    vec2 wp = id == 0 ? wipe(vW, w, hh, sd, max(fu, fv)) : vec2(0.);
+    float run = ns(vec2((screen ? vW.x * w : vL.x) * 2.6 + sd * 3., v * .35 + uTime * .02 * uRain)).g;
+    c = mix(c, uSkyCol * .30 + uNight * vec3(.02, .017, .012), uWet * (1. - wp.x) * (.10 + .34 * smoothstep(.42, .70, run)));
+    c = mix(c, vec3(.004), wp.y);
+    shine *= 1. - .9 * wp.y;
+  }
   if (id == 3 && fract(sd * 31.) < .8) c = mix(c, c * .6, smoothstep(.45, .55, fract(vW.y * hh / .028)) * smoothstep(9., 4., d));  // heating wires
   glass = mix(vec3(-1.), c, 1.);
   if (k < .995) { glass = mix(s.a * (uSkyCol * .5 + uSunCol * max(uSun.y, 0.) * .1), c, k); }
@@ -454,7 +480,7 @@ void shell(inout Skin s, inout vec3 N, inout vec3 G, vec3 vl, float d, float fw,
     float iw = mix(I.z, I.w, clamp((y - I.x) / (I.y - I.x), 0., 1.)), e2 = max(w - iw, abs(y - (I.x + I.y) * .5) - (I.y - I.x) * .5);
     float e3 = bx(q, uT[10].xy, uT[10].zw, .03);
     if (!top) {
-      gap += line(max(w - uT[14].x * 1.2, y - uT[8].x + .008) , .002, fs) * step(uT[8].x - .05, y);
+      gap += line(y - uT[8].x + .008, .002, fy) * step(uT[0].x, L.x);   // the bumper meets the wing at the wheel, in front and behind
       if (e < .0) grille(s, N, vec2(w * side, y - (uT[8].x + uT[8].y) * .5), vec2(hw, (uT[8].y - uT[8].x) * .5), vec3(vt.x * side, vt.yz), fs, e, T);
       else if (e2 < 0. || e3 < 0.) {
         // lower intake and lamp pockets: slats fading into the dark
@@ -512,10 +538,10 @@ void shell(inout Skin s, inout vec3 N, inout vec3 G, vec3 vl, float d, float fw,
       float jb = mix(uT[1].z, uT[14].z, uT[15].y > .5 ? .27 : tall > 1.49 ? .42 : .50);
       if (uT[15].y > .5 || tall > 1.49) gap += line(max(r - uT[14].x * .93, jb + .012 - y), .003, fs);
       else gap += line(max(r - uT[5].x - .03, jb + .10 - y), .003, fs);
-      gap += line(y - jb, .0025, fy);
+      gap += line(y - jb, .0025, fy) * step(L.x, uT[0].y);
       vec2 pc = vec2(0., uT[1].z);
       // brake lamp in the glass is on the cabin; a black strip and two reflectors low down
-      float bl = cov(y - uT[1].z - .11, fy);
+      float bl = cov(y - uT[1].z - .11, fy) * step(L.x, uT[0].y);
       s.a = mix(s.a, vec3(.022), bl * .9);
       s.coat *= 1. - .8 * bl;
       s.me *= 1. - bl;

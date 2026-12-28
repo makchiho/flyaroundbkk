@@ -60,6 +60,8 @@ export const landmarks = [
   { name: 'Baiyoke Tower II', x: 1042, y: 1114, f: far(baiyoke, rainbow) },
   { name: 'Silom and Sathorn', x: 200, y: -2200, f: far(...TOWERS) },
 ];
+// the towers stand far from each other: whoever is near one of them is near this place (js/hooks.js)
+export const spots = landmarks.map((l) => [l.x, l.y]);
 // fine part, spread over many short steps
 export default function* fine(k) {
   styles(k);
@@ -78,7 +80,7 @@ export default function* fine(k) {
 let close = false;
 export function update(dt, eye) {
   const k = hero.kits?.silom;
-  if (!k?.stat) return;
+  if (!k?.stat) return void (close = false);
   const d = Math.hypot(at[0] - eye.x, at[1] + eye.z),
     now = d < (close ? 6600 : 6000);
   if (now === close && !landmarks.some((l) => l.o && l.o.a.visible === close)) return;

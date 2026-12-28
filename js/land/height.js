@@ -13,6 +13,8 @@ import * as files from './sources.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 import { field, bund } from './fields.js';
 import { level, dry, touched, soil, covers, reliefs, flow } from '../th/pads.js';
+import { borrow, lender } from './lend.js';
+import { scrap } from '../row.js';
 import { OLD, BLEND, old, rise, within } from '../border.js';
 export const STEP = 39.0625, // metres between surveyed heights
   WEST = -25500,
@@ -29,17 +31,33 @@ const RIVER = -1.6; // the water in Bangkok: WL of engine.js
 // ---- tiles ----
 const tiles = new Map(), // 'A_B' -> tile, or a promise of it
   lru = [];
-export const keep = { most: 7 }; // how many tiles to hold on to
+// how many tiles to hold on to, and how many squares of 80 km, 5 MB each. far: whether need() brings the sheet of the whole country (14 MB)
+// at once, or only where a tile is missing
+export const keep = { most: 7, wide: 9, far: true };
 const wanted = new Map(); // name -> when it was last asked for
+// A tile that is given up is emptied at once, 14 MB. Nobody else holds one: all here ask tile() anew, and what other workers get is a copy
+function drop(k) {
+  const t = tiles.get(k);
+  tiles.delete(k);
+  if (!t?.h) return;
+  if (near === t) near = null;
+  for (const o of [t, t.rock, t.s]) for (const i in o) scrap(o[i]);
+}
 /** Lets go of the tiles that nobody has asked for in that time (ms), 14 MB each. Only for workers, that ask before every piece of work: need() */
 export function tidy(idle) {
   for (const k of [...lru])
     if (Date.now() - wanted.get(k) > idle) {
       lru.splice(lru.indexOf(k), 1);
-      if (near === tiles.get(k)) near = null;
-      tiles.delete(k);
+      drop(k);
       wanted.delete(k);
     }
+}
+/** Lets go of all that is held for the distance as well. Only for workers, that ask before every piece of work, and between two of them */
+export function forget() {
+  tidy(-1);
+  for (const m of [...mids.values(), whole]) for (const i in m) scrap(m[i]);
+  mids.clear();
+  whole = asked = null;
 }
 export const name = (A, B) => A + '_' + B;
 export const tileOf = (E, N) => [Math.floor((E - WEST) / SIDE), Math.floor((N - SOUTH) / SIDE)];
@@ -47,6 +65,7 @@ export const tile = (A, B) => {
   const t = tiles.get(name(A, B));
   return t?.h ? t : null;
 };
+lender((k) => tile(...k.split('_').map(Number)));
 /** Fetches one tile. -> the tile, or null where there is none (sea, or abroad) */
 export function load(A, B) {
   const k = name(A, B),
@@ -62,22 +81,52 @@ export function load(A, B) {
   }
   const E0 = WEST + A * SIDE,
     N0 = SOUTH + B * SIDE;
-  const p = Promise.all([files.again(() => files.land(A, B)), reliefs(E0, N0, E0 + SIDE, N0 + SIDE)]).then(([raw]) => {
-    if (!raw) {
+  let ready = null; // says to the others that it can be had here
+  const there = reliefs(E0, N0, E0 + SIDE, N0 + SIDE),
+    own = async () => {
+      const { lent, done, fail } = await borrow(k); // another worker may have it, or be at it
+      if (lent) return ((ready = done), lent);
+      try {
+        const raw = await files.again(() => files.land(A, B)),
+          t = raw && make(A, B, raw);
+        if (t) ready = done;
+        else fail();
+        return t;
+      } catch (e) {
+        fail();
+        throw e;
+      }
+    };
+  there.catch(() => 0);
+  const p = own().then(async (t) => {
+    await there;
+    if (!t) {
       tiles.set(k, null); // ready() must know that nothing will come
       return null;
     }
-    const t = make(A, B, raw);
     tiles.set(k, t);
     for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) join(t, tile(A + i, B + j), i, j);
     lru.push(k);
     wanted.set(k, Date.now());
-    while (lru.length > keep.most) tiles.delete(lru.shift());
+    ready?.();
+    while (lru.length > keep.most) drop(lru.shift());
     return t;
   });
   tiles.set(k, p);
-  p.catch(() => tiles.delete(k));
+  p.catch(() => (tiles.delete(k), ready?.()));
   return p;
+}
+/** Is all there that need() with the same box brings? */
+export function held([E0, N0, E1, N1]) {
+  const m = 1500,
+    [a0, b0] = tileOf(E0 - m, N0 - m),
+    [a1, b1] = tileOf(E1 + m, N1 + m);
+  for (let b = b0; b <= b1; b++)
+    for (let a = a0; a <= a1; a++) {
+      const t = tiles.get(name(a, b));
+      if (t !== null && !t?.h) return false;
+    }
+  return true;
 }
 export async function need(E0, N0, E1, N1) {
   const m = 1500, // places made by hand take their height from their own middle, which may lie outside
@@ -85,13 +134,14 @@ export async function need(E0, N0, E1, N1) {
     [a1, b1] = tileOf(E1 + m, N1 + m),
     box = [];
   for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) box.push([a, b]);
-  await rough();
+  await Promise.all([keep.far && rough(), ...box.map((q) => load(...q).catch(() => 0))]); // one line of questions, not two; what failed is asked for again
   // while the last of them was on its way, another question may have pushed out the first
   for (let n = 0; n < 4; n++) {
     const got = await Promise.all(box.map((q) => load(...q)));
     // Where there is no tile the wide square answers (distant()). Everybody has to have it: the ground was drawn by a worker that did, the trees
     // were planted by one that did not, and hung a hundred metres up in the air
-    await Promise.all(box.filter((q, i) => !got[i]).map(([a, b]) => loadMid(Math.floor(a / 4), Math.floor(b / 4), true)));
+    const gone = box.filter((q, i) => !got[i]);
+    await Promise.all([gone.length && rough(), ...gone.map(([a, b]) => loadMid(Math.floor(a / 4), Math.floor(b / 4), true))]);
     if (box.every((q, i) => !got[i] || tile(...q))) return;
   }
 }
@@ -101,6 +151,8 @@ function make(A, B, raw) {
   const p = new Float32Array(P * P),
     h = raw.nh === Q ? raw.h : finer(raw.h);
   for (let j = 0; j <= T; j++) p.set(h.subarray(j * Q, j * Q + Q), (j + 1) * P + 1);
+  scrap(h);
+  if (raw.s && raw.t && raw.w) shades(p, raw);
   if (raw.s) lowland(p, raw);
   if (raw.k) tidal(p, raw, A, B);
   if (raw.s && raw.k) strand(p, raw, A, B);
@@ -133,6 +185,8 @@ function make(A, B, raw) {
   t.round = GRANITE.has(name(A, B));
   t.rock = t.round ? null : cliffs(t);
   if (raw.s && raw.k) behind(t);
+  if (raw.s) t.s = squared(raw.s, raw.ns, t.sUnit);
+  scrap(raw.s);
   return t;
 }
 // Seen from space a pale slope behind a beach is sand as well, and bare sand climbed the hill, fifteen metres high. The sea throws it no higher than
@@ -153,6 +207,110 @@ function behind({ A, B, h, k, nk, s, ns, w, sUnit }) {
         is = d > 46 ? high : mix(high, Math.min(high, 0.4 + 0.085 * d), smooth(46, 16, d)) - 0.7 * noise(E / 47, N / 47, 46);
       if (is > 3.1) k[c] = is > 5.5 + 2 * noise(E / 31, N / 31, 47) ? 1 : 2;
     }
+}
+// The satellite saw the dark shade of cliffs by the sea as ponds, some of them 60 m up on a slope, and the sea at their foot climbed towards them. A
+// such pond that touches the sea is sea, any other near it dry land. Shrimp ponds and lakes lie in flat ground or in a hollow, and stay.
+function shades(p, { s, ns, w, t, sUnit = 0.1 }) {
+  const n = 513,
+    z = (ns - 1) / (n - 1),
+    NEAR = 30, // posts of 39 m
+    seen = new Uint8Array(n * n);
+  for (let q = 0; q < n * n; q++) {
+    if (seen[q] || (t[q] !== 3 && t[q] !== 5)) continue;
+    const all = [q],
+      kind = t[q];
+    let touches = false,
+      round = 0,
+      below = 0,
+      top = w[q];
+    seen[q] = 1;
+    for (let i = 0; i < all.length; i++) {
+      const x = all[i] % n,
+        y = (all[i] / n) | 0;
+      top = Math.max(top, w[all[i]]);
+      for (let v = Math.max(0, y - 1); v <= Math.min(n - 1, y + 1); v++)
+        for (let u = Math.max(0, x - 1); u <= Math.min(n - 1, x + 1); u++) {
+          const r = v * n + u;
+          if (t[r] === 1) touches = true;
+          if (t[r] === kind) {
+            if (!seen[r]) all.push(r);
+            seen[r] = 1;
+          } else {
+            round++;
+            if (p[(2 * v + 1) * P + 2 * u + 1] < w[all[i]] - 2.5) below++;
+          }
+        }
+    }
+    if (all.length > 400 || top < 1.2) continue;
+    // a pond on a slope: the ground beside it falls away, or in the middle of it stands far above its water
+    let steep = 0;
+    for (const r of all) if (p[(2 * ((r / n) | 0) + 1) * P + 2 * (r % n) + 1] > w[r] + 8) steep++;
+    if (below < round * (touches ? 0.2 : 0.3) && (!touches || steep < all.length * 0.25)) continue;
+    let sea = touches;
+    const X = q % n,
+      Y = (q / n) | 0;
+    for (let v = Math.max(0, Y - NEAR); v <= Math.min(n - 1, Y + NEAR) && !sea; v++)
+      for (let u = Math.max(0, X - NEAR); u <= Math.min(n - 1, X + NEAR); u++) if (t[v * n + u] === 1) sea = true;
+    if (!sea) continue;
+    for (const r of all) {
+      w[r] = 0;
+      t[r] = touches ? 1 : 0;
+    }
+    if (!touches) dried(all, s, ns, z, sUnit);
+  }
+}
+// the metres to the shore round a pond that is none: from the other waters alone
+function dried(posts, s, ns, z, unit) {
+  const n = 513,
+    R = 26, // as far as one looks for other water, in steps of the shore
+    own = new Set();
+  let [x0, y0, x1, y1] = [ns, ns, 0, 0];
+  for (const r of posts) {
+    const x = (r % n) * z,
+      y = ((r / n) | 0) * z;
+    [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+    // its water: all that hangs together round its posts
+    const open = [y * ns + x];
+    for (let q; (q = open.pop()) !== undefined;) {
+      if (own.has(q) || s[q] <= 0 || Math.max(Math.abs((q % ns) - x), Math.abs(((q / ns) | 0) - y)) > 2 * z) continue;
+      own.add(q);
+      const c = q % ns;
+      if (c) open.push(q - 1);
+      if (c < ns - 1) open.push(q + 1);
+      if (q >= ns) open.push(q - ns);
+      if (q < ns * (ns - 1)) open.push(q + ns);
+    }
+  }
+  if (!own.size) return;
+  const far = (R * SIDE) / (ns - 1),
+    step = SIDE / (ns - 1),
+    X0 = Math.max(0, x0 - R),
+    Y0 = Math.max(0, y0 - R),
+    X1 = Math.min(ns - 1, x1 + R),
+    Y1 = Math.min(ns - 1, y1 + R),
+    others = [];
+  // only the rims of the waters count
+  for (let y = Math.max(0, Y0 - R); y <= Math.min(ns - 1, Y1 + R); y++)
+    for (let x = Math.max(0, X0 - R); x <= Math.min(ns - 1, X1 + R); x++) {
+      const q = y * ns + x;
+      if (s[q] > 0 && s[q] * unit < 2 * step && !own.has(q)) others.push([x, y, s[q] * unit]);
+    }
+  const mine = [...own].filter((q) => s[q] * unit < 2 * step).map((q) => [q % ns, (q / ns) | 0, s[q] * unit]),
+    to = (list, x, y) => {
+      let d = far * far;
+      for (const [a, b] of list) d = Math.min(d, ((a - x) ** 2 + (b - y) ** 2) * step * step);
+      return Math.sqrt(d);
+    },
+    out = [];
+  for (let y = Y0; y <= Y1; y++)
+    for (let x = X0; x <= X1; x++) {
+      const q = y * ns + x;
+      if (!own.has(q) && (s[q] > 0 || -s[q] * unit > far)) continue;
+      const o = to(others, x, y);
+      // what lies nearer to another shore keeps its exact distance
+      if (own.has(q) || to(mine, x, y) < o) out.push([q, -Math.max(o, 1) / unit]);
+    }
+  for (const [q, v] of out) s[q] = v;
 }
 // The survey from space has taken roofs and palms along the shore for ground: a beach of three metres stands there as a dune of eight. Within
 // 400 m of the sea low ground is brought down again; what rises further than some ten metres is a real hill and stays.
@@ -182,7 +340,7 @@ function tidal(p, { k, nk }, A, B) {
         v = Math.min(nk - 1, Math.floor((j / T) * nk));
       if (k[v * nk + u] === 11) any = share[j * n + i] = 1;
     }
-  if (!any) return;
+  if (!any) return void scrap(share);
   // evened out over some sixty metres, along and across
   const row = new Float32Array(n);
   for (const [a, b] of [
@@ -208,6 +366,7 @@ function tidal(p, { k, nk }, A, B) {
         mud = 0.35 + 0.3 * noise(E / 70, N / 70, 45) + 0.03 * h;
       p[c] = mix(h, Math.min(h, mud), smooth(0.15, 0.6, m) * smooth(24, 15, h));
     }
+  scrap(share);
 }
 // Ten metres to a dot are too coarse for a beach: a strip of sand counts as grass or as water there. Along the open sea, where the land comes down
 // gently and nothing else is known to stand (mangrove, rock, woods), the last steps to the water are sand
@@ -290,6 +449,7 @@ function shares(t) {
           (255 * (sum[(v + x) * 4 + b] + sum[(v + y) * 4 + b] + sum[(w + x) * 4 + b] + sum[(w + y) * 4 + b])) / (4 * most);
     }
   }
+  scrap(sum);
   return o;
 }
 // whatever the cover says: ground that rises more than a metre in a metre is a wall of rock, and so is what lies right beside it
@@ -313,6 +473,7 @@ function walls(t) {
         for (let x = Math.max(0, i - 1); x <= Math.min(n - 1, i + 1); x++) m = Math.max(m, a[y * n + x]);
       t.mix[(j * n + i) * 4 + ROCK] = m;
     }
+  scrap(a);
 }
 // Towers of limestone: the survey from space sees them as cones. lo and hi: the foot and the top of the rock round each height
 // Tiles whose hills are granite: worn round, no walls, and a slope down to the sea (Ko Tao, Pha Ngan, Samui, Phuket)
@@ -370,6 +531,7 @@ function cliffs(t) {
   run(h, a, true, Math.max);
   run(a, b, false, Math.max);
   blur(b, hi);
+  for (const q of [a, b, h]) scrap(q);
   return { lo, hi };
 }
 // two tiles that touch: each takes the first row beyond its edge from the other, and what they say of the edge itself is made the same
@@ -447,7 +609,12 @@ export const loadMid = (a, b, sure = false) => {
     mids.delete(k);
     mids.set(k, was);
   } else {
-    for (const old of mids.keys()) if (mids.size >= 9) mids.delete(old);
+    for (const old of mids.keys())
+      if (mids.size >= keep.wide) {
+        const m = mids.get(old);
+        mids.delete(old);
+        for (const i in m) scrap(m[i]);
+      }
     const p = files.again(() => files.mid(a, b)).then((f) => (mids.set(k, f), f));
     p.catch(() => mids.get(k) === p && mids.delete(k));
     mids.set(k, p);
@@ -501,24 +668,31 @@ const lights = new Map();
 export const loadLight = async (A, B) => {
   const k = name(A, B);
   if (tile(A, B) || lights.has(k)) return false;
+  // what was left behind goes; js/land/stream.js forgets it sooner, and asks again
+  for (const l of lights.keys()) {
+    const [a, b] = l.split('_');
+    if (Math.max(Math.abs(a - A), Math.abs(b - B)) > 5) {
+      scrap(lights.get(l)?.h);
+      lights.delete(l);
+    }
+  }
   lights.set(k, null);
   const h = await files.heights(A, B);
   if (h) lights.set(k, h);
   return !!h;
 };
-export const dropLight = (A, B) => lights.delete(name(A, B));
 /** heights 78 m apart, for five to twenty kilometres away: the surveyed ones, a little smoothed */
 export function middling(E, N) {
   if (old(E, N)) return 0;
   const [A, B] = tileOf(E, N),
-    h = lights.get(name(A, B));
-  if (!h) {
+    s = lights.get(name(A, B));
+  if (!s) {
     const t = tile(A, B);
     return t ? lifted(t, E, N) : distant(E, N);
   }
   const i = Math.round((E - WEST - A * SIDE) / STEP),
     j = Math.round((N - SOUTH - B * SIDE) / STEP),
-    g = (x, y) => h[clamp(j + y, 0, M) * 513 + clamp(i + x, 0, M)];
+    g = (x, y) => Math.fround(s.base + s.unit * s.h[clamp(j + y, 0, M) * 513 + clamp(i + x, 0, M)]);
   const m = g(0, 0) * 0.4 + (g(1, 0) + g(-1, 0) + g(0, 1) + g(0, -1)) * 0.1 + (g(1, 1) + g(-1, 1) + g(1, -1) + g(-1, -1)) * 0.05;
   return m > 0 ? m * rise(E, N) : m;
 }
@@ -574,18 +748,56 @@ const lerp = (a, w, c, x, y) => {
 // metres to the shore, positive on water
 export const shore = (t, E, N) => {
   if (!t.s) return -300;
-  const n = t.ns,
+  const { n, at, d } = t.s,
     q = (n - 1) / SIDE,
-    x = (E - t.e) * q,
-    y = (N - t.n) * q,
+    x = Math.max(0, (E - t.e) * q),
+    y = Math.max(0, (N - t.n) * q),
     i = Math.min(n - 2, Math.floor(x)),
     j = Math.min(n - 2, Math.floor(y)),
-    u = x - i,
+    o = at[(j >> 5) * ((n - 1) >> 5) + (i >> 5)];
+  let u = x - i,
     v = y - j,
-    a = j * n + i,
-    s = t.s;
-  return ((s[a] * (1 - u) + s[a + 1] * u) * (1 - v) + (s[a + n] * (1 - u) + s[a + n + 1] * u) * v) * t.sUnit;
+    c = i & 31,
+    r = j & 31,
+    w = 33,
+    a = o;
+  if (o < 0) {
+    // no water near: every fourth point
+    u = (u + (c & 3)) / 4;
+    v = (v + (r & 3)) / 4;
+    c >>= 2;
+    r >>= 2;
+    w = 9;
+    a = -1 - o;
+  }
+  a += r * w + c;
+  return ((d[a] * (1 - u) + d[a + 1] * u) * (1 - v) + (d[a + w] * (1 - u) + d[a + w + 1] * u) * v) * t.sUnit;
 };
+// The metres to the shore, n x n, are the largest table of a tile, and mostly say "far from any water". In squares of 32 steps, their edges
+// included: whole where something is within 250 m, elsewhere every fourth point. at: where a square begins in d, or -1 - that for a coarse one
+function squared(s, n, unit) {
+  if ((n - 1) & 31) throw new Error('shore: ' + n);
+  const m = (n - 1) >> 5,
+    at = new Int32Array(m * m),
+    far = 250 / unit;
+  let size = 0;
+  for (let j = 0, k = 0; j < m; j++)
+    for (let i = 0; i < m; i++, k++) {
+      const a = j * 32 * n + i * 32;
+      let close = false;
+      for (let r = 0; r < 33 && !close; r++) for (let c = 0; c < 33; c++) if (Math.abs(s[a + r * n + c]) < far) close = true;
+      at[k] = close ? size : -1 - size;
+      size += close ? 33 * 33 : 81;
+    }
+  const d = new s.constructor(size);
+  for (let j = 0, k = 0, p = 0; j < m; j++)
+    for (let i = 0; i < m; i++, k++) {
+      const a = j * 32 * n + i * 32,
+        z = at[k] < 0 ? 4 : 1;
+      for (let r = 0; r < 33; r += z) for (let c = 0; c < 33; c += z) d[p++] = s[a + r * n + c];
+    }
+  return { n, at, d };
+}
 const surface = (t, E, N) => (t.w ? lerp(t.w, 1, 0, (E - t.e) / STEP, (N - t.n) / STEP) : 0);
 // what the last call of sample() found besides the height
 export const S = { water: null, near: null, shore: -300, field: null, terrace: 0 };
@@ -723,12 +935,19 @@ function towns({ h, k, nk, s, ns, w, sUnit }) {
   // three times a mean of five along the rows and along the columns: a hill of weights that begins at nothing, 470 m from its top
   let from = a;
   for (const step of [1, 1, 1, WIDE, WIDE, WIDE]) {
-    const to = new Float32Array(from.length);
-    for (let c = 0; c < to.length; c++)
-      for (let e = -2; e <= 2; e++) {
-        const o = c + e * step * SUMS;
-        if (o >= 0 && o < to.length) to[c] += from[o] / 5;
-      }
+    const n = from.length,
+      to = new Float32Array(n),
+      o = step * SUMS,
+      f = Math.fround; // as if it were summed up in the list itself
+    for (let c = 0; c < n; c++) {
+      let sum = c < 2 * o ? 0 : f(from[c - 2 * o] / 5);
+      if (c >= o) sum = f(sum + from[c - o] / 5);
+      sum = f(sum + from[c] / 5);
+      if (c + o < n) sum = f(sum + from[c + o] / 5);
+      if (c + 2 * o < n) sum = f(sum + from[c + 2 * o] / 5);
+      to[c] = sum;
+    }
+    scrap(from);
     from = to;
   }
   return from;
@@ -868,7 +1087,7 @@ let last = -1,
   lastH = 0;
 const STEP_UP = 0.8; // metres from one terrace to the next in a field
 const RISE = 1.1,
-  stair = (i) => (i + 0.36 * hash(i, 7, 71)) * RISE; // height of terrace i of a slope
+  stair = (i) => (i + 0.18 * Math.sin(i * 2.399)) * RISE; // height of terrace i of a slope: the same line stands in js/shade/land.js
 function paddies(t, E, N, h, wet, step) {
   const f = field(E, N),
     inside = f.e > t.e && f.e < t.e + SIDE && f.n > t.n && f.n < t.n + SIDE;
@@ -893,12 +1112,14 @@ function paddies(t, E, N, h, wet, step) {
     // 45 degrees, and at its edge it comes back to the ground, where its neighbour does the same: no field stands over another like a table
     const q = (h - lastH) / STEP_UP,
       i = Math.round(q),
-      w = clamp(Math.hypot(gx, gy) / 20 / STEP_UP, 0.02, 0.4) / 2, // half a metre of the way, on either side
+      w = clamp((0.9 * Math.hypot(gx, gy)) / 20 / STEP_UP, 0.02, 0.4), // 0.9 m of the way, on either side: narrower than the mesh it broke into dark slits
       a = q - i;
     flat = lastH + (i + 0.5 * smooth(0.5 - w, 0.5, a) - 0.5 * smooth(0.5 - w, 0.5, -a)) * STEP_UP;
     flat = mix(h, flat, smooth(0.1, 0.9, f.edge)) + (step < 3 ? bund(f.edge, f.lane) : 0);
   }
-  if (steep > 0) {
+  // a mesh of five metres cuts across the steps, and left ripples in zigzag: it keeps the slope, and the shader draws the steps on it
+  if (steep > 0 && step > 3) flat = mix(flat, h, steep);
+  else if (steep > 0) {
     // Each step has a height of its own, 0.7 to 1.5 m, the same wherever it is met. (A height that changed from place to place, counted from
     // the sea, tilted every terrace: 500 m up the five hundredth step rose by a third of a metre with each metre one walked)
     let i = Math.floor(h / RISE);
@@ -907,8 +1128,14 @@ function paddies(t, E, N, h, wet, step) {
       rise = stair(i + 1) - lo,
       a = (h - lo) / rise;
     S.terrace = a;
-    // level for four fifths of the way, then a bund and the wall down to the next
-    flat = mix(flat, lo + (smooth(0.8, 0.97, a) + 0.22 * smooth(0.6, 0.72, a) * smooth(0.86, 0.78, a)) * rise, steep);
+    // level for four fifths of the way or, where it is steep, for as much as a wall of 1.8 m leaves: narrower than the mesh it got dimples. Then a
+    // bund and the wall down to the next
+    const foot = 0.97 - clamp((1.8 * Math.hypot(gx, gy)) / 20 / RISE, 0.17, 0.5);
+    flat = mix(
+      flat,
+      lo + (smooth(foot, 0.97, a) + 0.22 * smooth(foot - 0.2, foot - 0.08, a) * smooth(foot + 0.06, foot - 0.02, a)) * rise,
+      steep,
+    );
   }
   return mix(h, flat, k);
 }

@@ -17,13 +17,14 @@ if (!win) execFileSync(process.execPath, [process.argv[1], '--win', ...process.a
 globalThis.FORCE_WIN = win;
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.Worker = class {
+  terminate() {}
   postMessage() {}
 };
 globalThis.made = [];
 const own = fs.readFileSync(new URL(root + 'js/engine.js'), 'utf8');
 const names = [...own.matchAll(/^\s+([ut][A-Z]\w*):/gm)].map((m) => m[1]); // what the engine gives to every material
 const ENGINE = `import * as THREE from '${three}';
-export const G={uSun:{value:new THREE.Vector3(0,1,0)}},Q={near:3000},S=1250,GX=0,GY=0,cells=new Map(),hour=12,stat={},GLSL3=1,
+export const G={uSun:{value:new THREE.Vector3(0,1,0)}},Q={near:3000},S=1250,GX=0,GY=0,cells=new Map(),hour=12,stat={},stages=[],GLSL3=1,
   scene=new THREE.Scene(),shadowScene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),renderer={capabilities:{}},
   mat=(vs,fs,u,o)=>{const m={vertexShader:vs,fragmentShader:fs,uniforms:u};made.push(m);return m},
   post=(fs,u)=>mat('varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fs,u),rt=()=>({}),
@@ -46,14 +47,19 @@ for (const id in KINDS) {
 made.push({ name: 'cast', vertexShader: S.CAST_VS, fragmentShader: S.CAST_FS });
 made.push({ name: 'shadow', vertexShader: S.SHADOW_VS, fragmentShader: S.SHADOW_FS });
 let k = made.length;
-(await load('js/th/animals/swarm.js')).init();
-for (const n of ['near', 'far', 'cloud', 'town', 'town', 'town', 'crowd', 'fish', 'glow']) made[k++].name = n;
+const swarm = await load('js/th/animals/swarm.js');
+(swarm.init(), swarm.all());
+for (const n of ['near', 'far', 'fish', 'glow', 'cloud', 'town', 'crowd']) made[k++].name = n;
 (await load('js/th/animals/reef.js')).init();
 for (const n of ['coral', 'bush']) made[k++].name = n;
 (await load('js/th/animals/deep.js')).init();
 made[k++].name = 'deep';
 (await load('js/th/animals/smoke.js')).init();
 made[k++].name = 'smoke';
+(await load('js/th/animals/spray.js')).init();
+for (const n of ['drops', 'rings']) made[k++].name = n;
+(await load('js/th/animals/sleeper.js')).make();
+made[k++].name = 'sleeper';
 const EXACT = ['float', 'int', 'sampler2D', 'samplerCube', 'sampler3D', 'sampler2DArray', 'sampler2DShadow', 'usampler2D']
     .map((t) => `precision highp ${t};`)
     .join(''),

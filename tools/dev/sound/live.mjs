@@ -3,6 +3,9 @@
 //   node tools/dev/sound/live.mjs open [port] ["&w=rain"] &     opens the page (a minute) and keeps it; port 8811 if nothing is said
 //   node tools/dev/sound/live.mjs NAME '{...}' [port]           records one scene to $W/live-NAME.wav and prints what was heard
 //   node tools/dev/sound/live.mjs cost [port]                   what the sound costs now, 25 s      ... stack [port]   where the page is busy
+//   node tools/dev/sound/live.mjs steps [port]                  what it takes of single frames, 25 s: milliseconds of its update (middle, slowest hundredth, worst),
+//                                                               by what it calls; all that took more than 1 ms beside it; audio nodes made a second.
+//                                                               ISOLATED=8801 before 'open': the page from a server that isolates it, else the clock counts in tenths
 //   node tools/dev/sound/live.mjs trace [port]                  which audio nodes take how much of a core
 //   PHONE=1 before 'open'  the desk of a phone (fewer voices) instead of that of a laptop
 //   node tools/dev/sound/live.mjs reload [port]                 after a change of the code        ... quit [port]
@@ -105,7 +108,7 @@ async function prepare(PHONE) {
     i.gas = v < vt ? min(1, (vt - v) * 0.6 + 0.15) : 0;
     i.back = v > vt + 1 ? min(1, (v - vt) * 0.25) : 0;
   };
-  const L = (window.L = { hand, ms: 0, own: 0, n: 0, worst: 0, late: 0, script: null, t: 0, bad: [] });
+  const L = (window.L = { no: 0, hand, ms: 0, own: 0, n: 0, worst: 0, late: 0, script: null, t: 0, bad: [] });
   const say = console.error;
   console.error = (...a) => (L.bad.push(a.join(' ').slice(0, 300)), say(...a));
   // the sound's own share of the time: its update is one of the parts
@@ -133,6 +136,37 @@ async function prepare(PHONE) {
       else once.add(k);
     }
   };
+  // what the sound takes of every single frame, and whatever else it does on the page's own time
+  const { mods } = await get('js/mods.js'),
+    { hooks } = await get('js/hooks.js'),
+    T = (L.took = { update: [], other: {}, slow: [] }),
+    timed = (what, f) =>
+      function (...a) {
+        const t = performance.now(),
+          out = f.apply(this, a),
+          ms = performance.now() - t;
+        if (what === 'update') T.update.push(ms);
+        else {
+          const q = (T.other[what] ??= [0, 0, 0]);
+          ((q[0] += ms), (q[1] = Math.max(q[1], ms)), q[2]++);
+        }
+        if (ms > 1) T.slow.push(`${((t - T.from) / 1000).toFixed(1)}s ${what} ${ms.toFixed(1)}`);
+        return out;
+      },
+    update = timed('update', sound.update);
+  mods.sound = new Proxy({}, { get: (_, k) => (k === 'update' ? update : sound[k]), has: (_, k) => k in sound });
+  // each of those who take turns, by the beginning of what it does
+  for (const q of sound.probe.rota?.all ?? [])
+    q.job = timed('turn: ' + String(q.job).replace(/\s+/g, ' ').replace(/^\(\w*\) => [{(]*\s*/, '').slice(0, 34), q.job); // prettier-ignore
+  hooks.cell.forEach((f, i) => /houses\.set/.test(f) && (hooks.cell[i] = timed('a cell of the map', f)));
+  const setter = (C, k) => {
+    const d = Object.getOwnPropertyDescriptor(C.prototype, k);
+    Object.defineProperty(C.prototype, k, { ...d, set: timed(`${C.name}.${k}`, d.set) });
+  };
+  setter(ConvolverNode, 'buffer');
+  setter(AudioBufferSourceNode, 'buffer');
+  AudioBuffer.prototype.copyToChannel = timed('copyToChannel', AudioBuffer.prototype.copyToChannel);
+  BaseAudioContext.prototype.createBuffer = timed('createBuffer', BaseAudioContext.prototype.createBuffer);
   let last = performance.now();
   const step = () => {
     const now = performance.now(),
@@ -172,14 +206,17 @@ async function prepare(PHONE) {
   tape.port.onmessage = ({ data }) => L.reel.push(...data);
   L.reel = [];
   L.heard = {};
-  desk.count.tell = (name, loud) => {
+  desk.count.tell = (name, loud, v) => {
     const q = (L.heard[name] ??= [0, 0]);
     q[0]++;
-    L.when?.push(`${((performance.now() - L.from) / 1000).toFixed(1)} ${name} ${(20 * Math.log10(loud || 1e-9)).toFixed(0)}`);
+    L.when?.push(
+      `${((performance.now() - L.from) / 1000).toFixed(1)} ${name} ${(20 * Math.log10(loud || 1e-9)).toFixed(0)}${v?.shut > 0.5 ? ' (behind a wall)' : ''}`,
+    );
     q[1] = Math.max(q[1], loud);
   };
   L.scene = async (s) => {
     const secs = s.sec ?? 25;
+    L.no++;
     L.script = null;
     L.hands('');
     L.bad = [];
@@ -270,7 +307,13 @@ async function prepare(PHONE) {
         beds: f(sound.probe.level),
         most: Object.fromEntries(['shots', 'loops', 'engines', 'beds'].map((k) => [k, Math.max(...seen.map((q) => q[k]))])),
         dropped: desk.count.dropped,
-        MB: Math.round(desk.count.bytes / 1e6),
+        MB: +(desk.count.bytes / 1e6).toFixed(1),
+        mostMB: +(Math.max(...seen.map((q) => q.bytes)) / 1e6).toFixed(1),
+        stock: desk
+          .stock()
+          .slice(0, 14)
+          .map((q) => q.join(' '))
+          .join(', '),
         heard: Object.fromEntries(Object.entries(L.heard).sort((a, b) => b[1][1] - a[1][1]).map(([k, q]) => [k, `${q[0]}x ${(20 * Math.log10(q[1] || 1e-9)).toFixed(0)}`])), // prettier-ignore
         when: L.when.filter((w) => !/bird|talk|indicator/.test(w)).join(', '),
         frame: { ms: +(L.ms / L.n).toFixed(2), worst: Math.round(L.worst), late: L.late, fps: Math.round(L.n / secs) },
@@ -327,6 +370,54 @@ async function cost(p, sec) {
     by: list(own),
     threads: list(Object.fromEntries(Object.keys(b).map((k) => [k, (b[k] - (a[k] ?? 0)) / sec]))), // a tick is a hundredth of a second
   };
+}
+// single frames: how long the sound's update takes, and which of the functions it calls takes how much of it
+async function steps(p, sec) {
+  const c = await p.context().newCDPSession(p),
+    made = () => p.evaluate(() => Object.fromEntries(Object.entries(NODES).map(([k, s]) => [k, s.size])));
+  await c.send('Profiler.enable');
+  await c.send('Profiler.setSamplingInterval', { interval: 100 });
+  const a = await made();
+  // since the page was opened, or since the last time: the arrival is in it
+  const sums = (took) => Object.fromEntries(Object.entries(took.other).map(([k, [sum, most, n]]) => [k, `${n}x, ${sum.toFixed(1)} ms in all, at most ${most.toFixed(2)}`])), // prettier-ignore
+    came = await p.evaluate(() => L.took),
+    arriving = { ...sums(came), 'update at most': +came.update.reduce((x, y) => Math.max(x, y), 0).toFixed(2) };
+  await p.evaluate(() => Object.assign(L.took, { update: [], other: {}, slow: [], from: performance.now() }));
+  await new Promise((f) => setTimeout(f, sec * 1000));
+  const took = await p.evaluate(() => ({ ...L.took, isolated: crossOriginIsolated, count: { ...desk.count, tell: undefined } })),
+    b = await made();
+  // the profile afterwards: it makes everything slower
+  await c.send('Profiler.start');
+  await new Promise((f) => setTimeout(f, 15000));
+  const { profile } = await c.send('Profiler.stop'),
+    N = new Map(profile.nodes.map((n) => [n.id, n])),
+    up = new Map(profile.nodes.flatMap((n) => (n.children || []).map((k) => [k, n.id]))),
+    share = {};
+  await c.detach();
+  profile.samples.forEach((id, i) => {
+    const way = [];
+    for (let q = id; q; q = up.get(q)) way.push(N.get(q).callFrame);
+    const top = way.findLastIndex((f) => f.functionName === 'update' && /js\/mod\/sound/.test(f.url));
+    if (top < 0) return;
+    for (const depth of [1, 2]) {
+      const n = way.slice(Math.max(0, top - depth), top).reverse().map((f) => f.functionName || '?').join(' > ') || '(itself)'; // prettier-ignore
+      if (way[top - depth]) share[n] = (share[n] || 0) + profile.timeDeltas[i];
+    }
+  });
+  const ms = took.update.sort((x, y) => x - y),
+    at = (q) => +(ms[Math.min(ms.length - 1, Math.floor(ms.length * q))] ?? 0).toFixed(3),
+    all = Object.values(share).reduce((x, y) => x + y, 0) || 1;
+  return {
+    update: { frames: ms.length, mean: +(ms.reduce((x, y) => x + y, 0) / ms.length).toFixed(3), middle: at(0.5), p90: at(0.9), p99: at(0.99), worst: at(1) },
+arriving,
+    beside: sums(took),
+    'slow arriving': came.slow.filter((q) => +q.split(' ').at(-1) > 4).join(', '),
+    slow: took.slow.join(', '),
+    clock: took.isolated ? 'fine' : 'only tenths of a millisecond',
+    'made a second': Object.fromEntries(Object.entries(b).map(([k, n]) => [k, +((n - (a[k] ?? 0)) / sec).toFixed(1)]).filter((e) => e[1])),
+    count: took.count,
+    'ms a second': Object.fromEntries(Object.entries(share).sort((x, y) => y[1] - x[1]).slice(0, 34).map(([k, v]) => [k, +(v / 1000 / 15).toFixed(2)])),
+  }; // prettier-ignore
 }
 // which kinds of audio nodes take how much of a core, by the browser's own account
 async function trace(p, sec) {
@@ -430,7 +521,7 @@ if (what === 'open') {
   );
   const load = async () => {
     const t = Date.now();
-    await p.goto(`http://localhost:8800/sound/index.html?still&n=1&lite${more}&at=${at},160,0,25`);
+    await p.goto(`http://localhost:${process.env.ISOLATED || 8800}/sound/index.html?still&n=1&lite${more}&at=${at},160,0,25`);
     await p.waitForFunction(() => document.title === 'ready');
     console.log(
       'city up after',
@@ -457,6 +548,7 @@ if (what === 'open') {
             .join('\n');
           return (await c.send('Debugger.resume'), await c.detach(), r.end(s));
         }
+        if (q.url === '/steps') return r.end(JSON.stringify(await steps(p, 25)));
         if (q.url === '/trace') return r.end(JSON.stringify(await trace(p, +q.headers.sec || 4)));
         if (q.url === '/cost') {
           // what it costs without the tape

@@ -17,6 +17,7 @@ const root = new URL('../../', import.meta.url).href,
 if (!win) execFileSync(process.execPath, [process.argv[1], '--win', ...process.argv.slice(2)], { stdio: 'inherit' });
 globalThis.FORCE_WIN = win;
 globalThis.Worker = class {
+  terminate() {}
   postMessage() {}
 };
 globalThis.made = [];
@@ -25,6 +26,8 @@ const MARK = /export const MARK = (`[^`]*`);/.exec(fs.readFileSync(new URL('js/e
 const ENGINE = `import * as THREE from '${three}';
 export const G={uSun:{value:new THREE.Vector3(0,1,0)}},Q={near:3000},S=1250,GX=0,GY=0,cells=new Map(),hour=12,
   scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),
+  // the bodies' buffers are made on the card itself: here there is none
+  renderer={getContext:()=>new Proxy({},{get:(o,k)=>/^[A-Z0-9_]+$/.test(String(k))?1:()=>({})})},
   mat=(vs,fs)=>{const m={vertexShader:vs,fragmentShader:fs};made.push(m);return m},
   moving=(m)=>{m.fragmentShader=m.fragmentShader.replace(/}\\s*$/,'gl_FragColor.a=.98;}');return m};
 export const MARK=${MARK};`;

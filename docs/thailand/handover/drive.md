@@ -124,7 +124,7 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - Under a low bridge the ground is only ever cut down (js/cut.js, pieces with a kind below 0)
 - `pilot()` in tools/dev/drive/stage.js drives by itself: ten minutes from Doi Suthep in one go went 5.4 km without leaving the road, route 1095 through Pai 5.9 km
   (scooter in rain 5.2), an Isan village at 103.4560,14.9280 5.0 km (`cls: 6` for village lanes), Yaowarat 1.8 to 1.9 km in dense traffic. It cuts bends, so it
-  touches railings and oncoming cars that wait for it; that is the pilot, not the road. With `route: line` (from `desk.route`) and `ri` it follows the planner
+  touches railings; oncoming cars go to the edge for it (`gives()` in js/traffic/sim.js, tools/test/oncoming.mjs). With `route: line` (from `desk.route`) and `ri` it follows the planner
 - Piers of elevated roads and railways: js/piers.js says where each stands, once, for the picture (js/worker.js) and the boxes (js/play/cells.js). Order: single in the
   middle, single up to 7 m beside it with an arm (so it finds the median), for rails a slim one (1.3 x 2.2 m) in a narrow median, and only then two legs with a beam.
   Tracks less than 7.6 m apart share one row; the westernmost builds it. tools/test/piers.mjs counts how they stand (five tiles, across cells) and fails above 10 %
@@ -146,6 +146,11 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - tools/test/standing-player.mjs has no fixed dice: a long bus brushed the player about once in 2,000 passes. Not at a corner, as we thought: it pulled
   out round the player and its tail cut in. Now it stops further back and swings wider (`see`, `around` in js/traffic/sim.js): 0 in 27,708 passes. The
   test allows one, none deeper than 0.15 m.
+- Ayutthaya's tuk-tuk with the nose of a frog: js/traffic/frog.js, after the parked one of js/th/ayutthaya/frog.js; id `frog` in the garage, model
+  `frog` in the traffic, where the simulation knows it as `tuk` (`frogs` in js/traffic/region.js: all tuk-tuks of the town). Taken from the traffic and
+  driven in the browser: shots/drive-frog.jpg. As a passenger: shots/drive-frog-ride.jpg (KIND.frog in js/th/transit/street.js; `sat`: eyes lower than
+  elsewhere, the helmet is low). The player sits on the bench by the kerb, up to two real people on the other one (FROG in js/th/folk/aboard.js; the painted
+  passengers of the model stay away then, `v.real`). Asking to stop and getting off were tried by script. Not tried: with other players, on a phone.
 - Expressways (js/traffic/express.js, models js/th/roadside/models/express.js, picture shots/drive-tollway.jpg): posts under the lights of js/static.js,
   boards with the real exits, walls against the noise, kilometres, toll gates at the ways up. Where they belong comes from the open map with
   `node tools/express.mjs` into js/next/express.js (run it again when th/net or data/t*.png change); the test is tools/test/express.mjs. 299 of 319 boards,
@@ -153,7 +158,71 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   too steep). Judged by rule, not by a survey: kilometres count from where a name begins on the map, not as on the real plates; a wall stands where twelve
   houses are near; every way up has a gate, although some real ones may cost nothing (not checked); the real big toll plazas across
   all lanes are missing. A line belongs to one cell and runs on into the next, hence `taken` and the look at the cells round about.
+  Joints every 40 m knock under one axle after the other (`seam` there, `seams` in js/play/drive.js; 1.2 m/s2 in a car), the gate beeps for the player.
+  Cost measured in triangles of the whole picture: worst view near Din Daeng +0.3 %, with many walls (Phloen Chit) +3.1 %, no draw call more. From the
+  seat at dusk: shots/drive-tollway-seat.jpg. Not heard by anybody yet.
   The arm is two models: copies of the roadside pile can slope or lean but not turn, and a leaning one that lies flat is as thin as paper.
+- Foot of a ramp: where a way left the ground between two points of its line neither road nor deck was drawn (125 places, 2.1 km in six tiles round the
+  middle of Bangkok); `footed()` in js/worker.js adds a point there. Before the gates bars and arrows lie on the road. shots/drive-gate-light.jpg.
+- Light on the road at night: pools and tail lights in js/traffic/lights.js (the pool has to know the lamps of the road, or it turns into an orange disc),
+  the glint of the lamps in js/shade/road.js (`lampGlint`: measured from the slope of the road, much weaker on ramps).
+- Whoever stands on a slope stays there (`stay()` in js/play/wheels.js); before, everything crept, 0.8 m in two minutes across one in five.
+- Somebody on foot (`giveWay()`, `meets()` in sim.js): a driver with nobody else near did not look for people at all, and one in a bend only straight
+  ahead. In the middle of a lane 50 of 210 went through whoever stood there. Now all drivers near by roll on in thought, tail included, and stop, or
+  step aside by up to 0.9 m for whoever stands at the edge. tools/test/kerb.mjs: kerb 0 of 288, corners (-c) 0 of 332, in the lane (-m) 1 of 199.
+- Somebody walking: `meets(..., soon)` in js/traffic/sim.js looks at where the guest will be (`me.vx, me.vy` in js/play/around.js) when the vehicle gets
+  there. tools/test/cross.mjs (walks or runs straight off the pavement at the starting place and in other streets, `-s` in slow steps): 0 of 125, 0 of 300.
+- Bus stops: `stops` in js/traffic/sim.js, for now the shelters of data/hero-ground.json. A city bus in the kerb lane pulls up for 10 to 15 s with
+  `v.doors = true`; near the eye the next one is sent if none has come for 20 s. The model's doors do not move and nobody gets on yet.
+  tools/test/halts.mjs. In tests the signals follow the clock of the machine: move `performance.now` along, or a red lasts minutes.
+- Windscreens: `WIPE` in js/traffic/shade-car.js paints a pair of moving blades and what they leave clear on the panes of the traffic, only in rain; the
+  modelled wipers at rest are part 14 of the mesh (gone in rain). Own vehicle: GLASS_FS in js/play/garage/skin.js. shots/drive-glass.jpg. Buses and
+  lorries have neither moving blades nor streaks yet; nor has the pane of the Windows shader streaks (blades and film only).
+- Headlamps on the ground (PO_FS in js/traffic/lights.js): what the eye bears is worked out first and the form of the two cones laid over it last. The
+  other way round a dark lane was one even field from kerb to kerb. Cars: brightest at 8 to 20 m, gone at 45; motorbikes: gone at 25. shots/drive-lamps.jpg.
+- Memory: all models of the traffic are 13.4 MB of corners (`tools/dev/drive/hold.mjs`), once on the page and once on the card. The page lets go of its copy
+  after the upload (`cardOnly` in js/traffic/fleet.js, also for the own vehicle), and on phones (`Q.slim`) the middle and near models are made when first
+  wanted, the near ones within 14 m only. On Sukhumvit, phone emulated: 1.8 MB on the page and 4.4 on the card. What an own vehicle was built with (2 to 6 MB)
+  goes at once. Pictures by script: the traffic chooses what lies in view when the game ticks, not in `E.frame` alone, so turn the camera before that.
+- Hanging fast: five seconds with the pedal down and not a metre further (`on.hung`, `loose()` in js/play/drive.js) puts one on the street beside it, along the
+  street; behind a standing car it takes five times as long, with the brake on it does not count.
+- Somebody new (`calm` in js/traffic/sim.js, set by js/play/around.js until 150 s after their first drive began): hardly any vehicles are sent into the streets
+  that end at a signal within 160 m, and no bus pulls in once they drive. From START to the first corner 21 to 53 s, before that more than 200 (six runs each,
+  16:30, the clock moved along with the game); 43 to 52 vehicles stand and drive within 70 m all the same. A shorter red would not do: on a full street only
+  one car a lane gets away with each green, the junction itself is what is full.
+- Mouths of streets in the country: js/traffic/mouth.js tells the worker which stretches of an edge lie on the asphalt of another street; `mouths()` in
+  js/worker.js cuts the ribbon there, and `street()` in js/shade/road.js leaves out kerb stones and edge line (8192 left, 16384 right in the last number of
+  aR, read as `vM`). Some 57 % more points for the asphalt of a dense town (tools/test/mouth.mjs). Bangkok's squares are as they were.
+- What windscreens, wipers and headlamps cost: by the software renderer, heavy rain at night, 960 wide, six turns each with and without: nothing that
+  stands out of the noise of 3 %. So phones keep them. Not measured on a real phone.
+- Bus stops, people and doors (picture drive-bus-stop.jpg): `v.ajar` (0 to 1) is how far the doors are open; it goes to the shader as the fraction of the
+  variant (0.45 at most, so that rounding still finds the variant). js/traffic/boarding.js, called by js/play/around.js: within 85 m of a stop up to
+  three people wait (one on phones), get in at the front door, one to three get out at the middle one, new ones come along the pavement. They are people of
+  js/th/folk (`put`, `walk`), beside the crowd that stands there anyway. The kerb railing is open 6 m to either side of a shelter (js/hero/open-rail.js).
+  Tests: tools/test/boarding.mjs, halts.mjs. Coaches (look 4) do not open, the old red ones (1) always stand open.
+- The first ride, played on an emulated phone (tools/dev/eyes/phone.mjs, the clock of the signals moved along with the game; picture drive-first-phone.jpg).
+  "Drive" used to begin 450 m before the first light and right behind a side street where everybody waited for everybody: 120 to 130 s to the first corner,
+  141 s to Siam Square. Now 250 m before it (LANE in js/play/hud/panels.js): about 80 s and 98 s. "Walk": 6 s to the tuk-tuk, the corner some 20 s after
+  getting in, the square after 85 s. One ride each; in the simulation (36 rides each) the mean to the corner went from 155 to 102 s.
+  What did it: on pieces shorter than 40 m cars stay in lane (`keep` in sim.js; both lanes used to choose the same "emptier" one on a stub of 5 m);
+  `calm.r`: whoever drives finds short queues at lights up to 450 m off, on foot 160 m. The rest is the red light itself.
+  Tried without gain, so not in: swapping no lanes on long pieces, and right of way for the main street over a soi.
+- The pink line keeps 1.7 m off a median (js/play/hud/clear.js, tools/test/clear.mjs): the map knows only the middle of the whole of Rama I Road, and the
+  line ran less than a metre from the kerb with the pillars.
+- Known: junctions let few through from the side street at 17 h, since the next queue stands across them. More green after the people on foot was
+  tried and measured (8 runs each): no gain, taken out again.
+  Not tried: a person who walks.
+- The farm truck (รถอีแต๋น) drives in Isan and the north, on class 2.5 and smaller, never in towns: `dok` in js/traffic/region.js (one in 25 or so early
+  and late in the day, `day.h`, a third of that at noon, hardly any at night), 30 km/h (`SLOW` in sim.js), as `k: 'truck'`, because a pickup of variant 2
+  is a songthaew to js/th/transit/street.js. Its farmer and loads (family, sacks, grass, nothing) are `dok()` in js/traffic/farm.js; the garage builds
+  the bare one. It sounds like the one-cylinder engine it has, and so does the walking tractor. shots/drive-farmtruck.jpg. Rowing boat and sound truck
+  are not in the traffic.
+- One frog that can be driven stands at Wat Phanan Choeng, west gate (`rank` of js/th/airport/rank.js, in js/th/phanan-choeng/index.js).
+- Wheel arches (js/traffic/cars.js): the swell over a wheel runs out towards the sill, the lip ends at the lower edge of the body in front of and behind
+  the wheel (`foot`), and close by the sheet has columns of its own there (`stations`). Bumper seams end at the wheel. Letters on the tyres. A van's
+  front door lies over the wheel: its card, edges, sill and floor are cut at the arch in js/play/garage/cars.js. shots/drive-arches.jpg.
+- Rain: the wet pass of js/shade/rain.js (`someone`) took level sheet metal for road and laid puddles on roofs and bonnets; vehicles (marks .96, .98)
+  are left out now and have only the drops of their own paint. shots/drive-rain.jpg.
 - Motorbikes, tuk-tuks and carts are not let onto motorways (class 0): `route()` in sim.js, test tools/test/motorway.mjs.
 - The map draws four pieces of main street at Siam (456 m: Rama I, Phaya Thai) as one line both ways although they have a median: `divided()` in
   js/traffic/net.js makes two one-way streets of such a line, each on its measured carriageway. Before, everybody drove along the median and through
@@ -211,7 +280,7 @@ Since then: `js/traffic.js` (`park`: cars in narrow sois stand half on the pavem
 And: `js/worker.js` (`raise`, `aside`, `tarmac`, `room`), `js/soi.js`, `js/land/built.js`, `js/cut.js`, `js/traffic/net.js`, `sim.js`, `lights.js`, `js/engine.js` (exports `posed`), `js/th/transit/crossing.js` (a line: no barrier on bridges).
 New files beside them: `js/flyover.js`, `js/aside.js`, each with a test of its name.
 
-js/th/roadside/catalog.js, models/index.js (seven kinds along the expressways), js/main.js (hands the lights to `express.lit`).
+js/th/transit/street.js (benches of the `frog`), js/play/online/others.js (a line for it), js/th/roadside/catalog.js, models/index.js (nine kinds along the expressways), js/main.js (hands the lights to `express.lit`).
 
 js/engine.js: `early` of a cell, five lines (pose(), the shadow of a deck, where the cells arrive).
 
@@ -222,6 +291,14 @@ js/engine.js: `early` of a cell, five lines (pose(), the shadow of a deck, where
 - From `people`: they jump aside by themselves, from `play.ride.size`; merged, never tried together
 - For `online`: done. Their boxes carry `player` and `hit(h)`; we take the `player` way first, so a push is sent once
 - For `hud`: the garage pane reads `play.vehicles.list` and calls `bring(id)`
+- Speed (docs/thailand/fast/drive.md has the numbers): whatever js/traffic keeps by the thousand (vehicle, way, lane, street) gets ALL its fields where it is
+  made, numbers with a fraction started with 0.5. A field added later on makes the browser throw away the compiled step. `tools/dev/drive/ms-sim.mjs` says what
+  a step costs and prints a sum that must stay the same unless the driving itself was meant to change; `ms.cjs` measures it in the page, `tris.cjs` counts triangles
+- Streets come in bit by bit (`stream()` in js/traffic.js), one thing at a time, 1.2 ms a picture: a square (`coming`), its crossings (`tying`), what is closed
+  (`shutter()`, only within 4.5 km of a closed street), its parked cars, and every 45 m who wakes and who sleeps (`waking`). A jump does it all at once. In
+  js/traffic/net.js and sim.js each of these is a generator beside the function that runs it through; tools/test/bits.mjs holds them to the same result
+- Models: those for afar are there with the first picture, the better ones and the ten rare kinds after it (`unseen()` in js/traffic/fleet.js), so are the figures
+  of the crowd (js/mod/people.js)
 
 ## The next steps
 1. Somebody holds the keys on a real computer with sound: weight, camera, engines, frame time

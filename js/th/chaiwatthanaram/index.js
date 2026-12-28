@@ -25,12 +25,13 @@ export { place } from './place.js';
 const FLOOR = 1.4, // of the terrace the prangs stand on
   HALL = 1.05; // of the gallery
 // the great prang from the corners of its court and from the axes, the eight towers from outside, the hall and the chedis: [x, y, z, turn, strength, metres it carries, tilt]
+// By night the towers are bright at the foot and fade upwards, each with a lit side and a dark one: so the lamps carry less far than the towers are high, and of two at a tower one is weak
 const LIGHTS = [
-  ...[[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => [a * 20.5, 0, b * 20.5, (Math.atan2(a, b) * 180) / Math.PI, 1.5, 17, 50]),
-  ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [a * 22, 0, b * 22, (Math.atan2(a, b) * 180) / Math.PI, 0.9, 14, 48]),
-  ...[[-1, 1], [1, 1], [1, -1], [-1, -1]].flatMap(([a, b]) => [[a * 37.3, 0, b * 27, a * 80, 1, 9, 44], [a * 27, 0, b * 37.3, b > 0 ? a * 10 : 180 - a * 10, 1, 9, 44]]),
-  ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [a * 37.3 + b * 3, 0, b * 37.3 + a * 3, (Math.atan2(a, b) * 180) / Math.PI, 1, 9, 44]),
-  [4.6, 0, 95, 8, 0.7, 10, 16],
+  ...[[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => [a * 20.5, 0, b * 20.5, (Math.atan2(a, b) * 180) / Math.PI, b > 0 ? (a < 0 ? 1.9 : 0.9) : 1.2, 10.5, 46]),
+  ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [a * 22, 0, b * 22, (Math.atan2(a, b) * 180) / Math.PI, 0.45, 9, 44]),
+  ...[[-1, 1], [1, 1], [1, -1], [-1, -1]].flatMap(([a, b]) => [[a * 37.3, 0, b * 27, a * 80, 0.35, 6, 40], [a * 27, 0, b * 37.3, b > 0 ? a * 10 : 180 - a * 10, 1.25, 6, 40]]),
+  ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [a * 37.3 + b * 3, 0, b * 37.3 + a * 3, (Math.atan2(a, b) * 180) / Math.PI, 0.9, 5.5, 40]),
+  [4.6, 0, 95, 8, 0.32, 8, 16],
   [-6, 1.9, 55, 0, 0.5, 6, 20],
   [29.5, 0, 98, -70, 1, 9, 42],
   [-28, 0, 96, 65, 1, 9, 36],
@@ -62,7 +63,7 @@ function stage(g, x, z, turn, tread, long) {
 }
 export function* build(P) {
   P.skin(skin(LIGHTS, WAYS));
-  P.flood(0xffb468, 1.05, 17);
+  P.flood(0xffdcab, 0.95, 17); // nearly white, so that plaster stays plaster beside the brick
   // ---- the ground: mown lawn, walks of old brick ----
   P.part('ground', { near: 260, solid: false }, (g) => {
     P.paving(g, [[-72, -108], [83, -108], [83, 119], [-72, 119]], { mat: 'lawn', colour: 0x5f7a34, ink: { p: 0.34, age: 0.3 }, lift: 0.03, cell: 16 }); // prettier-ignore
@@ -84,7 +85,7 @@ export function* build(P) {
   // ---- the terrace, the great prang, four small ones ----
   P.part('terrace', { near: 320 }, function* (g) {
     old(g, 0.05, 0.55);
-    yield* worn(g, square(33.4), [[0.3, 0], [0.3, 0.3], [0.05, 0.42], [0, 1.1], [0.16, 1.18], [0.16, FLOOR]], { seed: 5, wear: 0.16, lid: false }); // prettier-ignore
+    yield* worn(g, square(33.4), [[0.3, 0], [0.3, 0.3], [0.05, 0.42], [0, 1.1], [0.16, 1.18], [0.16, FLOOR]], { seed: 5, wear: 0.16, lid: 'kerb' }); // prettier-ignore
     g.ink('bricks', 0x92573f, { age: 0.9 }).flat(square(33), FLOOR - 0.06);
     old(g, 0.05, 0.45);
     for (let i = 0; i < 4; i++) for (const x of i % 2 ? [0] : [-8, 8]) g.at(0, 0, 0, i * 90, 1, (g) => g.at(x, 0, 16.7, 0, 1, (g) => wornStair(g, 2.4, FLOOR, 1.9, { seed: i + x, rise: 0.23, cheeks: 0.4 }))); // prettier-ignore
@@ -130,7 +131,7 @@ export function* build(P) {
         const parts = way ? [[-9.7, -1.4], [1.4, 9.7]] : [[-9.7, 9.7]]; // prettier-ignore
         for (const [k, [p, q]] of parts.entries()) {
           g.push().move(x + (p + q) / 2, 0, M);
-          yield* worn(g, square(q - p, 5.4), [[0.16, 0], [0.16, 0.28], [0, 0.36], [0, 0.82], [0.12, 0.88], [0.12, HALL]], { seed: seed + k * 7, lid: false }); // prettier-ignore
+          yield* worn(g, square(q - p, 5.4), [[0.16, 0], [0.16, 0.28], [0, 0.36], [0, 0.82], [0.12, 0.88], [0.12, HALL]], { seed: seed + k * 7, lid: 'kerb' }); // prettier-ignore
           g.ink('brick', 0x95583c, { p: 0.06, q: 0.7, age: 0.8 }).flat(square(q - p, 5.3), HALL - 0.05);
           g.pop();
         }
@@ -186,7 +187,7 @@ export function* build(P) {
   P.part('ordination hall', { near: 260, close: 24 }, function* (g) {
     g.push().move(0, 0, 67.4);
     old(g, 0.1, 0.6);
-    yield* worn(g, square(20.4, 46.8), [[0.2, 0], [0.2, 0.35], [0, 0.45], [0, 0.85], [0.15, 0.92], [0.15, 1.1]], { seed: 71, lid: false, wear: 0.15 }); // prettier-ignore
+    yield* worn(g, square(20.4, 46.8), [[0.2, 0], [0.2, 0.35], [0, 0.45], [0, 0.85], [0.15, 0.92], [0.15, 1.1]], { seed: 71, lid: 'kerb', wear: 0.15 }); // prettier-ignore
     g.ink('lawn', 0x6b7a38, { p: 0.35, age: 0.4 }).flat(square(20), 1.02);
     g.ink('lawn', 0x6b7a38, { p: 0.35, age: 0.4 }).flat([[10, 23.2], [10, -23.2], [-10, -23.2], [-10, 23.2]], 1.03); // prettier-ignore
     old(g, 0.14, 0.45);
@@ -199,7 +200,7 @@ export function* build(P) {
         [0, 1.42],
         [0, 1.85],
       ],
-      { seed: 72, lid: false },
+      { seed: 72, lid: 'kerb' },
     );
     g.ink('brick', 0x95583c, { p: 0.05, q: 0.75, age: 0.85 }).flat(square(14.4, 36.8), 1.8);
     old(g, 0.05, 0.45);
@@ -290,7 +291,7 @@ export function* build(P) {
         [0, 0.36],
         [0, 0.72],
       ],
-      { seed: 120, lid: false, wear: 0.15 },
+      { seed: 120, lid: 'kerb', wear: 0.15 },
     );
     g.ink('lawn', 0x6b7a38, { p: 0.35, age: 0.4 }).flat(square(10.2, 42.2), 0.66);
     const r = dice(121);
@@ -374,7 +375,7 @@ export function* build(P) {
   P.copies('floodlight', { near: 30, far: 90 }, floodlight, housings(LIGHTS)); // prettier-ignore
   P.copies('lamp', { near: 60, far: 400 }, (g) => lampPost(g, 3), [[-62, 0, 114.4], [-40, 0, 114.8], [44, 0, 118.6], [64, 0, 118.9], [41, 0, 2.4], [60, 0, 2.6], [78, 0, 2.6], [-6.2, 0.42, 229]]); // prettier-ignore
   for (const [x, z] of [[-62, 114.4], [-40, 114.8], [44, 118.6], [64, 118.9], [41, 2.4], [60, 2.6], [78, 2.6]]) P.lamp(x, 3, z, 0.55); // prettier-ignore
-  for (const [x, z, s] of [[0, 20, 0.7], [20, 0, 0.6], [0, -20, 0.6], [-20, 0, 0.6], [0, 38, 0.5], [0, 62, 0.4], [0, 80, 0.4]]) P.lamp(x, 1.2, z, s, 0xffa850, { spark: false }); // prettier-ignore
+  for (const [x, z, s] of [[0, 20, 0.45], [20, 0, 0.4], [0, -20, 0.4], [-20, 0, 0.4], [0, 38, 0.24], [0, 62, 0.18], [0, 80, 0.18]]) P.lamp(x, 1.2, z, s, 0xffca90, { spark: false }); // prettier-ignore
 
   // ---- trees stand at the edges; the lawn between the ruins is open ----
   for (const [k, x, z, h, w] of [['rain', -64, -88, 17, 6], ['rain', -38, -92, 16, 6], ['tamarind', -10, -84, 13], ['rain', 26, -90, 17, 6], ['rain', 62, -92, 16, 6], ['tamarind', 48, -72, 12], ['flame', -30, -70, 9], ['tamarind', -64, -40, 12], ['rain', -64, 18, 15, 6], ['tamarind', -65, 58, 13], ['rain', -66, 96, 16, 6], ['frangipani', -58, 104, 5], ['tamarind', 74, -72, 13], ['rain', 78, 28, 14, 5], ['tamarind', 78, 92, 12], ['flame', 62, 108, 9], ['mango', 60, -24, 9], ['frangipani', 57, 20, 4.5], ['frangipani', 58, 36, 4.5], ['fig', 72, 56, 12]]) P.tree(k, x, z, h, { wide: w ?? 4 }); // prettier-ignore

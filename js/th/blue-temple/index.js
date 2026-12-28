@@ -31,7 +31,7 @@ const TILES = { style: 'central', mat: 'tile', field: 0x1c4cc0, border: 'yellow'
 function* vihara(g) {
   const R = hall(g, {
     style: 'central', w: 13, l: 30.6, floor: F, wall: 6.4, bays: 8, porch: [1, 1], aisles: 2, front: 1, back: 1, steps: 0, thick: 0.45,
-    walls: ['wash', BLUE, NEW], inner: ['mural', 0x2a50b8, { age: 0.05, glow: 0.4 }], base: ['wash', DEEP], floorMat: ['marble', 0xdfe4ee, { age: 0.05 }],
+    walls: ['stencil', 0x15369c, { age: 0.05, glow: 0.42 }], inner: ['mural', 0x2a50b8, { age: 0.05, glow: 0.4 }], base: ['wash', DEEP], floorMat: ['marble', 0xdfe4ee, { age: 0.05 }],
     columns: { r: 0.3, mat: 'enamel', kind: 'round', colour: 0x1238a8, o: NEW }, frame: { skin: 'gold', age: 0.08, door: 'lacquer', doorColour: 0x10308c, leaves: null },
     windows: { w: 1.3, h: 3, y: 1.2 }, doors: { w: 2.8, h: 4.6 }, beam: ['lacquer', 0x12389c], ceiling: false,
     roof: { ...TILES, laps: 3, front: 3, back: 2, h: 8.4, y: 7.9, over: 1, drop: 0.07, thin: 0.06, boardHeight: 0.34, chofaHeight: 2.6 },
@@ -110,16 +110,21 @@ function* chedi(g) {
   white(g).courses(square(11.6, 9.8), lotus(1.1, 0.25));
   calm(g).push().move(0, 1.1, 0).courses(square(10.4, 8.6), step(0.8, 0.12)).pop();
   g.push().move(0, 1.9, 0);
-  for (const x of [-1, 1]) for (const z of [-1, 1]) g.at(x * 4.2, 0, z * 3.3, 0, 1, (g) => lanna(g, 6, { skin, foot: 0.3, plinth: skin })); // prettier-ignore
-  yield;
   lanna(g, 18.1, { skin, foot: 0.44, base: 0.34, plinth: skin });
-  // a white image looks out on each side
-  g.ring(4, (g, i) => {
-    g.move(0, 0.9, 2.5);
-    niche(g, 2.5, 5.2, 0.9, { skin: (g) => scroll(g), back: DEEP, inside: (g) => g.at(0, 0, 0.1, 0, 1, (g) => buddha(g, 1.9, { skin: 'white', pose: i % 2 ? 'meditation' : 'earth', base: 0.16, eyes: false })) }); // prettier-ignore
-  });
+  g.ring(4, (g) => (g.move(0, 0.9, 2.5), niche(g, 2.5, 5.2, 0.9, { skin: (g) => scroll(g), back: DEEP })));
   g.pop();
 }
+// parts of their own, for they are small: the spires at its corners, and the white image that looks out on each side
+function spires(g) {
+  g.move(0.2, 1.9, -43.1);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) g.at(x * 4.2, 0, z * 3.3, 0, 1, (g) => lanna(g, 6, { skin, foot: 0.3, plinth: skin })); // prettier-ignore
+}
+const looksOut = (i) => (g) => {
+  g.move(0.2, 1.9, -43.1)
+    .turn(i * 90)
+    .move(0, 1.316, 2.978); // where niche() has its floor
+  buddha(g, 1.9, { skin: 'white', pose: i % 2 ? 'meditation' : 'earth', base: 0.16, eyes: false });
+};
 // ---- small things ----
 /** three gilt bowls of water in a row on a low blue table */
 function bowls(g) {
@@ -177,6 +182,8 @@ export function build(P) {
     g.ink('marble', 0xdfe4ee, { age: 0.15 });
     for (let i = 0; i < 5; i++) g.box(0, 0, -19.4 - (5 - i) * 0.2, 2, 0.17 * (i + 1), (5 - i) * 0.4, { no: 'Z' });
   });
+  P.part('spires of the chedi', { near: 70, close: 4 }, spires);
+  for (let i = 0; i < 4; i++) P.part(`image of the chedi ${i + 1}`, { near: 45, close: 4 }, looksOut(i));
   P.part('chedi', { near: 300, close: 4 }, function* (g) {
     g.push().move(0.2, 0, -43.1);
     yield* chedi(g);
@@ -248,9 +255,9 @@ export function build(P) {
 
   // ---- the ground ----
   P.part('ground', { solid: false, near: 240 }, (g) => {
-    const slab = (plan, o) => P.paving(g, plan, { mat: 'slabs', colour: 0xc8ccd0, lift: 0.07, ...o });
+    const slab = (plan, o) => P.paving(g, plan, { mat: 'slabs', colour: 0x9a9ea6, lift: 0.07, ...o });
     slab([[-12, 36], [-7, 38.4], [6, 38.4], [11.4, 36], [11.4, -52], [8.6, -59], [-7, -64], [-10.4, -53], [-12, -44]], { kerb: 0.1 }); // prettier-ignore
-    P.path(g, [[0, 38], [0, 22.6]], 5, { mat: 'granite', colour: 0xa8b4c8, lift: 0.09 }); // prettier-ignore
+    P.path(g, [[0, 38], [0, 22.6]], 5, { mat: 'granite', colour: 0x7f8ca4, lift: 0.09 }); // prettier-ignore
     const lot = { mat: 'concrete', colour: 0xb4b0a6, lift: 0.045 };
     slab([[16, -22], [27.6, -20], [22.4, 4], [20.8, 31], [15.8, 31]], lot); // prettier-ignore
     slab([[-34, 5.6], [-22, 8], [-15.8, 40], [-15, 54], [-8.6, 54], [-7.8, 77.4], [-22.6, 77.4]], lot); // prettier-ignore
@@ -263,7 +270,8 @@ export function build(P) {
   posts.push([-4.4, 0, 60], [5.6, 0, 60], [-4.4, 0, 72], [5.6, 0, 72], [18, 0, -10], [17.4, 0, 14], [-20, 0, 30], [-14, 0, 62]); // prettier-ignore
   P.copies('lamp posts', { near: 60, far: 420, solid: true }, (g) => budLamp(g), posts);
   P.copies('guardians', { near: 60, close: 8, far: 300, solid: true }, guardian, [[-7.6, 0, 27.5, 12], [7.6, 0, 27.5, -12]]); // prettier-ignore
-  for (const [x, , z] of posts) P.lamp(x, 3.2, z, 0.4, 0xffe8c8);
+  for (const [x, , z] of posts) P.lamp(x, 3.2, z, 0.2, 0xffd8a8, { r: 6 });
+  P.lamp(0, 3.4, 22, 0.6, 0xffe2ba, { spark: false, r: 8 }); // the pool of light before the stairs: beyond it the court lies in the dark
   for (const z of [-3, 5, 11]) P.lamp(0, 10, z, 0.55, 0x4a70f0, { spark: false, r: 7 }); // the blue light inside, in which the image stands white
   P.lamp(0, 12, -6.5, 1.1, 0xfff4ea, { spark: false, r: 6 }); // high, so that its light reaches the face: a lamp shines no higher than four metres under it
   P.lamp(0, 6, 14, 0.2, 0x9a7a50, { spark: false });

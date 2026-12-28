@@ -180,20 +180,150 @@ export function divide(...a) {
   return q.value;
 }
 
+/** Cheeks and jaws of flat pieces: every slope becomes the mean of those round it, again and again; mouth, nose and ears keep theirs */
+export function smoothed(pos, normal, index, rounds = 7) {
+  const of = welded(pos),
+    zone = new Map(),
+    near = new Map();
+  for (const i of index) {
+    const j = of[i],
+      [x, y, z] = [Math.abs(pos[j * 3]), pos[j * 3 + 1], pos[j * 3 + 2]];
+    if (zone.has(j) || y < 1.46 || y > 1.58 || z < 0) continue;
+    const mouth = ss(0.034, 0.027, x) * ss(1.505, 1.512, y),
+      ear = ss(0.06, 0.064, x) * ss(0.022, 0.012, z);
+    const w = ss(1.46, 1.475, y) * ss(1.58, 1.565, y) * ss(0, 0.012, z) * (1 - mouth) * (1 - ear);
+    if (w > 0) (zone.set(j, w), near.set(j, new Set()));
+  }
+  for (let t = 0; t < index.length; t += 3) {
+    const T = [of[index[t]], of[index[t + 1]], of[index[t + 2]]];
+    for (const i of T) for (const j of T) if (i !== j) near.get(i)?.add(j);
+  }
+  const at = (i) => [normal[i * 4], normal[i * 4 + 1], normal[i * 4 + 2]];
+  for (let r = 0; r < rounds; r++) {
+    const next = [...zone].map(([i, w]) => {
+      const n = at(i),
+        sum = n.slice();
+      // what faces elsewhere belongs to a lip, a lobe or a strand of hair
+      for (const j of near.get(i)) {
+        const m = at(j);
+        if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] > 0.3) m.forEach((q, e) => (sum[e] += q));
+      }
+      const l = hypot(...sum) || 1,
+        to = n.map((q, e) => mix(q, sum[e] / l, w)),
+        k = hypot(...to) || 1;
+      return to.map((q) => q / k);
+    });
+    [...zone.keys()].forEach((i, k) => next[k].forEach((q, e) => (normal[i * 4 + e] = q)));
+  }
+  // the others in the same place, unless they have an edge there on purpose
+  for (let i = 0; i < of.length; i++)
+    if (of[i] !== i && zone.has(of[i])) {
+      const [n, m] = [at(i), at(of[i])];
+      if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] > 0.3) m.forEach((q, e) => (normal[i * 4 + e] = q));
+    }
+}
+
+/** Under a short sleeve the bare arm hangs partly on the trunk and is wider than below it: with the arm forward it came out of the sleeve in points.
+ *  From the middle of the upper arm down it goes with the arm alone, and is drawn in to it where the sleeve ends */
+export function elbows(A) {
+  const { pos, bind, bones, shares } = A,
+    ours = SIDES.map((s) => ['arm', 'fore', 'hand'].map((n) => BONE[n + s]));
+  SIDES.forEach((s, k) => {
+    const [a, b] = ['arm', 'fore'].map((n) => bind[BONE[n + s]]),
+      d = b.map((q, e) => q - a[e]),
+      l2 = d.reduce((r, q) => r + q * q, 0);
+    for (let i = 0; i < pos.length / 3; i++) {
+      if (pos[i * 3] * b[0] < 0) continue;
+      const t = d.reduce((r, q, e) => r + q * (pos[i * 3 + e] - a[e]), 0) / l2,
+        o = d.map((q, e) => pos[i * 3 + e] - a[e] - q * t),
+        r = hypot(...o);
+      if (t < 0.5 || t > 1.3 || r > 0.09) continue;
+      let held = 0;
+      for (let e = 0; e < 4; e++) if (ours[k].includes(bones[i * 4 + e])) held += shares[i * 4 + e];
+      if (held < 100) continue; // the side of the shirt
+      const free = ss(0.5, 0.68, t),
+        up = mix(1, 255 / held, free);
+      let sum = 0,
+        most = 0;
+      for (let e = 0; e < 4; e++) {
+        shares[i * 4 + e] = Math.round(shares[i * 4 + e] * (ours[k].includes(bones[i * 4 + e]) ? up : 1 - free));
+        sum += shares[i * 4 + e];
+        if (shares[i * 4 + e] > shares[i * 4 + most]) most = e;
+      }
+      shares[i * 4 + most] += 255 - sum;
+      // below the hem, where it is wider than the elbow
+      const wide = 0.05,
+        in_ = r > wide ? mix(1, wide / r, ss(0.76, 0.79, t) * ss(1, 0.9, t)) : 1;
+      for (let e = 0; e < 3; e++) pos[i * 3 + e] += o[e] * (in_ - 1);
+    }
+  });
+}
+
 /**
- * A chin of flat pieces gets the slopes of a round one; its corners stay where they are. pos, normal (four numbers each): of all corners;
- * chin: [height, z, radius] of the ball inside which that is done
+ * A chin that ends in an edge: from its tip to the neck runs one flat piece. The long edges there are divided and the corners drawn to their neighbours,
+ * so its outline is round too. A: a body from figures.js, changed in place; tip: height of the edge, metres
  */
-export function rounded(pos, normal, [y, z, r]) {
-  for (let i = 0; i < pos.length / 3; i++) {
-    const p = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]],
-      w = ss(1.05, 0.7, hypot(p[0], p[1] - y, p[2] - z) / r) * ss(0.02, 0.04, p[2]) * ss(y + 0.036, y + 0.028, p[1]);
+export function chinned(A, tip) {
+  const inside = (P, i) =>
+      Math.abs(P[i * 3]) < 0.045 && P[i * 3 + 1] > tip - 0.014 && P[i * 3 + 1] < tip + 0.03 && P[i * 3 + 2] > 0.015,
+    // the triangles beside a divided edge have both its ends, so two corners inside are enough to find them all
+    ours = (T) => T.filter((i) => inside(A.pos, i)).length > 1,
+    split = (index) => {
+      const [some, rest] = [[], []];
+      for (let t = 0; t < index.length; t += 3) {
+        const T = [index[t], index[t + 1], index[t + 2]];
+        (ours(T) ? some : rest).push(...T);
+      }
+      return [some, rest];
+    },
+    [some, rest] = split(A.index),
+    more = divide(A, some, (P, i, j, far) =>
+      far > 0.02 && inside(P, i) && inside(P, j) && Math.max(P[i * 3 + 2], P[j * 3 + 2]) > 0.05 ? 0.5 : 0,
+    ),
+    joined = (r) => new A.index.constructor([...r, ...more.index]);
+  const bare = A.whole.barefoot && joined(split(A.whole.barefoot)[1]);
+  A.index = joined(rest);
+  A.groups = [{ start: 0, count: A.index.length }];
+  for (const k of ['pos', 'uv', 'bones', 'shares']) A[k] = more[k];
+  Object.assign(A.whole, { normal: more.normal, tangent: more.tangent }, bare && { barefoot: bare });
+  const { pos } = A,
+    { normal } = A.whole,
+    of = welded(pos),
+    near = new Map(),
+    give = new Map();
+  for (const i of more.index) {
+    const [x, y, z] = [0, 1, 2].map((e) => pos[of[i] * 3 + e]);
+    near.set(of[i], new Set());
+    give.set(of[i], ss(0.02, 0.045, z) * ss(tip + 0.03, tip + 0.012, y) * ss(0.045, 0.035, Math.abs(x)));
+  }
+  const faces = [];
+  for (let t = 0; t < more.index.length; t += 3) {
+    const T = [0, 1, 2].map((e) => of[more.index[t + e]]);
+    faces.push(T);
+    for (const i of T) for (const j of T) if (i !== j) near.get(i).add(j);
+  }
+  for (let round = 0; round < 5; round++) {
+    const to = [...near].map(([i, n]) =>
+      [0, 1, 2].map((e) => mix(pos[i * 3 + e], [...n].reduce((r, j) => r + pos[j * 3 + e], 0) / n.size, 0.5 * give.get(i))),
+    );
+    [...near.keys()].forEach((i, k) => pos.set(to[k], i * 3));
+  }
+  // slopes of what it is now
+  const slope = new Map([...near.keys()].map((i) => [i, [0, 0, 0]]));
+  for (const T of faces) {
+    const [a, b, c] = T.map((i) => [0, 1, 2].map((e) => pos[i * 3 + e])),
+      [u, v] = [b, c].map((q) => q.map((w, e) => w - a[e])),
+      n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    for (const i of T) n.forEach((q, e) => (slope.get(i)[e] += q));
+  }
+  for (const i of new Set(more.index)) {
+    const j = of[i],
+      w = give.get(j);
     if (!w) continue;
-    // longer than wide, and a little flat in front
-    const n = [p[0] / 0.0062, (p[1] - y - 0.045) / 0.0105, (p[2] + 0.005) / 0.0072],
-      l = hypot(...n),
-      m = [0, 1, 2].map((e) => mix(normal[i * 4 + e], n[e] / l, w * 0.85)),
+    pos.set(pos.slice(j * 3, j * 3 + 3), i * 3);
+    const l = hypot(...slope.get(j)),
+      m = slope.get(j).map((q, e) => mix(normal[i * 4 + e], q / l, w)),
       k = hypot(...m);
-    for (let e = 0; e < 3; e++) normal[i * 4 + e] = m[e] / k;
+    m.forEach((q, e) => (normal[i * 4 + e] = q / k));
   }
 }

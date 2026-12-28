@@ -102,20 +102,10 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - The kit is asked for nothing. New there: whatever lies under a roof gets dim, dry and warm by itself; up to 128 parts for a place.
 - The river and the lake meet the water of the land module: at Sop Ruak and Mae Hong Son check that the two surfaces do not flicker through each other (lake at -1.45 m of its place, river at -7.95 m).
 
-## Next ten steps
-1. `node tools/places.mjs`, links and `place.mjs`, then a page job for the white temple: morning, before the bridge, inside, night.
-2. Correct whites, gold and `glow` there; carry the numbers over to the other places.
-3. Mae Hong Son at dusk from the north shore; get the mirror right before anything else there.
-4. Golden Triangle with `&land=1`: bank, shelf of the road, hill, boats; then blue temple, Phumin, Inthanon, summit.
-5. White temple under 500k.
-6. Dirt, stains, moss and plants along every foot of a wall; worn steps; puddles on terraces.
-7. Life: mist that drifts over the Inthanon terraces and through the bog at dawn, fish that ring the pond of the white temple, monks' robes on a line, lamps on the lake of Mae Hong Son, swallows round the chedis.
-8. play.js through each place: gate, stair, hall, altar, back; and by boat past Sop Ruak.
-9. Look at every place from 2 km and from the air, in the streamed country, and at the steps between levels.
-10. The three postcards, as `docs/thailand/shots/chiangrai-1.jpg` to `-3.jpg`:
-    - Mae Hong Son in the blue hour: the zinc tiers with their strings of light doubled in the still lake, reeds near, mist on the hills.
-    - The white temple in low sun after rain: from the forecourt along the bridge, glass glittering, the hall upside down in the pond.
-    - Inthanon at sunrise: one chedi close with its flowers wet with dew, the other behind it above a sea of cloud.
+## Next steps
+1. A real phone: nobody has seen these places on one.
+2. Mist that drifts over the Inthanon terraces at dawn, monks' robes on a line, swallows round the chedis.
+3. Dirt, moss and plants along the feet of the walls that still look new; worn steps.
 
 `chiangrai-6.jpg` (White Temple, 18:33) is new again with the thin veined lily leaves and flowers of 17 narrow petals; `chiangrai-7.jpg` is the market of Mae Salong at 7:00 at its new place, `chiangrai-11.jpg` the same from over the garden at 7:36 (`h=7.6`, `eye(-14,13,44,6,1,0,60)`), `place=mae-salong-market&land=1&w=clear&h=7`, `eye(9.5,2.3,2.2,30,3.0,-1.6,62)`.
 
@@ -123,7 +113,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 
 `chiangrai-8.jpg` and `chiangrai-10.jpg` (Wat Ming Mueang, 11:00 and 18:36) were taken again without the lamp posts: `eye(-14.2,2.2,19.3,0,3.9,14.4,62)`. `chiangrai-9.jpg` is older: one of the lamp posts taken away since still stands small at its left.
 
-`chiangrai-13.jpg` and `chiangrai-14.jpg` are the Blue Temple at 18:36, from the plaza and inside: `place=blue-temple&land=1&w=clear&h=18.6`, `eye(-5.8,2,40.5,0,6.3,0,60)` and `eye(0,3.5,9.5,0,5.1,-10,60)`.
+`chiangrai-13.jpg` and `chiangrai-14.jpg` are the Blue Temple from the plaza at 19:00 and inside at 18:36: `place=blue-temple&land=1&w=clear&h=19` (18.6), `eye(-5.5,1.7,38,0,6,0,66)` and `eye(0,3.5,9.5,0,5.1,-10,60)`.
 
 ## The Blue Temple, second round
 
@@ -145,6 +135,119 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - The ground is `rock.js` (`relief` in place.js): LAND is the open survey (Copernicus, every 45 m; the land of the game was about 60 m too low at the tip), RIM the cliff line of the open map, which faces south and south-east, PATHS and WAY_UP its footpaths. Get the same numbers with `tools/dev/plan.py 100.45407 19.85027 900 out.png`.
 - Sourced: rim, paths, viewpoint, car park, 1,628 m, path of earth steep at the end, 750 m from the car park. Guessed: how upright the wall is and how deep (some 80 m at the tip), the bay in the rim west of the tip (made so that one sees the wall on arrival), rope and posts, boards, stalls, stones, how many people sit where. Children who sing on the way up are told of in an article and are left out.
 - People come for the sunrise by hours: from 4:54 on, most are gone by 8:36.
-- The sea of mist is the sky's own (`js/sky/mist.js`), it comes by itself only on some cool mornings. For pictures: `W.set('live', true); Object.assign(W.force, { mist: 0.9, cover: 0.1 })` in the game, 7:00 to 7:10. The bench has none.
-- Seen in the game: arrival 6:54 (also emulated phone), 9:00; walked from the car park to the tip, nothing stuck. Not seen: rain, night, driving up the road, a real phone. Blades of grass still come through the path here and there outside the hill of rock.js.
-- `chiangrai-18.jpg` from the air at 7:09, `chiangrai-19.jpg` where one arrives at 7:00, both from the game with the mist switched on.
+- The sea of mist is the sky's own (`js/sky/climate.js`, `js/sky/mist.js`) and needs no rule for this place: counted day by day, its strength at 6:30 is over 0.6 on 87 % of the mornings of November, 97 % in December, all of January, 68 % in February; it thins from 7:36 and is gone by ten. At Mae Hong Son 84 to 90 % from November to January, at Pai 97 to 100 %. The test tool starts with clear weather: say `W.set('live', true)` (js/mod/weather.js) or there is none. The bench has none.
+- Before the sun (4:24 to 6:30) people climb the path, every second one with a light: the copies `torches` follow the walkers through `rowsOf` and `roundOf` of js/mod/people.js, 24 numbers to a person. A tea stall stands at the edge of the meadow. Both guessed.
+- The lawn round the tea stall takes the light of its lamp since the kit was mended; `chiangrai-22.jpg` shows it (`8; shot; 1 gas; shot`, the second picture). `tools/dev/chiangrai/probe.mjs` tells who and what stands of a place in the running game.
+- Seen in the game: arrival 6:54 (also emulated phone), 9:00; walked from the car park to the tip, nothing stuck. Not seen: rain, driving up the road, a real phone. Blades of grass still come through the path here and there outside the hill of rock.js.
+- `chiangrai-18.jpg` from the air at 7:09, `chiangrai-19.jpg` where one arrives at 7:00, `chiangrai-22.jpg` the tea stall at 5:15 (-129, 27, bearing 22), all from the game with its own weather, nothing forced.
+
+## Su Tong Pae (`js/th/su-tong-pae/`)
+- `line.js` holds the line of the bridge from the open map and the height of its floor. The last stretch, bend to hill, is drawn as one straight line (at most 1.3 m off the map), because `P.file` walks monks only from one point to one other.
+- The fields are the game's own: `ground: kind 5` over VALLEY, trees and houses cleared with `grass: true`. Water, stubble and young rice come from js/land by field. The stream under the bridge was in the game's land already.
+- Sourced: line, steps, places of the small houses, 2 m wide, floor of bamboo on given posts that are all different, about seven monks at six in the morning, golden image in the Burmese manner in a hall on the hill, open since 2012, a coffee shop at the temple end. The articles say 500 to 600 m; the bridge here is 298 m, 421 m with the way up as walked.
+- Guessed: rail, shelter at the bend, flags, boards, the shape of the hall (the kit of Chong Klang, made smaller), huts of the monks, height of the floor (some 1.5 m over the fields).
+- The monks go from 5:42 to 7:36, a little later than told, because in December it is light only then.
+- Walked in the game from the lane to the image, nothing stuck. Seen at 6:42, 7:03, 7:12, 9:00, 17:36 (emulated phone), 21:00. Not seen: rain, a real phone.
+- `chiangrai-20.jpg` monks on the bridge 7:03 (16, -8, bearing 63), `chiangrai-21.jpg` the arrival 7:12, both in clear weather; `chiangrai-23.jpg` the arrival 7:18 in the fog that lies there by itself on most mornings of the cool season.
+- The mats of the floor: each begins its weave somewhere else, one in three lies the other way about, two in five are old (darker, sagging up to 6 cm), three in ten are mended with a piece under a lath, their ends lie askew over the next one, and loose straw sticks out at the edges near the eye. How worn they are is guessed.
+- The small pale ball in the sky left of the Blue Temple at night is the moon, no lamp: seen from two spots 8 m apart it keeps its place against the clouds.
+
+## Phrae: teak house and dye yard (`js/th/phrae-teak/`)
+- `lace.js` = fretwork (hanging lace, balusters, arches, half-sun gables, barge boards), `house.js` = walls, stair, verandahs, roofs, `rooms.js` = furniture, `yard.js` = vats, shirts, lengths of cloth, racks, `held.js` = what the dyers hold, drawn in the axes of a hand that does the act `shovel`; another act needs other axes.
+- It stands on Charoen Mueang Road at the roundabout in place of nameless houses of the map, 39 m from the pin of Phrae (100.1403, 18.1446). Arrival works from there because the limit is 40 m; the pin would sit better on the house: 100.14035, 18.14425. The long hall beside the yard is the map's own; its edge sets the limit at x -16.7.
+- Sourced (articles on the old houses of Phrae and on mo hom): two storeys, high hipped roof, carving on gables, eaves and over the windows, a carved open band, a square porch in front, base of masonry about a metre high, craftsmen from China; earthen jars, cotton that comes out green and turns blue in the air, dipped again and again, shirts without collar with short sleeves and ties.
+- Guessed: this house as a whole (it copies none), measures, plan, stair, colours, coloured glass, furniture, the merchant's marks, the map on the wall. The dyers of Phrae work in Ban Thung Hong, some 4 km north; a yard beside a house in the old town is made up, so are its vats, racks, froth, stick and the hours (7:00 to 19:36).
+- The two dyers use the act `shovel`: his stick goes through both hands into the dye, her cloth over the rim. Whoever moves a vat has to move its dyer.
+- `pyramid()` with much `sag` lets the tiles dip through the boards beneath (12 cm); here it is 0.02.
+- Walked in the game: street, porch, hall, stair, upper hall, upper verandah; gate of the yard, vats, cloth; nothing stuck. The dyers were seen at work there as well. Seen at 9:00 (also emulated phone) and 19:00. Not seen: rain, a real phone, the menu's own jump to Phrae.
+- `chiangrai-24.jpg` the vats 9:00 `eye(-15.7,1.65,-20.9,-12.6,1.05,-17,66)`, `chiangrai-25.jpg` the house 19:00 `eye(-9.5,1.75,9.6,-4.2,4,-7,66)`, `chiangrai-26.jpg` the upper verandah 19:00 `eye(-5.9,6.4,-7.5,3,5.95,-7,70)`, `chiangrai-27.jpg` the mats of Su Tong Pae 7:12, all from the bench with `&land=1`.
+
+## Parked vehicles in walls
+- Wherever a place of mine takes roads away it now says `parked: true` too, else vehicles stay parked along the road that is gone. Phumin has a second outline 1.5 m beyond its wall for this alone.
+- `js/traffic.js` asked only whether the middle of the road lies in such an outline; now also where the vehicle stands. It acts on every place with `parked: true`. `parked()` of `tools/dev/chiangrai/probe.mjs` lists what is parked and drives near a point, in metres of the place.
+
+## What my places hold on a phone
+`node tools/dev/chiangrai/hold.cjs http://localhost:8800/NAME/index.html PLACE x z yaw [seconds] [shot.png]` opens the game with a phone's page, waits until the place stands, counts, takes the place
+out of the list and counts again; the difference is the place's own. `LONG=1` lists every worker and the largest textures with their maker. MB, one run each, scatter 1-2 MB (workers and textures more):
+
+| | scripts + arrays | smith | buffers on the card | textures | the whole page there: scripts + arrays / workers / buffers / textures |
+| --- | --- | --- | --- | --- | --- |
+| Mae Hong Son | 8.4 | 1.2 | 19.5 | 1.4 | 303 / 123 / 150 / 326 |
+| Ming Mueang | 1.9 | 0.1 | 12.3 | 0.1 | 323 / 114 / 154 / 325 |
+| Phumin | 3.0 | 0.3 | 11.4 | 0.3 | 315 / 112 / 144 / 334 |
+| White Temple | 5.8 | 1.2 | 9.8 | not clear | 284 / 217 / 125 / 303 |
+| Phrae (from the street) | 0.1 | 0.2 | 3.2 | 0.8, was 11.3 | 307 / 147 / 140 / 302 |
+
+- So the models are not what fills a phone. Leaving out twice as large details at middle distance would save only some 8 % of the triangles of my places; not done.
+- What was too much: the sheet of the boards, 1024 x 2048 for every place, 11 MB on the card and 8 MB of canvas on the page. 91 of 101 places with boards use less than 600 of its 2048 rows.
+  It is as tall as needed now and grows when more boards come (js/th/kit/lettering.js; js/th/kit/shade.js asks the picture for its height). Seen at Mae Salong's market and Patong.
+- Found on the way: on phones no place outside Bangkok's frame came at all, because js/th/kit/place.js told js/hooks.js its position in scene metres. Mended; Phumin, Ming Mueang, Mae Hong Son and the White Temple stand.
+- All thirteen places have come up on the phone page and were looked at there, one view each: Phrae, the White Temple, the Golden Triangle and the summit only from the road, Mae Hong Son only with a yard and its wall in view. Mae Salong's market holds most, 26 MB on the card: rows of copies keep all three levels as long as the place stands,
+  parts do not. Fetching the finest level of a row only when somebody is near would save 6.6 MB there, 12.6 at Kad Kong Ta, 8 at the other large street markets, next to nothing at most places; it is the kit's to decide.
+- `chiangrai-18.jpg` was taken again after the far trees were mended.
+- Not done: a real phone; what the page takes in the first seconds, while a place comes in.
+
+### The highest moment of a phone's page
+`tools/dev/chiangrai/peak.cjs URL OUT PLACE [without]` opens the page at the gate of the place as an iPhone and writes down its course: the process ten times a second, scripts and arrays of the page and of every
+worker. `without` strikes the place off the list. `TIDY=1` cleans up every second, `DUMP=12,55` prints the browser's own account at these seconds. This machine draws with the processor: on a phone all of it is faster.
+
+| at most, MB | as the browser likes | cleaned up every second |
+| --- | --- | --- |
+| Phumin | 1401-1423 | 1007 |
+| Phumin, same spot without the place | 1469 | |
+| Ming Mueang | 1497 | 1018 |
+| Mae Hong Son | 1436 | 1042 |
+| White Temple | 1591 | 1283 |
+| White Temple, same spot without the place | | 1132 |
+
+- Some 400 MB of the highest moment are waste that Chrome lets lie on a machine with much memory, 107 are the browser's own program file. Compare changes with `TIDY=1`; even so two runs differ by some 50, near the White Temple 100.
+- The first height comes at 10 to 16 s, behind the loading screen: the land's worker 200-290 (tiles of 14 MB, unpacked pictures of 16), `js/worker.js` some 100, the page 250.
+  The second at 55 to 75 s, when the workers of roadside (up to 206), helper (up to 140), tailor (up to 109) and land are at it at the same time. The worker that builds the places had 6 MB there at most.
+- A page that goes on far from Bangkok still makes Bangkok's rivers (27 MB), main roads (39), avenues, one square and the ground of Siam first, and moves to the country at 7 s.
+- Tried, not kept: starting in the country at once (Phumin, first height 932 instead of 1007, later as high as before; one run); at most 5 tiles and 2 + 2 pictures in the land's worker, let go of after 4 s and 2 s
+  (White Temple 1165 and 1189 instead of 1283; Phumin no gain; at rest 36 instead of 62). Too little to be sure of, and not my files.
+- Tried, not kept: the workers of roadside, helper and tailor one after another, helper and tailor closed when done (61dc2e92e, taken back in the commit after it; `git cherry-pick 61dc2e92e` brings it).
+  Highest moment after the page stands, mean of three runs each, before and after: START 974 -> 928 as Chrome likes and 715 -> 668 cleaned up; White Temple 1449 -> 1405 and 1064 -> 1070 (five runs after).
+  Single runs lie up to 190 apart. The small map of a phone would have filled later for it. In the second height arrays are 350-490 MB, some 160-200 of them the page's own, and buffers for the card grow from 83 to 133.
+
+### Who holds the arrays once the picture stands still
+From a heap snapshot (`tools/dev/chiangrai/arrays.cjs URL PLACE|START`), MB at the White Temple / at START, on a phone's page. 159 / 191 in all after 220 s.
+| what, file | MB | needed after upload |
+| --- | --- | --- |
+| sorted lists of what one bumps into, `js/play/solid.js` | 16.5 / 20.0 | yes, but 13.1 / - of it were river banks with 12 numbers where 4 do: 4.4 now (the change that stands is the one of th/frames) |
+| corners of the water, same file | 3.4 / 3.2 | yes |
+| shapes of the vehicles, `js/traffic/mesh.js` | 11.1 / 11.4 | no: static, never let go |
+| windows of land, `js/land` | 12 / - | yes, heights are read |
+| heights of the whole country, `js/land/height.js` | 13.3 / - | yes |
+| map of light, `js/lightmap.js` | 6.9 + 2.0 | yes; two tables of 6.4 beside it are made only when it is lit, so a visit by day has none |
+| people close by, `js/th/folk/close.js` | 10 / - | yes, written all the time |
+| `tLamp` in `js/hero/ground.js`, `tMark` in `js/bird/draw.js` | 4 + 4 / - | no: never uploaded there, so never let go |
+| `bench` in `js/hero/kit.js` | - / 10.5 | no |
+| rows in `js/hero/pool.js` | - / 6 | yes |
+| plans of the cells, `js/engine.js` | - / 12 | not looked into |
+
+Five runs each, before and after the two changes (banks, map of light), everything tidied up first, MB of the whole page: White Temple while loading 911 to 874, highest after it stands
+1081 to 1079, at the end 840 to 793; START 760 to 747, 720 to 746, 657 to 631. So 26 to 47 MB less at rest, and the highest moment after standing is the same within the scatter.
+
+## Arrivals upright on a phone, looked at one by one
+All thirteen places were seen as a journey ends. The Golden Triangle was thought the weakest, wrongly: the tool had put the visitor on the
+road. Its arrival is as it was. What was mended there all the same: three broad steps over the ragged slope between road and terrace (`FRONT` in place.js, measured), a name on the gate that
+can be read, blue rivers in the triangle. A stepped, too green strip on the river bank at about (55, 2) shows only from high above, and is still there. The shed on the corner of the terrace is cleared.
+The weakest was the summit of Inthanon: a brown board before a bare yard. One now comes up the steps out of the wood, with the chedi, marigolds, red rhododendrons and the sign ahead
+(postcard 29). New: old trees with ferns, tree ferns, moss, slabs in place of gravel; the path no longer sinks into the slope; the puddles of the bog are round, they were stars.
+Which plants stand round the sign itself, and the pots, are guessed.
+
+Two traps with pictures:
+- `play.js --at` puts the walker on the nearest road: 52 m off at the summit. `tools/dev/chiangrai/where.mjs` puts one exactly on x, z of a place and tells how far off it came out.
+- A page opened again counts the direction the other way than a compass: `peak.cjs` did it wrong until now, so its older pictures look the wrong way. Its figures are right.
+
+## Something to do within twenty steps
+Tried in the game with the key of the player, step by step (`use()` in `tools/dev/chiangrai/where.mjs`); the sound of the bell was not listened to, nor any of it done with a finger on a real phone.
+- Phu Chi Fa: "Buy hot tea, 20 baht" at the stall (moved from (-122, 8) to (-130, 27.5), so `chiangrai-22.jpg` shows its old spot), then "Sit down" on a bench by the rope, "Drink the tea" four times. Sold 4:30 to 18:30.
+  One arrives at the rope now, 2.5 m from the edge, or the lawn hides the valley: the rope runs 1.1 m from the edge there and 3.4 m elsewhere. `chiangrai-30.jpg`, 6:54, the game's own weather.
+- Mae Salong: "Buy oolong tea, 60 baht" from the host on the terrace, three stools over the fields. 6:00 to 18:30.
+- Summit of Inthanon: "Ring the bell", three bells on the slabs (`bell.js`), the middle one swings. That bells hang there is guessed.
+- `js/th/mae-salong/tea.js` is for any place, slopes too: `tea(P, { at, hours, dish, ask, answer, by, seats, top, reach, cup })`. Whoever has paid and walks off gets the cup at the next seat of that place.
+  Benches and stools can be used without tea. All prices are guessed.
+- In the packed page tea could not be bought at first: the packer follows only `import('...')` with the name written out. Try what is new on the packed page too. On 28 December the offer was seen there at Mae Salong; not bought, and Phu Chi Fa was not tried.
+- Speed on a phone, place by place: `docs/thailand/fast/chiangrai.md`.

@@ -5,7 +5,7 @@ export class Ground {
   constructor(half, cover, shut) {
     this.half = half;
     this.N = Math.round(half * 2);
-    this.plan = new Uint8Array(this.N * this.N); // 1 road, 2 house, 4 yard, 8 the edge of a road, a metre wide, 16 a trunk, 32 a bridge overhead, 64 pavement
+    this.plan = new Uint8Array(this.N * this.N); // 1 road, 2 house, 4 yard, 8 the edge of a road, a metre wide, 16 a trunk, 32 a bridge overhead, 64 pavement, 128 the yard of a school or a hospital
     this.cover = cover;
     this.n = cover ? Math.sqrt(cover.length) : 0;
     this.shut = shut;
@@ -85,6 +85,34 @@ export class Ground {
       this.each(x - 0.5, y - 0.5, x + 0.2, y + 0.2, (k) => (this.plan[k] |= 2));
     }
   }
+  // The ground before a school, a hospital or an office of the authorities is theirs up to the street, but for the verge: behind their wall nobody
+  // sells anything, nor before their gate. From the middle x, y of the wall along a; long: half the wall. As court() in js/th/houses/plot.js has it
+  yard(x, y, a, long, school, streets) {
+    const c = Math.cos(a),
+      s = Math.sin(a),
+      // metres to the kerb, as js/th/houses reckons them (paths do not count); 0: none, or another house stands in between
+      far = (v) => {
+        const px = x - s * v,
+          py = y + c * v,
+          d = streets.from(px, -py, c, -s)[0];
+        if (!(d < 24)) return 0;
+        for (let q = 1; q < d - 1.5; q++) if (this.look(px + c * q, py + s * q) & 2) return 0;
+        return d;
+      };
+    let any = false;
+    for (let v = -long; v <= long; v += 0.7) {
+      const d = far(v),
+        gate = Math.abs(v) < 3.4;
+      if (d) any = true;
+      // a school with nothing before a wall for 24 m may have its sports ground there
+      const end = d ? d - (gate ? 0 : 2) : school && !any && long >= 10 && Math.abs(v) < 16 ? 24 : 0;
+      for (let q = 0; q < end; q += 0.7) {
+        const i = Math.floor(x + c * q - s * v + this.half),
+          j = Math.floor(y + s * q + c * v + this.half);
+        if (i >= 0 && j >= 0 && i < this.N && j < this.N) this.plan[j * this.N + i] |= 128;
+      }
+    }
+  }
   // the trunk of a tree and what it wants round it
   tree(x, y) {
     this.each(x - 1.1, y - 1.1, x + 0.1, y + 0.1, (k) => (this.plan[k] |= 16));
@@ -94,13 +122,14 @@ export class Ground {
       j = Math.floor(y + this.half);
     return i >= 0 && j >= 0 && i < this.N && j < this.N && (this.plan[j * this.N + i] & 16) > 0;
   }
-  // 0 nothing, 1 road, 2 house, 4 yard, -1 outside the cell. In Bangkok's old tiles (no cover) the road of the next cell may
+  // 0 nothing, 1 road, 2 house or the yard of a school, 4 yard, -1 outside the cell. In Bangkok's old tiles (no cover) the road of the next cell may
   // reach over the border, which this plan does not know: that strip counts as road
   look(x, y) {
     const i = Math.floor(x + this.half),
       j = Math.floor(y + this.half);
     if (i < 0 || j < 0 || i >= this.N || j >= this.N) return -1;
-    return (this.plan[j * this.N + i] & 7) | (!this.cover && Math.min(i, j, this.N - 1 - i, this.N - 1 - j) < 7 ? 1 : 0);
+    const k = this.plan[j * this.N + i];
+    return (k & 7) | (k > 127 ? 2 : 0) | (!this.cover && Math.min(i, j, this.N - 1 - i, this.N - 1 - j) < 7 ? 1 : 0);
   }
   land(x, y) {
     if (!this.n) return 6;
@@ -149,6 +178,9 @@ export class Ground {
     if (this.look(x, y) !== 0 || this.trunk(x, y) || (this.cover && this.below(x, y))) return false;
     if (r > 0.6) for (const s of [-1, 1]) if (this.trunk(x + s * r * 0.8, y) || this.trunk(x, y + s * r * 0.8)) return false;
     for (let i = 0; i < 8; i++) if (this.look(x + Math.cos(i * 0.785) * r, y + Math.sin(i * 0.785) * r) > 0) return false;
+    // nor may it reach over the edge of a place made by hand: often there is a wall
+    if (this.shut)
+      for (let i = 0; i < 8; i++) if (this.shut(x + Math.cos(i * 0.785) * r, y + Math.sin(i * 0.785) * r)) return false;
     return this.alone(x, y, r) && !this.shut?.(x, y);
   }
   // free() and taken at once

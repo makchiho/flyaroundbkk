@@ -26,9 +26,8 @@
 // place sounds like js/sound/place.js, how each sound is made js/sound/bank/.
 import * as E from '../engine.js';
 import { hooks } from '../hooks.js';
-import { roads, roadPoint } from '../props.js';
 import { land, KIND } from '../land/index.js';
-import { O, toCountry, toScene } from '../land/frame.js';
+import { toCountry, toScene } from '../land/frame.js';
 import { CITY } from '../city.js';
 import { clock } from '../play/online/clock.js';
 import { play as game } from '../play/index.js';
@@ -37,10 +36,11 @@ import * as desk from '../sound/mixer.js';
 import { kept } from '../th/pads.js';
 import { CALLS, HOUSES, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
 import { Underway } from '../sound/underway.js';
-import { ghostly } from '../sound/bank/pace.js';
+import { FEET } from '../sound/bank/pace.js';
 import { Waking } from '../sound/waking.js';
 import { Lake } from '../sound/lake.js';
 import { Hall } from '../sound/hall.js';
+import { Shadow } from '../sound/shadow.js';
 import { Metro } from '../sound/metro.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { Switch } from '../sound/switch.js';
@@ -49,6 +49,7 @@ import { Masts } from '../sound/masts.js';
 import { Beach } from '../sound/beach.js';
 import { Lanterns } from '../sound/lanterns.js';
 import { Bats } from '../sound/bats.js';
+import { Hooves } from '../sound/hooves.js';
 import { Paddles } from '../sound/paddles.js';
 import { Lifts } from '../sound/lifts.js';
 import { Buskers } from '../sound/buskers.js';
@@ -62,6 +63,8 @@ import { Crowd } from '../sound/crowd.js';
 import { standing } from '../th/index.js';
 import { Radio } from '../play/radio/index.js';
 import { Under } from '../play/radio/under.js';
+import { Rota } from '../sound/rota.js';
+import { BIN, came, houses, spot, trees, ways } from '../sound/around.js';
 const { sin, cos, exp, max, min, hypot, random, PI, pow, abs, floor } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x));
@@ -71,42 +74,8 @@ export const probe = { an: null, level: {}, claps: 0, calls: 0, count: desk.coun
 let mods = null,
   vol = 0.8;
 
-// ---- what is where: roads, elevated rail and trees near the ear, gathered as the map arrives ----
-const BIN = 125,
-  trees = new Map(), // how many in each square of 125 m
-  houses = new Map(), // key of the cell -> what the map says of its houses, for the rain on their roofs
-  ways = new Map(); // their heights are above the ground, not above the sea
-const spot = (x, z) => floor(x / BIN) + ',' + floor(z / BIN);
 export function init() {
-  hooks.cell.push((cell, D) => {
-    const k = cell.key,
-      x = cell.mid.x - E.S / 2,
-      z = cell.mid.z + E.S / 2,
-      R = [];
-    for (const r of roads(D)) {
-      if (r.c > 6) continue;
-      for (let i = 0; i < r.x.length; i += 2) {
-        const p = roadPoint(cell, r, i);
-        R.push(p[0], r.h ? r.h[i] : 0, p[1], r.c <= 4 ? 1 - r.c * 0.14 : 0.12);
-      }
-    }
-    if (R.length) ways.set(k, R);
-    if (D.a?.length) {
-      const [west, north] = [x + O.x, cell.mid.z - E.S / 2 + O.z];
-      houses.set(k, { cell, west, north, D: { a: D.a, b: D.b, ag: D.ag } });
-    }
-    if (D.t) {
-      const T = new Map();
-      for (let i = 0; i < D.t.length; i += 4) {
-        const s = spot(x + (D.t[i] / 65535) * E.S, z - (D.t[i + 1] / 65535) * E.S);
-        T.set(s, (T.get(s) || 0) + 1);
-      }
-      trees.set(k, T);
-    }
-  });
-  hooks.drop.push((c) => [trees, ways, houses].forEach((m) => m.delete(c.key)));
   hooks.shift.push((dx, dz) => {
-    [trees, ways].forEach((m) => m.clear());
     desk.shift(dx, dz);
     passers.shift(dx, dz);
     lake.shift();
@@ -114,6 +83,7 @@ export function init() {
     metro.shift(dx, dz);
     lifts.shift();
     bats.shift();
+    hooves.shift();
     beach.shift();
     fields.shift();
     given = [];
@@ -174,6 +144,7 @@ function listen() {
     () =>
       play(name, { ...feet(0.4), gain, bus: 'own' });
   game.on('splash', body('splash'));
+  game.on('bubbles', () => play('breath.under', { gain: 0.9, bus: 'own', vary: 0.15 }));
   game.on('climb', body('body.climb'));
   game.on('jump', body('body.jump', 0.8));
   game.on('fall', body('body.fall'));
@@ -191,6 +162,7 @@ function listen() {
   });
   // somebody has a word for the player: the words are on the screen, the voice is here
   game.on('say', (l) => !l.you && playing && crowd.say(l.at ?? game.folk?.head?.(l.who), l.whose, l.secs, l.mood));
+  game.on('paddle', (x, y, z) => play('paddle.pull', { x, y, z, vary: 0.1, bus: 'own' }));
   game.on('stall', (what) => {
     if (what === 'buy') play('coin', { ...feet(1), bus: 'own' });
     else if (what === 'fuel') play('fuel', { ...feet(0.8), last: 3.5, soft: 0.2, bus: 'own', patience: 2 });
@@ -244,7 +216,7 @@ const button = new Switch(desk, (yes) => {
   playing = yes;
   probe.an = desk.an;
   if (yes) {
-    sense = 0;
+    rota.begin();
     radio.wake();
   }
   desk.glide(desk.main.gain, yes ? vol : 0, yes ? 0.7 : 0.15);
@@ -266,7 +238,7 @@ export const play = (name, how) => (playing && !(name === 'bump' && again(how)) 
 // Who leans on a wall or on another car touches it twenty times a second. Only a harder knock than the last is news; the rest is worn down.
 let knock = { t: -9, gain: 0 };
 function again(how) {
-  const t = desk.ctx?.currentTime ?? 0,
+  const t = performance.now() / 1000,
     gain = how?.gain ?? 1,
     left = knock.gain * exp((knock.t - t) / 1.1);
   if (gain < left * 1.25) return true;
@@ -316,19 +288,66 @@ const ahead = (d) => ({ x: game.me.x + desk.ear.fx * d, y: game.me.y + 1.5 + d *
 const SOLE = {
   [KIND.none]: 'asphalt', [KIND.forest]: 'leaves', [KIND.shrub]: 'grass', [KIND.grass]: 'grass', [KIND.crop]: 'earth', [KIND.paddy]: 'mud',
   [KIND.town]: 'concrete', [KIND.bare]: 'earth', [KIND.sand]: 'sand', [KIND.water]: 'water', [KIND.marsh]: 'mud', [KIND.mangrove]: 'mud',
-  [KIND.orchard]: 'grass', [KIND.rubber]: 'leaves', [KIND.oilpalm]: 'grass', [KIND.coconut]: 'grass', [KIND.rock]: 'concrete', paving: 'concrete', marble: 'tile', rock: 'concrete', stone: 'concrete', deck: 'wood',
+  [KIND.orchard]: 'grass', [KIND.rubber]: 'leaves', [KIND.oilpalm]: 'grass', [KIND.coconut]: 'grass', [KIND.rock]: 'concrete', [KIND.slab]: 'concrete', paving: 'concrete', marble: 'tile', rock: 'concrete', stone: 'concrete', deck: 'wood',
   steel: 'metal', dirt: 'earth', soil: 'earth', road: 'asphalt',
 }; // prettier-ignore
+/** 0..1: how loud it is all round, a still lane or a busy street */
+const loud = () => ss(-50, -38, desk.count.back ?? -60);
 export function step(surface = 'asphalt', how = {}) {
   if (!playing) return;
   const w = mods?.weather?.now ?? {},
-    s = SOLE[surface] ?? surface,
+    kind = SOLE[surface] ?? surface,
+    s = tread?.on.includes(surface) || tread?.on.includes(kind) ? tread.as : kind,
     g = (how.gain ?? 1) * (how.run ? 1.7 : 1);
   const name = desk.meta['step.' + s] ? 'step.' + s : 'step.asphalt';
-  desk.shot(name, { ...how, gain: g, pitch: (how.pitch ?? 1) * (how.run ? 1.06 : 1), vary: 0.12, bus: 'own' });
+  let soft = g;
+  // where the street is loud the ear leaves one's own feet out; gravel, leaves and boards one hears all the same
+  if (!/gravel|wood|leaves|metal|bamboo|plank/.test(s)) soft *= 1 - 0.44 * loud();
+  desk.shot(name, { ...how, gain: soft, pitch: (how.pitch ?? 1) * (how.run ? 1.06 : 1), vary: 0.12, bus: how.bus ?? 'own' });
+  // bamboo rubs on bamboo
+  if (s === 'bamboo' && Math.random() < 0.4)
+    desk.shot('raft.creak', { ...how, gain: 0.6 * soft, delay: 0.06, vary: 0.2, bus: how.bus ?? 'own' });
   // on wet ground a little splash with it
-  if (w.wet > 0.5 && !/water|sand|leaves|wood|metal/.test(s))
+  if (w.wet > 0.5 && !/water|wet|sand|leaves|wood|metal|bamboo|plank/.test(s))
     desk.shot('step.water', { ...how, gain: g * 0.4 * w.wet * (cover.over ? 0.1 : 1), vary: 0.2, bus: 'own' });
+}
+// Those who walk past have feet too: the nearest three, where it is quiet enough to hear them
+const trod = new WeakMap(); // person of js/th/folk/mind.js -> how many steps they had taken
+function soles(ear) {
+  const still = 1 - loud();
+  if (still < 0.1) return;
+  const near = [];
+  for (const p of game.folk?.awake?.() ?? []) {
+    const n = floor(p.steps * 2), // steps counts both feet as one
+      was = trod.get(p);
+    trod.set(p, n);
+    const d = hypot(p.x - ear.x, p.y - ear.y, p.z - ear.z);
+    if (was !== undefined && n !== was && p.speed > 0.3 && !p.ridden && d < 10) near.push([d, p]);
+  }
+  for (const [, { x, y, z }] of near.sort((a, b) => a[0] - b[0]).slice(0, 3))
+    // (a hand over the floor, or the floor itself would stand between)
+    step(ground(x, z, y + 0.3).kind, { x, y: y + 0.25, z, gain: 0.35 + 0.35 * still, bus: 'world' });
+}
+// whoever sweeps: each stroke of the broom as the arms swing (sweep() in js/th/folk/acts.js)
+const swept = new WeakMap();
+function brooms() {
+  for (const p of game.folk?.awake?.() ?? []) {
+    const t = p.stir?.on?.get('sweep')?.t;
+    if (t === undefined) continue;
+    const n = floor((t * 2.6) / Math.PI + 0.5);
+    if (swept.has(p) && swept.get(p) !== n) desk.shot('broom.stroke', { x: p.x, y: p.y + 0.2, z: p.z, vary: 0.1 });
+    swept.set(p, n);
+  }
+}
+// the volunteer at a school crossing whistles as the sign goes up (js/th/folk/scenes.js)
+const holding = new WeakSet();
+function school() {
+  for (const p of game.folk?.awake?.() ?? []) {
+    if (p.who?.role !== 'warden') continue;
+    const stop = p.base === 'halt';
+    if (stop && !holding.has(p)) desk.shot('whistle.school', { x: p.x, y: p.y + 1.6, z: p.z, vary: 0.04 });
+    stop ? holding.add(p) : holding.delete(p);
+  }
 }
 export const radio = new Radio(desk, () => playing);
 const score = new Under(desk, () => playing);
@@ -459,7 +478,7 @@ const MODEL = {
     tuk: 'tuktuk',
     moto: 'scooter',
   },
-  REVS = { scooter: [1700, 7600, [4, 9, 15, 24]], tuktuk: [1150, 4600, [4, 9, 16, 24]], bus: [600, 2300, [3, 6, 11, 17, 26]], truck: [600, 2300, [3, 6, 10, 15, 22]], pickup: [760, 3000, [4, 9, 16, 25]], van: [700, 2900, [4, 9, 16, 25]], other: [780, 3300, [5, 11, 18, 28]] }, // prettier-ignore
+  REVS = { etan: [420, 1900, [3, 6, 10]], scooter: [1700, 7600, [4, 9, 15, 24]], tuktuk: [1150, 4600, [4, 9, 16, 24]], bus: [600, 2300, [3, 6, 11, 17, 26]], truck: [600, 2300, [3, 6, 10, 15, 22]], pickup: [760, 3000, [4, 9, 16, 25]], van: [700, 2900, [4, 9, 16, 25]], other: [780, 3300, [5, 11, 18, 28]] }, // prettier-ignore
   live = new Map(); // vehicle of the simulation -> its engine
 /** turns of an engine at v metres a second, as a driver in no hurry changes gear */
 function revs(kind, v) {
@@ -473,12 +492,27 @@ let sim = null,
   river = null;
 import('../traffic.js').then((m) => ([sim, river] = [m.sim, m.river]));
 // up: how high the ear is above the ground; the country itself reaches 2500 m above the sea, and the heights of the cars count from there
+// A bus that comes to a stand lets go of its air. At a stop its doors open and shut: whoever makes it stop there sets v.doors, true while they are open
+function pulls(v, m) {
+  const at = { x: v.x, y: v.h + 0.8, z: -v.y, vary: 0.05 };
+  if (v.v > 2.5) m.rolls = true;
+  else if (v.v < 0.25 && m.rolls) {
+    m.rolls = false;
+    desk.shot('bus.sigh', at);
+  }
+  // (the old bus, 1, drives with its door open)
+  if (!!v.doors !== !!m.doors && v.vr !== 1) desk.shot('bus.doors', at);
+  m.doors = v.doors;
+}
 function traffic(e, up, dt) {
   const L = [];
   if (sim && up < 160)
     for (const v of sim.cars) {
-      const d = hypot(v.x - e.x, v.h + 1 - e.y, -v.y - e.z);
-      if (d > 90 || v.fade > 0.5) continue;
+      const dx = v.x - e.x,
+        dz = v.y + e.z;
+      if (dx * dx + dz * dz > 8100 || v.fade > 0.5) continue; // most of them are far away
+      const d = hypot(dx, v.h + 1 - e.y, dz);
+      if (d > 90) continue;
       L.push([d * (live.has(v) ? 0.75 : 1), v]);
     }
   L.sort((a, b) => a[0] - b[0]);
@@ -498,7 +532,7 @@ function traffic(e, up, dt) {
     if (!m)
       live.set(
         v,
-        (m = engine(MODEL[v.k] || 'car', {
+        (m = engine((v.m === 'farmtruck' || v.m === 'etan' ? 'etan' : MODEL[v.k]) || 'car', {
           x: v.x,
           y: v.h + 0.7,
           z: -v.y,
@@ -509,6 +543,7 @@ function traffic(e, up, dt) {
       );
     const a = m.was === undefined ? 0 : (v.v - m.was) / dt;
     m.was = v.v;
+    if (m.kind === 'bus') pulls(v, m);
     // the traffic makes a car wherever nobody looks, and that may be behind the player's back: it comes up slowly, never at a stroke
     m.here = min(1, (m.here ?? 0) + dt / 1.6);
     // it fades where it falls behind the others, at the end of hearing, and as the traffic takes it away: never cut off at full voice
@@ -535,12 +570,14 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   stands = new Stands(desk),
   crowd = new Crowd(desk),
   hall = new Hall(desk),
+  shadow = new Shadow({ ...desk, clock: () => clock.time() }),
   lake = new Lake(desk),
   waking = new Waking(desk),
   underway = new Underway(desk),
   lanterns = new Lanterns(desk),
   lifts = new Lifts(desk),
   bats = new Bats(desk),
+  hooves = new Hooves(desk),
   paddles = new Paddles(desk),
   buskers = new Buskers({ ...desk, clock: () => clock.time() }),
   platform = new Platform(desk, toScene),
@@ -559,40 +596,60 @@ let transit = null,
   roadside = null,
   sands = null, // js/th/beach
   sky = null; // js/th/lanna/yipeng.js
-function others(ear) {
-  if (mods?.transit && !transit) {
-    transit = {};
-    import('../th/transit/index.js').then((m) => (transit = m));
-    import('../th/transit/waiting.js').then((m) => (waiting = m));
-    import('../th/roadside/index.js').then((m) => (roadside = m));
-  }
-  lid = carriage();
-  above(ear);
-  if (transit?.transit?.lifts) lifts.look(ear, transit.transit.lifts, clock.time(), toCountry, toScene);
-  if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
-  if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
-  beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing, inns);
-  if (!sky && [...standing.values()].some((p) => p.rows?.festival))
-    ((sky = {}), import('../th/lanna/yipeng.js').then((m) => (sky = m)));
-  if (sky?.risen) lanterns.look(ear, standing.values(), clock.time(), sky.tonight() || 0, sky.risen);
-  railmarket.look(ear, standing.get('maeklong'), clock.time());
-  underway.look(ear, standing, clock.time());
-  paddles.look(ear, standing, clock.time());
-  bats.look(ear, mods?.animals?.bats?.());
-  lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour, waking.open < 1);
-  fields.look(
-    ear,
-    ...toCountry(ear.x, ear.z),
-    clock.time(),
-    world,
-    game.mode === 'foot' ? pace(ear) : 9,
-    mods?.animals?.choir ? mods.animals : null,
-  );
-  masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts);
-  if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
-  stands.look(ear, hooks.stalls);
-  crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : railmarket.level * hush);
-}
+// one after the other, twice a second
+const others = [
+  () => {
+    const { ear } = desk;
+    if (mods?.transit && !transit) {
+      transit = {};
+      import('../th/transit/index.js').then((m) => (transit = m));
+      import('../th/transit/waiting.js').then((m) => (waiting = m));
+      import('../th/roadside/index.js').then((m) => (roadside = m));
+    }
+    lid = carriage();
+    above(ear);
+  },
+  () => {
+    const { ear } = desk;
+    if (transit?.transit?.lifts) lifts.look(ear, transit.transit.lifts, clock.time(), toCountry, toScene);
+    if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
+  },
+  () => {
+    const { ear } = desk;
+    if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
+    beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing, inns);
+    if (!sky && [...standing.values()].some((p) => p.rows?.festival))
+      ((sky = {}), import('../th/lanna/yipeng.js').then((m) => (sky = m)));
+    if (sky?.risen) lanterns.look(ear, standing.values(), clock.time(), sky.tonight() || 0, sky.risen);
+  },
+  () => {
+    const { ear } = desk;
+    railmarket.look(ear, standing.get('maeklong'), clock.time());
+    underway.look(ear, standing, clock.time());
+    paddles.look(ear, standing, clock.time());
+    bats.look(ear, mods?.animals?.bats?.());
+    lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour, waking.open < 1);
+  },
+  () =>
+    fields.look(
+      desk.ear,
+      ...toCountry(desk.ear.x, desk.ear.z),
+      clock.time(),
+      world,
+      game.mode === 'foot' ? pace(desk.ear) : 9,
+      mods?.animals?.choir ? mods.animals : null,
+    ),
+  () => {
+    const { ear } = desk;
+    masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts, softly);
+    if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
+  },
+  () => {
+    const { ear } = desk;
+    stands.look(ear, hooks.stalls, game.mode === 'foot');
+    crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : railmarket.level * hush, game.folk?.awake?.());
+  },
+];
 // metres a second the player walks, between two looks
 let stood = null;
 function pace(ear) {
@@ -609,7 +666,7 @@ const cover = { tin: 0, tile: 0, over: null, floors: 0, umbrella: 0, cloth: 0, c
   CLOTH = new Set(['tuktuk', 'samlor', 'longtail']),
   AWNING = new Set(['somtam', 'fruitStand', 'durianStand', 'curryStand', 'tyreShop', 'crafts', 'cartGrill', 'cartNoodle']),
   BARE = new Set(['scooter', 'motorbike', 'moped', 'bicycle', 'jetski', 'speedboat']),
-  NEAR = new Set(['rain.car', 'rain.cloth', 'rain.roof', 'rain.plink', 'rain.tile']); // right above the head: no wall and no lid before it
+  NEAR = new Set(['rain.car', 'rain.cloth', 'rain.roof', 'rain.plink', 'rain.tile', 'reef.crackle']); // right above the head: no wall and no lid before it; and a reef, which one hears in the water itself
 // a place says it with P.roof()
 function ofPlaces(ear) {
   const out = [];
@@ -649,9 +706,16 @@ function ofStations(ear) {
   }
   return out;
 }
+// The roofs of the houses are thousands to look through: only when the ear has gone a step or other houses have come
+let roofs = null;
 function above(ear) {
-  const near = [...houses.values()].filter(({ cell: { mid } }) => hypot(mid.x - ear.x, mid.z - ear.z) < E.S * 0.71 + 90);
-  Object.assign(cover, roofsAt(near, ...toCountry(ear.x, ear.z), ear.y, E.S));
+  const [e, n] = toCountry(ear.x, ear.z),
+    { y } = ear;
+  if (!(roofs?.of === came.moves && hypot(roofs.e - e, roofs.n - n, roofs.y - y) < 0.3)) {
+    const near = [...houses.values()].filter(({ cell: { mid } }) => hypot(mid.x - ear.x, mid.z - ear.z) < E.S * 0.71 + 90);
+    roofs = { e, n, y, of: came.moves, is: roofsAt(near, e, n, y, E.S) };
+  }
+  Object.assign(cover, roofs.is);
   cover.house = !!cover.over;
   madeRoofs(cover, [...ofPlaces(ear), ...ofStations(ear)]);
   // (a ray upwards would not do: houses with rooms have no solid roof.) A roof that belongs to no house of the map: a bridge, a station, a hall made by hand
@@ -736,18 +800,16 @@ function park() {
 // ---- mixing, a few times a second ----
 const beds = new Map(),
   going = new Map(); // calls that last: key -> its loop
-let sense = 0,
-  heardTo = 0, // the clock up to which calls have been given out
+let heardTo = 0, // the clock up to which calls have been given out
   waves = -1,
   W = 0,
   R = { sum: 0, d: 1e9, n: 0 },
-  slowly = 0;
+  up = 0, // how high the ear is over the ground
+  under = false, // the head is under water
+  mixed = false; // the desk has just had its turn
 export function update(dt, eye) {
   if (!playing) return;
-  const now = mods?.weather?.now ?? { rain: 0, wet: 0, cover: 0 },
-    b = mods?.bird,
-    flying = !!b?.flying?.(),
-    me = game.me,
+  const me = game.me,
     there = game.mode !== 'map' && game.mode !== 'fly',
     m = E.camera.matrixWorld.elements,
     ear = desk.ear;
@@ -760,53 +822,55 @@ export function update(dt, eye) {
   if (!isFinite(ear.x + ear.y + ear.z + ear.fx)) return; // whoever lost the camera: better a moment's silence than a dead desk
   ear.me = there ? { x: me.x, z: me.z, riding: !!game.ride } : null;
   walk(dt);
-  if ((sense -= dt) > 0) return desk.quick();
-  const passed = 0.1 - sense;
-  sense = 0.1;
-  const floorY = land.at(ear.x, ear.z),
-    up = max(0, ear.y - floorY),
-    water = land.water(ear.x, ear.z),
-    under = there && water !== null && ear.y < water - 0.1;
-  glance(ear, up);
-  if (flying && b.state) fly(b.state);
-  else park();
-  traffic(ear, up, passed);
-  passers.move(passed);
-  metro.move(passed);
-  if (--slowly <= 0) {
-    // what is around changes slowly
-    slowly = 5;
-    if (up < 700) {
-      R = hear(ways, ear, up, 220);
-      W = wood(ear);
-    } else R = { sum: 0, d: 1e9, n: 0 };
-    metro.look(
-      ear,
-      (mods?.rail?.trains?.() ?? []).map((q) => ({
-        ...q,
-        y: q.h,
-        z: -q.y,
-        v: q.speed,
-        at: q.stop && [q.stop[0], q.stop[2], -q.stop[1]],
-      })),
-      clock.time(),
-    );
-    survey(now, up, under);
-    famous(ear, now);
-    others(ear);
-    radio.given(game.story?.book?.s?.radio);
-  }
-  calls(ear);
-  struck(ear, under);
-  waking.look(ear, game.mode, E.hour, Waking.near(ear, standing));
-  surf(ear);
-  shut += (shutIn() - shut) * (1 - Math.exp(-passed * 1.5)); // a step or two, not a switch
-  desk.walled(under ? 0 : shut);
-  desk.cover(max(closed, lid), under);
-  desk.mix();
-  radio.update(passed);
-  for (const r of barRadios) r.update(passed);
-  score.update(radio);
+  mixed = false;
+  rota.tick(dt);
+  if (!mixed) desk.quick();
+}
+const skyNow = () => mods?.weather?.now ?? { rain: 0, wet: 0, cover: 0 };
+// first what hurries, then what is around, which changes slowly: each of them comes in a frame of its own if there are enough
+const rota = new Rota([
+  [
+    0.1,
+    () => {
+      const { ear } = desk,
+        water = land.water(ear.x, ear.z);
+      up = max(0, ear.y - land.at(ear.x, ear.z));
+      under = game.mode !== 'map' && game.mode !== 'fly' && water !== null && ear.y < water - 0.1;
+      glance(ear, up);
+      const b = mods?.bird;
+      if (b?.flying?.() && b.state) fly(b.state);
+      else park();
+    },
+    (since) => (traffic(desk.ear, up, since), passers.move(since), metro.move(since)),
+    () => calls(desk.ear),
+    () => struck(desk.ear, under),
+    (since) => {
+      const { ear } = desk;
+      waking.look(ear, game.mode, E.hour, Waking.near(ear, standing));
+      surf(ear);
+      shut += (shutIn() - shut) * (1 - Math.exp(-since * 1.5)); // a step or two, not a switch
+      desk.walled(under ? 0 : shut);
+      desk.cover(max(closed, lid), under);
+      radio.update(since);
+      for (const r of barRadios) r.update(since);
+      score.update(radio);
+    },
+    () => (desk.mix(), (mixed = true)),
+  ],
+  [
+    0.5,
+    () => ((R = up < 700 ? hear(ways, desk.ear, up, 220) : { sum: 0, d: 1e9, n: 0 }), (W = up < 700 ? wood(desk.ear) : W)),
+    () => trains(desk.ear),
+    () => survey(skyNow(), up, under),
+    () => famous(desk.ear, skyNow()),
+    ...others,
+    () => radio.given(game.story?.book?.s?.radio),
+  ],
+]);
+probe.rota = rota;
+function trains(ear) {
+  const all = mods?.rail?.trains?.() ?? [];
+  metro.look(ear, all.map((q) => ({ ...q, y: q.h, z: -q.y, v: q.speed, at: q.stop && [q.stop[0], q.stop[2], -q.stop[1]] })), clock.time()); // prettier-ignore
 }
 // roofs of the places made by hand within 120 m: where the map knows no houses they are the town
 function built(ear) {
@@ -866,6 +930,7 @@ function survey(now, up, under) {
     roof: roof < 16 || shut > 0.5 || (now.rain > 0 && cover.over) ? 1 : 0,
     cover,
     under,
+    salt: !!shore,
     relief,
     room,
     wild,
@@ -938,10 +1003,18 @@ let given = [], // { s, name, every, gain, id, x, y, z, reach } within hearing
   struckTo = 0;
 // people talk lower where somebody plays for them: 1, or less near a band
 let hush = 1,
+  softly, // P.sound('soft masts', ...) near here: for js/sound/masts.js
+  tread = null, // what is underfoot here, one of TREAD
   wild = false, // the houses here stand in the wild, P.sound('wild', ...)
   players = [], // P.sound('street music', ...) near here: js/sound/buskers.js
   inns = [], // P.sound('beach bar', ...) near here: their radios are played by js/sound/beach.js
   court = 0; // 0..1: how far inside a place that asks for silence, P.sound('still', ...)
+// what P.sound() says of the floor within its r: which grounds sound as what
+const TREAD = {
+  'bamboo floor': { on: ['wood'], as: 'bamboo' },
+  'old planks': { on: ['wood'], as: 'plank' },
+  'wet rock': { on: [KIND.slab, 'rock', 'water'], as: 'wet' },
+};
 const TALK = /^(crowd|talk|laugh|shout|vendor)/;
 function famous(ear, now) {
   const talk = hush;
@@ -952,6 +1025,8 @@ function famous(ear, now) {
   inns = [];
   players = [];
   wild = false;
+  tread = null;
+  softly = undefined;
   const all = new Set();
   const source = (id, i, q, x, y, z) => {
     if (id === 'khantoke' && q.kind === 'northern band') return; // it plays to the dances: js/sound/hall.js
@@ -960,6 +1035,8 @@ function famous(ear, now) {
     if (q.kind === 'beach bar' && d < 95) inns.push({ id: `${id},${i}`, d, at: { x, y, z } });
     if (q.kind === 'street music' && d < 62) players.push({ id: `${id},${i}`, d, at: { x, y, z }, n: q.n ?? 1 });
     if (q.kind === 'wild' && d < r) wild = true;
+    if (d < r && q.kind === 'soft masts') softly = { late: 1 / 3, gain: 0.4 };
+    if (d < r) tread = TREAD[q.kind] ?? tread;
     if (q.kind === 'still') court = max(court, 1 - ss(0.6 * r, 1.2 * r, d));
     if (d > r * 3) return;
     // koels and mynas do not live on the high mountains
@@ -975,9 +1052,9 @@ function famous(ear, now) {
           (s.name.startsWith('bird') || s.name.startsWith('cicada')
             ? (1 - 0.5 * (now.mist ?? 0)) * (1 - ss(0.08, 0.55, now.rain))
             : 1),
-        ghost = q.kind.startsWith('ghost'),
+        feet = FEET[q.kind],
         // (the people begin to count anew every 5000 seconds)
-        key = `${id},${i},${j}${ghost ? ',' + floor(clock.time() / 5000) : ''}`,
+        key = `${id},${i},${j}${feet ? ',' + floor(clock.time() / 5000) : ''}`,
         at = { x, y, z, reach: r * 2.5, gain, ...(s.ref && { ref: s.ref }) };
       if (s.every) {
         if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
@@ -993,12 +1070,13 @@ function famous(ear, now) {
               ...at,
               k: i,
               rise: 1.5,
-              time: s.name.startsWith('band') ? clock.time : ghost ? () => ghostly(clock.time()) : undefined,
+              time: s.name.startsWith('band') ? clock.time : feet ? () => feet(clock.time()) : undefined,
             }),
           );
       }
     });
   };
+  let cloth = null; // of a shadow theatre near here
   for (const [id, p] of standing) {
     // what goes about while it sounds, a procession: P.moving = [{ kind, r, gain, at: (time) => [[x, z], ...] }], as many voices as places
     if (p.at)
@@ -1010,10 +1088,18 @@ function famous(ear, now) {
       );
     const rows = p.rows?.sounds;
     if (!rows?.length || !p.at) continue; // it may still be coming up
+    const play = rows.find((q) => q.kind === 'shadow play');
+    if (play) {
+      const [x, z] = p.toScene(play.x, play.z),
+        [a, b] = p.toScene(play.x + 1, play.z),
+        [c, e] = p.toScene(play.x, play.z + 1);
+      cloth = { x, z, y: p.y0 + play.y, ax: a - x, az: b - z, fx: c - x, fz: e - z };
+    }
     rows.forEach((q, i) => source(id, i, q, p.toScene(q.x, q.z)[0], p.y0 + (q.y || 0), p.toScene(q.x, q.z)[1]));
   }
   buskers.look(ear, players, clock.time(), E.hour);
-  hush = min(hush, buskers.hush);
+  shadow.look(ear, cloth, clock.time(), E.hour);
+  hush = min(hush, buskers.hush, shadow.hush);
   beach.soft = buskers.soft;
   const day = clock.date().weekday,
     [CE, CN] = toCountry(ear.x, ear.z);
@@ -1037,6 +1123,10 @@ function struck(ear, under) {
   if (abs(t - from) > 3 || under) return;
   stands.call(from, t);
   crowd.call(from, t);
+  soles(ear);
+  school();
+  brooms();
+  hooves.step(ear, mods?.animals?.ponies?.());
   for (const q of given)
     for (const n of strikes(word(q.key), q.every, from, t)) {
       if ((n * 0.618) % 1 > waking.open) continue;
@@ -1047,6 +1137,7 @@ function struck(ear, under) {
         y: q.y,
         z: q.z + (((n * 0.414) % 1) - 0.5) * 2 * free,
         reach: q.reach,
+        ref: q.ref,
         gain: q.gain * (0.7 + 0.3 * ((n * 0.732) % 1)),
         k: q.name.startsWith('temple') ? word(q.key) % 5 : n,
       });

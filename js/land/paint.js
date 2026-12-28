@@ -5,60 +5,166 @@
 import { shaper } from '../th/pads.js';
 import * as files from './sources.js';
 import * as H from './height.js';
+import { drop } from './spent.js';
 import { field } from './fields.js';
 import { soil } from '../th/pads.js';
 import { built, NEAR, YARD, VERGE, TRACK, ROAD } from './built.js';
+import { rice } from './rice.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 const { WEST, SOUTH } = H;
 
 // ---- pictures ----
-// { e, top, size: metres to a dot, w, h, d: rgba from the north down }
-const unpack = (p, e, n, side) => {
-  if (!p) return null;
+// Pieces of them: { e, top, size: metres to a dot, w, h, d: rgba from the north down; W, E, S, N: the ground it answers for }. Unpacked a picture
+// takes seventeen megabytes, and most questions lie in one corner of it: only the quarters asked for are cut out, with two dots all round
+const RIM = 2;
+function cut(p, e, n, side, x, y) {
+  const w = p.width >> 1,
+    h = p.height >> 1,
+    size = side / p.width,
+    x0 = Math.max(0, x * w - RIM),
+    y0 = Math.max(0, (1 - y) * h - RIM), // y counts from the south
+    x1 = Math.min(p.width, (x + 1) * w + RIM),
+    y1 = Math.min(p.height, (2 - y) * h + RIM),
+    g = new OffscreenCanvas(x1 - x0, y1 - y0).getContext('2d', { willReadFrequently: true });
+  g.drawImage(p, -x0, -y0);
+  const { data: d } = g.getImageData(0, 0, x1 - x0, y1 - y0);
+  g.canvas.width = 0; // as much again, that would wait for the next big cleaning
+  return {
+    ...{ e: e + x0 * size, top: n + size * (p.height - y0), size, w: x1 - x0, h: y1 - y0 },
+    ...{ W: e + x * w * size, E: e + (x + 1) * w * size, S: n + y * h * size, N: n + (y + 1) * h * size },
+    d,
+  };
+}
+// one that came as numbers already (js/land/made.js), or the whole country
+function whole(p, e, n, side) {
+  const { width: w, height: h } = p,
+    size = side / w;
   let d = p.data;
-  const w = p.width,
-    h = p.height;
+  const shared = !!d;
   if (!d) {
     const g = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
     g.drawImage(p, 0, 0);
     d = g.getImageData(0, 0, w, h).data;
+    g.canvas.width = 0;
     p.close?.();
   }
-  const size = side / w;
-  return { e, top: n + size * h, size, w, h, d };
-};
-// A few at a time stay unpacked, each sixteen megabytes and the whole country 28, and only while they are being asked for: js/land/files.js keeps the
-// packed ones, so that unpacking again takes a tenth of a second
-const IDLE = 6000;
+  return { e, top: n + size * h, size, w, h, d, shared, W: e, E: e + side, S: n, N: n + size * h };
+}
+// A few quarters stay unpacked, four megabytes each, and only while they are being asked for: js/land/files.js keeps the packed pictures, so that
+// unpacking again takes a tenth of a second
 class Shelf {
-  constructor(most, get) {
-    Object.assign(this, { most, get, m: new Map(), used: new Map() });
+  constructor(keep, side, get) {
+    Object.assign(this, { keep, side, get, m: new Map(), used: new Map() });
   }
-  async take(a, b) {
-    const k = a + '_' + b;
-    let p = this.m.get(k);
-    this.m.delete(k);
-    p ??= this.get(a, b).catch(() => null);
-    this.m.set(k, p);
-    this.used.set(k, Date.now());
+  /** the quarters of picture a, b that a box needs -> [promise of a piece or null] */
+  take(a, b, E0, N0, E1, N1) {
+    const { side, m } = this,
+      e = WEST + a * side,
+      n = SOUTH + b * side,
+      of = (v) => clamp(Math.floor((v * 2) / side), 0, 1),
+      out = [],
+      lacking = [];
+    for (let y = of(N0 - n); y <= of(N1 - n); y++)
+      for (let x = of(E0 - e); x <= of(E1 - e); x++) {
+        const k = `${a}_${b}_${x}_${y}`;
+        if (!m.has(k)) lacking.push([k, x, y]);
+        out.push(k);
+      }
+    if (lacking.length) {
+      const all = Promise.resolve(this.get(a, b)).then(
+        (p) => {
+          if (!p) return () => null;
+          if (p.data) {
+            const one = whole(p, e, n, side);
+            return () => one;
+          }
+          const parts = new Map(lacking.map(([k, x, y]) => [k, cut(p, e, n, side, x, y)]));
+          p.close?.();
+          return (k) => parts.get(k);
+        },
+        () => () => null,
+      );
+      for (const [k] of lacking)
+        m.set(
+          k,
+          all.then((f) => f(k)),
+        );
+    }
+    return this.touch(out);
+  }
+  touch(keys) {
+    const { m } = this,
+      out = keys.map((k) => m.get(k));
+    keys.forEach((k, i) => {
+      m.delete(k);
+      m.set(k, out[i]);
+      this.used.set(k, Date.now());
+    });
     this.watch ??= setInterval(() => this.tidy(), 2000);
-    while (this.m.size > this.most) this.m.delete(this.m.keys().next().value);
-    return p;
+    while (m.size > this.keep.most) this.leave(m.keys().next().value);
+    return out;
+  }
+  leave(k) {
+    was = null; // the last one looked at
+    drop(Promise.resolve(this.m.get(k)).then((p) => (p?.shared ? null : p)));
+    this.m.delete(k);
   }
   tidy() {
-    was = null; // the last one looked at
-    for (const k of [...this.m.keys()]) if (Date.now() - this.used.get(k) > IDLE) this.m.delete(k);
+    was = null;
+    for (const k of [...this.m.keys()]) if (Date.now() - this.used.get(k) > keep.idle) this.leave(k);
     for (const k of [...this.used.keys()]) if (!this.m.has(k)) this.used.delete(k);
     if (!this.m.size) this.watch = clearInterval(this.watch);
   }
 }
-const near = new Shelf(4, async (A, B) => unpack(await files.picture(A, B), WEST + A * 20000, SOUTH + B * 20000, 20000)),
-  mid = new Shelf(4, async (a, b) => unpack(await files.midPicture(a, b), WEST + a * 80000, SOUTH + b * 80000, 80000)),
-  far = new Shelf(1, async () => {
-    const p = await files.farPicture();
-    return p && unpack(p.p, p.e, p.n, p.step * p.p.width);
-  }),
-  farOne = () => far.take(0, 0);
+export const keep = { most: 6, idle: 6000 }; // quarters of each kind, and ms without a question after which they go
+const near = new Shelf(keep, 20000, files.picture),
+  mid = new Shelf(keep, 80000, files.midPicture),
+  far = new Shelf({ most: 4 }, 0, null),
+  // The whole country, only where a square of 80 km is lacking: 28 megabytes, so of its CELLS x CELLS parts those asked for. They reckon with the
+  // dots of the whole picture, or the last digit would be another one; and the parts at its rim answer for everything beyond
+  CELLS = 4,
+  farParts = async (E0, N0, E1, N1) => {
+    const at = await (farPlace ??= files.farPlace());
+    if (!at) return [];
+    const x = (E) => clamp(Math.floor(((E - at.e) / at.step / at.w) * CELLS), 0, CELLS - 1),
+      y = (N) => clamp(Math.floor(((N - at.n) / at.step / at.h) * CELLS), 0, CELLS - 1),
+      keys = [],
+      lacking = [];
+    for (let b = y(N0); b <= y(N1); b++) for (let a = x(E0); a <= x(E1); a++) keys.push(a + '_' + b);
+    for (const k of keys) if (!far.m.has(k)) lacking.push(k);
+    if (lacking.length) {
+      const all = files.farPicture().then(
+        (p) => {
+          const parts = new Map(lacking.map((k) => [k, p && part(p, ...k.split('_').map(Number))]));
+          p?.p.close?.();
+          return parts;
+        },
+        () => new Map(),
+      );
+      for (const k of lacking)
+        far.m.set(
+          k,
+          all.then((m) => m.get(k)),
+        );
+    }
+    return Promise.all(far.touch(keys));
+  };
+let farPlace = null;
+function part({ p, e, n, step }, a, b) {
+  const { width: w, height: h } = p;
+  if (p.data) return whole(p, e, n, step * w);
+  const [x0, x1] = [a, a + 1].map((v, i) => clamp(Math.floor((v * w) / CELLS) + (i ? RIM : -RIM), 0, w)),
+    [y0, y1] = [CELLS - 1 - b, CELLS - b].map((v, i) => clamp(Math.floor((v * h) / CELLS) + (i ? RIM : -RIM), 0, h)),
+    g = new OffscreenCanvas(x1 - x0, y1 - y0).getContext('2d', { willReadFrequently: true });
+  g.drawImage(p, -x0, -y0);
+  const { data: d } = g.getImageData(0, 0, x1 - x0, y1 - y0),
+    edge = (v, from, dots) => (v === 0 ? -Infinity : v === CELLS ? Infinity : from + ((v * dots) / CELLS) * step);
+  g.canvas.width = 0;
+  return {
+    ...{ e, top: n + step * h, size: step, w, h, d, x0, y0, row: x1 - x0 },
+    ...{ W: edge(a, e, w), E: edge(a + 1, e, w), S: edge(b, n, h), N: edge(b + 1, n, h) },
+  };
+}
 const rgb = [0, 0, 0];
 function look(p, E, N) {
   const x = clamp((E - p.e) / p.size - 0.5, 0, p.w - 1.001),
@@ -67,8 +173,9 @@ function look(p, E, N) {
     j = Math.floor(y),
     u = x - i,
     v = y - j,
-    q = (j * p.w + i) * 4,
-    r = q + p.w * 4,
+    row = p.row ?? p.w, // a part of a larger picture
+    q = ((j - (p.y0 ?? 0)) * row + i - (p.x0 ?? 0)) * 4,
+    r = q + row * 4,
     d = p.d;
   for (let c = 0; c < 3; c++)
     rgb[c] = (d[q + c] * (1 - u) + d[q + 4 + c] * u) * (1 - v) + (d[r + c] * (1 - u) + d[r + 4 + c] * u) * v;
@@ -76,32 +183,35 @@ function look(p, E, N) {
 }
 // the pictures a box needs, best first: tiles of 20 km, squares of 80 km, the whole country
 async function shown(E0, N0, E1, N1, fine) {
-  const P = [],
-    [a0, b0] = H.midOf(E0, N0),
-    [a1, b1] = H.midOf(E1, N1);
+  const P = [];
+  let gap = !fine;
   if (fine) {
     const [c0, d0] = H.tileOf(E0, N0),
       [c1, d1] = H.tileOf(E1, N1);
-    for (let d = d0; d <= d1; d++) for (let c = c0; c <= c1; c++) P.push(near.take(c, d));
+    for (let d = d0; d <= d1; d++) for (let c = c0; c <= c1; c++) P.push(...near.take(c, d, E0, N0, E1, N1));
   }
   const n = await Promise.all(P);
-  if (!fine || n.some((p) => !p)) {
-    const M = [];
-    for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) M.push(mid.take(a, b));
-    n.push(...(await Promise.all(M)));
+  gap ||= n.some((p) => !p);
+  if (gap) {
+    const M = [],
+      [a0, b0] = H.midOf(E0, N0),
+      [a1, b1] = H.midOf(E1, N1);
+    for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) M.push(...mid.take(a, b, E0, N0, E1, N1));
+    const m = await Promise.all(M);
+    n.push(...m);
+    if (m.some((p) => !p)) n.push(...(await farParts(E0, N0, E1, N1)));
   }
-  n.push(await farOne());
-  return n.filter(Boolean);
+  return [...new Set(n.filter(Boolean))];
 }
 // rivers and lakes among the coloured layers; the sea is KIND.water
 export const FRESH = 24,
   PAVED = 25, // under a road and
   HOUSED = 26; // under a house nothing grows
 let was = null;
-const BLANK = { e: 0, top: 0, size: 1, w: 2, h: 2, d: new Uint8Array(16).fill(96) };
+const BLANK = { W: 0, E: 0, S: 0, N: 0, e: 0, top: 0, size: 1, w: 2, h: 2, d: new Uint8Array(16).fill(96) };
 const seen = (P, E, N) => {
   if (!P.length) return look(BLANK, 0, 0);
-  const on = (p) => E >= p.e && E < p.e + p.w * p.size && N < p.top && N >= p.top - p.h * p.size;
+  const on = (p) => E >= p.W && E < p.E && N < p.N && N >= p.S;
   if (!was || was.of !== P || !on(was.p)) was = { of: P, p: P.find(on) || P[P.length - 1] };
   return look(was.p, E, N);
 };
@@ -130,12 +240,29 @@ function silty(E, N) {
     w = H.water(a, b);
   return w !== null && Math.abs(w) < 0.3 && H.waterKind(a, b) > 1;
 }
+// Where a hill comes down into the open sea the waves have washed its foot bare: rock, 8 to 22 m wide, and no lawn down to the water. By the
+// ground as it is, not by the survey, which has a table of tree tops there
+function foot(E, N) {
+  const d = -H.shoreAt(E, N);
+  if (d < -6 || d > 22 || d > 15 + 14 * noise(E / 40, N / 40, 57) || soil(E, N)) return false;
+  const x = H.shoreAt(E + 4, N) - H.shoreAt(E - 4, N),
+    y = H.shoreAt(E, N + 4) - H.shoreAt(E, N - 4),
+    l = Math.hypot(x, y);
+  if (l < 4) return false;
+  const u = x / l,
+    v = y / l,
+    w = H.water(E + u * (d + 12), N + v * (d + 12));
+  if (w === null || Math.abs(w) > 0.3 || H.waterKind(E + u * (d + 12), N + v * (d + 12)) > 1) return false;
+  return H.at(E - u * 14, N - v * 14) > 1 + 0.3 * (d + 14);
+}
 function covered(E, N) {
   // neither woods nor fields end in squares
   const w = noise(E / 13, N / 13, 81) * 5 + noise(E / 5, N / 5, 83) * 2,
     v = noise(E / 13, N / 13, 82) * 5 + noise(E / 5, N / 5, 84) * 2;
   let k = H.kind(E + w, N + v);
   if (k === 9 || H.kind(E, N) === 9) k = H.water(E, N) !== null || H.old(E, N) ? 9 : k === 9 ? ashore(E, N) : k;
+  // (the strip of sand the map has at such a foot stays in coves)
+  if ((k <= 3 || k === 7 || (k === 8 && noise(E / 70, N / 70, 58) > -0.15)) && foot(E, N)) k = 13;
   if (k === 8 && !soil(E, N) && silty(E, N)) k = noise(E / 19, N / 19, 88) > 0.25 ? 7 : 3;
   return k;
 }
@@ -179,7 +306,7 @@ function reeds(E, N) {
     l = Math.hypot(x, y) || 1;
   return H.waterKind(E + (x / l) * (10 - s), N + (y / l) * (10 - s)) > 1; // not by the sea
 }
-async function close({ step, r: [i0, j0, w, h] }) {
+async function close({ step, month, r: [i0, j0, w, h] }) {
   const E0 = WEST + i0 * step,
     N0 = SOUTH + j0 * step;
   await H.need(E0, N0, E0 + w * step, N0 + h * step);
@@ -201,7 +328,8 @@ async function close({ step, r: [i0, j0, w, h] }) {
       c[q] = kinds[q >> 2] = k;
       if (isField(k) || isGrove(k)) {
         const f = field(E, N);
-        c[q + 1] = isField(k) ? farmed(P, f).stage * 255 : f.seed * 255;
+        const s = isField(k) ? farmed(P, f).stage : f.seed;
+        c[q + 1] = (k === 5 ? rice(s, f.seed, month) : s) * 255;
         c[q + 2] = Math.min(255, f.edge * 32);
         c[q + 3] = ((((f.turn / Math.PI) % 1) + 1) % 1) * 255;
       } else if (k === 9) {

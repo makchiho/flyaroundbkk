@@ -5,6 +5,11 @@ import { registerHooks } from 'node:module';
 const root = new URL('../../', import.meta.url).href,
   three = root + 'lib/three.module.min.js',
   ENGINE = `import * as THREE from '${three}';
+// a card that only remembers what was written into its buffers
+let on=null;const gl={createBuffer:()=>({}),bindVertexArray(){},getParameter:()=>null,bindBuffer:(t,b)=>(on=b),
+  bufferData:(t,n)=>(on.bytes=new Uint8Array(n)),
+  bufferSubData:(t,at,a,from,n)=>on.bytes.set(new Uint8Array(a.buffer,a.byteOffset+from*a.BYTES_PER_ELEMENT,n*a.BYTES_PER_ELEMENT),at)};
+export const renderer={getContext:()=>gl};
 export const G={},Q={near:3000},scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),mat=(vs,fs)=>({vertexShader:vs,fragmentShader:fs});`;
 registerHooks({
   resolve: (name, c, next) =>
@@ -16,6 +21,7 @@ registerHooks({
 });
 // the tailor's workshop, here in the same thread
 globalThis.Worker = class {
+  terminate() {}
   constructor() {
     this.ready = [];
     Worker.one = this;
@@ -52,7 +58,7 @@ const eye = { x: 0, y: 1.6, z: 0 },
     for (const p of list) p.stir.step(1 / 30, 1, { wx: 'clear' });
     C.show(list, eye, 1 / 30);
     const o = Worker.one;
-    while (o.ready.length) o.onmessage({ data: o.ready.shift() });
+    while (o?.ready.length) o.onmessage({ data: o.ready.shift() });
   };
 let most = 0;
 const wait = async (list, until, secs = 100) => {
@@ -69,7 +75,9 @@ assert.equal(C.stats.faults, 0);
 assert.ok(people[0].places.big && !people[0].places.small, 'the coarser body should have gone');
 assert.ok(people.slice(1).every((p) => p.places.small && !p.places.big));
 assert.ok(C.data.every(Number.isFinite), 'the table has a hole');
-const I = C.g.index.array,
+const KIND = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5125: Uint32Array, 5126: Float32Array },
+  held = (a) => new KIND[a.type](a.buffer.bytes.buffer), // what the card has
+  I = held(C.g.index),
   rows = C.g.attributes.aRow.array;
 for (const m of C.meshes)
   for (let k = 0; k < m._multiDrawCount; k++) {
@@ -80,7 +88,7 @@ for (const m of C.meshes)
     for (let i = from; i < from + n; i++) assert.equal(rows[I[i]], row, 'a triangle between two people');
     // each with the shader that knows what it is made of
     const kind = C.meshes.indexOf(m),
-      info = C.g.attributes.aInfo.array;
+      info = held(C.g.attributes.aInfo);
     if (kind % 2)
       for (let i = from + 2; i < from + n; i += 3)
         assert.equal(sortOf(info[I[i] * 4], info[I[i] * 4 + 1]), kind === 1 ? 1 : 2, 'cloth drawn as something else');
@@ -90,11 +98,11 @@ const { BONE } = await import('../../js/play/hero/rig.js');
 for (const p of people) {
   const q = p.places.big ?? p.places.small,
     o = (q.row * C.data.length) / C.places.length + BONE.head * 12,
-    a = C.g.attributes.position.array;
+    a = held(C.g.attributes.position);
   // the first corner that hangs on the head alone, brought to its place
   for (let i = q.v; i < q.v + 9000; i++) {
-    const b = C.g.attributes.aBones.array,
-      s = C.g.attributes.aShares.array;
+    const b = held(C.g.attributes.aBones),
+      s = held(C.g.attributes.aShares);
     if (b[i * 4] !== BONE.head || s[i * 4] < 250) continue;
     const at = [0, 1, 2].map((r) => a[i * 3] * C.data[o + r * 4] + a[i * 3 + 1] * C.data[o + r * 4 + 1] + a[i * 3 + 2] * C.data[o + r * 4 + 2] + C.data[o + r * 4 + 3]); // prettier-ignore
     const x = at[0] + eye.x - p.x,
@@ -119,6 +127,75 @@ for (const p of people) {
   const mid = (k) => t.map((q) => q[k]).sort((a, b) => a - b)[150] / people.length;
   if (process.argv.includes('-v'))
     console.log('a frame for one person:', mid(0).toFixed(3), 'ms to move,', mid(1).toFixed(3), 'ms to hand over');
+}
+// what goes to the card: rows of those who are there, bodies only when no place holds the same one already
+{
+  let loads = 0;
+  const load = C.load;
+  C.load = (...a) => (loads++, load.apply(C, a));
+  const sent = () => C.tables.map((t) => [...t.rows].sort((a, b) => a - b)),
+    clear = () => C.tables.forEach((t) => t.rows.clear()),
+    there = () => C.places.filter((q) => q.who).map((q) => q.row);
+  for (let i = 0; i < 40; i++) frame(people);
+  clear();
+  C.drawn = 1;
+  const had = C.data;
+  frame(people);
+  assert.notEqual(C.data, had, 'the two tables take turns');
+  assert.equal(C.was.image.data, had);
+  assert.deepEqual(sent()[C.tables.indexOf(C.table)], there(), 'only the rows of those who are there');
+  assert.deepEqual(sent()[C.tables.indexOf(C.was)], [], 'the last picture is on the card already');
+  // away and back again
+  for (let i = 0; i < 40; i++) frame([]);
+  assert.equal(there().length, 0);
+  await wait(people, () => people.every((p) => p.shown >= 1) && people[0].places.big?.t >= 1);
+  assert.equal(loads, 0, 'whoever comes back finds their body where they left it');
+  for (const p of people) {
+    const q = p.places.big ?? p.places.small,
+      o = (q.row * C.data.length) / C.places.length + C.data.length / C.places.length - 38 * 4;
+    assert.equal(q.key, p.fit.key);
+    for (const t of C.tables)
+      assert.deepEqual([...t.image.data.subarray(o, o + 32 * 4)], [...p.fit.sheet.subarray(0, 32 * 4)], 'their colours');
+  }
+  // somebody new is written piece by piece, never more than one piece in a picture, and is not shown before they are whole
+  for (const q of C.places) q.key = null;
+  let pieces = 0;
+  const write = C.write;
+  C.write = (all) => {
+    const w = C.writing && { ...C.writing };
+    write.call(C, all);
+    if (!w) return;
+    pieces++;
+    const now = C.writing ?? { v: w.mesh.pos.length / 3 };
+    assert.ok(now.v - w.v <= 4000, 'more than a piece at once');
+    if (C.writing) assert.ok(!w.place.who && !w.place.key, 'shown before it is whole');
+  };
+  for (let i = 0; i < 40; i++) frame([]);
+  await wait(people, () => people.every((p) => p.shown >= 1) && people[0].places.big?.t >= 1);
+  assert.ok(loads >= people.length && pieces > loads);
+  for (const q of C.places)
+    if (q.who) {
+      const { mesh } = C.shapes.get(q.kind + q.key);
+      for (const k in C.at) {
+        const w = C.at[k].itemSize;
+        assert.deepEqual(held(C.at[k]).subarray(q.v * w, q.v * w + mesh[k].length), mesh[k], 'a piece is missing: ' + k);
+      }
+      for (let i = 0; i < mesh.index.length; i++) assert.equal(I[q.i + i], mesh.index[i] + q.v);
+    }
+  delete C.write;
+  // at 60 km/h past somebody: the crowd's figure does. Riding along with them, or on foot, they are dressed
+  const by = (speed) => {
+    for (let i = 0; i < 40; i++) frame([]);
+    const p = people[0],
+      z = p.z;
+    let most = 0;
+    for (p.z = -16; p.z < 4; p.z += speed / 30) (frame([p]), (most = Math.max(most, p.shown)));
+    p.z = z;
+    return most;
+  };
+  assert.equal(by(60 / 3.6), 0, 'dressed for nothing');
+  assert.equal(by(1.5), 1);
+  C.load = load;
 }
 // every corner of every garment is somewhere and hangs on some bone, whatever is worn
 {

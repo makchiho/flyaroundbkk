@@ -1,4 +1,5 @@
 // What sound rests on that can be checked without ears:  node tools/test/sound.mjs
+import { landed } from '../../js/sound/hooves.js';
 import fs from 'node:fs';
 import assert from 'node:assert';
 import { dice } from '../../js/sound/dsp.js';
@@ -19,10 +20,11 @@ import { K } from '../../js/th/transit/kinds.js';
 import { madeOf, madeRoofs, outside, rainOn, roofsAt } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
 import { hoots, talk, warned } from '../../js/sound/railmarket.js';
+import { Rota } from '../../js/sound/rota.js';
 import { Waking } from '../../js/sound/waking.js';
 import { engineOf } from '../../js/sound/underway.js';
 import { starts } from '../../js/sound/hall.js';
-import { BUSK, GHOSTS, TIME, busked, ghostly } from '../../js/sound/bank/pace.js';
+import { BUSK, CANDLES, FEET, GHOSTS, TIME, busked, ghostly } from '../../js/sound/bank/pace.js';
 import { Metro, sings } from '../../js/sound/metro.js';
 import { cocks, Fields, ride, swell } from '../../js/sound/fields.js';
 import { Bats } from '../../js/sound/bats.js';
@@ -52,6 +54,11 @@ for (const name in BANK) {
         k = Math.max(Math.abs(d[1] - 2 * d[0] + d[e]), Math.abs(d[0] - 2 * d[e] + d[e - 1]));
       assert(k <= q * 1.25, `${name} clicks where it begins again: ${k / q}`);
     }
+  // on a phone: one channel, not longer than the longest music, so that the fullest place stays below 25 MB (CAP in js/sound/mixer.js)
+  const phone = render(name, 0, sr, true);
+  assert(phone.ch.length === 1 && phone.ch[0].every(isFinite) && phone.gain > 0, name + ' on a phone');
+  assert(phone.ch[0].length * 4 < 6e6, name + ' is too long for a phone');
+  assert(!phone.wide || (s.loop && ch.length > 1), name + ' cannot be made wide');
   n++;
 }
 for (const name in ROOMS) assert(echo(name, sr)[0].every(isFinite), name);
@@ -114,9 +121,33 @@ for (const f of fs.readdirSync(th, { recursive: true }))
   if (/\.js$/.test(f) && !/^kit/.test(f))
     for (const [, kind] of fs.readFileSync(new URL(f, th), 'utf8').matchAll(/\bP\.sound\(\s*'([^']+)'/g))
       assert(
-        ['still', 'wild', 'beach bar', 'street music'].includes(kind) || sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
+        [
+          'still',
+          'wild',
+          'beach bar',
+          'street music',
+          'shadow play',
+          'bamboo floor',
+          'old planks',
+          'wet rock',
+          'soft masts',
+        ].includes(kind) || sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
         `${f} asks for an unknown sound: ${kind}`,
       );
+// every hoof comes down once in a stride, however the frames cut it up
+for (const step of [0.013, 0.09, 0.31]) {
+  const n = [0, 0, 0, 0];
+  let a = 0.2;
+  for (let k = 0; k < 1000; k++) {
+    const b = (a + step) % 1;
+    for (const i of landed([0, 0.5, 0.5, 0], a, b)) n[i]++;
+    a = b;
+  }
+  assert(
+    n.every((m) => Math.abs(m - 1000 * step) <= 1.01),
+    'hoofs: ' + n,
+  );
+}
 // the strokes are the same however the time is cut up
 const whole = strikes(77, 9, 1000, 1200),
   parts = Array.from({ length: 200 }, (_, i) => strikes(77, 9, 1000 + i, 1001 + i)).flat();
@@ -315,12 +346,34 @@ assert(whole.length > 18 && whole.length < 26);
       assert(at >= begins && at < begins + step + 1e-6 && Math.abs(foot - Math.round(foot)) < 1e-6, id);
     }
   }
+  // the shadow theatre: the band comes out even with the round of the play, and whoever moves his mouth is the one who is heard, never two at once
+  {
+    const { SHADOW } = await import('../../js/sound/bank/pace.js'),
+      { cues } = await import('../../js/sound/shadow.js'),
+      { LOOP, speaks } = await import('../../js/th/nang-talung/play.js'),
+      n = LOOP / (SHADOW.beat * SHADOW.beats);
+    assert(Math.abs(n - Math.round(n)) < 1e-9, 'the band of the shadow theatre does not come out even');
+    for (const round of [0, 3, 250007]) {
+      let end = 0;
+      for (const [t, name, k] of cues(round)) {
+        if (!name.startsWith('shadow.')) continue;
+        assert(t >= end - 0.05 && t < LOOP, `${name} at ${t} s speaks while another does`);
+        const sr = 16000,
+          s = BANK[name];
+        end = t + s.make(sr, dice(7 + (k % s.n)), k % s.n).length / sr;
+        if (name === 'shadow.clown') assert(speaks(t) === k % 2 && speaks(end - 0.2) === k % 2, `clown ${k} at ${t} s`);
+      }
+    }
+  }
   // the ghosts of Dan Sai: a stroke falls when a foot comes down, 0.42 of the way through their double step
   for (const t of [3e7, 3e7 + 77.7, 3e7 + 4990]) {
     const { beat, beats, step, land } = GHOSTS;
     assert(Math.abs((beat * beats) / step - 16) < 1e-9);
     const foot = ((t % 5000) + 15.036) / step - land;
     assert(Math.abs(((((ghostly(t) / step - foot) % 1) + 1.5) % 1) - 0.5) < 1e-6);
+    // and so for those before the candles of Ubon
+    const left = ((t % 5000) + 15.036) / CANDLES.step - CANDLES.land;
+    assert(Math.abs(((((FEET['candle drums'](t) / CANDLES.step - left) % 1) + 1.5) % 1) - 0.5) < 1e-6);
   }
   // quiet on purpose: no birds of the plain and no cicadas on the high mountains, few calls in the mist; a street is no quiet place
   const summit = { hour: 7, near: { forest: 0.5, grass: 0.5 }, trees: 0.6, high: 2140, region: 'north' },
@@ -646,4 +699,25 @@ for (const t of tunes)
   assert(new Score({ tune: t, how: { bpm: 100, beats, rounds: 1 } }, sr, 7).next().ch[0].every(Number.isFinite), t);
 const under = new Score({ mood: 'nobody knows this' }, sr, 9, 50).next();
 assert(under.radio === 9 && under.time === 50, 'an unknown mood is a quiet one');
+// ---- who works when: each as often as it should, never all in one frame, in their order at first, and nobody catches up after a pause ----
+for (const fps of [60, 30, 144]) {
+  const came = {},
+    frames = [],
+    job = (n) => (since) => ((came[n] ??= []).push(since), frames.at(-1).push(n)),
+    rota = new Rota([[0.1, ...['a', 'b', 'c'].map(job)], [0.5, ...['d', 'e', 'f', 'g', 'h'].map(job)]]); // prettier-ignore
+  for (let i = 0; i < fps * 10; i++) (frames.push([]), rota.tick(1 / fps));
+  assert.deepEqual([...new Set(frames.flat())].filter((n) => n > 'c').join(''), 'defgh');
+  for (const n in came) {
+    const every = n < 'd' ? 0.1 : 0.5;
+    assert(Math.abs(came[n].length - 10 / every) <= 1, `${n} came ${came[n].length} times at ${fps} frames a second`);
+    assert(
+      came[n].every((q, i) => !i || Math.abs(q - every) < 1.01 / fps),
+      'and says how long it was away',
+    );
+  }
+  assert(Math.max(...frames.map((l) => l.length)) <= (fps < 60 ? 3 : 2), 'never all at once');
+  frames.push([]);
+  rota.tick(7);
+  assert.equal(frames.at(-1).length, 8, 'after a pause everybody once');
+}
 console.log('sound: ok,', n, 'sounds');

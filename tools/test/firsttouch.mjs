@@ -1,0 +1,134 @@
+// NODE_PATH=$(npm root -g) node tools/test/firsttouch.mjs [URL] : the first touch of a visitor on a phone does what it should. From each word of the start
+// screen: the first story, Walk, Drive, Fly. Tap it, then a finger as a thumb would: the tuk-tuk is steered within a second, whoever walks walks, the car
+// turns and moves. The real page; nothing is drawn (every order to draw is dropped), or this machine without a graphics card would need ten minutes.
+// Without a URL it serves this checkout itself.
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createReadStream, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = fileURLToPath(new URL('../../', import.meta.url)),
+  KIND = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' }; // prettier-ignore
+let url = process.argv[2],
+  server;
+if (!url) {
+  server = createServer((q, r) => {
+    const f = join(root, normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/\/$/, '/index.html'));
+    try {
+      const { size } = statSync(f);
+      r.writeHead(200, { 'content-type': KIND[extname(f)] || 'application/octet-stream', 'content-length': size });
+      createReadStream(f).pipe(r);
+    } catch {
+      r.writeHead(404).end();
+    }
+  });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  url = `http://127.0.0.1:${server.address().port}/`;
+}
+const b = await chromium.launch({
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+const undrawn = () => {
+  const G = WebGL2RenderingContext.prototype;
+  for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements'])
+    G[n] = () => {};
+  const ext = G.getExtension;
+  G.getExtension = function (n) {
+    const x = ext.call(this, n);
+    if (n === 'WEBGL_multi_draw' && x) for (const k in x) if (/^multiDraw/.test(k)) Object.getPrototypeOf(x)[k] = () => {};
+    return x;
+  };
+};
+const T0 = Date.now(),
+  since = () => ((Date.now() - T0) / 1000).toFixed(0) + ' s';
+const say = process.env.TALK ? (...a) => console.log(since(), ...a) : () => {};
+async function open() {
+  const x = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'en-GB' }),
+    p = await x.newPage(),
+    cdp = await x.newCDPSession(p);
+  p.setDefaultTimeout(90000);
+  await p.addInitScript(undrawn);
+  await p.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.abort());
+  await p.goto(url, { waitUntil: 'commit' });
+  await p.waitForSelector('#load.done', { state: 'attached' });
+  await p.waitForFunction(() => document.querySelector('#go button')?.checkVisibility({ opacityProperty: true, visibilityProperty: true })); // prettier-ignore
+  await p.evaluate(async () => {
+    const m = (n) => import(new URL(n, document.baseURI).href);
+    window.PL = (await m('js/play/index.js')).play;
+    window.BIRD = (await m('js/mods.js')).mods.bird.state;
+  });
+  const put = (type, x, y) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  return { p, x, put };
+}
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+const until = async (p, f, what, s = 40) => {
+  await p.waitForFunction(f, null, { polling: 50, timeout: s * 1000 }).catch(() => assert.fail(`${what}: not after ${s} s`));
+};
+// a thumb: down, a way in eight steps of 40 ms, and it stays there
+const drag = async (put, x, y, dx, dy) => {
+  await put('touchStart', x, y);
+  for (let i = 1; i <= 8; i++) (await wait(0.04), await put('touchMove', x + (dx * i) / 8, y + (dy * i) / 8));
+};
+const middle = (p, q) => p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, q); // prettier-ignore
+const CASES = {
+  async story({ p, put }) {
+    await p.locator('#go [data-go=story]').first().tap();
+    await until(
+      p,
+      () => PL.story?.run && document.querySelector('.h-task.on')?.innerText.trim(),
+      'the task of the first story',
+      10,
+    );
+    assert(await p.evaluate(() => BIRD.auto), 'the story begins in a tuk-tuk that flies by itself');
+    await drag(put, 120, 420, 90, 0);
+    await until(p, () => !BIRD.auto, 'the story: a finger steers', 1);
+  },
+  async walk({ p, put }) {
+    await p.locator('#go [data-go=walk]').tap();
+    await until(p, () => PL.mode === 'foot' && document.querySelector('#hud > .stick')?.checkVisibility(), 'on foot');
+    const [x, y] = await middle(p, '#hud > .stick');
+    await p.evaluate(() => (window.WAS = [PL.me.x, PL.me.z]));
+    await drag(put, x, y, 0, -50);
+    await until(p, () => Math.hypot(PL.me.x - WAS[0], PL.me.z - WAS[1]) > 0.5, 'Walk: the thumb walks', 12); // on its way down it is not lost: it walks as soon as one stands
+  },
+  async drive({ p, put }) {
+    await p.locator('#go [data-go=drive]').tap();
+    await until(
+      p,
+      () => PL.mode === 'drive' && PL.ride && document.querySelector('#hud > .stick')?.checkVisibility(),
+      'at the wheel',
+    );
+    const [x, y] = await middle(p, '#hud .p-gas');
+    await p.evaluate(() => (window.WAS = [PL.me.x, PL.me.z]));
+    await put('touchStart', x, y);
+    await until(p, () => Math.hypot(PL.me.x - WAS[0], PL.me.z - WAS[1]) > 0.5, 'Drive: the pedal drives', 3);
+    await put('touchEnd');
+    await drag(put, ...(await middle(p, '#hud > .stick')), 50, 0);
+    await until(p, () => PL.input.steer > 0.5, 'Drive: the thumb turns the wheel', 1);
+  },
+  async fly({ p, put }) {
+    await p.locator('#go [data-go=fly]').tap();
+    await until(p, () => PL.mode === 'fly' && !document.querySelector('#go')?.checkVisibility({ opacityProperty: true, visibilityProperty: true }), 'in the air', 10); // prettier-ignore
+    await wait(0.5);
+    await p.evaluate(() => (window.WAS = BIRD.yaw));
+    await drag(put, 120, 420, 90, 0);
+    await until(p, () => !BIRD.auto && Math.abs(BIRD.yaw - WAS) > 0.02, 'Fly: a finger steers', 1);
+  },
+};
+let bad = 0;
+for (const [name, run] of Object.entries(CASES)) {
+  if (process.env.ONLY && process.env.ONLY !== name) continue;
+  const o = await open();
+  o.p.on('pageerror', (e) => (bad++, console.log(`firsttouch ${name}: ${e.message}`)));
+  say(name, 'open');
+  await run(o).catch((e) => (bad++, console.log(`firsttouch ${name}: ${e.message}`)));
+  say(name, 'done');
+  await o.x.close();
+}
+await b.close();
+server?.close();
+console.log(bad ? `firsttouch: ${bad} wrong` : 'firsttouch ok: the first story, Walk, Drive, Fly');
+process.exit(bad ? 1 : 0);

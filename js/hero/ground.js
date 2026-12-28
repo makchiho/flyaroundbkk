@@ -9,16 +9,24 @@
 //   sides                     the side streets: { w, pts }
 //   signalPhase(i, t)         { state: 0 red 1 amber 2 green, left: seconds } for approach group i (junction * 2 + axis)
 //   lampUniforms              { tLamp, uLampAt } for the LAMPLIGHT snippet of shade/ground.js
+import { openRail } from './open-rail.js';
 import STAIRS from './stairs.js';
 import { grab } from '../data.js';
 import * as THREE from 'three';
+import { scrap } from '../row.js';
+import { measure, sparing } from '../stretch.js';
 import earcut from '../../lib/earcut.js';
 import { CITY } from '../city.js';
-import { G, mat, here, scene, Q, S as SPAN, GX, GY, frugal, thin } from '../engine.js';
+import { FIRST, G, mat, here, scene, Q, S as SPAN, GX, GY, frugal, thin } from '../engine.js';
 import { ashore } from '../traffic/moving.js';
 import { given, hooks, later, spent } from '../hooks.js';
-import { COMMON } from '../shade/common.js';
+import { COMMON, PHONE } from '../shade/common.js';
 import { HERO_VS, HERO_FS, MARK_VS, MARK_FS } from '../shade/ground.js';
+
+// Phones paint this ground before the water: where it is painted no water may come, or a canal would lie on top of the streets that cross it.
+// The outline (FIRST alone) leaves the mark of the water as it is, for canals and pools lie open in it. And it alone keeps the city's streets out
+// (32): the underside of a bridge reaches over it by some metres, and there the street has to go on
+const OVER = { ...FIRST, stencilWriteMask: 65 };
 
 const v = (x) => ({ value: x });
 // Uniforms every ground and road shader reads to make room for the district; engine.js spreads G into each material it makes.
@@ -27,8 +35,8 @@ Object.assign(G, {
   uHeroBox: v(new THREE.Vector4()),
   uHeroP: v(Array.from({ length: 32 }, () => new THREE.Vector2())),
 });
-// phones and tablets get half the range; the quick test renders (?lite, which loads less) keep it all
-export const small = () => Q.near < 2000 && Q.load > 2000;
+// phones and tablets get half the range; the quick test renders (?lite) keep it all
+export const small = () => Q.slim;
 export const DECK_Y = 6.6; // top of the elevated walkway
 export const RAISED = 0.15;
 export const lanes = [],
@@ -45,6 +53,12 @@ const open = (a, k = 1 / 20) => {
   for (let i = 0; i < a.length; i += 2) o[i / 2] = [(x += a[i]) * k, (y += a[i + 1]) * k];
   return o;
 };
+// Things of the survey that leave no way through where people walk: kind, where it stands and where it goes, plan metres. tools/dev/hero/pockets.cjs finds them
+const MOVED = [
+  // the signal at the corner of Henri Dunant Road stood between a pillar of the Skytrain and the railing at the kerb. Behind the pillar nobody
+  // walks into it, and its arm still reaches over the road
+  ['signal', 537.65, 71.85, 537.15, 74.4],
+];
 export const ready = (
   CITY.siam
     ? grab(new URL('data/hero-ground.json', document.baseURI)).then((r) => (r.ok ? r.json() : null))
@@ -73,6 +87,11 @@ export const ready = (
       for (let i = 0; i < a.length; i += 4)
         o.push({ x: a[i] / 20, y: a[i + 1] / 20, a: (a[i + 2] * Math.PI) / 180, v: a[i + 3] });
     }
+    for (const [k, x, y, u, v] of MOVED) {
+      const p = D.props[k]?.find((p) => Math.hypot(p.x - x, p.y - y) < 0.3);
+      if (p) ((p.x = u), (p.y = v));
+    }
+    D.rail = D.rail.flatMap((l) => openRail(l, D.props.shelter || []));
     // parked cars: x, y, heading; one in five is a pickup
     for (let i = 0; i < (D.bays || []).length; i += 3) {
       const k = (Math.imul(D.bays[i] ^ (D.bays[i + 1] << 9), 2654435761) >>> 16) % 64;
@@ -87,7 +106,28 @@ export const ready = (
   })
   .catch((e) => (console.warn('hero ground', e.message), null));
 
+// asked hundreds of times in every picture: a square of 16 m that no side of the outline comes near is all in or all out, and remembered
+const whole = new Map(); // square -> 1 in, 0 out, 2 look closely
 export function inArea(x, y) {
+  const i = Math.floor(x / 16),
+    j = Math.floor(y / 16);
+  if (!(Math.abs(i) < 4096 && Math.abs(j) < 4096)) return within(x, y);
+  const k = (i + 4096) * 8192 + j + 4096;
+  let w = whole.get(k);
+  if (w === undefined) {
+    if (whole.size > 2e4) whole.clear();
+    const [l, b] = [i * 16, j * 16];
+    w = area.some(([u, v], n) => {
+      const [p, q] = area[(n || area.length) - 1];
+      return Math.max(u, p) >= l && Math.min(u, p) <= l + 16 && Math.max(v, q) >= b && Math.min(v, q) <= b + 16;
+    })
+      ? 2
+      : +within(l + 8, b + 8);
+    if (area.length) whole.set(k, w);
+  }
+  return w === 2 ? within(x, y) : w === 1;
+}
+function within(x, y) {
   let c = false;
   for (let i = 0, j = area.length - 1; i < area.length; j = i++) {
     const [a, b] = area[i],
@@ -204,6 +244,8 @@ class Sheet {
     g.setIndex(new THREE.BufferAttribute(new Uint32Array(this.i), 1));
     g.boundingSphere = SPHERE;
     const m = new THREE.Mesh(g, mat(vs, COMMON + fs, u, o));
+    measure(g);
+    sparing(m);
     m.matrixAutoUpdate = false;
     m.renderOrder = order;
     scene.add(ashore(here(m))); // flat ground: the river shows the city from below
@@ -424,6 +466,8 @@ class Marks {
         polygonOffsetUnits: -4,
       }),
     );
+    measure(g);
+    sparing(m);
     m.matrixAutoUpdate = false;
     m.renderOrder = -4.4;
     scene.add(ashore(here(m)));
@@ -685,13 +729,6 @@ const LK = 1 / 1.5,
   LW = Math.round(MW * LK),
   LH = Math.round(MH * LK);
 export const lampUniforms = { tLamp: v(null), uLampAt: v(new THREE.Vector4(MX, -(MY + MH), 1 / MW, 1 / MH)) };
-hooks.shift.push((dx, dz) => {
-  const b = G.uHeroBox.value,
-    l = lampUniforms.uLampAt.value;
-  b.set(b.x + dx, b.y + dz, b.z + dx, b.w + dz);
-  for (const p of G.uHeroP.value) ((p.x += dx), (p.y += dz));
-  l.set(l.x + dx, l.y + dz, l.z, l.w);
-});
 lampUniforms.tLamp.value = (() => {
   const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   t.needsUpdate = true;
@@ -832,6 +869,7 @@ function bake(D, foot) {
           [a, b] = [b, a];
         }
       }
+      scrap(b);
       return a;
     };
   const wall = blur(0, 4),
@@ -847,6 +885,7 @@ function bake(D, foot) {
       o[b + 2] = light[a + 2];
       o[b + 3] = 255 * (1 - 0.72 * wall[a / 4]) * (1 - 0.62 * roof[a / 4]);
     }
+  [s, wall, roof].forEach(scrap);
   const t = new THREE.DataTexture(o, LW, LH);
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
@@ -952,12 +991,28 @@ export async function init({ still }) {
   const grid = v(new THREE.Vector2(Math.cos(D.grid), Math.sin(D.grid)));
   let letters = null;
   later(() => (letters = atlas()));
-  later(() => meshes.push(S.mesh(HERO_VS, HERO_FS, { ...lampUniforms, uGrid: grid }, { side: 2 }, -4.6)));
+  later(() =>
+    meshes.push(S.mesh(HERO_VS, HERO_FS, { ...lampUniforms, uGrid: grid }, { side: 2, ...(PHONE && OVER) }, PHONE ? -16 : -4.6)),
+  );
+  if (PHONE)
+    later(() => {
+      const s = new Sheet();
+      for (const [x, y] of area) s.put(x, y, 0, 0, 1, 0, 0, 0, 0);
+      s.i = THREE.ShapeUtils.triangulateShape(
+        area.map(([x, y]) => new THREE.Vector2(x, y)),
+        [],
+      ).flat();
+      const no = { side: 2, depthTest: false, depthWrite: false, colorWrite: false };
+      s.mesh(HERO_VS, 'void main(){gl_FragColor=vec4(0.);}', {}, { ...no, ...FIRST }, -17);
+    });
   later(() => {
     const pxl = v(0.001);
     const m = M.mesh({ ...lampUniforms, tMark: v(letters), uPxl: pxl });
-    m.onBeforeRender = (r, sc, cam) =>
-      (pxl.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (r.getRenderTarget()?.height || innerHeight));
+    const cut = m.onBeforeRender;
+    m.onBeforeRender = (r, sc, cam, g, stuff) => {
+      cut.call(m, r, sc, cam, g, stuff);
+      pxl.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (r.getRenderTarget()?.height || innerHeight);
+    };
     meshes.push(m);
     const P = G.uHeroP.value;
     let a = 1e9,

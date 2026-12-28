@@ -65,7 +65,7 @@ export function build(P) {
       0.5 * hash(i, 5),
     ]);
   }
-  P.copies('dogs', { near: 90, close: 16 }, (g) => dog(g, 1.05, 1), pack);
+  P.copies('dogs', { near: 40, close: 16 }, (g) => dog(g, 1.05, 1), pack);
   // kneeling ones in rows before the great serpent, and small standing gods along the paths
   const pray = []; // prettier-ignore
   for (let i = 0; i < 7; i++) for (const s of [-1, 1]) pray.push([68 - (i >> 1) * 2.2, P.ground(68, -25), -25 + s * (3.4 + (i % 2) * 1.9), 90, 1]); // prettier-ignore
@@ -158,6 +158,12 @@ const plinthless = (g) => cement(1, 0.9)(g, 'skin').box(0, -0.5, -0.1, 3.4, 0.62
 /** a plinth: steps, a waist, a slab with lotus petals hinted at */
 export function plinth(g, r, h, n = 24, k = 0) {
   const plan = Array.from({ length: n }, (_, i) => { const a = (-i / n) * 2 * PI + PI / n; return [r * cos(a), r * sin(a)]; }); // prettier-ignore
+  // from afar the waist and the slab stay, or the outline would jump when one comes near: three short profiles, which are not made plainer
+  if (!g.level && n < 20) {
+    const ink = cement(k + 1, 0.9)(g, 'skin');
+    ink.courses(plan, [[0.5, -0.4], [0.5, h * 0.16], [0.02, h * 0.38]]).courses(plan, [[0.02, h * 0.38], [0, h * 0.62], [0.3, h * 0.82]]).courses(plan, [[0.3, h * 0.82], [0.3, h * 0.94], [0.14, h]], { lid: true }); // prettier-ignore
+    return;
+  }
   cement(k + 1, 0.9)(g, 'skin').courses(plan, [[0.5, -1], [0.5, h * 0.16], [0.28, h * 0.2], [0.24, h * 0.3], [0.02, h * 0.4], [0, h * 0.62], [0.2, h * 0.72], [0.3, h * 0.82], [0.3, h * 0.94], [0.14, h]], { lid: true }); // prettier-ignore
 }
 /** The Buddha on the coils of the serpent, which spreads seven heads over him */

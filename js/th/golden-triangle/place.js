@@ -3,6 +3,9 @@ export const STEPS = [
   [[-57.7, -153.2], [-56.7, -121.3], [-40.5, -109.4], [-24.6, -121], [14, -118.6]],
   [[42, -131.8], [46.8, -133.8], [75.9, -163.7], [90, -174], [108, -184]],
 ]; // prettier-ignore
+/** where the land rises from the terrace to the road, which lies higher: it would run ragged into the slabs, so broad steps lie on all of it.
+ *  x along the road, z where the slope begins, height of the pavement above the terrace; measured in the game */
+export const FRONT = [[-15, -9.7, 0.73], [-10, -9.7, 0.58], [-5, -9.7, 0.49], [0, -10.2, 0.43], [5, -11.5, 0.38], [10, -13.2, 0.35], [15, -15.1, 0.34], [20, -17.6, 0.36], [25, -20.1, 0.37], [30, -22.6, 0.42], [35, -25.1, 0.49], [40, -27.6, 0.58], [45, -30.2, 0.66], [51, -33.4, 0.75]]; // prettier-ignore
 // a strip on both sides of a way where nothing grows
 const beside = (line, d) =>
   line.slice(1).map((b, i) => {
@@ -62,7 +65,15 @@ export const place = {
     { x: 29, z: -130, w: 30, d: 28, turn: -13, y: 40, soft: 16 }, // the old temple above it
   ],
   clear: [
+    [
+      [47, -9],
+      [46, -27],
+      [52, -31.5],
+      [64, -34],
+      [64, -9],
+    ], // no shed on the corner of the terrace
     ...STEPS.flatMap((line) => beside(line, 1.9)),
+    { poly: [...FRONT.map(([x, z]) => [x, z + 1]), ...FRONT.map(([x, z]) => [x + 1, z - 2.6]).reverse()] }, // nothing grows through them
     {
       poly: [
         [64, -8],
@@ -107,7 +118,7 @@ export const place = {
     { poly: [[-60, -31], [-60, 12], [-40, 24.6], [-20, 32], [8, 33], [30, 24], [46, 9], [44, -30], [34, -27], [12, -15], [-1, -11], [-15, -11], [-35, -17]] }, // prettier-ignore
     { poly: [[-104, -24], [-104, -2], [-83, -2], [-83, -24]] }, // prettier-ignore
     { poly: [[108, -192], [108, -172], [128, -172], [128, -192]] }, // prettier-ignore
-    { poly: [[10, -148], [48, -156], [56, -112], [18, -104]], roads: true }, // prettier-ignore
+    { poly: [[10, -148], [48, -156], [56, -112], [18, -104]], roads: true, parked: true }, // prettier-ignore
   ],
   replaces: [
     'Golden Triangle',

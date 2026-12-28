@@ -35,6 +35,19 @@ for (const [, D] of cells.slice(0, 3)) {
     T.sort((a, b) => a - b);
     console.log(`detail ${detail}: ${n} houses, ${Math.round(tris / n)} triangles each, ${Math.round(tris / squares.length)} a square, at most ${most}; ${T[T.length >> 1].toFixed(1)} ms a square, at most ${T[T.length - 1].toFixed(0)}`); // prettier-ignore
   }
+  // the roller doors of a square are the same ones at every hour, only higher or lower: roll.js compares them one by one
+  let doors = 0,
+    differ = 0;
+  for (const q of squares) {
+    const [a, b] = [0.7, 0.2].map((k) => build(v, q, { ...env, shops: [k, k, k, 0] }, 2)?.rolls || []);
+    assert(a.length === b.length && a.length % 13 === 0, 'other roller doors at another hour in square ' + q);
+    for (let i = 0; i < a.length; i++) {
+      if (i % 13 === 0) doors++;
+      if (i % 13 === 5) differ += a[i] > b[i] + 0.15 ? 1 : 0;
+      else assert(Math.abs(a[i] - b[i]) < 1e-6, 'a roller door that has moved to another place');
+    }
+  }
+  assert(!doors || differ > doors * 0.2, 'nobody shuts');
   // by type, and whether the way in is free of walls
   for (const q of squares)
     for (const b of v.houses(q)) {

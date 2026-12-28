@@ -68,6 +68,21 @@ export const wild = {
     }
     return series(sr, t + 0.1, L);
   } },
+  // the black-winged stilt over its water: sharp, quick, like a small dog of glass
+  'bird.stilt': { n: 5, level: -31, ref: 10, reach: 220, make(sr, r) {
+    const L = [], f = r.to(1950, 2350);
+    let t = 0;
+    for (let i = 0, k = r.int(3, 11); i < k; i++, t += r.to(0.17, 0.26))
+      L.push([t, cry(sr, r, [[0, f * 0.82], [0.02, f * 1.12], [0.08, f * 0.9]], { form: [[2300, 2, 1], [4400, 2, 0.5]], rough: [90, 0.25], noise: 0.12 }), r.to(0.6, 1)]);
+    return series(sr, t + 0.2, L);
+  } },
+  // plovers and sandpipers on the mud: two thin notes, the second higher, or a trill
+  'bird.wader': { n: 5, level: -35, ref: 8, reach: 160, make(sr, r) {
+    const f = r.to(2500, 3100), L = [];
+    if (r.is(0.45)) for (let i = 0, k = r.int(5, 9); i < k; i++) L.push([i * 0.075, whistle(sr, [[0, f * 1.12], [0.045, f * 0.94]], { env: [0.006, 0.02], bright: 0.1 }), 1 - i / (k + 4)]);
+    else for (let i = 0, k = r.int(1, 3); i < k; i++) L.push([i * 0.7, whistle(sr, [[0, f * 0.8], [0.09, f * 0.84]], { env: [0.01, 0.03], bright: 0.08 }), 0.7], [i * 0.7 + 0.13, whistle(sr, [[0, f * 0.95], [0.16, f * 1.15]], { env: [0.01, 0.06], bright: 0.08 }), 1]);
+    return series(sr, 2.6, L);
+  } },
   'bird.sparrow': { n: 6, level: -36, ref: 6, reach: 70, make(sr, r) {
     const L = [];
     let t = 0;
@@ -155,7 +170,7 @@ export const wild = {
   } },
   // the wings of a great hornbill that crosses overhead: no other bird is heard so far by its feathers alone, a slow heavy breath like a steam engine
   // a million bats on their way out: leathery wings, each a flutter, all together a rushing that swells and thins
-  'bats.wings': { loop: true, level: -31, ref: 32, reach: 420, make(sr, r) {
+  'bats.wings': { loop: true, level: -29, ref: 32, reach: 420, make(sr, r) {
     const sec = 9, n = sec * sr, d = new Float32Array(n), far = filter(white(n, r), sr, 'band', 900, 0.5);
     const p = [r() * TAU, r() * TAU, r() * TAU];
     for (let i = 0; i < n; i++) {
@@ -362,14 +377,14 @@ export const wild = {
   }) },
   // What a forest is at six in the morning: some forty singers of a dozen kinds, none of them near. Each has its own phrase and comes back to
   // it every few seconds; the further away the duller, the softer and the more the trees have smeared it.
-  'chorus.forest': { loop: true, level: -39, sr: 32000, make: (sr, r) => round(sr, 23, 26, (k, put) => {
+  'chorus.forest': { loop: true, whole: true, level: -39, sr: 32000, make: (sr, r) => round(sr, 23, 26, (k, put) => {
     const far = r() ** 0.7, kind = ['bird.forest', 'bird.forest', 'bird.bulbul', 'bird.forest', 'bird.hill', 'bird.barbet', 'bird.bulbul', 'bird.forest'][k % 8],
       d = smear(wild[kind].make(sr, r), sr, r, far), a = mix(1, 0.16, far) * r.to(0.7, 1) * (kind === 'bird.bulbul' || kind === 'bird.forest' ? 1 : 0.6);
     level(d);
     for (let t = r() * 9, end = t + 21 - d.length / sr; t < end; t += d.length / sr + r.to(1.2, 6)) put(d, t, a * r.to(0.6, 1));
   }) },
   // and the edge of a village: bulbuls, sparrows, doves, mynas, a cock three farms away
-  'chorus.village': { loop: true, level: -37, sr: 32000, make: (sr, r) => round(sr, 21, 20, (k, put) => {
+  'chorus.village': { loop: true, whole: true, level: -37, sr: 32000, make: (sr, r) => round(sr, 21, 20, (k, put) => {
     const far = r() ** 0.8, kind = ['bird.sparrow', 'bird.bulbul', 'bird.dove', 'bird.myna', 'bird.bulbul', 'bird.sparrow', 'bird.spotted', 'bird.rooster', 'bird.dove', 'bird.sparrow'][k % 10],
       d = smear(wild[kind].make(sr, r), sr, r, kind === 'bird.rooster' ? 1 : far), a = mix(1, 0.18, far) * (kind === 'bird.rooster' ? 0.5 : 1);
     level(d);

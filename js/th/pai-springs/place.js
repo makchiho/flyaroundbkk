@@ -5,7 +5,7 @@ export const place = {
   lon: 98.476008,
   lat: 19.307405,
   yaw: 0,
-  arrive: { x: 33, z: 3, yaw: 300 }, // where a visitor stands first, and which way they look
+  arrive: { x: 32, y: 2.6, z: -18, yaw: 235 }, // where a visitor stands first, and which way they look: over the hottest pool
   reach: 900,
   // prettier-ignore
   pads: [

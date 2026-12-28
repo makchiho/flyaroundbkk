@@ -1,4 +1,5 @@
 // The beach below the town: casuarinas along the sand, ponies that are led to and fro at the edge of the water, their prints.
+import { groups } from '../groups.js';
 import { along } from '../pattaya/line.js';
 import { deckChair } from '../pattaya/beach.js';
 import { stall } from '../kit/houses.js';
@@ -83,7 +84,7 @@ export function theBeach(P) {
   // the canopy leans a little on its pole of wood
   P.copies('parasol', { near: 40, far: 420 }, (g) => { g.push().tilt(5).ink('bamboo', 0xb8a47c).box(0, -0.3, 0, 0.05, 2.65, 0.05, { no: 'yY' }).at(0, 1.95, 0, 0, [1.3, 0.44, 1.3], parasol).pop(); }, shades); // prettier-ignore
   P.copies('beach chair', { near: 34, close: 10, far: 160 }, deckChair, chairs);
-  P.part('foot of the street', { near: 110, close: 14 }, (g) => {
+  groups(P, 'foot of the street', { near: 110, close: 14, within: 14 }, (g) => {
     const at = (u, v, t, f) => { const p = on(u, v); g.at(p[0], p[1], p[2], seaward(u) + t, 1, f); }; // prettier-ignore
     at(GATE - 8, 1.5, 180, (g) => stall(g, 2.4, { goods: 'food', cover: 'parasol', colour: 0xc8502e, seed: 3 }));
     at(GATE + 8, 1.5, 180, (g) => stall(g, 2.4, { goods: 'fruit', cover: 'parasol', colour: 0x2f6a8a, seed: 5 }));
@@ -132,7 +133,7 @@ export function theBeach(P) {
   );
   // people by the water and the sound of it
   const line = (a, b, v) => { const L = []; for (let u = a; u <= b; u += 30) L.push(beach(u, v)); return L; }; // prettier-ignore
-  P.walk(line(20, 410, 23.5), { width: 4, perMetre: 0.05 });
+  P.walk(line(50, 410, 21), { width: 2, perMetre: 0.05 });
   P.walk(line(30, 400, 11), { width: 3, perMetre: 0.05 });
   for (const u of [90, 180, 246, 262, 330]) { const [x, z] = beach(u, u > 240 && u < 270 ? 4 : 12); P.crowd(x, z, 4, 4); } // prettier-ignore
   for (const u of [40, 160, 280, 400]) P.sound('surf', beach(u, 30)[0], -9, beach(u, 30)[1], { r: 60, gain: 0.7 });

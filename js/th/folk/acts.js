@@ -490,6 +490,19 @@ export const ACTS = {
     plus(P, 'head', k, 0.05 * abs(sin(t * PI * 1.05)), 0.05 * slow(t * 0.7), 0.15);
     face(P, k, 0.35, 0.25 + 0.3 * max(0, slow(t * 2.2)), 0.2, 0.3 * ss(0, 0.6, slow(t * 0.33)));
   },
+  khaen(P, k, t, w) {
+    // both hands round the wind chest, the fingers on the holes of the pipes; the whole body goes with the breath, in and out
+    const b = slow(t * 1.6 + w.seed),
+      f = (i) => 0.12 + 0.34 * ss(-0.2, 0.5, sin(t * (5.1 + i * 1.3) + i * 2.1));
+    for (const s of ['L', 'R']) {
+      const o = s === 'L' ? 0 : 5;
+      hand(P, s, k, [0.075, -0.035, 0.225], [-0.35, 0.72, 0.5], [-0.95, 0, -0.25], [0.35, f(o), f(o + 1), f(o + 2), 0.4], 0.5);
+    }
+    plus(P, 'pel', k, 0, 0, 0.03 * slow(t * 0.8));
+    plus(P, 'chest', k, 0.05 + 0.05 * b, 0.05 * slow(t * 0.8), 0.04 * slow(t * 0.8));
+    to(P, 'head', k, 0.06 + 0.05 * b, 0.04 * slow(t * 0.8), 0.05);
+    face(P, k, 0, 0.12, 0.25, 0.85);
+  },
   clap(P, k, t, w) {
     const c = abs(sin(t * PI * 1.9 + w.seed)) * 0.1;
     for (const s of ['L', 'R']) hand(P, s, k, [0.02 + c, -0.13, 0.27], [-0.05, 0.6, 0.75], [-1, 0, 0.1], 'open', 0.4);
@@ -534,6 +547,18 @@ export const ACTS = {
     hand(P, 'R', k, [0.13, -0.2 + 0.05 * a, 0.17], [-0.4, -0.6, 0.6], [-0.4, 0, -0.8], 'stick', 0.5);
     hand(P, 'L', k, [0.1, -0.32 + 0.1 * a, 0.44], [-0.4, -0.5, 0.7], [-0.4, 0.6, -0.4], 'stick', 0.3);
     to(P, 'head', k, 0.4, 0, 0);
+  },
+  // round and round in a wide pan or a vat, with both hands on a long stick
+  stir(P, k, t) {
+    const a = sin(t * 2.6),
+      b = Math.cos(t * 2.6);
+    plus(P, 'chest', k, 0.34 + 0.05 * b, 0, -0.12 * a);
+    to(P, 'hip', k, 0.02 * a, 0.89, -0.05);
+    to(P, 'footL', k, 0.14, 0.08, 0.14, 0, 0.12);
+    to(P, 'footR', k, -0.13, 0.08, -0.1, 0, 0.25);
+    hand(P, 'R', k, [0.1 + 0.03 * a, -0.16 + 0.02 * b, 0.2 + 0.05 * b], [-0.4, -0.6, 0.6], [-0.4, 0, -0.8], 'stick', 0.5);
+    hand(P, 'L', k, [0.08 - 0.07 * a, -0.3, 0.54 + 0.05 * b], [-0.4, -0.5, 0.7], [-0.4, 0.6, -0.4], 'stick', 0.3);
+    to(P, 'head', k, 0.42, 0, 0);
   },
   squat(P, k, t, w) {
     squat(P, k);
@@ -734,11 +759,11 @@ export const PROP = {
   bowl: ['almsbowl', 'L'], give: ['rice', 'L'], eat: ['noodles', 'L', 'sticks', 'R'], drink: ['cup', 'R'], cook: ['wok', 'L'], // the ladle: company.js
  
   chop: ['cleaver', 'R'], halt: ['paddle', 'R'], sweep: ['broom', 'R'], mend: ['net', 'L', 'needle', 'R'], plant: ['seedlings', 'L'], reap: ['bunch', 'L', 'sickle', 'R'],
-  drum: ['longdrum', ''], strum: ['guitar', ''], angle: ['rod', 'R'], salo: ['salo', 'chest', 'bow', 'R'], sueng: ['sueng', 'chest'], taphon: ['taphon', 'chest'], hammer: ['hammer', 'R'], shovel: ['shovel', 'R'],
+  drum: ['longdrum', ''], strum: ['guitar', ''], khaen: ['khaen', ''], angle: ['rod', 'R'], salo: ['salo', 'chest', 'bow', 'R'], sueng: ['sueng', 'chest'], taphon: ['taphon', 'chest'], hammer: ['hammer', 'R'], shovel: ['shovel', 'R'], stir: ['stirrer', 'R'],
 }; // prettier-ignore
 /** acts that hold both feet in place: nobody walks while doing them */
 export const FIXED = new Set(
-  'give lap pray sit steer eat mend weave knead recline rub salo sueng taphon angle plant reap chess hammer shovel squat lie doze kick taichi dance cook chop'.split(
+  'give lap pray sit steer eat mend weave knead recline rub salo sueng taphon angle plant reap chess hammer shovel stir squat lie doze kick taichi dance cook chop'.split(
     ' ',
   ),
 );

@@ -2,6 +2,7 @@
 // space, set right by eye (its picture of this island lies a hundred metres too far west). The bay was closed from June 2018 to January 2022.
 import { karst, rocks, stone } from '../karst.js';
 import { sand, foam, fleet, buoys, walkway, shack, palms, speedboat } from '../andaman.js';
+import { prints, litter } from '../andaman-sand.js';
 import { taxi } from '../andaman-life.js';
 import { bench } from '../kit/parts.js';
 import { scatter, inside } from '../kit/grounds.js';
@@ -40,6 +41,11 @@ export function* build(P) {
   const land = (x, z) => Math.max(beach(x, z), east.f(x, 0, z), west.f(x, 0, z));
   foam(P, 'surf', land, [-220, -140, 110, 270], { cell: 3, wide: 1.4, sand: beach });
   sharks(P, beach);
+  // feet have come over the sand from the boardwalk to the rope and along it; the trees and the last tide have left something too
+  prints(P, 'footprints', [[[-48, 262], [-28, 226], [-12, 192]], [[-44, 262], [-6, 216], [6, 180]], [[-30, 240], [2, 205], [30, 160]], [[-12, 190], [12, 174], [36, 148], [52, 124]], [[-58, 216], [-34, 204], [-10, 190]], [[1, 209], [-3, 200], [-9, 191]], [[20, 214], [5, 204], [-14, 208], [-34, 214]], [[2, 206], [14, 190], [24, 168]]], { y: beach, colour: 0xbcad90 }); // prettier-ignore
+  litter(P, 'leaves', [[-96, 252], [-60, 252], [-12, 228], [34, 200], [66, 170], [82, 124]], { y: beach, w: 9, n: 4 });
+  litter(P, 'tide', [[-112, 224], [-72, 207], [-34, 190], [-6, 175], [14, 158], [42, 124], [64, 98]], { y: beach, w: 2.4, n: 3, leaves: 0.25, seed: 4 }); // prettier-ignore
+  litter(P, 'more', [[-40, 236], [0, 208], [44, 170]], { y: beach, w: 12, n: 8, leaves: 0.4, seed: 7 });
   // the low shore at the back, broken rock
   const shore = yield* rocks(P, 'shore', [[48, 478, 3], [66, 473, 2.6], [92, 466, 3.2], [118, 459, 2.8], [146, 450, 3.4], [168, 438, 3]].map(([x, z, h], i) => ({ plan: Array.from({ length: 9 }, (_, k) => [x + (9 + 5 * Math.sin(i * 3 + k * 2)) * Math.cos(k * 0.698) * 1.3, z + (5 + 2 * Math.cos(i * 5 + k * 3)) * Math.sin(k * 0.698)]), h: h * 0.9, seed: 70 + i, notch: 0, rough: 1, lean: -0.12, hollow: 0, trees: 5, tall: [3, 6] })), { near: 160, close: 26, cells: [3, 1, 0.5] }); // prettier-ignore
   foam(P, 'surf behind', (x, z) => Math.max(samah.f(x, 0, z), west.f(x, 0, z), east.f(x, 0, z), ...shore.map((F) => F.f(x, 0, z))), [-60, 420, 280, 680], { cell: 3, wide: 1.2 }); // prettier-ignore
@@ -63,11 +69,15 @@ export function* build(P) {
       g.pop();
     });
   }); // prettier-ignore
-  P.part('boardwalk', { near: 160 }, (g) => {
-    const on = { w: 2, mat: 'teak', colour: 0x9a8a70, rail: 'rope', down: () => 2.8, piles: 2.4, pile: 0.16 };
-    walkway(g, WALK, on);
-    walkway(g, LOOP, on);
-  });
+  // in squares of 50 m, so that only what is in view is drawn, and only what is at hand finely
+  const square = (x, z) => Math.floor(x / 50) + ' ' + Math.floor(z / 50), squares = new Set(); // prettier-ignore
+  for (const L of [WALK, LOOP]) L.slice(1).forEach(([x, , z], i) => { const [a, , b] = L[i], n = Math.ceil(Math.hypot(x - a, z - b)); for (let k = 0; k <= n; k++) squares.add(square(a + ((x - a) * k) / n, b + ((z - b) * k) / n)); }); // prettier-ignore
+  for (const q of squares)
+    P.part('boardwalk ' + q, { near: 160 }, (g) => {
+      const on = { w: 2, mat: 'teak', colour: 0x9a8a70, rail: 'rope', down: () => 2.8, piles: 2.4, pile: 0.16, only: (x, z) => square(x, z) === q };
+      walkway(g, WALK, on);
+      walkway(g, LOOP, on);
+    });
   P.part('huts', { near: 170 }, (g) => {
     const at = (x, z, a, kind, sign, w = 6) => g.at(x, 3.3, z, a, 1, (g) => shack(P, g, kind, { w, d: 4.4, sign, seed: Math.round(x + z), roof: true }));
     at(15, 377, -90, 'trip', ['ห้องน้ำ', 'TOILETS'], 7);
@@ -117,8 +127,8 @@ export function* build(P) {
   const open = (x, z) => free(x, z) && east.f(x, 6, z) < 0 && west.f(x, 6, z) < 0,
     byBeach = (x, z) => [[6, 0], [-6, 0], [0, 6], [0, -6], [0, 0]].some(([a, b]) => inside(BEACH, x + a, z + b)); // prettier-ignore
   // high crowns of a beach wood close over the boardwalk, sea hibiscus and screw pines stand in their shade and along the sand
-  scatter(P, FLOOR, 8, (x, z, r, dice) => P.tree(['fig', 'angsana', 'jungle2', 'jungle1', 'tamarind', 'coconut'][Math.floor(r * 6)], x, z, 9 + 7 * dice(), { y: 3.1, lamp: 0 }), { seed: 5, keep: (x, z) => open(x, z) && !byBeach(x, z) }); // prettier-ignore
-  scatter(P, FLOOR, 6.5, (x, z, r, dice) => P.tree(byBeach(x, z) ? (r < 0.5 ? 'pandan' : 'hibiscus') : ['hibiscus', 'young', 'young', 'pandan'][Math.floor(r * 4)], x, z, 2.2 + 2.6 * dice(), { y: 3.1, lamp: 0 }), { seed: 8, keep: (x, z) => open(x, z) && !inside(BEACH, x, z) }); // prettier-ignore
+  scatter(P, FLOOR, 8, (x, z, r, dice) => P.tree(['fig', 'angsana', 'jungle2', 'jungle1', 'tamarind', 'coconut'][Math.floor(r * 6)], x, z, 9 + 7 * dice(), { y: 3.1, lamp: 0, roots: true }), { seed: 5, keep: (x, z) => open(x, z) && !byBeach(x, z) }); // prettier-ignore
+  scatter(P, FLOOR, 6.5, (x, z, r, dice) => P.tree(byBeach(x, z) ? (r < 0.5 ? 'pandan' : 'hibiscus') : ['hibiscus', 'young', 'young', 'pandan'][Math.floor(r * 4)], x, z, 2.2 + 2.6 * dice(), { y: 3.1, lamp: 0, roots: true }), { seed: 8, keep: (x, z) => open(x, z) && !inside(BEACH, x, z) }); // prettier-ignore
   palms(
     P,
     [

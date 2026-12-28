@@ -2,17 +2,28 @@
 // body with the same painted detail, far ones a few faces. How far each reaches follows the crowd, so that a jam costs no more than a budget.
 import * as THREE from 'three';
 import { mat, scene, Q } from '../engine.js';
-import { later } from '../hooks.js';
+import { later, unseen } from '../hooks.js';
 import { MODELS } from './models.js';
 import { vehVS, vehFS } from './shade.js';
 import { sheet } from './ink.js';
 import { moving, ashore } from './moving.js';
 import * as lights from './lights.js';
+// The card has its own copy of a model that never changes; the page lets go of its. (A lost card means a fresh start of the page, see main.js)
+function letGo() {
+  this.array = null;
+}
+export const cardOnly = (g) => {
+  g.computeBoundingSphere(); // asked for when the meshes are sorted, too late by then
+  const all = Object.values(g.attributes).map((a) => a.data || a);
+  for (const b of new Set(g.index ? [...all, g.index] : all)) b.onUploadCallback = letGo;
+  return g;
+};
 export const inst = (geo, max, mats, order = 1) => {
   const g = new THREE.InstancedBufferGeometry(),
     b = new THREE.InstancedInterleavedBuffer(new Float32Array(max * 12), 12).setUsage(THREE.DynamicDrawUsage);
   for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]);
   if (geo.index) g.setIndex(geo.index);
+  g.boundingSphere = geo.boundingSphere; // its corners may be gone when it is needed
   ['iA', 'iB', 'iC'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4)));
   g.instanceCount = 0;
   const m = new THREE.Mesh(g, moving(mats));
@@ -52,34 +63,66 @@ export const emit = (o, x, y, z, a, col, variant, pitch, roll, spin, flags) => {
 };
 export const kinds = {};
 const LOD = ['far', 'mid', 'near'],
-  few = () => Q.near < 2000;
+  few = () => Q.slim || Q.near < 2000; // phones, and computers that have failed before
 let ms = 0; // spent on building the models
 export const cost = () => ms;
+// so few of them that nobody misses one in the first picture
+const RARE = new Set(['speedboat', 'kolae', 'jetski', 'rowboat', 'farmtruck', 'etan', 'peddler', 'soundtruck', 'bicycle', 'roadster']); // prettier-ignore
 function kind(k) {
   const T = MODELS[k],
     o = {},
     u = { uT: { value: Array.from({ length: 16 }, (_, i) => new THREE.Vector4(...(T.trim[i] || [0, 0, 0, 0]))) }, uLights: lights.uni.uLights, tInk: { value: sheet() } }, // prettier-ignore
     half = few() ? 0.5 : 1;
   if (T.styles) u.uB = { value: T.styles.map((q) => new THREE.Vector4(...q)) };
-  LOD.forEach((l, i) =>
-    later(() => {
+  const build = (l, i) => {
+    if (!o[l]) {
       const t = performance.now();
       // models of the same outline may share the lighter copies
       const own = T.share?.[l];
       if (own) o[l] = kinds[own]?.[l] || o[l];
       else {
         const m = mat(vehVS(T.shader), vehFS(T.shader), { ...u, uLod: { value: i } }, { side: 2 });
-        o[l] = inst(T.make(i).geo(), Math.ceil(T.max[2 - i] * half), m);
+        o[l] = inst(cardOnly(T.make(i).geo(true)), Math.ceil(T.max[2 - i] * half), m);
         ashore(o[l].m).name = `${k} ${l}`;
       }
-      if (i === 2) {
-        o.id = lights.KIND[k];
-        o.big = T.big;
-        kinds[k] = o;
-      }
       ms += performance.now() - t;
-    }),
-  );
+    }
+  };
+  // from afar a street is made of these. The better ones a phone gets only when the first of their kind is close enough: most never are. (Computers
+  // build them all behind the loading screen: after it the first streets looked rougher)
+  (Q.slim && RARE.has(k) ? unseen : later)(() => {
+    build('far', 0);
+    o.id = lights.KIND[k];
+    o.big = T.big;
+    o.want = (l) => {
+      if (o.asked?.has(l)) return;
+      (o.asked ??= new Set()).add(l);
+      later(() => build(l, LOD.indexOf(l)));
+    };
+    kinds[k] = o;
+  });
+  if (!Q.slim) for (const i of [1, 2]) later(() => build(LOD[i], i));
+}
+// whether it could be drawn with that model; asks for it when it is not there yet
+const draw = (K, l, h) => (K[l] ? lay(K[l], h.a, h.col) : void K.want(l));
+// the same as emit(), out of a list like arg
+function lay(o, L, col) {
+  if (o.n >= o.max) return false;
+  const i = o.n++ * 12,
+    A = o.b.array;
+  A[i] = L[0];
+  A[i + 1] = L[1];
+  A[i + 2] = L[2];
+  A[i + 3] = L[3];
+  A[i + 4] = col[0];
+  A[i + 5] = col[1];
+  A[i + 6] = col[2];
+  A[i + 7] = L[4];
+  A[i + 8] = L[5];
+  A[i + 9] = L[6];
+  A[i + 10] = L[7];
+  A[i + 11] = steady(L[8]);
+  return true;
 }
 export function init() {
   for (const k in MODELS) kind(k);
@@ -96,31 +139,49 @@ let nh = 0,
   rMid = 90;
 export const reach = { near: 25, mid: 90 };
 export function begin() {
-  for (const k in kinds) for (const l of LOD) kinds[k][l].n = 0;
+  for (const k in kinds) for (const l of LOD) if (kinds[k][l]) kinds[k][l].n = 0;
   nh = base = 0;
   bin.fill(0);
   bin1.fill(0);
   bin2.fill(0);
 }
-// k: model, d2: distance squared; the rest as emit()
-export function put(k, d2, x, y, z, a, col, variant, pitch, roll, spin, flags) {
+/** One vehicle as numbers: x, y, z, heading, variant, pitch, roll, spin, flags, distance squared. Handed over one by one, the browser would make an
+ * object of every number that has a fraction, some ten thousand of them in every picture for the sweeper */
+export const arg = new Float64Array(10);
+/** k: model; the numbers lie in arg */
+export function send(k, col) {
   const K = kinds[k];
   if (!K) return false;
-  if (d2 >= REACH * REACH) {
+  if (arg[9] >= REACH * REACH) {
     base += K.far.tris;
-    return emit(K.far, x, y, z, a, col, variant, pitch, roll, spin, flags);
+    return lay(K.far, arg, col);
   }
-  const h = (held[nh] ??= {}),
-    d = Math.sqrt(d2) / (K.big || 1),
+  const h = (held[nh] ??= { K: null, d: 0.5, col: null, a: new Float64Array(9) }),
+    d = Math.sqrt(arg[9]) / (K.big || 1),
     i = Math.min(REACH - 1, Math.floor(d));
   nh++;
   h.K = K;
   h.d = d;
-  h.a = [x, y, z, a, col, variant, pitch, roll, spin, flags];
+  h.col = col;
+  for (let j = 0; j < 9; j++) h.a[j] = arg[j];
   bin[i] += K.far.tris;
-  bin1[i] += K.mid.tris;
-  bin2[i] += K.near.tris;
+  bin1[i] += (K.mid || K.far).tris;
+  bin2[i] += (K.near || K.mid || K.far).tris;
   return true;
+}
+// k: model, d2: distance squared; the rest as emit()
+export function put(k, d2, x, y, z, a, col, variant, pitch, roll, spin, flags) {
+  arg[0] = x;
+  arg[1] = y;
+  arg[2] = z;
+  arg[3] = a;
+  arg[4] = variant;
+  arg[5] = pitch;
+  arg[6] = roll;
+  arg[7] = spin;
+  arg[8] = flags;
+  arg[9] = d2;
+  return send(k, col);
 }
 export function end() {
   // the widest reach that keeps within the budget: first the middle models give way, then the near ones
@@ -147,12 +208,12 @@ export function end() {
   for (let i = 0; i < nh; i++) {
     const h = held[i],
       K = h.K;
-    (h.d < rNear && emit(K.near, ...h.a)) || (h.d < rMid && emit(K.mid, ...h.a)) || emit(K.far, ...h.a);
+    (h.d < rNear && draw(K, 'near', h)) || (h.d < rMid && draw(K, 'mid', h)) || lay(K.far, h.a, h.col);
   }
   const done = new Set();
   for (const k in kinds)
     for (const l of LOD)
-      if (!done.has(kinds[k][l])) {
+      if (kinds[k][l] && !done.has(kinds[k][l])) {
         done.add(kinds[k][l]);
         flush(kinds[k][l]);
       }

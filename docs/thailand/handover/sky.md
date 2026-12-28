@@ -70,6 +70,30 @@ So: dry the same as before within 3 %, in rain about 9 % more (drips and splashe
 After that table was made the far towers moved to a pass of their own. Painting a sky full of storms once (test page): 10550 and 11641 before, 6943 + 5031 after, so up to a tenth dearer; under a closed deck the pass is left out.
 The city was measured before the last changes to mist and lens, which touch neither the scene nor the rain; the mist after them.
 
+### Phones (`PHONE` in js/shade/common.js: coarse pointer, or `?phone=1`)
+What the dots of one frame cost, in ms of the software renderer, corners taken off (`tools/dev/sky/cost.js`; a phone's settings, scene 390 x 664 shown at 780 x 1328). The same view differs by up to 15 % between runs, and by who walks past the eye. Pictures: `docs/thailand/shots/sky-phone-before-after.jpg` (left before, right after).
+
+| | day | day, rain | night, rain | night |
+| --- | --- | --- | --- | --- |
+| on foot at START, before / after | 2273 / 1250 (55 %) | 4701 / 2065 (44 %) | 4050 / 2755 (68 %) | 2585 / 1550 (60 %) |
+| 700 m over Siam, before / after (before the last two cuts) | 2260 / 948 (42 %) | 3210 / 2196 (68 %) | 3184 / 1983 (62 %) | 2467 / 1244 (50 %) |
+
+| a dot of | before | now |
+| --- | --- | --- |
+| Bangkok's ground | big picture, two sizes of photographs and the hand-made ground, each worked out in full, one over the other | only the uppermost (`TOPMOST` in js/engine.js) |
+| antialiasing, at the shown size | 21 reads | 10, and 15 once for every four dots (`AROUND_FS`) |
+| the print, at the shown size | 12 reads | 5; no fringe, streak or grain |
+| haze: sky / ambient shade / shafts | 14 reads / 9 reads / 18 steps | 6 / 4 / 10 |
+| glow | begins at half size | begins at a quarter |
+| shadow | 5 looks | 3 |
+| lamps mirrored in dry streets | 8 steps | 3 |
+| wet ground, for the sheen and again for every mirrored lamp | the whole reckoning each time | once (`SKIN_FS`), then 1 read |
+
+A program with `discard` in it is run for every dot, also for those another ground hides: that alone was 290 of the 300 ms that remained after sorting the grounds. So only what lies at Bangkok's edge has it (`EDGE`). A lit or full-screen shader for phones should have none. How far a real phone follows these numbers nobody has measured.
+
+### The stadium's program (js/lm/stadium/skin.js)
+Seventeen surfaces in one program: 8.0 s with Microsoft's compiler here, any one of them alone .9 to 2.1. Now every surface is a switch (`M0` .. `M16`), and each mesh is cut into at most three parts whose programs know only their own: 2.1 to 2.7 s solid things, 2.1 to 2.9 stand and concourses, 2.3 to 2.7 crowd and seats. Same picture by day, from afar and on the evening of a match; one or two draws more. The same cut will do for any program that is a long list of `if (kind == ..)`.
+
 ## Known faults, worst first
 1. Frame time has only been compared as above: nobody has run it on a real phone or a real graphics card.
 2. Compile time on Windows, fastest of four: SKY_FS 1.3 s (it was 2.6), FAR_FS .7, FOG_FS 1.3, mist .3, of 3 s allowed each. The simulated numbers jump by half when the machine is busy: always take the fastest of several and compare two versions in turns.
@@ -114,14 +138,24 @@ The city was measured before the last changes to mist and lens, which touch neit
 - Bangkok by hand keeps its old far towers and its 17 February with a young evening moon (`HOUSE_DAY`).
 - Dark nights: where no lamp is, the eye opens by `OWL`, `wild` and `owl` in `relight()` (js/sky/index.js). It is given to the light of the sky and
   not to the exposure, so headlights stay what they are and nothing pumps. Goal 35 to 45 of 255 as the mean of the lower half; measured at new
-  moon at 21 h: road 1095 in rain 45, Khao Yai 45, open land on Ko Kood 43, Cheow Lan 49; before 8, 12, 15, 22. Always test at new moon
+  moon at 21 h: road 1095 in rain 45, Khao Yai 39, Phu Chi Fa 39, open land on Ko Kood 36, a field in Isan 35, Cheow Lan 31; before 8 to 22. Always test at new moon
   (`setDay(HOUSE_DAY - 6)`) and at full moon: the house day has a quarter moon and hides both ends. Behind a rain deck the moon counts for
-  nothing. `uRods` in post.js takes colour out of what is dim and turns it blue; without it such a night looks like a grey evening.
+  nothing. Under stars the light is for the ground alone: the dome (`uDark`) and the film curve stay as they were, or the sky turns grey blue
+  and the Milky Way drowns; `uRim` is a faint glimmer in the lowest ten degrees. Among the lamps of a place the eye closes again (`amid()` in
+  js/th/lamplight.js), or a terrace with a string of lamps turns cold. Water shows the sky, so a lake stays darker (30). `uRods` in post.js takes colour out of what is dim and turns it blue; without it such a night looks like a grey evening.
 - Tar by lamplight was as pale as sand for two reasons: the lamps' colour came back at full strength (eyes adapt to it) and the mirrored lamps
   (`lampGlint`) lay over all of it. Both in js/shade/road.js. From far off a street still glows as a line.
 - The low sun: its disc is a multiple of the sky round it in every channel (`heavens()`), or the film curve makes it a dark spot in the haze.
+- Mist needs sixteen frames to lose its grain. After a jump `stepMist` takes several looks in one frame (8, 4, 2) and averages them.
 - Fog at dawn swings between thin (most mornings) and thick (about one in three) by `still` in climate.js; Bangkok itself stays thin.
-- Pockets of damp air: `js/sky/damp.js`, asked for by `P.damp()` of a place. The first version; its look has not been judged yet.
+- Pockets of damp air: `js/sky/damp.js`, asked for by `P.damp()` of a place. Judged at Erawan's fourth pool at 8.5 h
+  (`P.damp(28, 21, -112, 17, 10)`): shafts through the leaves on to the water, best with the sun ahead and to one side. Keep a pocket below the
+  crowns, or the haze in front of the leaves turns flat. Not seen yet: inside a hall, more than one pocket at once, its cost on a real card.
+- Dark squares on a wet lane were the foot of a green wall: `lawn()` (js/shade/rain.js) took its lowest 9 cm for grass and left copies of it dry.
+  It now asks a second height a little further up the picture, which climbs on a wall and stays on a lawn.
+- `shadow()`, `cloudSh()` and `lit()` (js/shade/common.js) are laid out for Microsoft's compiler: one way through, places worked out first, one
+  look at the sky for the mirror and the mirage. Do not put loops or early returns back. A land program fell from about 10.7 to 9 s on a slow
+  machine (runs scatter by a third). The mirage itself has not been seen in a picture since: on the road tried it showed neither before nor after.
 - Microsoft's compiler: its time grows faster than the size of a program, so several small ones beat one big one. Long `else if` chains (forty and
   more) run out of memory: four chains with a counter instead (js/th/transit/skin.js). Clothes are drawn in four sorts (`sortOf()`, close.js).
   tools/test/shaders.mjs reports shaders as missed when the machine is busy: run it alone before believing that.
@@ -145,3 +179,13 @@ How the postcards were made: `sky-1.jpg` country.html, Doi Pui, 26 December 7.0,
 
 ## Rules of this part
 No banding, no flicker, no noise that crawls; cost on average no higher than before; shaders must pass Direct3D; weather a pure function of place, date and clock with the manual override; clouds at real heights; changes in js/engine.js small and in commits of their own.
+
+### The favourite picture (surf, 26 December), light of the signs, a street's end
+- `docs/thailand/fast/surf.jpg`: that day, before this repair, after it. Two things had taken its depth. (1) The far towers had been given lumps so strong that holes went through their
+  heart, and light came through a cloud that stands before the sun. Lumps now shape the rim only (`tower()` in js/shade/sky.js, two copies: keep them alike). (2) `uPale` (js/mod/lens.js)
+  turned all bright colours white by day; it is only for a sun near the horizon. From a height of 0.3 (sine) it is off, below 0.17 fully on, or a face in the evening sun turns orange.
+- Siam's map of light (js/hero/glow.js) waited until every block stood. A weak phone does not build those beyond 1500 m, so from the edge of the district it could have none all night.
+  Now it is made from the blocks that stand once no nearer one is to come (`beyond()` in js/hooks.js), and again when more have come. `hero.kits` also holds places that are not Siam's
+  (Silom, Asok): only those with `at` count.
+- On phones only the outline of the hand-made ground keeps the city's streets out (stencil 32), not the ground itself: the underside of a bridge reaches 5 m over the outline.
+- The water's mirror is drawn with left and right exchanged and read so (js/shade/mirror.js, js/shade/water.js); no material changes its side.

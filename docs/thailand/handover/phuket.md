@@ -31,9 +31,63 @@ and says what is guessed.
 - `js/th/emerald-pool/` the Emerald Pool at Khlong Thom, Krabi (not Phuket, but ours). `ways.js` every outline and way from the open map; `place.js` is written by
   `node tools/dev/phuket/emerald.mjs`: change it there. `water.js` Erawan's water, paler and greener, by replacing words of its shader (it throws nothing if a word is gone: look at it when
   erawan-falls/water.js changes); `basins.js` one travertine tub with lip, water and veil (`tub`, `fill`); `wood.js` planks, rails, buttress roots; `life.js` bathers from 7.6 to 17.6 h.
-  Guessed: heights of the basins, the deck's width, the boards. The forest is about 1500 trees of `P.tree`, because the woods of the land leave the outline free. Trees over 36 m lose
-  a piece of their trunk: keep them lower. Worst spot of the model 101k. Weak: the forest floor is greener than in life, the veils of the basins are a little hard.
-  Seen in the game on foot at 9, 9.5, 11 and 17.2 h; not seen at night, in rain or on a phone.
+  Guessed: heights of the basins, the deck's width, the boards, the rope, the roots. The forest is `P.tree` and, since `ground` kind 1 grows one too, the land's own: a band of 10 m along
+  the way is cleared of it. Not more than 190 trees are models at once (js/trees.js), so undergrowth is dear: each shrub near by turns a giant further off into a flat picture, and such a
+  picture seen steeply from below leans back and loses its foot. So the giants have a trunk of their own in `wings()`. Worst spot 115k. Weak: the veils of the basins are a little hard.
+  Seen in the game on foot at 9 to 17.2 h; not seen at night, in rain or on a phone.
+- `js/th/hot-waterfall/` the hot waterfall of Khlong Thom, Krabi. `ways.js` has the river, the basins (`TUBS`) and the ways; `place.js` is written by `node tools/dev/phuket/hot.mjs`.
+  The loop above is the open map's; river, basins, stone steps and deck are drawn after their kind, no measure of them is known to us.
+  **One can sit in the water**: a tub with `seat: true` has a ledge 0.39 m over its floor, and `seats(TUBS)` gives it to `P.bump` as boxes (a sheet of rock counts as a thin wall and pushes a
+  sitter to its wrong side); js/play/walk.js then offers "Sit down". The water is only drawn, for the game it is dry ground: nobody swims or splashes there.
+  Bathers of js/th/folk need 0.34 m of air to every wall behind them and must be put 2 cm over the ledge, or they are pushed down to the floor. The small platform at the end of the deck
+  leads over the lip. Worst spot 93k. Seen in the game on foot at 8, 8.5 and 18.3 h (after 18 h nobody bathes), walked in and sat down; not seen: noon, night, rain, phone.
+
+- `js/th/trang-breakfast/` breakfast in Trang, open 5.5 to 11 h (`HOURS`), behind folding doors for the rest of the day. Not at the map's old spot (99.6114, 7.5591): that is among police
+  quarters beside a monument. It stands about 380 m to the south-west on Ratchadamnoen Road, in place of one block of the map, 4.4 m back from its line because the lanes run up to the houses.
+  `house.js` the hall, `food.js` what is eaten, `life.js` who is there, `chairs.js` **chairs with a direction**: `P.here((P) => chairs(P, [[x, z, turn, high, floor], ...]))`, for any place; one sits
+  facing the table and gets up backwards. js/play/walk.js finds benches alone, but there one looks to where one came from, and wants 48 cm of width.
+  What stands in `P.moves` is drawn at level 1 only: `g.close` is never true there. The neighbours are Songkhla's `house()`, the tuk-tuk Ayutthaya's.
+  `order.js` **a word at a counter, and it stands on the table where one sits down**, eaten in four mouthfuls by itself: `order(P, { at, hours, dish, ask, answer, by, tray, bites })` in build(), for any place whose
+  seats come from chairs(). Paid through `eaten()` of js/play/hud/todo.js. Only oneself sees it. Each press of the key is a mouthful: `seat.offer` (js/play/walk.js of `walk`), filled from `meals` in chairs.js; without that
+  change of `walk` it is eaten by itself.
+  The tables empty one by one from 10.1 to 10.9 h; at 11 the doors wait until the visitor is out (`front.open`), then they shut and are solid. The clock on the back wall follows the hour of the sky.
+  Guessed: the house, its neighbours, the shop and its name. Worst spot 60k before order.js. Seen in the game on foot at 5.7, 7.3, 10.9, 11.03 and 14 h (phuket-trang-order.jpg). Not seen: rain, phone.
+
+- Rawai's catch has buyers round each of its two sheets and a cat (`cat()` in js/th/rawai/morning.js, through `animals.put()`), which goes from one basket to the next about every 45 s; its clock is
+  each visitor's own, not that of all. Seen at 7.2 h at the western sheet only (docs/thailand/shots/phuket-rawai-catch.jpg).
+- Karon: two blocks of the map turn bare backs to the beach at z 659 to 722; palms and tamarinds stand before them now. Seen at 16.5 h from the water and from the grass
+  (phuket-karon-back.jpg), the road by day before that. The shrine's roof in the Old Town is orange-brown at noon.
+
+- Hot waterfall: `rings.js` **water that answers**, for any still water: `rings(P)` draws up to 96 rings and drops in one call, `touch(P, water, at)` of `touch.js` puts them round the visitor's own body, `at(x, y, z)` says where
+  water is. A third of the bathers stays until 20 h under two lanterns. Whoever sits in water has `dry: true`, or an umbrella hovers over them in the rain. Seen at 16 and 19.3 h and in the rain at 15 h
+  (phuket-hot-evening.jpg). Not heard: the splash.
+- Old Town: `ways()` in index.js lays the rounds of Thalang Road house by house, only where a person fits between kerb and pillars (`strip()`); no pots where the pavement is narrow. In the game 0 of 84
+  rounds touched anything solid (solid.push, 0.12 m, near x -75 and x 60); the old lines gave 1 of 43 by the same measure.
+- Samet Nangshe: the coffee stall has a flat lean-to, its top 2.8 m over the deck, so that the bay is seen from the tents behind it (phuket-samet-hut.jpg).
+
+- Karon: `kites.js` what goes on where one arrives, 14.5 to 18.4 h: four kites on their strings (a star, a snake, two with tails), who holds them, a sandcastle with two builders, football from 15.5 h. Where a
+  kite hangs follows from the clock. In the rain (`dry()`) all of them are gone and the castle stands alone. `acts.js`: the gestures `kite` and `build`. The wind there is drawn, not taken from the weather.
+  Seen on foot at 16.4, 17.2 and 17.6 h and in the rain at 16.4 (phuket-karon-kites.jpg). Not seen: phone.
+
+- Emerald Pool: the giants have their full height; `wings()` (wood.js, also used by the hot waterfall) is only the wings at the foot, sunk into the trunk of the tree itself.
+
+- On a phone (iPhone 14 emulated, 19 h, at the arrival; buffers of the place on the card, the signs and shared pictures not counted): Old Town 36 MB (was 42), Patong 24 (was 28), Chalong 23, Trang 7, Emerald
+  Pool 6, Karon 5, hot waterfall 5. On the page's side their buffers hold nothing. `P.small` is true there: no folding door leaves in the Old Town (only open or shut), lanterns without their finest shape, bulbs of
+  four sides in Bangla Road. The beach road of Patong is three parts now, on every machine. Not seen on a phone: the doors at their hour.
+
+- First pictures upright on a phone (390x844), all looked at: turned or moved were Patong (the arch, not the painted wall), Karon (sea, castle, kites), Kata, Chalong, Big Buddha (nearer, `pitch` 0.2). The Old Town
+  stands as it was: its lane showed in all of six tries, reopened page or not.
+- Triangles on a phone: `node tools/dev/worst.mjs PLACE --phone`. Worst spots: Patong 241k (was 337k; on a computer 498k), Old Town 282k (336k), Promthep 169k (307k), Big Buddha 329k (347k), Chalong 298k (398k). On
+- Chalong's lightness: `lean()` in its index.js leaves out, on a phone, what is smaller than 0.2 m at the middle distance; `gabled()` in pagoda.js carves only the outer gable of the ground floor. A gable's carving (`tendrils`) costs 4,700 triangles at level 1, also those hidden behind another: worth knowing for every temple.
+- Memory of the page at the arrival in the Old Town (phone-places.cjs, unpacked, highest moment, all with th/next of 28 December): whole 1465 (1458 to 1479, three runs), left empty 1344 (1242 to 1473), without people 1366. Boards were tried before that merge: 1509 without, 1558 with; the finest models: nothing. So its people were most of it. The long streets now have 0.12 walkers a metre on phones instead of 0.3, the lane as before: 1349 (1267 to 1408, four runs). The spread is wide; no real phone.
+- Airport: the first look goes along the front of the hall (yaw 9); it was over the tarmac, away from the building.
+  a phone the houses of Bangla Road are parts of their own (64 parts, the most there may be), those of the Old Town a side each.
+- `patong/index.js` asks for the large boards first, in a fixed order: the sheet of signs is nearly full there, and parts are made in the order one comes to them. New boards: look whether "the sheet is full" is said.
+- Kites of Karon (`karon/kites.js`) stand down the wind of js/shade/wind.js; who holds them steps round when it turns.
+- Rawai's pier: `anglers.js`, gesture `angle` in `rawai/acts.js`. `haul(t, i)` says what a rod does; a catch every 170 s for each, by the clock. To look at one, make ROUND small for the picture. In the rain all lean the rod on the rail (`held`) and walk under the middle roof, two fish on there; dry again, they walk back. Far from the eye only the metres are counted (`q.s`). Seen in the game: one leaving, fishing under the roof, walking back. Not seen: the four from the landward end arriving after two minutes.
+- Kata's arrival: the surf school (`kata/school.js`, gestures `surf 1..4`, `surf lead` in `kata/lesson.js`, one beat of 14 s by the clock, 8 to 17.5 h). In the rain the class runs under the thatch of the bar at z -104; `BAR` there repeats by hand what `coast()` works out: move the bar, move it too. Seen on foot and upright, dry and wet.
+- All 14 arrivals looked at upright on 28 December. Kata was the weakest (now the school), Promthep hid the cape behind the visitor's back (now on the terrace, yaw 207). Next weakest: Karon, much bare sand.
+- Old Town, phones: a second set of walkers (hours `[0, 0, 'later']`, 0.08 a metre) is let in street by street once the page has been idle for 40 s of real time, none within 28 m. The rows of the place are the worker's copy, not what build() pushed in the page: change `P.rows.people`. The page's memory went on falling while they came.
 
 Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, poles, cables), `patong/hotel.js` (hotels and thatched restaurants
 along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),
@@ -272,3 +326,6 @@ Folding doors of the old town: one mesh for each group while they stand still, t
 - Thalang market on foot from the street, 19.2 o'clock on a Sunday, four spots: good, nothing changed.
 - Rawai in the morning (js/th/rawai/morning.js, sorting.js; 5.7 to 9.2 h): two long-tails come in by the clock (353 s a round), two men carry the catch ashore on a pole, it is sorted on a blue sheet; nets are mended beside it until noon. All of it follows from `time`; what is not there lies at y -40. Landings: LANDINGS, metres along the shore; the trodden sand is in `clear` of place.js. Look at it from (-251, -106) towards 150 degrees at 6.9 h.
 - Nobody stands within 12 m of the arrival at Old Town: keep it so (the last line of P.crowd in index.js). The tufts over the edge of Promthep's trail are copies of their own; the dry skirts of the sugar palms belong to the trees.
+- `yaw` in `arrive` counts from the place as it is turned (`yaw` in place.js), not from north. The airport is turned by 284 degrees: its visitors faced a wall for a day. Look at an arrival by jumping
+  to it (`tools/dev/gulf/phone-table.cjs` leaves a picture), and run `node tools/test/firstview.mjs PLACE`.
+- What each place costs a phone, and what was done about it: docs/thailand/fast/phuket.md.

@@ -8,15 +8,37 @@ import { bored } from './grade.js';
 import { furnish, timbers, shared } from './points.js';
 export const TIE = 0.62; // metres from sleeper to sleeper
 const RAIL = 0.535; // from the middle of a track to that of a rail, metre gauge
+/** the deck where a train stands on the water: how far one can walk to either side of the middle */
+export const WALK = 4.1;
+export const halted = (line, s) => !!line.hand?.halt && s > line.hand.halt[0] && s < line.hand.halt[1];
 const DECK = 3.4; // from this height above the ground a line runs on a viaduct and not on a bank
 const P = [0, 0, 0, 0, 0];
 
+/** does it run there on a viaduct that is built with the city, see `slab` in lines.js? */
+export const slabbed = (line, s) => !!line.hand?.slab && s < line.hand.slab.at(-1)[0] && line.raised(s) > 1;
+/** where that ends */
+export const slabEnd = (line) => {
+  if (!line.hand?.slab) return 1e9;
+  if (line.slabEnd) return line.slabEnd;
+  let s = line.hand.slab.at(-1)[0];
+  while (s > 0 && !slabbed(line, s)) s--;
+  return (line.slabEnd = s);
+};
+const within = (L, s) => {
+  for (let i = 0; i < L.length; i++) if (s > L[i][0] && s < L[i][1]) return true;
+  return false;
+};
 // what carries the line there: 'bank', 'bridge' (steel, over water or a road), 'trestle' (timber), 'deck' (concrete), 'tunnel'
 export function carried(line, s) {
-  for (const [a, b] of line.tunnel || []) if (s > a && s < b) return 'tunnel';
-  for (const [a, b] of line.trestles || []) if (s > a && s < b) return 'trestle';
+  if (slabbed(line, s)) return 'deck';
+  if (line.tunnel && within(line.tunnel, s)) return 'tunnel';
+  if (line.trestles && within(line.trestles, s)) return 'trestle';
   if (line.raised(s) > DECK) return 'deck';
-  for (const [a, b, l] of line.bridge) if (l > 0 && s > a && s < b && b - a > 9) return b - a > 700 ? 'deck' : 'bridge';
+  for (let i = 0; i < line.bridge.length; i++) {
+    const q = line.bridge[i],
+      long = q[1] - q[0];
+    if (q[2] > 0 && s > q[0] && s < q[1] && long > 9) return long > 700 ? 'deck' : 'bridge';
+  }
   return 'bank';
 }
 // where others have built what carries the rails
@@ -43,7 +65,7 @@ export function stretch(line, a, b, top, ground, streams = []) {
     };
   // stops: finer where the line bends or the tracks part
   const cuts = [a],
-    borders = [line.hand?.bare ?? 1e9, ...(line.hand?.rails || [])];
+    borders = [line.hand?.bare ?? 1e9, ...(line.hand?.rails || []), ...(line.hand?.halt || []), slabEnd(line)];
   while (cuts[cuts.length - 1] < b - 0.01) {
     const s = cuts[cuts.length - 1],
       R = Math.abs(c.bend(s + 5)),
@@ -54,6 +76,7 @@ export function stretch(line, a, b, top, ground, streams = []) {
     cuts.push(e);
   }
   for (let i = 0; i + 1 < cuts.length; i++) {
+    if (slabbed(line, (cuts[i] + cuts[i + 1]) / 2)) continue; // iron.js
     const s0 = cuts[i],
       s1 = cuts[i + 1],
       how = carried(line, (s0 + s1) / 2),
@@ -135,8 +158,22 @@ export function stretch(line, a, b, top, ground, streams = []) {
         low = p(o + 0.18, -0.75),
         soff = p(1.5, -1.0),
         web = p(1.2, -2.3);
-      (strip(wall[0], T[0]), strip(out[0], wall[0]), strip(low[0], out[0]), strip(soff[0], low[0]), strip(web[0], soff[0]));
-      (strip(T[1], wall[1]), strip(wall[1], out[1]), strip(out[1], low[1]), strip(low[1], soff[1]), strip(soff[1], web[1]));
+      if (halted(line, (s0 + s1) / 2)) {
+        // a walk on either side instead of the low wall, level with the ballast
+        const lip = p(WALK, -0.12),
+          edge = p(WALK, -0.4),
+          root = p(o + 0.18, -0.95),
+          kerb = p(o, -0.12);
+        S.ink(K.paving, 0xb4aea2);
+        (strip(lip[0], kerb[0]), strip(kerb[1], lip[1]));
+        S.ink(K.concrete, 0xa9a59b);
+        (strip(kerb[0], T[0]), strip(edge[0], lip[0]), strip(root[0], edge[0]), strip(soff[0], root[0]));
+        (strip(T[1], kerb[1]), strip(lip[1], edge[1]), strip(edge[1], root[1]), strip(root[1], soff[1]));
+      } else {
+        (strip(wall[0], T[0]), strip(out[0], wall[0]), strip(low[0], out[0]), strip(soff[0], low[0]));
+        (strip(T[1], wall[1]), strip(wall[1], out[1]), strip(out[1], low[1]), strip(low[1], soff[1]));
+      }
+      (strip(web[0], soff[0]), strip(soff[1], web[1]));
       strip(web[1], web[0]);
     }
     for (const k of tracks) rails(S, at, s0, s1, k * d0, k * d1);
@@ -147,7 +184,7 @@ export function stretch(line, a, b, top, ground, streams = []) {
     }
   }
   for (let s = Math.ceil(a / TIE) * TIE; s < b; s += TIE) {
-    if (theirs(line, s)) continue;
+    if (theirs(line, s) || slabbed(line, s)) continue;
     const d = line.apart(s);
     c.at(s, Q);
     for (const k of d > 0 ? (d < 1.05 ? [0] : [1, -1]) : [0]) {
@@ -244,6 +281,30 @@ function columns(line, a, b, top, ground, S, at, streams = []) {
   for (const [p, q] of line.trestles || []) {
     for (let s = Math.ceil(Math.max(a, p) / 4.5) * 4.5; s < Math.min(b, q); s += 4.5)
       here(s, () => bent(S, low(s, 3), low(s, -3)));
+  }
+  // the rail along the walk of a halt on the water, in lengths of four metres, and across its ends
+  if (line.hand?.halt) {
+    const [p, q] = line.hand.halt,
+      W = WALK - 0.12;
+    for (let s = p + 2; s < q; s += 4) {
+      if (s < a || s >= b) continue;
+      here(s, () => {
+        for (const m of [1, -1]) {
+          S.ink(K.gear, 0xd8dcda);
+          for (const x of [-2, 0]) S.box(x - 0.03, -0.12, m * W - 0.03, x + 0.03, 0.98, m * W + 0.03);
+          for (const y of [0.98, 0.62, 0.28]) S.box(-2.03, y - 0.025, m * W - 0.025, 2.03, y + 0.025, m * W + 0.025);
+          S.stop(-2.05, -0.4, m * W - 0.06, 2.05, 1.05, m * W + 0.06);
+          for (const e of [p, q]) {
+            const x = e === p ? -2 : 2;
+            if (Math.abs(s + x - e) > 0.1) continue;
+            for (const y of [0.98, 0.62, 0.28])
+              S.box(x - 0.025, y - 0.025, m > 0 ? 2.4 : -W, x + 0.025, y + 0.025, m > 0 ? W : -2.4);
+            S.box(x - 0.03, -0.12, m * 2.4 - 0.03, x + 0.03, 0.98, m * 2.4 + 0.03);
+            S.stop(x - 0.06, -0.4, m > 0 ? 2.4 : -W, x + 0.06, 1.05, m > 0 ? W : -2.4);
+          }
+        }
+      });
+    }
   }
   // columns of a concrete viaduct every 30 m
   for (let s = Math.ceil(a / 30) * 30; s < b; s += 30) {

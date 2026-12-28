@@ -482,6 +482,24 @@ function lounger() {
       );
   return s;
 }
+// sixteen pipes of bamboo in two rows, through a chest of wood that one blows into; its zero is at the lips, the rows run away from them
+function khaen() {
+  const s = S();
+  for (let i = 0; i < 8; i++)
+    for (const x of [-0.011, 0.011]) {
+      const z = 0.03 + i * 0.0145,
+        h = i === 0 ? 0.42 : 0.66 - i * 0.03;
+      s.tube([[x, -0.4 + i * 0.012, z], [x, h, z]], 0.0068, 6, i % 3 ? STRAW : [196, 158, 92]); // prettier-ignore
+    }
+  s.to(0, 0, 0.07)
+    .ball(0.036, 7, [70, 38, 20], 1.3)
+    .to(0, 0, 0.035)
+    .ball(0.03, 6, [70, 38, 20], 1.2)
+    .to(0, 0, 0.005)
+    .ball(0.017, 5, [70, 38, 20]);
+  for (const y of [-0.3, -0.13, 0.2, 0.36]) s.to(0, y, 0.081).box(0.04, 0.014, 0.125, WOOD);
+  return s.to();
+}
 function net() {
   const s = S();
   for (let i = 0; i < 9; i++) {
@@ -676,6 +694,7 @@ export const SHAPES = {
   bow,
   sueng,
   taphon,
+  khaen,
   hammer: () => S().tube([[0, -0.1, 0], [0, 0.2, 0]], 0.012, 6, PALE).to(0.01, 0.21, 0).box(0.11, 0.03, 0.03, STEEL),
   // four long curved nails of brass over the fingers of a dancer, with a red tassel each
   nails: () => {
@@ -691,7 +710,12 @@ export const SHAPES = {
   // a northern sword: a long hilt and a narrow blade with a little bend
   sword: () => S().tube([[0, -0.15, 0], [0, 0.09, 0]], 0.012, 7, [70, 20, 12]).lathe([[0, 0.09], [0.024, 0.09], [0.024, 0.1], [0, 0.1]], 10, [170, 120, 34]).lathe([[0, -0.17], [0.015, -0.165], [0.015, -0.15], [0, -0.148]], 8, [170, 120, 34]).tube([[0, 0.1, 0, 0.007], [0.004, 0.35, 0, 0.009], [0.02, 0.6, 0, 0.009], [0.05, 0.76, 0, 0.001]], 0.008, 4, [190, 194, 200]),
   // a small lute of the north, held by its neck
-  sueng: () => S().tube([[0, 0.24, 0], [0, -0.3, 0]], 0.014, 6, [70, 34, 14]).box(0.03, 0.09, 0.02, [70, 34, 14]).to(0, -0.4, 0, [0, PI / 2]).lathe([[0, -0.03], [0.1, -0.028], [0.125, 0], [0.1, 0.028], [0, 0.03]], 20, [120, 62, 24]).to(0, -0.38, 0.031, [0, PI / 2]).lathe([[0, -0.002], [0.026, -0.002], [0.026, 0.002], [0, 0.002]], 12, [20, 10, 6]).to(0, 0, 0.034).tube([[-0.006, 0.18, -0.012], [-0.006, -0.46, 0]], 0.0012, 3, STEEL).tube([[0.006, 0.18, -0.012], [0.006, -0.46, 0]], 0.0012, 3, STEEL),
+  lute: () => S().tube([[0, 0.24, 0], [0, -0.3, 0]], 0.014, 6, [70, 34, 14]).box(0.03, 0.09, 0.02, [70, 34, 14]).to(0, -0.4, 0, [0, PI / 2]).lathe([[0, -0.03], [0.1, -0.028], [0.125, 0], [0.1, 0.028], [0, 0.03]], 20, [120, 62, 24]).to(0, -0.38, 0.031, [0, PI / 2]).lathe([[0, -0.002], [0.026, -0.002], [0.026, 0.002], [0, 0.002]], 12, [20, 10, 6]).to(0, 0, 0.034).tube([[-0.006, 0.18, -0.012], [-0.006, -0.46, 0]], 0.0012, 3, STEEL).tube([[0.006, 0.18, -0.012], [0.006, -0.46, 0]], 0.0012, 3, STEEL),
+  // a paddle of wood for pans and vats: it lies the way from the right hand through the left, as the act 'stir' holds them
+  stirrer: () => {
+    const on = (l) => [0.857 * l, 0.325 * l, -0.401 * l];
+    return S().tube([on(-0.22), on(0.8)], 0.014, 7, PALE).tube([on(0.78), on(0.84), on(1.0)].map((p, i) => [...p, [0.016, 0.04, 0.046][i]]), 0.04, 7, PALE);
+  },
   shovel: () => S().tube([[0, 0.35, 0], [0, -0.75, 0]], 0.015, 6, PALE).to(0, -0.88, 0.01).box(0.2, 0.28, 0.006, STEEL),
   // ---- on the head: 0, 0, 0 is the crown, z the way the face looks ----
   ngob: () => S().lathe([[0.215, -0.11], [0.2, -0.085], [0.13, -0.035], [0.085, 0.005], [0.075, 0.045], [0, 0.06]], 22, STRAW).lathe([[0, 0.05], [0.07, 0.035], [0.08, 0], [0.125, -0.04], [0.212, -0.112]], 22, [96, 70, 34]),

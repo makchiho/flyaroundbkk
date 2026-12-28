@@ -9,7 +9,7 @@ Five places built by hand: four temples of the old capital and the three towers 
 | `mahathat-ayutthaya` | the field of ruins, the foot of the fallen prang, leaning towers, gallery, great hall, the head in the roots | 22.6k | 302k |
 | `si-sanphet` | three great chedis with porches one can climb to, chapels between, the great viharn, two rows of small chedis; Viharn Phra Mongkhon Bophit with its great image | 23.5k | 466k |
 | `yai-chai-mongkhon` | the chedi of 62 m with stair and chamber, two chapels, 74 robed images, ubosot one can enter, the reclining Buddha, houses of the monks, two bridges; swifts | 16.0k | 281k |
-| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, a troop of macaques in nine nests; swifts | 8.6k | 175k |
+| `sam-yot` | three towers and corridors one walks through, the brick hall, lawn, fence, fruit laid out on a plinth, a troop of macaques in nine nests, four of them round the fruit; swifts | 8.6k | 175k |
 
 Numbers of `node tools/test/place.mjs NAME`. Budget 25k, 500k: Mahathat is on the line, whoever adds something there takes something away. Draw calls: `place.mjs` counts 8 to 24 a place; counted on the page from two or three spots each it was 14 to 38 (Chaiwatthanaram only by `place.mjs`: 24).
 
@@ -185,3 +185,51 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - **The five first places by day** after the merge of th/next (kit's `path()` carries now). One fault: at the head in the roots a torn brown skirt hung round the trunk. The engine's trees have roots of their own since ca46af56, and everything under their foot is drawn four times as deep; a tree planted with `y` high above the land shows them in the air. The crown now stands on the land inside our trunk (`y: -0.4`, 15.2 m). Never plant a crown in the air again.
 - **Bark** has its colour from `skin.js`, not from the ink: pale below, from about 3 m up it turns to the dark of the engine's boughs.
 - To see the head whole, stand at -40.2, 79.4 and look to -44.1, 79.8; after a jump its face takes up to half a minute on a slow machine.
+
+## Sixteenth round
+
+- **Where one arrives**: Chaiwatthanaram on its axis in the hall before the towers (0, 84), Mahathat before the head in the roots, Sam Yot before the fruit with the three towers behind.
+- **Sam Yot**: 34 macaques in nine nests all over the place were two small dark animals from any one spot. Now fruit lies on a plinth with a red cloth (`FEAST` in its index.js, from 7:00 to 17:30), and four of the nests are round it and on it. The nests on the fence, both lawns and the east wall of the hall are gone for that. The number of animals per nest is 34 / nests: a nest needs at least four places.
+- After a long jump the game shows the place from above until its ground has come (js/play/index.js, `waiting`): in pictures wait about a minute, that is no fault.
+- The sellers of the west gate and of Phanan Choeng were watched packing and setting off as well.
+
+## Seventeenth round
+
+- **Why the head in the roots was an egg at first**: the kit orders all models of level 1 within reach by distance and only then those of level 2 (`update()` in kit/place.js), and the face was in level 2 alone. After a jump from Lopburi it came as model 105 of 107. Now `headInRoots()` draws its finest shape at level 1 already (`close: 0`, 8k triangles more within 70 m): model 48 of 106. The order goes by the distance to the eye, which still hangs high above during a jump.
+- `whole: true` in Mahathat's place.js: a jump ends only when what stands within 8 m is there at level 1 (or after the patience of js/play/index.js).
+- `tools/dev/ayutthaya/first.mjs` counts it: `watch(id)` before a jump from far away, `seen(name)` after it.
+
+## Eighteenth round
+
+- **Sam Yot, the troop at the fruit**: one arrives 4.6 m before it, the towers fill the upper half. `FRUIT`, `ROUND` and `late` in its index.js are the nests: six at the cloth, others on the bench, the cheeks of the steps, the terrace, the porch, the ridge, the wall and the kiosk's roof. From 15:30 to 17:48 ridge and wall are given up for three more at the fruit. Counted at 16:36 with `--full`: 34 in the troop, 20 within 5 m of the fruit, 29 within 25 m.
+- The nests have hours (`from`, `to`) since js/th/animals/seats.js: the troop walks, leaps and climbs from one to the next while one watches. Every hour needs seats for all 34, and a new nest a wall within half a metre to climb or a leap of at most 2.6 m.
+- **play.js shows a phone's share of the animals** (six in ten) unless it is given `--full`. `tools/dev/ayutthaya/troop.mjs` counts and lists them.
+- **Tracks without bricks**: a line in the list of `skin(LIGHTS, [[line, width], ...])` without a `P.path()` is trodden earth in the lawn (`TRACKS` in Sam Yot).
+- **At night** (18:00 to 6:00) the cloth is empty and the troop sits on ridges, porches, platform and wall (`NIGHT`; they go there from 18:00 on).
+- **Floodlights** (`skin.js`): what they add has a soft shoulder now, so pale plaster close to a lamp keeps its folds. An ink `glow` below 0.035 is only grazed by the beams: `robed(g, h, { glow: 0.016 })` takes half for the two great images of Yai Chai Mongkhon, which stand before a lit wall. Phutthaisawan and Phanan Choeng were looked at with it at 20:00.
+- Walked: the brick way beside the hall of Phutthaisawan, feet 7 cm above the land at five spots on three ways. Seen from the arrivals: Chaiwatthanaram, Mahathat, Si Sanphet, Yai Chai Mongkhon at dusk; these and Sam Yot in rain at 15:00 and at night at 20:30.
+- **Chaiwatthanaram by night**: `P.flood` nearly white, so plaster stays plaster; the lamps carry 5.5 to 10 m only, one of the two at each corner tower is weak, the great prang is brightest from the south-west. The lamps along the middle way are down by half.
+- **All 34 macaques of Sam Yot** were found with a radius of 160 m: 30 at the place, 4 on the wires of the street.
+- `flags(..., { wear })`: 1 for the ways of ruins, 0 at Phanan Choeng, whose court is in use and swept.
+- **Pictures after a jump**: the smith is asked for five models at a time, and only when a frame is drawn. A script that waits in one piece (`js=await ... 12000`) stops it, and everything stays plain: wait in many short pieces with `0.1` between them. `first.mjs` `drawn(id, words)` says which model is drawn.
+
+## Nineteenth round: the boat round the island
+
+- **The line** `ayutthaya-round` (12.7 km, 30 minutes one way, two long-tails, back the same way) is written by `pipeline/country/transit_tour.mjs` beside the old `ayutthaya`. Its stops: Phanan Choeng, Phutthaisawan, Chaiwatthanaram, Hua Ro, Phet Fort. Between Chaiwatthanaram and Hua Ro it goes through the old arm in the north, 18 m wide. A route in water.json may now have manners of its own (`trade`, read in js/th/transit/water.js). Its round of 4000 s keeps the two boats from meeting in the narrow part.
+- **The banks**: six places `river-south`, `-bend`, `-west`, `-north`, `-hua-ro`, `-east` share `js/th/ayutthaya/banks.js`. Six, because a place only has its fine land within about 1 km of its middle. Where each thing stands is an arrangement, worked out by `pipeline/country/river_banks.mjs` (needs `plan.py` pictures of the six middles, see its head): it keeps off streets, bridges, temples, piers, the ways of the boats and everything built by hand. Do not edit `banks-data.js`.
+- Four houses on stilts, six rafts of `sakae-krang`, rice barges, kitchens afloat with guests from 16:30 to 22:30, landings, lift nets. Rows are over the water at that spot, for the river falls by 1 to 2 m within a stretch.
+- **To steer oneself**: a long-tail lies beside each landing of the line (`own` in the data; that of Phanan Choeng in its own index.js).
+- `tools/dev/ayutthaya/voyage.mjs`: `sit(line, seconds)` puts one aboard at any point of the round, `before(stretch, kind, n)` in a boat before a thing, `pier`, `beside`, `say`.
+- **Phones**: `images.js` keeps its skins packed in the worker, `roots.js` is plainer with `g.thrift`. The highest moment of the page is while the game itself loads, before any place stands (`tools/dev/ayutthaya/phone.cjs URL -`).
+
+## Twentieth round: the whole way there and back, and phones
+
+- **Ridden once without a break** by the timetable, 18:12, on foot from the pier of Phanan Choeng and back to it (two minutes between pictures), and looked at by day and in rain at single points. Tools: `afloat.mjs` (`use('ayutthaya-round')`, `soon(stop, s)` puts the timetable forward so that a boat comes in soon, `meet`, `sail`).
+- The round takes 3750 s with phase 550: shorter rests at the ends, and by sums over 22500 s no boat of the tour comes nearer than 6.5 m between middles (4.5 before).
+- `river_banks.mjs` clears buildings the map has set into the river within 90 m of a boat's way (39 of them; `SAY=1` lists them).
+- **Which places stand** is decided in js/th/stay.js (pure, tools/test/stay.mjs): `beside: true` in place.js marks surroundings. They come after all others, at most 2 on phones (the second one costs the page about 20 MB there, docs/thailand/fast/ayutthaya.md) and 4 elsewhere, and never take a stand. Whoever is within 300 m of the middle of a place, or 150 m of its arrival, has that place first.
+- The motor of the long-tail is a real one now (`motor()` in js/th/transit/boats.js).
+- `upright.cjs`: the first picture of a place on a phone, through the menu, or with BACK=1 as a page that opens again after it was closed.
+- Weak: at Mahathat a dark stem of the world's tree shows between the pale limbs. In rain the grass banks shine nearly white.
+- Pictures from a boat under way that show one's own back are a fault of tools/play.js: it draws again without moving the camera along, and the boat goes on by the clock of the world. `bow.cjs` looks in the page's own loop: there the eye stays 13 to 18 cm from the body.
+- `wait.cjs URL id`: what somebody on a phone waits for after the menu, with seconds. At Mahathat and Chaiwatthanaram on a quiet machine 18 to 20 s until all is done, but 25 to 33 s when the rough shape is begun because the land was still coarse when that was decided (js/th/index.js, `bring`; told to those who work on the streaming).

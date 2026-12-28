@@ -1,7 +1,7 @@
 // Makes the models of one place from its build(P): all of it at its simplest, single parts in full, copies, moving things; and what is solid.
 // Knows nothing of the page. It works in a worker (smith-worker.js); where that fails, in the page itself.
 import { Shape } from './mesh.js';
-import { Stands, solids, stands } from './solids.js';
+import { Stands, solids, stands, lids } from './solids.js';
 import { coverOf, roofed } from './cover.js';
 import { glowOf } from './glow.js';
 import { Paper, finish, gridded } from './paper.js';
@@ -10,7 +10,24 @@ import { CHUNKS } from './chunks.js';
 /** what is hard of a part or a copy. solid: all of it, 'floor': it carries but stops nobody, false: only its paving carries */
 export function hitsOf(g, solid, stands) {
   if (solid === 'floor') g.tread = [[0, g.i]];
-  return (solid && solid !== 'floor') || g.tread.length ? solids(g, stands, !solid || solid === 'floor') : null;
+  return (solid && solid !== 'floor') || g.tread.length || g.bars.length ? solids(g, stands, !solid || solid === 'floor') : null;
+}
+/** the same with the roofs that only the camera minds, see lids(). A set of copies that is not solid has none: its rows may come and go */
+export function allOf(g, solid, stands = new Stands(), copies = false) {
+  const h = hitsOf(g, solid, stands), v = copies && !solid ? [] : lids(g, stands); // prettier-ignore
+  if (!v.length) return h;
+  // the box is found here: the page would go through every number for it, 50 ms and more at a large hall
+  const box = h?.walls.length || h?.floors.length ? [...h.box] : [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+  for (let i = 0; i < v.length; i++) {
+    const k = i % 3;
+    if (v[i] < box[k]) box[k] = v[i];
+    if (v[i] > box[k + 3]) box[k + 3] = v[i];
+  }
+  return { walls: new Float32Array(0), floors: new Float32Array(0), kinds: new Uint8Array(0), ...h, lids: v, box };
+}
+/** copies with `ground: y` tell the shader the height in the place that floodlight and damp count from; the others count from their own zero */
+function grounded(g, y) {
+  if (y !== undefined) for (let i = 0; i < g.n; i++) g.G[i * 2] = Math.round(20 * (y - 1400));
 }
 export class Smith {
   constructor(spec, { grid = null, small = false, flat = false, files } = {}) {
@@ -32,6 +49,12 @@ export class Smith {
     if (g.level === 2) for (let i = 0; i < g.n; i++) g.G[i * 2 + 1] |= 0x8000;
     return { ...(g.i && g.arrays()), box: g.bounds(), tris: g.tris, any: g.i > 0, boards, ...more };
   }
+  // the same, and the model's own buffers go to the next one
+  last(g, more) {
+    const o = this.out(g, more);
+    g.done();
+    return o;
+  }
   /** every part at level 0 in one mesh; boxes: the extent of each */
   async far() {
     const g = new Shape(0), boxes = [], starts = []; // prettier-ignore
@@ -45,10 +68,15 @@ export class Smith {
       while (g.st.length) g.pop();
       boxes.push(g.n === n ? await this.extent(p) : g.bounds(n));
     }
-    const lamps = this.P.notes.filter(([k]) => k === 'lamp').map(([, a]) => a), glow = glowOf(lamps, this.P.ground, g.flames); // prettier-ignore
+    const lamps = this.P.notes.filter(([k]) => k === 'lamp').map(([, a]) => a), glow = glowOf(lamps, this.P.ground, g.flames, this.P.small); // prettier-ignore
     const asked = this.P.ground.asked && [...this.P.ground.asked];
     this.stands = stands(g, new Stands(this.P.ground));
-    const cover = g.i ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground, { bare: g.bare }) : null;
+    const cover = g.i
+      ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground, {
+          bare: g.bare,
+          ...(this.P.small && { most: 192, fine: 1 }),
+        })
+      : null;
     // glow.js and lamplight.js: in a hall lamps hang on every side of whoever stands there
     if (glow) for (const l of glow.spots) l.in = roofed(cover, l.x, l.lamp, l.z);
     const roofs = await this.roofs(g);
@@ -100,9 +128,9 @@ export class Smith {
     await finish(p.f(g));
     while (g.st.length) g.pop();
     let hits = null;
-    if (level === 1 && g.i && !p.of) hits = hitsOf(g, p.solid, this.stands);
-    if (hits && !hits.walls.length && !hits.floors.length) hits = null;
-    return this.out(g, { hits, nooks: g.nooks?.length ? this.split(p, g.nooks) : null });
+    if (level === 1 && g.i && !p.of) hits = allOf(g, p.solid, this.stands);
+    if (hits && !hits.walls.length && !hits.floors.length && !hits.lids) hits = null;
+    return this.last(g, { hits, nooks: g.nooks?.length ? this.split(p, g.nooks) : null });
   }
   // new parts from what a model has set apart; the same ones when it is made again
   split(p, nooks) {
@@ -120,12 +148,13 @@ export class Smith {
     g.thrift = this.P.small;
     g.part = CHUNKS + k;
     await finish(c.model(g));
-    return this.out(g, { hits: level === 1 ? hitsOf(g, c.solid) : null });
+    grounded(g, c.ground);
+    return this.last(g, { hits: level === 1 ? allOf(g, c.solid, undefined, true) : null });
   }
   async mover(k) {
     const g = new Shape(1);
     await finish(this.P.movers[k].model(g));
-    return this.out(g);
+    return this.last(g);
   }
 }
 /** the buffers of an answer, to be handed over instead of copied */

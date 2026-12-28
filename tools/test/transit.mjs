@@ -1,6 +1,8 @@
 // The timetable of the railways, without pictures: node tools/test/transit.mjs
 import { readFile } from 'node:fs/promises';
 import { readLines } from '../../js/th/transit/lines.js';
+import { railTop } from '../../js/th/transit/grade.js';
+import { slabbed } from '../../js/th/transit/way.js';
 const base = new URL('../../js/th/transit/data/', import.meta.url),
   read = async (f) => {
     const b = await readFile(new URL(f, base));
@@ -57,7 +59,8 @@ for (const L of lines) {
       checked++;
       const m = L.apart(a),
         n = L.apart(b);
-      ok(m > 1.9 && n > 1.9, L.id, 'face to face at', a.toFixed(0), b.toFixed(0), 'tracks', m.toFixed(1), n.toFixed(1), 't', t);
+      // a carriage is 2.82 m wide: in the hall at Bangkok the tracks lie as close as they can
+      ok(m > 1.7 && n > 1.7, L.id, 'face to face at', a.toFixed(0), b.toFixed(0), 'tracks', m.toFixed(1), n.toFixed(1), 't', t);
     }
   }
 }
@@ -82,5 +85,50 @@ let t1 = performance.now(),
   c = 0;
 for (let i = 0; i < 1000; i++) for (const L of lines) L.each(1e6 + i, 100000, 106000, () => c++);
 console.log('all lines, 6 km each:', ((performance.now() - t1) / 1000).toFixed(4), 'ms a frame');
+// in the new central station the trains stand on the rails somebody else has built, beside platforms 3 and 4, and not in a tunnel
+const hall = await import('../../js/lm/aphiwat/plan.js');
+let there = 0;
+for (const L of lines) {
+  if (!L.hand.slab) continue;
+  there++;
+  const top = (s) => railTop(L, s, () => 0);
+  ok(Math.abs(top(100) - hall.LOW - 0.15) < 0.02, L.id, 'height of the rails', top(100));
+  // no steeper than a goods train can climb, and carried all the way
+  for (let s = 0; s < L.hand.slab.at(-1)[0] + 200; s += 10) {
+    ok(Math.abs(top(s + 100) - top(s)) < 2.5, L.id, 'too steep at', s, top(s + 100) - top(s));
+    ok(top(s) < 2 || slabbed(L, s), L.id, 'nothing under the rails at', s, top(s));
+  }
+  ok(!L.tunnel?.some(([a]) => a < 600), L.id, 'goes through a tunnel in the hall');
+  for (let s = 0; s < 270; s += 10) {
+    const P = L.course.at(s, [0, 0, 0, 0, 0]),
+      [, t] = hall.local(P[0], P[1]),
+      d = L.apart(s);
+    ok(
+      Math.abs(t - d - hall.RAILS[5]) < 0.6 && Math.abs(t + d - hall.RAILS[6]) < 0.6,
+      L.id,
+      'beside the rails of the hall at',
+      s,
+      t - d,
+      t + d,
+    );
+  }
+}
+ok(there >= 4, 'lines from Krung Thep Aphiwat:', there);
+// and no column of the upper deck stands in the way of a train
+{
+  const src = await readFile(new URL('../../js/lm/aphiwat/decks.js', import.meta.url), 'utf8'),
+    frames = Function('return ' + src.match(/FRAMES = (\[[\s\S]*?\n\]);/)[1])(),
+    P = [0, 0, 0, 0, 0];
+  for (const L of lines.filter((l) => ['north', 'south'].includes(l.id)))
+    for (let s = 270; s < 1300; s += 2) {
+      L.course.at(s, P);
+      for (const k of [1, -1]) {
+        const d = L.apart(s) * k,
+          [x, t] = hall.local(P[0] - P[3] * d, P[1] + P[2] * d);
+        for (const [y, , , ...C] of frames)
+          for (const c of C) ok(Math.hypot(x - y, t - c) > 2.6, L.id, 'a column on the track at', y, c);
+      }
+    }
+}
 console.log(bad ? `${bad} faults` : 'all well');
 process.exit(bad ? 1 : 0);

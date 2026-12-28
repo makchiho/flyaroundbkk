@@ -2,6 +2,8 @@
 import { CELL, even, shed } from './avenuelight.js';
 import { table, bytes, grab } from './data.js';
 import { ribbons } from './worker.js';
+import { normals } from './coarse.js';
+import { shores } from './shore.js';
 import earcut from '../lib/earcut.js';
 import { CITY } from './city.js';
 import { GRID, STRIP, own } from './border.js';
@@ -51,7 +53,7 @@ function cuts(b) {
 // Walls carry the distance along the wall. quay lists the river's own banks: x0, y0, x1, y1, and the unit vector that points out over the water.
 async function water() {
   const [T, river, cut] = await Promise.all([
-      table(base + 'water.png'),
+      shores(base),
       optional('river.json').then((r) => r?.json() ?? []),
       optional('watercut.png').then((r) => r && bytes(r).then(cuts)),
     ]),
@@ -218,7 +220,7 @@ async function major() {
   const out = {},
     tr = [];
   for (const k in G) {
-    const o = { g: soup(), e: soup(), all: G[k] };
+    const o = { g: soup(), e: soup(), far: true };
     G[k].sort((a, b) => a.c - b.c).forEach((L) => outside(L).forEach((l) => ribbons(l, o)));
     out[k] = {};
     for (const s of ['g', 'e'])
@@ -230,6 +232,7 @@ async function major() {
             a: new Float32Array(q.a),
             i: new Uint32Array(q.i),
           };
+        if (s === 'e') tr.push((f.up = normals(f.p, f.i)).buffer); // those on pillars are lit from the side too
         out[k][s === 'e' ? 'd' : s] = f;
         tr.push(f.p.buffer, f.a.buffer, f.i.buffer);
       }
@@ -269,5 +272,20 @@ async function sky() {
   }
   self.postMessage({ sky: out });
 }
-for (const [k, f] of Object.entries({ sky, water, major }))
-  surveyed.then(f).catch((e) => self.postMessage({ err: `${k}: ${e.message || e}` }));
+// At the start of a visit (?after) the squares round it have the line to themselves, for unpacking them takes far longer than anything here:
+// the workers say when each has come (js/worker.js). Not for ever: it may be that none is asked for
+const turn =
+  self.location?.search?.includes('after') &&
+  new Promise((go) => {
+    let n = 0;
+    const c = new BroadcastChannel('squares'),
+      on = () => (c.close(), go());
+    c.onmessage = (e) => ++n >= e.data && on();
+    setTimeout(on, 6000);
+  });
+// ?far: a phone comes back to Bangkok and has let go of what is far away (js/engine.js)
+const again = self.location?.search?.includes('far');
+for (const [k, f] of Object.entries(again ? { sky, major } : { sky, water, major }))
+  Promise.all([surveyed, turn])
+    .then(f)
+    .catch((e) => self.postMessage({ err: `${k}: ${e.message || e}` }));

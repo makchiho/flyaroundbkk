@@ -4,7 +4,7 @@ import { indented, lotus, polygon, square, step } from './outline.js';
 import { buddha, throne } from './figures.js';
 import { stair } from './grounds.js';
 import { seedOf, slippers } from './slippers.js';
-const { max, min, round, abs, sin, cos, pow, sqrt, PI } = Math;
+const { max, min, round, abs, sin, cos, pow, sqrt, PI, ceil } = Math;
 /** a column h high. kind: 'round' | 'square' | 'octagon' | 'redent'; lotus: a capital of petals; o for g.ink */
 export function column(
   g,
@@ -23,7 +23,7 @@ export function column(
     if (rich) g.ink('lacquer', colour ?? 0x5a1410, { age: 0.3, glow: 0.4, ...o });
     if (rich && kind === 'round' && g.close) g.round([[r * 1.32, 0], [r * 1.32, r * 0.3], [r * 1.23, r * 0.42], [r * 1.02, r * 0.56]], 12, { full: true }); // prettier-ignore
     else g.push().courses(kind === 'round' ? polygon(r, 16) : square(r * 1.8), [[r * 0.3, 0], [r * 0.3, r * 0.4], ...(rich ? [] : [[r * 0.12, r * 0.55]]), [0, r * 0.6]], { lid: false }).pop(); // prettier-ignore
-    if (rich && kind === 'round' && (g.close || (g.fine && r * g.scale > 0.35))) g.ink('gilt', undefined, { age: 0.2, glow: 0.4 }).round([[r * 0.995, r * 0.57], [r * 1.1, r * 0.68], [r * 0.985, r * 0.79]], 18, { full: true }); // prettier-ignore
+    if (rich && kind === 'round' && (g.close || (g.fine && r * g.scale > 0.35))) g.ink('gilt', undefined, { age: 0.2, glow: 0.4 }).round(g.close ? [[r * 0.995, r * 0.57], [r * 1.1, r * 0.68], [r * 0.985, r * 0.79]] : [[r * 1.05, r * 0.57], [r * 1.05, r * 0.79]], 18, { full: true }); // prettier-ignore
   }
   if (cap) {
     g.ink('petal', undefined, { age: 0.15, glow: 0.5 });
@@ -153,7 +153,7 @@ export function hall(g, o) {
           g.at(q.x, q.y, 0, 0, 1, (g) =>
             frame(g, q.w, q.h, { crown: S.style === 'central' ? 'flame' : 'plain', leaves: 'open', t, ...S.frame }),
           );
-        if (g.fine && H === S.wall) g.ink(W[0], W[1], { age: 0.4 }).box(0, 0, 0.06, L, 0.45, 0.12, { top: [1, 0.6] }).box(0, H - 0.35, 0.05, L, 0.2, 0.12, { under: true }); // prettier-ignore
+        if (g.fine && H === S.wall) g.ink(W[0], W[1], { p: W[2]?.p, age: 0.4 }).box(0, 0, 0.06, L, 0.45, 0.12, { top: [1, 0.6] }).box(0, H - 0.35, 0.05, L, 0.2, 0.12, { under: true }); // prettier-ignore
       });
     for (const [z, a, k] of [
       [in1, 0, S.open === 'half' ? 0 : S.front],
@@ -357,9 +357,35 @@ export function incense(g, r) {
     g.round([...flow([[0.03, 0.02], [0.075, 0.028], [0.1, 0.055], [0.104, 0.08], [0.096, 0.098]]), [0.108, 0.104], [0.11, 0.109], [0.107, 0.112], [0.094, 0.111], [0.091, 0.09]], 20, { least: 28, full: true }); // prettier-ignore
     g.ink('plain', 0xa79f92).round([[0.093, 0.094], [0.06, 0.099], [0.03, 0.097], [0, 0.101]], 16, { full: true }); // prettier-ignore
   }
-  for (let i = 0; i < (g.close ? 17 : g.fine ? 7 : 0); i++) {
-    const a = i * 2.4, q = 0.012 + 0.066 * sqrt(i / 17), x = q * sin(a), z = q * cos(a), k = (i * 0.618) % 1, h = k < 0.3 ? 0.035 + 0.05 * k : 0.06 + 0.2 * k; // prettier-ignore
-    const on = (t) => [x * (1 + t * 2.2 * (0.4 + k)), 0.092 + t, z * (1 + t * 2.2 * (0.4 + k))];
+  sticks(g, 17, 0.066, 0.092);
+  return g.pop();
+}
+/** An urn of bronze full of sand on three feet, as it stands before a temple for the incense of all who come. r: its radius, about 0.5; at y = 0 */
+export function urn(g, r = 0.5) {
+  const k = r / 0.5;
+  g.push().size(k);
+  g.ink('bronze', undefined, { age: 0.45 });
+  const cup = [[0, 0.17], [0.2, 0.18], [0.38, 0.27], [0.45, 0.42], [0.42, 0.56], [0.4, 0.63], [0.45, 0.69]]; // prettier-ignore
+  g.round([...(g.fine ? flow(cup) : cup), [0.49, 0.705], [0.5, 0.735], [0.48, 0.755], [0.43, 0.75], [0.41, 0.66]], 26, {
+    full: true,
+    least: g.close ? 48 : 12,
+  });
+  if (g.fine) {
+    for (const [y, q] of [[0.42, 0.452], [0.575, 0.418]]) g.round([[q - 0.02, y - 0.016], [q + 0.006, y - 0.01], [q + 0.01, y], [q + 0.006, y + 0.01], [q - 0.02, y + 0.016]], 26, { full: true, least: g.close ? 48 : 12 }); // prettier-ignore
+    for (let i = 0; i < 3; i++) g.at(0, 0, 0, i * 120 + 60, 1, (g) => g.tube([[0, 0.3, 0.33, 0.07], [0, 0.18, 0.37, 0.075], [0, 0.08, 0.35, 0.05], [0, 0.025, 0.38, 0.055], [0, 0, 0.4, 0.05]], 8, { smooth: 2 })); // prettier-ignore
+    // a handle on either side, bent up
+    g.both((g) => g.tube([[0.43, 0.5, -0.1, 0.022], [0.55, 0.56, -0.1, 0.022], [0.6, 0.72, -0.07, 0.022], [0.6, 0.76, 0, 0.024], [0.6, 0.72, 0.07, 0.022], [0.55, 0.56, 0.1, 0.022], [0.43, 0.5, 0.1, 0.022]], 6, { smooth: 2 })); // prettier-ignore
+  }
+  g.ink('plain', 0xa79f92).round([[0.42, 0.685], [0.3, 0.7], [0.15, 0.692], [0, 0.705]], 16, { full: true }); // prettier-ignore
+  g.pop();
+  return g.fine ? g.nook((g) => sticks(g, 46, 0.32 * k, 0.695 * k), 2) : g;
+}
+/** n sticks of incense standing in sand at height y, up to `wide` from the middle: some new, some short, of some only the red foot */
+function sticks(g, n, wide, y) {
+  for (let i = 0; i < (g.close ? n : g.fine ? ceil(n * 0.4) : 0); i++) {
+    const a = i * 2.4, q = 0.012 + wide * sqrt(i / n), x = q * sin(a), z = q * cos(a), k = (i * 0.618) % 1, h = k < 0.3 ? 0.035 + 0.05 * k : 0.06 + 0.2 * k; // prettier-ignore
+    const lean = (0.17 * (0.4 + k)) / (wide + 0.012);
+    const on = (t) => [x * (1 + t * lean), y + t, z * (1 + t * lean)];
     if (!g.close) {
       g.ink('plain', 0x7a5c3a).tube([[...on(0), 0.0018], [...on(h), 0.0018]], 3); // prettier-ignore
       continue;
@@ -369,7 +395,7 @@ export function incense(g, r) {
     g.ink('plain', [0x7a5c3a, 0x86683f, 0x6e5236][i % 3]).tube([[...on(0.052), 0.0012], [...on(0.056), 0.002], [...on(h), 0.0019]], 5); // prettier-ignore
     g.ink('lamp', 0xff6a30, { p: 1 }).tube([[...on(h), 0.0019], [...on(h + 0.004), 0.0017]], 5).ink('plain', 0xc9c5bd).tube([[...on(h + 0.004), 0.0018], [...on(h + 0.013 + 0.012 * k), 0.0013]], 4); // prettier-ignore
   }
-  return g.pop();
+  return g;
 }
 export function candle(g, h) {
   g.ink('gold', undefined, { age: 0.2 });

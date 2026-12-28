@@ -3,6 +3,7 @@
 import { STAMPS, CLOTHES, STATIONS } from '../../js/play/missions/gifts.js';
 import { CHOICES } from '../../js/play/hero/wardrobe.js';
 import { existsSync, readFileSync } from 'node:fs';
+import { OPENINGS } from '../../js/play/missions/openings.js';
 import { MISSIONS, mission, Book, LINES } from '../../js/play/missions/book.js';
 import { NEW } from '../../js/play/missions/save.js';
 import { CAST, GUESTS, who, whereabouts } from '../../js/play/missions/cast.js';
@@ -126,7 +127,7 @@ for (const m of ALL) {
       if (S.at) place(where, S.at, 'the scene');
       for (const k in S.cast ?? {}) if (!KNOWN.has(k)) bad(where, 'nobody called', k);
       const count = (s.lines ?? []).length;
-      for (const k in S.shots ?? {}) if (+k >= count) bad(where, `shot ${k} of ${count} lines`);
+      for (const k in S.shots ?? {}) if (+k >= (count || 1)) bad(where, `shot ${k} of ${count} lines`);
     }
   });
 }
@@ -154,7 +155,7 @@ for (const [name, point] of Object.entries(POINTS)) {
   const [place, id] = point.split('/');
   if (!P[name]) bad('points.js', 'no place', name);
   const f = new URL(`../../js/th/${place}/index.js`, import.meta.url);
-  if (existsSync(f) && !readFileSync(f, 'utf8').includes(`id: '${id}'`)) bad('points.js', place, 'has no point', id);
+  if (id[0] !== '@' && existsSync(f) && !readFileSync(f, 'utf8').includes(`id: '${id}'`)) bad('points.js', place, 'has no point', id);
 }
 
 // ---- played ----
@@ -190,7 +191,11 @@ for (const m of ALL) {
   // and once as the slowest of all, where somebody else can win
   if (steps.some((s) => s.do === 'race' && s.lost))
     try {
-      for (const i of play(m, { legs, lose: true }).seen) seen.add(i);
+      const r = play(m, { legs, lose: true });
+      for (const i of r.seen) seen.add(i);
+      // carried to the finish in the dark one has not won, and the light comes on again
+      if (r.run.vars.won) bad(m.id, 'the slowest of all has won');
+      if (r.run.W.dark) bad(m.id, 'lost, and it stays dark');
     } catch (e) {
       bad(m.id, 'losing', e.stack.split('\n').slice(0, 3).join(' '));
     }
@@ -278,6 +283,14 @@ if (!only) {
   if (n !== MISSIONS.length) bad('the book', 'ends after', n, 'of', MISSIONS.length);
   for (const id in CLOTHES) for (const [part, word] of Object.entries(CLOTHES[id].look)) if (!CHOICES[part]?.list.some((q) => q.id === word)) bad('clothes', id, part, word); // prettier-ignore
   if (b.returned() !== 77 || Object.keys(ITEMS).length !== 77) bad('the book', 'gives back', b.returned());
+}
+// the start screen promises what the book keeps
+for (const o of OPENINGS) {
+  const m = mission[o.id];
+  if (!m || m.after?.length || String(m.name) !== String(o.name))
+    bad('openings', o.id, 'is not a story open from the beginning under that name');
+  if (!existsSync(o.picture)) bad('openings', o.id, 'has no picture');
+  if (o.line.some((t) => t.length > 45)) bad('openings', o.id, 'says too much');
 }
 console.log(wrong.length ? wrong.join('\n') + `\n${wrong.length} things wrong` : `missions: ${ALL.length} played, all well`);
 process.exit(wrong.length ? 1 : 0);

@@ -100,7 +100,15 @@ export class Radio {
       talk: !!this.song?.talk,
     };
   }
-  ready = () => this.alive() && this.desk.ctx && this.desk.worker;
+  ready() {
+    const { ctx, worker } = this.desk;
+    // the desk was taken down and built afresh: a receiver of the old one is no good any more
+    if (this.chain && this.chain.out.context !== ctx) {
+      Object.assign(this, { chain: null, end: 0 });
+      if (this.once) this.once.till = 0;
+    }
+    return this.alive() && ctx && worker;
+  }
   level = () => this.loud * { car: 0.62, phone: 0.4, stall: 1 }[this.where];
   // after a pause of the page, or when the sound is switched on: to where the clock is
   wake() {
@@ -116,7 +124,7 @@ export class Radio {
       biquad = (type, f, q, g = 0) => {
         const b = ctx.createBiquadFilter();
         b.type = type;
-        b.frequency.value = f;
+        b.frequency.value = min(f, ctx.sampleRate / 2);
         b.Q.value = q;
         b.gain.value = g;
         return b;
@@ -265,7 +273,7 @@ export class Radio {
     this.strong += (want - this.strong) * 0.35;
     const c = this.chain,
       q = this.strong;
-    glide(c.far.frequency, 1400 + 14600 * q ** 1.6, 0.25);
+    glide(c.far.frequency, min(1400 + 14600 * q ** 1.6, ctx.sampleRate / 2), 0.25);
     glide(c.input.gain, 0.45 + 0.55 * q, 0.25);
     if (ctx.currentTime > (c.fade || 0) + 1.2) glide(c.noise.gain, this.hum(), 0.25);
   }

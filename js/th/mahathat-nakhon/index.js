@@ -29,6 +29,13 @@ export function* build(P) {
   P.flood(0xffe0b0, 2, 30, 1);
   // ---- the great chedi ----
   P.part('chedi', { near: 420, close: 0 }, great); // nobody comes nearer to its bell than thirty metres
+  // the eight who walk round its neck, 27 metres up: whole only for those who look up from the court
+  P.copies(
+    'disciples',
+    { near: 75, far: 420 },
+    (g) => buddha(g.base(-27).lit(1), 2.9, { pose: 'walking', manner: 'sukhothai', skin: 'wash', robe: undefined }),
+    Array.from({ length: 8 }, (_, i) => { const a = (i * PI) / 4; return [2.85 * sin(a), 27.25, 2.85 * cos(a), i * 45 + 90]; }), // prettier-ignore
+  );
   yield;
   P.part('gallery at its foot', { near: 200, close: 30 }, (g) => {
     for (let a = 0; a < 360; a += 90) g.at(0, 0, 0, a, 1, (g) => side(g, a === 180));
@@ -40,7 +47,7 @@ export function* build(P) {
       const u = -BASE + 0.65 + i * 1.28, c = cos((a * PI) / 2), s = sin((a * PI) / 2), z = BASE - 0.35; // prettier-ignore
       merlons.push([u * c + z * s, UP + 0.55, z * c - u * s, a * 90]);
     }
-  P.copies('merlon', { near: 60, far: 420, close: 0 }, (g) => {
+  P.copies('merlon', { ground: 0, near: 60, far: 420, close: 0 }, (g) => {
     lime(g, 0.55);
     if (g.fine) g.plate([[-0.36, 0], [0.36, 0], [0.4, 0.55], [0.26, 0.85], [0, 1.15], [-0.26, 0.85], [-0.4, 0.55]], 0, 0.26); // prettier-ignore
     else g.quad([-0.38, 0, 0.1], [0.38, 0, 0.1], [0.2, 1, 0.1], [-0.2, 1, 0.1]);
@@ -215,11 +222,12 @@ export function* build(P) {
       }),
     );
   // ---- the lawn by the street ----
+  for (const z of [-22, -36])
+    P.part('sala ' + z, { near: 80, close: 18 }, (g) => g.at(66, 0, z, 90, 1, (g) => sala(g, { w: 4.6, l: 6, roof: { field: ROOF, colour: ROOF } })));
   P.part('stalls', { near: 80, close: 18 }, (g) => {
     g.at(74, 0, 38, -90, 1, (g) => shack(P, g, 'shop', { w: 7, d: 4.4, sign: ['เครื่องถมนคร', 'NIELLO WARE'], seed: 3, roof: false })); // prettier-ignore
     g.at(74, 0, 47.5, -90, 1, (g) => shack(P, g, 'shop', { w: 7, d: 4.4, sign: ['ผ้าห่มพระธาตุ', 'CLOTH FOR THE CHEDI'], seed: 8, roof: false })); // prettier-ignore
     g.at(74, 0, 57, -90, 1, (g) => shack(P, g, 'food', { w: 7, d: 4.4, sign: ['ขนมจีนเมืองคอน', 'RICE NOODLES'], seed: 13, roof: false })); // prettier-ignore
-    for (const z of [-22, -36]) g.at(66, 0, z, 90, 1, (g) => sala(g, { w: 4.6, l: 6, roof: { field: ROOF, colour: ROOF } }));
   });
   P.copies('lamp post', { near: 34, far: 320, solid: true }, (g) => lampPost(g, 3.4, { style: 'globe', colour: 0x2c4a36 }), [[70, 0, -3], [70, 0, 10.6], [81, 0, -3], [81, 0, 10.6], [52, 0, 20], [52, 0, 36], [70, 0, 28], [70, 0, -28]]); // prettier-ignore
   for (const [x, z] of [[70, -3], [70, 10.6], [81, -3], [81, 10.6], [52, 20], [52, 36], [70, 28], [70, -28]]) P.lamp(x, 3.4, z, 0.7, 0xffdca4); // prettier-ignore
@@ -292,7 +300,6 @@ function great(g) {
   g.pop();
   // the neck: eight disciples walk round it for ever
   shone(g, 0.4).round([[2.3, 27.2], [2.3, 30.6]], 24); // prettier-ignore
-  if (g.fine) g.ring(8, (g) => g.at(0, 27.25, 2.85, 90, 1, (g) => buddha(g, 2.9, { pose: 'walking', manner: 'sukhothai', skin: 'wash', robe: undefined }))); // prettier-ignore
   shone(g, 0.4).round([[2.6, 30.4], [3.55, 30.8], [3.6, 31.2], [3.2, 31.6]], 36); // prettier-ignore
   const n = g.fine ? 52 : 9, H = 13, L = []; // prettier-ignore
   for (let i = 0; i < n; i++) {

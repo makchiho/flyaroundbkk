@@ -3,7 +3,7 @@
 // grain over the painted houses, and when all of it is there a texel of the cell's tNear tells the shaders to leave theirs out.
 // When the eye moves on, all of it is given back.
 import * as THREE from 'three';
-import { mat, scene, shadowScene, S, GX, GY, Q, G, shadowsDirty } from '../../engine.js';
+import { mat, renderer, scene, shadowScene, S, GX, GY, Q, G, shadowsDirty } from '../../engine.js';
 import { hooks, spent, unseen } from '../../hooks.js';
 import { O, home } from '../../land/frame.js';
 import { YAOWARAT, away } from '../../shade/low.js';
@@ -11,6 +11,7 @@ import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
 import { sheetJobs, SIZE } from './sheet.js';
 import { openAt } from './build.js';
 import { share } from './share.js';
+import * as rolls from './roll.js';
 import * as glow from '../roadside/glow.js';
 import * as solid from '../../play/solid.js';
 import { pave } from '../../land/stream.js';
@@ -38,7 +39,9 @@ const SOLID = nearFS(false),
   look = (there) => ({ tGoods: goods, uAway: away, uFade: { value: there } });
 
 function paint() {
-  const c = Object.assign(document.createElement('canvas'), { width: SIZE[0], height: SIZE[1] }),
+  // on a phone in half size from the start, and not only in the end as spent() would have it: that took 24 MB more while it was painted
+  const k = Q.slim ? 0.5 : 1,
+    c = Object.assign(document.createElement('canvas'), { width: SIZE[0] * k, height: SIZE[1] * k }),
     t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.NoColorSpace;
   t.flipY = false; // goodsAt() in shade.js counts the rows from the top
@@ -47,12 +50,14 @@ function paint() {
   t.minFilter = THREE.LinearMipmapLinearFilter;
   const g = c.getContext('2d');
   g.fillStyle = '#8a8274';
+  g.scale(k, k);
   g.fillRect(0, 0, ...SIZE);
   t.needsUpdate = true;
   goods.value = t;
   const list = sheetJobs(c.getContext('2d'));
-  // what lies on a shelf is seen from a few steps away, not in the first picture
-  list.forEach((f, i) => unseen(() => (f(), i === list.length - 1 && spent(t))));
+  // what lies on a shelf is seen from a few steps away, not in the first picture. The last one hands the sheet to the card at once, which
+  // empties the canvas; nothing paints on it again. Left to the first near house that is drawn, whoever only flies would keep it for ever
+  list.forEach((f, i) => unseen(() => (f(), i === list.length - 1 && renderer.initTexture(spent(t)))));
 }
 function got(data) {
   if (!data) return;
@@ -63,7 +68,7 @@ function got(data) {
 }
 export async function init(ctx = {}) {
   still = !!ctx.still;
-  if (Q.near < 2000) ((reach = 60), (fine = 24));
+  if (Q.slim) ((reach = 60), (fine = 24)); // phones and tablets
   paint();
   shared = mat(NEAR_VS, SOLID, look(1));
   shade = mat(NEAR_VS, NEAR_SHADOW, {}, { side: 2 });
@@ -119,6 +124,7 @@ export async function init(ctx = {}) {
         place(m);
         if (m.box) for (const p of [m.box.min, m.box.max]) ((p.x += dx), (p.z += dz));
       }
+    rolls.shift(dx, dz);
     thought = 1e9;
   });
 }
@@ -138,7 +144,7 @@ function forget(key) {
   const v = surveys.get(key);
   if (!v) return;
   for (const s of v.squares.values()) (drop(s.o), drop(s.old));
-  for (const q of v.squares.keys()) pave(`house ${key} ${q}`);
+  for (const q of v.squares.keys()) (pave(`house ${key} ${q}`), clearing(`${key} ${q}`));
   for (const g of [...going]) if (g.v === v) (going.delete(g), g.out && drop(g.o));
   v.tex?.dispose();
   v.cell.u.uNear.value = 0;
@@ -190,7 +196,14 @@ function mesh(v, r) {
     place(o);
   }
   b.box = new THREE.Box3(lo, hi).translate(b.position);
-  b.cast = (texel) => texel < 3;
+  // the wide maps get no cups, chairs and rails: a point of theirs is larger than those are thick
+  const bulk = new THREE.BufferGeometry();
+  for (const k in g.attributes) bulk.setAttribute(k, g.attributes[k]);
+  bulk.setIndex(g.index);
+  bulk.boundingSphere = g.boundingSphere;
+  bulk.setDrawRange(0, r.bulk);
+  g.addEventListener('dispose', () => bulk.dispose());
+  b.cast = (texel) => ((b.geometry = texel > 0.2 ? bulk : g), texel < 3);
   scene.add(a);
   shadowScene.add(b);
   return { a, b, g, tris: r.i.length / 3 };
@@ -240,7 +253,38 @@ function spots(L, mid) {
   }
   return Float32Array.from(out);
 }
+// no tree and no bush on a sports ground: the only thing houses lay down that is wider than a drive
+const cleared = new Set();
+function clearing(id, lie = []) {
+  const boxes = [],
+    room = [];
+  let e = 0,
+    n = 0;
+  for (let i = 0; i < lie.length; i += 6) {
+    const [E, N, u, v, l, w] = lie.subarray(i, i + 6);
+    if (w < 4) continue;
+    if (!boxes.length) ((e = E), (n = N));
+    boxes.push(E - e, n - N, Math.atan2(v, u), l, w, -1, 0.05);
+    for (let t = -l; t <= l; t += w) room.push(E + u * t, N + v * t, w * 1.25);
+  }
+  if (boxes.length ? cleared.has(id) : !cleared.delete(id)) return;
+  if (boxes.length) cleared.add(id);
+  const o = { X: e, Z: -n, y: land.at(e - O.x, -n - O.z), c: 1, s: 0, boxes, around: [e - 40, -n - 40, e + 40, 40 - n] };
+  for (const f of hooks.floor) f('th:house ' + id, boxes.length ? o : null);
+  for (const f of hooks.room) f('@house ' + id, boxes.length ? Float64Array.from(room) : null);
+}
 function arrived(v, key, q, s, r, env, detail) {
+  if (surveys.get(key) !== v || v.squares.get(q) !== s) return;
+  // shops have shut or opened before the player's eyes: whoever shuts lets the shutter down first, then the house behind it changes
+  const list = r && s.has === 2 && detail === 2 ? rolls.moved(s.rolls, r.rolls, v.cell.mid, seen) : [],
+    wait = list.length ? rolls.roll(list, v.cell.mid, shared) : 0;
+  if (r) s.rolls = detail === 2 ? r.rolls : null;
+  if (wait) return void held.push({ t: wait, f: () => arrive(v, key, q, s, r, env, detail) });
+  arrive(v, key, q, s, r, env, detail);
+}
+const held = [], // squares that wait until a shutter is down
+  seen = new THREE.Vector3(); // where the eye was last
+function arrive(v, key, q, s, r, env, detail) {
   s.asked = 0;
   if (surveys.get(key) !== v || v.squares.get(q) !== s) return;
   s.env = env;
@@ -254,7 +298,11 @@ function arrived(v, key, q, s, r, env, detail) {
   s[detail > 1 ? 'c2' : 'c1'] = s.o.tris;
   v.cost.set(q, [s.c1, s.c2]);
   s.keepers = s.has === 2 ? r.keepers : null;
-  if (r.bare.length && v.cell.wild) pave(`house ${key} ${q}`, spots(r.bare, v.cell.mid));
+  if (r.bare.length && v.cell.wild) {
+    const lie = spots(r.bare, v.cell.mid);
+    pave(`house ${key} ${q}`, lie);
+    clearing(`${key} ${q}`, lie);
+  }
   const pool = `house ${key} ${q}`;
   if (!r.lamps.length) glow.drop(pool);
   else glow.light(pool, Float32Array.from(r.lamps, (n, i) => (i % 5 === 0 ? n + v.cell.mid.x : i % 5 === 2 ? n + v.cell.mid.z : n)));
@@ -270,6 +318,7 @@ function arrived(v, key, q, s, r, env, detail) {
 function leave(v, key, q, s) {
   tell(v, q, null);
   pave(`house ${key} ${q}`);
+  clearing(`${key} ${q}`);
   glow.drop(`house ${key} ${q}`);
   v.squares.delete(q);
   if (!s.o) return;
@@ -312,7 +361,7 @@ const special = (x, z) => neon && home() && x > neon[0][0] && x < neon[0][1] && 
 function choose(eye) {
   const want = [],
     seen = [],
-    env = openAt(G.uNight.value, G.uLitP?.value ?? 0.5);
+    env = openAt(G.uNight.value, G.uLitP?.value ?? 0.5, G.uShops?.value.toArray());
   for (const [key, v] of surveys) {
     const { cell } = v,
       x0 = cell.mid.x - S / 2,
@@ -349,8 +398,11 @@ function choose(eye) {
   }
   for (const s of share(seen, fine)) {
     // built again when shops have opened or shut since
-    const stale = s.env && (Math.abs(s.env.share - env.share) > 0.12 || Math.abs(s.env.lit - env.lit) > 0.2 || Math.abs(s.env.late - env.late) > 0.3),
-      [v, key, q] = s.of;
+    const [v, key, q] = s.of,
+      k = 0.7 + 0.6 * ((q * 0.618) % 1), // each square at its own time, or a whole street would shut at one stroke
+      stale =
+        s.env &&
+        (s.env.shops.some((v, i) => Math.abs(v - env.shops[i]) > 0.12 * k) || Math.abs(s.env.lit - env.lit) > 0.2 * k || Math.abs(s.env.late - env.late) > 0.3 * k);
     if (!s.want) leave(v, key, q, s);
     else if (!s.asked && (s.has !== s.want || stale)) want.push({ d: s.d + (s.has ? 30 : 0), v, key, q, s });
   }
@@ -361,8 +413,8 @@ function choose(eye) {
     if (waiting.size > 1) break;
     if (!v.told) {
       if (!v.cell.full) continue; // its outlines are on their way
-      const { a, b, ag, poly, cars, lanes, dine } = v.D,
-        lines = [...(cars || []), ...(lanes || [])].filter((l) => !l.h && l.c < 8).map(({ x, y, w, c }) => ({ x, y, w, c })),
+      const { a, b, ag, poly, cars, lanes, beside, dine } = v.D, // beside: streets of the next cells that pass its edge
+        lines = [...(cars || []), ...(lanes || []), ...(beside || [])].filter((l) => !l.h && l.c < 8).map(({ x, y, w, c }) => ({ x, y, w, c })),
         { mid } = v.cell;
       send({ survey: key, S, east: mid.x + O.x, north: -(mid.z + O.z), old: home(), D: { a, b, ag, dine, poly: poly && { p: poly.p, n: poly.n, a: poly.a, ag: poly.ag, i: poly.i }, roads: lines } }); // prettier-ignore
       v.told = true;
@@ -387,6 +439,9 @@ export function update(dt, eye) {
   if (!send) return;
   const t = performance.now();
   built = 0;
+  seen.copy(eye);
+  rolls.update(dt);
+  for (const h of [...held]) if ((h.t -= dt) <= 0) (held.splice(held.indexOf(h), 1), h.f());
   firmUp();
   thought += dt;
   if ((minded += dt) > 0.7 || still) ((minded = 0), mind(eye));
@@ -407,7 +462,7 @@ export function update(dt, eye) {
   stats.ms = performance.now() - t - built;
   stats.most = Math.max(stats.most, stats.ms);
 }
-export const busy = () => left > 0 || waiting.size > 0 || going.size > 0;
+export const busy = () => left > 0 || waiting.size > 0 || going.size > 0 || held.length > 0;
 export function tally() {
   stats.squares = stats.tris = stats.solids = 0;
   for (const v of surveys.values()) {

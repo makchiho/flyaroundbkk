@@ -167,7 +167,7 @@ export function build(P) {
   });
   P.copies('offering', { near: 26, far: 120, solid: true }, G.offering, before);
   P.copies('lamp post', { near: 26, far: 160, solid: true }, G.post, posts);
-  P.copies('alcove', { near: 34, far: 700, close: 9, solid: true }, G.alcove, G.niches());
+  P.copies('alcove', { ground: 0, near: 34, far: 700, close: 9, solid: true }, G.alcove, G.niches());
   // of the twenty images twelve are left
   P.copies('image', { near: 26, far: 260, close: 9, solid: true }, (g) => S.image(g, 1.42, { pose: 'earth', age: 0.5, colour: 0xa99d88 }), G.niches(0.72).filter((_, i) => ![1, 6, 8, 11, 13, 16, 18, 19].includes(i)).map(([x, y, z, a]) => [x, y + 0.6, z, a])); // prettier-ignore
   const rows = { tall: [], mid: [], low: [] };
@@ -182,7 +182,7 @@ export function build(P) {
   columns(rows, { x: 0, z: 42, l: 24, y: 1, n: 7, a: 3.1, b: 6.2, seed: 5 });
   columns(rows, { x: 30, z: 44, l: 12, y: 0.7, n: 4, a: 2.5, seed: 6, k: 0.75 });
   columns(rows, { x: -32, z: 28, l: 11, y: 0.7, n: 4, a: 2.3, seed: 7, k: 0.75 });
-  P.part('wall of the elephants', { near: 90 }, (g) => walls(P, g, [[50.4, -51], [-44.1, -57.3], [-46.7, 81.6], [47.5, 84]], 1.75, [[0, 82.8], [0, -54.4]], 1)); // prettier-ignore
+  P.part('wall of the elephants', { near: 90, close: 0 }, (g) => walls(P, g, [[50.4, -51], [-44.1, -57.3], [-46.7, 81.6], [47.5, 84]], 1.75, [[0, 82.8], [0, -54.4]], 1)); // prettier-ignore
 
   // ---- Wat Chedi Chet Thaeo ----
   P.part('great bud', { near: 420, close: 40 }, function* (g) {
@@ -198,7 +198,7 @@ export function build(P) {
     g.at(-5.3, A, 235.3, 0, 1, (g) => S.base(g, 5.2, 6.2, 0.8, { steps: 2, mat: 'laterite', plaster: 0 }));
   });
   columns(rows, { x: -5, z: 212, l: 27, y: A + 1.1, n: 7, a: 2.7, b: 5.3, seed: 11 });
-  P.part('wall of the towers', { near: 80 }, (g) => walls(P, g, [[25.5, 243], [22.2, 149.1], [-35.1, 150.3], [-32.9, 242.2]], 1.3, [[-6, 149.7], [-6, 242.6], [23.4, 182.5]], 2)); // prettier-ignore
+  P.part('wall of the towers', { near: 80, close: 0 }, (g) => walls(P, g, [[25.5, 243], [22.2, 149.1], [-35.1, 150.3], [-32.9, 242.2]], 1.3, [[-6, 149.7], [-6, 242.6], [23.4, 182.5]], 2)); // prettier-ignore
   const kinds = { bell: [], bud: [], niche: [], cell: [], rest: [] };
   TOWERS.forEach(([x, z, w, l, is], i) => { const k = (w + l) / 2; kinds[is].push([x, A, z, is === 'rest' ? 0 : (i % 4) * 90, is === 'rest' ? [w / 4, k / 4, l / 4] : is === 'cell' ? k / 5 : k / 4]); }); // prettier-ignore
   const small = { near: 50, far: 900, close: 14, solid: true };
@@ -222,14 +222,14 @@ export function build(P) {
     for (const x of [-8.6, -1.2]) stairs(P, g, x, 345.7, 2.8, B + 1.2);
   });
   columns(rows, { x: -4.9, z: 330, l: 31, y: B + 1.2, n: 9, a: 2.9, b: 5.7, seed: 21 });
-  P.part('wall of the bays', { near: 70 }, (g) => walls(P, g, [[21.5, 365.9], [19.6, 282.3], [-29.6, 283.4], [-27.7, 365.9]], 1.1, [[-4, 365.9], [-5, 282.8]], 3)); // prettier-ignore
+  P.part('wall of the bays', { near: 70, close: 0 }, (g) => walls(P, g, [[21.5, 365.9], [19.6, 282.3], [-29.6, 283.4], [-27.7, 365.9]], 1.1, [[-4, 365.9], [-5, 282.8]], 3)); // prettier-ignore
   P.part('small garden', { near: 220 }, (g) => {
     g.at(175.9, -0.4, 129.3, 0, 1, (g) => (S.base(g, 12, 11.4, 1, { steps: 3, mat: 'laterite', plaster: 0 }), g.at(0, 1, 0, 0, 1, (g) => S.lotusTower(g, 16.5, { p: 0.6 })))); // prettier-ignore
     floor(P, g, 175.9, 149, 9, 17, -0.4, 0.9);
     stairs(P, g, 175.9, 157.2, 2.6, 0.5);
   });
   columns(rows, { x: 175.9, z: 150, l: 14, y: 0.5, n: 5, a: 2.7, seed: 23, k: 0.85 });
-  P.part('wall of the garden', { near: 70 }, (g) => walls(P, g, [[192, 166.1], [190.8, 112.6], [161.9, 113.1], [163.1, 166.6]], 1.2, [[176.5, 166.3], [162.4, 130]], 4)); // prettier-ignore
+  P.part('wall of the garden', { near: 70, close: 0 }, (g) => walls(P, g, [[192, 166.1], [190.8, 112.6], [161.9, 113.1], [163.1, 166.6]], 1.2, [[176.5, 166.3], [162.4, 130]], 4)); // prettier-ignore
 
   // ---- Wat Nang Phaya ----
   P.part('the lady', { near: 420, close: 40 }, function* (g) {
@@ -250,7 +250,7 @@ export function build(P) {
     g.pop();
   });
   columns(rows, { x: 0.8, z: 535, l: 28, y: C + 1.1, n: 7, a: 3, b: 0, seed: 31 });
-  P.part('wall of the lady', { near: 80 }, (g) => walls(P, g, [[25, 566], [23, 440], [-22, 440], [-23, 568]], 1.9, [[0, 567], [0, 440]], 5)); // prettier-ignore
+  P.part('wall of the lady', { near: 80, close: 0 }, (g) => walls(P, g, [[25, 566], [23, 440], [-22, 440], [-23, 568]], 1.9, [[0, 567], [0, 440]], 5)); // prettier-ignore
   P.copies('lady post', { near: 26, far: 160, solid: true }, G.post, Array.from({ length: 28 }, (_, i) => { const a = (((i / 7) | 0) * PI) / 2, u = ((i % 7) - 3) * 3, v = 9.4; return [0.7 + u * Math.cos(a) + v * Math.sin(a), C, 497 + v * Math.cos(a) - u * Math.sin(a), 0, 1]; }).filter((q) => !(Math.abs(q[0] - 0.7) < 2 && q[2] > 500))); // prettier-ignore
 
   const col = { near: 34, far: 800, solid: true };
@@ -260,7 +260,7 @@ export function build(P) {
 
   // ---- the hills ----
   for (const [i, { a, b, y0, y1, w, n }] of RISE.entries())
-    P.part(`stair ${i}`, { near: 170 }, (g) => {
+    P.part(`stair ${i}`, { near: 170, close: 0 }, (g) => {
       const l = hypot(b[0] - a[0], b[1] - a[1]), r = dice(i + 60), turn = (atan2(b[0] - a[0], b[1] - a[1]) * 180) / PI, m = g.level ? n : 12; // prettier-ignore
       // blocks of laterite, none quite level with the next
       G.stone(g, 0.4);

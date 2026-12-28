@@ -36,9 +36,10 @@ export const levels = STEPS.map((step, l) =>
     a: new Float32Array(N * N * 2), // height, surface of the water
     low: new Float32Array(32 * 32).fill(1e9), // lowest and highest in squares of 16 x 16, to leave out what cannot be seen
     high: new Float32Array(32 * 32).fill(-1e9),
-    wet: new Uint8Array(32 * 32), // 1: water stands in it, 2: the ground can be seen
+    wet: new Uint8Array(32 * 32), // 1: water stands in it, 2: the ground can be seen, 4, 8: js/land/stream.js
   }),
 );
+export const changes = { ground: 0, beds: 0 }; // counted, for whoever keeps what follows from the heights and the roads
 export const C = { E: 0, N: 0 }; // the middle of all windows, country metres
 // what covers the ground close by, on a grid of its own
 export const cover = Object.assign(new Window(1024, 1.220703125, 128), { a: null, stage: null }); // stage: of the crop, 0 to 255 (js/land/paint.js)
@@ -149,6 +150,7 @@ export const four = (x = 0, y = 0, z = 0, w = 0) => ({
 });
 // what the shaders need, filled in by js/land/stream.js
 export const uniforms = {
+  uMonth: { value: 1 }, // js/land/rice.js
   tLand: { value: null },
   uLand: { value: STEPS.map((s) => four(0, 0, 1 / s, 0)) }, // west and north edge of a window in the scene, places to a metre, reach
   uLandC: { value: { x: 0, y: 0, isVector2: true } }, // the middle of them all

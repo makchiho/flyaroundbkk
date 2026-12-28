@@ -15,13 +15,16 @@ import * as vehicles from './vehicles.js';
 import * as horn from './horn.js';
 import * as fx from './wheels-fx.js';
 import { play } from './index.js';
+import { furnished, wheel } from './spot.js';
 import * as solid from './solid.js';
 import * as rear from './rear.js';
 import { view as eye, cut } from './camera.js';
-import { hooks, later } from '../hooks.js';
+import { ahead } from './around.js';
+import { hooks, later, waiting as busy } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
 import { now as weather } from '../mod/weather.js';
-const { abs, hypot, min, max, sin, cos, atan2, asin, PI } = Math,
+import { seam, greeted } from '../traffic/express.js';
+const { abs, hypot, min, max, sin, cos, atan2, asin, floor, PI } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x)),
   wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
@@ -128,6 +131,15 @@ function sit(seated) {
   play.ride = ride();
   // the camera reads it before the first step: from 0, 0, 0 it would see another place, and the streets here would be let go
   on.rig.matrix(play.ride.matrix.elements);
+  // a scene puts what one sits in just where it is wanted, standing still
+  const mine = on;
+  play.ride.put = (x, y, z, a) => {
+    if (on !== mine) return;
+    on.rig.place(x, y, z, a);
+    on.rig.matrix(play.ride.matrix.elements);
+    [play.me.x, play.me.y, play.me.z] = [x, y, z];
+    cut(PI / 2 - a);
+  };
   if (seated) on.motor.start();
   cut(seated || was3() ? PI / 2 - s.a : null);
   play.tell('ride', play.ride);
@@ -280,6 +292,7 @@ function step(dt) {
   rig.step(dt, I, world);
   on.turned = -wrap(rig.body.heading - h0);
   for (const e of rig.events) happened(e);
+  if (rig.wheels) seams(fast);
   safety(dt, i, v, fast);
   if (!on) return;
   where(v);
@@ -291,8 +304,14 @@ function arrive(dt) {
   const { how, id, S } = on,
     { x, z } = play.me;
   on.wait += dt;
-  if (!solid.ready(x, z, 30) && on.wait < 20) return;
-  const p = how.y !== undefined ? { x, z, y: how.y, a: PI / 2 - (how.yaw || 0) } : vehicles.room(id, x, z, how.yaw ?? null);
+  // from afar, and nobody has said which way to look: any good street round there
+  const free = how.sudden && how.roam && !how.firm && how.y === undefined && !S.water;
+  if (!solid.ready(x, z, free && on.wait < 6 ? 50 : 30) && on.wait < 20) return;
+  if (free && on.wait < 8 && (busy({ x, z }, 60) || !furnished(x, z))) return;
+  const p =
+    how.y !== undefined
+      ? { x, z, y: how.y, a: PI / 2 - (how.yaw || 0) }
+      : (free && wheel(x, z, (px, pz, yaw) => vehicles.room(id, px, pz, yaw), S)) || vehicles.room(id, x, z, how.yaw ?? null);
   if (!p) {
     say('There is no water near here', 'แถวนี้ไม่มีน้ำ');
     return void play.enter('foot', { x, z });
@@ -340,12 +359,37 @@ function safety(dt, i, v, fast) {
     good.push({ E: E1, N: N1, y: y - S.cg[1] + 0.1, a: b.heading, id: on.id });
     if (good.length > 8) good.shift();
   }
+  // the pedal down for five seconds and not a metre further: on an island, against a wall, over a kerb. Behind another car one waits
+  const push = I.brake ? 0 : I.gas > 0.5 ? 1 : I.back > 0.5 ? -1 : 0;
+  if (!on.hung || hypot(x - on.hung.x, z - on.hung.z) > 1 || on.phase !== 'go') on.hung = { x, z, t: 0 };
+  else if (push) on.hung.t += ahead(x, z, cos(b.heading) * push, -sin(b.heading) * push) ? dt / 5 : dt;
+  if (on.hung.t > 5) {
+    on.hung = null;
+    say('Free again', 'หลุดแล้ว');
+    return loose();
+  }
   on.sunk = !S.water && rig.wading > 0.95 ? (on.sunk || 0) + dt : 0;
   const under = solid.ground(x, z, y + 1).y - y;
+  // set down before the street was there: now it lies above the middle of the vehicle, and that is where it belongs
+  on.buried = !S.water && under > 0.25 && under < 2.2 && fast < 2 ? (on.buried || 0) + dt : 0;
+  if (on.buried > 0.4) {
+    on.buried = 0;
+    rig.place(x, y + under + 0.05, z, b.heading);
+  }
   if (on.sunk > 2.2) {
     say('That was the water', 'ตกน้ำแล้ว');
     back();
   } else if ((under > 6 && solid.ready(x, z, 6)) || y < -400 || !Number.isFinite(x)) back();
+}
+// hangs fast: onto the street beside it, along the street. With none there, or if that is where it hangs, back to where it last drove well
+function loose() {
+  const { rig, S, id, stand } = on,
+    [x, y, z] = rig.body.p,
+    p = S.water ? null : vehicles.room(id, x, z, null, stand);
+  if (!p || abs(p.y - y) > 4 || hypot(p.x - x, p.z - z) < 2.5) return back();
+  good.length = 0;
+  rig.place(p.x, p.y + 0.05, p.z, p.a);
+  cut(PI / 2 - p.a);
 }
 function back() {
   const { rig, id } = on;
@@ -364,6 +408,24 @@ function back() {
     rig.place(p.x, p.y + 0.05, p.z, p.a);
   }
   cut(PI / 2 - rig.body.heading);
+}
+// the joints of an expressway knock under one axle after the other; the gate there beeps when it knows you
+function seams(fast) {
+  const { rig, S } = on;
+  let front = null,
+    hit = false;
+  for (const w of rig.wheels) {
+    const [x, y, z] = w.P;
+    if (w.x !== front) hit = w.on && fast > 1 && w.was !== undefined && seam(w.was, w.wasZ, x, z, y);
+    if (hit) {
+      w.jolt = 0.028;
+      if (w.x !== front) horn.joint(fast, S, w.P, view === 'inside');
+    }
+    front = w.x;
+    w.was = x;
+    w.wasZ = z;
+  }
+  if (greeted()) horn.beep(rig.body.p);
 }
 // ---- what the physics has to tell ----
 function happened({ kind, power, at }) {
@@ -445,7 +507,7 @@ function holds() {
   const { S, car } = on,
     r = play.ride;
   if (S.tiller) {
-    for (const n of [0, 1]) (car.bar(S.tiller[n], r.grips[n]), (r.gripDir[n] = [0.95, 0.05, 0]));
+    for (const n of [0, 1]) (car.bar(S.tiller[n], r.grips[n]), (r.gripDir[n] = S.holds?.[n] ?? [0.95, 0.05, 0]));
   } else if (S.bars && !S.bars.r) {
     const { at, w } = S.bars;
     for (const n of [0, 1]) {
@@ -587,6 +649,14 @@ function pose(dt, v, fast) {
   r.look[0] +=
     ((view === 'chase' ? cl(rig.steer * 0.7 + off * 0.25, -0.8, 0.8) : cl(off, -1.2, 1.2)) - r.look[0]) * min(1, dt * 6);
   r.look[1] = view === 'chase' ? 0 : eye.pitch;
+  if (S.paddle) {
+    // stroke by stroke; let go it lies across the knees
+    const pull = abs(rig.gas) > 0.05 || abs(rig.steer) > 0.2 ? 1 : 0;
+    on.effort = (on.effort || 0) + (pull - (on.effort || 0)) * min(1, dt * 3);
+    const had = floor(on.crank || 0);
+    on.crank = (on.crank || 0) + dt * S.paddle * (rig.gas < -0.05 ? -1 : 1) * on.effort;
+    if (floor(on.crank) !== had) play.tell('paddle', ...b.at([-1.2, 0, 0.7])); // the blade goes in
+  }
   on.crank = (on.crank || 0) + (S.cranks ? (rig.gas > 0.02 ? (abs(v) / (S.wheels[1].r * E1.gear)) * dt : 0) : 0);
   // ---- the model ----
   if (S.wheels)
@@ -600,7 +670,7 @@ function pose(dt, v, fast) {
   // dirt from soft ground, washed off by rain
   const soft = rig.wheels?.reduce((n, w) => n + (w.on ? SURFACE[w.kind]?.dust || 0 : 0), 0) / (rig.wheels?.length || 1) || 0;
   s.dirt = cl((s.dirt || 0) + dt * (soft * min(1, fast / 12) * 0.012 - E.G.uRain.value * 0.006 - (rig.wading > 0.3 ? 0.03 : 0)));
-  Object.assign(state, { matrix: r.matrix.elements, bars: on.bars, tail: on.tail, doors: on.doors, kmh: r.kmh, revs: r.revs, gear: rig.gear, wipe: on.wipe, wipeTime: on.wipeTime, crank: on.crank, flags: on.flags + (on.reverse ? 32 : 0), dents: s.dents, dirt: s.dirt, view, fast: v }); // prettier-ignore
+  Object.assign(state, { matrix: r.matrix.elements, bars: on.bars, tail: on.tail, doors: on.doors, kmh: r.kmh, revs: r.revs, gear: rig.gear, wipe: on.wipe, wipeTime: on.wipeTime, crank: on.crank, effort: on.effort, flags: on.flags + (on.reverse ? 32 : 0), dents: s.dents, dirt: s.dirt, view, fast: v }); // prettier-ignore
   car.show(true);
   car.pose(state);
   rear.sit(view === 'inside' && !S.water ? car.group : null, r.matrix);

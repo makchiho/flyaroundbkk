@@ -18,6 +18,8 @@ and the Tiger Cave stair also in the running game. Everything seen so far came f
 | `js/th/phi-phi/` | isthmus with two beaches, lanes, pier with ferries, great walls on both bays, two viewpoints with their stairs. Other houses are the map's. `coast.js`: the sheer outer coast of the western half, a band whose rim takes its heights from the survey (`relief`) |
 | `js/th/similan/` | Donald Duck Bay on Ko Similan: headland of granite blocks, the Sail Rock on its deck, steps up to it, islets, blocks along both shores, boats. Outlines, path and steps are the map's, heights the survey's; the single blocks are strewn, the wall below the deck is placed by hand. The timetabled boat from Thap Lamu (Khao Lak) ends at Ko Miang, ten kilometres south; a stop here would be one more entry in `similan` of `pipeline/country/transit_water.py`, which is `transit`'s |
 | `js/th/ko-lipe/` | Walking Street from beach to beach with shops, cooks, catch on ice, guests and bulbs; gate, floating pier, long-tails before both beaches, Ko Kra and Ko Usen in granite. The beaches are the land's, the houses behind the shops the map's; the single shops and their names are made up |
+| `js/th/morakot/` | Tham Morakot, the Emerald Cave on Ko Muk: pontoon before the cliff, 80 m of tunnel to swim through, a beach in a shaft open to the sky. **Where on the coast the mouth lies, the bends of the tunnel and the shape of the shaft are made up**; coast and heights are the map's and the survey's. The land has no tunnels: a pad lowers it below the sea under one `karst()` body, tunnel and shaft are its `cuts` |
+| `js/th/morakot/dark.js` | the dark of a tunnel, `look(P, eye, line, lamp)` with eight points [x, y, z, r]: one pass over the picture takes the day away from everything inside, by how deep it lies, and lets the water glow. For an eye inside it also shuts out what shines through hair cracks between coarse and fine tiles. It reaches 6 m from the line and 2 m over the roof: niches (`eaten()` in index.js) must stay within. For other caves too; one tunnel at a time, the colours of the two ends are written into the shader |
 | `js/th/granite.js` | granite for any coast: `granite({ dark, light, own })` for `P.skin`, `block(seed)` and `boulder()` = rounded blocks as copies, `strewn()` lays them over an outline, `over()` = their height at a point. Hin Ta wears the same stone |
 | `js/th/tiger-cave/` | cliff and peak, a stair of exactly 1,237 steps with a number at every hundredth, terrace with the golden image, chedi and footprint, cave behind a hall, pagoda, stair and path to the valley |
 | `tools/dev/andaman/` | helpers, below |
@@ -48,6 +50,9 @@ Rain at Ko Tapu was seen at 15:30; a long-tail driven against the nail stops the
 Never seen: the middle of the night, anything on a real card or on Windows.
 
 ## Known faults, worst first
+- Emerald Cave: in December the sun reaches only a part of the sand; at night the pontoon has no lamp; the player swims in street clothes, as everywhere.
+- Measured again later that day at c699383b0 plus the summit of Phi Phi: 754 to 816 MB at the pier, 727 to 741 on the summit (process of the page), scripts and arrays 242 to 249.
+- Memory on a phone (an iPhone 15's page, software renderer, half a minute after arriving, 28 December; scripts + arrays / process of the page, MB): Phi Phi 354 / 990, Railay 353 / 870 to 960, Maya Bay 375 / 980, Lipe 385 / 980 to 1110, Emerald Cave 401 / 970; Siam before the journey 378 / 670, after it 448 / 920 to 1000.
 1. Time to build: `place.mjs`, which makes every part of a place, takes 4.6 s for railay, 6.0 tiger-cave, 7.6 maya-bay, 5.9 ko-tapu here, above the
    3 s that were asked for. In a browser railay stands after 4.0 s (6.4 before), all near parts after 7.5 (13.6 before). The worker needs about 1 s of
    that; the rest is the page's own pass over `build()` in small steps, before the smith is asked at all. Asking it at once would save 2 to 3 s:
@@ -119,7 +124,15 @@ its `clear` has `grass: true` and its pad `soil: 1`.
 Before that 1014 rows of Phi Phi's southern cape hung in the air over its northern one.
 `lane()` gives no name twice within 70 m and hangs white tubes in some shops (`COOL`); `backs(P, shops, { d })` in andaman-wares.js stands behind them.
 
-Ko Lipe's arrival (shakes, beach wear, painted wall, prows with flowers, flags) is js/th/ko-lipe/gate.js, the painting wall.js.
+Ko Lipe's arrival (shakes, beach wear, painted wall, prows with flowers, flags) is js/th/ko-lipe/gate.js, the painting js/th/andaman-wall.js.
+
+Dripstone and creepers hang only where the coarse rock is too (`held` in `hang()`): `far` of a row of copies counts for a thing of size 1, so a big one is seen long after the fine rock is gone.
+
+`andaman-sand.js`: footprints, what the tide and the trees leave, a bowl of fire with people round it, for any beach.
+
+`ko-lipe/bungalows.js`: the two gardens beside Lipe's gate (`HUTS`: metres along the street and to its right; two long blocks of the map are cleared for them in place.js), and what lies on the sand before it.
+
+The sunken blocks of Similan lie in a hollow of the bay (a pad at -4.4 m) and on `P.ground`, not on `land()`, which ends at -1.6.
 
 A place that clears roads (`clear: [{ poly, roads: true }]`) no longer keeps their verge in the ground: js/land/built.js, for all places.
 
@@ -168,6 +181,9 @@ Postcards still to aim for:
 - Ko Tapu: before each beach lies a sandbank pad (y -0.8, soft 20), or the sand ends in a step of six metres; a third pad buries the toe of the eastern hill. In the first seconds, while finer rock is still arriving, thin gaps with sky in them were seen once at the southern cleft; gone when all had loaded, not looked into.
 
 ## The pictures (docs/thailand/shots, all from the game with the software renderer)
+- `andaman-phi-phi-arrival`, `andaman-panyi-arrival` (9:00): what a visitor sees first there: both bays from the edge of the summit, and the village from the floating pitch. All arrivals of these places were looked at on 28 December, by the way a pin of the map takes one.
+- `andaman-ko-tapu-arrival` (17:36): where a visitor of Ko Tapu arrives. The line from there to the foot of the rock stays free: no board, no crowd.
+- `andaman-morakot-mouth`, `-dark`, `-green` (12:30, swum there), `-night` (19:36): the Emerald Cave.
 Start: lon, lat where the page was opened; the eye is within about 100 m of it. Metres of a place: x east, z south of its middle, before any turn.
 
 | picture | where and which way | hour |
@@ -182,16 +198,20 @@ Start: lon, lat where the page was opened; the eye is within about 100 m of it. 
 | andaman-maya-noon | Maya Bay, on foot; start 98.766, 7.6785; at x -80, z 240, to the north-east (63) | 12:00 |
 | andaman-similan-sail | Similan, on the deck of granite before the Sail Rock, about x 15, z -97; to the north-west (325) | 16:36 |
 | andaman-similan-beach | Similan, on the sand at about x -12, z -40; to the rocks in the north (346); start 97.64809, 8.66624 | 16:36 |
-| andaman-lipe-street | Ko Lipe, Walking Street, on foot at x 128, z 107; along it to the west (250); start 99.3042, 6.4863 | 19:30 |
+| andaman-lipe-street | Ko Lipe, Walking Street, on foot at x 46, z 160; along it to the east (60); start 99.3042, 6.4863 | 19:30 |
 | andaman-lipe-dusk | the same street at x 73, z 134; along it to the east (60) | 18:30 |
 | andaman-lipe-sunrise | Ko Lipe, Sunrise Beach from 25 m up at x 685, z -150; to Ko Adang and Ko Kra in the north-east (40) | 17:12 |
-| andaman-similan-water | Similan, a swimmer at x -106, z -53.5, half under water; to the Sail Rock (60) | 12:00 |
-| andaman-similan-under | Similan, diving at x -122, z -32, 2.4 m down; to the sunken blocks (50) | 12:00 |
+| andaman-similan-water | Similan, a swimmer at x -101, z -44, half under water; to the blocks of the head (0). Taken before the hollow was dug | 12:00 |
+| andaman-similan-under | Similan, diving at x -101.6, z -51, 3.1 m down; through the cleft to the south (180) | 12:00 |
 | andaman-phi-phi-fire | Phi Phi, Ton Sai beach, on foot at x -214, z 192; to the fire show and the pier (200) | 20:30 |
 | andaman-railay-dusk | Railay, West Beach, on foot at x -4, z -92; along the beach bars to the cliff (170) | 18:27 |
 | andaman-maya-morning | Maya Bay, the pier at the back, on foot at x 13.4, z 479.6; to Ko Sa Ma and the sunrise (128); start 98.766, 7.6785 | 7:00 |
 | andaman-maya-wood | Maya Bay, on the boardwalk at x 24, z 306; to the beach (5) | 11:00 |
 | andaman-lipe-gate | Ko Lipe, where one arrives, on foot at x 25, z 187; to the gate of Walking Street (42) | 10:00 |
+| andaman-lipe-gate-night | the same as andaman-lipe-gate | 19:30 |
+| andaman-maya-sand | Maya Bay, on foot at the arrival x 0, z 206; (330, 12 down) | 10:00 |
+| andaman-lipe-fire | Ko Lipe, on foot at x 22.5, z 178.5; the fire on the sand (306, 7 down) | 19:30 |
+| andaman-lipe-huts | Ko Lipe, on foot at x -2, z 167; to the huts beside the gate (35, 3 up) | 19:30 |
 | andaman-lipe-backs | Ko Lipe, behind the shops of Walking Street, on foot at x 74, z 107; (150) | 11:00 |
 | andaman-phi-phi-cape | Phi Phi, the southern cape from 170 m up at x -500, z 2700 (330) | 11:00 |
 | andaman-ton-sai | Phi Phi, Ton Sai, on foot at x -120, z 208; along the promenade to the west (250); start 98.774, 7.74 | 15:30 |

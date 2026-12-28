@@ -191,6 +191,8 @@ export const elephant = {
     pick: { trunk: -0.12, coil: 0.1, neck: -0.3, nod: -0.1 },
     raise: { trunk: 1.1, coil: 0.35, neck: 0.25, jaw: 0.25, ear: 0.5 },
     spray: { trunk: 0.5, coil: 1.0, neck: 0.3, jaw: 0.1 },
+    // over its own back
+    fling: { trunk: 1.25, coil: 1.15, neck: 0.3, nod: 0.12, jaw: 0.12, ear: 0.4 },
     alarm: { trunk: 0.05, coil: 0.15, neck: 0.3, ear: 1.0, tail: 0.5 },
     sleep: { trunk: -0.08, coil: 0.05, neck: -0.18, nod: -0.05, ear: 0.0 },
     // half sunk, sitting in the river

@@ -7,20 +7,24 @@
 //        gx, gz: slope of the ground along the copy's own x and z; with sy negative: how far it leans instead (metres a metre)
 //        gx 100: it floats, and rocks on the water
 //   pile.drop(key)
+import { helper } from '../../turns.js';
 import * as THREE from 'three';
 import { mat, scene, shadowScene, renderer, Q, shadowsDirty } from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
-import { hooks } from '../../hooks.js';
-import { ahead, stale, version, waits } from '../../sector.js';
+import { hooks, awaited } from '../../hooks.js';
+import { home } from '../../land/frame.js';
+import { stale, version, waits, within } from '../../sector.js';
 import { PILE_VS, PILE_FS, PILE_SHADOW, WIDE } from './shade.js';
 import { KINDS } from './catalog.js';
 export const ROW = 16;
 const BIG = 192, // corners in a run
   SMALL = 48,
-  HIGH = 1152, // rows of the vertex texture
+  HIGH = 2048, // most rows of the vertex texture, 32 KB each
+  STEP = 128, // it grows by so many: one place needs 200 to 650 of them, all kinds together some 1300
   STEPS = [13, 40, 115]; // how far each level of detail reaches
 const kinds = KINDS.map((k) => ({ ...k, levels: null, asked: false })),
   cells = new Map();
+const sent = { value: null };
 let verts = null,
   row = 0, // rows of it in use
   worker = null,
@@ -55,22 +59,62 @@ function list(max, size, uniforms, shadow) {
   } else scene.add(m);
   return L;
 }
+// room on the card for so many rows; models are written into it as they arrive
+function room(high) {
+  const t = new THREE.DataTexture(null, WIDE, high, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
+  t.internalFormat = 'RGBA32UI';
+  t.source.dataReady = false;
+  t.needsUpdate = true;
+  renderer.initTexture(t);
+  return t;
+}
+const onCard = (t) => renderer.properties.get(t).__webglTexture;
+// a larger one, and what lies in the old one copied over by the card itself
+function grow(high) {
+  const gl = renderer.getContext(),
+    more = room(Math.min(HIGH, Math.ceil(high / STEP) * STEP)),
+    from = gl.createFramebuffer();
+  renderer.state.bindFramebuffer(gl.FRAMEBUFFER, from);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, onCard(verts), 0);
+  renderer.state.bindTexture(gl.TEXTURE_2D, onCard(more));
+  gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, WIDE, row);
+  renderer.state.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(from);
+  verts.dispose();
+  verts = sent.value = more;
+}
 export function init(uniforms) {
-  verts = new THREE.DataTexture(null, WIDE, HIGH, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
-  verts.internalFormat = 'RGBA32UI';
-  verts.source.dataReady = false; // room only; models are written into it as they arrive
-  verts.needsUpdate = true;
-  const u = { ...uniforms, tVerts: { value: verts } },
-    less = Q.near < 2000 ? 0.5 : 1;
+  verts = sent.value = room(STEP * 2);
+  const u = { ...uniforms, tVerts: sent },
+    less = Q.slim ? 0.5 : 1;
   lists = [
     list(7000 * less, BIG, u, false),
     list(9000 * less, SMALL, u, false),
     list(3500 * less, BIG, u, true),
     list(6000 * less, SMALL, u, true),
   ];
-  worker = new Worker(new URL('js/th/roadside/worker.js', document.baseURI), { type: 'module', name: 'roadside' });
-  worker.onerror = (e) => console.error('roadside', e.message);
-  worker.onmessage = ({ data }) => (data.model !== undefined ? arrived(data) : ears.get(data.id)?.(data));
+  wake();
+}
+/** Its worker gets up and reads what it needs for its answers */
+export function wake() {
+  if (worker) return;
+  worker = helper(
+    'roadside',
+    3,
+    () => new Worker(new URL('js/th/roadside/worker.js', document.baseURI), { type: 'module', name: 'roadside' }),
+  );
+  worker.onerror = (e) => {
+    console.error('roadside', e.message);
+    worker.rest();
+    lost();
+  };
+  worker.onlost = lost;
+  worker.onmessage = ({ data }) => {
+    if (data.model !== undefined) return arrived(data);
+    if (data.err) console.error('roadside', data.err);
+    ears.get(data.id)?.(data.err ? null : data);
+  };
+  if (home()) worker.postMessage({ wake: true });
 }
 hooks.shift.push((dx, dz) => {
   for (const c of cells.values()) {
@@ -85,7 +129,14 @@ hooks.shift.push((dx, dz) => {
   }
   at = null;
 });
-// asks the worker for something other than a model
+// The worker is gone and has left questions unanswered: the models are asked for again with the next filling, three times at most, and whoever waits
+// for something else hears null
+function lost() {
+  for (const k of kinds) if (k.asked && !k.here && (k.tries = (k.tries || 0) + 1) < 3) k.asked = k.first = false;
+  for (const f of [...ears.values()]) f(null);
+  dirty = true;
+}
+// asks the worker for something other than a model; null: no answer, ask again
 const ears = new Map();
 let asks = 0;
 export const ask = (what, move = []) =>
@@ -96,6 +147,8 @@ export const ask = (what, move = []) =>
   });
 const todo = [];
 function arrived({ model, levels, lo, hi }) {
+  if (kinds[model].here) return;
+  kinds[model].here = true;
   todo.push(() => {
     const k = kinds[model],
       made = new Map();
@@ -113,17 +166,21 @@ function arrived({ model, levels, lo, hi }) {
     if (high) {
       const o = new Uint32Array(high * WIDE * 4);
       for (const m of made.values()) o.set(m.data, m.at * 4);
-      const t = new THREE.DataTexture(o, WIDE, high, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
-      t.internalFormat = 'RGBA32UI';
-      t.needsUpdate = true;
-      renderer.copyTextureToTexture(t, verts, null, new THREE.Vector2(0, row));
-      t.dispose();
+      if (row + high > verts.image.height) grow(row + high);
+      // by hand: copyTextureToTexture() asks the card for its state five times, and each answer takes as long as all that was sent before
+      const gl = renderer.getContext();
+      renderer.state.bindTexture(gl.TEXTURE_2D, onCard(verts));
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, WIDE, high, gl.RGBA_INTEGER, gl.UNSIGNED_INT, o);
     }
     k.levels = levels.map((l) => {
       const m = made.get(l.same);
       return { at: row * WIDE + m.at, big: m.big, small: m.small };
     });
     k.big = Math.max(hi[1], Math.min(hi[0] - lo[0], hi[2] - lo[2])) > 2.6; // still seen in the coarse shadow maps
+    k.round = Math.hypot(Math.max(-lo[0], hi[0]), Math.max(-lo[2], hi[2])); // how far it reaches from where it stands
     k.lo = lo;
     k.hi = hi;
     row += high;
@@ -135,6 +192,12 @@ const want = (k, i) => {
   if (k.asked) return;
   k.asked = true;
   worker.postMessage({ model: i });
+};
+// before all others
+const hurry = (k, i) => {
+  if (k.first) return;
+  worker.postMessage({ model: i, first: true, again: k.asked });
+  k.asked = k.first = true;
 };
 /** blocks: when the copies come in the order of the squares they stand in, [{ x, z, r: their middle and reach, from, to, range }, ...] */
 export function set(key, { kinds: K, rows, blocks = null }) {
@@ -191,6 +254,35 @@ export function indoors(share) {
   inside = share;
   dirty = true;
 }
+/** Takes copy i of a set away, or puts it back (hours.js) */
+export function hide(key, i, gone) {
+  const c = cells.get(key);
+  if (!c) return;
+  (c.gone ??= new Uint8Array(c.kinds.length))[i] = gone ? 1 : 0;
+  dirty = true;
+}
+/** Is the model of this kind here? If not, it is asked for */
+export function ready(name) {
+  const n = kind(name);
+  if (n < 0 || kinds[n].levels) return true;
+  want(kinds[n], n);
+  return false;
+}
+/** Whoever comes down at x, z: are the models there of all that stands within r metres? Those that are missing go before all others */
+export function stands(x, z, r = 25) {
+  let all = true;
+  for (const { rows, kinds: K, blocks } of cells.values())
+    for (const b of blocks) {
+      if (Math.hypot(b.x - x, b.z - z) > b.r + r) continue;
+      for (let i = b.from; i < b.to; i++) {
+        const k = kinds[K[i]];
+        if (k.levels || Math.hypot(rows[i * ROW] - x, rows[i * ROW + 2] - z) > r) continue;
+        all = false;
+        hurry(k, K[i]);
+      }
+    }
+  return all;
+}
 export const has = (key) => cells.has(key);
 export const kind = (name) => kinds.findIndex((k) => k.name === name);
 
@@ -203,16 +295,20 @@ function put(L, src, i, first, count, size, shrink) {
     a[o + 15] = shrink;
   }
 }
+const pace = (up) => 3 + Math.max(0, up) * 0.05; // metres until the lists are made anew
 let ease = 1; // below 1 where so much stands about that the levels of detail have to come nearer
 const PLENTY = 320000, // triangles, shadows included
   late = []; // small things' shadows, after those of the big ones
 function fill(eye, up) {
   const t0 = performance.now(),
     [A, B, SA, SB] = lists,
-    far = Q.near < 2000 ? 0.6 : 1;
+    far = Q.slim ? 0.6 : 1,
+    step = pace(up);
   for (const L of lists) L.n = 0;
   late.length = 0;
   stats.copies = 0;
+  let close = 40, // what is missing right beside the eye goes before what is 200 m away
+    missing = -1;
   const near = [];
   for (const c of cells.values())
     for (const b of c.blocks) {
@@ -231,9 +327,10 @@ function fill(eye, up) {
         z = R[i + 2] - eye.z,
         d = Math.sqrt(x * x + y * y + z * z),
         range = k.range * far;
-      if (d > range) continue;
+      if (d > range || c.gone?.[j]) continue;
       if (!k.levels) {
         want(k, no);
+        if (d < close) ((close = d), (missing = no));
         continue;
       }
       const s = far * ease * (k.keen || 1),
@@ -246,13 +343,14 @@ function fill(eye, up) {
           put(SB, R, i, l.at + l.big * BIG, l.small, SMALL, shrink);
         } else late.push(R, i, l, shrink);
       }
-      if (!ahead(x, z, k.wide || 0)) continue;
+      if (!within(x, z, step + 2 + k.round * Math.max(R[i + 4], R[i + 6]))) continue;
       const l = k.levels[q];
       stats.copies++;
       put(A, R, i, l.at, l.big, BIG, shrink);
       put(B, R, i, l.at + l.big * BIG, l.small, SMALL, shrink);
     }
   }
+  if (missing >= 0) hurry(kinds[missing], missing);
   SA.coarse = SA.n;
   SB.coarse = SB.n;
   for (let j = 0; j < late.length; j += 4) {
@@ -279,14 +377,32 @@ function fill(eye, up) {
   stats.fills++;
   stats.ms = performance.now() - t0;
 }
+/** What it holds, in MB: arrays of the page; the lists, which the card has as well; and the models on the card */
+export function held() {
+  let page = 0,
+    lies = 0;
+  for (const c of cells.values()) page += c.rows.byteLength + c.kinds.byteLength;
+  for (const L of lists) lies += L.buf.array.byteLength;
+  const mb = (n) => Math.round(n / 1e5) / 10;
+  return {
+    cells: cells.size,
+    things: mb(page),
+    lists: mb(lies),
+    models: mb(verts ? WIDE * verts.image.height * 16 : 0),
+    asked: kinds.filter((k) => k.asked).length,
+  };
+}
 // is every model that has been asked for here?
 export const settled = () => !todo.length && kinds.every((k) => !k.asked || k.levels);
 /** eye: the camera; up: how far it is above the ground, not above the sea */
 export function update(eye, up = eye.y) {
   if (!verts) return;
-  if (todo.length) todo.shift()(); // one model a frame is written into the texture
-  const step = 3 + Math.max(0, up) * 0.05,
-    moved = !at || at.distanceTo(eye) > step;
+  // one model a frame is written into the texture; more while somebody waits to be set down among them
+  for (let t = performance.now(); todo.length;) {
+    todo.shift()();
+    if (!awaited.at || performance.now() - t > 6) break;
+  }
+  const moved = !at || at.distanceTo(eye) > pace(up);
   if (at && waits(4)) return;
   if (!moved && !stale(ver, 3) && !(dirty && !todo.length)) return;
   if (dirty) shadowsDirty();
@@ -295,4 +411,22 @@ export function update(eye, up = eye.y) {
   at = (at || new THREE.Vector3()).copy(eye);
   fill(eye, up);
   if (stats.tris + stats.shade > PLENTY * 1.05 && ease > 0.5) at.y = 1e6; // far too much: again with the next picture
+}
+/** What the lists hold now by kind: [[name, copies, triangles before the eye, those of the shadows], ...], the dearest first; for measuring */
+export function costs() {
+  const of = new Map(),
+    owner = (first) =>
+      kinds.find((k) => k.levels?.some((l) => first >= l.at && first < l.at + l.big * BIG + l.small * SMALL))?.name;
+  const names = new Map();
+  for (const [n, L] of lists.entries())
+    for (let i = 0; i < L.n; i++) {
+      const a = L.buf.array,
+        first = a[i * ROW + 14];
+      if (!names.has(first)) names.set(first, owner(first));
+      const q = of.get(names.get(first)) || [new Set(), 0, 0];
+      if (n < 2) q[0].add(a[i * ROW] + ' ' + a[i * ROW + 2]);
+      q[n < 2 ? 1 : 2] += L.size / 3;
+      of.set(names.get(first), q);
+    }
+  return [...of].map(([k, [c, t, s]]) => [k, c.size, t, s]).sort((a, b) => b[2] + b[3] - a[2] - a[3]);
 }

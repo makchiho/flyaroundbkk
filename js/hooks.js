@@ -24,6 +24,7 @@ export const hooks = {
   //   fogged:   after haze, before temporal antialiasing (jittered)
   //   resolved: after antialiasing, before bloom and the final grade
   pass: { lit: [], fogged: [], resolved: [] },
+  landing: false, // behind the screen of a jump: only what stands about the feet, the rest can come after it
 };
 // A picture painted on a canvas for the last time: when the graphics card has it, the canvas is emptied and its memory comes back.
 export const sheets = { small: false }; // phones: big sheets are brought to half their size, a quarter of the memory; whole: not this one, it has small letters
@@ -56,6 +57,15 @@ function empty(t) {
   t.onUpdate = null;
   t.image.data = null;
 }
+// Pictures with lettering are painted when the lettering is there: with the browser's stand-in for Thai it takes several times as long, and is
+// painted over a moment later. Where it is slow to come they are painted without and once more with it. paint(true): that was the last time
+export function lettered(fonts, sample, paint) {
+  if (!globalThis.document?.fonts?.load) return paint(true);
+  const late = setTimeout(() => paint(false), 4000);
+  Promise.all(fonts.map((f) => document.fonts.load(f, sample)))
+    .catch(() => 0)
+    .then(() => (clearTimeout(late), paint(true)));
+}
 // Wraps the per-frame work of the parts: a fault in one is told once and never holds up the others (or the queue below).
 export const guard = (kind, f) => {
   const told = new Set();
@@ -75,10 +85,15 @@ export const places = new Map(); // name -> [[E, N], ...], where the work of a p
 let owner = null,
   turn = 0;
 export const later = (f) => jobs.push({ f, of: owner });
+// Where somebody waits to be set down, { x, z } in the scene, or null. What they wait for is queued with sooner() and goes before everything else as
+// long as they do: work in many little steps lined up behind all the others again after each of them, and took ten seconds instead of one
+// most: ms of it in one picture, as js/engine.js has set it for this machine
+export const awaited = { at: null, most: 8 };
+export const sooner = (f) => jobs.push({ f, of: owner, soon: true });
 // Work nobody sees, such as what one bumps into: it waits for as long as the loading screen is up. -> the job
 let held = null;
-export const unseen = (f) => {
-  const j = { f, of: owner };
+export const unseen = (f, soon = false) => {
+  const j = { f, of: owner, soon };
   (held || jobs).push(j);
   return j;
 };
@@ -95,12 +110,32 @@ export const from = (name, f) => {
     owner = was;
   }
 };
+/** The place whose work is being done or queued just now */
+export const owned = () => owner;
 const away = (name, eye) => {
   const p = places.get(name);
   return p && eye ? Math.min(...p.map(([x, y]) => Math.hypot(x - eye.x - O.x, y + eye.z + O.z))) : 0;
 };
 // Work for a place made by hand in Bangkok rests while the scene is measured from another frame. Those of the country begin with 'th:'
-const rests = (of) => of && !home() && !of.startsWith('th:');
+// On phones work for a place further off than apart.reach waits as well, until somebody comes nearer: it may never be needed, and its shapes
+// would take the room of what is in sight.
+// first(name) -> until the city is on show: is this place wanted for the first picture? undefined: that is for `reach` to say.
+// after: names of places that are not in the first picture; their work waits until that is on show
+// wait() -> the name of the place that was finished last, as long as its shapes are not on the graphics card yet: until then they take room twice, and
+// no other place made by hand is worked on.
+export const apart = { reach: Infinity, eye: null, first: null, after: null, wait: () => null };
+// (but not the rough shape of a place, '~', which is little and there to be seen from afar: a great Buddha on its hill)
+/** Is a place so far off that a phone leaves its work undone? */
+export const beyond = (of) => apart.reach < Infinity && !of.endsWith('~') && away(of, apart.eye) > apart.reach;
+let handing = null; // what wait() said when the jobs were last looked at
+const rests = (of) =>
+  of &&
+  (apart.after?.has(of) ||
+    (!home() && !of.startsWith('th:')) ||
+    (apart.reach < Infinity && !of.endsWith('~') && !(apart.first?.(of) ?? !beyond(of))) ||
+    (handing && handing !== of && !of.startsWith('th:')));
+/** Does the work of a place rest just now? Then nobody should wait for it */
+export const resting = rests;
 const took = {};
 // for checks: what is still waiting, and the milliseconds and jobs each part has had
 export const queue = () => ({
@@ -127,7 +162,11 @@ export function runPlain() {
   }
 }
 // The streets round the eye and the nearest place take turns; places further off wait. Each place's own work stays in order.
+// But for work given with sooner(): while somebody hangs in the air it goes before all other, its own place's too. So never give one step with later()
+// and a step that needs it with sooner().
 export function runJobs(ms = 3, eye = null, streets = false) {
+  apart.eye = eye;
+  handing = apart.wait();
   const t = performance.now(),
     far = new Map();
   for (const n of places.keys()) far.set(n, away(n, eye));
@@ -139,9 +178,11 @@ export function runJobs(ms = 3, eye = null, streets = false) {
       const { of } = jobs[i];
       if (!of) {
         if (plain < 0) plain = i;
-      } else if (!rests(of) && (far.get(of) ?? 0) < best) [near, best] = [i, far.get(of) ?? 0];
+      } else if ((far.get(of) ?? 0) < best && !rests(of)) [near, best] = [i, far.get(of) ?? 0];
     }
-    const first = streets || ++turn & 1 ? [plain, near] : [near, plain],
+    const now = awaited.at ? jobs.findIndex((j) => j.soon && !rests(j.of)) : -1,
+      // (what was made by hand right there too: it does not take turns with the streets of the whole city)
+      first = now >= 0 ? [now] : awaited.at && best < 400 ? [near] : streets || ++turn & 1 ? [plain, near] : [near, plain],
       [j] = jobs.splice(first[0] < 0 ? first[1] : first[0], 1);
     const s = performance.now();
     try {

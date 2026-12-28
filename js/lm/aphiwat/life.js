@@ -1,4 +1,4 @@
-// What moves and grows here: trains that come and go on the viaducts, taxis and buses at the kerb, travellers, trees, street lamps.
+// What moves and grows here: taxis and buses at the kerb, travellers, trees, street lamps.
 import { Q } from '../../engine.js';
 import { parked } from '../../traffic.js';
 import { walkway, crowd } from '../../mod/people.js';
@@ -7,9 +7,9 @@ import { addLamps } from '../../lights.js';
 import { world, local, ANG, LOW, PLAT, PLATFORMS, END, MASTS, MAST_H, PLOTS, SLABS } from './plan.js';
 import { RUNS } from './tracks.js';
 import { decode, dice, row } from './yard.js';
+import { BENCHES, DESKS, DESK } from './foyer.js';
 import { COURTS, KIOSKS } from './fine.js';
-import { runners } from './stage.js';
-import { STOCK, plain } from './trains.js';
+import { STOCK } from './trains.js';
 const KEY = 'aphiwat';
 const RED = [0.5, 0.012, 0.03],
   PLUM = 0x5a2a72,
@@ -42,95 +42,17 @@ export function standing(stock) {
     });
   }
 }
-// ---- trains that run ----
-class Way {
-  constructor(P) {
-    this.P = P;
-    this.len = [0];
-    for (let i = 1; i < P.length; i++) this.len.push(this.len[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-    this.all = this.len.at(-1);
-    this.k = 1;
-  }
-  at(d) {
-    const L = this.len;
-    let k = this.k;
-    while (k > 1 && L[k - 1] > d) k--;
-    while (k < L.length - 1 && L[k] < d) k++;
-    this.k = k;
-    const f = (d - L[k - 1]) / (L[k] - L[k - 1] || 1),
-      a = this.P[k - 1],
-      b = this.P[k];
-    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
-  }
-}
+// ---- where trains run: those of js/th/transit, by the timetable; here only their wires ----
 const inside = (t, s0) => [...world(s0, t), LOW]; // start of a run, at the buffers under the roof
-const north = [inside(-19, -120), inside(-19, END), ...decode(RUNS.north, 3)],
-  west = [inside(42, -60), inside(42, END), ...decode(RUNS.west, 3)],
+// (the line to the north is that of js/th/transit, for diesel trains)
+const west = [inside(42, -60), inside(42, END), ...decode(RUNS.west, 3)],
   main = decode(RUNS.main, 3);
 // lines with wires over them: [points, side of the masts, from, to in metres]
 export const WIRED = [
-  [north, -1, 0, 2000],
   [west, 1, 0, 1700],
   [main, -1, 700, 3700],
 ];
-let runs = null,
-  red = null;
-export function schedule() {
-  runs = [
-    { way: new Way(north), cars: 'rmmr', v: 17, wait: 45, off: 0.12 },
-    { way: new Way(west), cars: 'rmmr', v: 17, wait: 60, off: 0.47 },
-    { way: new Way(main), cars: 'Leeeeeeee', v: 15, wait: 30, off: 0.35, through: true, colour: PLUM },
-  ];
-  for (const r of runs) {
-    r.L = [...r.cars].map((c) => STOCK[{ r: 'cab', m: 'mid', L: 'loco', e: 'coach' }[c]].L);
-    r.long = r.L.reduce((a, l) => a + l, 0);
-    r.go = r.way.all - r.long; // way the rear of the train can cover
-    r.time = r.go / r.v + 60;
-    r.cycle = r.through ? r.time + r.wait : 2 * (r.time + r.wait);
-  }
-  red = {
-    r: runners(STOCK.cab.near, 6, 'aphiwat run cab'),
-    m: runners(STOCK.mid.near, 6, 'aphiwat run car'),
-    e: runners(STOCK.coach.near, 10, 'aphiwat run coach'),
-    L: runners(STOCK.loco.near, 2, 'aphiwat run diesel'),
-    far: runners(plain(false), 20, 'aphiwat run far'),
-  };
-}
 const hex = (h) => [16, 8, 0].map((s) => (((h >> s) & 255) / 255) ** 2.2);
-let clock = 0;
-export function run(dt, eye) {
-  if (!runs) return;
-  clock += Math.min(dt, 0.1);
-  for (const r of runs) {
-    let q = (clock + r.off * r.cycle) % r.cycle,
-      back = false;
-    if (!r.through && q > r.cycle / 2) {
-      q -= r.cycle / 2;
-      back = true;
-    }
-    // speeds up over the first minute and slows down over the last
-    const T = Math.max(0, Math.min(1, (q - r.wait) / r.time)),
-      e = 0.12,
-      f = T < e ? (T * T) / (2 * e) : T > 1 - e ? 1 - e - (1 - T) ** 2 / (2 * e) : T - e / 2,
-      d0 = (back ? 1 - f / (1 - e) : f / (1 - e)) * r.go;
-    let d = d0;
-    const hue = r.colour ? hex(r.colour) : RED;
-    [...r.cars].forEach((c, i) => {
-      const l = r.L[i],
-        a = r.way.at(d + l * 0.17),
-        b = r.way.at(d + l * 0.83),
-        x = (a[0] + b[0]) / 2,
-        y = -(a[1] + b[1]) / 2,
-        far = Math.hypot(x - eye.x, y - eye.z) > 420,
-        turn = c === 'r' && i === 0 ? Math.PI : 0,
-        yaw = Math.atan2(b[1] - a[1], b[0] - a[0]) + turn;
-      if (Math.hypot(x - eye.x, y - eye.z) < 3500)
-        red[far ? 'far' : c].put(x, (a[2] + b[2]) / 2 + UP + 0.04, y, yaw, far ? l / 19.8 : 1, 1, 1, { r: 0, m: 0, e: 1, L: 3 }[c] + (Math.abs(local(x, -y)[0]) < END - 8 ? 16 : 0), ...hue, 0.3 + i * 0.07); // prettier-ignore
-      d += l;
-    });
-  }
-  for (const k in red) red[k].flush();
-}
 // ---- vehicles at the kerb: handed to the traffic, which draws them with its own ----
 export function vehicles() {
   const r = dice(7),
@@ -179,6 +101,19 @@ export function people() {
   for (const [s, t] of KIOSKS) for (const d of [-1, 1]) crowd(key(), ...world(s + d * 0.7, t + d * 0.66), 0.4, 1, 0.05, d > 0 ? ANG - Math.PI / 2 : ANG + Math.PI / 2); // prettier-ignore
   for (const [s, t] of KIOSKS)
     for (const d of [-3, 3]) group(s, t + d, 0.32, 3, 1.4, d > 0 ? ANG + Math.PI / 2 : ANG - Math.PI / 2);
+  // in the entrance hall: to the trains and back, before and behind the counters, on the seats' side of the shops
+  way([[-31, 96], [-31, 40], [-29, 8]], 0.06, 9, 0.9); // prettier-ignore
+  way([[-60, 40], [30, 40]], 0.06, 8, 0.35); // prettier-ignore
+  way([[-46.5, -94], [-46.5, -44], [-34, -27]], 0.06, 6, 0.5); // prettier-ignore
+  for (const s of DESKS) {
+    crowd(key(), ...world(s, DESK - 1.6), 0.06, 1, 0.05, ANG - Math.PI / 2);
+    group(s, DESK + 3.2, 0.06, 4, 1, ANG + Math.PI / 2);
+  }
+  crowd(key(), ...world(-20, 66), 0.06, 1, 0.3, ANG - Math.PI / 2);
+  group(-22, 71, 0.06, 6, 1.6);
+  for (const [s, t] of [[-48, 52], [-70, 66], [-8, 45], [-40, -14]]) group(s, t, 0.06, 5, 3); // prettier-ignore
+  for (const t of [60, 78]) (crowd(key(), ...world(40.4, t), 0.06, 1, 0.3, ANG + Math.PI), group(35.5, t, 0.06, 7, 3));
+  BENCHES.forEach(([s, t], i) => i % 2 && group(s, t + 2.4, 0.06, 3, 1.5));
   PLATFORMS.forEach(([p, q], i) => {
     const h = LOW + PLAT;
     way([[-200, p + 2.6], [200, p + 2.6]], h, 1.6, [0.14, 0.1, 0.24, 0.24, 0.2, 0.14][i]); // prettier-ignore

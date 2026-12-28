@@ -15,7 +15,7 @@ import { KEY, KEY_GLSL } from '../../play/hero/key.js';
 import { LAMPS } from '../../play/hero/shade.js';
 import { PAINTED } from '../../play/hero/shade-whole.js';
 import { painting } from '../../play/hero/draw.js';
-import { rounded, wrists } from '../../play/hero/mend.js';
+import { chinned, elbows, smoothed, wrists } from '../../play/hero/mend.js';
 import { BONE } from '../../play/hero/rig.js';
 import { LAMP_GLSL, U as STALL } from './lamps.js';
 import { Bones, CLIPS, MODELS, Table, colours, barefoot, doing, extras, modelOf, shape } from './model.js';
@@ -145,6 +145,8 @@ ${drop(PAINTED, ['uHair', 'uSkin', 'uTop', 'uLegs', 'uLook', 'uSoaked', 'tMask']
   .replace('varying vec2 vSuit;', 'const vec2 vSuit = vec2(-9., 0.);')
   .replace('varying vec3 vB;', '')
   .replaceAll('texture2D(tMask, uv).rgb', 'masked(uv)')
+  // a collar is of the cloth, whatever colour that has here
+  .replaceAll('uCollar.rgb', 'dressed(uCollar.rgb, vec3(0., 0., 1.), uHair, uSkin, uTop, uLegs)')
   .replace(/(vec3 alb = dressed\([^;]*;)/, '$1 alb = under(alb, masked(uv));')}
 ${CLOTH}${LAMP_GLSL}${FADE}
 void main() {
@@ -196,7 +198,7 @@ function face(m) {
     uEyes: four(e), uLid: v(new V3(...lid)), uShoe: v(new V3(...(m.shoe ?? [0, 0]), 0)), uSocks: four(O),
     uOpen: four(i.open), uRim: four(i.rim, e[5]), uIris: four(i.at, 0), uTone: v(new V3(...light(i.tone))),
     uFore: v(new V3(...(q.fore ? light(q.fore) : lid))), uFleck: four(q.fleck), uBrow: four(q.brow, q.fleck ? 1 : 0),
-    uMouth: four(q.mouth), uChin: four(q.chin, 0), uCollar: four(q.collar ? light(q.collar) : O, q.collar && !q.lapel ? 1 : 0),
+    uMouth: four(q.mouth), uChin: four(q.chin, q.bare ? 1 : 0), uCollar: four(q.collar ? light(q.collar) : O, q.collar && !q.lapel ? 1 : 0),
     uLapel: four(q.lapel), uSpeck: four(q.speck), uRuff: four(O), uSuit: four(O), uRash: v(new V3()), uShorts: v(new V3()),
   }; // prettier-ignore
 }
@@ -317,7 +319,7 @@ class Figure {
       );
     T.data = null;
     const c = H.corners(h),
-      A = this.corners(h, c);
+      A = this.corners(h, c).list;
     h.levels.forEach(([[, start, count]], l) => {
       if (l && !DOUBLES.includes(this.m.name)) return;
       const end = ['-512', '-256'][l],
@@ -340,19 +342,28 @@ class Figure {
   tones(h) {
     return { uTones: v(tones(h).map((t) => new V3(...t))) };
   }
-  /** corners told in a body of 1.72 m, mended as the player's are */
-  corners(h, c, mend = false) {
+  /** corners told in a body of 1.72 m; whole: mended as the player's are (body() in js/play/hero/figures.js), with all that the first level needs */
+  corners(h, c, whole = false) {
     const k = h.tall / TALL,
       slot = h.bones.map((n) => BONE[n]),
-      A = { pos: c.position.map((q) => q / k), index: c.index, bind: [], bones: c.bones.map((b) => slot[b]), shares: c.shares.slice(), whole: { normal: c.normal.slice() } }; // prettier-ignore
-    let bones = c.bones;
-    if (mend) {
+      { face, wrist, iris } = this.m,
+      shoes = c.index.length - (h.shoe?.[0] ?? 0), // they stay the last of the triangles, unshod() counts on it
+      A = { pos: c.position.map((q) => q / k), index: c.index, bind: [], bones: c.bones.map((b) => slot[b]), shares: c.shares.slice(), uv: c.uv, whole: { normal: c.normal.slice(), tangent: c.tangent } }; // prettier-ignore
+    if (whole && iris) {
+      A.index = c.index.slice(0, shoes);
       slot.forEach((s, i) => (A.bind[s] = this.bones.bind[i]));
-      wrists(A, this.m.wrist);
-      if (this.m.face?.chin) rounded(A.pos, A.whole.normal, this.m.face.chin);
-      bones = A.bones.map((s) => max(0, slot.indexOf(s)));
+      if (wrist) elbows(A);
+      wrists(A, wrist);
+      if (face?.chin) chinned(A, face.chin[0] - 0.011);
+      if (face?.jaw) smoothed(A.pos, A.whole.normal, A.index);
+      const index = new Uint32Array(A.index.length + c.index.length - shoes);
+      index.set(A.index);
+      index.set(c.index.subarray(shoes), A.index.length);
+      A.index = index;
     }
-    return { position: [A.pos, 3], aN: [A.whole.normal, 4], aB: [bones, 4], aS: [A.shares, 4, true] };
+    const list = { position: [A.pos, 3], aN: [A.whole.normal, 4], aB: [A.bones.map((s) => max(0, slot.indexOf(s))), 4], aS: [A.shares, 4, true] }; // prettier-ignore
+    if (whole) Object.assign(list, { uv: [A.uv, 2], aT: [A.whole.tangent, 4] });
+    return { list, index: A.index };
   }
   shell(list, index) {
     const g = new THREE.InstancedBufferGeometry();
@@ -381,7 +392,8 @@ class Figure {
       at = (q) => painting(H.HERE + this.m.file + q + '.webp');
     await Promise.all([at('').ready, at('-m').ready]);
     later(() => {
-      const q = unshod(h, { ...this.corners(h, c, !!this.m.eyes), uv: [c.uv, 2], aT: [c.tangent, 4] }, c.index),
+      const whole = this.corners(h, c, true),
+        q = unshod(h, whole.list, whole.index),
         g = this.shell(q.list, q.index),
         relief = v(FLAT);
       at('-n').ready.then(() => (relief.value = at('-n')));
@@ -615,8 +627,8 @@ export class Drawn {
     if (this.extras.things.n) s.draws++;
     // in a dense crowd the finer levels reach less far
     for (let l = 0; l < 3; l++) {
-      // on a phone everybody near by gets the 700 of the third level, and what is left goes to the nearest: 2300 more for each
-      const most = l === 1 && few() ? max(3, floor((NEAR_BY * 0.92 - min(this.sewn, SEWN) - this.nigh * 700) / 2300)) : WANT[l],
+      // on a phone everybody near by gets the 700 of the third level, and what is left goes to the nearest: 3000 more for each, their other pair of feet too
+      const most = l === 1 && few() ? max(3, floor((NEAR_BY * 0.92 - min(this.sewn, SEWN) - this.nigh * 700) / 3000)) : WANT[l],
         want = this.count[l] > most ? this.R[l] * 0.9 : this.count[l] < most * 0.85 ? this.R[l] * 1.03 : this.R[l];
       this.R[l] += (min(FAR[l], max(want, FAR[l] * (few() ? 0.15 : 0.3))) - this.R[l]) * (dt ? min(1, dt * 6) : 1);
     }

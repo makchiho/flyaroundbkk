@@ -128,6 +128,14 @@ function table(profile) {
       console.log(m.type().toUpperCase(), m.text().slice(0, 300)),
   );
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message.slice(0, 300)));
+  // Without a graphics card the browser reads the canvas back whenever it puts the page together, and waits until all that was given to the
+  // card is done: one to four seconds of standstill that no visitor has. It lies behind the loading screen, so it is left out until that goes
+  await p.addInitScript(() => {
+    const hide = Object.assign(document.createElement('style'), {
+      textContent: 'body:has(#load:not(.done)) #c{visibility:hidden}',
+    });
+    new MutationObserver((_, o) => document.head && (document.head.append(hide), o.disconnect())).observe(document, { childList: true, subtree: true }); // prettier-ignore
+  });
   await p.addInitScript(() => {
     // the page writes B.load anew all the time: at the very moment when it says so, for soon after nothing in the page moves
     let B, load;
@@ -216,14 +224,21 @@ function table(profile) {
         there = () => document.querySelector('.a-there'), // the map is made when it is first asked for
         steps = [];
       B.mods.play.play.dive(E1, N1, { mode: 'foot', name: { en: 'There' } });
+      let stands = 0, // when the map has seen enough and the first picture is drawn beneath it: long here, a blink with a graphics card
+        turn = s();
+      const still = [];
       for (let last = ''; s() < 300 && !there()?.parentElement.classList.contains('gone');) {
         await new Promise((r) => setTimeout(r, 100));
+        if (s() - turn > 0.7) still.push([turn, +(s() - turn).toFixed(1)]);
+        turn = s();
         if (!there()) continue;
+        if (B.E.Q.blind) stands = -1;
+        else if (stands < 0) stands = s();
         const bar = there().children,
           now = bar[4].textContent + ' ' + Math.round((bar[3].getAttribute('aria-valuenow') || 0) / 10) * 10;
         if (now !== last) steps.push([s(), (last = now)]);
       }
-      return { lifts: s(), steps };
+      return { stands, lifts: s(), still, steps };
     }, to.split(',').map(Number));
     const came = L.slice(from);
     console.log(

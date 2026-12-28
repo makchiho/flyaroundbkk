@@ -1,7 +1,7 @@
 // What passes by or stands along the road and makes a noise of its own: the trains, ships and aeroplanes of the timetable (js/th/transit/)
 // and the stands, shops and pumps (js/th/roadside/, through hooks.stalls). js/mod/sound.js calls these a few times a second.
 //   new Passers(desk, toCountry, toScene)   .look(ear, t, passing)  twice a second: who is near     .move(dt)  in between: they go on
-//   new Stands(desk)                        .look(ear, stalls)      .call(t0, t1)
+//   new Stands(desk)                        .look(ear, stalls, on foot?)      .call(t0, t1)
 import { strikes } from './standing.js';
 const { min, max, hypot, floor, abs } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x));
@@ -39,9 +39,8 @@ export class Passers {
   look(ear, t, passing, mine = null) {
     const near = { train: [], boat: [], plane: [] },
       [E, N] = this.toCountry(ear.x, ear.z);
-    passing(E, N, 6000, t, (what, line, no, way, w) => {
-      // the electric trains of the city are heard in js/sound/metro.js
-      if (!near[what] || w.E === undefined || (what === 'train' && line?.city)) return;
+    const seen = (what, line, no, way, w) => {
+      if (!near[what] || w.E === undefined) return;
       const [x, z] = this.toScene(w.E, w.N),
         y = (w.h ?? 0) + 2,
         d = hypot(x - ear.x, y - ear.y, z - ear.z),
@@ -49,7 +48,9 @@ export class Passers {
         key = `${what}:${line?.id ?? ''}:${no}:${what === 'boat' ? '' : way}${what !== 'boat' && line && mine === `${line.id}:${no}:${way}` ? ':mine' : ''}`;
       if (d < RANGE[what])
         near[what].push({ d: d * (this.here.has(key) ? 0.8 : 1), key, what, line, no, way, x, y, z, w: { ...w } });
-    });
+    };
+    // the electric trains of the city are heard in js/sound/metro.js
+    passing(E, N, 6000, t, seen, false);
     const keep = new Set();
     for (const what in near)
       for (const q of near[what].sort((a, b) => a.d - b.d).slice(0, MOST[what])) {
@@ -150,28 +151,46 @@ const TRADE = {
   grill: fry(0.55), balls: fry(0.45), fried: fry(0.9), squid: fry(0.6), roti: fry(0.7), insects: fry(0.5), noodle: { on: ['fry', 0.25], do: ['wok.clank', 8, 0.6] }, curry: { do: ['wok.clank', 14, 0.5] },
   somtam: { do: ['mortar', 6, 0.9] }, fruitcart: { do: ['knife', 7, 0.8] }, fruit: { do: ['vendor.call', 34, 0.7] }, coconut: { do: ['knife', 13, 1.1] }, veg: { do: ['vendor.call', 41, 0.6] }, fish: { do: ['knife', 9, 1] },
   drinks: { do: ['bottles', 17, 0.6] }, bottles: { do: ['bottles', 26, 0.5] }, clothes: { do: ['vendor.call', 47, 0.6] }, shop: { on: ['aircon', 0.8], do: ['shop.door', 38, 0.7] }, taxi: { do: ['talk.man', 14, 0.6] },
-  coffee: { do: ['bottles', 21, 0.4] }, trinkets: { do: ['talk.woman', 25, 0.6] },
+  coffee: { do: ['bottles', 21, 0.4] }, porridge: { on: ['pot.simmer', 1], do: ['ladle.pot', 11, 0.8] }, dough: { on: ['fry', 0.9], do: ['wok.clank', 19, 0.3] }, oldcoffee: { on: ['radio.news', 1], do: ['glass.stir', 9, 0.9] }, trinkets: { do: ['talk.woman', 25, 0.6] },
 };
+// how a cart makes itself known to somebody who comes by on foot, from so many metres on: the noodle cook beats two pieces of bamboo
+const HAIL = { noodle: ['bamboo.clack', 32, 4.2] },
+  AGAIN = 240; // seconds until the same cart does it once more
+const keyOf = (s) => s.id + s.sells; // a cart can have another trade in the morning
 export class Stands {
   constructor(desk) {
-    Object.assign(this, { desk, on: new Map(), busy: [] });
+    Object.assign(this, { desk, on: new Map(), busy: [], hailed: new Map(), quiet: 0 });
   }
-  look(ear, stalls) {
+  look(ear, stalls, afoot = false) {
     const all = (stalls?.near(ear.x, ear.z, 42) ?? []).filter((s) => TRADE[s.sells] && abs(ear.y - s.y) < 60 && stalls.isOpen(s));
     this.busy = all.filter((s) => TRADE[s.sells].do).slice(0, 6);
+    if (afoot) this.hail(ear, all);
     // two pans at a time are plenty
     const steady = all.filter((s) => TRADE[s.sells].on).slice(0, 2);
     for (const s of steady) {
       const [name, gain] = TRADE[s.sells].on;
-      if (!this.on.has(s.id))
-        this.on.set(s.id, new this.desk.Loop(name, { x: s.x, y: s.y + 0.9, z: s.z, gain, rise: 0.8, k: floor(s.x) & 7 }));
-      this.on.get(s.id).set({ x: s.x, y: s.y + 0.9, z: s.z });
+      if (!this.on.has(keyOf(s)))
+        this.on.set(keyOf(s), new this.desk.Loop(name, { x: s.x, y: s.y + 0.9, z: s.z, gain, rise: 0.8, k: floor(s.x) & 7 }));
+      this.on.get(keyOf(s)).set({ x: s.x, y: s.y + 0.9, z: s.z });
     }
     for (const [id, l] of this.on)
-      if (!steady.some((s) => s.id === id)) {
+      if (!steady.some((s) => keyOf(s) === id)) {
         l.stop(1);
         this.on.delete(id);
       }
+  }
+  hail(ear, all) {
+    const now = performance.now() / 1000;
+    for (const s of all) {
+      const [name, far, gain] = HAIL[s.sells] ?? [];
+      if (!name || now < this.quiet || hypot(s.x - ear.x, s.z - ear.z) > far || now - (this.hailed.get(s.id) ?? -1e9) < AGAIN)
+        continue;
+      this.hailed.set(s.id, now);
+      this.quiet = now + 25;
+      // they look up first; and once more, for whoever has not noticed
+      for (const [k, delay] of [1.2, 4.6].entries())
+        this.desk.shot(name, { x: s.x, y: s.y + 1.2, z: s.z, gain, k: k + (floor(abs(s.x)) & 1), delay, patience: 3 });
+    }
   }
   call(t0, t1) {
     for (const s of this.busy) {

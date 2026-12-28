@@ -1,5 +1,6 @@
 // A line that something runs along: a smooth curve through knots, measured in metres from its beginning. Country metres (E, N).
 // Pure sums, runs in Node.
+import { len } from '../../play/len.js';
 const ease = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
 // index of the last entry not above v
 export const below = (a, v) => {
@@ -43,7 +44,7 @@ export class Course {
   }
   static fromKnots(E, N, h) {
     const s = new Float64Array(E.length);
-    for (let i = 1; i < s.length; i++) s[i] = s[i - 1] + Math.hypot(E[i] - E[i - 1], N[i] - N[i - 1]);
+    for (let i = 1; i < s.length; i++) s[i] = s[i - 1] + len(E[i] - E[i - 1], N[i] - N[i - 1]);
     return new Course(Float64Array.from(E), Float64Array.from(N), s, h ? Float32Array.from(h) : null);
   }
   // what pipeline/country/transit_rail.py writes: steps in cm, then how many 5 m apart
@@ -74,7 +75,7 @@ export class Course {
   }
   // The same line, but dead straight from s = a to b, on the line through the points A and B; it swings over there and back within `blend` metres
   straightened(a, b, [E0, N0], [E1, N1], blend) {
-    const l = Math.hypot(E1 - E0, N1 - N0),
+    const l = len(E1 - E0, N1 - N0),
       u = (E1 - E0) / l,
       v = (N1 - N0) / l,
       E = [],
@@ -110,7 +111,7 @@ export class Course {
     if (s <= 0 || s >= this.len) {
       const i = s <= 0 ? 0 : this.n - 1,
         d = s - this.s[i],
-        l = Math.hypot(this.tE[i], this.tN[i]);
+        l = len(this.tE[i], this.tN[i]);
       out[2] = this.tE[i] / l;
       out[3] = this.tN[i] / l;
       out[0] = this.E[i] + out[2] * d;
@@ -133,7 +134,7 @@ export class Course {
     out[1] = h00 * this.N[i] + h10 * this.tN[i] + h01 * this.N[i + 1] + h11 * this.tN[i + 1];
     const x = d00 * (this.E[i] - this.E[i + 1]) + d10 * this.tE[i] + d11 * this.tE[i + 1],
       y = d00 * (this.N[i] - this.N[i + 1]) + d10 * this.tN[i] + d11 * this.tN[i + 1],
-      l = Math.hypot(x, y) || 1;
+      l = len(x, y) || 1;
     out[2] = x / l;
     out[3] = y / l;
     out[4] = this.h ? this.h[i] + (this.h[i + 1] - this.h[i]) * ease(t) : 0;
@@ -187,7 +188,7 @@ export class Course {
     for (let k = 0; k < L.length; k += 2) {
       for (let s = L[k]; s <= L[k + 1]; s += 25) {
         this.at(s, p);
-        const d = Math.hypot(p[0] - E, p[1] - N);
+        const d = len(p[0] - E, p[1] - N);
         if (d < bd + 15) {
           // slide along the tangent to the foot of the perpendicular
           let q = s;
@@ -198,7 +199,7 @@ export class Course {
           q = Math.max(0, Math.min(this.len, q));
           this.at(q, p);
           const off = (N - p[1]) * p[2] - (E - p[0]) * p[3],
-            e = Math.hypot(p[0] - E, p[1] - N);
+            e = len(p[0] - E, p[1] - N);
           if (e < bd) {
             bd = e;
             best = [q, off];

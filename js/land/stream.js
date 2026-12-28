@@ -1,10 +1,13 @@
 // Keeps the windows round the eye filled: asks the workers for what is missing, a piece at a time, and passes the answers on to the graphics card
 // and to land.at(), a few a frame.
 import * as THREE from 'three';
-import { toCountry } from './frame.js';
-import { levels, cover as kinds, C, N, uniforms, place } from './index.js';
+import { home, toCountry } from './frame.js';
+import { hooks } from '../hooks.js';
+import { levels, changes, cover as kinds, C, N, uniforms, place } from './index.js';
 import * as cover from './cover.js';
 import * as height from './height.js';
+import { greenness } from './rains.js';
+import { clock } from '../play/online/clock.js';
 let gl,
   renderer,
   tLand,
@@ -31,6 +34,12 @@ function hand(name) {
       }
       w.postMessage(m);
     },
+    // what it has unpacked goes with it, some ninety megabytes on a phone; the next question wakes a fresh one
+    rest() {
+      if (h.busy) return setTimeout(h.rest, 200);
+      w?.terminate();
+      w = null;
+    },
   };
   return h;
 }
@@ -41,6 +50,12 @@ const ask = (w, msg, then) => {
   waiting.set(id, then);
   w.postMessage({ id, ...msg });
 };
+// Bangkok has a ground of its own. A phone that comes back to it needs the room for the city
+hooks.shift.push(() => {
+  if (!home() || !hands[0] || hands[0] !== hands[1]) return;
+  hands[0].rest();
+  lights.clear(); // it has forgotten those as well
+});
 let guests = 0;
 /** A question of others (js/land/forest.js), taken beside the colours, which are at it for many seconds after a jump: one at a time, up to
  * four of what stands close by (`soon`), and one more when the worker has little else to do. -> whether it was taken */
@@ -75,7 +90,7 @@ export function open(r, phone, lite) {
   make(tCover);
   uniforms.tLand.value = tLand;
   cover.uniforms.tCover_.value = tCover;
-  hands = [hand('land heights'), phone ? null : hand('land colours')];
+  hands = [hand(phone ? 'land, all in one' : 'land heights'), phone ? null : hand('land colours')];
   hands[1] ??= hands[0];
 }
 // writes part of a piece, `wide` x `high` places in all, into a table on the card
@@ -99,6 +114,7 @@ function write(tex, kind, x, y, layer, w, h, data, [, , wide, high], sx, sy, for
 }
 function takeHeights(w, q, o) {
   if (!w.got(q)) return;
+  changes.ground++;
   const wide = q.r[2],
     a = o.a;
   w.parts(q.r, (c, r, ww, hh, x, y) => {
@@ -120,6 +136,9 @@ function takeHeights(w, q, o) {
             if (h > hi) hi = h;
             if (s > hi) hi = s;
             if (s > h - 0.3) wet |= 1;
+            if (s > -400) wet |= 4; // its level is known, as far as sand and mud ask for it
+            if (!(Math.abs(s) < 0.05)) wet |= 8; // not the open sea everywhere
+            if (s > -400 && Math.abs(s) < 0.8) wet |= 16; // the sea, whose waves may lift it
             if (s < h + 25.1) wet |= 2; // nothing shows from 25 m down (js/shade/land-water.js)
           }
         w.low[v * 32 + u] = lo;
@@ -199,7 +218,13 @@ const lights = new Set();
 // the surveyed heights of the tiles within twenty kilometres
 function further(E, N_) {
   const [a, b] = height.tileOf(E - 19000, N_ - 19000),
-    [c, d] = height.tileOf(E + 19000, N_ + 19000);
+    [c, d] = height.tileOf(E + 19000, N_ + 19000),
+    [m, n] = height.tileOf(E, N_);
+  // (the worker lets go of those a little further off: loadLight() in height.js)
+  for (const k of lights) {
+    const [A, B] = k.split('_');
+    if (Math.max(Math.abs(A - m), Math.abs(B - n)) > 3) lights.delete(k);
+  }
   for (let B = b; B <= d; B++)
     for (let A = a; A <= c; A++) {
       const k = A + '_' + B;
@@ -232,6 +257,14 @@ export function stream(eye, up, dt, now) {
   if (tCover && cover.layers[0].i1 > cover.layers[0].i0) for (const f of fresh.splice(0, now ? 1e9 : 40)) cast(f);
   for (const w of levels) w.look(E, N_);
   for (const w of cover.layers) w.look(E, N_);
+  // another month: the rice nearby is worked out anew
+  const date = clock.date(),
+    { month } = date;
+  cover.uniforms.uGreen.value = greenness(E, N_, date);
+  if (month !== uniforms.uMonth.value) {
+    uniforms.uMonth.value = month;
+    cover.layers[0].spoil(E - 1e3, N_ - 1e3, E + 1e3, N_ + 1e3);
+  }
   // what is furthest behind comes first, the wide windows before the fine ones
   const list = [];
   for (const w of levels) if (w.l > 0 || up < 700) list.push([w.inside() / (w.n * w.step * 0.5) + (4 - w.l) * 0.02, w, 0]);
@@ -244,7 +277,10 @@ export function stream(eye, up, dt, now) {
     const q = w.next();
     if (!q) continue;
     if (k === 0) ask(h, { do: 'heights', l: w.l, step: w.step, r: q.r }, (o) => (o ? takeHeights(w, q, o) : w.lost(q)));
-    else ask(h, { do: w.l ? 'tint' : 'close', step: w.step, fine: w.l < 3, r: q.r }, (o) => (o ? takeCover(w, q, o) : w.lost(q)));
+    else
+      ask(h, { do: w.l ? 'tint' : 'close', step: w.step, fine: w.l < 3, month, r: q.r }, (o) =>
+        o ? takeCover(w, q, o) : w.lost(q),
+      );
   }
   if (levels[2].reach > 0 && hands[0].busy < 2) further(E, N_);
   // what has newly come into reach is let in by and by

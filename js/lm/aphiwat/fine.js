@@ -1,7 +1,7 @@
 // What the eye finds within a few hundred metres: frames of the great window, fins on the walls, gutters, lamps under the eaves,
 // doors, steps, planters and benches of the forecourt, the ways down to the underground railway.
-import { M } from './mat.js';
-import { END, ARCH, arch, top, RIBS } from './plan.js';
+import { M, box } from './mat.js';
+import { END, ARCH, arch, top, RIBS, DOORS, WEST, AJAR, RUN, FLIGHTS } from './plan.js';
 import { floor, wall, block } from './shape.js';
 import { WINGS, LINKS, PORCH, letters } from './wings.js';
 import { FOLDS } from './hall.js';
@@ -72,30 +72,60 @@ export function* near(b) {
     for (const t of [102, 106, 110]) b.box(s, 15.3, t, 1.6, 0.12, 0.3, 1, { bottom: true, lid: false });
   // four portals with sliding doors, a board above each
   for (let i = 0; i < 4; i++) {
-    const s = a + 5.6 + i * 11.3;
+    const s = DOORS[i];
     b.ink(TRIM, M.paint).panel(0, 0);
     for (const d of [-3.4, 3.4]) block(b, s + d - 0.25, s + d + 0.25, 97.8, 99.9, 0.33, 4.6);
     block(b, s - 3.65, s + 3.65, 97.8, 99.9, 3.5, 4.75, { bottom: true });
     b.ink(0x3c4a50, M.glass, 0xffe9c4).panel(1.55, 3.2);
-    wall(b, [s - 3.15, 98.9], [s + 3.15, 98.9], 0.33, 3.5);
+    // two of the four leaves have slid behind the others
+    for (const d of [-1, 1]) wall(b, [s + d * 3.15, 98.9], [s + d * AJAR, 98.9], 0.33, 3.5);
     b.ink(0xb9bdbf, M.paint).panel(0, 0);
-    for (const d of [-1.55, 0, 1.55]) block(b, s + d - 0.05, s + d + 0.05, 98.85, 99, 0.33, 3.5);
+    for (const d of [-AJAR, AJAR]) block(b, s + d - 0.05, s + d + 0.05, 98.85, 99, 0.33, 3.5);
     b.ink(0x1c3f77, M.paint);
     block(b, s - 3.4, s + 3.4, 99.88, 99.96, 3.65, 4.6, { bottom: true });
     letters(b, 'g' + (i + 1), s, 3.82, 99.98, 0.62, 1, 0xf6f6f2, 0xffffff);
   }
+  // and two to the west
+  WEST.doors.forEach((s, i) => {
+    const t = WEST.t;
+    b.ink(TRIM, M.paint).panel(0, 0);
+    for (const d of [-2.6, 2.6]) block(b, s + d - 0.2, s + d + 0.2, t - 1.6, t + 0.2, 0.33, 4.6);
+    block(b, s - 2.8, s + 2.8, t - 1.6, t + 0.2, 3.5, 4.75, { bottom: true });
+    b.ink(0x3c4a50, M.glass, 0xffe9c4).panel(1.1, 3.2);
+    for (const d of [-1, 1]) wall(b, [s + d * 2.4, t - 0.7], [s + d * AJAR, t - 0.7], 0.33, 3.5);
+    b.ink(0xb9bdbf, M.paint).panel(0, 0);
+    for (const d of [-AJAR, AJAR]) block(b, s + d - 0.05, s + d + 0.05, t - 0.8, t - 0.65, 0.33, 3.5);
+    b.ink(0x1c3f77, M.paint);
+    block(b, s - 2.6, s + 2.6, t - 1.66, t - 1.58, 3.65, 4.6, { bottom: true });
+    letters(b, 'g' + (i + 5), s, 3.82, t - 1.68, 0.62, -1, 0xf6f6f2, 0xffffff);
+  });
   yield;
   signs(b);
+  wayin(b);
   forecourt(b);
   yield;
   court(b);
 }
 function board(b, k, s, y, t, high, turn) {
   // dark board with white letters, hung between columns
-  const w = high * 7.6;
+  const w = high * Math.max(7.6, box(k)[4] + 0.6);
   b.ink(0x1c3f77, M.paint).panel(0, 0);
   block(b, s - w / 2, s + w / 2, t - 0.12, t + 0.12, y, y + high * 1.5, { bottom: true });
   letters(b, k, s, y + high * 0.25, t + turn * 0.14, high, turn, 0xf6f6f2, 0xffffff);
+}
+// from the doors to the trains of the timetable: over the way out of the entrance hall, and at the foot of either pair of moving stairs
+function wayin(b) {
+  for (const s of [DOORS[0] + 5, DOORS[2] + 5]) board(b, 'up', s, 5.2, 46.2, 0.95, 1);
+  board(b, 'up', WEST.s, 4.05, -46.3, 0.72, -1); // for who comes from the west
+  FLIGHTS.forEach(([, q], i) => {
+    const s = RUN.foot - 0.9,
+      t = q + 0.35;
+    b.ink(0xb9bdbf, M.paint).panel(0, 0);
+    block(b, s - 0.09, s + 0.09, t - 0.09, t + 0.09, 0, 4.7);
+    b.ink(0x1c3f77, M.paint);
+    block(b, s - 0.9, s + 0.9, t + 0.09, t + 0.2, 3, 4.7, { bottom: true });
+    letters(b, 'p' + (6 + i), s, 3.1, t + 0.22, 1.5, 1, 0xf6f6f2, 0xffffff);
+  });
 }
 function signs(b) {
   for (const [t, d] of [

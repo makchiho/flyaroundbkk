@@ -101,7 +101,8 @@ export function redress(row, o) {
 }
 /** in the robe of a monk? */
 export const robed = (row) => read(row).trunk === 'robe';
-export function dressFor(r, role, kind = 'walk', act = null) {
+const RITES = new Set(['giver', 'pray', 'before the urn', 'offer', 'give', 'wai']);
+export function dressFor(r, role, kind = 'walk', act = null, rite = null) {
   if (role === 'school') return dress(r, 'child', act, 'school');
   let row = dress(r, kind, act, LOOK[role] || null);
   // weaving is nearly always women's work
@@ -109,8 +110,12 @@ export function dressFor(r, role, kind = 'walk', act = null) {
   // and it is mostly the women of the house who are up before the monks come
   for (let i = 0, most = role === 'giver' && r() < 0.7 ? 8 : 0; i < most && read(row).fem < 0.5; i++)
     row = dress(r, kind, act, LOOK.giver);
-  for (let i = 0; role === 'elder' && i < 60 && !(read(row).years > 8 && grown(read(row), role)); i++)
-    row = dress(r, kind, act, LOOK.elder);
+  // nobody in a Muslim headscarf gives to monks, holds incense or prays before an image
+  const wrong = () => {
+    const q = read(row);
+    return (role === 'elder' && !(q.years > 8 && grown(q, role))) || (RITES.has(rite ?? role) && q.hair === 'scarf');
+  };
+  for (let i = 0; i < 60 && wrong(); i++) row = dress(r, kind, act, LOOK[role] || null);
   const q = read(row);
   if (['giver', 'eater', 'cook'].includes(role) && grown(q, role))
     row = redress(row, role === 'giver' ? { wear: 0, foot: 'bare' } : { wear: 0 }); // no mask at supper, no dark glasses at dawn

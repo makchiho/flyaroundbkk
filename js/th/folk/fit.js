@@ -151,6 +151,7 @@ export function fit(row, at, who, unshod = false, kneels = false) {
   if (q.hair === 'scarf') Object.assign(look, { head: { kind: 'scarf' }, covered: true });
   if (rider) look.top = { cut: { ease: 0.024, hem: 0.88, sleeve: 0.53 }, stuff: 'knit' };
   if (on.hat) look.head = { brim: BRIM[on.hat] ?? 0.035 };
+  if (q.wear === 2 && !on.gear) look.eyes = 'sun'; // dark glasses, the same pair as in the wardrobe
   if (Object.keys(on).length) look.on = on;
   // ---- colours ----
   const [trim, topC, lowC, bagC, capC, skinC, hairC, shoeC] = [3, 4, 5, 6, 7, 8, 9, 10].map((k) => light(row[at + k])),
@@ -177,6 +178,7 @@ export function fit(row, at, who, unshod = false, kneels = false) {
   put(SLOT.under, [0.04, 0.045, 0.06]);
   put(SLOT.gear, on.gear === 'pass' ? [0.74, 0.75, 0.77] : on.face === 'mask' && !on.gear ? (r() < 0.6 ? [0.42, 0.56, 0.66] : [0.7, 0.71, 0.72]) : bagC); // prettier-ignore
   put(SLOT.trim, trim);
+  if (look.eyes) put(SLOT.gear, [0.012, 0.011, 0.012]); // the lenses
   if (on.jewels) put(SLOT.gear, [0.8, 0.74, 0.62]); // jasmine
   if (rider) {
     // the bright vest of the rank over whatever they put on this morning

@@ -1,6 +1,6 @@
 // What one bumps into and stands on in a 1250 m cell of the generated city, made from what the tile worker delivers (see js/worker.js):
 // houses, streets, elevated roads with ramps and piers, trees. A cell is cut into 8 x 8 blocks and each is made when the player comes near.
-import { GIRTH, FOOT, kindOf } from '../species.js';
+import { GIRTH, FOOT, kindOf, heightOf } from '../species.js';
 import { CITY } from '../city.js';
 import { land } from '../land/index.js';
 import { O } from '../land/frame.js';
@@ -8,6 +8,7 @@ import { girth, crown } from '../land/boulders.js';
 import { Box, Outline, Wall, Post, Deck, Street } from './shapes.js';
 import { PART } from '../piers.js';
 import { form, read } from '../th/houses/rules.js';
+import { len } from './len.js';
 const S = 1250,
   SIDE = S / 8,
   { x: GX, y: GY } = CITY.grid,
@@ -44,7 +45,7 @@ export class WildSource {
   }
   make(i, j, put) {
     for (const k of this.bins.get(j * this.n + i) || []) {
-      const h = (this.t[k + 2] & 255) / 7,
+      const h = heightOf(this.t[k + 2]),
         r = GIRTH[kindOf(this.t[k + 2])] * h,
         y = this.y[k / 4];
       if (r >= 0.03) stem(put, ...this.place(k), y, h, r, FOOT[kindOf(this.t[k + 2])]);
@@ -86,6 +87,10 @@ export class CellSource {
   get ready() {
     return this.cell.full !== false;
   }
+  // does this place, in country metres with z minus north, lie in the cell itself and not only in the blocks round it?
+  own(x, z) {
+    return x >= this.west && x <= this.west + S && z >= this.north && z <= this.north + S;
+  }
   key(i, j) {
     return Math.max(0, Math.min(this.n - 1, j)) * this.n + Math.max(0, Math.min(this.n - 1, i));
   }
@@ -120,7 +125,7 @@ export class CellSource {
   stands(P, k) {
     const x = this.west + S / 2 - this.x0 + P[k],
       z = this.north + S / 2 - this.z0 - P[k + 1],
-      r = Math.hypot(P[k + 3], P[k + 4]),
+      r = len(P[k + 3], P[k + 4]),
       block = (v) => Math.max(0, Math.min(this.n - 1, Math.floor(v / SIDE)));
     for (let p = block(x - r); p <= block(x + r); p++)
       for (let q = block(z - r); q <= block(z + r); q++) this.bin(p, q).pier.push([P, k]);
@@ -233,7 +238,7 @@ export class CellSource {
     const close = () => {
       const n = E.length;
       // walls shorter than 5 cm were left out: draw their neighbours together
-      if (n > first && Math.hypot(E[n - 2] - E[first], E[n - 1] - E[first + 1]) < 0.12) {
+      if (n > first && len(E[n - 2] - E[first], E[n - 1] - E[first + 1]) < 0.12) {
         E[n - 2] = E[first];
         E[n - 1] = E[first + 1];
       }
@@ -243,7 +248,7 @@ export class CellSource {
         az = cz + p[v * 3 + 2];
       const n = E.length;
       if (n > first) {
-        if (Math.hypot(E[n - 2] - ax, E[n - 1] - az) < 0.12 && !(E[n - 2] === E[first] && E[n - 1] === E[first + 1])) {
+        if (len(E[n - 2] - ax, E[n - 1] - az) < 0.12 && !(E[n - 2] === E[first] && E[n - 1] === E[first + 1])) {
           ax = E[n - 2];
           az = E[n - 1];
         } else {
@@ -270,8 +275,8 @@ export class CellSource {
       ay = L.y[i] - L.y[a],
       bx = L.x[b] - L.x[i],
       by = L.y[b] - L.y[i];
-    const la = Math.hypot(ax, ay),
-      lb = Math.hypot(bx, by);
+    const la = len(ax, ay),
+      lb = len(bx, by);
     if (la > 1e-4) {
       ax /= la;
       ay /= la;
@@ -289,7 +294,7 @@ export class CellSource {
     }
     let tx = ax + bx,
       ty = ay + by,
-      t = Math.hypot(tx, ty);
+      t = len(tx, ty);
     if (t < 0.2) {
       tx = bx;
       ty = by;
@@ -361,7 +366,7 @@ export class CellSource {
   }
   tree(i, put) {
     const { t } = this.D,
-      h = (t[i + 2] & 255) / 7,
+      h = heightOf(t[i + 2]),
       r = GIRTH[kindOf(t[i + 2])] * h;
     if (r < 0.03) return;
     const x = this.west + (t[i] / 65535) * S,

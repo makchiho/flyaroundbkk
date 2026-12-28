@@ -229,8 +229,9 @@ function mixLook() {
     }
   }
   // eyes used to the dark see little contrast (and little colour, see uRods)
-  look.con = lerp(look.con, 1.04, here.owl);
-  look.pow = lerp(look.pow, 0.98, here.owl);
+  // Under stars the film stays hard: a soft one makes the sky grey and drowns the Milky Way
+  look.con = lerp(look.con, 1.04, here.lid);
+  look.pow = lerp(look.pow, 0.98, here.lid);
 }
 
 // ---- passes ----
@@ -451,13 +452,15 @@ function finish(ctx, cur) {
   // bloom: every size keeps its share, so the picture gains no light, it only spreads
   const L = q ? LEVELS : h > 1100 ? 6 : 5;
   u = P.down.uniforms;
-  for (let i = 0; i < L; i++) {
-    const a = i ? T['d' + (i - 1)] : cur;
+  // small screens begin at a quarter of the size: the finest glow is no wider there than the disc of a lamp
+  const F = q ? 0 : 1;
+  for (let i = F; i < L; i++) {
+    const a = i > F ? T['d' + (i - 1)] : cur;
     u.tC.value = a.texture;
     u.tF.value = T.fill.texture;
     u.uPx.value.set(1 / a.width, 1 / a.height);
-    u.uT.value.set(i ? 0 : 1.6 / ex, 6 / ex, dof ? 1 : 0);
-    draw(P.down, T['d' + i], ctx, i || !dof ? 5 : 10);
+    u.uT.value.set(i > F ? 0 : 1.6 / ex, 6 / ex, dof ? 1 : 0);
+    draw(P.down, T['d' + i], ctx, i > F || !dof ? 5 : 10);
   }
   let src = T['d' + (L - 1)],
     W = 0,
@@ -466,7 +469,7 @@ function finish(ctx, cur) {
     tight = (i) => [0.3, 1, 0.9, 0.3][i] ?? 0;
   W = wide(L - 1);
   u = P.up.uniforms;
-  for (let i = L - 2; i >= 0; i--) {
+  for (let i = L - 2; i >= F; i--) {
     const a = wide(i),
       b = tight(i);
     u.tC.value = T['d' + i].texture;
@@ -507,14 +510,15 @@ function finish(ctx, cur) {
   // From high up the air between greys everything: print it harder and crisper, as aerial photographers do.
   const high = step(1000, 4500, ctx.dist);
   u.uGlass.value.set(
-    0.0011 * s.fringe,
+    q ? 0.0011 * s.fringe : 0,
     0.5 * s.soft * (1 - 0.6 * high),
     0.3 - 0.08 * s.soft + 0.25 * high + (ctx.T.oh > ctx.T.h ? 0.18 : 0),
     0.2 * s.vignette,
   );
-  u.uGlow.value.set(look.bloom * s.bloom * (1 - 0.5 * high), look.halo * s.halation, streak, look.grain * s.grain);
-  // by night neon keeps its full colour, and Bangkok its own evenings
-  u.uPale.value = inBangkok() ? 0 : 1 - step(0.5, 0.9, E.G.uNight.value);
+  u.uGlow.value.set(look.bloom * s.bloom * (1 - 0.5 * high), look.halo * s.halation, streak, q ? look.grain * s.grain : 0);
+  // only for the sun near the horizon, where a face in it would turn orange: higher up it bleaches the warm air round it. By night neon keeps
+  // its full colour, and Bangkok its own evenings
+  u.uPale.value = inBangkok() ? 0 : (1 - step(0.5, 0.9, E.G.uNight.value)) * (1 - step(0.17, 0.3, E.G.uSun.value.y));
   u.uTone.value.set(ex, look.con + 0.2 * high * lerp(0.6, 1, s.grade), look.sat, look.warm);
   u.uPow.value = look.pow;
   u.uWhite.value.fromArray(look.white);

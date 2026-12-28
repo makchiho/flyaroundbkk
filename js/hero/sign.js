@@ -1,8 +1,11 @@
 // Signs, rooftop letters, giant screens, points of light and the pools of light they throw on the ground.
 import * as THREE from 'three';
-import { G, mat, here, scene, renderer } from '../engine.js';
+import { G, Q, mat, here, scene, renderer } from '../engine.js';
+import { hooks } from '../hooks.js';
+import { home } from '../land/frame.js';
 import { COMMON } from '../glsl.js';
 import { WIN } from '../shade/common.js';
+import { Afield } from '../afield.js';
 import { SURFACE } from './surface.js';
 import { ROOMS } from './rooms.js';
 import { lights } from './pool.js';
@@ -81,6 +84,9 @@ const loadFonts = async () => {
     new Promise((r) => setTimeout(r, 2500)),
   ]);
 };
+// sent for as soon as this file is there, while the streets are still on their way: a host of its own, and the signs wait for it
+const lettering = globalThis.document?.fonts && !/[?&]nohero\b/.test(globalThis.location?.search) ? loadFonts() : null;
+lettering?.catch(() => {}); // told where it is waited for
 const font = (px, f = 0, wgt = 500) => `${wgt} ${px}px ${FACES[f]}, Kanit, Loma, 'Leelawadee UI', Thonburi, sans-serif`;
 // largest type that fits a box
 function fit(c, text, x, y, w, h, f = 0, wgt = 500, align = 'center', tube = false) {
@@ -102,21 +108,24 @@ class Atlas {
   constructor(small) {
     this.k = small ? 0.5 : 1;
     // the sheet lives on the graphics card alone; signs are drawn one at a time on a small canvas and copied over
-    this.c = Object.assign(document.createElement('canvas'), { width: 1032, height: 1032 }).getContext('2d', {
+    this.c = Object.assign(document.createElement('canvas'), { width: 1032 * this.k, height: 1032 * this.k }).getContext('2d', {
       willReadFrequently: true,
     });
     this.piece = new THREE.CanvasTexture(this.c.canvas);
-    const rt = new THREE.WebGLRenderTarget(AW * this.k, AH * this.k, {
+    // Bangkok's alone and 28 MB at half size: away from there the card lets go of it, and on return it is drawn again, a little in every frame
+    this.prints = []; // every drawing so far, in order; each must come out the same whenever it is drawn
+    this.done = 0; // so many of them are on the card
+    this.there = false;
+    const rt = (this.rt = new THREE.WebGLRenderTarget(AW * this.k, AH * this.k, {
       depthBuffer: false,
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,
       anisotropy: 8,
-    });
+    }));
     this.tex = rt.texture;
-    renderer.initRenderTarget(rt);
-    this.tex.generateMipmaps = false; // made once for all the signs of a frame, in settle()
-    this.stale = true;
-    this.uT = v(this.tex);
+    this.uT = v(null);
+    if (home()) this.fetch();
+    hooks.shift.push(() => (home() ? this.fetch() : this.leave()));
     this.uF = v(new THREE.Vector4(0, 0, FW / AW, FH / AH));
     // free space: right half, then what is left under the fascias
     this.shelves = [];
@@ -126,8 +135,33 @@ class Atlas {
     ].map(([x0, y0, x1, y1]) => ({ x0, x1, y1, y: y0 }));
     this.seen = new Map();
   }
+  fetch() {
+    if (this.there) return;
+    this.there = true;
+    this.tex.generateMipmaps = true; // room for the small versions
+    renderer.initRenderTarget(this.rt);
+    this.tex.generateMipmaps = false; // made once for all the signs of a frame, in settle()
+    this.stale = true;
+    this.uT.value = this.tex;
+  }
+  leave() {
+    if (!this.there) return;
+    this.there = false;
+    this.done = 0;
+    this.uT.value = null;
+    this.rt.dispose();
+  }
   // f draws in sheet coordinates within the rectangle
-  print(x, y, w, h, f) {
+  print(...what) {
+    this.prints.push(what);
+    if (this.there && this.done === this.prints.length - 1) this.draw(...this.prints[this.done++]);
+  }
+  // what is still missing after a return, for so many milliseconds
+  work(ms) {
+    for (const t = performance.now(); this.done < this.prints.length && performance.now() - t < ms;)
+      this.draw(...this.prints[this.done++]);
+  }
+  draw(x, y, w, h, f) {
     const c = this.c,
       k = this.k;
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -181,12 +215,14 @@ class Atlas {
   }
   fascias() {
     for (let i = 0; i < COLS * ROWS; i++) {
-      const r = rnd(i * 3.7 + 5),
-        S = SHOPS[i % SHOPS.length],
+      const S = SHOPS[i % SHOPS.length],
         x = (i % COLS) * FW,
-        y = Math.floor(i / COLS) * FH,
-        swap = i >= SHOPS.length && r.is(0.35);
-      this.print(x, y, FW, FH, () => this.shop(x, y, FW, FH, S, r, swap));
+        y = Math.floor(i / COLS) * FH;
+      this.print(x, y, FW, FH, () => {
+        const r = rnd(i * 3.7 + 5),
+          swap = i >= SHOPS.length && r.is(0.35);
+        this.shop(x, y, FW, FH, S, r, swap);
+      });
     }
   }
   shop(x, y, w, h, [th, en, bg, fg], r, swap) {
@@ -711,7 +747,7 @@ export class Signs {
     this.screens = [];
     for (let i = 0; i < 8; i++)
       (lights.uLP.value.push(new THREE.Vector4(0, -1e5, 0, 1)), lights.uLC.value.push(new THREE.Vector3()));
-    await loadFonts();
+    await (lettering || loadFonts());
     this.atlas.fascias();
     this.words = v(
       WORDS.map((t) => {
@@ -814,19 +850,35 @@ export class Signs {
   upload() {
     if (!this.stale) return;
     this.stale = false;
+    // (dispose: else the card keeps the lists of before as well)
     const inst = (g, rows, names, step) => {
+      g.dispose();
       const a = new Float32Array(rows.flat()),
         b = new THREE.InstancedInterleavedBuffer(a, step);
       names.forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4)));
       g.instanceCount = rows.length;
       delete g._maxInstanceCount; // else three.js keeps the length of the first list and leaves out signs that arrive later
     };
-    if (this.rows.length) inst(this.g, this.rows, ['iA', 'iB', 'iU', 'iC', 'iE'], 20);
+    if (this.rows.length) {
+      this.g.dispose();
+      delete this.g._maxInstanceCount;
+      const across = (a, i) => Math.max(a[i + 4], a[i + 5]) * 1.5; // with its halo
+      this.list = new Afield(
+        this.g,
+        new Float32Array(this.rows.flat()),
+        20,
+        ['iA', 'iB', 'iU', 'iC', 'iE'],
+        across,
+        (a, i) => a[i + 6],
+      );
+      if (this.eye) this.list.update(this.eye); // no picture without them
+    }
     this.mesh.visible = this.rows.length > 0;
     if (this.pools.length) inst(this.lg, this.pools, ['iA', 'iC'], 8);
     if (this.points.length) {
       const a = new Float32Array(this.points.flat()),
         b = new THREE.InterleavedBuffer(a, 10);
+      this.pg.dispose();
       this.pg = new THREE.BufferGeometry();
       this.pg.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0));
       this.pg.setAttribute('aL', new THREE.InterleavedBufferAttribute(b, 3, 3));
@@ -836,6 +888,13 @@ export class Signs {
     }
   }
   update(eye) {
+    // on return to Bangkok: a sixth of every frame, more while the map still covers the picture (some nine hundred drawings, two seconds of work)
+    const now = performance.now(),
+      frame = now - (this.last ?? now);
+    this.last = now;
+    this.eye = eye;
+    this.list?.update(eye);
+    this.atlas.work(Q.landing || Q.blind ? 90 : Math.min(90, Math.max(6, frame / 6)));
     this.atlas.settle();
     const night = G.uNight.value > 0.02;
     this.halo.visible = night && this.rows.length > 0;

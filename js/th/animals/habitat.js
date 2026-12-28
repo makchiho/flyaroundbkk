@@ -8,8 +8,11 @@
 // w answers questions about the ground, all in country metres: kind(E, N) a name, at(E, N) height, water(E, N) surface or null, town(E, N) 0..1,
 // region(E, N), ok(E, N, r) free ground to stand on, free(E, N, E2, N2) nothing in between, wall(E, N) something to lie on -> height or null,
 // open(E, N) whether it is more than a gap between walls, month 1..12, sites: [{ kind, E, N, r, n, perch }] (sites.js)
+import { hypot } from './sum.js';
+import { bathe, bathing, cared, ford } from './bath.js';
 import { dice } from '../../play/online/clock.js';
-const { floor, hypot, sin, cos, PI, abs, min, max } = Math;
+import { seating } from './seats.js';
+const { floor, sin, cos, PI, abs, min, max } = Math;
 export const SIDE = 128;
 const ss = (a, b, x) => ((x = max(0, min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
 // 1 between two hours of the day, soft at both ends; may run over midnight
@@ -57,7 +60,7 @@ export const KIND = {
     day: [[(h) => 0.7 + noon(h), 'sleep'], [() => 0.6, 'sit'], [() => 0.5, 'loaf'], [(h) => 0.2 + 0.4 * night(h), 'stand']], go: (h) => 0.15 + 0.4 * night(h), seen: (h, x, s) => under(x, s, 0) },
   hen: { p: (s) => 0.55 * ss(0.05, 0.3, s.town) * ss(0.95, 0.5, s.dense) + 0.12 * (s.crop + s.orchard), n: [2, 6], r: 1.6, roam: 14, turn: 40, v: 0.35, sight: 60, where: LAND,
     flock: 'hens', day: [[(h) => 1 - night(h), 'peck'], [(h) => 0.3, 'stand'], [(h) => 5 * night(h), 'roost']], go: (h) => 0.7 - 0.7 * night(h), seen: (h, x, s) => under(x, s, 0.3) },
-  buffalo: { p: (s, x) => (x.wild ? 0 : 1) * ((0.34 * s.paddy + 0.4 * s.marsh + 0.16 * s.grass) * ({ isan: 1.3, north: 1.1, south: 1.1, east: 0.8, central: 0.7, west: 0.8 }[x.region] || 1)), n: [2, 6], r: 6, roam: 42, turn: 150, v: 0.7, sight: 420,
+  buffalo: { p: (s, x) => x.site('buffalo') ? 1 : (x.wild ? 0 : 1) * ((0.34 * s.paddy + 0.4 * s.marsh + 0.16 * s.grass) * ({ isan: 1.3, north: 1.1, south: 1.1, east: 0.8, central: 0.7, west: 0.8 }[x.region] || 1)), n: [2, 6], r: 6, roam: 42, turn: 150, v: 0.7, sight: 420,
     where: [...OPEN, 'water'], big: true, day: [[(h) => 1.5 - noon(h) - night(h), 'graze'], [(h) => 0.35, 'stand'], [(h) => 0.3 + 1.2 * noon(h) + 3 * night(h), 'lie']], go: (h) => 0.45 - 0.3 * noon(h) - 0.4 * night(h), bath: (h) => noon(h) },
   cow: { p: (s, x) => (x.wild ? 0 : 1) * (0.12 * s.crop + 0.1 * s.paddy + 0.3 * s.grass + 0.2 * s.coconut + 0.1 * s.shrub), n: [3, 8], r: 6, roam: 45, turn: 130, v: 0.75, sight: 400, where: OPEN, big: true,
     day: [[(h) => 1.6 - 0.8 * noon(h) - night(h), 'graze'], [() => 0.4, 'stand'], [(h) => 0.3 + 0.9 * noon(h) + 3 * night(h), 'lie']], go: (h) => 0.5 - 0.25 * noon(h) - 0.45 * night(h) },
@@ -75,7 +78,7 @@ export const KIND = {
     day: [[(h) => 1 - 0.6 * night(h), 'bask'], [() => 0.4, 'look']], go: (h) => 0.4 * from(h, 7, 18), swim: true },
   frog: { p: (s, x) => 0.85 * s.paddy + 0.8 * s.marsh + 0.2 * s.fresh * s.town, n: [3, 7], r: 3.5, roam: 9, turn: 21, v: 1.4, sight: 26, where: [...OPEN, 'town', 'mangrove'], shore: true, day: [[() => 1, 'stand']], go: (h, x) => (0.15 + 0.4 * night(h)) * (0.5 + x.rain), seen: (h, x) => night(h) + x.rain > 0.2 },
   snake: { p: (s) => 0.10 * (s.paddy + s.forest + s.orchard + s.oilpalm + s.shrub + s.grass), n: [1, 1], r: 0, roam: 40, turn: 240, v: 0.55, sight: 45, where: [...LAND, 'marsh'], day: [[() => 1, 'still']], go: (h) => 0.6, cross: true },
-  crab: { p: (s, x) => (x.sea ? 0.95 : 0) * ss(0.02, 0.2, s.sand), n: [6, 14], r: 6, roam: 10, turn: 13, v: 0.75, sight: 22, where: ['sand'], day: [[() => 1, 'stand'], [() => 0.4, 'threat']], go: () => 0.5, sideways: true },
+  crab: { p: (s, x) => (x.site('crab') ? 1 : 0) + (x.sea ? 0.95 : 0) * ss(0.02, 0.2, s.sand), n: [6, 14], r: 6, roam: 10, turn: 13, v: 0.75, sight: 22, where: ['sand'], day: [[() => 1, 'stand'], [() => 0.4, 'threat']], go: () => 0.5, sideways: true },
   gecko: { p: (s) => 0.8 * ss(0.05, 0.4, s.town), n: [3, 8], r: 0, roam: 0, turn: 9, v: 0.5, sight: 14, where: LAND, wall: true, day: [[() => 1, 'flat'], [() => 0.2, 'bark']], go: () => 0.5, seen: (h) => night(h) > 0.4 },
   // ---- birds that spend their time on the ground, on roofs and wires, and fly from one to the other ----
   pigeon: { p: (s, x) => 0.4 * s.lawn + 0.4 * ss(0.5, 1, s.dense) + 0.1 * s.town, n: [8, 26], r: 3.2, roam: 46, turn: 100, v: 0.3, sight: 420, where: LAND, flies: 9, day: [[(h) => 1 - night(h), 'peck'], [() => 0.3, 'stand']], go: (h) => 0.5, seen: (h) => night(h) < 0.6 },
@@ -189,14 +192,14 @@ export function settle(i, j, w) {
 // herds that go with others: egrets at the feet of buffalo, several kinds of fish over a reef
 function company(out, x, i, j, s) {
   const host = out.find((h) => h.id === 'buffalo');
-  if (host && !out.some((h) => h.id === 'egret') && dice(host.seed, 7) < 0.8)
+  if (host && (host.site || !out.some((h) => h.id === 'egret')) && (host.site || dice(host.seed, 7) < 0.8))
     out.push({
       ...host,
       id: 'egret',
       K: { ...KIND.egret, r: 5, sight: 420 },
-      key: `egret,${i},${j}`,
+      key: `egret,${i},${j}${host.site ? ',mire' : ''}`,
       seed: host.seed + 5,
-      n: 2 + floor(dice(host.seed, 8) * 4),
+      n: host.site ? 5 : 2 + floor(dice(host.seed, 8) * 4),
       host,
     });
   for (const h of out) if (h.id === 'school') h.fish = fishes(h, x, s);
@@ -243,28 +246,50 @@ function fishes(h, x, s) {
 // ---- the places a herd goes to ----
 const WAYS = 6;
 export function plan(h, w) {
+  const job = planning(h, w);
+  for (;;) {
+    const { done, value } = job.next();
+    if (done) return value;
+  }
+}
+// The same bit by bit: in a dense quarter a search takes milliseconds. It rests after every place that was looked at, and the herd has no places until all are found
+export function* planning(h, w) {
   const { K, seed } = h,
     ground = new Set(K.where || []);
   // the map often counts a sanctuary to the village beside it; houses and walls are asked for anyway
   if (h.site && h.id === 'elephant' && !h.site.wild) ground.add('town');
-  if (h.host) return (h.host.way?.length || plan(h.host, w)) && ((h.way = h.host.way), (h.bath = null), true);
+  const { mire, spot } = h.site ?? {};
+  // some keep to one spot, whatever the ground is called there
+  if (spot) for (const k of spot) ground.add(k);
+  if (h.host) {
+    if (!h.host.way?.length && !(yield* planning(h.host, w))) return false;
+    h.way = h.host.way;
+    h.bath = null;
+    return true;
+  }
   const good = (E, N, r) => ground.has(w.kind(E, N)) && w.ok(E, N, r, K);
-  h.way = [];
-  h.bath = null;
-  if (h.site?.perch?.length) return perches(h);
+  if (h.site?.perch?.length) {
+    h.way = [];
+    h.bath = null;
+    return perches(h);
+  }
+  const way = [];
+  let bath = null;
   // the dogs of a temple know where the shade is, beside the hall and under its roof, and look for it all over their square
-  const cool = h.site && h.id === 'dog' && w.shade ? 150 : 0;
+  const cool = h.site && !spot && h.id === 'dog' && w.shade ? 150 : 0;
   let last = null;
   for (let k = 0, t = 0; t < 40 + cool && k < WAYS; t++) {
+    if (t) yield;
     const a = dice(seed, 20, t) * 2 * PI,
       // whoever lives by the water looks for the bank all over its square
       d =
         !last && (cool || (K.shore && t < 30))
           ? (cool ? 45 : 70) * dice(seed, 22, t)
-          : K.roam * (last ? 0.35 + 0.65 * dice(seed, 21, t) : 0.02 * t * (1 + dice(seed, 22, t))),
-      E = (last ? h.way[0][0] : h.E) + cos(a) * d,
-      N = (last ? h.way[0][1] : h.N) + sin(a) * d;
+          : (spot ? h.site.r : K.roam) * (last ? 0.35 + 0.65 * dice(seed, 21, t) : 0.02 * t * (1 + dice(seed, 22, t))),
+      E = (last ? way[0][0] : h.E) + cos(a) * d,
+      N = (last ? way[0][1] : h.N) + sin(a) * d;
     if (t < cool && !w.shade(E, N)) continue;
+    if (mire && hypot(E - h.site.E, N - h.site.N) < 14) continue; // that is for the hot hours
     if (!good(E, N, K.big ? 1.6 : 0.35)) continue;
     if (last && cool && t >= cool) break; // rather one place in the shade than six in the sun
     if (K.shore && !last && t < 34 && !w.shore(E, N, 9)) continue;
@@ -274,22 +299,29 @@ export function plan(h, w) {
     const high = K.high && w.wall ? w.wall(E, N, seed + t) : null;
     last = [E, N, 0, high];
     if (high) ((last[0] = high.E), (last[1] = high.N), (last[2] = high.h));
-    h.way.push(last);
+    way.push(last);
     if (high) last = [E, N, 0];
     k++;
   }
-  if (!h.way.length) return false;
+  if (!way.length) {
+    h.way = way;
+    return false;
+  }
+  h.way = way;
+  h.ford = cared(h) ? ford(h, w) : null;
   // a wallow or a river near by
-  if (K.bath)
-    for (let t = 0; t < 24 && !h.bath; t++) {
+  if (mire) bath = [h.site.E, h.site.N, 0, null, mire / K.r];
+  else if (K.bath)
+    for (let t = 0; t < 24 && !bath; t++) {
       const a = (t / 24) * 2 * PI,
-        [E0, N0] = h.way[0],
+        [E0, N0] = way[0],
         r = 12 + 5 * t,
         E = E0 + cos(a * 5) * r,
         N = N0 + sin(a * 5) * r,
         s = w.water(E, N);
-      if (s !== null && s - w.at(E, N) > 0.35 && s - w.at(E, N) < 2.5) h.bath = [E, N, 0];
+      if (s !== null && s - w.at(E, N) > 0.35 && s - w.at(E, N) < 2.5) bath = [E, N, 0];
     }
+  h.bath = bath;
   return true;
 }
 // whether its places are still free, and the ways between them
@@ -310,6 +342,7 @@ function perches(h) {
     const N = new Map();
     for (const q of L) if (q.nest) N.set(q.nest, [...(N.get(q.nest) ?? []), q]);
     h.nests = [...N.values()];
+    h.seats = seating(h.nests, h.n - floor(h.n / 5), h.seed); // every fifth is a young one and goes with the one before it
   }
   // every perch once, in an order of their own: two never sit on one
   h.way.push(...L.map((p, k) => [dice(h.seed, 23, k), p]).sort((a, b) => a[0] - b[0]).map(([, p]) => [...p])); // prettier-ignore
@@ -327,26 +360,28 @@ const chain = (k, n) => {
 // ---- where is member m now? ----
 // out: { E, N, h: over the ground (perch), yaw: which way it looks or goes (scene: 0 east, left positive), v: speed, act, turn, since: seconds it has been there, air: 0..1 how far through a flight }
 export function where(h, m, T, hour, x, out = {}) {
+  if (h.ford && bathing(h, hour, m)) return bathe(h, m, T, out);
   const { K } = h,
     // who follows others goes when they go
     { seed, K: L } = h.host ?? h,
     s = h.seed + m * 7919,
     // those of one nest set out together, or one would come before the other has left
-    late = h.nests ? (child(h, m) ? m - 1 : m) % h.nests.length : m,
+    late = h.nests ? place(h, m, 0, out.b ?? (out.b = []), hour).nest : m,
     t = T / L.turn + h.off + late * 0.021 * (K.flies ? 0.4 : 1),
     n = floor(t),
     f = (t - n) * L.turn;
   // How many steps it has made, so counted that any moment can be asked for without the ones before: one in every four turns for certain, and
   // with the chance K.go a little way ahead and back in between
   const step = (q) => floor(q / 4) + (q & 1 && dice(seed, 31, q) < L.go(hour, x) ? 1 : 0),
-    a = place(h, m, step(n - 1), out.a ?? (out.a = [])),
-    b = place(h, m, step(n), out.b ?? (out.b = [])),
+    a = place(h, m, step(n - 1), out.a ?? (out.a = []), hour),
+    b = place(h, m, step(n), out.b ?? (out.b = []), hour),
     d = hypot(b[0] - a[0], b[1] - a[1]),
     // it has arrived before the next walk begins, if need be by hurrying a little
     go = min(d / (K.flies && d > 5 ? K.flies : K.v * (0.85 + 0.3 * dice(s, 32))), L.turn * 0.9),
     v = d / max(go, 1e-6),
     u = d < 0.05 ? 1 : f / go;
   out.turn = n;
+  out.nest = b.nest;
   out.air = -1;
   if (u < 1) {
     out.E = a[0] + (b[0] - a[0]) * u;
@@ -368,24 +403,27 @@ export function where(h, m, T, hour, x, out = {}) {
     out.h = b[2];
     out.top = b.top;
     out.v = 0;
-    out.yaw = dice(s, 34, n) * 2 * PI;
+    out.yaw =
+      b[3] && h.site?.mire ? Math.atan2(b[1] - h.bath[1], b[0] - h.bath[0]) + dice(s, 34, n) - 0.5 : dice(s, 34, n) * 2 * PI;
     out.since = f - go;
     out.act = b[3] ? 'soak' : doing(K, hour, x, dice(s, 35, floor((T + (s % 997)) / (K.lull ?? K.turn * 1.7))));
   }
   out.gone = K.seen ? !K.seen(hour, x, seed) : false;
   return out;
 }
-function place(h, m, k, out) {
+function place(h, m, k, out, hour = 12) {
   const { K, way, seed } = h;
   if (h.nests) {
     const q = child(h, m) ? m - 1 : m,
-      G = h.nests[q % h.nests.length],
-      j = (((k + floor(q / h.nests.length)) % G.length) + G.length) % G.length,
+      [g, seat] = h.seats(q - floor(q / 5), hour),
+      G = h.nests[g],
+      j = (((k + seat) % G.length) + G.length) % G.length,
       w = G[j],
       v = G[(j + 1) % G.length],
       f = q === m ? 0 : min(0.4, 0.34 / (hypot(v[0] - w[0], v[1] - w[1]) || 1));
     for (let i = 0; i < 3; i++) out[i] = w[i] + (v[i] - w[i]) * f;
     out.top = w.top + (v.top - w.top) * f; // the exact height, over the sea
+    out.nest = g;
     out[3] = 0;
     return out;
   }
@@ -398,11 +436,25 @@ function place(h, m, k, out) {
       ((o[0] += cos(a) * r), (o[1] += sin(a) * r));
       return o;
     }
+    // round the mud hole, on the trodden rim
+    if (h.site?.mire) {
+      const a = 2 * PI * dice(seed, 45, m, k),
+        r = h.site.mire + 3 + 1.6 * dice(seed, 46, m, k);
+      ((o[0] = h.site.E + cos(a) * r), (o[1] = h.site.N + sin(a) * r), (o[2] = o[3] = 0));
+      return o;
+    }
   }
   let w = h.jumps ? way[(k + m) % way.length] : way[chain(k, way.length)];
   // at noon to the water
   const bath = h.bath && !h.jumps && dice(seed, 41, k) < h.wash;
   if (bath) w = h.bath;
+  // in a mud hole side by side round its middle, their heads outward
+  if (bath && h.site?.mire) {
+    const a = ((m + 0.35 * dice(seed, 42, m)) / h.n) * 2 * PI,
+      r = h.site.mire * (0.78 + 0.22 * dice(seed, 43, m));
+    ((out[0] = w[0] + cos(a) * r), (out[1] = w[1] + sin(a) * r), (out[2] = 0), (out[3] = 1));
+    return out;
+  }
   const a = (m * 2.4 + dice(seed, 42, m) * 0.9) % (2 * PI),
     r =
       h.jumps || w[3]
@@ -426,4 +478,4 @@ function doing(K, hour, x, q) {
   return K.day[0][1];
 }
 // does it wash now? the same all through one hour, so that nobody jumps
-export const wash = (h, hour) => (h.wash = h.K.bath ? h.K.bath(floor(hour) + 0.5) : 0);
+export const wash = (h, hour) => (h.wash = h.K.bath ? h.K.bath(floor(hour) + 0.5) * (h.site?.mire ? 2.5 : 1) : 0);

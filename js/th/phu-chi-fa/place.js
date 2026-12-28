@@ -13,9 +13,10 @@ export const place = {
   lon: 100.45407,
   lat: 19.85027,
   yaw: 0,
-  arrive: { x: -133, z: 41, yaw: 97, pitch: 0.02 }, // where a visitor stands first, and which way they look
+  arrive: { x: -132.2, z: 43.3, yaw: 112, pitch: -0.03 }, // where a visitor stands first, and which way they look
   level: 1620, // the survey the land was made from is some 60 m too low just here
   reach: 6000,
+  rock: { tint: 0x8f8d86, r: 500 }, // grey limestone
   relief: [-330, -320, 330, 330], // rock.js: the rim of the map, the wall under it, the slope of grass behind it
   pads: [
     {
@@ -34,6 +35,7 @@ export const place = {
     },
   ], // the car park // prettier-ignore
   clear: [
+    [[-141, 34], [-132, 25], [-118, 30], [-108, 36], [-106, 44], [-122, 56], [-142, 56]], // trodden down by those who sit there: the first look goes over it
     ...ways.map((p) => ({ poly: strip(p, 2.6), grass: true })),
     ...ways.map((p) => strip(p, 1.2)),
     [[-7, 42], [-4, 55], [3, 58], [10, 55], [12, 46], [6, 39], [-1, 37]],

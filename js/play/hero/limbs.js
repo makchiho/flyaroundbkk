@@ -10,6 +10,37 @@ const HANDS = handFrame(),
 /** a turn or a vector of the left side for side s, or back again */
 export const sided = (s, a) => (s === 'L' ? a : a.length === 4 ? flip(a) : other(a));
 
+// from the hips to each bone, itself included
+const WAY = PARENT.map((_, i) => {
+  const w = [];
+  for (let k = i; k >= 0; k = PARENT[k]) w.unshift(k);
+  return w;
+});
+const W = new Float64Array(7), // where walk() ends: turn, then place
+  FROM = [0.5, 0.5, 0.5]; // the shoulder or the hip while a limb is sent somewhere: written anew each time
+// what reach() works with, written anew each time: the way to the goal, its direction, upper arm, forearm, the elbow's axis, and one to spare
+const [D, A, E3, F3, N3, L3] = Array.from({ length: 6 }, () => [0.5, 0.5, 0.5]),
+  STILL = [0, 0, 0, 1];
+/** v turned by I, as seen on the left side; out may be v itself */
+function within(s, I, v, out) {
+  const x = I[0],
+    y = I[1],
+    z = I[2],
+    w = I[3],
+    a = v[0],
+    b = v[1],
+    c = v[2],
+    tx = 2 * (y * c - z * b),
+    ty = 2 * (z * a - x * c),
+    tz = 2 * (x * b - y * a),
+    u = a + w * tx + y * tz - z * ty;
+  out[0] = s === 'L' ? u : -u;
+  out[1] = b + w * ty + z * tx - x * tz;
+  out[2] = c + w * tz + x * ty - y * tx;
+  return out;
+}
+/** a turn for a bone, or w of the way there */
+const lay = (pose, n, q, w) => set(pose, n, w >= 1 ? q : slerp(get(pose, n), q, w));
 /** What stands where while a pose is put together: turns and places of the bones that matter, worked out on demand from the hips on */
 export class Chain {
   constructor(rest) {
@@ -30,16 +61,71 @@ export class Chain {
     this.hang = carry(ARM_DIR, this.elbow, [0, -1, 0], unit([-1, 0, -0.3]));
     this.hangFore = qmul(this.hang, spin(this.elbow, -this.bent));
   }
+  // follows the bones from the hips to bone i and leaves turn and place in W. A hand at the wheel asks for this some sixty times a picture: in plain
+  // numbers, for with a list for each bone on the way it was an eighth of all that the page threw away
+  walk(pose, i) {
+    const w = WAY[i],
+      Q = pose.q,
+      n = w.length;
+    let k = w[0],
+      r = this.rest[k],
+      a = Q[k * 4],
+      b = Q[k * 4 + 1],
+      c = Q[k * 4 + 2],
+      d = Q[k * 4 + 3],
+      px = r[0] + pose.at[0],
+      py = r[1] + pose.at[1],
+      pz = r[2] + pose.at[2];
+    for (let j = 1; j < n; j++) {
+      const u = r;
+      k = w[j];
+      r = this.rest[k];
+      const x = r[0] - u[0],
+        y = r[1] - u[1],
+        z = r[2] - u[2],
+        tx = 2 * (b * z - c * y),
+        ty = 2 * (c * x - a * z),
+        tz = 2 * (a * y - b * x),
+        e = Q[k * 4],
+        f = Q[k * 4 + 1],
+        g = Q[k * 4 + 2],
+        h = Q[k * 4 + 3];
+      px += x + d * tx + b * tz - c * ty;
+      py += y + d * ty + c * tx - a * tz;
+      pz += z + d * tz + a * ty - b * tx;
+      const a_ = d * e + a * h + b * g - c * f,
+        b_ = d * f - a * g + b * h + c * e,
+        c_ = d * g + a * f - b * e + c * h;
+      d = d * h - a * e - b * f - c * g;
+      a = a_;
+      b = b_;
+      c = c_;
+    }
+    W[0] = a;
+    W[1] = b;
+    W[2] = c;
+    W[3] = d;
+    W[4] = px;
+    W[5] = py;
+    W[6] = pz;
+  }
   /** turn and place of a bone, following its parents */
   of(pose, name) {
-    const i = typeof name === 'number' ? name : BONE[name],
-      u = PARENT[i],
-      q = [pose.q[i * 4], pose.q[i * 4 + 1], pose.q[i * 4 + 2], pose.q[i * 4 + 3]],
-      r = this.rest[i];
-    if (u < 0) return { r: q, p: [r[0] + pose.at[0], r[1] + pose.at[1], r[2] + pose.at[2]] };
-    const P = this.of(pose, u),
-      o = turn(P.r, sub(r, this.rest[u]));
-    return { r: qmul(P.r, q), p: [P.p[0] + o[0], P.p[1] + o[1], P.p[2] + o[2]] };
+    this.walk(pose, typeof name === 'number' ? name : BONE[name]);
+    return { r: [W[0], W[1], W[2], W[3]], p: [W[4], W[5], W[6]] };
+  }
+  /** only the place, written into out */
+  place(pose, name, out) {
+    this.walk(pose, typeof name === 'number' ? name : BONE[name]);
+    out[0] = W[4];
+    out[1] = W[5];
+    out[2] = W[6];
+    return out;
+  }
+  /** only the turn, the other way round: from the body's space into the bone's */
+  into(pose, i) {
+    this.walk(pose, i);
+    return [-W[0], -W[1], -W[2], W[3]];
   }
   /** Arm joint by joint: forward (flex), away from the body (out), turned inwards about its own length (roll), elbow (0 straight) */
   arm(pose, s, { flex = 0, out = 0.12, roll = 0, elbow = 0.2, twist = 0, hand = null }) {
@@ -56,33 +142,51 @@ export class Chain {
    */
   reach(pose, s, to, { pole = [0.6, -1, -0.35], palm = null, along = null, w = 1 } = {}) {
     if (w <= 0) return 0;
-    const P = this.of(pose, 'clav' + s),
-      o = this.of(pose, 'arm' + s).p,
+    const o = this.place(pose, 'arm' + s, FROM),
       // all in the space of the collarbone, mirrored for the right
-      I = qinv(P.r),
-      L = (v) => sided(s, turn(I, v)),
-      d = L(sub(to, o)),
+      I = this.into(pose, BONE['clav' + s]);
+    D[0] = to[0] - o[0];
+    D[1] = to[1] - o[1];
+    D[2] = to[2] - o[2];
+    const d = within(s, I, D, D),
       l0 = len(d),
       l = clamp(l0, abs(this.up - this.low) + 0.04, (this.up + this.low) * 0.998),
-      a = unit(d),
-      k = clamp((this.up ** 2 + l * l - this.low ** 2) / (2 * this.up * l), -1, 1),
-      n = square(L(pole), a),
-      e = mad([a[0] * k, a[1] * k, a[2] * k], n, Math.sqrt(1 - k * k)),
-      f = unit(sub([a[0] * l, a[1] * l, a[2] * l], [e[0] * this.up, e[1] * this.up, e[2] * this.up])),
-      N = unit(cross(e, f)[0] ** 2 + cross(e, f)[1] ** 2 + cross(e, f)[2] ** 2 > 1e-5 ? cross(e, f) : cross(n, a)),
-      q1 = carry(ARM_DIR, this.elbow, e, N),
-      bend = acos_(dot(e, f)),
-      q2 = spin(this.elbow, bend - this.bent),
-      put = (n_, q) => set(pose, n_ + s, w >= 1 ? sided(s, q) : slerp(get(pose, n_ + s), sided(s, q), w));
-    put('arm', q1);
-    put('fore', q2);
+      u = l0 || 1;
+    A[0] = d[0] / u;
+    A[1] = d[1] / u;
+    A[2] = d[2] / u;
+    const k = clamp((this.up ** 2 + l * l - this.low ** 2) / (2 * this.up * l), -1, 1),
+      n = square(within(s, I, pole, L3), A),
+      m = Math.sqrt(1 - k * k),
+      up = this.up;
+    let h = 0;
+    for (let i = 0; i < 3; i++) {
+      E3[i] = A[i] * k + n[i] * m;
+      F3[i] = A[i] * l - E3[i] * up;
+    }
+    h = len(F3) || 1;
+    for (let i = 0; i < 3; i++) F3[i] /= h;
+    const c0 = E3[1] * F3[2] - E3[2] * F3[1],
+      c1 = E3[2] * F3[0] - E3[0] * F3[2],
+      c2 = E3[0] * F3[1] - E3[1] * F3[0];
+    if (c0 ** 2 + c1 ** 2 + c2 ** 2 > 1e-5) ((N3[0] = c0), (N3[1] = c1), (N3[2] = c2));
+    else {
+      N3[0] = n[1] * A[2] - n[2] * A[1];
+      N3[1] = n[2] * A[0] - n[0] * A[2];
+      N3[2] = n[0] * A[1] - n[1] * A[0];
+    }
+    h = len(N3) || 1;
+    for (let i = 0; i < 3; i++) N3[i] /= h;
+    const q1 = carry(ARM_DIR, this.elbow, E3, N3),
+      q2 = spin(this.elbow, acos_(dot(E3, F3)) - this.bent);
+    lay(pose, 'arm' + s, sided(s, q1), w);
+    lay(pose, 'fore' + s, sided(s, q2), w);
     if (palm) {
-      const F = qmul(q1, q2),
-        c = unit(L(palm)),
-        al = along ? L(along) : f,
+      const c = unit(within(s, I, palm, L3)),
+        al = along ? within(s, I, along, L3) : F3,
         want = carry(HANDS.c, HANDS.a, c, square(al, c));
-      put('hand', this.wrist(qmul(qinv(F), want)));
-    } else if (w >= 1) set(pose, 'hand' + s, [0, 0, 0, 1]);
+      lay(pose, 'hand' + s, sided(s, this.wrist(qmul(qinv(qmul(q1, q2)), want))), w);
+    } else if (w >= 1) set(pose, 'hand' + s, STILL);
     return l0 - l;
   }
   /** a hand can only go so far against the forearm */
@@ -96,9 +200,8 @@ export class Chain {
   }
   /** the ankle to a place in the body's space. pole: where the knee points; foot: turn of the foot in the body's space */
   step(pose, s, to, { pole = [0.12, 0, 1], foot = [0, 0, 0, 1] } = {}) {
-    const P = this.of(pose, PARENT[BONE['thigh' + s]]),
-      o = this.of(pose, 'thigh' + s).p,
-      I = qinv(P.r),
+    const o = this.place(pose, 'thigh' + s, FROM),
+      I = this.into(pose, PARENT[BONE['thigh' + s]]),
       L = (v) => sided(s, turn(I, v)),
       d = L(sub(to, o)),
       l0 = len(d),
@@ -113,8 +216,7 @@ export class Chain {
       q2raw = carry(this.shin, this.knee, f, N);
     set(pose, 'thigh' + s, sided(s, q1));
     set(pose, 'shin' + s, sided(s, qmul(qinv(q1), q2raw)));
-    const F = this.of(pose, 'shin' + s).r;
-    let q = qmul(qinv(F), foot);
+    let q = qmul(this.into(pose, BONE['shin' + s]), foot);
     const ang = 2 * acos_(abs(q[3]));
     if (ang > 1.2) q = slerp([0, 0, 0, 1], q, 1.2 / ang);
     set(pose, 'foot' + s, q);
@@ -125,19 +227,35 @@ const CURL = [[0.55, 0.55, 0.5], [1.35, 1.65, 1.05], [1.45, 1.7, 1.05], [1.5, 1.
   across = HANDS.b.map((q) => -q),
   thumbAxis = unit([0, 1, 2].map((k) => HANDS.a[k] * 0.25 - HANDS.b[k] * 0.55 - HANDS.c[k] * -0.35)),
   thumbIn = HANDS.a;
+// the fingers of either hand as they were asked for last, for most of the time nothing about them changes: { c: five numbers, spread, oppose, tips, turns }
+const last = { L: null, R: null };
+function fingers(s, c, spread, oppose, tips) {
+  const l = last[s],
+    one = typeof c === 'number';
+  if (l && l.spread === spread && l.oppose === oppose && l.tips === tips) {
+    let i = 0;
+    while (i < 5 && l.c[i] === (one ? c : c[i])) i++;
+    if (i === 5) return l.turns;
+  }
+  const turns = [];
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 3; j++) {
+      let q = spin(i ? across : thumbAxis, CURL[i][j] * (one ? c : c[i]) * (i && j ? tips : 1));
+      if (!j) q = i ? qmul(spin(HANDS.c, (2.4 - i) * 0.12 * spread), q) : qmul(spin(thumbIn, 0.9 * oppose), q);
+      turns.push(sided(s, q));
+    }
+  last[s] = { c: one ? [c, c, c, c, c] : c.slice(0, 5), spread, oppose, tips, turns };
+  return turns;
+}
+const NAMES = Object.fromEntries(['L', 'R'].map((s) => [s, FINGER.flatMap((f) => [0, 1, 2].map((j) => f + j + s))]));
 /** Fingers. c: how far closed, 0 flat .. 1 a fist, one number or five (thumb first); spread: fingers apart; oppose: thumb across the palm;
  *  tips: how much more the last two joints bend than the first */
 export function grip(pose, s, c, { spread = 0, oppose = 0.3, tips = 1, w = 1 } = {}) {
-  FINGER.forEach((f, i) => {
-    const k = typeof c === 'number' ? c : c[i];
-    for (let j = 0; j < 3; j++) {
-      let q = spin(i ? across : thumbAxis, CURL[i][j] * k * (i && j ? tips : 1));
-      if (!j) q = i ? qmul(spin(HANDS.c, (2.4 - i) * 0.12 * spread), q) : qmul(spin(thumbIn, 0.9 * oppose), q);
-      q = sided(s, q);
-      const n = f + j + s;
-      set(pose, n, w >= 1 ? q : slerp(get(pose, n), q, w));
-    }
-  });
+  const turns = fingers(s, c, spread, oppose, tips);
+  for (let i = 0; i < 15; i++) {
+    const n = NAMES[s][i];
+    set(pose, n, w >= 1 ? turns[i] : slerp(get(pose, n), turns[i], w));
+  }
 }
 /** the thumb laid over the folded ring finger, as in a V sign; the angles bring its tip to within half a centimetre of the finger's back */
 export function tuck(pose, s, w = 1) {
@@ -159,29 +277,40 @@ const CLASP = [[0.2, 1.2, 0.5], [0.4, 1.4, 0.7], [0.2, 1.3, 0.5], [0, 0.6, 0.8]]
     spin(unit([0, 1, 2].map((k) => HANDS.a[k] * 0.25 - HANDS.b[k] * 0.55 + HANDS.c[k] * 0.35)), 0.78),
     [0, 0, 0, 1],
   ];
+const LEAN = Math.hypot(1, TUBE[2]);
 export { TUBE };
+// the fifteen turns of a closed hand: worked out when somebody first holds something that thick
+const closed = { L: new Map(), R: new Map() };
 export function clasp(pose, s, w = 1, tight = 1) {
-  FINGER.forEach((f, i) => {
-    for (let j = 0; j < 3; j++) {
-      const q = sided(s, i ? spin(across, CLASP[i - 1][j] * tight) : THUMB[j]),
-        n = f + j + s;
-      set(pose, n, w >= 1 ? q : slerp(get(pose, n), q, w));
-    }
-  });
+  let turns = closed[s].get(tight);
+  if (!turns) {
+    turns = FINGER.flatMap((_, i) => [0, 1, 2].map((j) => sided(s, i ? spin(across, CLASP[i - 1][j] * tight) : THUMB[j])));
+    if (closed[s].size < 20) closed[s].set(tight, turns);
+  }
+  for (let i = 0; i < 15; i++) lay(pose, NAMES[s][i], turns[i], w);
 }
 /** at: a point of the tube, dir: along it, on the side of the thumb, ahead: roughly where the forearm points; roll: how far the palm comes round
  *  the tube towards the body, so that the fingertips end behind it. -> { wrist, palm, along } */
 export function clasped(s, at, dir, ahead, roll = 0) {
   const e = s === 'L' ? 1 : -1,
     A0 = square(ahead, dir),
-    N0 = cross(A0, dir).map((o) => o * e),
     c = Math.cos(roll),
     d = Math.sin(roll),
-    A = A0.map((o, k) => o * c - N0[k] * d),
-    N = N0.map((o, k) => o * c + A0[k] * d),
-    l = Math.hypot(1, TUBE[2]),
-    along = [0, 1, 2].map((k) => (A[k] + dir[k] * TUBE[2]) / l);
-  return { wrist: at.map((o, k) => o - along[k] * TUBE[0] - N[k] * TUBE[1]), palm: N, along };
+    n0 = (A0[1] * dir[2] - A0[2] * dir[1]) * e,
+    n1 = (A0[2] * dir[0] - A0[0] * dir[2]) * e,
+    n2 = (A0[0] * dir[1] - A0[1] * dir[0]) * e,
+    palm = [n0 * c + A0[0] * d, n1 * c + A0[1] * d, n2 * c + A0[2] * d],
+    along = [
+      (A0[0] * c - n0 * d + dir[0] * TUBE[2]) / LEAN,
+      (A0[1] * c - n1 * d + dir[1] * TUBE[2]) / LEAN,
+      (A0[2] * c - n2 * d + dir[2] * TUBE[2]) / LEAN,
+    ],
+    wrist = [
+      at[0] - along[0] * TUBE[0] - palm[0] * TUBE[1],
+      at[1] - along[1] * TUBE[0] - palm[1] * TUBE[1],
+      at[2] - along[2] * TUBE[0] - palm[2] * TUBE[1],
+    ];
+  return { wrist, palm, along };
 }
 /** turns a bone in its parent's frame on top of what it does already */
 export const add_ = (pose, n, axis, angle) => set(pose, n, qmul(get(pose, n), spin(axis, angle)));

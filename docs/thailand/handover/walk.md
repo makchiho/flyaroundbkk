@@ -2,6 +2,39 @@
 
 Branch `th/walk` (here `walk`). `S` is `$HOME/thai`. Read the heads of js/play/index.js and js/play/solid.js first: the contract is there.
 
+
+## What is behind the player (28 December)
+
+- `ledge()` in camera.js was made for pits and quays, but took every parked car for a terrace and drew the camera into the hair. What comes down again within 5.5 m is no edge any more.
+- `perch` / `nearer`: where something low (tuk-tuk, van, stall) stands behind, the camera rises over it and comes as near as it must to see the head. Looks to both sides too, so that a turn does not hit the corner. Not under a roof, not for a wall.
+- Back to a wall: the head cannot be in the picture, so it looks ahead and not at the floor.
+- On a phone the camera comes round by itself only when the thumb is more than about 15 degrees beside straight ahead, and never faster than 50 degrees a second.
+- `node tools/dev/walk/behind.mjs` and `bend.mjs` say all that in numbers; look at pictures as well, for the numbers were fine once while a roof hid the player.
+
+## Ten minutes as a stranger (28 December)
+An upright phone, real taps only. Start, map, lost, the way back and the car were played on the packed page; the piers and boats on the
+unpacked one. Places are x, z in metres of the scene.
+
+Mended:
+- "Show the way" on the large map did nothing, for every place: the map was given what is known of the way, but not `lead` and `stop`
+  (`js/play/hud/panels.js`). `tools/test/map-way.mjs` watches over it.
+- The express boat let nobody off at 28 of 184 calls, all its piers but the ends: it lies 16.7 m from the middle of a pier, 12 m counted.
+  Now `moored` in `js/th/transit/water.js`; `transit-boats.mjs` asks it at every call.
+- A pier chosen on the map: one arrives on it, looking over the water, not on a road behind it. "Next boat to ..." is offered while one
+  waits; if none is under way one is told how many minutes. On a boat one sits by the side and looks at the river; "Get off" also when seated.
+- "Trains and boats" names the nearest boat and the way there. The introduction ends when somebody has a goal of their own.
+- Shop windows on phones, feet in the lowest ledge of a shopfront.
+
+Not mended, by owner:
+- `hud`: searching "coffee" gives a coffin cave 685 km away first, "clothes" and "7-Eleven" nothing; Siam Square is a "Park"; a pin in the
+  sea abroad still offers Walk and Drive; at the start the first turn is announced ("250 m, right") though the way begins behind one's back.
+- `roadside`: at 443, 42 (Siam Square Soi 7) a food stall stands 0.6 m from the shopfront, a guest on a stool closes the gap: one has to go back.
+- nobody yet: there is no shop one can enter near the start, only windows.
+- `transit`: the upper half of the pier's sign is cut off by the edge of the roof when one arrives (Si Phraya).
+
+The phone tool: `press SELECTOR|x,y SECONDS` taps by the real clock (the large map needs it), `type TEXT` writes into the field in focus. The
+map's flight goes by pictures drawn, so on a slow machine it needs up to half a minute to arrive.
+
 ## What stands, and where
 - `js/play/index.js` modes map, fly, foot, drive (`play.mode_`, `play.enter`), what one can use (`play.use`, `play.spot`, `play.offer`), events
   (`play.on`, `play.tell`), remembered place (localStorage, country metres), whistling for the flying tuk-tuk and boarding it.
@@ -218,17 +251,57 @@ Wat Arun beyond.
   which filled up to a third of the picture. Leaving the flight puts the camera back over the map, so `play.enter` keeps where it was (`eye`). In and out of
   vehicles the glide in js/play/camera.js takes a bow as well (`bow()`). Measure: `node tools/dev/walk/swing.mjs lon,lat metres headings`. Picture: walk-20.jpg.
 - A far jump at the wheel: the picture hangs over the place as it does on foot (`seat` in the pilot of js/play/index.js) until the vehicle stands, and comes down
-  behind it. Where the houses come later than the cloud waits (25 s) one sees bare ground from above first. `HOW=drive node tools/dev/walk/farjump.cjs`. Picture: walk-21.jpg.
-- Something close behind a vehicle: the chase camera rises over it (up to 5 m for a bus 0.7 m behind) instead of coming forward. Measured with tuk-tuk, van, bus.
+  behind it. The cloud waits for the houses too (`need('houses')` in js/play/index.js, 15 s at most, 25 s in all; then one may still see bare ground from above).
+  `HOW=drive node tools/dev/walk/farjump.cjs`. Pictures: walk-21.jpg (before that, with the land 6 s late), walk-27.jpg.
+- Something close behind a vehicle: the chase camera rises over it (up to 5 m for a bus 0.7 m behind) instead of coming forward. Measured with a tuk-tuk, a van and a bus closing in to 0.7 m: no step over 0.45 m.
 - The flying tuk-tuk with a wall behind it: the camera (js/mod/bird.js, `WAYS`) goes over it or to its side. Before, it stayed 1.8 m behind, inside the sign. Weak:
   flying through a station and out of it the camera is still about 2 m off for up to half a second while it swings round. Seen at Siam only. Picture: walk-22.jpg.
-- The first picture of a newcomer (`START` in js/play/spot.js) is the pavement of Henri Dunant Road, [520.5, -30, 0.42]. The others that were looked at: [520, 0, 0.6] (emptier, an
+- Arriving on boats: `node tools/dev/walk/deckdark.cjs walk OUT.png` jumps to Richelieu, Sail Rock and the lotus lake as the menu does and writes down every picture. On Richelieu's
+  boat the camera rose into the roof, which was drawn but not solid (js/th/sail-rock/boat.js): walk-31.jpg, after. No arrival there needs the blink of dark: the camera finds a way in
+  from the side. The dark under a wide deck has been played in Node only (tools/test/play.mjs), its look seen at the cliff (walk-17.jpg). What is drawn overhead has to be solid.
+- Crouching: C, the left stick of a gamepad pressed, or the offer "Kneel down" at a place that marks something low: `low(P, [[x, z, r, floor, { en, th }]])` of js/play/low.js in its
+  build(). `walk.duck(on)`, `body.duck`, `body.low` 0..1. Eyes at 0.8 m when one looks through them (V), 0.85 m/s, up by the key, a jump or running, only where there is room over
+  the head. The figure itself (js/play/hero/modes.js) goes no lower than eyes at 1.24 m, so it needs 1.42 m of height (`SHORT`). walk-30.jpg: Mahathat's head in the roots, the kiln.
+- A seat may bring its own offer for the key: `seat.offer = () => ({ id, en, th, go })`, `busy: true` without go for "not now", null for "Stand up".
+- Cars and somebody on foot: all drivers within 34 m look out for them (js/traffic/sim.js `giveWay()`; before, only those at a junction did), also for who will be in their lane by
+  the time they get there. In the first 180 s on foot, over all visits (`play.newcomer()`, localStorage `flyaround.walked`), nobody is run over and cars brake as hard as it takes.
+  Later whoever is hit reads "A car. Look right first." and after a blink of dark stands where they last stood beside the road (`aid()`).
+  Measure: tools/dev/walk/crossing.js. Straight ahead from `START` for 28 s: walk-29.jpg, past the stop and the stairs to the signal at Rama I Road, never on the carriageway.
+- The first picture of a newcomer (`START` in js/play/spot.js) is the pavement of Henri Dunant Road, [520.5, -30, 0.175]. The others that were looked at: [520, 0, 0.6] (emptier, an
   advertising column in the middle) and [520, 120, 1.18] (the temple across the street, no Skytrain). At 9, 16.5 and 19 h: walk-23.jpg (one column each), upright: walk-24.jpg (first
   and third place), the way there from the opening flight: walk-25.jpg. People walk past, so somebody may come nearer than 3 m.
+- Whoever comes nearer to the lens than 0.7 of its distance to the player (1.2 m at least, 2.1 m at most) dissolves by dots: js/traffic/gait.js and js/th/folk/index.js, the same
+  rule in both. Picture: walk-26.jpg, the third.
+- E in the air before a place has been found: 6 ms of search at once, the rest in the next pictures (`seek()` in js/play/index.js, `hasty`). When something comes in the way during
+  the descent (`settling()`) the search for another place is still done in one go.
+- New cars on wide roads (`room()` of vehicles.js): 32 roads at Henri Dunant, Sukhumvit, Vibhavadi, Korat and Ratchadamnoen, all in a lane and the right way round. Measure:
+  tools/dev/walk/newcars.js.
+- Coming from afar (`roam`): `choose()` on foot looks along the street it stands beside, this way or that, and keeps off stands; `wheel()` at the wheel takes a road of at least
+  5.5 m within 60 m, if there is one, under open sky, not against a one-way street. Both ask `clutter()`: is anything between lens and player, within 2 m of the lens, or filling
+  the picture? They wait for the poles and stands too (`furnished()`). Measure: tools/dev/walk/firstlook.js. Of 20 famous places the lens was not free at 5 at the wheel before (false alarms among them), at none
+  now; on foot at 5, now at 1 (Phuket town: walls within 2 m, none in the picture). No road of 5.5 m near: Wat Arun, Phuket town, Ao Nang, Ko Samui's middle, Chiang Khan.
+  firstlook.js says "hidden" wrongly where a road is cut into a slope: its rays know the hill as it was. Picture: walk-28.jpg.
+- The roof of the motorcycle taxis' stand and the `carport` (js/th/roadside/solids.js) are not solid: one walks through.
+- The places in KNOWN of js/play/spot.js are fixed points: when something is built there, tools/test/landings.mjs says "no view" (the stairs of the walkway did that to two of them).
 - Whether cars drive at a place says `among(x, z, y)` in js/play/lanes.js, from the traffic's own carriageways: solid.street() knows one line for a wide road. Asked by pavement(),
-  spot.faults(), landing(), below.js, the driver who gets out (vehicles.js) and the scenes of the stories (`aside`). Test: tools/test/lanes.mjs. Not yet asked: js/th/folk, and `room()`
-  of vehicles.js, which keeps left of the map's line.
+  spot.faults(), landing(), below.js, the driver who gets out (vehicles.js) and the scenes of the stories (`aside`). Test: tools/test/lanes.mjs. Not yet asked: js/th/folk.
 - Who flies through leaves or brushes a girder may still land: a way that begins inside something is free for its first third (`caught` in below.js).
 - **`solid.street()` does not know every carriageway**: a wide road is one line on the map, and js/traffic/net.js makes two of it (`divided`), so beside
   Rama I Road one got off among motorbikes, 10 m from "the street". below.js now asks the traffic's own streets (`gather()`, `road()`). Ordinary landings
   (spot.js) never stand on asphalt and were not affected. Whoever asks solid.street "is this a road?" should know it.
+- **Lids**: see NEWS and the head of `lids()` in js/th/kit/solids.js. 2.4 m over a floor walls end for shoulders (TALL), 3.7 m for the lens (LENS). They add 4 % to the shapes of all places. What tools/test/overhead.mjs
+  lets pass (`FEW`): up to 5 of 48 looks round one spot that end behind a board or in the corner of a rock (Bua Tong's lime, the boards of Hua Hin). It does not know trees, the houses of js/th/houses and Bangkok's own places.
+- **Restart** (`stood`, `again()`, `late` in js/play/index.js): first on what lies there, and once the place stands on its own floor; the second try used to ask whether the ground under the feet was finished,
+  not the ground at the goal. If the right spot was found at once only the height changes, the view stays. Seen in tools/dev/walk/restart.cjs on a phone page: hot waterfall, Trang, Richelieu, Maeklong, Sakae Krang, Phu Thok.
+- **Lumphini**: its mound and its 13 bridges are one shape that throws no shadow and is no flat ground; `stay()` hands neither to the solids, so one sank to the neck and walked through the bridges, on every
+  machine. js/lm/lumphini/ground.js tells `hooks.shape` itself now, as the skywalk does. Whoever draws ground with `stay(g, m, null, 0, name)` has to do the same. The hut on the mound stood in it up to its eaves.
+  From the lake the flat lawn hung overhead: it is cut out by a stencil that is right only for an eye above it.
+- **Crouching is a squat now** (from `hero`): 1.2 m of room are enough once one is down (SHORT), 1.42 m on the way (BENT, js/play/walk.js). tools/test/walk.mjs goes under boards at 1.3 m.
+- tools/test/below.mjs calls one of 31 ways down in Chiang Mai too slow: 2.4 s from 35 m, the limit is 2.3. The landing is right; left as it is.
+- **Cars behind a walker in a soi** (js/traffic/sim.js, `meets()` and `fits()`): they go round whoever stands or walks there if the street is wide enough and nobody comes the other way, also on the other side of them; behind somebody who runs they stay. In lanes of 3.3 m there is no room past the middle: they stop and hoot. Measure: tools/dev/walk/soi.js; whether anybody is run over: crossing.js.
+- **Camera below an edge** (js/play/camera.js, `ledge()`): in a pit or under a quay, where a step of 0.9 m or more behind hides the chest, it stays on the player's side of the edge instead of looking through the railing above. Stairs, slopes and stalls do not count. Seen in the kiln pit of Sangkhalok only.
+- **Back to a wall** (js/play/camera.js, the line after `dip`): the look goes down by at most 26 degrees more than the player tilts it. Before, it looked 58 degrees down at the floor only to keep the head in the picture.
+- Creeping seen under the house on posts of village-wat (15.6, -37.2 towards +z, 1.44 m of room). Other low ways: koh-kret, river-south, sail-rock, sukhothai-mahathat.
+- Cars in lanes of 3.3 m (Chiang Mai): they pass whoever keeps to the edge; in the middle there is no room, that is no fault.
+- **Stairs inside a house** (js/play/camera.js; measured with tools/dev/walk/stairs.js in the teak house of Phrae, down and up): the camera jumped by up to 1.4 m in one frame, because its 16 cm of air touched the handrail at a flat angle. Now only what is within 10 cm of the line to the lens (LENS) moves it in at once, the rest within a fifth of a second; and a floor with a storey under it no longer lifts it up while the head is below. Worst now 0.2 to 0.47 m, upwards at the edge of the ceiling. The price: for a moment the lens cuts into the handrail.
+- The roofs of the motorcycle-taxi stand and the carport are solid by now (js/th/roadside/solids.js).

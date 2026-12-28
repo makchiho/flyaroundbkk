@@ -105,6 +105,11 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 - The map calls every large plain outline a shed (kind 5). `typify()` in rules.js decides by size, street and neighbours: under 400 m2 a row, a house or a garage; to 1500 m2 (and most larger ones right by a street) `S5.FRONT`: rendered front, sign band, glass, roller doors with a canopy, iron only at the sides; the rest halls, lower than the map says. `o.H` may be lowered (`o.low`), which is written back into the cell. Homes over 21 m long become rows or flats.
 - Out in the country a wall over 12 m within 9 m of a lane sells too. Any other wall over `REAR` (15 m) is a back with windows and doors; signs.js uses the same rule.
 - The front that counts as the main one, with real rooms behind it, is the longest by the street. Shops on both sides of a deep row share its depth.
+- Fronts that fold: a quarter of the steel ones, and all of the old wooden rows (`leaf()` in parts.js, drawn alike at rest by shops.js and on its way by
+  roll.js). They are open or shut, never half. `shutter.down`, `shutter.up` and `shutter.boards` sound within 25 m, two at a time at most.
+- `m.roll()` notes every roller door of a full square; roll.js lets the nearest three within 24 m go up or down for two seconds when a square is built
+  anew at another hour. If one closes, the new square waits until it is down (`held` in near.js). Squares go stale each at its own threshold, so
+  that a street does not shut at one stroke: about 76 builds from 18:00 to 23:00 in a small town on a phone, 5 to 8 ms each, 36 ms at most.
 - `m.keeper(x, z)` marks where somebody minds a shop; near.js puts the nearest three there through js/th/folk.
 - Never give `M.plain` a third and fourth number: they are the hub of a fan, and the thing starts to turn (that was the window frames hanging in the air).
 - At night halls are dark but for a lamp over the door. Measured: stretches of 100 m of street with two or more blank walls: Nan 0.4 -> 0.1 %, Korat 2.3 -> 0.3 %. "Blank" there means sheds of iron and sides without windows; it does not see a gable of iron beside a painted front.
@@ -273,9 +278,57 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
   colour against the wall; in just over half of those with six bays or more the first one or two bays below are a shop. `blockWall()` in low.js paints the same.
 - High rows (over 8.8 m) whose back looks on open ground have a way in there: porch, double door, letter boxes, a path, motorbikes under a roof; at the back
   nearest to a street, and at a second one if a street is within 45 m. Only near by; the painted wall does not show it.
+- **Large and broad (kind 6) in the country**: `broad()` in rules.js makes it a SCHOOL block (galleries, doors, louvres; for hospitals and offices too)
+  unless `th/map/` says shop (stays a mall), farm or works (hall). Towers under 24 m become flats and offices. Before that the painter of malls drew one
+  of three fronts by lot, with panes 5 m high round every wall. Schools over 20 m deep have a flat roof: `form()` and `roofForm()`.
+- **Public buildings** are `isPublic(st)` in rules.js: SCHOOL, and in the country CLINIC, SEAT (the authorities) and PUBLIC (nobody has named it), each
+  with its own paint in `block()` of halls.js and `blockWall()` of low.js: change both. `front.js` builds the porch, the board (names: `CALLED` in names.js,
+  rows of four in the last three cells of the sheet, which has 12 rows now), hedges, the flag; `stair()` in entry.js the stair in the middle, painted from afar too.
+- `near.js` passes the streets of the next cells on (`beside`): before, a house at the edge of a cell did not know the street before it.
+- `court.js` builds the ground before them: a wall with rails and a gate where the kerb is more than 8 m away (`court()` in plot.js measures it at each
+  bay), a drive, a roof for motorbikes, ashoka trees, and beside a school with 24 x 30 m of room a sports ground; `clearing()` in near.js keeps trees and
+  undergrowth off it (`hooks.room`, `hooks.floor`), but not the stones of land-stones.js. A stair tower every 28 m goes up through the eaves; from more than
+  110 m it is only painted.
+- **Temples**: `sacred()` in rules.js gives long plain houses within 48 m of a hall on the map (two at most to each), and what the map calls a house of
+  monks, the hall's roof. Each hall draws its own colours: those of one temple do not match.
+- Weak: a stall of the roadside may stand in such a gate or wall; the drive and the wall end at 110 m; every front has its middle in the same form.
+- What stays a mall or a tower out there: `uAfar` (1 over 40 km from Bangkok) puts a garage at the foot of a tower, panes only at the way in; a mall has
+  doors in the middle of its front, posters beside them, blind sides. Bangkok keeps all of its glass.
+
+- **On a slope** (`terrace.js`): no rail before shops where the walk lies less than 1.05 m up; where the lane leaves no room, the steps lie in the walk
+  itself, at its ends. Before, such rows (Ranong) had a rail from end to end and no way in.
+- House numbers: `number()` in things.js, 32 plates in cell 91 of the sheet; they go up by one along a row. Jars, freezers, piles of cartons and stone
+  tables are solid; crates of bottles, sacks and scooters are not.
+- Seen on the walks and not of the houses: the pool under a street lamp in Takua Pa at 19:30 is so bright that the pavement has no form left.
+
+![Before on the left, after on the right: Trang, Ranong, Nang Loeng (left: main); then a school in Phatthalung and a house number in Ranong](../shots/houses-walks.jpg)
+
+- **Backs of low rows**: `lay()` gives a wall of one storey a strip of 0.5 m for its upper floor, so `side()` took it for a blank party wall. Now every owner
+  has a kitchen window and a louvre there too (the same in low.js, `fl`), and in the country every second a roof on posts to cook under: `kitchens()` in shops.js.
+- Crates, sacks, scooters, bicycles and handcarts are solid as well.
+
+![The back of a row at Karon, before and after](../shots/houses-backs.jpg)
+
+**Memory** (`typify()` and `beside()` in rules.js). The walls of all houses of a cell lie in one table `WALL`, five numbers each from `o.w` on; the fronts of
+the house at hand in `F`, the metres to the street in `FAR`; houses are used again from cell to cell (`BOXES`: keep none of them after `typify()`), so
+`House.set()` has to reset every field that `dress()` does not write. For the squares 4_5, 4_6, 5_5 and 3_5 together 18 MB instead of 215 outlive the young
+heap; every byte that comes out is the same, there and in 13 squares of the country. The peak of seven squares in a row
+(Node, three runs each) does not show it: 148 to 167 MB with the old rules, 127 to 168 with these. What had halved it before were the changes in
+js/worker.js, js/soi.js and js/piers.js. What is won is time: about 100 ms less for clearing away in those seven squares.
+
+**Phones** (`Q.slim`): near houses to 60 m, in full within 24; the sheet of goods in half size from the start (8 MB on the card, as `spent()` had it before,
+but no longer a canvas of 24 MB while it is painted); it goes to the card when its last square is painted, and its canvas is emptied then.
+`node tools/test/housecost.mjs [tile] --phone`: 31,000 to 79,000 triangles in the middle, 230,000 at most; 2 to 4.5 MB, 14 at most. A yard adds at most
+9,700 triangles and 0.65 MB to a square.
+
+![Phrae before and after, schools in Phrae and Trang, a hospital in Phrae, a sports ground](../shots/houses-courts.jpg)
+
+![Phrae before and after, a school in Trang, a hospital in Phrae, offices in Korat, by night, Phrae and Phatthalung from above](../shots/houses-fronts.jpg)
+
+![Phrae twice, a store and a tower in Chiang Mai: before on the left, after on the right](../shots/houses-public.jpg)
 - `OLD_PORTS` in rules.js: set by the names of the old streets in `th/net/` (Si Takua Pa Road, Nakhon Nok Road, Ruangrat Road), not by the middle of the
   town. The rule for merchants' houses fades out over 3 km; sheds and low blocks without a name within 900 m are such rows too, under tiles up to 30 m wide.
-  **Ranong has no tile in `th/map/`**: there are streets but no house in the whole town, only fields and wood.
+  Ranong is in the map since the samples of 950cc85.
 - `m.lamp(x, y, z, strength)` in mason.js: a lamp that lights the ground, as a pool of `js/th/roadside/glow.js` (key `house CELL SQUARE`), no draw call more.
   Porches and the ways into stair towers have one.
 - Porches stand as far as near houses are built (110 m, 60 m on weak machines), without bikes and boxes further off, and come in with the grain of the rest.
@@ -289,3 +342,16 @@ after the shorter programs, th/frames and the huts: every view within 0.1 of wha
 ![Nan, Korat, Maeklong: before on the left, after on the right](../shots/houses-doors.jpg)
 
 - Weak: no numbers on the doors.
+
+## Ends of rows, upper floors, flat roofs: a walk through three plain towns (27 December, night)
+
+Yasothon, Phichit and Ranong at ten in the morning. The dullest thing in all three was the bare end of a row of shops, then rows whose upper floor was a strip without windows, then flat roofs seen from above. All of it holds for the country only (`b.reg > 0`, `uAfar > .5`); Bangkok is as it was.
+
+- **Ends of rows**, `side()` in shops.js and `shopWall()` in low.js: three in five keep the paint of the house (`kept()`), two in five of those have a darker foot of 0.95 m; every floor has its windows, under a slab on 60 % of the houses; an old advert on two in five of those long enough, never across a window. Air conditioners hang between the windows (`dressWall()` in signs.js).
+- **Upper floors**, rules.js: a row with 5.2 to 6.3 m of wall is raised to 6.4 to 6.9 m, for `lay()` gives an upper floor its shutters only from 2.2 m on.
+- **Flat roofs**, `onRoof()` in parts.js: washing and pots on three in ten instead of one.
+- **Nothing lies flat on a wall by less than some 2 cm**: corners are rounded to about a centimetre, and a wall cut round its windows is rounded otherwise than one piece before it. The foot flickered in patches at 8 and at 20 mm; now it is a band of the wall itself (`pierced()` twice, then `reveals()`). The old adverts still lie 14 mm before their wall; no patches seen so far.
+
+![Left before, right after: Phichit and Ranong; below two ends as they are now](../shots/houses-ends.jpg)
+
+Weak: a rain pipe may still cross a window seen from the side of the painted wall; end walls have no shop sign round the corner; the ground of empty plots is bare sand.

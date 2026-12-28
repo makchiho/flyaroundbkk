@@ -48,13 +48,16 @@ export const SITES = [
   S('park', 99.6, 6.95, 15000, { wild: true }), // Thale Ban, Khao Banthat
   S('park', 101.5, 5.8, 20000, { wild: true, big: true }), // Hala-Bala
   // elephants that roam by a river in the hills, in the care of people who do not ride them
-  S('elephant', 98.8605, 19.2155, 700, { n: 5 }), // Mae Taeng
+  S('elephant', 98.86214, 19.21382, 700, { n: 7 }), // Mae Taeng, the meadow by the river: they bathe there in the evening (bath.js)
   S('elephant', 98.6286, 18.6246, 600, { n: 4 }), // Mae Wang
   S('elephant', 99.2465, 18.3583, 600, { n: 5 }), // Hang Chat
   S('elephant', 99.1467, 14.1119, 600, { n: 4 }), // on the Khwae Noi
   // wild ones on the grassland and the road
   S('elephant', 101.371, 14.4205, 900, { n: 4, wild: true }),
   S('elephant', 101.3597, 14.454, 700, { n: 3, wild: true }), // the salt lick at Nong Phak Chi
+  // a mud hole by a country road (js/th/buffalo-wallow); mire: how far from its middle they lie, metres
+  S('buffalo', 99.123408, 18.798855, 20, { n: 6, one: true, mire: 3.4 }),
+  S('buffalo', 100.069741, 14.569551, 20, { n: 7, one: true, mire: 3.4 }), // the same in the plain of Suphan Buri; js/th/buffalo-wallow-suphan
   S('deer', 101.362, 14.452, 700, { n: 6 }),
   S('elephant', 99.62, 12.06, 1200, { n: 7, wild: true }),
   S('deer', 101.373, 14.4385, 900, { n: 7 }), // Khao Yai, by the visitors' centre
@@ -85,6 +88,19 @@ export const SITES = [
   // flying foxes that sleep by day in the trees of a temple
   S('foxes', 101.20185, 13.72152, 130), // Wat Pho Bang Khla
   S('foxes', 101.1657, 13.50597, 130), // Wat Luang Phrommawat, Phanat Nikhom
+  // hawks, buzzards and bazas on their way from Siberia to the islands, past the hill where they are counted. Those of October pass all year here.
+  // way: country metres and height of the foot of each column of warm air; the first is where they come from, the last where they go
+  S('passage', 99.287281, 10.622861, 3000, {
+    way: [
+      [-133500, -343000, 250],
+      [-134250, -344760, 190],
+      [-133877, -345206, 120],
+      [-134077, -346006, 170],
+      [-134477, -346806, 120],
+      [-134677, -347406, 100],
+      [-135300, -349300, 60],
+    ],
+  }), // Khao Dinso
   // catfish fed from the pier of a temple
   S('catfish', 100.4889, 13.7437, 45), // Tha Tien
   S('catfish', 100.4913, 13.7006, 60),
@@ -118,6 +134,8 @@ export const SITES = [
   S('shoal', 99.81491, 10.11649, 60, { schools: OVER(-1.9) }), // Ko Nang Yuan, the Japanese gardens in the eastern bay
   // Similan, in the bay itself, and along the edge of the reef
   S('shoal', 97.64705, 8.66647, 60, { schools: LOW }),
+  // Emerald Cave of Ko Muk, the little water between the tunnel and the sand; js/th/morakot
+  S('shoal', 99.287326, 7.374217, 20, { schools: [['sergeant', 26, [-0.8, 0, -0.9], 2.2, 1.6, 0.6, 0.5, 1]] }),
   S('shoal', 97.64675, 8.66638, 60, {
     schools: [
       ['fusilier', 170, [0, 0, -3.6], 9, 34, 1.4, 1.8, 0.5],
@@ -155,6 +173,9 @@ export const SITES = [
   S('turtle', 97.65, 8.57, 2500),
   S('turtle', 99.835, 10.09, 1500),
   S('turtle', 97.88, 9.42, 3000),
+  // on the sand of Ko Lipe two dogs near the fire bowl; ghost crabs of Maya Bay between the rope and the wood
+  S('dog', 99.304143, 6.486432, 4, { one: true, n: 2, spot: ['sand'] }),
+  S('crab', 98.766001, 7.676646, 9, { one: true, n: 12, spot: ['sand'] }),
   // every temple built by hand has its four dogs
   ...list
     .filter((p) => /^Wat |That Phanom|Pathom Chedi/.test(p.name))

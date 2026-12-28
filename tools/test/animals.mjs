@@ -39,6 +39,9 @@ const W = {
   way: () => 1,
   dry: (x, z) => wet(x, -z) === null,
   push() {},
+  bare: (x, z) => w.at(x, -z),
+  clear: () => 1,
+  room: () => true,
 };
 // ---- 1. squares: the same twice, everybody lives somewhere ----
 const herds = [];
@@ -206,6 +209,48 @@ for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
     const [w0] = phases(b, 5000), [w1] = phases(b, 5290), u = w0 + b.a * 1.5 * 290; // prettier-ignore
     if ([1, 2.3, 0.83, 2.9, 1.3, 4.1].some((k) => abs(Math.sin(k * u) - Math.sin(k * w1)) > 1e-6)) { ok(0, 'a swallow leaps when its phases are taken again'); break; } // prettier-ignore
   }
+  // who is not in the picture is not flown, and everybody in it flies as if there were no picture at all
+  {
+    let wrong = 0, all = 0, shown = 0; // prettier-ignore
+    for (const [id, K] of Object.entries(KIND))
+      if (K.air && !['cross', 'glow'].includes(K.air) && Array.isArray(K.n))
+        for (let k = 0; k < 40; k++) {
+          const h = { id, K, n: K.n[1], seed: k * 37 + 5, x: 100, y: 20, z: -50, wires: null },
+            flown = (seen) => {
+              const L = [];
+              fly(h, { T: 1000 + k * 13.7, hour: 12, w: { ground: () => 3 }, cool: false, seen }, (...a) => L.push(a), () => {}); // prettier-ignore
+              return L;
+            },
+            a = flown(null),
+            b = flown((x, y, z, r) => x + r > 100).map(String),
+            has = new Set(a.map(String));
+          ((all += a.length), (shown += b.length));
+          wrong += b.filter((q) => !has.has(q)).length + a.filter((q) => q[1] > 100 && !b.includes(String(q))).length;
+        }
+    ok(all > 2000 && shown < all * 0.75 && !wrong, `birds out of the picture: ${shown} of ${all} flown, ${wrong} wrong`);
+  }
+  // of those far off the way they look is asked only every fourth picture: they are where they would be all the same, and look nearly so; near ones exactly
+  for (const far of [0, 200]) {
+    let off = 0, turned = 0, all = 0, late = 0; // prettier-ignore
+    for (const [id, K] of Object.entries(KIND))
+      if (K.air && !['cross', 'glow'].includes(K.air) && Array.isArray(K.n))
+        for (let k = 0; k < 12; k++) {
+          const [a, b] = [0, 1].map(() => ({ id, K, n: K.n[1], seed: k * 37 + 5, x: 100, y: 20, z: -50, wires: null }));
+          for (let i = 0; i < 90; i++) {
+            const L = [], M = [], c = { T: 1000 + k * 13.7 + i / 60, hour: 12, w: { ground: () => 3 }, cool: false }; // prettier-ignore
+            fly(a, c, (...q) => L.push(q), () => {}); // prettier-ignore
+            fly(b, { ...c, tick: i, eye: { x: 100 + far, y: 20, z: -50 } }, (...q) => M.push(q), () => {}); // prettier-ignore
+            L.forEach((q, j) => {
+              const p = M[j], d = abs(Math.atan2(sin(q[4] - p[4]), cos(q[4] - p[4]))); // prettier-ignore
+              off = max(off, hypot(q[1] - p[1], q[2] - p[2], q[3] - p[3]));
+              if (hypot(q[1] - 100 - far, q[2] - 20, q[3] + 50) < 110) turned = max(turned, d);
+              all++;
+              if (d > 0.1) late++;
+            });
+          }
+        }
+    ok(off < 1e-9 && turned < 1e-9 && late < all * 0.02, `birds ${far} m off: ${off} m, near ones ${turned}, ${late} of ${all} look another way`);
+  }
   // an ordinary town has a small roost: some of its flocks, none in the fields
   const some = herds.filter((h) => h.throng);
   ok(
@@ -283,12 +328,91 @@ for (const kind of ['dog', 'cat', 'hen']) {
   const far = hypot(L[0].x - L[1].x, L[0].z - L[1].z);
   ok(L.every((b) => b.den?.[3]) && far < 3, `hens wait at one wall in the rain, ${far.toFixed(1)} m apart`);
 }
+// what grows on blocks in the sea: on the stone, most of it in the shade, little on the tops, only crusts in a cleft that is kept free
+{
+  const { overgrow, grown, settled } = await import('../../js/th/animals/stones.js');
+  const site = { toCountry: (x, z) => [x + 1000, 2000 - z] }, said = [], P = { ground: () => -6, point: (o) => said.push(o) }; // prettier-ignore
+  const L = overgrow(P, [[0, -4.6, 0, 20, [4, 2, 3], () => 1], [9, -5, 2, 70, [3, 1.6, 2.4], () => 1]], { free: [[5, 1, 1.6]] }); // prettier-ignore
+  const away = L.map(([x, y, z], i) => Math.min(...[[0, -4.6, 0, 20, 4, 2, 3], [9, -5, 2, 70, 3, 1.6, 2.4]].map(([X, Y, Z, t, a, b, c]) => { const q = (t * PI) / 180, u = (x - X) * cos(q) - (z - Z) * sin(q), w = (x - X) * sin(q) + (z - Z) * cos(q); return abs(hypot(u / a, (y - Y) / b, w / c) - 1) * b; }))); // prettier-ignore
+  ok(L.length > 60 && L.length < 700, `${L.length} corals on two blocks`);
+  ok(
+    away.every((d) => d < 0.6),
+    `they sit on the stone, ${Math.max(...away).toFixed(2)} m off at most`,
+  );
+  ok(L.filter((c) => c[1] > -3.2).length < L.length * 0.12, 'the tops are half bare');
+  ok(
+    L.filter((c) => hypot(c[0] - 5, c[2] - 1) < 1.3).every((c) => c[4] < 0.13),
+    'the cleft is free',
+  );
+  ok(said.length === 1 && said[0].kind === 'growth', 'the page is told once');
+  grown('x', L, site, 0);
+  let n = 0;
+  for (let i = 58; i < 68; i++) for (let j = 120; j < 130; j++) n += settled(i, j, 16, { waterAt: () => 0 }).length;
+  ok(n === L.length, `all of them are planted, ${n}`);
+}
+// macaques at one tray reach one after the other, and everybody gets a turn
+{
+  const { course } = await import('../../js/th/animals/meal.js');
+  let most = 0;
+  const had = new Set();
+  for (let T = 5000; T < 5080; T += 0.1) {
+    const L = Array.from({ length: 17 }, (_, m) => m).filter((m) => course(4711 + m * 7919, m, T).grab > 0);
+    L.forEach((m) => had.add(m));
+    most = max(most, L.length);
+  }
+  ok(most === 1 && had.size === 17, `${most} macaque at a time reaches for the fruit, ${had.size} of 17 had a turn`);
+}
+// bats in a cave: a tunnel of rock with one dome, open at its end
+{
+  const { dorm, moved, colony } = await import('../../js/th/animals/cave.js');
+  const roof = (x, z) => 3.2 + 1.4 * Math.exp(-((x - 14) ** 2 + z * z) / 6),
+    line = [[0, 0, 0, 3], [10, 0, 0, 3], [20, 0, 0, 3], [30, 0, 0, 3], [40, 0, 0, 3]], // prettier-ignore
+    said = [], rock = { f: (x, y, z) => (x > 42 ? -1 : y > roof(x, z) || abs(z) > 3 ? 1 : -1) }; // prettier-ignore
+  const L = dorm({ point: (o) => said.push(o) }, rock, line, [[45, 2.6, 0], [47, 9, 0], [48, 40, 0]]); // prettier-ignore
+  ok(L.length > 12 && L.every(([x, y, z]) => abs(y - roof(x, z)) < 0.03), `${L.length} bats hang from the rock`);
+  ok(
+    L.some(([x]) => abs(x - 14) < 1),
+    'some of them in the dome',
+  );
+  ok(dorm({ brief: true, point: () => ok(false, 'brief') }, rock, line, []) === null, 'nothing is looked for twice');
+  moved('x', said[0], { toCountry: (x, z) => [x, -z] }, 0);
+  const at = (hour) => {
+    const out = [];
+    colony({ x: 20, y: 1.5, z: 0 }, hour, 7000 + hour * 3600, (E, N) => [E, -N], (look, x, y, z, yaw, pitch, bank, flap, open) => out.push([x, y, z, open])); // prettier-ignore
+    return out;
+  };
+  ok(at(12).length === L.length && at(12).every((q) => q[3] < 0.5), 'by day all of them are asleep');
+  let most = 0,
+    hits = 0;
+  for (let h = 18.2; h < 18.4; h += 1 / 3600) {
+    const F = at(h).filter((q) => q[3] === 1);
+    most = max(most, F.length);
+    for (const [x, y, z] of F) if (rock.f(x, y, z) > 0 && L.every((q) => hypot(q[0] - x, q[2] - z) > 1.5)) hits++;
+  }
+  ok(most >= 1 && most <= 9 && hits === 0, `at dusk up to ${most} on the wing at a time, ${hits} times in the rock`);
+  ok(at(21).length < L.length && at(21).length > L.length / 2, 'some are out at night');
+}
+// for a phone every body is a small one: three levels, none of them heavy, and all of its bones still there
+{
+  const { KINDS: Ks } = await import('../../js/th/animals/kinds/index.js');
+  let sum = 0, worst = [0]; // prettier-ignore
+  for (const [id, K] of Object.entries(Ks)) {
+    const A = grow(K, undefined, true), kb = A.levels.flatMap((l) => Object.values(l)).reduce((n, a) => n + (a.byteLength || 0), 0) / 1024; // prettier-ignore
+    ok(A.levels.length === 3 && A.levels.every((l) => l.ind.length > 300 && l.ind.reduce((m, i) => Math.max(m, i), 0) < l.pos.length / 3), `${id} for a phone has three whole bodies`); // prettier-ignore
+    sum += kb;
+    if (kb > worst[0]) worst = [kb, id];
+  }
+  ok(
+    worst[0] < 320 && sum < 6000,
+    `for a phone: the heaviest ${worst[1]} ${worst[0].toFixed(0)} kB, all kinds together ${(sum / 1000).toFixed(1)} MB`,
+  );
+}
 // every animal with legs on a steep meadow, near by and far off, at each level of detail: fore and hind end both touch the ground, whatever it
 // does and also while it lies down and gets up, and no part of it sticks out
 {
   const rise = (x, z) => 0.3 * x + 0.12 * z, G = { ...W, ground: rise, water: () => null, scene: (E, N) => [E, -N] }; // prettier-ignore
   const { KINDS: Ks } = await import('../../js/th/animals/kinds/index.js'); // prettier-ignore
-  const DO = { buffalo: ['graze', 'lie'], cow: ['graze', 'lie'], deer: ['graze', 'lie'], goat: ['graze', 'lie'], elephant: ['eat'], dog: ['stand', 'lie', 'sit'], cat: ['stand', 'loaf'], macaque: ['stand', 'sit', 'eat'], pony: ['graze', 'rest'], monitor: ['stand', 'bask'] }; // prettier-ignore
+  const DO = { buffalo: ['graze', 'lie'], cow: ['graze', 'lie'], deer: ['graze', 'lie'], goat: ['graze', 'lie'], elephant: ['eat'], dog: ['stand', 'lie', 'sit'], cat: ['stand', 'loaf'], macaque: ['stand', 'sit', 'eat', 'hold'], pony: ['graze', 'rest'], monitor: ['stand', 'bask'] }; // prettier-ignore
   for (const [kind, acts] of Object.entries(DO)) {
     const K = Ks[kind], A = grow(K, [0, 1, 2]), out = new Float32Array(A.bones.length * 12), h = herds.find((h) => h.id === kind) ?? (kind === 'pony' && { id: kind, key: 'a led one', seed: 7, n: 1, K: { v: 1.6, r: 1 } }); // prettier-ignore
     // as far as anything reaches from the middle as it was grown: a macaque's tail is longer than the rest
@@ -717,6 +841,201 @@ for (const kind of ['dog', 'cat', 'hen']) {
   ok(
     L.every((c) => c[2] + 0.6 * c[5] < 0),
     'no coral out of the water',
+  );
+}
+// ---- macaques at food laid out for them: they reach for it, eat it sitting, and now and then one runs off; without food nothing changes ----
+{
+  const top = 0.35, flat = { ...W, ground: (x, z) => (hypot(x, z) < 0.8 ? top : 0),
+    bare: () => 0, water: () => null, dry: () => true }; // prettier-ignore
+  const perch = [1.2, 1.3, 1.25].map((r, i) => Object.assign([r * cos(i * 2), r * sin(i * 2), 0], { nest: 'n' + i, top: 0 })),
+    food = [{ E: 0, N: 0, top, r: 0.8, from: 7, to: 17 }];
+  const real = herds.find((h) => h.id === 'macaque');
+  for (const hour of [10, 20]) {
+    const h = {
+      ...real,
+      seed: 4711,
+      n: 3,
+      E: 0,
+      N: 0,
+      x: 0,
+      z: 0,
+      way: [],
+      nests: perch.map((q) => [q]),
+      seats: (m) => [m, 0],
+      jumps: true,
+      site: { perch, food },
+    };
+    const B = [0, 1, 2].map((m) => new Beast(h, m)), c = { T: 9000, dt: 1 / 30, hour, x: { rain: 0, wet: 0 }, me: { x: 1e6, y: 0, z: 0, v: 0, still: 0 }, cars: [], w: flat, say() {} }; // prettier-ignore
+    let grabs = 0, holds = 0, runs = 0, most = 0, high = 0, turned = 0, jump = 0, was = []; // prettier-ignore
+    for (let i = 0; i < 30 * 60 * 20; i++) {
+      c.T += c.dt;
+      B.forEach((b, k) => {
+        const { x: X, z: Z, mode, act } = b;
+        b.near = 50;
+        b.step(c, false);
+        if (i) jump = max(jump, hypot(b.x - X, b.z - Z));
+        if (b.act === 'grab' && act !== 'grab') grabs++;
+        if (b.act === 'hold' && b.loot > c.T) holds++;
+        if (b.act === 'grab' && b.grab > 0.5) turned = max(turned, abs(Math.atan2(Math.sin(b.yaw - Math.atan2(b.z, -b.x)), Math.cos(b.yaw - Math.atan2(b.z, -b.x))))); // prettier-ignore
+        if (b.mode === 'away' && mode !== 'away') (runs++, (was[k] = [b.x, b.z]));
+        if (b.mode === 'away') most = max(most, hypot(b.x - was[k][0], b.z - was[k][1]));
+        if (hypot(b.x, b.z) > 2 && !b.climbs) high = max(high, abs(b.y));
+      });
+    }
+    if (hour === 20) ok(!grabs && !runs, 'they take fruit that is no longer there');
+    else {
+      ok(grabs > 60 && holds > 30 * 60 * 15, `few pieces taken: ${grabs}, eaten for ${holds / 30} s`);
+      ok(runs > 2 && runs < grabs / 3 && most > 7 && most < 9, `runs off ${runs} of ${grabs} times, ${most.toFixed(1)} m`);
+      ok(turned < 0.35, 'reaches past the food: ' + turned.toFixed(2));
+      ok(high < 0.05, 'sits in the air away from its place: ' + high);
+    }
+    ok(jump < 0.3, 'jumps by ' + jump.toFixed(2));
+  }
+}
+// ---- a troop whose nests come and go by the hour: everybody has a seat of its own, only those who lose theirs move, one after the other; before
+// somebody's eyes they walk, leap and climb to it, three at most at a time, and nobody jumps ----
+{
+  const { seating } = await import('../../js/th/animals/seats.js');
+  // a roof 5 m high at x 10 to 14, a table 0.4 m high round 0, 0, a meadow
+  const high = (x, z) => (x > 10 && x < 14 && abs(z) < 6 ? 5 : abs(x) < 1.5 && abs(z) < 1 ? 0.5 : 0);
+  const flat = {
+    ...W,
+    ground: (x, z, y = 0) => (high(x, z) <= y + 0.5 ? high(x, z) : 0),
+    bare: () => 0,
+    water: () => null,
+    dry: () => true,
+    room: (x, y, z, r) =>
+      !(high(x, z) > y + 0.5 || [1, -1].some((i) => high(x + i * r, z) > y + 0.5 || high(x, z + i * r) > y + 0.5)),
+    clear(x, y, z, u, v, q) {
+      for (let k = 0; k <= 40; k++)
+        if (high(x + ((u - x) * k) / 40, z + ((q - z) * k) / 40) > y + ((v - y) * k) / 40) return k / 40;
+      return 1;
+    },
+  };
+  const nest = (name, L, from, to) => L.map(([x, y, z]) => Object.assign([x, -z, y], { nest: name, top: y, from, to }));
+  const N = [
+    nest('roof', [[12, 5, -4], [12, 5, -1.5], [12, 5, 1], [12, 5, 3.5]], 18, 15.5),
+    nest('table', [[-1, 0.5, 0], [0, 0.5, 0], [1, 0.5, 0]], 15.5, 18),
+    nest('by it', [[0, 0, 2], [-2.5, 0, 0]], 15.5, 18),
+    nest('meadow', [[-6, 0, 5], [-7, 0, 6], [-5, 0, 7]]),
+  ]; // prettier-ignore
+  const T = seating(N, 7, 5);
+  let doubled = 0, wrong = 0, moved = 0; // prettier-ignore
+  for (let h = 0; h < 24; h += 0.05) {
+    const L = Array.from({ length: 7 }, (_, m) => T(m, h).join());
+    if (new Set(L).size < 7 && ((h > 0.5 && h < 15.5) || (h > 16.1 && h < 18) || h > 18.6)) doubled++;
+    const real = L.map((q) => N[q.split(',')[0]][0].nest);
+    if (h > 16.05 && h < 18 && real.includes('roof')) wrong++;
+    if (h > 18.55 && real.some((q) => q === 'table' || q === 'by it')) wrong++;
+  }
+  for (let m = 0; m < 7; m++) if (T(m, 12)[0] === 3 && T(m, 17) + '' !== T(m, 12) + '') moved++;
+  ok(
+    !doubled && !wrong && !moved,
+    `seats: ${doubled} times two on one, ${wrong} times in a nest that is closed, ${moved} moved without need`,
+  );
+  const h = { ...herds.find((h) => h.id === 'macaque'), key: 'test', seed: 5, n: 8, E: 0, N: 0, x: 0, z: 0, way: [], nests: N, seats: T, jumps: true, site: {} }; // prettier-ignore
+  const c = { T: 9000, dt: 1 / 30, hour: 15.4, x: { rain: 0, wet: 0 }, me: { x: 0, y: 0, z: 25, v: 0, still: 9 }, cars: [], w: flat, say() {} }; // prettier-ignore
+  const B = Array.from({ length: 8 }, (_, m) => new Beast(h, m)), acts = new Set(); // prettier-ignore
+  let jump = 0, most = 0, late = 0, sunk = 0, walked = 0; // prettier-ignore
+  const run = (minutes, upto) => {
+    for (let i = 0; i < minutes * 1800; i++) {
+      c.T += c.dt;
+      if (c.hour < upto) c.hour += c.dt / 900; // four times as fast as the day
+      for (const b of B) {
+        const o = [b.x, b.y, b.z], was = b.here; // prettier-ignore
+        b.near = 50;
+        b.step(c, false);
+        if (!was) continue;
+        jump = max(jump, hypot(b.x - o[0], b.y - o[1], b.z - o[2]));
+        acts.add(b.act);
+        if (!b.climbs && b.mode === 'calm') sunk = max(sunk, flat.ground(b.x, b.z, b.y + 0.3) - b.y, b.y - high(b.x, b.z));
+      }
+      const go = B.filter((b) => b.trip).length;
+      most = max(most, go);
+      if (go) walked++;
+    }
+    late = B.filter((b) => (b.I.nest !== undefined ? hypot(b.x - b.I.E, b.z + b.I.N) > 1.7 : true)).length;
+  };
+  run(12, 17);
+  ok(!late && acts.has('climb') && acts.has('leap'), `${late} never came to the table; ${[...acts]}`);
+  run(12, 19);
+  ok(!late, late + ' never came back to the roof');
+  ok(most <= 3 && walked > 100, `${most} on the way at once`);
+  ok(jump < 0.3, 'a macaque on the way jumps by ' + jump.toFixed(2));
+  ok(sunk < 0.6, 'a macaque sits in the air or in the ground: ' + sunk.toFixed(2));
+}
+// the evening bath of elephants in people's care: a river north of the meadow, two metres deep in its middle
+{
+  const { ford, bathing, bathe, throwing, isCalf, round, ROUND } = await import('../../js/th/animals/bath.js');
+  const at = (E, N) => (N < 40 ? 1.5 : N < 48 ? 1.5 - (N - 40) * 0.45 : -2.1),
+    w = { at, water: (E, N) => (N > 43.4 && N < 90 ? 0 : null), waterAt: (E, N) => (N > 43.4 && N < 90 ? 0 : null), free: () => true, kind: () => 'grass' }, // prettier-ignore
+    herd = (i, wild) => ({ id: 'elephant', n: 4, i, seed: 77 + i, site: { E: 300, N: 0, wild } });
+  const H = [herd(2), herd(3)]; // 300 lies in square 2: one group to either side
+  for (const h of H) h.ford = ford(h, w);
+  ok(
+    H.every((h) => h.ford?.at.length === 4),
+    'elephants find no place in the river',
+  );
+  ok(!isCalf(herd(2, true), 3) && isCalf(H[0], 3), 'which is the calf');
+  const all = H.flatMap((h) => h.ford.at.map((q, m) => [...q, m]));
+  ok(
+    all.every(([E, N, , m]) => at(E, N) < (m === 3 ? -0.1 : -0.6) && at(E, N) > -1.5),
+    'an elephant bathes on land or out of its depth',
+  );
+  let near = 99;
+  all.forEach((a, i) => all.forEach((b, j) => i < j && a[3] !== 3 && b[3] !== 3 && (near = Math.min(near, hypot(a[0] - b[0], a[1] - b[1]))))); // prettier-ignore
+  ok(near > 3.4, 'two elephants bathe in one place: ' + near.toFixed(1));
+  for (const h of H) {
+    const [a, , , c] = h.ford.at, far = hypot(a[0] - c[0], a[1] - c[1]); // prettier-ignore
+    ok(far > 0.9 && far < 1.6 && c[1] < a[1], 'the calf is not between its mother and the bank');
+    ok(!bathing(h, 12, 0) && bathing(h, 17, 0) && !bathing(h, 19, 0), 'the hours of the bath');
+    ok(!bathing({ ...h, ford: null }, 17, 0), 'a bath without a river');
+  }
+  const seen = new Set(), o = {}; // prettier-ignore
+  let turned = 0;
+  for (let T = 0; T < 4000; T += 7) for (let m = 0; m < 4; m++) (bathe(H[0], m, T, o), seen.add(o.act), (turned += !m && o.act === 'soak')); // prettier-ignore
+  ok(
+    ['douse', 'soak', 'stand'].every((a) => seen.has(a)),
+    'what they do in the river: ' + [...seen],
+  );
+  ok(!turned, 'she who has the calf at her side lies down');
+  ok(abs(throwing(5, 100) - throwing(5, 100 + ROUND)) < 1e-9 && throwing(5, -3) >= 0, 'the round of a throw');
+  // people: keepers at the edge, visitors well back, all of them dry and with their eyes on the river
+  const P = round(H[0].ford, w, 5);
+  ok(P.filter((p) => p[3] === 'keeper').length === 2 && P.length === 8, P.length + ' people by the river');
+  ok(
+    P.every(([, N]) => N < 43.4),
+    'somebody stands in the river',
+  );
+  ok(
+    P.every(([, N, , a]) => a === 'keeper' || N < 35),
+    'visitors at the edge of the water',
+  );
+  ok(
+    P.every(([, , yaw]) => Math.cos(yaw) > -0.2),
+    'somebody turns his back on the elephants',
+  );
+}
+// buffalo in their mud hole through the hot hours, side by side, and on the grass round it at other times; with them their egrets
+{
+  const M = { ...w, at: () => 2, water: () => null, waterAt: () => null, free: () => true, sea: () => false, kind: () => 'paddy', cover: () => 'paddy', sites: [{ kind: 'buffalo', E: 700, N: 700, r: 20, n: 6, one: true, mire: 3.4 }] }; // prettier-ignore
+  const L = [];
+  for (let i = 3; i < 9; i++) for (let j = 3; j < 9; j++) L.push(...settle(i, j, M).filter((h) => h.site?.mire));
+  const [h] = L.filter((h) => h.id === 'buffalo'), e = L.find((h) => h.id === 'egret'); // prettier-ignore
+  ok(L.length === 2 && h?.n === 6 && e?.host === h && e.n === 5, L.length + ' herds at the mud hole');
+  ok(plan(h, M) && plan(e, M), 'no way round the mud hole');
+  const o = {}, at = (g, hour) => { wash(h, hour); g === h || (g.wash = 0); return Array.from({ length: g.n }, (_, m) => ({ ...where(g, m, 5000 + hour * 900, hour, { rain: 0, wet: 0 }, o) })); }; // prettier-ignore
+  const noon = at(h, 12.5), eve = at(h, 17.5); // prettier-ignore
+  let near = 99;
+  noon.forEach((a, i) => noon.forEach((b, j) => i < j && (near = Math.min(near, hypot(a.E - b.E, a.N - b.N)))));
+  ok(noon.every((q) => q.act === 'soak' && hypot(q.E - 700, q.N - 700) < 3.5) && near > 1.9, 'in the mud at noon, ' + near.toFixed(1) + ' m apart'); // prettier-ignore
+  ok(
+    eve.every((q) => q.act !== 'soak' && hypot(q.E - 700, q.N - 700) > 7),
+    'nobody lies in the mud in the evening',
+  );
+  ok(
+    at(e, 12.5).every((q) => q.act !== 'soak' && hypot(q.E - 700, q.N - 700) > 6),
+    'an egret bathes in the mud',
   );
 }
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);

@@ -8,6 +8,7 @@ import { soil } from '../../land/soil.js';
 import { K, LIVERIES } from './kinds.js';
 import { rgb } from './shape.js';
 import { TIE } from './way.js';
+import { STEPS } from './steps.js';
 const v = (x) => ({ value: x });
 export const shared = {
   // four colours to a livery, see kinds.js
@@ -173,6 +174,7 @@ float bar(float x, float w, float p) { return clamp((w * .5 - abs(x)) / p + .5, 
 `;
 export const SKIN_FS =
   LIB +
+  STEPS +
   `
 void main() {
   vec3 N = normalize(vN), V = -vR, a = vC.rgb, e = vec3(0.);
@@ -340,6 +342,12 @@ void main() {
     a *= .88 + .2 * b.r;
     a = mix(a, vec3(.12, .115, .09), .45 * smoothstep(.55, .8, texture2D(tNoise, vec2((vP.x - vP.z) * .4, vP.y * .04)).g) * (1. - abs(N.y)));
     ro = .85;
+  } else if (k == ${K.comb}) {
+    // the steps of moving stairs, s from 0 to 2 across the pair; which way they climb follows from the surface itself
+    vec3 dx = dFdx(vR), dy = dFdy(vR), T = (dy * dFdx(s) - dx * dFdy(s)) * sign(dFdx(s) * dFdy(t) - dFdx(t) * dFdy(s));
+    vec2 b = stepAt(s * 1.1, t, s < 1. ? 1. : -1., -V, normalize(T.xz + 1e-6), fw);
+    a = mix(a * b.x, vec3(.62, .42, .03), b.y * .85);
+    ro = .55;
   } else if (k == ${K.slats}) {
     // louvres, 8 cm apart
     float p = t / .08, w = fw.y / .08, f = fract(p);
@@ -462,7 +470,7 @@ void main() {
   gl_FragColor = vec4(c + e, 1.);
   gl_FragColor.a = (fl & 4) > 0 ? .96 : .98;
 }`;
-export const STILL_FS = SKIN_FS.replace('gl_FragColor.a = (fl & 4) > 0 ? .96 : .98;', 'gl_FragColor.a = 1.;');
+export const STILL_FS = SKIN_FS.replace('gl_FragColor.a = (fl & 4) > 0 ? .96 : .98;', 'gl_FragColor.a = k == 26 ? .98 : 1.;');
 // clear glass laid over the finished picture: its own reflection added, what lies behind let through
 export const PANE_FS =
   LIB +
@@ -479,8 +487,12 @@ vec4 wake() {
   float a = s - l, wash = step(0., a) * smoothstep(b * (.8 + a * .015) + 1., b * .35, t) * exp(-a / (12. + l * 1.6));
   float side = smoothstep(0., 2., s) * step(a, 0.) * smoothstep(1. + m, .1, t - b) * .55;
   float f = max(max(bow, wash * 1.1), side) * smoothstep(.02, .5, v) * (.5 + .5 * v);
-  f *= smoothstep(.42 - .5 * f, .62, n.g * .55 + g.r * .5);
-  f = clamp(f * 1.25, 0., .9);
+  // froth: fine bubbles and thin lines between them, more of it where the water is stirred most; never one closed sheet with holes in it
+  vec4 h = texture2D(tNoise, q * 1.9 + uTime * .03), k = texture2D(tNoise, q * .83 - uTime * .02);
+  float u = clamp((h.r * .4 + h.a * .2 + k.g * .4 - .5) * 2.2 + .5, 0., 1.), line = 1. - smoothstep(0., .09 + m * .2, abs(k.b - .5));
+  f *= .75 + .5 * n.g;
+  f = min(f, 1.) * smoothstep(.95 - f * .85, 1.45 - f * .75, u + line * .35 + g.r * .2) * (.55 + .45 * u);
+  f = clamp(f * .85, 0., .62);
   vec3 c = vec3(.62, .64, .60) * (uSunCol * max(uSun.y, 0.) * .32 + uSkyCol * .62) + vec3(.02, .018, .012) * uNight;
   return vec4(c * f, f);
 }

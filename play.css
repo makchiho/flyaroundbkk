@@ -238,7 +238,9 @@
 }
 .h-task .h-quit {
   display: none;
+  min-width: 48px;
   height: 44px;
+  text-align: right;
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-thickness: 1px;
@@ -270,6 +272,16 @@
   font-size: 19px;
   opacity: 0;
 }
+/* the second key is another thing to do, not the next word */
+.h-ask span + kbd {
+  margin-left: 18px;
+}
+/* in a small window the passing word lies over the street's name: that one waits */
+@media (max-width: 1000px) {
+  #hud:not([data-hand='touch']):has(.h-line.on) > .h-road {
+    opacity: 0;
+  }
+}
 .h-line {
   left: 50%;
   bottom: calc(var(--b) + 64px);
@@ -282,7 +294,7 @@
   opacity: 0;
 }
 /* a passing word may stand before a lit sign or a white wall: a soft dark lies behind it, without an edge, and behind the names of places too */
-:is(.h-line, .h-ask, .h-caption)::before {
+:is(.h-line, .h-ask, .h-caption, #hud.air > .h-task)::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -300,7 +312,7 @@
 .h-line:empty::before {
   content: none;
 }
-:is(.h-line, .h-ask, .h-caption) {
+:is(.h-line, .h-ask, .h-caption, #hud.air > .h-task) {
   isolation: isolate;
 }
 .h-keys {
@@ -539,6 +551,29 @@
 .for-drive .use,
 .for-boat .use {
   bottom: 210px;
+}
+/* a thumb's width, also under a short word */
+@media (pointer: coarse) {
+  .reading :is(.sheet, nav, dialog, #hud) button {
+    min-width: 48px;
+  }
+}
+/* what else one can do there: quieter, over it */
+.pad.use.also {
+  width: max-content;
+  margin-bottom: 58px;
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(12, 16, 22, 0.5);
+}
+/* a phone on its side: beside the camera, not on it */
+@media (max-height: 480px) {
+  .pad.use.also {
+    margin: 0 var(--beside, 94px) 0 0; /* left of the first, whose width touch.js says */
+  }
+  .for-drive .use,
+  .for-boat .use {
+    right: 48px;
+  }
 }
 #hud[data-hand='touch'] {
   --mini: 112px;
@@ -867,7 +902,7 @@
   max-height: min(460px, 100vh - var(--t) - 76px, var(--seen, 100vh) - var(--t) - 64px);
   overscroll-behavior: contain;
   overflow: auto;
-  background: var(--night);
+  background: rgb(12, 16, 23); /* the names of the places to go to stand behind it */
   border-radius: 6px;
   text-shadow: none;
 }
@@ -1244,6 +1279,8 @@
   border-top: var(--thin);
 }
 .cards b {
+  display: block;
+  text-wrap: balance;
   font-weight: 500;
   font-size: 17px;
 }
@@ -1343,7 +1380,7 @@
   }
   .m-page {
     display: none;
-    padding: 12px var(--r) calc(var(--b) + 20px) var(--l);
+    padding: calc(env(safe-area-inset-top) + 6px) var(--r) calc(env(safe-area-inset-bottom) + 44px) var(--l);
   }
   #menu.on-page .m-page {
     display: block;
@@ -1351,11 +1388,14 @@
   #menu.on-page .m-words {
     display: none;
   }
-  .m-back {
+  .m-page .m-back {
     display: block;
-    min-width: 44px;
+    position: relative;
+    z-index: 1; /* the title reaches up into it */
+    min-width: 48px;
+    min-height: 48px;
     text-align: left;
-    font-size: 14px;
+    font-size: 16px;
     text-decoration: underline;
     text-underline-offset: 5px;
   }
@@ -1416,8 +1456,13 @@
   .a-side button:nth-child(n + 3) {
     font-size: 14px;
   }
+  /* two rows: four words above one another reach up to "Close", and the plus lay over it */
   .a-side {
     bottom: calc(var(--b) + 24px);
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-items: end;
+    gap: 0 20px;
   }
 }
 
@@ -1458,6 +1503,16 @@
   bottom: var(--b);
   margin: 0;
   font-size: 14px;
+}
+/* the seconds to a picture with friends */
+.f-help.count {
+  left: 0;
+  right: 0;
+  top: 12%;
+  bottom: auto;
+  font-size: 64px;
+  text-align: center;
+  text-shadow: 0 2px 18px rgba(5, 8, 12, 0.6);
 }
 .f-flash {
   position: absolute;
@@ -1575,7 +1630,7 @@
 #go button:focus-visible {
   outline: 0;
 }
-/* the story is the way in: it is lit, the others stand a little back. What is not there yet is dim, but has its place */
+/* the story is the way in: it is lit, the others stand a little back. Nothing is dim: what is not there yet is done when it is */
 #go button:not([data-t='story'], .chosen) {
   color: rgba(255, 255, 255, 0.8);
 }
@@ -1585,12 +1640,14 @@
 #go button[data-t='story']:not(.later)::after {
   transform: none;
 }
-#go button.later:not(.chosen) {
-  opacity: 0.35;
-}
 #go button.small {
   font-size: 17px;
   font-weight: 400;
+}
+/* fading, they are no longer to be touched: a thumb that comes down on them now wants to walk or steer */
+:is(.play, .fly, .story, .reading, .bare, .clean) #go,
+:is(.play, .fly, .story, .reading, .bare, .clean) #go * {
+  pointer-events: none;
 }
 :is(.play, .fly, .story, .reading, .bare, .clean) #go {
   opacity: 0;
@@ -1629,7 +1686,7 @@
   }
 }
 /* a story may already be speaking over the opening flight: above the first words, and nothing else beside them */
-body:has(#go):not(.play, .fly) #hud > :is(.h-mini, .h-task, .h-turn, .h-menu, .h-photo, .h-say, .pads, .stick) {
+body:has(#go):not(.play, .fly, .story) #hud > :is(.h-mini, .h-task, .h-turn, .h-menu, .h-photo, .h-say, .pads, .stick) {
   opacity: 0;
   visibility: hidden;
 }
@@ -1767,6 +1824,11 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 #hud[data-hand='touch']:has(.h-slip.on) :is(.h-road, .h-dial, .h-turn, .h-task, .h-money, .h-say) {
   opacity: 0;
 }
+@media (max-width: 380px) {
+  #hud[data-hand='touch'] .h-slip h3 {
+    font-size: 16px;
+  }
+}
 @media (max-height: 480px) {
   #hud[data-hand='touch'] .h-slip {
     right: calc(var(--r) + 116px);
@@ -1851,7 +1913,8 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 }
 /* the other words at the foot of the picture stand down meanwhile */
 /* one thing to read at a time: the keys wait for a passing word, and nothing lies over the pan while something is cooked */
-#hud:has(.h-line.on) > .h-keys,
+/* (in the first minute the line says where to and the keys under it how) */
+#hud:not(.first):has(.h-line.on) > .h-keys,
 #hud:has(.h-keys.on) > .h-road,
 #hud:has(.h-beat.on) > :is(.h-ask, .h-line, .h-keys, .h-road, .h-caption, .h-mini) {
   opacity: 0;
@@ -1864,6 +1927,11 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 /* ---- words that stand in the world ---- */
 .h-over {
   inset: 0;
+  contain: strict; /* what moves in here concerns nobody else on the page */
+}
+/* moved by the graphics card, not painted again at every step */
+.h-over > .go.on {
+  will-change: transform;
 }
 .h-over > div {
   position: absolute;
@@ -1924,6 +1992,17 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
   border: 2px solid #fff;
   border-radius: 50%;
   background: var(--lit);
+}
+/* out of the picture: an arrow that says which way to turn; pointing down, it is behind one */
+.h-over .go.edge::after {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  border: 0;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M9 2 15.5 15.5 9 12.2 2.5 15.5Z' fill='%23ff4f9d' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transform: rotate(var(--turn, 0deg));
 }
 
 /* ---- missions ---- */
@@ -2067,7 +2146,7 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 .h-card h3 {
   margin: 0 0 10px;
   font-weight: 300;
-  font-size: 32px;
+  font-size: clamp(26px, 7.4vw, 32px);
   line-height: 1.12;
   text-wrap: balance;
 }
@@ -2107,6 +2186,10 @@ body:has(#go) #fly {
 /* on a phone what is said stands above the buttons, and between the thumbs when it lies on its side */
 #hud[data-hand='touch'] .h-talk {
   bottom: calc(var(--b) + 250px);
+}
+/* in the air the buttons are fewer, and the machine one flies stands in the middle of the picture */
+#hud.air[data-hand='touch'] .h-talk {
+  bottom: calc(var(--b) + 176px);
 }
 #hud[data-hand='touch'] .h-beat {
   bottom: calc(var(--b) + 262px);
@@ -2262,48 +2345,48 @@ body:has(#go) #fly {
   text-transform: none;
 }
 /* playing together, the first time: my own figure beside what is said about it */
-.first {
+.myself {
   display: flex;
   gap: 24px;
   align-items: center;
   max-width: var(--page);
   margin: 0 0 12px;
 }
-.first .doll {
+.myself .doll {
   flex: none;
   width: 120px;
   min-height: 200px;
 }
-.first img {
+.myself img {
   width: 120px;
   height: 120px;
   object-fit: cover;
   border-radius: 50%;
 }
-.first .doll:has(img) {
+.myself .doll:has(img) {
   min-height: 120px;
 }
-.first canvas {
+.myself canvas {
   max-width: 100%;
   max-height: 200px;
 }
-.first p {
+.myself p {
   margin: 0 0 10px;
 }
 /* a phone held upright: the figure above the words, not beside a column three words wide */
 @media (max-width: 480px) {
-  .first {
+  .myself {
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
   }
-  .first .doll:has(img),
-  .first img {
+  .myself .doll:has(img),
+  .myself img {
     width: 76px;
     height: 76px;
     min-height: 0;
   }
-  .first p {
+  .myself p {
     margin-bottom: 7px;
   }
 }
@@ -2590,21 +2673,24 @@ body:has(#go) #fly {
   left: 0;
   right: auto;
   bottom: 40px;
-  max-width: calc(100vw - var(--l) - var(--mini) - 84px);
+  max-width: calc(100vw - var(--l) - var(--mini) - 64px);
   opacity: 0;
   transition: opacity 0.35s;
 }
 #hud[data-hand='touch'] .h-radio.on .names {
   opacity: 1;
 }
-#hud[data-hand='touch'] .names b {
-  font-size: 18px;
+/* one name is enough here: the one the reader can read. The second is empty for readers of Thai */
+#hud[data-hand='touch'] .names :is(b, span) {
+  font-size: clamp(13px, 3.8vw, 18px);
+  font-weight: 400;
   line-height: 1.2;
 }
-#hud[data-hand='touch'] .names span {
+#hud[data-hand='touch'] .names :is(span:empty, b:has(+ span:not(:empty))) {
   display: none;
 }
 #hud[data-hand='touch'] .names small {
+  font-weight: 300;
   font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2701,6 +2787,20 @@ body:has(#go) #fly {
   opacity: 1;
   visibility: visible;
 }
+/* what the names are for: somebody who sees this for the first time does not know that they are the way there */
+.a-ask {
+  position: absolute;
+  left: var(--l);
+  top: calc(var(--t) + 46px);
+  margin: 0;
+  font-size: 17px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.a-wish.on + .a-ask {
+  opacity: 1;
+}
 .a-wish button {
   position: absolute;
   left: 0;
@@ -2765,10 +2865,26 @@ body:has(#go) #fly {
   .a-wish.on ~ .a-side {
     bottom: calc(var(--b) + 150px);
   }
+  .a-ask {
+    top: auto;
+    bottom: calc(var(--b) + 160px);
+    max-width: 50vw;
+    line-height: 1.25;
+  }
 }
 @media (max-height: 480px) and (min-width: 761px) {
   .a-wish b {
     font-size: 19px;
+  }
+  .a-ask {
+    display: none; /* no room, and the lines say it */
+  }
+  .a-wish button {
+    min-height: 44px;
+    padding: 8px 0;
+  }
+  .a-wish button:nth-child(3n) {
+    display: none;
   }
   .a-wish span {
     display: none;
@@ -2866,6 +2982,13 @@ body:has(#go) #fly {
     bottom: 44px;
   }
 }
+/* upright, under the small map, which comes along */
+@media (max-width: 480px) and (min-height: 481px) {
+  .fly #hint {
+    top: calc(max(14px, env(safe-area-inset-top)) + 134px);
+    bottom: auto;
+  }
+}
 /* four words are the beginning; the page's own advice would be a fifth */
 body:has(#go):not(.play, .fly) #hint {
   visibility: hidden;
@@ -2883,6 +3006,7 @@ body:has(#go):not(.play, .fly) #hint {
 }
 /* four seconds and still not there: what is being done, in one small line under it; the words make room for that */
 #go button {
+  min-width: 48px; /* a thumb's width, also under a word of three letters */
   transition:
     margin 0.5s cubic-bezier(0.3, 0, 0.2, 1),
     opacity 0.4s;
@@ -3037,4 +3161,316 @@ body:has(#go .chosen) {
   #hud:not([data-hand='touch']):has(.h-line.on) > .h-ask {
     bottom: calc(var(--b) + var(--mini) + 100px);
   }
+}
+
+/* the small map waits until the start has faded */
+body:has(#go):not(.story) #hud.air > .h-mini {
+  opacity: 0;
+}
+/* while the page says how one steers, no goal is named yet (js/play/hud/tour.js) */
+body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
+  opacity: 0;
+}
+
+/* ---- the first minute (js/play/hud/first.js): one thing at a time, and no button that nobody has explained ---- */
+#hud > :is(.h-road, .h-photo, .h-mini, .h-menu, .h-top) {
+  transition: opacity 0.8s;
+}
+#hud.first > :is(.h-road, .h-caption, .h-top, .h-photo, .h-tuk, .h-say, .h-radio),
+#hud.first:not(.driving, .air) > .h-mini {
+  opacity: 0;
+  visibility: hidden !important;
+}
+#hud.first .pads :is(.p-run, .p-jump, .p-view, .p-horn, .p-lights) {
+  opacity: 0;
+  pointer-events: none;
+}
+.pads .pad {
+  transition: opacity 0.8s;
+}
+/* the stick shows by itself what it is for: pushed forward and let go, until somebody does the same */
+#hud.show-walk[data-hand='touch'] > .stick:not(.on) {
+  opacity: 0.95;
+}
+#hud.show-walk .stick:not(.on) .knob {
+  animation: first-walk 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes first-walk {
+  0%,
+  12% {
+    translate: 0 0;
+  }
+  40%,
+  68% {
+    translate: 0 -40px;
+  }
+  92%,
+  100% {
+    translate: 0 0;
+  }
+}
+#hud.show-gas .p-gas {
+  border-color: #fff;
+  background: rgba(217, 19, 110, 0.82);
+  animation: first-gas 1.5s ease-in-out infinite alternate;
+}
+@keyframes first-gas {
+  to {
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud.show-walk .stick .knob {
+    translate: 0 -30px;
+  }
+}
+
+/* ---- the three stories as pictures, the first a little larger; the ways of going about are small below them ---- */
+#go.pictures {
+  display: block;
+}
+#go .cards {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  align-items: end;
+  gap: 14px;
+  width: min(860px, 100%, 175vh);
+  margin-bottom: 14px;
+}
+#go .ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 34px;
+}
+#go .ways button {
+  min-height: 48px;
+  font-size: 25px;
+  font-weight: 400;
+  color: #fff;
+}
+#go .ways button.small {
+  font-size: 17px;
+}
+#go .card {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  color: #fff;
+  box-shadow: 0 6px 30px rgba(5, 8, 12, 0.45);
+}
+#go .card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1.2s cubic-bezier(0.2, 0, 0.1, 1);
+}
+#go .card:is(:hover, :focus-visible, .chosen) img {
+  transform: scale(1.05);
+}
+#go .card:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+#go .card span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 44px 14px 13px;
+  background: linear-gradient(0deg, rgba(5, 8, 12, 0.82), rgba(5, 8, 12, 0.5) 55%, transparent);
+}
+#go .card:first-child span {
+  font-size: 20px;
+}
+#go .card small,
+#go-away small {
+  display: block;
+  font-size: 0.78em;
+  font-weight: 400;
+}
+/* the small ones have their name only: the picture says the rest */
+#go .card:not(:first-child) small {
+  display: none;
+}
+#go .card:not(:first-child) span {
+  background: linear-gradient(0deg, rgba(5, 8, 12, 0.72), rgba(5, 8, 12, 0.28) 50%, transparent);
+  padding-top: 20px;
+}
+#go .card img {
+  object-position: 40% 75%;
+}
+/* how far it is with the one that was pressed */
+#go .card::after {
+  bottom: 0;
+  height: 4px;
+}
+#go .card.chosen::after {
+  animation: none;
+  transform: scaleX(var(--of, 0.2));
+  transition: transform 2.4s cubic-bezier(0.1, 0.6, 0.2, 1);
+}
+#go .card[data-says] {
+  margin-bottom: 0;
+}
+#go .card[data-says]::before {
+  z-index: 1;
+  left: 14px;
+  top: 12px;
+}
+@media (max-width: 680px) {
+  #go.pictures {
+    transform: none; /* it stays where it is: words that sink after some seconds put a card under the finger that meant "Walk" */
+  }
+  #go .cards {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  #go .card:first-child {
+    grid-column: 1 / -1;
+    aspect-ratio: 2;
+  }
+  #go .card {
+    font-size: 15px;
+  }
+  #go .card span {
+    padding: 34px 11px 10px;
+  }
+  #go .ways {
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+  #go .ways button {
+    font-size: 21px;
+  }
+}
+@media (max-height: 480px) {
+  #go.pictures {
+    transform: none;
+  }
+  #go .card {
+    font-size: 14px;
+  }
+  #go .card:first-child span {
+    font-size: 16px;
+  }
+  #go .card span {
+    padding: 26px 11px 9px;
+  }
+}
+
+/* on a phone the pictures and the four words need the whole foot of the page: its own bar does not stand behind them */
+@media (max-width: 680px), (max-height: 480px) {
+  body:has(#go.pictures):not(.play, .fly, .story, .reading, .bare, .clean) #dock {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* a scene of a story on a phone: nobody steers in it, so the thumbs' buttons are away and the words stand at its foot, not on a face */
+#hud.wide[data-hand='touch'] > :is(.stick, .pads, .h-menu) {
+  opacity: 0;
+  pointer-events: none;
+}
+#hud.wide[data-hand='touch'] > .h-talk {
+  bottom: calc(9.5vh + 14px);
+}
+@media (max-height: 480px) {
+  #hud.wide[data-hand='touch'] > .h-talk {
+    bottom: calc(9.5vh + 4px);
+    width: min(620px, 82vw);
+  }
+}
+/* a story begins far off: until that place stands its picture is what one sees, over the dark, with how far it is */
+#go-away {
+  position: fixed;
+  z-index: 9;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: go-says 0.4s both;
+  transition: opacity 0.8s;
+}
+#go-away.gone {
+  opacity: 0;
+}
+#go-away div {
+  position: relative;
+  width: min(720px, 88vw, 100vh);
+  aspect-ratio: 3 / 2;
+  border-radius: 6px;
+  overflow: hidden;
+}
+#go-away img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#go-away p {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 60px 18px 20px;
+  font-size: 20px;
+  font-weight: 500;
+  color: #fff;
+  background: linear-gradient(0deg, rgba(5, 8, 12, 0.82), rgba(5, 8, 12, 0.5) 55%, transparent);
+}
+#go-away i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--lit);
+  transform: scaleX(var(--of, 0.2));
+  transform-origin: left;
+  transition: transform 1.6s ease-out;
+}
+
+/* in the thick of the cloud there is nothing to do yet */
+#hud.cloudy > :is(.h-keys, .h-ask, .h-line) {
+  opacity: 0;
+}
+#hud.bright .p-lights,
+#hud.no-view .p-view,
+#hud.no-horn .p-horn {
+  opacity: 0;
+  pointer-events: none;
+}
+#hud.no-radio > .h-radio,
+#hud.no-photo > .h-photo {
+  opacity: 0;
+  visibility: hidden !important;
+}
+/* the longest names of places in two lines, not three, on a narrow phone */
+@media (max-width: 400px) {
+  .a-card h2 {
+    font-size: 26px;
+  }
+}
+/* what is said in the air stands before pale roofs too */
+.fly #hint:not(:empty) {
+  isolation: isolate;
+}
+.fly #hint:not(:empty)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -30px -56px;
+  background: radial-gradient(
+    closest-side,
+    rgba(5, 8, 12, 0.46),
+    rgba(5, 8, 12, 0.38) 35%,
+    rgba(5, 8, 12, 0.18) 65%,
+    transparent
+  );
 }

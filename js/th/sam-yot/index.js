@@ -5,10 +5,12 @@ import { wall as plain } from '../kit/halls.js';
 import { buddha } from '../kit/figures.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { dice, floodlight, heaps, image, lerp, noise, old, prangTower, tuft, tufts, wallLine, worn, wornColumn, wornStair, wornWall } from '../ayutthaya/index.js'; // prettier-ignore
+import { spread } from '../market/stalls.js';
 import { housings, swifts, skin, stone } from '../ayutthaya/index.js';
 export { place } from './place.js';
 const F = 1.3, // floor of the towers
-  Z = 0.25; // the line they stand on
+  Z = 0.25, // the line they stand on
+  FEAST = [-15.4, 18.8, -48]; // where fruit is laid out for the macaques: x, z, turn; its front to those who arrive
 // what they are built of: laterite below, grey stucco where it has held
 const LAT = [0, 0.35, 0.8, 'laterite', 0x86543a],
   LIME = [0, 0.2, 0.95, 'stucco', 0xaea48f],
@@ -92,11 +94,13 @@ const LIGHTS = [[-13.2, 0, 13.9, 0, 1.25, 12, 46], [12.6, 0, 13.9, 0, 1.25, 12, 
 // the walk of brick round the platform; earth and straw spread from it into the lawn (../ayutthaya/skin.js)
 const WALK = [[-24, -13], [23.6, -13], [23.6, 12.6], [7.6, 12.6], [7.6, 25], [-8.6, 25], [-8.6, 12.6], [-24, 12.6], [-24, -13]]; // prettier-ignore
 export function* build(P) {
-  P.skin(skin(LIGHTS, [[WALK, 2.6]]));
+  // beside the brick walk, tracks without bricks: worn into the lawn by those who cut across to the door, to the fruit and to the bench
+  const TRACKS = [[[-37, -1.4], [-29, 5], [-22, 11], [-18.6, 16.6]], [[-18.4, 21.6], [-13, 25.6], [-8.6, 26.2]], [[-12.8, 16.6], [-12.6, 13], [-13.2, 9.6]], [[-12.6, 20.6], [-9.4, 20]], [[23.6, 12.6], [28, 20], [30, 34]], [[7.6, 14], [11, 11], [12.6, 9.6]]]; // prettier-ignore
+  P.skin(skin(LIGHTS, [[WALK, 2.6], ...TRACKS.map((l) => [l, 0.5])]));
   P.flood(0xffc07c, 1, 20);
   const lawn = [[-39, -32], [38.3, -33.4], [38.3, -13], [42, -5], [46.4, 24.6], [-39, 48.8]]; // prettier-ignore
   P.part('ground', { near: 200, solid: false }, (g) => {
-    P.paving(g, lawn, { mat: 'lawn', colour: 0x647c36, ink: { p: 0.22, age: 0.35 }, lift: 0.03, cell: 14 }); // prettier-ignore
+    P.paving(g, lawn, { mat: 'lawn', colour: 0x647c36, ink: { p: 0.4, age: 0.35 }, lift: 0.03, cell: 14 }); // prettier-ignore
     const o = { mat: 'bricks', colour: 0x93604a, ink: { age: 0.7 }, lift: 0.07, step: 12 };
     P.path(
       g,
@@ -116,7 +120,7 @@ export function* build(P) {
     yield* worn(g, O, [...lotus(F, 0.2).map(([d, y, s]) => [d - 0.2, y, s]), [-0.6, F + 0.005]], { seed: 3, wear: 0.09, cell: 0.9, lid: false }); // prettier-ignore
     g.ink('laterite', 0x7d5340, { age: 0.9 });
     // the floor, in rectangles so that it bends nowhere
-    for (const [x, z, w, l] of [[-0.35, 0.25, 7.5, 15.7], [12.6, 0.25, 7, 14.1], [-13.2, 0.25, 7, 14.1], [6.25, 0.25, 5.8, 9.1], [-6.9, 0.25, 5.7, 9.1], [17.3, 0.25, 2.5, 6.3], [-17.9, 0.25, 2.5, 6.3]]) g.push().move(x, 0, z).flat(square(w, l), F).pop(); // prettier-ignore
+    for (const [x, z, w, l] of [[-0.35, 0.25, 7.5, 15.7], [12.6, 0.25, 7, 14.1], [-13.2, 0.25, 7, 14.1], [6.25, 0.25, 5.8, 9.1], [-6.9, 0.25, 5.7, 9.1], [17.3, 0.25, 2.5, 6.3], [-17.9, 0.25, 2.5, 6.3]]) g.push().move(x, 0, z).flat(square(w, l), F + 0.012).pop(); // prettier-ignore
     for (const [x, z, a, w] of [[12.6, 7.4, 0, 2.2], [-13.2, 7.4, 0, 2.2], [12.6, -6.9, 180, 2.2], [-13.2, -6.9, 180, 2.2], [-0.35, -7.7, 180, 2.4], [18.5, 0.25, 90, 2.2], [-19.1, 0.25, 270, 2.2]]) g.at(x, 0, z, a, 1, (g) => (old(g, ...LAT), wornStair(g, w, F - 0.02, 1.7, { seed: x + z, rise: 0.22, cheeks: 0.42 }))); // prettier-ignore
   });
   // ---- the three towers and the corridors between them ----
@@ -162,7 +166,7 @@ export function* build(P) {
     const X = -0.35, W = 6.3, a = 8.2, b = 19.2, m = (a + b) / 2, l = b - a, B = ['brick', undefined, { p: 0.42, q: 0.25, age: 0.7, glow: 0.8 }]; // prettier-ignore
     old(g, 0.1, 0.5);
     g.push().move(X, 0, m);
-    yield* worn(g, square(W + 0.8, l + 0.8), [[0.12, 0], [0.12, 0.25], [0, 0.35], [0, 0.6]], { seed: 90, wear: 0.1, cell: 1, lid: false }); // prettier-ignore
+    yield* worn(g, square(W + 0.8, l + 0.8), [[0.12, 0], [0.12, 0.25], [0, 0.35], [0, 0.6]], { seed: 90, wear: 0.1, cell: 1, lid: 'kerb' }); // prettier-ignore
     g.ink('bricks', 0x96604a, { age: 0.95 }).flat(square(W + 0.8, l + 0.8), 0.57);
     g.at(0, 0, l / 2 + 0.4, 0, 1, (g) => (old(g, 0.05, 0.4), wornStair(g, 2.4, 0.57, 0.95, { seed: 91, rise: 0.19, cheeks: 0.35 }))); // prettier-ignore
     g.at(0, 0.56, -l / 2 + 0.75, 0, 1, (g) => (old(g, 0.05, 0.3), wornStair(g, 1.7, F - 0.58, 0.8, { seed: 92, rise: 0.2 })));
@@ -258,9 +262,28 @@ export function* build(P) {
 
   // ---- trees: the map shows none; the lawn is open, a few stand at its corners ----
   for (const [k, x, z, h] of [['tamarind', -33, -27, 10], ['rain', 32, -27, 12], ['tamarind', -32, 39, 11], ['flame', 38, 18, 8], ['flame', -34, 18, 8], ['tamarind', 8, 32, 9]]) P.tree(k, x, z, h, { wide: 4 }); // prettier-ignore
-  for (const [x, z] of [[-20, 30], [22, 24], [34, -5], [-20, -27], [16, -27]]) P.tree('frangipani', x, z, 4.2); // prettier-ignore
+  for (const [x, z] of [[-27, 31], [22, 24], [34, -5], [-20, -27], [16, -27]]) P.tree('frangipani', x, z, 4.2); // prettier-ignore
 
-  swifts(P, [[-0.35, 0.25, 9, 12, 24], [0, 0, 19, 8, 19]], 28);
+  swifts(
+    P,
+    [
+      [-0.35, 0.25, 9, 12, 24],
+      [0, 0, 19, 8, 19],
+    ],
+    28,
+  );
+
+  // ---- fruit for the macaques, on a plinth with a red cloth; the front stays free for those who sit on it ----
+  P.part('feast', { near: 60, close: 10 }, (g) => g.at(FEAST[0], 0, FEAST[1], FEAST[2], 1, (g) => {
+    g.ink('concrete', 0xa39c8e, { age: 0.6 }).box(0, -0.1, 0, 3.3, 0.42, 1.6);
+    g.solid(false).ink('cloth', 0xa8261e, { p: 0.02, age: 0.35 }).box(0, 0.32, 0, 3.36, 0.02, 1.66);
+    // it hangs over the edge in folds
+    if (g.level) for (const [w, d, t] of [[3.36, 0.83, 0], [1.66, 1.68, 90], [3.36, 0.83, 180], [1.66, 1.68, 270]]) g.at(0, 0, 0, t, 1, (g) => g.sheet((u, v) => [(u - 0.5) * w, 0.34 - 0.2 * (1 - v), d + (1 - v) * (0.012 + 0.014 * Math.sin(u * w * 21))], g.fine ? w * 14 : w * 5, 1, { thick: 0 })); // prettier-ignore
+  })); // prettier-ignore
+  // laid out in the morning, eaten up by the evening
+  const fruit = [FEAST[0], 0.345, FEAST[1], FEAST[2], 1], laid = P.copies('feast fruit', { near: 24, close: 9, far: 110, cast: false }, (g) => (g.solid(false), spread(g.move(0, 0, -0.24), 'fruit', 3.1, 1, 5, { R: 0.23, skip: 0.1 })), [fruit]); // prettier-ignore
+  let there = true;
+  P.tick((dt, eye, time, h) => { const on = h > 7 && h < 17.5; if (on !== there) laid.set(0, (there = on) ? fruit : [fruit[0], -60, fruit[2], 0, 0.001]); }); // prettier-ignore
 
   // ---- people ----
   P.crowd(-33, -2.8, 4, 1.6, { turn: 90 });
@@ -271,19 +294,43 @@ export function* build(P) {
   P.walk([[-39, -2.7], [-24, -2.8], [-24, -13], [23.6, -13], [23.6, 12.6], [7.6, 12.6], [7.6, 25], [-8.6, 25], [-8.6, 12.6], [-24, 12.6], [-24, -2.8]], { width: 1.8, perMetre: 0.05 }); // prettier-ignore
   P.sound('birds', 30, 8, -24, { r: 60 });
   P.point({ id: 'towers', name: 'The three towers', local: 'ปรางค์สามองค์', x: 0, z: 25, r: 5, kind: 'view', about: 'In the 13th century they stood for the Buddha in the middle, with Avalokiteshvara and Prajnaparamita beside him. Low corridors lead from one to the next.' }); // prettier-ignore
-  P.point({ id: 'macaques', name: 'The macaques', local: 'ลิงลพบุรี', x: -24, z: 6, r: 5, kind: 'view', about: 'Long-tailed macaques live all round the towers. Since 1989 the town has laid out a feast of fruit for them once a year.' }); // prettier-ignore
-  // where macaques sit: nests of places among which one can go on foot, [x, height, z]; the heights of roofs and walls are measured on the model
-  // (js/th/animals gives every one of the troop a nest and a place of its own in it)
-  const NESTS = {
-    'west ridge': [-9.6, -8.3, -7, -5.7, -4.4].map((x) => [x, 6.46, Z]),
-    'east ridge': [3.6, 4.9, 6.2, 7.5, 8.9].map((x) => [x, 6.47, Z]),
-    'hall, west wall': [[-3.15, 4.3, 9.2], [-3.15, 4.09, 11.2], [-3.15, 3.92, 13.2], [-3.15, 4.05, 15]],
-    'hall, east wall': [9.4, 11.2, 13, 14.8, 16.2].map((z) => [2.45, 4.58, z]),
-    'terrace, left': [[-16.1, F, 6.4], [-14.8, F, 6.1], [-11.6, F, 6.1], [-10.1, F, 6.4]],
-    'terrace, right': [[9.5, F, 6.4], [11, F, 6.1], [14.2, F, 6.1], [15.7, F, 6.4]],
-    fence: [2.4, 4.2, 6, 7.8, 9.6].map((z) => [-39, 1.18, z]),
-    'lawn, left': [[-27.5, 0.04, 9.6], [-25, 0.04, 10.8], [-22.6, 0.04, 9.2], [-21.4, 0.04, 6.6], [-26, 0.04, 7.6]],
-    'lawn, right': [[21.4, 0.04, 6.2], [23.6, 0.04, 7.8], [22.6, 0.04, 10], [20.6, 0.04, 8.6]],
+  P.point({ id: 'macaques', name: 'The macaques', local: 'ลิงลพบุรี', x: -16.8, z: 21.6, r: 5, kind: 'view', about: 'Long-tailed macaques live all round the towers. Since 1989 the town has laid out a feast of fruit for them once a year.' }); // prettier-ignore
+  // where macaques sit: nests of places among which one can go on foot, [x, height, z]; the heights of roofs, steps and walls are measured on the model
+  // (js/th/animals gives every one of the troop a nest and a place of its own in it: 34 / nests each, and it adds two nests on the wires of the street)
+  const [fx, fz, ft] = FEAST, fa = (ft * Math.PI) / 180, by = (L, y = 0.04) => L.map(([r, f]) => [fx + r * Math.cos(fa) + f * Math.sin(fa), y, fz - r * Math.sin(fa) + f * Math.cos(fa)]); // prettier-ignore
+  const FRUIT = {
+    'front, left': by([[-1.9, 1.25], [-1.15, 1.35], [-0.4, 1.25]]),
+    'front, right': by([[0.4, 1.3], [1.1, 1.2], [1.8, 1.35]]),
+    'on it, left': by([[-1.4, 0.55], [-0.85, 0.55], [-0.3, 0.55]], 0.345),
+    'on it, right': by([[0.3, 0.55], [0.85, 0.55], [1.4, 0.55]], 0.345),
+    'beside it, right': by([[2.2, -0.7], [2.3, 0], [2.2, 0.7]]),
+    'beside it, left': by([[-2.2, -0.7], [-2.3, 0], [-2.2, 0.7]]),
   }; // prettier-ignore
-  for (const [nest, L] of Object.entries(NESTS)) L.forEach(([x, y, z], i) => P.point({ id: `perch-${nest}-${i}`, name: '', local: '', x, y, z, r: 0.6, kind: 'perch', nest })); // prettier-ignore
+  const ROUND = {
+    bench: [19.4, 20, 20.6].map((z) => [-10.9, 0.49, z]),
+    'steps, left': [[-14.6, 1.1, 8], [-14.6, 0.9, 8.35], [-14.6, 0.5, 9.05]],
+    'steps, right': [[-11.8, 1.1, 8], [-11.8, 0.9, 8.35], [-11.8, 0.5, 9.05]],
+    terrace: [[-16.1, F, 6.4], [-15.4, F, 6.1], [-11, F, 6.1], [-10.1, F, 6.4]],
+    porch: [[-14.6, 4.97, 4.2], [-13.9, 5.82, 4.2], [-13.2, 6.09, 4.2], [-12.5, 5.76, 4.2], [-11.8, 4.9, 4.2]],
+    ridge: [-8.3, -7, -5.7].map((x) => [x, 6.46, Z]),
+    wall: [[-3.15, 4.09, 11.2], [-3.15, 3.92, 13.2], [-3.15, 4.05, 15]],
+    kiosk: [[-29.4, 3.35, -8.4], [-28.6, 3.35, -9.2], [-29.4, 3.35, -10]],
+  }; // prettier-ignore
+  // before the evening most come down to the fruit: two nests of the buildings are given up for three more there
+  const { ridge, wall, porch, kiosk, terrace, ...near } = ROUND, late = { 'second row': by([[-1.3, 2.3], [-0.4, 2.15], [0.5, 2.3], [1.4, 2.2]]), behind: by([[-0.9, -1.25], [0, -1.3], [0.9, -1.25]]), 'coming from the steps': by([[2.9, -2.4], [3.2, -1.5], [3.3, -0.5]]) }; // prettier-ignore
+  // and when the cloth is empty they sleep high up, on the roofs and the platform: 8 nests of 5
+  const NIGHT = {
+    'ridge, left': [-9.6, -8.3, -7, -5.7, -4.8].map((x) => [x, 6.44, Z]),
+    'ridge, right': [[3.9, 6.77], [5, 6.46], [6.2, 6.4], [7.4, 6.77], [8.6, 6.43]].map(([x, y]) => [x, y, Z]),
+    'porch, left': ROUND.porch,
+    'porch, right': [[11.2, 4.94], [11.9, 5.78], [12.6, 6.09], [13.3, 5.75], [14, 4.86]].map(([x, y]) => [x, y, 4.2]),
+    'terrace, left': [[-16.1, F, 6.4], [-15.4, F, 6.1], [-14.8, F, 6.5], [-11, F, 6.1], [-10.1, F, 6.4]],
+    'terrace, right': [[9.7, F, 6.4], [10.4, F, 6.1], [14.8, F, 6.1], [15.6, F, 6.4], [15.6, F, 5.6]],
+    'wall, front': [[-3.15, 4.09, 11.2], [-3.15, 4.08, 12.2], [-3.15, 3.92, 13.2], [-3.15, 3.94, 14.1], [-3.15, 4.04, 15]],
+    steps: [...ROUND['steps, left'], [-14.6, F, 7.2], [-14.3, F, 6.9]],
+  }; // prettier-ignore
+  // everybody has a seat in a nest that is open. Whoever's nest closes walks, leaps or climbs to another, one after the other within half an hour (js/th/animals/seats.js): so every hour needs seats for all
+  for (const [L, from, to] of [[FRUIT, 6, 18], [late, 15.5, 18], [near, 6, 18], [{ ridge, wall, porch, kiosk, terrace }, 6, 15.5], [NIGHT, 18, 6]])
+    for (const [nest, G] of Object.entries(L)) G.forEach(([x, y, z], i) => P.point({ id: `perch-${nest}-${i}-${from}`, name: '', local: '', x, y, z, r: 0.6, kind: 'perch', nest: `${nest} ${from}`, from, to })); // prettier-ignore
+  by([-1.4, -0.7, 0, 0.7, 1.4].flatMap((r) => [[r, 0.38], [r, -0.55]]), 0.36).forEach(([x, y, z], i) => P.point({ id: `feast-${i}`, name: '', local: '', x, y, z, r: 0.35, kind: 'feast', from: 7, to: 17.5 })); // prettier-ignore
 }

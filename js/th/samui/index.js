@@ -1,18 +1,20 @@
 // Wat Phra Yai on Ko Fan, Samui: the golden image on its terrace, the gallery round it, the stair between nagas, the bells one strikes on the way round.
 // Relied on: outlines and ways of the open map; height (12 m), year (1972) and posture of the image as commonly given. Worked out here: terrace, gallery, roofs.
 import { buddha } from '../kit/figures.js';
-import { bell, bench, flag, lampPost, nagaStair, pot } from '../kit/parts.js';
+import { bell, bench, lampPost, nagaStair, pot } from '../kit/parts.js';
+import { templeFlag } from './flag.js';
 import { cloister, hall, offerings, platform } from '../kit/halls.js';
 import { stall } from '../kit/houses.js';
 import { boat } from '../kit/town.js';
 import { COPY } from '../kit/mats.js';
 import { clock } from '../../play/online/clock.js';
+import { keepers } from '../market/keepers.js';
 export { place } from './place.js';
 const { sin, cos, PI, max, abs } = Math;
 const T = 4.2, W = 17, D = 18, BASE = 4.4; // the terrace: height, half its length and breadth; the seat of the image // prettier-ignore
 const N = 26, RISE = T / N, TREAD = 0.34; // prettier-ignore
 export function build(P) {
-  P.flood(0xffe0a8, 1.8, 18);
+  P.flood(0xffe0a8, 1.8, 18, 0, { aloft: [4.4, 1.2] }); // the second row stands on the terrace, for the image
   P.part('terrace', { near: 300, close: 26 }, (g) => {
     platform(g, 2 * W, 2 * D, T, { mat: 'wash', o: { age: 0.45 }, floor: ['tiles', 0xb8674a, { age: 0.3 }] });
     if (g.fine) {
@@ -72,13 +74,14 @@ export function build(P) {
   P.part('hall', { near: 240, close: 24 }, function* (g) { g.push().move(33, 0, 27.5).turn(90); hall(g, { style: 'central', w: 13, l: 25, floor: 1, wall: 4.4, bays: 6, porch: [1, 0], aisles: 2, front: 1, steps: 3, altar: true, roof: { laps: 3, front: 1, back: 1, field: 0xb4461f, border: 'green' } }); yield; g.pop(); }); // prettier-ignore
   const SHOPS = [[34, -8.5, 6], [39, -7.8, 10], [44, -7, 12], [49, -5.8, 14], [54, -4.4, 16], [59, -2.8, 17], [64, -1.2, 17]]; // prettier-ignore
   for (const k of [0, 4]) P.part('shops ' + k, { near: 110, close: 14 }, (g) => SHOPS.slice(k, k + 4).forEach(([x, z, t], i) => g.at(x, 0.03, z, -t, 1, (g) => stall(g, 3, { goods: ['fruit', 'cloth', 'flowers', 'food'][(i + k) % 4], cover: 'awning', colour: [0xc8502e, 0x2a6a8a, 0xe0b040, 0x3a8a5a][(i + k) % 4], seed: i + k })))); // prettier-ignore
+  keepers(P, SHOPS.map(([x, z, t]) => [x, z, -t, 0.03]), [7.5, 20.5], 820);
   P.part('court', { near: 220, close: 0, solid: false }, (g) => {
     P.paving(g, [[-23, -23], [22, -23], [30, -12], [66, -5], [78, 8], [74, 20], [48, 13], [19, 11], [19, 23], [-23, 23]], { mat: 'slabs', colour: 0xc2b49c, ink: { age: 0.45 }, lift: 0.05 }); // prettier-ignore
   });
   const flags = [], posts = []; // prettier-ignore
   for (let i = 0; i < 7; i++) { const x = 29 + i * 6.4; flags.push([x, 0, (i % 2 ? 7.5 : -7.2) + max(0, x - 40) * 0.22, 90 + i * 40, 1]); } // prettier-ignore
   for (const [x, z] of [[24, -6], [24, 6], [36, -7], [50, -6], [64, 6], [-20, -21], [-20, 21], [12, -21]]) posts.push([x, 0, z]);
-  P.copies('flag', { near: 70, far: 320, solid: false }, (g) => flag(g, 6, 1.4, [[0xf0b020, 1]]), flags);
+  P.copies('flag', { near: 70, far: 320, solid: false }, (g) => templeFlag(g), flags);
   P.copies('lamp post', { near: 60, far: 300 }, (g) => lampPost(g, 3.6, { style: 'lantern', colour: 0x6a2a1a }), posts);
   for (const [x, y, z] of posts) P.lamp(x, y + 3.6, z, 0.6, 0xffdca8);
   for (const [x, z] of [[9, -8], [9, 8], [-9, -9], [-9, 9]]) P.lamp(x, T + 3, z, 0.7, 0xffd69a, { spark: false, r: 12 });

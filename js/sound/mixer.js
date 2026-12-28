@@ -36,7 +36,7 @@ let small = false,
   walls = null, // whether solid.js knows anything yet
   worklet = false;
 export const ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0, fx: 0, fy: 0, fz: -1, me: null };
-export const count = { shots: 0, loops: 0, engines: 0, beds: 0, dropped: 0, bytes: 0, room: null }; // and tell(name, loud), if a test puts it there
+export const count = { shots: 0, loops: 0, engines: 0, beds: 0, dropped: 0, bytes: 0, room: null }; // and tell(name, loud, its description), if a test puts it there
 // p glides to x, nearly there after 3 k seconds. Told the same again it does nothing: every order costs the sound's own thread more than the
 // sound itself, and most things stay as they are from one frame to the next. Whoever sets p by hand forgets p.goal.
 const to = (p, x, k = 0.1) => {
@@ -82,12 +82,16 @@ function spread(out) {
 // ---- setting up ----
 // 32000 a second reach up to 16 kHz, higher than any radio station, and everything costs a third less than at the rate of the loudspeakers.
 // It is the rate of the worker's sounds as well: what need not be stretched is only copied. And 512 at a time instead of 128 (browsers that
-// cannot do that take no notice): the way from node to node costs more than the work there. Who refuses is asked for less
+// cannot do that take no notice; a phone 24000, for its memory): the way from node to node costs more than the work there. Who refuses is asked for less
 function context() {
   const Context = window.AudioContext || window.webkitAudioContext;
   if (!Context) throw Error('this browser has no Web Audio');
   let no;
-  for (const how of [{ latencyHint: 'playback', sampleRate: 32000, renderSizeHint: 512 }, { latencyHint: 'playback' }, undefined])
+  for (const how of [
+    { latencyHint: 'playback', sampleRate: small ? 24000 : 32000, renderSizeHint: 512 },
+    { latencyHint: 'playback' },
+    undefined,
+  ])
     try {
       return how ? new Context(how) : new Context();
     } catch (e) {
@@ -95,15 +99,17 @@ function context() {
     }
   throw no;
 }
-/** wakes the context; to be called inside a touch or a key. Never throws, but what it promises may never come */
-export async function touch() {
+/** wakes the context; to be called inside a touch or a key. Never throws, but what it promises may never come. hard: it says that it runs, or
+ *  that it was interrupted, and stands still (an iPhone after a call or behind the locked screen): put it to sleep first */
+export async function touch(hard = false) {
   if (!ctx) return;
   // an iPhone whose switch at the side is on "silent" would keep quiet otherwise
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
   } catch {}
   try {
-    if (ctx.state === 'running') return;
+    if (ctx.state === 'running' && !hard) return;
+    if (hard) ctx.suspend().catch(() => {});
     const woken = ctx.resume();
     // old ones wake only when something is played
     const s = ctx.createBufferSource();
@@ -113,6 +119,35 @@ export async function touch() {
     await woken;
   } catch {}
 }
+/** takes everything down: what was decoded, the worker, the worklet, the context. Loops and engines stay as notes and sound again after open() */
+export function close() {
+  if (!ctx) return;
+  for (const s of shots.splice(0)) {
+    s.dead = true;
+    if (s.src) s.src.onended = null;
+  }
+  // (a new context counts its seconds from 0)
+  for (const l of loops) Object.assign(l, { real: null, wait: false, stamp: 0 });
+  for (const e of engines) Object.assign(e, { real: null, asked: false, stamp: 0, crank: 0, rested: undefined });
+  placed.clear();
+  store.clear();
+  asked.clear();
+  for (const b in ducked) delete ducked[b];
+  for (const e of echoes.values()) clearTimeout(e.clock);
+  echoes.clear();
+  here = null;
+  hrtf = 0;
+  Object.assign(used, { back: USUAL, gain: 0, at: 0 });
+  Object.assign(count, { shots: 0, loops: 0, engines: 0, beds: 0, bytes: 0, room: null });
+  queue.length = orders.length = 0;
+  making = null;
+  for (const who in staff) dismiss(who);
+  ctx.close().catch(() => {});
+  made = ctx = main = worker = yard = an = null;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'auto'; // the music of others may go on
+  } catch {}
+}
 const within = (p, sec, what) => {
   let clock;
   return Promise.race([p, new Promise((_, no) => (clock = setTimeout(() => no(Error(what + ' did not answer')), sec * 1000)))]).finally(() => clearTimeout(clock)); // prettier-ignore
@@ -120,19 +155,25 @@ const within = (p, sec, what) => {
 let made = null;
 /** builds the desk, once; if that fails the next call begins afresh */
 export function open(phone) {
-  return (made ??= build(phone).catch((e) => {
-    made = null;
-    worker?.terminate();
-    ctx?.close()?.catch?.(() => {});
-    ctx = main = worker = null;
+  if (made) return made;
+  const mine = (made = build(phone).catch((e) => {
+    if (made === mine) {
+      made = null;
+      queue.length = 0;
+      making = null;
+      for (const who in staff) dismiss(who);
+      ctx?.close()?.catch?.(() => {});
+      ctx = main = worker = null;
+    }
     throw e;
   }));
+  return mine;
 }
 async function build(phone) {
   small = phone;
   // to tell front from back costs a small machine too much
   if ((navigator.hardwareConcurrency || 4) < 6) CAP.hrtf = 0;
-  if (small) CAP = { all: 22, beds: 7, loops: 5, engines: 3, hrtf: 0, bytes: 40e6 };
+  if (small) CAP = { all: 22, beds: 7, loops: 5, engines: 3, hrtf: 0, bytes: 16e6 };
   ctx = context(); // nothing may be waited for before this line: see switch.js
   main = ctx.createGain();
   main.gain.value = 0;
@@ -174,18 +215,84 @@ async function build(phone) {
   wet.channelCount = 1;
   wet.channelCountMode = 'explicit';
   wide = spread(outside);
-  worker = new Worker(new URL('js/sound/worker.js', document.baseURI), { type: 'module', name: 'sound' });
-  worker.onmessage = heard;
   const known = new Promise((yes, no) => {
     told = yes;
-    // one that cannot even begin never will
-    worker.onerror = (e) => (console.error('sound worker', e.message), no(Error('sound worker ' + (e.message ?? ''))));
+    refused = no; // one that cannot even begin never will
   });
   rate = min(ctx.sampleRate, 48000);
-  worker.postMessage({ rate });
+  worker = { postMessage: tell };
+  hire('maker');
   await within(known, 20, 'the sound worker');
 }
-let told = null;
+let told = null,
+  refused = null;
+// The workers. A laptop has one for everything. On a phone what a worker has thrown away while it made sounds stays in memory until its rubbish is
+// collected, some 25 to 50 MB after arriving in a street: so there `maker` gets one sound at a time, and goes after a few megabytes or when nothing is
+// asked for, with all it had; the next who wants something hires a new one. The radio must not be cut off: it has a worker of its own while it plays.
+const ENOUGH = 3e6, // bytes made
+  IDLE = { maker: 3, radio: 10 }, // seconds
+  staff = { maker: null, radio: null },
+  called = { maker: 0, radio: 0 },
+  tapes = new Set(), // the numbers of the music that worker is playing: it must not go while a call holds everything up
+  queue = [];
+let making = null, // what the maker of a phone has in its hands
+  output = 0;
+function hire(who) {
+  const w = (staff[who] = new Worker(new URL('js/sound/worker.js', document.baseURI), { type: 'module', name: 'sound' }));
+  called[who] = performance.now();
+  w.onmessage = heard;
+  w.onerror = (e) => {
+    console.error('sound worker', e.message);
+    refused?.(Error('sound worker ' + (e.message ?? '')));
+    if (staff[who] !== w || !small) return;
+    // the net was gone for a moment: once more, a little later
+    dismiss(who);
+    if (who === 'maker') setTimeout(next, 3000);
+  };
+  w.postMessage({ rate, small });
+  return w;
+}
+function dismiss(who) {
+  staff[who]?.terminate();
+  staff[who] = null;
+  if (who !== 'maker') return tapes.clear();
+  output = 0;
+  if (making) queue.unshift(making);
+  making = null;
+}
+function tell(m) {
+  const who = small && m.id === undefined ? 'radio' : 'maker';
+  if (small && who === 'maker') return (queue[m.soon ? 'unshift' : 'push'](m), next());
+  called[who] = performance.now();
+  if (m.radio) {
+    // (as in worker.js: who begins ends all others, but beside them only the old one)
+    const { station, run, beside, old } = m.radio;
+    if (station === -1) tapes.delete(run);
+    else (beside ? tapes.delete(old) : tapes.clear(), tapes.add(run));
+    if (station === -1 && !staff[who]) return;
+  }
+  (staff[who] ?? hire(who)).postMessage(m);
+}
+function next() {
+  if (!ctx || making || !queue.length) return;
+  making = queue.shift();
+  called.maker = performance.now();
+  (staff.maker ?? hire('maker')).postMessage(making);
+}
+// on a phone: that sound is there
+function finished(m) {
+  if (making?.id !== m.id) return;
+  making = null;
+  output += m.ch?.reduce((a, d) => a + d.byteLength, 0) ?? 0;
+  called.maker = performance.now();
+  if (output > ENOUGH) dismiss('maker');
+  next();
+}
+function rest() {
+  for (const who in staff)
+    if (staff[who] && !(who === 'maker' ? making : tapes.size) && performance.now() - called[who] > IDLE[who] * 1000)
+      dismiss(who);
+}
 // The ear gets used to a place: where it is quiet it hears further, where it is loud a little less. What counts is the background, not what
 // passes by: that falls quickly and rises slowly, so a train or an aeroplane is as loud as it is. A forest at night stays quieter than a
 // crossroads, but nobody has to reach for the volume between the two. (Only the world outside; not the player's own feet, engine, radio.)
@@ -214,6 +321,7 @@ function listen() {
 export const listeners = { radio: null };
 
 // ---- sounds from the worker ----
+const SPARE = 3e6; // a phone keeps so much of what nobody hears any more: the next bird need not be made again
 const store = new Map(); // key -> { buffer, gain, used, bytes, wait: [functions] }
 let ids = 0;
 const asked = new Map();
@@ -226,6 +334,7 @@ function heard({ data: m }) {
   if (m.radio !== undefined) return listeners.radio?.(m);
   const s = asked.get(m.id);
   asked.delete(m.id);
+  if (small) finished(m);
   if (!s) return;
   if (m.err) {
     console.error('sound', s.key, m.err);
@@ -237,18 +346,29 @@ function heard({ data: m }) {
   m.ch.forEach((d, i) => b.copyToChannel(d, i));
   s.buffer = b;
   s.gain = m.gain ?? 1;
+  s.wide = m.wide;
   s.bytes = b.length * b.numberOfChannels * 4;
   s.used = ctx.currentTime;
   count.bytes += s.bytes;
   s.wait.splice(0).forEach((f) => f(s));
-  // the longest unused go when there is too much
-  if (count.bytes > CAP.bytes)
-    for (const [k, q] of [...store].filter(([, q]) => q.buffer && !q.busy).sort((a, b) => a[1].used - b[1].used)) {
-      if (count.bytes < CAP.bytes * 0.8 || ctx.currentTime - q.used < 20) break;
-      count.bytes -= q.bytes;
-      store.delete(k);
-    }
+  if (count.bytes > CAP.bytes) clear(CAP.bytes * 0.8, small ? 4 : 20);
 }
+/** the longest unused go until no more than `left` bytes are there, but nobody who was heard within so many seconds */
+function clear(left, sec) {
+  for (const [k, q] of [...store].filter(([, q]) => q.buffer && !q.busy).sort((a, b) => a[1].used - b[1].used)) {
+    if (count.bytes < left || ctx.currentTime - q.used < sec) break;
+    count.bytes -= q.bytes;
+    store.delete(k);
+  }
+}
+/** is a worker there at the moment? */
+export const busy = () => !!(staff.maker || staff.radio);
+/** what lies ready, the greatest first: [[name, MB, seconds since it was last heard; 0: it sounds], ...] */
+export const stock = () =>
+  [...store]
+    .filter(([, s]) => s.buffer)
+    .map(([k, s]) => [k, +(s.bytes / 1e6).toFixed(2), s.busy ? 0 : Math.ceil(ctx.currentTime - s.used)])
+    .sort((a, b) => b[1] - a[1]);
 export function need(key, message, then, soon = false) {
   let s = store.get(key);
   if (!s) {
@@ -424,7 +544,7 @@ export function shot(name, how = {}) {
         s.e.gain.linearRampToValueAtTime(0, at + last + 0.03);
         src.connect(s.e);
       } else src.connect(s.line.g);
-      count.tell?.(name, v.loud);
+      count.tell?.(name, v.loud, v);
       src.start(at);
       if (m.loop) src.stop(at + last + 0.05);
       src.onended = () => drop(s, 0);
@@ -441,7 +561,7 @@ function drop(s, sec) {
   const i = shots.indexOf(s);
   if (i >= 0) shots.splice(i, 1);
   count.shots = shots.length;
-  if (s.b) s.b.busy--;
+  if (s.b) (s.b.busy--, (s.b.used = ctx.currentTime));
   if (!s.line) return;
   s.src.onended = null;
   if (!sec) return s.line.end();
@@ -515,18 +635,29 @@ export class Loop {
       this.v.scale = b.gain / this.v.base;
       src.buffer = b.buffer;
       src.loop = true;
-      src.connect(line.g);
+      // what lies all around has two sides again: the one channel on the left, and on the right another moment of it
+      let twin = null;
+      if (b.wide && this.v.x === undefined) {
+        const both = ctx.createChannelMerger(2);
+        twin = ctx.createBufferSource();
+        Object.assign(twin, { buffer: b.buffer, loop: true });
+        [src, twin].forEach((s, i) => s.connect(both, 0, i));
+        both.connect(line.g);
+        twin.start(0, floor(b.buffer.length * 0.43) / b.buffer.sampleRate);
+      } else src.connect(line.g);
       count.tell?.(this.name, this.v.loud);
       // at a whole sample, or every one of them has to be mixed from two
       const now = this.how.time?.(); // music is at the same bar for everybody
       src.start(
         0,
-        now !== undefined
-          ? floor((now % b.buffer.duration) * b.buffer.sampleRate) / b.buffer.sampleRate
-          : (this.how.from ?? floor(Math.random() * b.buffer.length) / b.buffer.sampleRate),
+        twin
+          ? 0
+          : now !== undefined
+            ? floor((now % b.buffer.duration) * b.buffer.sampleRate) / b.buffer.sampleRate
+            : (this.how.from ?? floor(Math.random() * b.buffer.length) / b.buffer.sampleRate),
       );
       b.busy++;
-      this.real = { line, src, b };
+      this.real = { line, src, twin, b };
       this.weigh();
       line.set(0);
       line.g.gain.cancelScheduledValues(ctx.currentTime);
@@ -538,13 +669,14 @@ export class Loop {
   follow(k = 0.1) {
     if (!this.real) return;
     this.real.line.set(k);
-    to(this.real.src.playbackRate, cl(this.pitch * (this.shift || 1), 0.05, 8), 0.08);
+    for (const s of [this.real.src, this.real.twin]) if (s) to(s.playbackRate, cl(this.pitch * (this.shift || 1), 0.05, 8), 0.08);
   }
   rest(sec = 0.4) {
     const r = this.real;
     if (!r) return;
     this.real = null;
     to(r.line.g.gain, 0, sec / 3);
+    r.twin?.stop(ctx.currentTime + sec * 1.4);
     r.src.stop(ctx.currentTime + sec * 1.4);
     r.src.onended = () => {
       r.b.busy--;
@@ -576,8 +708,17 @@ const BASE = {
     electric: 1200,
     bicycle: 1200,
     samlor: 1200,
+    rowboat: 1200,
+    etan: 1100,
   },
-  KINDS_DRY = new Set(['electric', 'bicycle', 'samlor']);
+  KINDS_DRY = new Set(['electric', 'bicycle', 'samlor', 'rowboat']);
+// what the engines are told goes over in one letter a frame: the envelope costs more than what is in it
+let orders = [];
+function send() {
+  if (!orders.length) return;
+  yard?.port.postMessage({ orders });
+  orders = [];
+}
 export class Motor {
   constructor(kind, how = {}) {
     this.kind = kind;
@@ -605,7 +746,7 @@ export class Motor {
   stop(sec = 0.5) {
     this.gone = true;
     engines.delete(this);
-    if (this.real && !this.real.src) this.tell(0, 0);
+    if (this.real && !this.real.src) (this.tell(0, 0), send());
     this.rest(sec);
   }
   // the vehicle the player sits in is not behind the windscreen
@@ -614,7 +755,8 @@ export class Motor {
       this.how.own ?? (this.x === undefined || (ear.me && hypot(this.x - ear.me.x, this.z - ear.me.z) < 2.6 && ear.me.riding))
     );
   }
-  weigh() {
+  // between: only the place is asked for. How fast it comes nearer shows from one mix to the next: the traffic moves ten times a second, not every frame
+  weigh(between = false) {
     const v = (this.v ??= {
       ...describe('', this.how, { level: this.mine() ? -9.5 : -2, ref: 3.2, reach: 420 }),
       bus: this.how.bus || (this.mine() ? 'own' : 'vehicles'),
@@ -623,10 +765,12 @@ export class Motor {
     v.y = this.y ?? ear.y;
     v.z = this.z;
     v.gain = this.gain * (this.mine() ? 1 + (KNEES[this.kind] ?? 0) * (1 - cl(max(this.p.load, (this.p.rpm - 1500) / 8000))) : 1);
-    v.shut += (this.shut - v.shut) * 0.25;
+    if (!between) v.shut += (this.shut - v.shut) * 0.25;
     if (v.x === undefined) return (v.loud = v.gain * v.base);
-    const was = v.d;
     hear(v);
+    if (between) return v.loud;
+    const was = this.far ?? v.d;
+    this.far = v.d;
     if (this.stamp && ctx.currentTime > this.stamp) {
       const rate = (v.d - was) / (ctx.currentTime - this.stamp);
       this.shift = abs(rate) < 70 ? (this.shift ?? 1) * 0.5 + 0.5 * (343 / (343 + rate)) : 1;
@@ -643,7 +787,7 @@ export class Motor {
     yard.port.postMessage({ at, kind: this.kind, seed: this.seed });
     yard.connect(line.g, at);
     this.real = { line, at, from: ctx.currentTime };
-    this.told = '';
+    this.told = null;
     count.tell?.('engine ' + this.kind, this.v.loud);
     line.set(0);
     line.g.gain.cancelScheduledValues(ctx.currentTime);
@@ -694,10 +838,11 @@ export class Motor {
   }
   tell(rpm, speed) {
     const { load, slip, inside, surface } = this.p,
-      now = [rpm / 4, load * 60, speed * 5, slip * 40, inside * 40].map(Math.round).join() + surface;
-    if (now === this.told) return;
-    this.told = now;
-    yard.port.postMessage({ at: this.real.at, to: { rpm, load, speed, slip, inside, surface } });
+      { at } = this.real,
+      was = this.told;
+    // what nobody would hear is not said
+    if (was && abs(was.rpm - rpm) < 4 && abs(was.load - load) < 0.016 && abs(was.speed - speed) < 0.2 && abs(was.slip - slip) < 0.025 && abs(was.inside - inside) < 0.025 && was.surface === surface) return; // prettier-ignore
+    orders.push({ at, to: (this.told = { rpm, load, speed, slip, inside, surface }) });
   }
   rest(sec = 0.9) {
     const r = this.real;
@@ -706,7 +851,9 @@ export class Motor {
     this.real = null;
     this.rested = ctx.currentTime;
     to(r.line.g.gain, 0, sec / 3);
+    const here = ctx;
     setTimeout(() => {
+      if (ctx !== here) return; // the whole desk has gone
       if (r.src) {
         r.src.stop();
         r.src.disconnect();
@@ -748,29 +895,47 @@ export class Place {
 
 // ---- the echo ----
 const GLIDE = 0.65; // three of these make two seconds, and 95 of a hundred
-let rooms = [null, null],
-  now = 0;
+// To set one up costs the page up to 14 ms, so those of the last places stay: who goes in and out of a door hears two in turn. One that gets
+// nothing any more and has died away costs nothing
+const echoes = new Map(); // name -> { c, g, on: something goes in, clock }
+let here = null; // the one that is heard
+const unfeed = (e) => {
+  if (e.on) wet.disconnect(e.c);
+  e.on = false;
+};
 export function room(name) {
   if (count.room === name) return;
   count.room = name;
   const enter = (b) => {
     if (count.room !== name) return;
-    const old = rooms[now];
-    now = 1 - now;
+    const old = here;
+    here = null;
     if (old) {
       to(old.g.gain, 0, GLIDE);
-      setTimeout(() => (wet.disconnect(old.c), setTimeout(() => (old.c.disconnect(), old.g.disconnect()), 4000)), 6000 * GLIDE);
+      old.clock = setTimeout(() => unfeed(old), 6000 * GLIDE);
     }
-    rooms[now] = null;
     if (!b) return;
-    const c = ctx.createConvolver();
-    c.normalize = false;
-    c.buffer = b.buffer;
-    const g = G(0, wide);
-    c.connect(g);
-    wet.connect(c);
-    to(g.gain, wets[name] * 0.5, GLIDE);
-    rooms[now] = { c, g };
+    here = echoes.get(name);
+    echoes.delete(name);
+    if (!here) {
+      const c = ctx.createConvolver();
+      c.normalize = false;
+      c.buffer = b.buffer;
+      here = { c, g: G(0, wide) };
+      c.connect(here.g);
+    }
+    clearTimeout(here.clock);
+    echoes.set(name, here); // the last is the latest
+    for (const [k, e] of echoes) {
+      if (echoes.size <= (small ? 3 : 5)) break;
+      clearTimeout(e.clock);
+      e.g.disconnect();
+      unfeed(e);
+      echoes.delete(k);
+    }
+    if (!here.on) wet.connect(here.c);
+    here.on = true;
+    to(here.g.gain, wets[name] * 0.5, GLIDE);
   };
   if (name) need('room ' + name, { room: name, small, sr: ctx.sampleRate }, enter);
   else enter(null);
@@ -812,6 +977,10 @@ let turn = 0,
   roar = 0, // the loudest engine of late
   most = 0.05; // how loud the loudest has been of late
 export function mix(engineFrames) {
+  if (small) {
+    clear(SPARE, 30);
+    rest();
+  }
   unduck();
   listen();
   const L = [...loops].filter((l) => meta[l.name]),
@@ -869,10 +1038,12 @@ export function mix(engineFrames) {
       s.line.set(0.05);
     }
   for (const p of placed) p.set({});
+  send();
 }
 // between two mixes: what moves fast
 export function quick() {
-  for (const e of engines) if (e.real) (e.weigh(), e.follow(0.03));
+  for (const e of engines) if (e.real) (e.weigh(true), e.follow(0.03));
+  send();
 }
 export function shift(dx, dz) {
   for (const s of [...loops, ...engines, ...shots.map((s) => s.v), ...[...placed].map((p) => p.v)])

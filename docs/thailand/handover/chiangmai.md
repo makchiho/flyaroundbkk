@@ -189,3 +189,116 @@ Shown: the most triangles drawn at once anywhere on the grounds (`node tools/dev
 - `js/th/transit/ride.js`, `hoist.js`: `cabin.outside` { up, pitch, swing } for the view from outside.
 - `js/th/transit/hoist.js`: `cabin.sit`: whoever gets on sits down at once and looks ahead (agreed through the lead).
 - Needed: `node tools/places.mjs` after every merge of this part; the back wall of `cloister()` from the kit.
+
+## Bua Tong, the sticky waterfall (`js/th/bua-tong`)
+
+One walks up the falling water: three levels of pale lime, 8, 10 and 7 m high, with a pool under each. `rock.js` is the shape. The land, the feet
+and the mesh all read it: `form` is the smooth gully, `surface` adds the lobes one steps on, `crust` is what lies between the land's height and the
+drawn rock, `film` is how deep the water over it is (7 cm on the slopes, more in the pools). `water.js` is the look. The slopes stay under what
+`walk` allows, and as there is water everywhere on them nobody slides.
+
+**From the open map:** where the falls, the car park, its two huts, the loop road and the spring lie, and the heights of the land all round (the gully
+really falls from 508 to 476 m there).
+
+**Guessed, because no open source says it:** the exact shape, height and width of the levels and pools; the course of the brook from the spring and
+below the falls (it follows the land downhill); the stairs on the west bank and the paths; ropes, mats, stalls, the roof and the sign; which trees
+stand there. That there are three levels, ropes, stairs, picnic places and a spring that feeds the falls is told by several travel pages.
+
+**Small lines in files of others:** `js/th/pads.js` hands on `crust` and `film` of a place's rock; `js/land/patch.js` lets feet stand on ground +
+crust and gives the film as water; `tools/test/floors.mjs` measures feet against that same sum; `js/play/hud/thailand.js` lists the falls among the famous places.
+
+`js/play/hero/index.js`: where `rock.js` of a place says `barefoot(x, z)` the shoes come off (and are carried along, not left at a door).
+
+**Looked at (9, 10.30, 16.30, 20.30 and 21 h, dry weather, desktop):** the climb by holding one key from the lowest pool over all three levels to
+the brook above, feet on the rock to the centimetre; each level from below, the stairs climbed from the middle to the top, bare feet in the water,
+the picnic mats, the stalls from 20 m, the brook above and below, the spring. **Never looked at:** rain, a phone, the way down by foot, other players.
+**Weak:** one climbs upright as on a road, without a hand on the rope (a pose for steep ground is the hero's); other visitors keep their shoes on
+and stand in the pools with bags; the brook below ends in the wood after 50 m; the lime is soft when seen from less than two metres.
+
+## Lampang: Kad Kong Ta (`js/th/kad-kong-ta`, `js/th/kad-kong-ta-street`)
+The old market street on the Wang, 250 m of it, x along the street, the river towards -z.
+- `plan.js` where the houses stand (`ROWS`: kinds in their order, each row stretched to fill its gap), `house.js` nine kinds, `fret.js` the fretwork
+  (`lace`, `spandrel`, `fan`, `rail`, `barge`: cut hole by hole from near, a strip of the kit's `lattice` further off; use it elsewhere),
+  `bridge.js` the White Bridge, `ways.js` the carriages.
+- The carriages run on `js/th/lanna/round.js`, made out of `lampang-luang/round.js`: `carriages(P, { id, line, halts, stops, other })`. `other` is a second way with
+  the same timetable, here the river road while the market stands. A carriage changes over only outside the part in which the two ways differ.
+- The market is a place of its own, open while `kongta` in `js/traffic/closed.js` is closed: Saturday and Sunday, 17 to 22 h.
+- **From the open map:** line of the street and its lanes, both bridges with width and height of the deck, the river road, the other bank.
+- **Published:** the street was the market of the teak trade, Burmese, Chinese, northern and European manners side by side; the bridge was finished in 1917,
+  has four bows and white cockerels at its heads.
+- **Guessed:** every single house, its place and colours; the height of the bows, parapets, piers, lamps of the bridge; where the carriages halt; what is
+  sold. The bridge bears other emblems as well, which are left out on purpose; it is called by its popular name only.
+- The deck that carries people is the map's; `bridge.js` lays a roadway of its own a finger over it (the map's has a gap where the bank falls away) and
+  dresses it with parapets, girders, bows and piers.
+- **Looked at in the game:** the street at 9 h and 18.6 h, the market on a Saturday, the bridge on foot, getting on in the street and on the river road, the
+  ride over the bridge and on the other bank. Pictures of the carriages need the clock held still: it is the real clock, and a slow picture misses them.
+- **Weak:** in a narrow lane the outside view behind the carriage comes so close that one's own shirt fills the lower half; the houses of the other bank are
+  the map's plain ones.
+
+## Lamphun: Wat Phra That Hariphunchai (`js/th/hariphunchai`)
+The chedi at 0, 0, the front with gate and lions towards the river (+z), north is +x.
+- `index.js` court, hall, chedi, lanterns, life; `stepped.js` the Suwanna chedi (its 60 images are copies, `images()` says where); `scripture.js` the
+  scripture hall; `gong.js` the tower and the gong, which one can strike (`play.use`, offered 2.4 m before it; it swings and sounds for the player alone).
+- **From the open map:** outlines of the chedi's fence (29 x 29 m), the great hall, all lesser halls, the 5 x 5 m tower, the lanes round the court.
+- **Published:** the chedi's 46 m (other sources differ), the stepped chedi's 21 m, the gong of 1860, the scripture hall left of the great hall, lions at the gate.
+- **Guessed:** that the 16 x 16 m outline in the north-west is the Suwanna chedi and the 5 x 5 m one the gong tower; place and look of the gate; colour of the
+  lions; heights of the halls; the shrines at the corners of the chedi; what the halls in the west are; how many lanterns hang and where.
+- **Looked at in the game, 18.6 h:** arrival, gate, lantern field, the chedi from its corner, the gong (offered, struck, then at rest). In the viewer by day and
+  at 19 h: hall with its image, gong tower, Suwanna chedi, the court from above.
+- **Never heard or seen:** the sound of the gong, and its swing in motion (pictures stand still); the inside of the lesser halls; a phone.
+- **Weak:** the open ground beside the forecourt is bare earth of the map; the great hall hides most of the chedi from the gate, as the plan has it;
+  friends online do not hear one's stroke on the gong.
+- Postcards: `chiangmai-6.jpg` Kad Kong Ta, `chiangmai-7.jpg` Hariphunchai.
+- `chiangmai-8.jpg`: the Silver Temple.
+
+## Wua Lai, the street of the silversmiths (`js/th/wua-lai`)
+
+Stands every day at the same origin as the Saturday market (`saturday-street`), which therefore has no arrival of its own: `arrive` finds one place per spot.
+
+- From the open map: street and lanes.
+- Guessed: which houses are workshops and what they look like, the gate at the mouth of the lane.
+- The workshops are `house()` of `chiang-khan` with a room of our own: `below` may be a function `(g, { w, d, h, r })`.
+- Smiths: act `hammer`. Their hammering is silent: a sound for it is still missing.
+
+## The Silver Temple, Wat Si Suphan (`js/th/silver-temple`)
+
+- From the open map: place, size and direction of the ordination hall (19.7 x 10 m, zero of the place) and of the older hall beside it (16.5 x 8.1 m).
+- From what is written about it: clad in silver, aluminium and tin by the smiths of the quarter, coloured light after dark, only men go inside.
+- Guessed: that the front is the north-eastern end, all heights and patterns, the nagas and lions at the stair, seven boundary stones, the forecourt (two small houses of the map were taken away for it), the look of the older hall, the colours of the light and that each lasts a quarter of a minute.
+- The court near the hall is laid in squares of 0.8 m (4 m far off) whose `glow` fades with the distance to the hall, so the coloured light lies on it; `P.flood(..., { under })` says how much of the light gets in under a roof (0.08 everywhere else, 0.4 here for the porch).
+- The older hall has no `glow`: before, the coloured light turned its gilding green.
+- The light is `uFlood`, written in `P.tick`: the page plays `P.flood()` back only once, a second call does nothing.
+
+## Bricks
+
+- `js/th/kit/shade.js`: a brick's tone comes from its place in the wall, no longer from the tile, which holds four to a course; repeated, those drew waves over long walls. Every place with `brick` gets this.
+- Tha Phae and the town walls: less red, `mends()` in `lanna/walls.js` lays fields of paler and darker brick over a stretch.
+
+## Phones
+
+`node tools/dev/worst.mjs --phone PLACE` walks a place with a phone's distances and says how many MB its models take on the card at the dearest spot (images, trees and people not counted).
+Before and after `far()` (`lanna/index.js`), which draws the long distances of halls and walls in on phones: Hariphunchai 30.9 and 25.1 MB, Phra Singh 29.2 and 25.4, Chedi Luang 30.0 and 31.2 (at another spot; the median there fell from 259k to 178k triangles), Doi Suthep 24.6 and 23.8, Lampang Luang 24.1 and 23.7.
+Not measured: the memory of the whole page at these places, and a real phone.
+`tools/dev/memory/phone-places.cjs` puts the visitor at the gate the way a real arrival does, waits for the veil to lift and says how far from the gate they stand.
+Looked at on such a phone at 10 h, at the gate: every place here but the three evening markets. Repaired by it: at Chiang Mai Gate one arrived inside a shop (and was moved aside), at the springs of Pai a tree stood in the camera's way, the lanterns on the Ping hung 42 cm under their cords.
+On weekdays `sunday-street` does not stand; visitors arrive on its spot in the lane all the same (`zero()` in `js/th/index.js` answers with the `level` of a market that is away). For a minute there on a Monday at 10 h no vehicle touched the player; one scooter waited close behind.
+Phones hold three places at a time (`MOST`), those deepest within their reach: the Sunday market came fourth at its own east end and never stood there, hence its reach of 1500. `node tools/test/crowded.mjs` looks for that at every place of the country.
+Evening markets on such a phone at 19 h: `HOUR=19 DAY=0 WITH=sunday-street WALK=25 node tools/dev/memory/phone-places.cjs URL OUT sunday-street`.
+What the Sunday market costs a phone, 28 December, highest moment of the page's process after arriving, about 16:30, unpacked page, four runs each: Sunday 1411, 1417, 1429, 1539 (mean 1449); an ordinary Monday at the same spot 1356, 1361, 1451, 1521 (mean 1422). Two runs each with the place left empty 1385, 1444, and with the market but without its people 1398, 1460. The market is lost in the spread; the peak mostly comes 5 to 15 s after landing and belongs to the page and its helpers. At the end, a minute after landing, Sunday held about 100 MB more on average (985 to 1322, wide spread); after a collection both hold the same. At 19 h: 1334 and 1406. The 1712 measured before came from a checkout without `th/half` (`tools/half.py`) and an older state of the code; which of the two made how much was not taken apart.
+The visitor stands at the side of the lane and looks along it, the stalls ahead on the right: turned 13 degrees further towards them, walking straight on ended at the first table after 10 m; now 64 m in 25 s.
+In the markets the grills are solid now, tables were already; walked against in the game in the four streets that have grills (the Saturday street has none).
+
+## Arrivals, the mountain road, the night on both banks
+
+- 18 arrivals seen on the real page at phone size, half past four. The three weakest were mended: `pai-springs` (now over the steaming pool; flat stones at the
+  rim of pools 4 and 5 and a bench to sit on), `pai-view` (in front of the swing, which one can sit on: `swing.js`, a seat that moves; it has `out`, where one
+  gets off, which `js/play/walk.js` reads), `chiangmai-walls` (on the pavement at the Chiang Mai Gate, with the stools of the market to sit on).
+  The swing ride was seen in the still mode only, not played on the live page. Little to do within twenty steps: `doi-suthep`, `chedi-luang`, `phra-singh`,
+  `hariphunchai`, `khantoke`, `pai-launch`.
+- Up Doi Suthep: no songthaew can be asked to go there, they drive wherever the road goes. At the wheel of one it works, driven by a pilot in rounds from about
+  1 km up Huay Kaew Road to the last houses below the temple (route index 874 of 908); the pilot lost the route there, so the last bends were not driven.
+  No jumps, no holes; 36 km/h is a good pace. In several hairpins one runs up behind cars that stand in a queue. With nobody at the wheel nearby the same
+  three bends showed no jam in 150 s each, so it is likely the player's own car that starts it; not proven.
+- The lower flight at the road was 2.5 m too low: its naga heads stood in the lane, sunk to the neck. It now has 44 steps from a verge at -43.95. The number of
+  steps and that height come from the land of the page, not from a survey.
+- Ping, evening of Yi Peng: the east bank had lamps and one person. It now has guests along the brink and two rings with a lantern.

@@ -4,7 +4,8 @@ import './shell.mjs';
 import assert from 'node:assert/strict';
 import { readdirSync, existsSync } from 'node:fs';
 const root = new URL('../../', import.meta.url).href;
-const { Place } = await import(root + 'js/th/kit/place.js'),
+const THREE = await import('three'),
+  { Place } = await import(root + 'js/th/kit/place.js'),
   { runJobs, jobs, hooks } = await import(root + 'js/hooks.js');
 const dir = new URL('../../js/th/', import.meta.url),
   all = readdirSync(dir).filter((n) => n !== 'kit' && existsSync(new URL(n + '/place.js', dir))),
@@ -29,6 +30,58 @@ console.error = (...a) => (faults.push(a.join(' ')), error(...a));
   }
   for (const h of have) r.give(...h);
   assert.deepEqual(r.free, [[0, 1000]]);
+}
+// The picture draws only those copies of a row that are in it: whoever is left out must really be outside, wherever the camera has turned since, and
+// nobody may get lost from the lists or stand in them twice
+const seeing = { drawn: 0, all: 0, ms: 0, times: 0 };
+function inView(name, P) {
+  const cam = new THREE.PerspectiveCamera(60, 0.5, 0.3, 80000),
+    v = new THREE.Vector3(),
+    ball = new THREE.Sphere(),
+    cone = new THREE.Frustum(),
+    { list, copy } = P.sheets,
+    members = (c) => [0, 1, 2].map((l) => [...list.a.subarray(c.first * 3 + l * c.n, c.first * 3 + l * c.n + c.count[l])].sort((a, b) => a - b).join()); // prettier-ignore
+  const sets = P.sets.filter((c) => c.count),
+    was = sets.map(members);
+  let r = 7,
+    yaw = 0,
+    pitch = 0;
+  const any = () => (r = (r * 48271) % 2147483647) / 2147483647;
+  v.set(0, 2, 0);
+  for (let i = 0; i < 60; i++) {
+    // mostly small steps, as of somebody who looks about; now and then a leap
+    const leap = i % 12 === 0;
+    yaw += (any() - 0.5) * (leap ? 6 : 0.12);
+    pitch = leap ? (any() - 0.5) * 2 : pitch + (any() - 0.5) * 0.05;
+    const c = leap && sets.length ? sets[(any() * sets.length) | 0] : null;
+    if (c) v.fromArray(copy.a, (c.first + ((any() * c.n) | 0)) * 12).add({ x: 3, y: 2, z: 5 });
+    else v.add({ x: any() - 0.5, y: 0, z: any() - 0.5 });
+    cam.fov = i > 40 ? 35 : 60;
+    cam.updateProjectionMatrix();
+    cam.position.copy(v).applyMatrix4(P.node);
+    cam.rotation.set(pitch, yaw, 0, 'YXZ');
+    cam.updateMatrixWorld();
+    const t = performance.now();
+    P.see(cam);
+    seeing.ms += performance.now() - t;
+    seeing.times++;
+    cone.setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(P.node),
+    );
+    for (const c of sets)
+      for (let l = 0; l < 3; l++) {
+        const from = c.first * 3 + l * c.n;
+        seeing.drawn += c.seen[l];
+        seeing.all += c.count[l];
+        for (let k = c.seen[l]; k < c.count[l]; k++) {
+          const q = list.a[from + k] * 12;
+          ball.center.fromArray(copy.a, q);
+          ball.radius = c.span * Math.max(copy.a[q + 4], copy.a[q + 5], copy.a[q + 6]);
+          assert.ok(!cone.intersectsSphere(ball), `${name}: a copy of ${c.name} is in the picture and not drawn`);
+        }
+      }
+  }
+  assert.deepEqual(sets.map(members), was, name + ': the lists of copies have changed');
 }
 const only = process.argv.includes('--loader');
 for (const name of only ? [] : names.length ? names : all) {
@@ -56,6 +109,16 @@ for (const name of only ? [] : names.length ? names : all) {
       assert.equal(P.live, P.told.live, name + ': build() finds other live things in the page than in the worker');
     P.live = was;
   }
+  // every board has its own words: all parts are made, the finest too where the sheet of the boards is getting full
+  {
+    const { Smith } = await import(root + 'js/th/kit/smith.js'),
+      S = new Smith(place, { flat: true });
+    await S.open(build);
+    for (const level of [1, 2]) if (level === 1 || S.P.signs.area > 0.4) for (const p of [...S.P.parts]) await S.part(p.k, level);
+    const { wrong } = S.P.signs;
+    if (wrong.length) console.error(`${name}: no room on the sheet for ${wrong.length} boards, they say what others say: ${wrong.slice(0, 5).join(', ')}`); // prettier-ignore
+  }
+  if (P.sheets) inView(name, P);
   P.moved();
   assert.ok([...P.meshes].every((m) => m.matrix.elements.every(Number.isFinite)));
   const { far, near, close, parts } = P.tally,
@@ -68,6 +131,52 @@ for (const name of only ? [] : names.length ? names : all) {
   if (far > 40000) console.log('  much for the distance: 25k is the aim');
   P.end();
   assert.equal(P.meshes.size + P.pool.pages.length, 0);
+}
+if (seeing.times)
+  console.log(
+    `copies in the picture: ${((seeing.drawn / seeing.all) * 100).toFixed(0)} % of those within reach; ${(seeing.ms / seeing.times).toFixed(3)} ms a picture`,
+  );
+// on phones the finest models come only within twelve metres, and what is finer than the look from afar goes when the eye does
+{
+  settings.slim = true;
+  for (const [name, x, z] of [
+    ['kad-kong-ta', -70, 1.4],
+    ['trang-breakfast', 5.6, 1.9],
+    ['white-temple', -22, 64.5],
+  ]) {
+    const { place, build } = await import(root + `js/th/${name}/index.js`),
+      P = new Place(place, { flat: false }),
+      go = async (x, z) => {
+        const [X, Z] = P.toScene(x, z), eye = { x: X, y: P.y0 + 2, z: Z }, t = performance.now(); // prettier-ignore
+        for (let i = 0; (i < 400 || !P.idle || jobs.length) && performance.now() - t < 100000 && !faults.length; i++) {
+          P.update(0.016, eye, i / 60);
+          runJobs(3, eye);
+          await new Promise((r) => setTimeout(r));
+        }
+        assert.ok(P.idle, name + ' never came to rest on a phone');
+      },
+      fine = () => P.sets.reduce((n, c) => n + c.lists.filter((l, i) => l && i).length, 0);
+    P.begin(build);
+    await go(x, z);
+    const c = P.sets.find((c) => c.close && !c.rock),
+      k = c.first * 12,
+      a = P.sheets.copy.a,
+      here = [a[k], a[k + 2]];
+    assert.ok(c.close === 0 || c.r[2] * Math.max(...a.subarray(k + 4, k + 7)) < 30, name + ': the finest copies from too far');
+    await go(here[0] + 1, here[1] + 1);
+    assert.equal(c.got[2], 2, `${name}: ${c.name} has no finest model before one's eyes`);
+    assert.ok(c.count[2] > 0 || !c.lists[2]);
+    for (const p of P.parts) if (p.m[2]) assert.ok(P.finest(p) <= 12, [name, p.name, P.small, p.close, P.finest(p)].join(' '));
+    await go(4000, 4000);
+    assert.equal(fine(), 0, name + ': finer copies stay when nobody is there');
+    assert.ok(
+      P.parts.every((p) => !p.m[1] && !p.m[2]),
+      name + ': finer parts stay when nobody is there',
+    );
+    console.log(`${name} on a phone: ${P.pool.pages.length} pages from afar`);
+    P.end();
+  }
+  settings.slim = false;
 }
 // people with hours of their own come and go, those without stay, and what a crowd is told is handed on
 {
@@ -123,8 +232,45 @@ for (const name of only ? [] : names.length ? names : all) {
     assert.ok(off < 0.25, `a palm that should lean to ${lean} is off by ${((off * 180) / Math.PI).toFixed(0)} degrees`);
   }
 }
+// on phones the work of places far from the eye waits (apart in js/hooks.js), that of the place one stands at never, whatever the frame
+{
+  const { O, geo } = await import(root + 'js/land/frame.js'),
+    { apart, from, later } = await import(root + 'js/hooks.js'),
+    was = { ...O },
+    done = [];
+  // Bangkok, Nan, Trang: the eye stands there, one place is 0.01 degrees north of it (a kilometre), the other 0.1
+  for (const [name, lon, lat, x, z] of [
+    ['bangkok', 100.5, 13.75, 0, 0],
+    ['nan', 100.77, 18.77, 80000, -560000],
+    ['trang', 99.6, 7.55, -80000, 720000],
+  ]) {
+    Object.assign(O, { x, z });
+    const at = (d) => new Place({ id: name + d, name: '', lon, lat: lat + d, reach: 100 }, { flat: true }),
+      [there, here] = [at(0.1), at(0.01)],
+      [E, N] = geo(lon, lat),
+      eye = { x: E - x, y: 2, z: -N - z },
+      work = () => {
+        for (let i = 0; i < 20; i++) runJobs(3, eye);
+        return done.join();
+      };
+    done.length = 0;
+    apart.reach = 2600;
+    for (const P of [there, here]) from(P.id, () => later(() => done.push(P.id)));
+    assert.equal(work(), here.id, `phone in ${name}: the place a kilometre away is to be made, the one at eleven waits`);
+    apart.reach = Infinity;
+    assert.equal(work(), here.id + ',' + there.id);
+    // the rough shape of a place, to be seen from afar, does not wait
+    apart.reach = 2600;
+    done.length = 0;
+    const far = new Place({ id: name + 'far', name: '', lon, lat: lat + 0.1, reach: 6000 }, { flat: true, rough: true });
+    from(far.id, () => later(() => done.push(far.id)));
+    assert.equal(work(), far.id, `phone in ${name}: the rough shape of a place far off is to be made`);
+  }
+  apart.reach = Infinity;
+  Object.assign(O, was);
+}
 // the loader: comes, survives a shift of the frame, goes, and comes back at once
-const L = names.length ? null : await import(root + 'js/th/index.js');
+const L = names.length && !only ? null : await import(root + 'js/th/index.js');
 if (L && !L.places.length) console.log('list.js is empty, so the loader was not tried: node tools/places.mjs');
 else if (L) {
   const { O } = await import(root + 'js/land/frame.js'),
@@ -161,9 +307,12 @@ else if (L) {
   const { site } = await import(root + 'js/th/site.js'),
     { toScene } = await import(root + 'js/land/frame.js'),
     closed = await import(root + 'js/traffic/closed.js'),
-    seen = (o) => o.state === 'on' && [...o.meshes].some((m) => m.visible);
+    bare = (o) => ['khao-chong-phran'].includes(o.spec.id), // a hill of pads: the ground is the sight, nothing is built there
+    seen = (o) => o.state === 'on' && ([...o.meshes].some((m) => m.visible) || bare(o));
   let slow = 0;
-  for (const p of only && process.argv.includes('--few') ? L.places.slice(0, 6) : L.places) {
+  for (const p of only && process.argv.includes('--few')
+    ? L.places.slice(0, 6)
+    : L.places.filter((p) => !names.length || names.includes(p.id))) {
     const { E, N } = site(p),
       [x, z] = toScene(E, N),
       far = { x: x + p.reach * 0.8, y: 60, z },
@@ -191,8 +340,15 @@ else if (L) {
     world.known = true;
     await until(far, () => get() && seen(get()), p.id);
     const rough = get();
-    // (a street market is made of copies only, and tally.far does not count those; the diving rocks are the ground itself, with boats beside them)
-    assert.ok(rough.rough && (rough.tally.far > 0 || market || p.relief), p.id + ' shows nothing from afar');
+    // (tally.far does not count copies, and the houses along a river are nothing else: there one has to be drawn from here. The stalls of a street
+    // market end nearer than this; the diving rocks are the ground itself, with boats beside them)
+    const copies = () => rough.sets.some((c) => c.count?.[0] > 0);
+    if (!(rough.tally.far > 0 || market || p.relief || bare(rough)))
+      await until(far, () => get() !== rough || copies(), p.id + ' (its copies)');
+    assert.ok(
+      rough.rough && (rough.tally.far > 0 || copies() || market || p.relief || bare(rough)),
+      p.id + ' shows nothing from afar',
+    );
     const said = p.level,
       drawn = 5 + Math.sin(rough.at[0] * 0.01) * 2;
     assert.ok(Math.abs(rough.y0 - (said === undefined ? drawn : said > 2 ? Math.max(said, drawn) : said)) < 0.1, p.id + ' is not on the land that is drawn'); // prettier-ignore

@@ -14,7 +14,7 @@ import { bank, station, tower } from './corner.js';
 import { stall } from '../kit/houses.js';
 import { worn, SKIN } from './worn.js';
 export { place } from './place.js';
-const { hypot, atan2, sin, cos, PI, floor, round, max, min } = Math;
+const { hypot, atan2, sin, cos, PI, floor, round, max, min, abs } = Math;
 const chance = (a, b = 0) => { const x = sin(a * 127.1 + b * 311.7) * 43758.5453; return x - floor(x); }; // prettier-ignore
 
 // ---- colours: wall, trim, wood, stucco flowers ----
@@ -86,6 +86,45 @@ const ROAD = [[-191.3, 13.7], [-180.7, 14.1], [-7, 24.6], [61.3, 29.5], [169, 37
 const toRoad = (x, z) => ROAD.slice(1).reduce((least, b, i) => { const a = ROAD[i], u = b[0] - a[0], v = b[1] - a[1], t = max(0, min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v))); return min(least, hypot(x - a[0] - u * t, z - a[1] - v * t)); }, 1e9); // prettier-ignore
 /** z of the middle of Thalang Road at x */
 const road = (x) => { let i = 1; while (i < ROAD.length - 1 && ROAD[i][0] < x) i++; const [a, b] = [ROAD[i - 1], ROAD[i]]; return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]); }; // prettier-ignore
+const KERB = 3.35,
+  ROOM = 1.15; // where a foot is off the road; what a round needs: it may drift 0.4 m to either side, and has shoulders // prettier-ignore
+/** how far the front of a house is from the middle of Thalang Road, at the nearest */
+const strip = (h) => min(...[-0.5, 0, 0.5].map((t) => toRoad(h.x + h.r[0] * h.w * t, h.z + h.r[1] * h.w * t)));
+/** the rounds before the houses: [[x, z], [x, z], width], straight pieces as long as the pavement stays wide enough */
+export function ways(H) {
+  const all = [];
+  for (const [row, side] of [
+    ['north', -1],
+    ['south', 1],
+  ]) {
+    const L = H.filter((h) => h.row === row).sort((a, b) => a.x - b.x);
+    let run = [];
+    const close = () => {
+      while (run.length) {
+        // as many houses as one straight line can pass
+        let k = run.length, fit = null; // prettier-ignore
+        for (; k && !fit; k--) {
+          const some = run.slice(0, k), a = some[0].x - some[0].w / 2, b = some[k - 1].x + some[k - 1].w / 2, far = min(...some.map(strip)) - 0.4, room = far - KERB; // prettier-ignore
+          if (room >= ROOM - 0.35 && (k < 2 || b - a < 48))
+            fit = { a, b, e: (far + KERB) / 2, width: max(0, min(1.2, room - 0.8)), k };
+        }
+        if (!fit) return void (run = []);
+        if (fit.b - fit.a > 8) all.push([[fit.a, road(fit.a) + side * fit.e], [fit.b, road(fit.b) + side * fit.e], fit.width]); // prettier-ignore
+        run = run.slice(fit.k);
+      }
+    };
+    for (const h of L) {
+      if (
+        strip(h) - 0.4 - KERB < ROOM - 0.35 ||
+        (run.length && h.x - h.w / 2 - run[run.length - 1].x - run[run.length - 1].w / 2 > 2)
+      )
+        close();
+      if (strip(h) - 0.4 - KERB >= ROOM - 0.35) run.push(h);
+    }
+    close();
+  }
+  return all;
+}
 const BOARDS = [[0x2a1a12, 0xe8c060], [0xf4ecd8, 0x3a2418], [0x7a1f18, 0xf6e2a8], [0x24483c, 0xf2e6c0], [0x2c4a68, 0xf6f0e0], [0xe8d8b0, 0x7a2f1c]]; // prettier-ignore
 // the boards of a shop: over the arch, over the door, or upright at a pillar
 function boards(P, H) {
@@ -112,20 +151,32 @@ export function build(P) {
   for (const h of H) if (h.shop.trade === 'cafe') h.menu = (g) => P.sign(g, ['โกปี๊ · โอเลี้ยง · เค้ก', 'KOPI · ICED COFFEE · CAKE'], 1.35, 0.62, { back: 0x1c2622, ink: 0xf0ead8, night: 0.4, thick: 0.03 }); // prettier-ignore
   const out = (h, x, z) => [h.x + h.r[0] * x + h.f[0] * z, h.z + h.r[1] * x + h.f[1] * z]; // a point in the frame of a house
 
-  // ---- the houses, those that face each other together in a part ----
+  // ---- the houses, those that face each other together in a part; on a phone each side for itself, so that only the one at hand is drawn fine ----
   const facing = { lane: ['west', 'east'], road: ['north', 'south'] }, rest = Object.keys(ROWS).filter((r) => !Object.values(facing).flat().includes(r)); // prettier-ignore
-  for (const [name, rows] of [...Object.entries(facing), ...rest.map((r) => [r, [r]])]) {
-    const L = H.filter((h) => rows.includes(h.row)).sort(name === 'lane' ? (a, b) => a.z - b.z : (a, b) => a.x - b.x),
-      n = rows.length > 1 ? 5 : 3;
+  for (const [name, rows] of P.small
+    ? Object.keys(ROWS).map((r) => [r, [r]])
+    : [...Object.entries(facing), ...rest.map((r) => [r, [r]])]) {
+    const L = H.filter((h) => rows.includes(h.row)).sort(
+        rows.some((r) => facing.lane.includes(r)) ? (a, b) => a.z - b.z : (a, b) => a.x - b.x,
+      ),
+      n = rows.length > 1 ? 5 : P.small ? 4 : 3;
     for (let i = 0; i < L.length; i += n) {
       const some = L.slice(i, i + n);
       P.part(`${name} ${i / n + 1}`, { near: 62, close: 6.5 }, function* (g) {
-        for (const h of some) {
+        const draw = (g, h) =>
           g.at(h.x, h.y, h.z, h.turn, 1, (g) => {
-            house(g, h);
-            g.at(0, h.h1 - 0.34, -1.25, 0, 1, (g) => wayLamp(g, h.shop.live ? 0xffc070 : 0xffd8a0));
-            if (g.fine) (before(P, g, h, out), worn(g, h));
+            // each house fine for itself; its neighbours too, or one sees their patterned floors turn plain four metres away
+            g.nook((g) => {
+              house(g, h);
+              g.at(0, h.h1 - 0.34, -1.25, 0, 1, (g) => wayLamp(g, h.shop.live ? 0xffc070 : 0xffd8a0));
+              if (g.fine) (before(P, g, h, out), worn(g, h));
+            }, 14);
           });
+        // on a phone two and two come in full when one stands before them, not the whole row (one and one: more parts than a place may have).
+        // On a large screen the plain floors and shelves of the medium model would show
+        for (let j = 0; j < some.length; j += 2) {
+          const two = (g) => some.slice(j, j + 2).forEach((h) => draw(g, h));
+          P.small ? g.nook(two, 9) : two(g);
           yield;
         }
       });
@@ -142,7 +193,7 @@ export function build(P) {
       ink: { age: 0.3 },
     });
     // the passage beside the oyster house: worn slabs instead of the lawn of the map
-    P.paving(g, [[-0.95, -29.3], [11, -29.3], [11, -24.2], [-1.3, -24.2]], { mat: 'concrete', colour: 0x8f8a80, lift: 0.045, ink: { age: 0.8 }, cell: 2 }); // prettier-ignore
+    P.paving(g, [[-0.95, -31.4], [11, -31.4], [11, -24.2], [-1.3, -24.2]], { mat: 'concrete', colour: 0x8f8a80, lift: 0.045, ink: { age: 0.8 }, cell: 2 }); // prettier-ignore
   });
 
   // ---- the crossing of Phang Nga and Phuket Road ----
@@ -184,7 +235,7 @@ function before(P, g, h, out) {
     for (let i = 0; i < n; i++) { const x = (i - n / 2) * 0.72 + 0.4 * (s % 2), z = max(0.45, toRoad(...out(h, x, 0)) - 3.1) + 0.95; g.at(x, at(x, z) - 0.06, z, 188 + 5 * ((s + i * 3) % 4), 1, (g) => scooter(g, [0x8a2a22, 0xd8d4c8, 0x24384e, 0x1e1e20, 0x5a7a72, 0xb8892e][(s + i * 5) % 6])); } // prettier-ignore
   }
   const side = s % 2 ? 1 : -1;
-  if (s % 3 !== 1) g.at(side * (a - 0.3), at(side * (a - 0.3), 0.45), 0.48, s * 40, 1, (g) => plant(g, 0.8 + 0.12 * (s % 4), [0x2f5a6a, 0x8a4a2c, 0x3a6a4a, 0xd8d0c0][s % 4], s % 4 === 2 ? 0.8 : 0)); // prettier-ignore
+  if (s % 3 !== 1 && !((h.row === 'north' || h.row === 'south') && strip(h) < 5.7)) g.at(side * (a - 0.3), at(side * (a - 0.3), 0.45), 0.48, s * 40, 1, (g) => plant(g, 0.8 + 0.12 * (s % 4), [0x2f5a6a, 0x8a4a2c, 0x3a6a4a, 0xd8d0c0][s % 4], s % 4 === 2 ? 0.8 : 0)); // prettier-ignore
   if (s % 4 === 0) g.at(-side * (a - 0.75), 0.2, -0.75, s * 70, 1, (g) => plant(g, 0.95, [0x8a4a2c, 0x2f5a6a][s % 2]));
   // things in the covered way: tables, a rail of cloth, a bench, a bicycle's worth of clutter
   if ((T === 'cafe' || T === 'food') && !h.shop.live)
@@ -228,7 +279,11 @@ function furnish(P, H, out) {
   const W = H.filter((h) => h.row === 'west'), E = H.filter((h) => h.row === 'east'), N = H.filter((h) => h.row === 'north'), S = H.filter((h) => h.row === 'south'); // prettier-ignore
   for (const h of W) { const o = across(h, E); if (hypot(o.x - h.x, o.z - h.z) < 13) string([h.x, h.z], [o.x, o.z], h.y + 6.3 + 0.3 * (h.n % 2), 4); } // prettier-ignore
   N.forEach((h, i) => { if (i % 3 !== 1) return; const o = across(h, S); string([h.x, h.z], [o.x, o.z], h.y + 6.9, 5); }); // prettier-ignore
-  P.part('lanterns', { near: 70, solid: false, cast: false }, (g) => {
+  // in stretches of seventy metres, so that the far ones hang there with fewer sides
+  const hung = new Map(), of = (x, z) => { const k = abs(x) < 14 && z < 20 ? 'l' + floor(z / 70) : 'r' + floor(x / 70); return hung.get(k) || hung.set(k, { lamps: [], strings: [] }).get(k); }; // prettier-ignore
+  for (const l of lamps) of(l[0], l[2]).lamps.push(l);
+  for (const s of strings) of((s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2).strings.push(s);
+  for (const [k, { lamps, strings }] of hung) P.part('lanterns ' + k, { near: 40, ...(P.small && { close: 0 }), solid: false, cast: false }, (g) => {
     for (const [x, y, z, a, k, colour] of lamps) g.at(x, y, z, a, k, (g) => {
       const n = g.fine ? 9 : 4;
       if (!g.fine) return void g.ink('lamp', colour, { glow: 0.5 }).round([[0.1, -0.5], [0.27, -0.28], [0.1, -0.06]], n);
@@ -260,7 +315,7 @@ function furnish(P, H, out) {
       [2.4, -72, -100, 'cloth', 'awning', 0x2f6a9a, 4],
     ])
       // prettier-ignore
-      g.at(x, P.ground(x, z), z, a, 1, (g) => stall(g, 1.9, { goods, cover, colour, seed: s }));
+      g.nook((g) => g.at(x, P.ground(x, z), z, a, 1, (g) => stall(g, 1.9, { goods, cover, colour, seed: s })), P.small ? 12 : 18);
     // tables of a café out on the stones
     for (const [x, z, a] of [
       [1.6, -64.4, 20],
@@ -283,26 +338,60 @@ function furnish(P, H, out) {
   // guests at the tables in the covered way
   for (const h of H) {
     if (!['cafe', 'food'].includes(h.shop.trade) || h.shop.live) continue;
-    const m = h.seed % 2 ? 1 : -1, rows = []; // prettier-ignore
+    const m = h.seed % 2 ? 1 : -1, rows = [], free = []; // prettier-ignore
     for (const a of [80, 260]) {
-      if ((h.seed * 7 + a) % 10 < 3) continue;
       const q = (a * Math.PI) / 180, [x, z] = out(h, m * h.w * 0.21 + 0.6 * Math.sin(q), -0.95 + 0.6 * Math.cos(q)); // prettier-ignore
-      rows.push([x, h.y + 0.2 + 0.45, z, h.turn + a + 180]);
+      const row = [x, h.y + 0.2 + 0.45, z, h.turn + a + 180];
+      free.push(row);
+      if ((h.seed * 7 + a) % 10 >= 3) rows.push(row);
     }
     if (rows.length) P.seat(rows);
+    P.chairs(free);
   }
   // and those in the coffee houses, with somebody behind the counter
   for (const h of H) {
     if (h.shop.trade !== 'cafe' || h.shop.live || !['open', 'glass'].includes(h.shop.front)) continue;
-    const w = h.w - 0.2, sit = seatsOf(h, w).filter((_, i) => (h.seed + i) % 4).map(([x, y, z, a]) => { const [X, Z] = out(h, x, z - 2.5); return [X, h.y + 0.2 + y, Z, h.turn + a]; }); // prettier-ignore
-    P.seat(sit, { hours: [8, 22.5] });
+    const w = h.w - 0.2, all = seatsOf(h, w).map(([x, y, z, a]) => { const [X, Z] = out(h, x, z - 2.5); return [X, h.y + 0.2 + y, Z, h.turn + a]; }); // prettier-ignore
+    P.seat(
+      all.filter((_, i) => (h.seed + i) % 4),
+      { hours: [8, 22.5] },
+    );
+    P.chairs(all);
     const [X, Z] = out(h, -benchOf(h) * w * 0.12, -2.5 - 5.2), [lx, lz] = out(h, 0, -5.4); // prettier-ignore
     P.crowd(X, Z, 1, 0.1, { y: h.y + 0.2, turn: h.turn });
     P.lamp(lx, h.y + 2.6, lz, 0.55, 0xffc484, { spark: false });
   }
   shrine(P, [-148.2, 68.5], -94.9);
-  // on both pavements, never in the road itself, where the cars drive
-  for (const e of [-3.75, 3.75]) P.walk([-182, -100, -7, 60, 165].map((x) => [x, road(x) + e]), { width: 0.9, perMetre: 0.2 }); // prettier-ignore
+  // on both pavements, between the kerb and the pillars, and only where there is room for somebody: some fronts stand 2.5 m from the middle of the road
+  // The long streets thinner on a phone: what the page holds when one arrives is mostly its people. Once it has been quiet for a while more come, street
+  // by street, and none near the eye. The lane is as full as it was from the first moment
+  const late = [];
+  for (const [a, b, width] of ways(H)) {
+    P.walk([a, b], { width, perMetre: P.small ? 0.12 : 0.3 });
+    if (!P.small) continue;
+    P.walk([a, b], { width, perMetre: 0.08, hours: [0, 0, 'later'] }); // at no hour, for now
+    late.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, l: hypot(a[0] - b[0], a[1] - b[1]) / 2 });
+  }
+  if (late.length) {
+    let quiet = 0, last = 0, idle = null; // prettier-ignore
+    // the worker has written the rows down: those that count are a copy, in the same order
+    const rows = () => P.rows?.people.filter((q) => q.hours?.[2] === 'later'); // prettier-ignore
+    P.here?.(() => {
+      if (typeof document === 'undefined' || !document.baseURI) return; // a test without a page
+      import('../../engine.js').then((m) => (idle = m.idle));
+    });
+    P.tick?.((_, eye) => {
+      const now = performance.now() / 1000,
+        dt = now - last; // on a slow phone the clock of the game lags behind
+      last = now;
+      // somebody has just come back: begin anew
+      if (dt > 8 || hypot(eye.x, eye.z) > 420) return void ((quiet = 0), rows()?.forEach((q) => (q.hours[1] = 0)));
+      if (!idle || (quiet += idle() || quiet > 40 ? dt : 0) < 40) return;
+      const R = rows(),
+        q = R && late.findIndex((q, i) => R[i] && !R[i].hours[1] && hypot(q.x - eye.x, q.z - eye.z) > q.l + 28);
+      if (q >= 0) ((R[q].hours[1] = 24), (quiet = 38)); // one every two seconds
+    });
+  }
   P.walk(
     [
       [-6.6, 20],

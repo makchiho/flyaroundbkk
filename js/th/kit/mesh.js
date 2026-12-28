@@ -3,6 +3,7 @@
 // All angles are degrees. turn(90) brings what looked at you (+z) to look right (+x).
 import { M, TABLE } from './mats.js';
 import { planks } from './reliefs.js';
+import { hypot as root } from './root.js';
 const { cos, sin, hypot, PI, max, min, round, abs, ceil, floor, sqrt } = Math,
   RAD = PI / 180;
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
@@ -18,7 +19,7 @@ const FAR = [99, 99, 99, 99],
 const away = (p, a, b) => {
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l2 = dx * dx + dy * dy + dz * dz || 1e-12,
     t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy + (p[2] - a[2]) * dz) / l2; // prettier-ignore
-  return hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t, p[2] - a[2] - dz * t);
+  return root(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t, p[2] - a[2] - dz * t);
 };
 const FIT = Object.values(TABLE).map((t) => t.fit);
 const MASONRY = Object.keys(TABLE).map((k) => /^(wash|paint|brick|laterite|sandstone|stucco|marble|granite|terrazzo|concrete|slabs|bricks|setts|tiles|rock|ribbed)$/.test(k)); // prettier-ignore
@@ -46,6 +47,10 @@ function knots(pts, r, scale) {
   });
   return Q;
 }
+// the buffers of a finished model, for the next one: growing from small ones each time left twice as much behind as the model itself holds
+let spare = null;
+/** nobody makes anything for a while */
+export const forget = () => void (spare = null);
 export class Shape {
   // level 0 far, 1 near, 2 very near; small: the size in metres below which detail may be left out at this level
   constructor(level = 1, small = [0.35, 0.035, 0][level], cap = 3000) {
@@ -59,8 +64,13 @@ export class Shape {
     this.edge = 0;
     this.n = this.i = 0;
     this.cap = 0;
-    this.I = new Uint32Array(cap * 3);
-    this.room(cap);
+    if (spare?.cap >= cap) {
+      Object.assign(this, spare);
+      spare = null;
+    } else {
+      this.I = new Uint32Array(cap * 3);
+      this.room(cap);
+    }
     this.m = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; // images of the three axes, then the origin
     this.st = [];
     this.bare = []; // stretches of the index that give no shelter: see figure()
@@ -71,7 +81,26 @@ export class Shape {
     this.whole = false; // a figure is being drawn
     this.soft = []; // ranges of triangles you do not bump into
     this.tread = []; // ranges that carry feet even where nothing else of the part is solid: paving() and path() of grounds.js
+    this.gone = 0; // numbers of the index that draw nothing any more: over()
+    this.lids = []; // lids of courses(), [height, plan in the frame of the part, from, to]: a floor laid at the same height takes their place
+    this.bars = []; // walls that stop the feet and are not drawn: bar()
     this.ink('plain');
+  }
+  /** A rail stops whoever walks: solids.js finds no wall in poles of a few centimetres. points: [[x, y, z], ...] along its foot, h: its height. Draws nothing */
+  bar(points, h = 1) {
+    if (this.level !== 1) return this;
+    const p = points.map((q) => this.to(...q));
+    for (let i = 1; i < p.length; i++) {
+      const [a, b] = [p[i - 1], p[i]],
+        n = max(1, round(abs(b[1] - a[1]) / 0.4)),
+        on = (t) => a.map((v, k) => v + (b[k] - v) * t); // on a stair in short pieces // prettier-ignore
+      for (let j = 0; j < n; j++) {
+        const c = on(j / n),
+          d = on((j + 1) / n);
+        this.bars.push(c[0], c[2], d[0], d[2], min(c[1], d[1]), max(c[1], d[1]) + h);
+      }
+    }
+    return this;
   }
   get fine() {
     return this.level > 0;
@@ -113,6 +142,21 @@ export class Shape {
       this[k] = a;
     }
     this.cap = cap;
+  }
+  /** the model has been copied out with arrays() and nobody looks at it any more: its buffers, empty again, go to the next */
+  done() {
+    const { cap, I } = this,
+      kept = { cap, I };
+    for (const [k, , w] of COLS) {
+      if (this[k]?.length !== cap * w) return;
+      kept[k] = this[k];
+      this[k] = null;
+    }
+    this.I = null;
+    this.cap = 0;
+    if (spare?.cap >= cap) return;
+    for (const [k] of COLS) kept[k].fill(0);
+    spare = kept;
   }
   /** f draws a figure or another solid thing: what lies beneath its shoulders is not indoors, as it would be under a roof (cover.js) */
   figure(f) {
@@ -266,10 +310,14 @@ export class Shape {
     this.N[b + 1] = round(s * l);
     this.N[b + 2] = round(t * l);
     this.N[b + 3] = round(127 * max(0, min(1, ao)));
-    for (let i = 0; i < 4; i++) {
-      this.C[b + i] = this.c[i];
-      this.E[b + i] = 2 * min(32767, round(max(0, e[i] * big * 250))) + this.edge; // odd: an edge one could run a finger along
-    }
+    const { C, E, c, edge } = this, wide = big * 250; // prettier-ignore
+    C[b] = c[0];
+    C[b + 1] = c[1];
+    C[b + 2] = c[2];
+    C[b + 3] = c[3];
+    // odd: an edge one could run a finger along
+    if (e === FAR && wide > 331) E[b] = E[b + 1] = E[b + 2] = E[b + 3] = 65534 + edge;
+    else for (let i = 0; i < 4; i++) E[b + i] = 2 * min(32767, round(max(0, e[i] * wide))) + edge;
     // the second is odd for cloth and where nothing stops anyone: the camera goes through it too, so the shader leaves it out when it hides the
     // player. Never a part of a figure: no image of the Buddha comes apart before anybody
     this.E[b + 1] = (this.E[b + 1] & 65534) + ((this.hard && this.c[3] !== M.cloth) || this.whole ? 0 : 1);
@@ -377,13 +425,39 @@ export class Shape {
   // level polygon of plan points [x, z], in any order round; holes: more of them. o.down: seen from below
   flat(P, y = 0, o = {}) {
     const H = o.holes || [],
+      lift = this.lids.length && !o.down && typeof y === 'number' ? this.over(P, y, H) : 0,
       { points, tris } = fill(P, H),
       n = [0, o.down ? -1 : 1, 0],
       k = points.map((p) =>
-        this.v([p[0], typeof y === 'function' ? y(p[0], p[1]) : y, p[1]], n, p[0], -p[1], o.edge ? rims(p, P) : FAR, o.ao ?? 1),
+        this.v(
+          [p[0], typeof y === 'function' ? y(p[0], p[1]) : y + lift, p[1]],
+          n,
+          p[0],
+          -p[1],
+          o.edge ? rims(p, P) : FAR,
+          o.ao ?? 1,
+        ),
       );
     for (const [a, b, c] of tris) o.down ? this.face(k[a], k[c], k[b]) : this.face(k[a], k[b], k[c]);
     return this;
+  }
+  // Two floors at one height flicker into one another. A lid of courses() that is covered whole by the floor laid on it goes; on any other the floor
+  // lies a centimetre higher. -> how much, in units of the frame
+  over(P, y, H) {
+    const m = this.m, at = P.map(([x, z]) => this.to(x, y, z)), high = at[0][1]; // prettier-ignore
+    if (abs(m[1]) + abs(m[7]) > 1e-6 || m[4] <= 0) return 0;
+    const Q = at.map((p) => [p[0], p[2]]);
+    let lift = 0;
+    for (const lid of this.lids) {
+      const [h, plan, from, to] = lid;
+      if (to < 0 || abs(h - high) > 0.004) continue;
+      if (this.hard && MASONRY[this.c[3]] && !H.length && plan.every((p) => around(Q, p, 0.02))) {
+        for (let i = from; i < to; i++) this.I[i] = this.I[from]; // arrays() leaves out what has no area
+        this.gone += to - from;
+        lid[3] = -1;
+      } else if (Q.some((p) => around(plan, p, 0)) || plan.some((p) => around(Q, p, 0))) lift = 0.01 / m[4];
+    }
+    return lift;
   }
   // ---- solids ----
   // box standing on y, centred on x and z: length, height, depth. o.top: size of its upper face (1, or [x, z]); o.no: faces left out, of
@@ -525,8 +599,13 @@ export class Shape {
       }
     }
     if (o.lid !== false) {
-      const t = Q[Q.length - 1];
-      this.flat(S[S.length - 1], t[1], { ao: t[2] ?? 1 });
+      const t = Q[Q.length - 1], top = S[S.length - 1], from = this.i, m = this.m; // prettier-ignore
+      this.flat(top, t[1], { ao: t[2] ?? 1 });
+      if (abs(m[1]) + abs(m[7]) < 1e-6 && m[4] > 0) {
+        const plan = top.map(([x, z]) => this.to(x, t[1], z));
+        this.lids.push([plan[0][1], plan.map((p) => [p[0], p[2]]), from, this.i]);
+        if (this.lids.length > 12) this.lids.shift(); // a floor comes soon after its walls
+      }
     }
     return this;
   }
@@ -706,11 +785,20 @@ export class Shape {
     return this;
   }
   get tris() {
-    return this.i / 3;
+    return (this.i - this.gone) / 3;
   }
   // the arrays as they go to the graphics card
   arrays() {
-    const o = { index: this.n < 65536 ? new Uint16Array(this.I.subarray(0, this.i)) : this.I.slice(0, this.i) };
+    let I = this.I.subarray(0, this.i);
+    if (this.gone) {
+      // lids that a floor has taken the place of: see over()
+      const J = new Uint32Array(this.i - this.gone);
+      let n = 0;
+      for (let i = 0; i < this.i; i += 3)
+        if (I[i] !== I[i + 1] || I[i] !== I[i + 2]) for (let k = 0; k < 3; k++) J[n++] = I[i + k];
+      I = J.subarray(0, n);
+    }
+    const o = { index: this.n < 65536 ? new Uint16Array(I) : I.slice() };
     for (const [k, , w] of COLS) o[ATTR[k]] = [this[k].slice(0, this.n * w), w, k === 'N'];
     return o;
   }
@@ -727,6 +815,19 @@ export class Shape {
   }
 }
 // ---- lines and plans ----
+// is p within the plan P, or no further than `by` metres outside of it?
+const around = (P, p, by) => {
+  let odd = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const [ax, az] = P[j], [bx, bz] = P[i], u = bx - ax, v = bz - az; // prettier-ignore
+    if (az > p[1] !== bz > p[1] && p[0] < ax + ((p[1] - az) / v) * u) odd = !odd;
+    if (by) {
+      const t = min(1, max(0, ((p[0] - ax) * u + (p[1] - az) * v) / (u * u + v * v || 1)));
+      if (root(p[0] - ax - u * t, p[1] - az - v * t) < by) return true;
+    }
+  }
+  return odd;
+};
 export const area = (P) => {
   let a = 0;
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) a += P[j][0] * P[i][1] - P[i][0] * P[j][1];

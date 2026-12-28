@@ -33,7 +33,9 @@
 import { CITY } from '../../city.js';
 export const S0 = { ROW: 0, WOODROW: 1, SINO: 2, TOWN: 3, STALL: 4, GLASS: 5, PLAIN: 6 };
 export const S1 = {LOW: 0, TWO: 1, HALF: 2, STILT: 3, TEAK: 4, HIP: 5, SHACK: 6, VILLA: 7, BUNGALOW: 8, POLES: 9, GRANARY: 10, CUBE: 11, HUT: 12, BAR: 13}; // prettier-ignore
-export const S2 = { SHOPS: 0, FLATS: 1, OFFICE: 2, SCHOOL: 3, HOUSE: 4, HOTEL: 5 };
+export const S2 = { SHOPS: 0, FLATS: 1, OFFICE: 2, SCHOOL: 3, HOUSE: 4, HOTEL: 5, CLINIC: 6, SEAT: 7, PUBLIC: 8 };
+/** long floors behind galleries: schools, hospitals, the authorities, and what nobody has named; the last three stand in the country only */
+export const isPublic = (st) => st === 3 || st > 5;
 export const S5 = { STORE: 0, MILL: 1, MARKET: 2, DOME: 3, BARN: 4, GARAGE: 5, SHOPS: 6, FRONT: 7 };
 export const REGION = { BANGKOK: 0, CENTRAL: 1, NORTH: 2, ISAN: 3, EAST: 4, WEST: 5, SOUTH: 6 };
 // What the map knows about the use of a building of these kinds; 0: nothing
@@ -137,9 +139,9 @@ export function form(k, st, s, L, W, H) {
     f.foot = foot;
     if (st === S1.CUBE) f.par = 0.6;
   } else if (k === 2) {
-    if (st === S2.SCHOOL || st === S2.HOUSE || st === S2.HOTEL || (st === S2.OFFICE && s < 0.4) || (s < 0.18 && W < 16)) {
+    if ((isPublic(st) && W < 20) || st === S2.HOUSE || st === S2.HOTEL || (st === S2.OFFICE && s < 0.4) || (s < 0.18 && W < 16)) {
       f.hr = Math.min(W * (st === S2.SHOPS ? 0.13 : 0.24), 4);
-      f.ov = st === S2.SCHOOL ? 1.1 : 0.6;
+      f.ov = isPublic(st) ? 1.1 : 0.6;
       f.rl = st === S2.HOUSE || st === S2.HOTEL ? Math.max(0.5 - (W / L) * 0.45, 0.02) : 0.5;
       f.wt = Math.max(H - f.hr * 0.5, 3);
     } else f.par = 0.8;
@@ -185,48 +187,86 @@ export function roofLook(k, st, s, rc, W = 0) {
 }
 
 // ---- the streets round a house ----
+const SPOT = new Float64Array(4);
 export class Streets {
   // lines: [{ x, y, w, c, h }] in metres from the middle of the cell, y to the north; reach: how far off a street still counts
   constructor(lines, reach = 46) {
-    this.m = new Map();
+    let n = 0;
+    for (const o of lines) if (o.c <= 7 && !o.h) n += Math.max(0, o.x.length - 1);
+    this.q = new Float64Array(n * 6); // six numbers to a piece of street: from, to, half its width, its class
+    // by squares of 32 m: where the chain of its pieces begins; each link: where the piece lies in q, the next link
+    this.first = new Map();
+    this.piece = [];
+    this.next = [];
+    this.d = 99;
+    this.c = 9;
+    const last = new Map(),
+      { q, first, piece, next } = this;
+    let at = 0;
     for (const o of lines) {
       if (o.c > 7 || o.h) continue;
-      for (let i = 1; i < o.x.length; i++) {
-        const q = [o.x[i - 1], -o.y[i - 1], o.x[i], -o.y[i], o.w / 2, o.c];
-        for (let a = Math.floor((Math.min(q[0], q[2]) - reach) / 32); a <= (Math.max(q[0], q[2]) + reach) / 32; a++)
-          for (let b = Math.floor((Math.min(q[1], q[3]) - reach) / 32); b <= (Math.max(q[1], q[3]) + reach) / 32; b++) {
-            const k = a * 4099 + b;
-            (this.m.get(k) || this.m.set(k, []).get(k)).push(q);
+      for (let i = 1; i < o.x.length; i++, at += 6) {
+        const x0 = (q[at] = o.x[i - 1]),
+          z0 = (q[at + 1] = -o.y[i - 1]),
+          x1 = (q[at + 2] = o.x[i]),
+          z1 = (q[at + 3] = -o.y[i]);
+        q[at + 4] = o.w / 2;
+        q[at + 5] = o.c;
+        for (let a = Math.floor((Math.min(x0, x1) - reach) / 32); a <= (Math.max(x0, x1) + reach) / 32; a++)
+          for (let b = Math.floor((Math.min(z0, z1) - reach) / 32); b <= (Math.max(z0, z1) + reach) / 32; b++) {
+            const k = a * 4099 + b,
+              e = piece.push(at) - 1,
+              l = last.get(k);
+            next.push(-1);
+            if (l === undefined) first.set(k, e);
+            else next[l] = e;
+            last.set(k, e);
           }
       }
     }
   }
-  // from a wall looking along nx, nz: metres to the nearest kerb in front of it, and the class of the street (also in this.d, this.c)
+  // from a wall looking along nx, nz: metres to the nearest kerb in front of it, and the class of the street
   from(x, z, nx, nz) {
+    this.look(x, z, nx, nz);
+    return [this.d, this.c];
+  }
+  // the same without an answer to throw away: it is in this.d and this.c
+  look(x, z, nx, nz) {
+    SPOT[0] = x;
+    SPOT[1] = z;
+    SPOT[2] = nx;
+    SPOT[3] = nz;
+    this.wall(SPOT, 0);
+  }
+  // ... and of a wall that begins at p in a table: every fraction handed to a function costs a browser a few bytes
+  wall(T, p) {
+    const x = T[p],
+      z = T[p + 1],
+      nx = T[p + 2],
+      nz = T[p + 3];
     let best = 99,
       cls = 9;
-    const list = this.m.get(Math.floor(x / 32) * 4099 + Math.floor(z / 32));
-    if (list)
-      for (let i = 0; i < list.length; i++) {
-        const q = list[i],
-          ax = q[0] - x,
-          az = q[1] - z,
-          ex = q[2] - q[0],
-          ez = q[3] - q[1],
-          t = Math.max(0, Math.min(1, -(ax * ex + az * ez) / (ex * ex + ez * ez || 1))),
-          dx = ax + ex * t,
-          dz = az + ez * t,
-          d2 = dx * dx + dz * dz,
-          far = best + q[4];
-        if (d2 >= far * far) continue;
-        const d = Math.sqrt(d2);
-        if (d > 0.5 && dx * nx + dz * nz < 0.55 * d) continue;
-        best = d - q[4];
-        cls = q[5];
-      }
+    const S = this.q,
+      { piece, next } = this;
+    for (let e = this.first.get(Math.floor(x / 32) * 4099 + Math.floor(z / 32)) ?? -1; e >= 0; e = next[e]) {
+      const q = piece[e],
+        ax = S[q] - x,
+        az = S[q + 1] - z,
+        ex = S[q + 2] - S[q],
+        ez = S[q + 3] - S[q + 1],
+        t = Math.max(0, Math.min(1, -(ax * ex + az * ez) / (ex * ex + ez * ez || 1))),
+        dx = ax + ex * t,
+        dz = az + ez * t,
+        d2 = dx * dx + dz * dz,
+        far = best + S[q + 4];
+      if (d2 >= far * far) continue;
+      const d = Math.sqrt(d2);
+      if (d > 0.5 && dx * nx + dz * nz < 0.55 * d) continue;
+      best = d - S[q + 4];
+      cls = S[q + 5];
+    }
     this.d = best;
     this.c = cls;
-    return [best, cls];
   }
 }
 // a map of what is built, 1 bit for each 1.25 m, to look along a line of sight
@@ -248,6 +288,15 @@ export class Plan {
         if (Math.abs(dx * c - dz * n) < hl && Math.abs(dx * n + dz * c) < hw) this.bits[j * this.n + i] = id;
       }
   }
+  // a wall as far as one sees of it from outside
+  line(x, z, nx, nz, l, id) {
+    const { k, S, n } = this;
+    for (let t = -l / 2 + 0.4; t < l / 2; t += 1) {
+      const i = Math.floor((x + nz * t - nx * 0.7 + S / 2) * k),
+        j = Math.floor((z - nx * t - nz * 0.7 + S / 2) * k);
+      if (i >= 0 && j >= 0 && i < n && j < n) this.bits[j * n + i] = id;
+    }
+  }
   at(x, z) {
     const i = Math.floor((x + this.S / 2) * this.k),
       j = Math.floor((z + this.S / 2) * this.k);
@@ -258,11 +307,27 @@ export class Plan {
     for (let d = 1.6; d < far; d += 1.2) if (this.at(x + nx * d, z + nz * d)) return d;
     return far;
   }
+  // the same for the wall that begins at p in the table T
+  before(T, p, far) {
+    const { k, n, bits } = this,
+      x = T[p] + this.S / 2,
+      z = T[p + 1] + this.S / 2,
+      nx = T[p + 2],
+      nz = T[p + 3];
+    for (let d = 1.6; d < far; d += 1.2) {
+      const i = Math.floor((x + nx * d) * k),
+        j = Math.floor((z + nz * d) * k);
+      if (i >= 0 && j >= 0 && i < n && j < n && bits[j * n + i]) return d;
+    }
+    return far;
+  }
 }
 
+const named = (use) =>
+  use === USE.SCHOOL ? S2.SCHOOL : use === USE.CLINIC ? S2.CLINIC : use === USE.OFFICE ? S2.SEAT : S2.PUBLIC;
 // the types of the kinds: r(n) draws numbers for this house; o: what is known about it
-function style(k, o, r) {
-  const { L, W, H, reg, near, twins, wet, E, N, cls, use } = o,
+function style(k, o, r, E, N) {
+  const { L, W, H, reg, near, twins, wet, cls, use } = o,
     A = L * W,
     city = reg === REGION.BANGKOK,
     sells = o.sells && use !== USE.HOME && use !== USE.MONKS;
@@ -291,17 +356,17 @@ function style(k, o, r) {
   }
   if (k === 2) {
     if (use === USE.SCHOOL && L > 18) return S2.SCHOOL;
-    if (use === USE.CLINIC || use === USE.OFFICE || use === USE.SCHOOL) return S2.OFFICE;
+    if (use === USE.CLINIC || use === USE.OFFICE || use === USE.SCHOOL) return !city && L > 14 && H > 3.6 ? named(use) : S2.OFFICE;
     if (use === USE.RESORT) return !city && H < 13 ? S2.HOTEL : S2.FLATS;
     if (use === USE.SHOP && o.sells) return S2.SHOPS;
-    if (use === 0 && L > 24 && L > W * 2.6 && H > 5 && H < 15 && r(9) < (city ? 0.1 : 0.34) && near < 9) return S2.SCHOOL;
+    if (use === 0 && L > 24 && L > W * 2.6 && H > 5 && H < 15 && r(9) < (city ? 0.1 : 0.34) && near < 9) return city ? S2.SCHOOL : S2.PUBLIC;
     if (sells && (cls < 6 || r(10) < 0.5)) return r(11) < 0.08 && A > 160 ? S2.OFFICE : S2.SHOPS;
     if (H > 9 && A > 130) return S2.FLATS;
-    if (A > 420) return r(12) < 0.5 ? S2.OFFICE : S2.FLATS;
+    if (A > 420) return r(12) < 0.5 ? (city ? S2.OFFICE : S2.PUBLIC) : S2.FLATS;
     return S2.HOUSE;
   }
   if (k === 5) {
-    if (o.shed !== undefined) return o.shed;
+    if (o.shed >= 0) return o.shed;
     if (use === USE.FARM || use === USE.GLASS) return S5.BARN;
     if (use === USE.SPORT) return S5.DOME;
     if (use === USE.MONKS && !city) return S5.MARKET; // the open sala of a temple
@@ -320,13 +385,14 @@ function style(k, o, r) {
 }
 
 // does a neighbour stand against one of the walls beside the front?
-function joined(o, fronts, plan) {
-  const f = o.walls[fronts.indexOf(true)];
-  return o.walls.some(([x, z, nx, nz, l]) => {
-    if (l < 3 || Math.abs(nx * f[2] + nz * f[3]) > 0.35) return false;
-    const at = plan.at(x + nx * 1.4, z + nz * 1.4);
-    return at && at !== o.id;
-  });
+function joined(o, plan) {
+  const f = o.w + 5 * F.indexOf(1);
+  for (let p = o.w; p < o.w + 5 * o.nw; p += 5) {
+    if (WALL[p + 4] < 3 || Math.abs(WALL[p + 2] * WALL[f + 2] + WALL[p + 3] * WALL[f + 3]) > 0.35) continue;
+    const at = plan.at(WALL[p] + WALL[p + 2] * 1.4, WALL[p + 1] + WALL[p + 3] * 1.4);
+    if (at && at !== o.id) return true;
+  }
+  return false;
 }
 // what a building is used for travels to typify() in the bits of the style
 export const purpose = (k, use) => (use && LOW_KINDS.has(k) ? 16 * use : 0);
@@ -338,22 +404,25 @@ const wasShop = (k, s, H, town) => k === 0 || (k === 2 && (s < 0.5 || H < 19 || 
 // The seed of an outline shares its number with the kind, the style and the region, which leaves it 32,768 steps in Bangkok, and the sums of the painter
 // (js/shade/low.js) give a wholly different house for the next step. So that every house of Bangkok keeps the look it has always had this takes
 // the nearest step with the same lots for its bays, one paint or many, the same colour and the same windows. Without one the colour gives way
-const lots = (s) => [Math.floor(s * 61), h11(s * 19.3 + 4) < 0.45, h11(s * 5.3) < 0.5, Math.floor(h11(s * 31.7 + 2) * 13), Math.floor(h11(s * 47 + 1) * 13)];
 export function grid(s) {
-  const want = lots(s),
+  const bays = Math.floor(s * 61),
+    one = h11(s * 19.3 + 4) < 0.45,
+    half = h11(s * 5.3) < 0.5,
+    ink = Math.floor(h11(s * 31.7 + 2) * 13),
+    side = Math.floor(h11(s * 47 + 1) * 13),
     K = 32768,
     at = Math.min(Math.round(s * K), K - 2);
-  let best = at / K,
+  let best = at,
     most = -1;
   for (let d = 0; d < 540 && most < 19; d++)
-    for (const i of d ? [at - d, at + d] : [at]) {
+    for (let i = at - d; i <= at + d; i += d ? 2 * d : 1) {
       if (i < 0 || i > K - 2) continue;
-      const q = lots(i / K);
-      if (q[0] !== want[0]) continue;
-      const n = (q[1] === want[1] ? 8 : 0) + (q[2] === want[2] ? 4 : 0) + (q[3] === want[3] ? 6 : 0) + (q[4] === want[4] ? 1 : 0);
-      if (n > most) [best, most] = [i / K, n];
+      const q = i / K;
+      if (Math.floor(q * 61) !== bays) continue;
+      const n = (h11(q * 19.3 + 4) < 0.45 === one ? 8 : 0) + (h11(q * 5.3) < 0.5 === half ? 4 : 0) + (Math.floor(h11(q * 31.7 + 2) * 13) === ink ? 6 : 0) + (Math.floor(h11(q * 47 + 1) * 13) === side ? 1 : 0);
+      if (n > most) ((best = i), (most = n));
     }
-  return best;
+  return best / K;
 }
 // cell: { a, b, poly, cars, lanes } as js/worker.js makes it; E0, N0: its south-west corner in country metres; S: its side;
 // landKind(E, N): the cover of the ground (KIND of js/land/index.js) or nothing
@@ -409,13 +478,21 @@ function dine(cell, all, plan, roads, E0, N0, S, landKind) {
     const E = E0 + S / 2 + o.x,
       N = N0 + S / 2 - o.z;
     let best = null;
-    o.walls.forEach(([x, z, nx, nz, l], i) => {
-      if (l < 6 || plan.free(x, z, nx, nz, 9) < 6 || roads.from(x, z, nx, nz)[0] < 12) return;
+    for (let i = 0; i < o.nw; i++) {
+      const p = o.w + i * 5,
+        x = WALL[p],
+        z = WALL[p + 1],
+        nx = WALL[p + 2],
+        nz = WALL[p + 3],
+        l = WALL[p + 4];
+      if (l < 6 || plan.free(x, z, nx, nz, 9) < 6) continue;
+      roads.look(x, z, nx, nz);
+      if (roads.d < 12) continue;
       let sand = false;
       for (let d = 4; d <= 40 && !sand; d += 6) sand = landKind(E + x - o.x + nx * d, N - (z - o.z) - nz * d) === SAND;
       const sea = sand ? outlook(E + x - o.x, N - (z - o.z), nx, nz, landKind) : 0;
       if (sea > 3 && (!best || sea > best.sea)) best = { sea, w: [i, x, z, nx, nz, l] };
-    });
+    }
     if (best) L.push({ o, w: best.w, r: hash(o.s, 31) });
   }
   for (const c of [...L].sort((p, q) => p.r - q.r)) {
@@ -459,15 +536,95 @@ export function beside(roads, k, S, round = null, reach = 48) {
       for (const o of there?.[(j & 3) * 4 + (i & 3)] || []) {
         if (o.c > 7 || o.h) continue;
         for (let e = 1; e < o.x.length; e++) {
-          const x = [o.x[e - 1] + u * S, o.x[e] + u * S],
-            y = [o.y[e - 1] + v * S, o.y[e] + v * S];
-          if (Math.min(...x) < R && Math.max(...x) > -R && Math.min(...y) < R && Math.max(...y) > -R) out.push({ x, y, w: o.w, c: o.c, f: o.f });
+          const x0 = o.x[e - 1] + u * S,
+            x1 = o.x[e] + u * S,
+            y0 = o.y[e - 1] + v * S,
+            y1 = o.y[e] + v * S;
+          // (most are far away: nothing is made for those)
+          if ((x0 < R || x1 < R) && (x0 > -R || x1 > -R) && (y0 < R || y1 < R) && (y0 > -R || y1 > -R)) out.push({ x: [x0, x1], y: [y0, y1], w: o.w, c: o.c, f: o.f });
         }
       }
     }
   return out;
 }
 let sheet = null; // a megabyte, used again for every cell
+// A page of the city has sixty thousand houses, and a phone has to clear away whatever is made for one of them and thrown away. So the walls of
+// all houses of a cell lie in one table, five numbers each: middle x, z, outwards nx, nz, length; and the lists for the house at hand are used again
+let WALL = new Float64Array(5 * 4 * 4096),
+  FAR = new Float64Array(64), // metres to the street before each wall
+  F = new Uint8Array(64), // 1: a front
+  G = new Uint8Array(64); // the next F, while the last one is still asked
+// room for so many numbers in WALL
+const room = (n) => {
+  if (n <= WALL.length) return;
+  const more = new Float64Array(Math.max(n, WALL.length * 2));
+  more.set(WALL);
+  WALL = more;
+};
+const swap = () => {
+  const f = F;
+  F = G;
+  G = f;
+};
+// One house, a box (i: where it begins in cell.a) or an outline (ring). Whatever is found out about it later has its place from the beginning:
+// where some have a field and others not, browsers throw away what they had made fast and begin again, which took longer than all the rules
+class House {
+  constructor() {
+    this.ring = null;
+    this.i = this.k = this.use = 0;
+    this.x = this.z = this.L = this.W = this.H = this.s = this.c = this.n = 0.5;
+    this.walls = null; // of an outline as rings() gives it
+    this.w = this.nw = 0; // where its walls begin in WALL, and how many
+    this.next = null; // in the same square of 45 m
+    this.id = this.shed = this.st = 0; // st: what broad() has decided, 0: nothing
+    this.tiled = this.low = this.guests = false;
+    // what dress() finds out, for style()
+    this.sells = this.wet = false;
+    this.reg = this.near = this.twins = this.cls = 0;
+  }
+  set(ring, i, k, use, x, z, L, W, H, s) {
+    this.ring = ring;
+    this.i = i;
+    this.k = k;
+    this.use = use;
+    this.x = x;
+    this.z = z;
+    this.L = L;
+    this.W = W;
+    this.H = H;
+    this.s = s;
+    this.c = this.n = 0.5;
+    this.walls = this.next = null;
+    this.w = 0;
+    this.nw = 4;
+    this.id = this.st = 0;
+    this.shed = -1;
+    this.tiled = this.low = this.guests = false;
+    return this;
+  }
+}
+const BOXES = []; // the houses of the last cell, for the next one
+// Out in the country what the map calls large and broad is a school, a hospital, an office of the authorities: long floors behind galleries, unless
+// it is said to be a shop. The painter knew it for a mall and drew panes five metres high round all its walls. Low towers are flats and offices
+// a large plain house on the ground of a temple is one of its halls, under the roof of a hall. (A school with a name of its own often stands there too)
+const HALLS = 48; // metres from hall to hall; no more than two follow one that the map knows
+function sacred(o, wats) {
+  const A = o.L * o.W,
+    [L, W] = o.L > o.W ? [o.L, o.W] : [o.W, o.L];
+  if (o.ring || o.L < o.W || A < 170 || W < 8 || W > 22 || L > W * 3.2 || (L < W * 1.25 && o.use !== USE.MONKS) || o.H > 15) return false;
+  if (o.use) return o.use === USE.MONKS;
+  const q = wats.find((q) => q.more > 0 && Math.hypot(q.x - o.x, q.z - o.z) < HALLS);
+  if (q) q.more--;
+  return !!q;
+}
+function broad(o, b, poly) {
+  if (o.k !== 3 && o.k !== 4 && o.k !== 6) return;
+  if (o.ring ? poly.p[o.ring[0] * 3 + 1] > 0 : o.k !== 6 && b[o.i + 3] >> 8) return; // a station that hangs over its street, the upper part of a tower
+  if (o.k !== 6) {
+    if (o.H < 24) ((o.st = o.k === 4 ? S2.OFFICE : S2.FLATS), (o.k = 2));
+  } else if (o.use === USE.FARM || o.use === USE.WORKS || (o.use === USE.MONKS && o.H < 9 && o.L * o.W < 900)) o.k = 5;
+  else if (o.use !== USE.SHOP) ((o.k = 2), (o.st = named(o.use)));
+}
 export function typify(cell, E0, N0, S, landKind = null, more = null) {
   const { a, b, poly } = cell;
   if (!a && !poly) return;
@@ -475,96 +632,125 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
     plan = new Plan(S, (sheet ??= new Uint8Array(1024 * 1024))),
     all = [],
     beach = new Map(),
-    byPlace = new Map();
+    first = new Map(), // of the houses in a square of 45 m, and the last
+    last = new Map();
+  let boxes = 0,
+    walls = 0; // numbers in WALL
   const put = (o) => {
     all.push(o);
     o.id = 1 + (all.length % 255);
     const k = Math.floor(o.x / 45) * 4099 + Math.floor(o.z / 45);
-    let l = byPlace.get(k);
-    if (!l) byPlace.set(k, (l = { all: [], at: [] }));
-    l.all.push(o);
-    l.at.push(o.x, o.z);
+    if (last.has(k)) last.get(k).next = o;
+    else first.set(k, o);
+    last.set(k, o);
   };
   if (a)
     for (let i = 0; i < a.length; i += 4) {
       const lo = b[i + 3] & 255,
-        an = (b[i] / 65535) * 3.14159265,
-        o = { i, k: lo & 15, use: lo >> 4, x: (a[i] / 65535 - 0.5) * S, z: (0.5 - a[i + 1] / 65535) * S, L: a[i + 2] / 50, W: a[i + 3] / 50, H: b[i + 1] / 20, c: Math.cos(an), n: Math.sin(an) }; // prettier-ignore
-      if (o.k === 9 || o.k === 10) continue;
-      o.s = seedOf(a[i], a[i + 1], b[i]);
+        an = (b[i] / 65535) * 3.14159265;
+      if ((lo & 15) === 9 || (lo & 15) === 10) continue;
+      const o = (BOXES[boxes++] ??= new House()).set(null, i, lo & 15, lo >> 4, (a[i] / 65535 - 0.5) * S, (0.5 - a[i + 1] / 65535) * S, a[i + 2] / 50, a[i + 3] / 50, b[i + 1] / 20, seedOf(a[i], a[i + 1], b[i])); // prettier-ignore
+      o.c = Math.cos(an);
+      o.n = Math.sin(an);
       if (o.k !== 8) plan.box(o.x, o.z, o.c, o.n, o.L / 2, o.W / 2, 1 + ((all.length + 1) % 255));
       put(o);
-      o.walls = [
-        [o.x + (o.c * o.L) / 2, o.z - (o.n * o.L) / 2, o.c, -o.n, o.W],
-        [o.x - (o.c * o.L) / 2, o.z + (o.n * o.L) / 2, -o.c, o.n, o.W],
-        [o.x + (o.n * o.W) / 2, o.z + (o.c * o.W) / 2, o.n, o.c, o.L],
-        [o.x - (o.n * o.W) / 2, o.z - (o.c * o.W) / 2, -o.n, -o.c, o.L],
-      ];
+      const { x, z, c, n, L, W } = o;
+      o.w = walls;
+      room(20 + walls);
+      for (let q = 0; q < 4; q++, walls += 5) {
+        const s = q & 1 ? -1 : 1,
+          u = q < 2 ? s * c : s * n, // outwards
+          v = q < 2 ? -s * n : s * c,
+          far = (q < 2 ? L : W) / 2;
+        WALL[walls] = x + u * far;
+        WALL[walls + 1] = z + v * far;
+        WALL[walls + 2] = u;
+        WALL[walls + 3] = v;
+        WALL[walls + 4] = q < 2 ? W : L;
+      }
     }
   if (poly) {
     // the square of 50 m an outline stands in goes with each of its corners, so that the shader knows which ones real geometry replaces
     const ag = (poly.ag ??= new Float32Array((poly.a.length / 5) * 2));
     for (const o of rings(poly)) {
       put(o);
+      o.w = walls;
+      o.nw = o.walls.length;
+      room(walls + 5 * o.nw);
+      for (const w of o.walls) for (let e = 0; e < 5; e++) WALL[walls++] = w[e];
+      o.walls = null;
+      if (o.nw >= F.length) ((F = new Uint8Array(o.nw * 2)), (G = new Uint8Array(o.nw * 2)), (FAR = new Float64Array(o.nw * 2)));
       const q = square(o.x, o.z, S);
       for (let v = o.ring[0]; v < o.ring[2]; v++) ag[v * 2 + 1] = (ag[v * 2 + 1] % 64) + 64 * q;
     }
   }
   // the outlines of polygons are filled wall by wall: enough for a look across the street
-  for (const o of all)
-    if (o.ring)
-      for (const [x, z, nx, nz, l] of o.walls)
-        for (let t = -l / 2 + 0.4; t < l / 2; t += 1) {
-          const i = Math.floor((x + nz * t - nx * 0.7 + S / 2) * plan.k),
-            j = Math.floor((z - nx * t - nz * 0.7 + S / 2) * plan.k);
-          if (i >= 0 && j >= 0 && i < plan.n && j < plan.n) plan.bits[j * plan.n + i] = o.id;
-        }
-  for (const o of all) {
-    if (!LOW_KINDS.has(o.k)) continue;
+  for (const o of all) if (o.ring) for (let p = o.w; p < o.w + 5 * o.nw; p += 5) plan.line(WALL[p], WALL[p + 1], WALL[p + 2], WALL[p + 3], WALL[p + 4], o.id);
+  // (a function of its own and not the body of a loop: a browser makes a running loop fast once and everything that is called once more)
+  const seeds = new Float64Array(2), // of the house, of its estate
+    r = (n) => hash(seeds[0], n),
+    estate = (n) => hash(seeds[1], n);
+  const dress = (o) => {
     const E = E0 + S / 2 + o.x,
       N = N0 + S / 2 - o.z,
       reg = region(E, N);
     // the front: nearest street that can be seen from the wall
     let best = 99,
       cls = 9;
-    const far = o.walls.map(([x, z, nx, nz, l]) => {
-      if (l < 2.2) return 99;
-      roads.from(x, z, nx, nz);
+    const n = o.nw,
+      w0 = o.w;
+    F.fill(0);
+    for (let i = 0; i < n; i++) {
+      const p = w0 + i * 5;
+      FAR[i] = 99;
+      if (WALL[p + 4] < 2.2) continue;
+      roads.wall(WALL, p);
       const { d, c } = roads;
-      if (d > 45 || (d > 2 && plan.free(x, z, nx, nz, Math.min(d, 14)) < Math.min(d, 14))) return 99;
+      if (d > 45 || (d > 2 && plan.before(WALL, p, Math.min(d, 14)) < Math.min(d, 14))) continue;
       if (d < best) ((best = d), (cls = c));
-      return d;
-    });
+      FAR[i] = d;
+    }
     const sells = best < 14;
-    let fronts = o.walls.map((w, i) =>
-      sells ? far[i] < Math.max(best * 1.25, best + 1.5) && far[i] < 14 : far[i] === best && best < 99,
-    );
+    for (let i = 0; i < n; i++) F[i] = sells ? FAR[i] < Math.max(best * 1.25, best + 1.5) && FAR[i] < 14 : FAR[i] === best && best < 99;
     // an outline steps back from its street here and there: what looks the same way as its front sells too
     if (o.ring && sells) {
-      const w = o.walls[far.indexOf(best)];
-      fronts = fronts.map((f, i) => f || (far[i] < 14 && o.walls[i][4] > 3 && o.walls[i][2] * w[2] + o.walls[i][3] * w[3] > 0.8));
+      const w = w0 + 5 * FAR.indexOf(best);
+      for (let i = 0, p = w0; i < n; i++, p += 5)
+        if (FAR[i] < 14 && WALL[p + 4] > 3 && WALL[p + 2] * WALL[w + 2] + WALL[p + 3] * WALL[w + 3] > 0.8) F[i] = 1;
     }
     // the ends of a long row are party walls, a street or not; a single deep house has its front at the end
-    if (!o.ring && o.k !== 1 && o.L > 1.35 * o.W && (fronts[0] || fronts[1]) && (fronts[2] || fronts[3])) {
-      if (o.L > 23 || o.W > 9) fronts = fronts.map((f, i) => f && (i > 1 || o.W > 12));
-    }
+    if (!o.ring && o.k !== 1 && o.L > 1.35 * o.W && (F[0] || F[1]) && (F[2] || F[3]) && (o.L > 23 || o.W > 9) && o.W <= 12) F[0] = F[1] = 0;
     // out in the country no wall over six metres that looks on a street is blank: corners and sides sell as well
-    if (landKind && sells && o.k !== 1 && o.k !== 7)
-      fronts = fronts.map((f, i) => f || (o.walls[i][4] > (o.ring && o.k === 5 ? 2.6 : 6) && far[i] < 12 && (!!o.ring || o.k === 5 || !fronts[i ^ 1])));
-    // ... and the short walls round a corner are painted with the front they join
-    if (landKind && sells && o.ring && o.k === 5) {
-      const n = fronts.length;
-      for (let q = 0; q < 2; q++)
-        fronts = fronts.map((f, i) => f || (o.walls[i][4] < 11 && [i + 1, i + n - 1].some((e) => fronts[e % n] && o.walls[i][2] * o.walls[e % n][2] + o.walls[i][3] * o.walls[e % n][3] > 0.2)));
+    if (landKind && sells && o.k !== 1 && o.k !== 7) {
+      G.fill(0);
+      for (let i = 0; i < n; i++)
+        G[i] = F[i] || (WALL[w0 + i * 5 + 4] > (o.ring && o.k === 5 ? 2.6 : 6) && FAR[i] < 12 && (!!o.ring || o.k === 5 || !F[i ^ 1]));
+      swap();
     }
-    if (!fronts.some((f) => f)) {
+    // ... and the short walls round a corner are painted with the front they join
+    if (landKind && sells && o.ring && o.k === 5)
+      for (let q = 0; q < 2; q++) {
+        G.fill(0);
+        for (let i = 0; i < n; i++) {
+          const p = w0 + i * 5;
+          G[i] = F[i];
+          if (!F[i] && WALL[p + 4] < 11)
+            for (let e = 0; e < 2; e++) {
+              const s = (i + (e ? n - 1 : 1)) % n;
+              if (F[s] && WALL[p + 2] * WALL[w0 + s * 5 + 2] + WALL[p + 3] * WALL[w0 + s * 5 + 3] > 0.2) G[i] = 1;
+            }
+        }
+        swap();
+      }
+    if (F.indexOf(1) < 0) {
       let most = 0,
         at = 0;
-      o.walls.forEach(([x, z, nx, nz, l], i) => {
-        const f = l < 2.2 ? 0 : plan.free(x, z, nx, nz, 16) + Math.min(l, 20) * 0.15;
+      for (let i = 0, p = w0; i < n; i++, p += 5) {
+        const l = WALL[p + 4],
+          f = l < 2.2 ? 0 : plan.before(WALL, p, 16) + Math.min(l, 20) * 0.15;
         if (f > most) ((most = f), (at = i));
-      });
-      fronts[at] = true;
+      }
+      F[at] = 1;
     }
     // in the middle of Bangkok nearly every house is a shophouse, and its painter always took small houses and tall sheds for some too
     const old = Math.hypot(E - OLD_TOWN[0], N - OLD_TOWN[1]) < OLD_TOWN[2];
@@ -577,14 +763,14 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
     // an outline without a known use stays what it was, a block or a hall with shops along it
     const kept = !landKind && !!o.ring && !o.use && (o.k === 2 || o.k === 5) && o.H > 4.4 && wasShop(o.k, o.s, o.H, old);
     // Bangkok's own houses keep the fronts they always had, street or not: above the roof next door one sees them from afar
-    if (!landKind && o.k !== 1) fronts = fronts.map((f, i) => f || (o.walls[i][4] > 2.2 && (!!o.ring || wasFront(i, o.L, o.W))));
+    if (!landKind && o.k !== 1) for (let i = 0; i < n; i++) if (WALL[w0 + i * 5 + 4] > 2.2 && (!!o.ring || wasFront(i, o.L, o.W))) F[i] = 1;
     // big and nameless by the beach: no shed but a hotel or a guest house; shops along a street stay
     const area = o.L * o.W;
     if (landKind && !o.use && (o.k === 5 || (o.k === 2 && (!sells || area > 420))) && area > 130 && area < 6000 && o.H > 3 && o.H < 26 && seaside(E, N, landKind, beach)) {
       o.k = 2;
       o.use = USE.RESORT;
       // rooms with a balcony on every side that has air before it
-      fronts = o.walls.map(([x, z, nx, nz, l], i) => fronts[i] || (l > 6 && plan.free(x, z, nx, nz, 8) > 5));
+      for (let i = 0, p = w0; i < n; i++, p += 5) if (WALL[p + 4] > 6 && plan.before(WALL, p, 8) > 5) F[i] = 1;
     }
     // who lives next door
     let near = 0,
@@ -593,19 +779,17 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       J = Math.floor(o.z / 45);
     look: for (let i = I - 1; i <= I + 1; i++)
       for (let j = J - 1; j <= J + 1; j++)
-        for (let l = byPlace.get(i * 4099 + j), e = 0, n = l?.all.length; e < n; e++) {
+        for (let q = first.get(i * 4099 + j); q; q = q.next) {
           if (near > 14 && (twins > 3 || o.k !== 1)) break look; // enough to know
-          const dx = l.at[e * 2] - o.x,
-            dz = l.at[e * 2 + 1] - o.z;
-          if (dx * dx + dz * dz > 2025) continue;
-          const q = l.all[e];
-          if (q === o) continue;
+          const dx = q.x - o.x,
+            dz = q.z - o.z;
+          if (dx * dx + dz * dz > 2025 || q === o) continue;
           near++;
           if (!o.ring && !q.ring && q.k === o.k && Math.abs(q.L - o.L) < o.L * 0.09 && Math.abs(q.W - o.W) < o.W * 0.09) twins++;
         }
-    const g = landKind ? landKind(E, N) : -1,
-      r = (n) => hash(o.s, n);
-    if (landKind && near > 8 && best < 5 && cls < 7 && (o.k === 1 || o.k === 2) && (!o.use || o.use === USE.SHOP) && o.H > 3 && o.H < 15 && joined(o, fronts, plan) && r(20) < (cls < 5 ? 0.92 : cls < 6 ? 0.75 : 0.4)) o.k = 0; // prettier-ignore
+    const g = landKind ? landKind(E, N) : -1;
+    seeds[0] = o.s;
+    if (landKind && near > 8 && best < 5 && cls < 7 && (o.k === 1 || o.k === 2) && (!o.use || o.use === USE.SHOP) && o.H > 3 && o.H < 15 && joined(o, plan) && r(20) < (cls < 5 ? 0.92 : cls < 6 ? 0.75 : 0.4)) o.k = 0; // prettier-ignore
     // in the old quarter of a port such a shed, and any low block nobody has named, is a row of merchants' houses under tiles
     if (landKind && (o.k === 5 || o.k === 2) && (!o.use || o.use === USE.SHOP || o.use === USE.WORKS) && near > 1 && best < 30 && (o.k === 5 || o.H < 9.5) && reg === REGION.SOUTH && oldPort(E, N) < 0.9)
       ((o.k = 0), (o.H = 6.8 + hash(o.s, 25)), (o.tiled = o.low = true));
@@ -638,7 +822,8 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       o.low = true;
     }
     // neighbours of the same size share the lot for a type: an estate is built in one go
-    const q = twins > 3 ? (n) => hash(fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977), n) : r,
+    if (twins > 3) seeds[1] = fr(((Math.round(o.L * 4) * 31 + Math.round(o.W * 4)) % 977) / 977);
+    const q = twins > 3 ? estate : r,
       // ... and a row in an old block of the city stays a row of shops, as it always was, whether the map knows the lane before it or not
       row = !landKind && o.k === 0 && !sells && o.H > 4.4;
     // by the beaches of the south and the east one small low house in three is of wood on posts, and who has sand before the door may sell drinks
@@ -649,17 +834,34 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       if (hut) {
         ((o.k = 1), (o.H = hut === S1.BAR ? 3.6 : 4.4), (o.low = true));
         // one veranda, towards the street or where there is most room; a bar turns to the sea
-        const room = fronts.map((f, i) => {
-          const [x, z, nx, nz, l] = o.walls[i],
-            to = Math.min(l, 9) * 0.4;
-          if (hut !== S1.BAR) return f ? plan.free(x, z, nx, nz, 30) + to : -1;
-          return outlook(E, N, nx, nz, landKind) * Math.min(plan.free(x, z, nx, nz, 12), 6) + to;
-        });
-        fronts = fronts.map((f, i) => i === room.indexOf(Math.max(...room)));
+        let most = -Infinity,
+          at = 0;
+        for (let i = 0, p = w0; i < n; i++, p += 5) {
+          const to = Math.min(WALL[p + 4], 9) * 0.4,
+            free = hut === S1.BAR || F[i] ? plan.before(WALL, p, hut === S1.BAR ? 12 : 30) : 0,
+            air = hut === S1.BAR ? outlook(E, N, WALL[p + 2], WALL[p + 3], landKind) * Math.min(free, 6) + to : F[i] ? free + to : -1;
+          if (air > most) ((most = air), (at = i));
+        }
+        F.fill(0);
+        F[at] = 1;
       }
     }
-    let st = hut || (o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, { ...o, reg, sells: sells || row, near, twins, wet: g === 9 || g === 10 || g === 11, E, N, cls: !landKind && o.k === 0 ? 4 : cls }, q));
+    o.reg = reg;
+    o.sells = sells || row;
+    o.near = near;
+    o.twins = twins;
+    o.wet = g === 9 || g === 10 || g === 11;
+    o.cls = !landKind && o.k === 0 ? 4 : cls;
+    let st = hut || (o.st && o.k === 2 ? o.st : 0) || (o.tiled ? (o.H < 8 && r(27) < 0.3 ? S0.WOODROW : S0.SINO) : kept ? (o.k === 2 ? S2.SHOPS : S5.SHOPS) : style(o.k, o, q, E, N));
+    if (landKind && o.k === 2 && st !== S2.HOUSE && st !== S2.SHOPS && (o.use === USE.MONKS || st === S2.PUBLIC) && sacred(o, wats))
+      ((o.k = 7), (st = 0), (o.H = Math.min(Math.max(o.H, o.W * 0.68), 13)), (o.low = true));
     o.guests = o.k === 2 && st === S2.HOTEL;
+    // two floors under a sloping roof often leave the upper one no room for a window: lay() of bays.js wants 2.2 m above the shop. Such a row is
+    // raised until its shutters fit (what the map says of heights is a guess for most of them)
+    if (landKind && (o.k === 0 || (o.k === 2 && st === S2.SHOPS) || (o.k === 5 && st === S5.SHOPS))) {
+      const wt = o.ring ? o.H : form(o.k, st, o.s, o.L, o.W, o.H).wt;
+      if (wt >= 5.2 && wt < 6.3) ((o.H += 6.4 + 0.5 * hash(o.s, 33) - wt), (o.low = true));
+    }
     if (o.k === 1 && st === S1.STILT && deep > TALL) st = S1.HALF; // on a cliff walls stand below, not posts
     if (landKind && o.k === 5 && (st === S5.MARKET || st === S5.BARN)) o.H = Math.min(o.H, 4.4 + 0.9 * hash(o.s, 26));
     if (o.ring) {
@@ -667,14 +869,20 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
       if (o.low) for (let v = o.ring[0]; v < o.ring[2]; v++) ((A[v * 5 + 4] = o.H), p[v * 3 + 1] > 0 && (p[v * 3 + 1] = o.H));
       const seed = landKind ? Math.min(o.s, 0.999) : grid(o.s);
       for (let v = o.ring[0]; v < o.ring[2]; v++) {
-        const w = v < o.ring[1] ? fronts[(v - o.ring[0]) >> 2] : 0;
+        const w = v < o.ring[1] ? F[(v - o.ring[0]) >> 2] : 0;
         A[v * 5 + 3] = o.k + 16 * st + (w ? 256 : 0) + (landKind ? 512 * reg + 4096 : 0) + seed;
       }
     } else {
-      const m = fronts.reduce((m, f, i) => m | (f ? 1 << i : 0), 0);
+      const m = F[0] | (F[1] << 1) | (F[2] << 2) | (F[3] << 3);
       if (o.low) b[o.i + 1] = Math.round(o.H * 20);
       b[o.i + 3] = o.k + 16 * st + 256 * (m + 16 * reg + 128);
     }
+  };
+  // the halls of the temples: who stands by one and has no name of his own is of the temple too
+  const wats = landKind ? all.filter((o) => o.k === 7).map(({ x, z }) => ({ x, z, more: 2 })) : [];
+  for (const o of all) {
+    if (landKind) broad(o, a ? b : null, poly);
+    if (LOW_KINDS.has(o.k)) dress(o);
   }
   if (landKind) cell.dine = dine(cell, all, plan, roads, E0, N0, S, landKind);
 }
@@ -710,7 +918,10 @@ export function* rings(poly) {
     const q = a[from * 5 + 3],
       L = Math.max(...walls.map((w) => w[4])),
       per = sum / 2;
-    yield { ring: [from, roof, v], id, k: Math.floor(q) & 15, use: (Math.floor(q) >> 4) & 15, s: q - Math.floor(q), H: a[from * 5 + 4], x: x / sum, z: z / sum, walls, L, W: Math.max(per - L, 4) }; // prettier-ignore
+    const o = new House().set([from, roof, v], -1, Math.floor(q) & 15, (Math.floor(q) >> 4) & 15, x / sum, z / sum, L, Math.max(per - L, 4), a[from * 5 + 4], q - Math.floor(q)); // prettier-ignore
+    o.id = id;
+    o.walls = walls;
+    yield o;
   }
 }
 // what the two bytes of a house say

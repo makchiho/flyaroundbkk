@@ -31,6 +31,7 @@ solid.add('stage', {
     ...block(3, 30, 1, 1, 3),
     ...block(3, 40, 3, 3, 9),
     ...block(2.3, 50, 0.3, 1, 0.45),
+    ...[4, 70, 0, 2, 2, 1.3, 1.8], // boards 1.3 m over the ground
   ],
 });
 solid.load(X, Z, 90);
@@ -57,6 +58,25 @@ for (let k = 0; k < 130; k++) {
 near(high, 0.9, 0.01, 'climbs stairs');
 go(1, forward);
 near(b.y, 0, 0.01, 'and comes down again');
+// crouching: slowly, under boards one cannot pass upright, and up again only where there is room
+at(0, 70);
+go(3, forward);
+assert(b.x - X < 2.1, 'does not fit upright: ' + (b.x - X));
+at(0, 70);
+walk.step(dt, { move: [0, 0], duck: true }, Math.PI / 2);
+go(0.5);
+assert(b.duck && b.low === 1, 'down');
+go(4.5, forward);
+near(b.speed, 0.85, 0.05, 'creeps');
+assert(b.x - X > 3, 'under the boards: ' + (b.x - X));
+go(0.5, { jump: true });
+assert(b.duck && b.mode === 'foot', 'no room to stand up');
+go(0.5, run);
+assert(b.duck, 'nor to run');
+go(4.5, forward);
+assert(b.x - X > 6.5, 'through: ' + (b.x - X));
+go(1, { jump: true });
+assert(!b.duck && b.low === 0 && b.mode === 'foot' && b.y < 0.01, 'up, without a hop');
 // ledges
 at(1, 10);
 go(1.5, forward);

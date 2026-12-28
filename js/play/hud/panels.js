@@ -2,13 +2,13 @@
 import { back as lost } from '../../again.js';
 import { play } from '../index.js';
 import { START } from '../spot.js';
-import { hold, grab, release, onHand } from '../input.js';
+import { hold, grab, release, onHand, hands } from '../input.js';
 import { toScene, toCountry, geo } from '../../land/frame.js';
 import { FAMOUS } from './thailand.js';
 import { atlas } from '../map.js';
 import { menu } from './menu.js';
 import { photo } from './photo.js';
-import { start } from './start.js';
+import { start, meanwhile } from './start.js';
 import { want, covered } from './squares.js';
 import { way, stop } from './way.js';
 import { ready, near as gather, load, bare } from '../solid.js';
@@ -16,9 +16,10 @@ import { waiting, unmade, runJobs } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { cover } from '../../clouds.js';
 import { desk } from './desk.js';
+import { arriveAt } from './arrive.js';
 import { kept, keep } from './save.js';
 import { t, own, onTongue, dress } from './say.js';
-import { el } from './panes.js';
+import { el, day } from './panes.js';
 import * as todo from './todo.js';
 import { together, wardrobe, stories, departures } from './rooms.js';
 const body = document.body.classList;
@@ -48,7 +49,8 @@ export function panels({ me, S, ctx, hud }) {
       if (open) return;
       map ||= atlas({
         me,
-        way,
+        // what is known of the way, and the two things the map does with it (js/play/hud/way.js gives them by themselves)
+        way: Object.assign(Object.create(way), { lead: hud.goal, stop }),
         jump: dive,
         shut: shutMap,
         marks: () => [...hud.marks, ...todo.marksOf()],
@@ -64,8 +66,11 @@ export function panels({ me, S, ctx, hud }) {
   // from the map into the world: the map goes down to the place while the world there is fetched, and gives way to it. Until then the
   // hands rest and nothing is written under it: the first keys are shown to somebody who can see where they are
   async function dive(E1, N1, how) {
-    let landed = false;
+    let landed = false,
+      whole = 0; // since when everything about the feet stands
+    [E1, N1, how] = better(E1, N1, how);
     open = hud.panel = 'dive';
+    S.left();
     play.paused = false;
     if (how.mode !== 'fly' && ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
     jump(E1, N1, how)
@@ -83,31 +88,56 @@ export function panels({ me, S, ctx, hud }) {
       // from here on there is ground underfoot; what is missing is what stands on it and the land up to the hills
       const near = waiting({ x, z }, 60) || unmade(x, z, 150) > 0,
         part = E.stands ? E.stands({ x, z, y: air ? 700 : 0 }) : near ? 0.5 : land.busy() ? 0.7 : 0.9;
+      if (near || air) whole = 0;
+      else whole ||= performance.now();
       return {
-        of: !near && (part > 0.995 || E.idle?.() !== false) ? 1 : Math.min(0.99, Math.max(0.3, part)),
+        // whoever stands in a street does not wait for the last hill on the horizon: two seconds, and the rest comes in sight
+        of:
+          !near && (part > 0.995 || E.idle?.() !== false || (whole && land.shown(x, z) && performance.now() - whole > 2000))
+            ? 1
+            : Math.min(0.99, Math.max(0.3, part)),
         what: !near && land.busy() ? 'comes_hills' : 'comes_life',
         foot: true,
       };
     };
     // first what lies round the place, the wide view once one stands there: it is some thirty megabytes
-    if (E.Q) E.Q.landing = true;
+    if (E.Q) E.Q.landing = E.Q.blind = true;
+    // before the map goes the world is drawn twice beneath it: the first picture hands everything to the card, which can take a while
+    const drawn = async () => {
+      if (!E.Q) return;
+      E.Q.blind = false;
+      const t = performance.now(),
+        n = (E.stat?.drawn || 0) + 2;
+      while ((E.stat?.drawn ?? n) < n && !document.hidden && performance.now() - t < 5000)
+        await new Promise((r) => setTimeout(r, 30));
+    };
     try {
-      await map.dive(E1, N1, how, share);
+      await map.dive(E1, N1, how, share, drawn);
     } finally {
-      if (E.Q) E.Q.landing = false;
+      if (E.Q) E.Q.landing = E.Q.blind = false;
     }
     if (open === 'dive') back();
+    hands.at = 0; // whoever has just come wants to know where they are, however long the way was
   }
   // ---- anywhere in the country ----
+  // a province, and a few famous places, have a better point for whoever walks than their own on the map
+  const better = (E1, N1, how) => {
+    const a = (how.mode || 'foot') === 'foot' && how.yaw === undefined ? arriveAt(E1, N1) : null;
+    return a ? [a.E, a.N, a.yaw === undefined ? how : { ...how, yaw: a.yaw, found: true }] : [E1, N1, how];
+  };
   let spots = null; // the famous places: [id, E, N]
   let asked = 0; // of several journeys asked for at once the last one counts, not the one whose street is found last
   async function jump(E1, N1, how = {}) {
+    [E1, N1, how] = better(E1, N1, how);
     const mode = how.mode || 'foot',
       roam = how.roam ?? how.yaw === undefined,
       turn = ++asked;
     spots ??= FAMOUS.map((f) => [f[0], ...geo(f[3], f[4])]);
     const spot = mode === 'foot' && how.yaw === undefined ? ctx.mods?.places?.arrival?.(E1, N1, spots) : null;
     if (spot) (([E1, N1] = [spot.E, spot.N]), (how = { ...how, yaw: spot.yaw, found: true }));
+    // to a pier: on to it, looking over the water, not on to the road behind it
+    const pier = mode === 'foot' && how.yaw === undefined && how.name ? play.transit?.pierAt?.(E1, N1, how.name.en) : null;
+    if (pier) (([E1, N1] = [pier.E, pier.N]), (how = { ...how, yaw: pier.yaw, found: true, roam: false, stood: pier.y }));
     if (mode !== 'fly' && !how.firm) play.hover?.(...toScene(E1, N1));
     if (mode !== 'fly' && !how.found) {
       // to the nearest street, not into a house or a river; found: whoever asks has looked already
@@ -141,6 +171,7 @@ export function panels({ me, S, ctx, hud }) {
       over: how.over,
       spot,
       stood: how.stood,
+      look: how.look, // the paint of the vehicle, if it is one with a story
     };
     if (!play.enter(mode, { ...at, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', at);
   }
@@ -154,6 +185,7 @@ export function panels({ me, S, ctx, hud }) {
       ({ garage: () => vehicles().length > 0, wardrobe: () => !!(play.hero?.PEOPLE || play.hero?.OUTFITS)?.length, together: () => !!play.online, stories: () => !!play.missions?.list, departures: () => !!play.transit?.board, radio: () => !!ctx.mods?.sound?.radio })[w]?.() ?? true, // prettier-ignore
     pages: { together, wardrobe, stories, departures, radio: (box) => hud.radio.pane(box) }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
     shut: back,
+    goal: hud.goal,
     resume() {},
     map: () => showMap(),
     photo: () => showPhoto(),
@@ -199,7 +231,17 @@ export function panels({ me, S, ctx, hud }) {
   onHand('map', () => showMap());
   onHand('photo', showPhoto);
   // a picture taken together (js/play/online/): the count has reached nought, everybody's camera goes off by itself
-  play.on('photo', (o) => o?.inn && me.out && !open && (showPhoto(), cam?.snap()));
+  play.on('photo', (o) => {
+    if (!o?.inn || !me.out || (open && open !== 'photo')) return;
+    if (!open) showPhoto();
+    cam?.snap(null, o.names && { names: o.names.map(own), day: day(o.day) });
+  });
+  // before that all line up for one camera, the same for everybody: it stands there while they count
+  play.on('lineup', (at) => {
+    if (!me.out || (open && open !== 'photo')) return;
+    if (!open) showPhoto();
+    cam?.aim(at);
+  });
   onHand('jobs', () => showMenu('jobs'));
   // M opens the map from the page's own view of the city as well
   addEventListener('keydown', (e) => {
@@ -241,8 +283,8 @@ export function panels({ me, S, ctx, hud }) {
   let chosen = null,
     first = true; // nobody has come down yet
   // At Siam, where the first flight goes, the nearest lane lies in the shade under the skytrain. Chosen by hand instead: open sky, the sun of
-  // the afternoon on the houses ahead and a free road. East, north, heading
-  const LANE = [483, -327, 0.14];
+  // the afternoon on the houses ahead and a free road, past the last side street that keeps the traffic waiting: 250 m to the first corner. East, north, heading
+  const LANE = [505.2, -170, 0.148];
   const away = (mode) => async () => {
     if (chosen) return void (chosen = mode); // changed their mind on the way
     // on foot in one movement, down behind the player (js/play/descent.js); into a seat there is no such way, so that is done in a blink
@@ -250,18 +292,18 @@ export function panels({ me, S, ctx, hud }) {
       // the flight goes on until the street is found, and the way down begins where it was: leaving it would first go up over the roofs
       chosen = mode;
       let [E1, N1] = from();
-      want(E1 - 200, N1 - 200, E1 + 200, N1 + 200, 1.15); // so that the small map is there when they are
+      // the first time over Siam: where the first picture is a good one. That street is known, nobody waits until the worker has read the map
       const above = [E1, N1],
-        q = await desk.snap(E1, N1, 'car').catch(() => null),
+        start = first && Math.hypot(START[0] - E1, START[1] - N1) < 500;
+      if (start) [E1, N1] = START;
+      want(E1 - 200, N1 - 200, E1 + 200, N1 + 200, 1.15); // so that the small map is there when they are
+      const q = start ? null : await desk.snap(E1, N1, 'car').catch(() => null),
         then = chosen;
       chosen = null;
       if (then !== mode) return away(then)();
       if (me.out || open || body.contains('fly')) return; // they have gone elsewhere
-      // the first time over Siam: where the first picture is a good one
-      const start = first && Math.hypot(START[0] - E1, START[1] - N1) < 500;
       first = false;
-      if (start) [E1, N1] = START;
-      else if (q && q.d < 400) [E1, N1] = [q.E, q.N];
+      if (q && q.d < 400) [E1, N1] = [q.E, q.N];
       if (ctx.mods?.bird?.flying?.()) {
         play.hover?.(...toScene(E1, N1));
         ctx.mods.bird.leave();
@@ -327,8 +369,18 @@ export function panels({ me, S, ctx, hud }) {
   start(
     {
       // the tale goes on where it was left, or begins; from the air it needs no way down
-      story: () =>
-        play.story.begin ? play.story.begin() : play.story.start(play.story.book.s.at?.id ?? play.story.book.next()[0]?.id),
+      story(id) {
+        const T = play.story;
+        if (!id) return T.start(T.book.s.at?.id ?? T.book.next()[0]?.id);
+        // one of the pictures begins at once, though in the ledger it comes after others
+        if (!T.start(id, { again: true }) || T.run.mission.self) return;
+        const began = T.run; // its clock stands still until the place does
+        meanwhile(
+          id,
+          () => E.stands?.({ x: play.me.x, z: play.me.z, y: 0 }) ?? 0.5,
+          () => T.run !== began || began.t > 0,
+        );
+      },
       walk: away('foot'),
       anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
       drive: away('drive'),

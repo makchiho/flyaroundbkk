@@ -311,6 +311,8 @@ export function clear(ring) {
   const X = ring.map((p) => p[0]),
     Y = ring.map((p) => p[1]),
     T = { ring, box: [Math.min(...X) - 1, Math.min(...Y) - 1, Math.max(...X) + 1, Math.max(...Y) + 1] };
+  // a block that is built once more: all that was in its way has made room already
+  if (taken.some((t) => t.ring.length === ring.length && t.box.every((v, i) => v === T.box[i]))) return null;
   taken.push(T);
   for (const name in kinds)
     if (YARD.test(name))
@@ -325,7 +327,7 @@ export function clear(ring) {
         for (let i = 0, o = 0; i < a.length; i += 12) if (!out.has(i)) (keep.set(a.subarray(i, i + 12), o), (o += 12));
         kinds[name].set(key, keep);
       }
-  return (x, y) => within(T, x, y);
+  return Object.assign((x, y) => within(T, x, y), { box: T.box });
 }
 // Cars that another part parks: it says where, and they are drawn here with the others, finer close by and plain far off.
 // A car of ours in the same place gives way. c: linear colour, size: [x, y, z].
@@ -333,6 +335,8 @@ const GUEST = '_g', // after the cell's x_y, like every tag
   guests = [];
 let settled = true;
 export function park(x, y, h, a, c, size = [1, 1, 1]) {
+  // (a block that is built once more brings the same cars again)
+  if (guests.some((q) => q[0] === x && q[1] === y && q[2] === h)) return;
   guests.push([x, y, h, a, c, size]);
   settled = false;
 }

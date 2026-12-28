@@ -55,11 +55,11 @@ void roofForm(float k, float st, float s, float L, float W, float H, inout vec4 
     if (fract(s * 13.7) < z.x) a.y = max(.5 - W / L * .45, .02);
     if (abs(st - 11.) < .5) a.w = .6;
   } else if (k < 2.5) {
-    bool hall = st > 2.5 || (abs(st - 2.) < .5 && s < .4);
+    bool pub = abs(st - 3.) < .5 || st > 5.5, hall = pub ? W < 20. : st > 3.5 || (abs(st - 2.) < .5 && s < .4);
     if (hall || (s < .18 && W < 16.)) {
       a.x = min(W * (st < .5 ? .13 : .24), 4.);
-      a.z = abs(st - 3.) < .5 ? 1.1 : .6;
-      if (st > 3.5) a.y = max(.5 - W / L * .45, .02);
+      a.z = pub ? 1.1 : .6;
+      if (st > 3.5 && !pub) a.y = max(.5 - W / L * .45, .02);
       b.x = max(H - a.x * .5, 3.);
     } else
       a.w = .8;
@@ -81,6 +81,7 @@ void roofForm(float k, float st, float s, float L, float W, float H, inout vec4 
 // Instanced buildings. Template: position = corner in a unit box, aF = face (0-3 walls, 4-7 roof planes)
 export const BOX_VS = `
 attribute vec4 aA, aB;
+attribute vec2 aK;  // where the boxes of many cells are drawn together: the cell in its square, whose corner uCell is then; and 4 more in y for the ordinary houses, 8 for the smallest
 attribute float aF;
 ${FLOOR}uniform vec3 uCell;
 uniform vec4 uLod;
@@ -98,8 +99,8 @@ void main() {
   float L = aA.z / 50., W = aA.w / 50., H = aB.y / 20., ang = aB.x / 65535. * 3.14159265, lo = mod(aB.w, 256.), k = mod(lo, 16.), foot = floor(aB.w / 256.),
         base = k > 8.5 ? foot * .25 : 0.;
   bool lowk = k < 2.5 || (k > 4.5 && k < 8.5), typed = lowk && foot > 127.5;
-  vec2 c = vec2(uCell.x + aA.x / 65535. * uCell.z, uCell.y - aA.y / 65535. * uCell.z);
-  float id = float(gl_InstanceID);
+  vec2 c = vec2(uCell.x + (aA.x / 65535. + aK.x) * uCell.z, uCell.y - (aA.y / 65535. + mod(aK.y, 4.)) * uCell.z);
+  float id = float(gl_InstanceID) + floor(aK.y / 4.) * 1e6;
   float far = id < uCnt.x ? uLod.x : id < uCnt.y ? uLod.y : uLod.z, ds = length(vec3(c.x, aG.x, c.y) - uEye);
   float g = 1. - smoothstep(far * .82, far, ds);
   vec2 ax = vec2(cos(ang), -sin(ang)), az = vec2(sin(ang), cos(ang));  // length axis, width axis on the map

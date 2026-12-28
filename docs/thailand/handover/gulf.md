@@ -19,8 +19,11 @@ Fourteen places by hand; two of them for the evening: `hua-hin-night` and `ampha
 | `nang-yuan` | 4k / 9k (without wood, land and boats) | morning, late light and night from the viewpoint, on foot in the game: beach, bar, stair, footbridge, pier with the boat of the timetable |
 | `mahathat-nakhon` | 21k / 215k, dearest spot 489k (great hall; `tools/dev/worst.mjs`): no more there | morning, late light and night on foot in the game: arrival, gate, court, gallery, stair hall, great hall, from the air at dusk |
 | `songkhla-old-town` | 9k / 145k, dearest spot 176k (`worst.mjs`) | morning, late light, dusk and night on foot in the game: arrival, road, mill, lane, quay, pier, swimming in the lake |
+| `phraya-nakhon` | 5k / 254k, on phones 127k and 7 MB (`worst.mjs`) | 8, 9:48, 10:30, 11:18, 13, 17:18 and 21 h from the landing; path, lookout, mouth, stair, floor; walked down by keys; iPhone upright at 10:30 and 15 h |
 
 Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all well".
+
+All pins of these places as an iPhone, upright, by the jump from the map: `tools/dev/gulf/pins-phone.cjs` (it says in metres of the place where one stands). Seen: songkhla-pier at six (on the pier, the sun behind the hut), samila, damnoen, maeklong, amphawa, ko-samui, province-93 in the evening; the other places with `tools/dev/memory/phone-places.cjs`, which sets one down on the next street and not at the gate.
 
 ### Files
 - `js/th/market/`: shared by all markets: `goods.js`, `stalls.js` (its `parasol` is the canopy alone, 1 m in radius: give it a pole and a height), `boats.js`, `folk.js`, `smoke.js` smoke, steam and incense in one draw call.
@@ -98,10 +101,13 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 - The banks have `soft: 26`. With 10 they were so steep that the drawn land lay a metre above the walked one and visitors sank to the waist.
 - `put` of walk.sh sets one down on the bare land; beside a road on a raised bed that is under the drawn ground. Whoever walks there stands right.
 
+### Sanctuary, the hill of the deck
+- The deck with the first view stands 17 m above the sea. The land below towns by the sea was lowered (th/ground) and the hill went with it: a pad of its own (r 24, soft 62) carries it now, before the pad of the court, which cuts its foot.
+
 ### Songkhla Old Town
-- Nakhon Nok Road with 38 houses, the red rice mill (one walks through it), lane, quay and pier. Nang Ngam Road, 200 m further inland, is not built by hand; neither is Samila beach.
+- Nakhon Nok Road with 38 houses, the red rice mill (one walks through it), lane, quay and pier. Second part, 180 m inland (`ngam.js`): Nang Ngam Road from z 50 to 138 with 27 houses, baker, rice cakes, egg cakes, frozen egg ice cream, and a court where noodles are eaten under an opera stage. Line and width of the road come from the open map; houses, names, stage and its painting are made up.
 - From the open map: line of the road, outline of the mill, which side stands open to the lake. Made up: fronts, shops, signs, machines, height of the chimney (24 m), length of the pier, and the painting of the cat, which is our own drawing (painting.js) and not one of the town's murals. No year and no meaning of the mill's name are given: no source was found for them.
-- The heights of the survey are roofs here, hence `cap` in place.js. The lake is the game's own water over a pad at -3.6 m; that pad must not be `dry`, or grass grows where the lake should be. The ground under mill, quay and lane is lowered to -0.6 so that no grass comes through the floors.
+- The heights of the survey are roofs here, hence `cap` in place.js. The lake is the game's own water over a pad at -3.6 m; that pad must not be `dry`, or grass grows where the lake should be. The ground under mill and quay is lowered to -0.6 so that no grass comes through the floors, but not under the lane, whose setts follow the land: lowered too, the quay was a step nobody could climb. `put` of walk.sh needs `,=0.05` on the quay, or one stands knee-deep in the slabs.
 
 ## Known faults, worst first
 1. People within about 3 m of the eye have dark specks, in the viewer and in the game (seen at Maeklong): js/people or js/th/folk, not ours.
@@ -120,9 +126,62 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 
 - Mahathat: the small chedis have a finest model within 4.5 m (rounder, a jar of incense and a lotus at the foot towards +z).
 
-Postcards: `gulf-songkhla.jpg` the arrival, `gulf-songkhla-lake.jpg` the quay at sunset, `gulf-ang-thong.jpg` the view over the park, `gulf-hin-ta.jpg` the granite by the sea; `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk. Besides: `gulf-night-market.jpg`, `gulf-amphawa.jpg` the canal from the footbridge, `gulf-fireflies.jpg`, `gulf-kwai.jpg` the train on the bridge of `kwai-bridge`, `gulf-train.mp4`.
+Postcards: `gulf-city-pillar.jpg`, `gulf-pier-sunset.jpg` Songkhla; `gulf-nang-talung.jpg`, `gulf-thale-noi.jpg` Phatthalung; `gulf-songkhla.jpg` the arrival, `gulf-songkhla-lake.jpg` the quay at sunset, `gulf-ang-thong.jpg` the view over the park, `gulf-hin-ta.jpg` the granite by the sea; `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk. Besides: `gulf-night-market.jpg`, `gulf-amphawa.jpg` the canal from the footbridge, `gulf-fireflies.jpg`, `gulf-kwai.jpg` the train on the bridge of `kwai-bridge`, `gulf-train.mp4`.
 
 ### Arrivals
 - Every place on land has an `arrive` or shares its site with one that has (chiang-khan-street with chiang-khan, thalang-market with phuket-old-town), but for the places of `missions` that get theirs there. phang-nga-rocks and phra-wat-noi are rocks in the sea: nothing to stand on, so none.
 - Bangkok's sights without a place.js: js/th/sights.js. Tilts of the first look: `arrive.pitch`, sheet docs/thailand/shots/gulf-first-looks.jpg.
 - Open: likay-fair lies across a canal south of z 8 (shots/gulf-likay-canal.jpg): people, strings and the arch hang over water or stand in houses there. Told to `missions`.
+
+## Songkhla: the city pillar, and the pier at sunset
+- The shrine of the city pillar stands in its yard at the south end of Nang Ngam Road (x 179 to 199, z 137 to 157; parcel and name of the shrine are the open map's). It is `shrine()` of phuket-old-town/shrine.js, which now takes `{ size, id, pillar, name }`; with `pillar` the gilded pillar in its silks stands in the niche. The real house looks otherwise; ours is worked out from the manner of such shrines.
+- Old town and pier are pins of their own (`songkhla-town`, `songkhla-pier`). The pier uses `views` in place.js: further arrivals of a place, each as `arrive`, found by its `of` alone (js/th/index.js, arrival(); tests/arrive). Tested by code; the jump itself from the map was not watched, the spot was.
+- In js/th/folk (cast, company, temple): whoever gives alms, holds incense or prays before an image is drawn again until they wear no Muslim headscarf.
+
+## Boats, floats and sellers
+- js/th/andaman.js, for all places with its boats: `speedboat` (and so `tourboat`) had no bottom; now keel, chine, strakes, legs and screws. `buoys` have a rope between the floats. Nang Yuan's boats lie on anchor lines.
+- js/th/market/keepers.js: `keepers(P, [[x, z, turn, y]], [from, to], first)` puts a stool and a seated seller behind stalls of kit/houses.js. Used at Samui, Pattaya, Phatthalung, Thale Noi.
+- Samui's image has a second row of lamps on the terrace (`aloft`), since the lamps were lowered it was dark at 19 h.
+
+## Phatthalung: the shadow theatre (`nang-talung`) and the lake (`thale-noi`)
+
+- `nang-talung`: a hut on the green by the road to the cave temple; that one stands there is made up. Show from 19 to 23 h: a round of 120 s (LOOP) that follows the common clock: tree, hermit, two clowns with arm and jaw of their own, giant, the rider on the cloud from the story `south/shadow`. Figures in `puppets.js`, all our own. By day the carver's table and finished hides. The story's point `phatthalung-stage` and the pin of the province lie before the cloth now.
+- Its sound (`js/sound/shadow.js`, `bank/south.js`, times in `js/th/nang-talung/play.js`): band (two goblet drums, a barrel drum, gongs, cymbals) and oboe as two loops of 20 s, six to a round; the oboe rests while somebody speaks. Hermit, two clowns, giant: wordless voices at the moment their mouths move; laughter from the mats. `sound.mjs` holds mouths and voices together. Heard in the page (`tools/dev/sound/live.mjs`), judged by levels and spectrogram, not by ear.
+- The story borrows the cloth: `told` in `play.js`; the shot `['screen', what]` (`stage.js`) films it: `pilot`, `blur`, `land`, `counter`, `low`, `fog`, `dark`. Used by south/shadow, seen upright and wide (`tools/dev/missions/live.cjs story south/shadow PRE --from 6 --to 7`; that page wants a link `~/thai/missions` to the repository).
+- Not done: no voice and no drums are heard; the mats and chairs stay out all day; behind the cloth nobody holds the sticks.
+- `thale-noi`: the long pier of the open map with its hut. Eight buffalo (js/th/animals, `put`) swim a round of their own beside it from 6 to 18.4 h; the first follows the common clock gently, so two players may see them some metres apart. Lilies and egrets are those of `lotus-lake` (two functions exported there). No boat can be hired. The road on stilts over the lake is not built.
+- In `js/th/animals/index.js` one line: the box of a large animal is never lower than a step, or a calf climbs its own back into the sky.
+- Look at the land with `th-samples` of 27 December 17:39 or later: without it Thale Noi is a field.
+
+## Samila: the mermaid (`samila-mermaid`)
+
+- The point of the beach with rounded rocks, a mermaid of bronze, a paved way, lamps, two stalls, casuarinas and people who take pictures. Spot and plaza come from the open map; rocks, stalls and trees are made up.
+- The figure (`mermaid.js`) is our own drawing with our own pose and a shawl, not a copy of the statue that sits there: that one is the work of a sculptor. The text of the place says so.
+- `js/th/beach/index.js` got one condition: the strollers along the water walk straight between two heights, and no longer through a mound between them.
+
+## Hin Ta on the lowered land
+
+- The lane from the village has a pad of its own that takes the hill of the survey away; two puddles of the map's sea are dried. `dry: true` also gives the land its height of the survey back (the lowering by the sea ends there): a large dry pad raised towers of rock at its rim. Give each dry pad a height of its own.
+
+## Phraya Nakhon Cave (`phraya-nakhon`, the pin sam-roi-yot)
+Picture: shots/gulf-cave.jpg. Real: the hill (survey), the path from Laem Sala beach and the mouth (open map). Made up: form, depth and stair of both chambers, and where in them the pavilion stands.
+- `place.js` presses the land down to 100 m under the outline `PIT`; over it stands one hollow rock (`karst()`, `CUTS` in index.js), whose crown is the survey's (`LAND`, every 10 m). `ways` puts rock
+  under the stair. After any change to the rock: `node tools/dev/andaman/hold.mjs phraya-nakhon`; the files of th/karst want `node tools/karst.mjs`.
+- **The beam is the sun itself**: `P.damp(..., { day: true })` makes the air thick, the shadow maps cut it. The hole lies 22 m east of the pavilion and is 62 m long from north to south, worked out
+  with `heavens()` of js/sky/almanac.js so that the sun is on the roof at 10:30 from December to June. Seen at 10:30 on 28 December, 20 March, 21 June and 10 October (`E.setDay`): in June it first fell beside the roof, so the hole reaches far to the north.
+- `dark.js` runs before the haze (`hooks.pass.lit`), or the beam would go dark with the walls. It asks the shadow maps what the sun strikes; everything else gets what sky it sees through the two holes, and
+  light from the spot on the floor. For an eye down there, what is not seen through a hole is black: cracks between tiles of rock. By night it lets the lanterns be (`LAMPS`; their places stand in the shader too).
+- `close: 62` of the rock keeps the whole chamber in fine tiles: with 34 there was a seam full of daylight beside the beam.
+- `seal` (js/th/karst.js): the rims of the tiles go on into the rock. Tiles of 0.4 and of 0.8 m grain meet at x = 0, and through the gap a blue line of sky stood in the roof.
+- The beam's left edge shows a woven grain: 16 steps through the damp air (SHAFT_FS in js/shade/sky.js). The start already shifts per dot and per picture (`j`), so that alone does not cure it;
+  64 steps do (so was the clip of 28 December drawn), 24 to 32 on computers only would be the next thing to try. Put off: it costs time.
+- `pitch` of `arrive` is in radians.
+- The air is only thick while the sun falls into the chamber (end of `look()`); at other hours it would be a grey veil. `HOUR` of tools/dev/sukhothai/upright.cjs holds since then: before, the clock took it away.
+- Weak: the way back up has not been walked by keys; no monkeys, no bats; the hut at the start of the path is a hut of the kit; the crown of the hill between the trees shows moss drawn out long.
+- `js/th/trail.js`: `even()` and `lay()`, paths over uneven ground, taken out of ang-thong.
+
+## Speed
+Numbers, pairs and what did not help: docs/thailand/fast/gulf.md. `js/th/groups.js` splits a part of things that stand far apart into groups of neighbours. Tools in tools/dev/gulf:
+`phone-table.cjs` (what the arrival costs a phone; packed page; take three runs, one alone wavers by up to 140k triangles), `frame-split.cjs` (what a frame consists of), `copies.cjs` (rows of copies
+in the picture), `weigh.mjs` (which source lines a part's triangles come from). Compare only two pages that differ by the one change: th/next brings other people's work with it.
+Pictures of Maeklong: a train may be passing; then the awnings hang folded and the player has been moved aside. Take the picture again.

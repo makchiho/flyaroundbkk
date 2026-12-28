@@ -55,11 +55,11 @@ export function* bodhiRoots(g, seed = 4) {
   g.sheet((u, v) => { const a = (u * 2 - 1) * PI, y = -0.1 + (TOP + 0.1) * v ** 1.35, R = (girth(a, y) - 0.05) * (1 - 0.8 * bump(3.3, TOP, y)), x = C[0] + sin(a) * R; let z = C[1] + cos(a) * R; if (z > -0.2 && near(x, y) < 1.5) z = min(z, lerp(HEAD.z - 0.24, z, bump(0.9, 1.5, near(x, y)))); return [x, y, z]; }, 30, 20, { U: (u, v) => [u * 4.4, v * 4.4], ao: () => 0.5 }); // prettier-ignore
   yield;
   // thick ones first, then thin ones laid over them; all round, more of them in front
-  const n = [12, 40, 62][g.level];
+  const fine = g.level > 1 && !g.thrift, n = [12, 40, fine ? 62 : 40][g.level]; // prettier-ignore
   for (let i = 0; i < n; i++) {
     const thick = i % 5 === 0, t = (i * 0.618034 + r() * 0.03) % 1, q = t * 2 - 1, a = q * PI * (0.55 + 0.45 * abs(q)); // prettier-ignore
     const w = thick ? 0.09 + 0.06 * r() : 0.022 + 0.045 * r() ** 1.5, y0 = thick ? 2.6 + 1.7 * r() : 0.9 + 3 * r();
-    g.tube(strand(r, a, y0, w, thick ? 0.9 + 1.5 * r() : 0.35 + 1.1 * r()), thick ? (g.level > 1 ? 9 : 7) : 4, { smooth: g.level > 1 && thick ? 3 : 0, caps: false }); // prettier-ignore
+    g.tube(strand(r, a, y0, w, thick ? 0.9 + 1.5 * r() : 0.35 + 1.1 * r()), thick ? (fine ? 9 : 7) : 4, { smooth: g.level > 1 && thick ? 3 : 0, caps: false }); // prettier-ignore
     if (i % 8 === 7) yield;
   }
   // those that hold the face itself: a thick one down one side, thin ones down the other, some crossing under the chin
@@ -73,6 +73,10 @@ export function* bodhiRoots(g, seed = 4) {
   for (const L of hold) g.tube(L.map(([x, y, z, w]) => [X + x * 1.12, max(-0.08, Y + y * 1.06), z + 0.03, w * 0.8]), 7, { smooth: g.level ? 3 : 1, caps: false }); // prettier-ignore
   yield;
   // the limbs that carry the crown
+  // (the stem of the world's tree goes up between them and is darker: the same bark round it, until the leaves hide it)
+  g.ink('bark', 0x5e5042, { age: 0.35, glow: 0.08 });
+  g.tube([[C[0], 2.4, C[1], 0.44], [C[0], TOP - 0.6, C[1] + 0.1, 0.46], [C[0], TOP + 0.8, C[1] + 0.2, 0.45], [C[0], TOP + 2.6, C[1] + 0.36, 0.4], [C[0], TOP + 4.6, C[1] + 0.5, 0.32], [C[0], TOP + 6, C[1] + 0.55, 0.18]], g.level ? 10 : 6, { smooth: g.level ? 2 : 0, caps: false }); // prettier-ignore
+  g.ink('bark', 0x7c6e60, { age: 0.35, glow: 0.1 });
   for (let i = 0; i < 6; i++) {
     const a = i * 1.05 + 0.4, l = 2.4 + 1.6 * r(), h = 2.6 + 1.6 * r(); // prettier-ignore
     g.tube([[C[0], 2.4, C[1], 0.4], [C[0] + cos(a) * 0.26, 3.7, C[1] + sin(a) * 0.26, 0.38], [C[0] + cos(a) * l * 0.4, TOP + h * 0.42, C[1] + sin(a) * l * 0.4, 0.21], [C[0] + cos(a + 0.2) * l, TOP + h, C[1] + sin(a + 0.2) * l, 0.09], [C[0] + cos(a + 0.1) * l * 1.5, TOP + h * 1.3, C[1] + sin(a + 0.1) * l * 1.5, 0.03]], 8, { smooth: 2, caps: false }); // prettier-ignore
@@ -84,7 +88,12 @@ export function* bodhiRoots(g, seed = 4) {
 export function headInRoots(g) {
   const { x, y, z, h, lean, roll } = HEAD;
   g.push().move(x, y, z).turn(3).tilt(lean).roll(roll);
+  // near by it has its whole face at once: the finest models are made after all others, and until then a smooth egg would lie here
+  const { level, small } = g;
+  if (level === 1) ((g.level = 2), (g.small = 0));
   head(g, h, { ink: stone(0xa39a8a, 0x8f8778), manner: 'ayutthaya', flame: 0 });
+  g.level = level;
+  g.small = small;
   g.pop();
 }
 /** one piece of weathered stone, for heads and images: skin.js knows how it looks. For head() and buddha() */

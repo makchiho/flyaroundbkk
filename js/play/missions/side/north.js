@@ -4,24 +4,24 @@ const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], 
 export default [
   side({
     id: 'side/chiangrai',
-    name: ['ชาบนโค้ง', 'Tea on the Bends'],
+    name: ['ขับรถไม่ให้ชาหก', 'Drive Without Spilling the Tea'],
     about: [
       'กระติกน้ำชาหนึ่งใบ ใครขับรถแล้วชาไม่กระเพื่อม ถือว่าผ่าน',
       'One tea flask. Drive so that the tea lies still and you have passed.',
     ],
     at: 'salong-low',
     who: 'ami',
-    minutes: 8,
+    minutes: 4,
     items: ['chiangrai'],
     gives: { baht: 600, stamp: 'mae-salong', outfit: 'tea-hat' },
     steps: [
       meet('ami', 'salong-low', ['คืนกระติกให้อาหมี่ที่ไร่ชา', 'Return the flask to A-Mi in the tea hills'], [
         ['ami', 'กระติกพ่อ! พ่อสอนฉันขับรถด้วยใบนี้', 'Dad’s flask! He taught me to drive with it.', { act: 'take' }],
-        ['ami', 'รินชาจนเต็ม วางบนคอนโซล ขับขึ้นแม่สลอง หกเมื่อไหร่ เริ่มใหม่', 'Fill a cup, stand it on the dash, drive up to Mae Salong. Spill, start over.'],
+        ['ami', 'รินชาจนเต็ม วางบนคอนโซล ขับไปโรงชาของพ่อ หกเมื่อไหร่ เริ่มใหม่', 'Fill a cup, stand it on the dash, drive to Dad’s tea house. Spill, start over.'],
         ['ami', 'ฉันสอบตกสี่สิบรอบ ตอนนี้ขนชาส่งทั้งดอย เธอลองไหม', 'I failed forty times. Now I haul for the whole mountain. Want a go?', { look: 'you' }],
-      ], { scene: { hour: 7, sky: 'haze' } }), // prettier-ignore
+      ], { scene: { hour: 6.75, sky: 'haze' } }), // prettier-ignore
       ride('pickup', 'salong-truck', { as: 'tea', with: 'ami' }),
-      go('salong-top', { by: 'pickup', carry: 'tea', r: 16, goal: ['ขับขึ้นแม่สลอง อย่าให้ชาหก', 'Up to Mae Salong. Don’t spill the tea.'], music: 'mountain', talk: [
+      go('salong-yard', { by: 'pickup', carry: 'tea', r: 16, goal: ['ขับไปโรงชา อย่าให้ชาหก', 'To the tea house. Don’t spill the tea.'], music: 'mountain', talk: [
         [['ami', 'มองไกล ๆ มือเบา ๆ รถมันไปตามตา', 'Look far, hold light. The car goes where you look.', { at: 0.1 }]],
         [
           ['ami', 'คนถามว่าชุดนี้ใส่ให้นักท่องเที่ยวดูเหรอ', 'People ask if I wear this for the tourists.', { at: 0.4 }],
@@ -29,15 +29,19 @@ export default [
         ],
         [['ami', 'โค้งสุดท้าย พ่อเรียกว่าโค้งขอโทษ', 'Last bend. Dad called this one the Apology.', { at: 0.8 }]],
       ], oops: { spill: ['ชาอู่หลงบนคอนโซล รอบที่หนึ่งในสี่สิบ', 'Oolong on the dashboard. One down, thirty-nine to go.'] } }), // prettier-ignore
-      say(
+      scene(
+        { at: 'salong-terrace', cast: { ami: [0.9, 1.5, 200, 'lean'] }, you: [-0.5, 0.9, 20], hour: 7.1, quick: 8, music: 'wonder', shots: {
+          0: ['spot', [-5.5, -5.5, 2.3], [3, 12, 0.2], 46, 0.7], 1: ['two', 'ami', 'you'], 2: ['spot', [-1.9, -2.7, 2], [1.4, 9, -0.6], 50, 0.5],
+        } },
         ['ami', '(ดื่มรวดเดียว) ...ไม่หกสักหยด', '(drinks it in one) ...Not a drop.'],
         ['ami', 'พ่อว่าถ้าเจอคนขับแบบนี้ ให้เขายืมรถได้', 'Dad said: if you meet someone who drives like that, lend them the car.'],
-      ),
+        ['ami', 'แถวล่างสุดนั่นยายปลูก ปีนี้แปดสิบสอง ยังเก็บเองอยู่', 'Gran planted that lowest row. She’s eighty-two and still picks it herself.', { act: 'point' }],
+      ), // prettier-ignore
     ],
   }),
   side({
     id: 'side/phayao',
-    name: ['เทียนรอบวัดใต้น้ำ', 'Candles Round a Drowned Temple'],
+    name: ['พายเรือเวียนเทียนกลางกว๊านพะเยา', 'Row a Candle Boat at Phayao'],
     about: [
       'กลางกว๊านพะเยามีวัดอยู่ใต้น้ำ ปีละสามคืน คนพายเรือเวียนเทียน',
       'A temple lies under Phayao’s lake. Three nights a year they circle it by boat.',
@@ -57,34 +61,62 @@ export default [
       leap('kwan-water', { by: 'rowboat', title: ['กลางกว๊านพะเยา', 'Out on Kwan Phayao', 'วัดติโลกอาราม / Wat Tilok Aram'] }),
       go('kwan-1', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['พายตามขบวนเรือเทียน', 'Follow the candle boats'], music: 'quiet', talk: [['pon', '(เบา ๆ) สามรอบนะ รอบหนึ่งให้พระ รอบหนึ่งให้คนที่ไป', '(softly) Three times round. One for the Buddha, one for those who’ve gone.']] }), // prettier-ignore
       go('kwan-2', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['เวียนขวารอบวัดกลางน้ำ', 'Clockwise, round the island'], talk: [['pon', 'รอบที่สาม ให้ใครก็ได้ ไม่ต้องบอก', 'The third is for whoever you like. You needn’t say.']] }), // prettier-ignore
-      go('kwan-3', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['อีกนิดเดียว', 'Nearly round'] }),
-      say(
-        ['pon', '...ยังติดอยู่ เก่งมาก', '...Still burning. Well rowed.'],
-        ['tonkhao', '(วิทยุ) หนูให้รอบที่สามกับแม่ บอกไว้เฉย ๆ', '(radio) I gave my third to Mum. Just so it’s on file.'],
+      go('kwan-3', {
+        by: 'rowboat',
+        hush: 2.6,
+        r: 16,
+        carry: 'candle',
+        goal: ['รอบแรก ชิดขวาไว้', 'The first time round. Keep the altar on your right.'],
+      }),
+      go('kwan-1', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['รอบที่สอง', 'The second time round'], talk: [['pon', '(เบา ๆ) ตอนฉันเด็ก หน้าน้ำแล้งยังเห็นยอดเจดีย์', '(softly) When I was a boy, in dry years you could see the tip of the spire.']] }), // prettier-ignore
+      go('kwan-2', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['รอบที่สาม อีกนิดเดียว', 'The third. Nearly there.'] }),
+      leap('kwan-altar', { by: 'foot', title: ['ขึ้นเกาะ', 'Ashore on the island', 'หลวงพ่อศิลา / Luang Pho Sila'] }),
+      scene(
+        {
+          at: 'kwan-altar',
+          cast: { pon: [1.05, 0.35, -12, 'kneel'] },
+          you: [-0.35, 0.5, 6, 'kneel'],
+          shots: {
+            0: ['spot', [1.6, -5.6, 1.5], [-0.4, 6, 2.1], 46, 0.14],
+            1: ['close', 'pon'],
+            2: ['spot', [-2.4, 4.6, 1.1], [0.7, -1, 0.9], 50, 0.1],
+            3: ['spot', [7, -13, 5.5], [-1.2, 5, 1], 44, 0.16],
+          },
+          music: 'home',
+        },
+        ['you', '(วางเทียนลงบนขั้นหิน)', '(sets the candle down on the stone step)', { wait: 4 }],
+        ['pon', '...ยังติดอยู่ เก่งมาก', '...Still burning. Well rowed.', { mood: 'soft' }],
+        ['pon', 'รอบที่สาม ฉันให้เมียฉัน ให้มาสิบหกปีแล้ว', 'My third is for my wife. Sixteen years now.', { wait: 3 }],
+        ['tonkhao', '(วิทยุ) หนูให้รอบที่สามกับแม่ บอกไว้เฉย ๆ', '(radio) I gave my third to Mum. Just so it’s on file.', { wait: 4 }],
       ),
     ],
   }),
   side({
     id: 'side/phrae',
-    name: ['มือสีน้ำเงิน', 'Blue Hands'],
+    name: ['ย้อมเสื้อหม้อห้อม', 'Dye a Shirt Blue'],
     about: ['เสื้อหม้อห้อมตัวหนึ่ง ซักมาสามสิบปี ยังตกสีอยู่เลย', 'An indigo shirt, washed for thirty years and still bleeding blue.'],
-    at: 'thunghong-yard',
+    at: 'thunghong-lane',
     who: 'mo',
-    minutes: 6,
+    minutes: 4,
     items: ['phrae'],
     gives: { baht: 500, stamp: 'mo-hom', outfit: 'mo-hom' },
     steps: [
       meet('mo', 'thunghong-yard', ['คืนเสื้อให้ป้าหม้อที่ทุ่งโฮ้ง', 'Return the shirt to Pa Mo in Thung Hong'], [
         ['mo', 'ตะเข็บนี้ฝีมือฉันเอง ตอนยังเย็บเบี้ยว', 'That’s my own seam. From when I still sewed crooked.', { act: 'take' }],
-        ['mo', 'ดูมือสิ คนที่นี่ไปไหน ใครก็รู้ว่ามาจากไหน', 'Look at my hands. Wherever we go, everyone knows where we’re from.'],
+        ['mo', 'ดูมือสิ ไปไหนใครก็รู้ว่ามาจากไหน', 'Look at my hands. Wherever we go, everyone knows where we’re from.'],
         ['mo', 'หม้อครามวันนี้อารมณ์ดี ย้อมใหม่เลย จังหวะต้องได้นะ', 'The vat’s in a good mood today. Let’s dip it again. Mind the rhythm.'],
-      ]), // prettier-ignore
+      ], { hour: 14.6, sky: 'clear', scene: { at: 'thunghong-yard', you: [-0.65, -0.35, 60], cast: { mo: [0.55, 0.3, 240] }, shots: {
+        0: ['spot', [2.3, -2.4, 1.5], [-0.5, 1.4, 1.25], 46, 0.35], 1: ['close', 'mo'], 2: ['spot', [-2.6, -2.2, 1.5], [1.2, 2.6, 1.5], 46, 0.25],
+      } } }), // prettier-ignore
       cook('indigo', [
         [0, 'left', 'จุ่ม', 'Dip'], [2, 'right', 'บีบ', 'Squeeze'], [3, 'right', 'บีบ', 'Squeeze'], [4, 'up', 'ยก', 'Lift'], [6, 'use', 'รอให้หายใจ', 'Let it breathe'],
         [8, 'left', 'จุ่ม', 'Dip'], [9, 'right', 'บีบ', 'Squeeze'], [10, 'right', 'บีบ', 'Squeeze'], [11, 'up', 'ยก', 'Lift'], [12, 'left', 'สะบัด', 'Shake'], [13, 'right', 'สะบัด', 'Shake'], [15, 'use', 'ตาก', 'Hang'],
-      ], { bpm: 84, pass: 0.5, goal: ['ย้อมครามกับป้าหม้อ', 'Dye with Pa Mo'] }), // prettier-ignore
-      go('thunghong-line', { by: 'foot', r: 5, carry: 'shirt', goal: ['เอาไปตากที่ราวหน้าบ้าน', 'Hang it on the line out front'] }),
-      say(
+      ], { bpm: 84, pass: 0.5, scene: { at: 'thunghong-vat', you: [1.3, 0.05, -20], cast: { mo: [0, 0, 0, 'stir'] } }, shots: {
+        0: ['spot', [1.7, 2.35, 1.5], [0.35, 0, 1.0], 48, 0.15], 3: ['spot', [0.55, 2.2, 1.65], [0, 0.85, 0.6], 42, 0.1], 5: ['spot', [-2.3, -2.4, 1.6], [0.6, 0.8, 0.85], 46, 0.3], 8: ['spot', [-0.95, 1.8, 1.25], [0, 0, 1.2], 38, 0.1],
+      }, goal: ['ย้อมครามกับป้าหม้อ', 'Dye with Pa Mo'] }), // prettier-ignore
+      go('thunghong-line', { by: 'foot', r: 3, carry: 'shirt', goal: ['เอาไปตากที่ราวหน้าบ้าน', 'Hang it on the line out front'] }),
+      scene(
+        { at: 'thunghong-line', you: [-0.6, -0.1, 25], cast: { mo: [0.75, -0.25, -40] }, shots: { 0: ['spot', [3.4, -2.4, 1.55], [-0.5, 0.8, 1.35], 46, 0.3], 1: ['close', 'mo'], 2: ['spot', [-3.2, -2.9, 1.5], [0.5, 0.6, 1.25], 46, 0.3] } }, // prettier-ignore
         [
           'mo',
           'ขึ้นมาเขียว แล้วพอโดนลมก็น้ำเงิน เห็นกี่ทีก็ยังตกใจ',
@@ -92,8 +124,9 @@ export default [
         ],
         [
           'mo',
-          'ใส่ไปเลย มือเธอจะน้ำเงินไปสามวัน ถือว่าเป็นญาติ',
-          'Wear it. Your hands will be blue for three days. That makes you family.',
+          'มือเธอจะน้ำเงินไปสามวัน ถือว่าเป็นญาติ',
+          'Your hands will be blue for three days. That makes you family.',
+          { mood: 'happy' },
         ],
         [
           'mo',
@@ -103,24 +136,24 @@ export default [
         ],
       ),
       ride('bicycle', 'thunghong-road', { as: 'shirtbike' }),
-      go('thunghong-school', { by: 'bicycle', r: 9, time: 400, stop: true, goal: ['ปั่นเอาเสื้อไปส่งโรงเรียน', 'Cycle the shirts to the school'], music: 'errand', talk: [
-        [['mo', '(ตะโกนตามหลัง) อย่าจับแฮนด์ขาวของใคร!', '(shouting after you) Don’t touch anything white!', { at: 0.05 }]],
+      go('thunghong-school', { by: 'bicycle', r: 9, time: 300, stop: true, goal: ['ปั่นเอาเสื้อไปส่งโรงเรียน', 'Cycle the shirts to the school'], music: 'errand', talk: [
+        [['mo', '(ตะโกนตามหลัง) อย่าจับอะไรขาว ๆ นะ!', '(shouting after you) Don’t touch anything white!', { at: 0.05 }]],
         [['tonkhao', '(วิทยุ) มีคนโทรมาถามว่าใครปั่นจักรยานสีน้ำเงิน', '(radio) Someone’s rung to ask who’s on the blue bicycle.', { at: 0.5 }], ['tonkhao', '(วิทยุ) ...มันเคยเป็นสีขาวใช่ไหม', '(radio) ...It used to be white, didn’t it?']],
       ] }), // prettier-ignore
-      say(
-        [
-          'crowd',
-          '(ระฆังดัง ยี่สิบคนยกมือไหว้ มือน้ำเงินทุกคน)',
-          '(the bell; twenty children thank you with twenty pairs of blue hands)',
-          { wait: 3 },
-        ],
+      scene(
+        { at: 'thunghong-school', you: [0, 0, 0], cast: { hom1: [-1.35, 2.3, 170], hom2: [-0.45, 2.5, 176], hom3: [0.5, 2.45, 184], hom4: [1.4, 2.3, 190] }, shots: {
+          0: ['spot', [-2.3, -2.9, 1.55], [0.5, 3.4, 1.55], 48, 0.4], 1: ['spot', [-0.4, 0.5, 1.25], [-0.1, 2.5, 1.0], 44, 0.1], 2: ['spot', [2.4, 5.4, 1.5], [-0.4, 0, 1.05], 46, 0.3], 3: ['spot', [-5, -5.5, 2.3], [1, 5, 1.0], 46, 0.8],
+        } }, // prettier-ignore
+        ['hom1', '(ระฆังดัง) ขอบคุณค่ะ!', '(the bell rings) Thank you!', { act: 'wai' }],
+        ['hom2', 'มือพี่ก็น้ำเงินเหมือนผมเลย!', 'Your hands are blue as well. Just like mine!', { act: 'wave' }],
+        ['hom3', 'ญาติป้าหม้อแน่ ๆ', 'Must be family of Pa Mo’s.', { mood: 'happy' }],
         ['mo', '(โทรศัพท์) เห็นไหม ใครก็รู้ว่ามาจากไหน', '(on the phone) See? Everyone knows where they’re from.', { mood: 'soft' }],
       ),
     ],
   }),
   side({
     id: 'side/uttaradit',
-    name: ['เมืองห้ามโกหก', 'The Town Where You Must Not Lie'],
+    name: ['คืนหวีโดยไม่พูดโกหก', 'Return a Comb Without Lying'],
     about: ['ลับแล ใครพูดโกหกต้องออกจากเมือง เขาว่ากันอย่างนั้น', 'In Laplae whoever tells a lie has to leave. So they say.'],
     at: 'laplae-gate',
     who: 'laplae',
@@ -174,7 +207,7 @@ export default [
   }),
   side({
     id: 'side/tak',
-    name: ['กะลาใบที่พัน', 'The Thousandth Shell'],
+    name: ['ลอยกระทงสาย', 'Float a Line of Lights'],
     about: ['กระทงสายเมืองตาก ใช้กะลาพันใบ ขาดอยู่หนึ่ง', 'Tak floats a thousand coconut shells in one long line. It is one short.'],
     at: 'tak-bank',
     who: 'yim',
@@ -213,7 +246,7 @@ export default [
   }),
   side({
     id: 'side/phitsanulok',
-    name: ['ผักบุ้งเหินฟ้า', 'Flying Supper'],
+    name: ['รับผักบุ้งลอยฟ้า', 'Catch Flying Vegetables'],
     about: [
       'ผักบุ้งไฟแดงที่ข้ามถนนได้ คนรับหายไปเมื่อแปดปีก่อน',
       'Fried greens that cross the street through the air. The catcher quit years ago.',
@@ -258,7 +291,7 @@ export default [
   }),
   side({
     id: 'side/sukhothai',
-    name: ['ชามครึ่งใบ', 'Half a Bowl'],
+    name: ['ถ่ายรูปวัดเก่าที่สุโขทัย', 'Photograph a Temple in Sukhothai'],
     about: ['ชามสังคโลกครึ่งใบ อายุเจ็ดร้อยปี อีกครึ่งอยู่ที่ไหนสักแห่ง', 'Half a bowl, seven hundred years old. The other half is somewhere.'],
     at: 'sukho-gate',
     who: 'din',
@@ -295,8 +328,8 @@ export default [
   side({
     id: 'side/phetchabun',
     after: [], // one of the three that are open from the beginning
-    name: ['กะหล่ำไม่มีเบรก', 'Cabbages Have No Brakes'],
-    about: ['กะหล่ำปลีสองตันจากภูทับเบิก ลงเขา', 'Two tonnes of cabbage, coming down off Phu Thap Boek.'],
+    name: ['รถกะหล่ำลงเขา', 'Mountain Truck Run'],
+    about: ['ขับรถบรรทุกกะหล่ำสองตันลงจากภูทับเบิกให้ถึงตลาด', 'Drive two tonnes of cabbage down Phu Thap Boek without losing the load.'],
     at: 'thapboek-rows',
     who: 'jai',
     minutes: 7,

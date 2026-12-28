@@ -30,7 +30,7 @@ export class World {
   clock = (h) => (this.hour = h);
   weather = (k) => (this.sky = k);
   cue = (n) => this.log.push(n);
-  fade = () => {};
+  fade = (k) => (this.dark = k);
   move = (to, o) => {
     const p = this.at(to);
     Object.assign(this.me, {
@@ -133,14 +133,15 @@ export function play(mission, o = {}) {
                 : 1.15
             : pace;
       const M = run.m.M && { ...run.m.M, path: run.m.road };
-      if (['race', 'chase', 'follow'].includes(s.do) && M && run.m.mine !== undefined) {
+      // (whoever is carried to the finish keeps still)
+      if (['race', 'chase', 'follow'].includes(s.do) && M && run.m.mine !== undefined && !run.m.gone) {
         const want = s.do === 'follow' ? M.s - max(28, (s.shy ?? 0) + 8) : run.m.mine + 1e9,
           q = M.path.pose(min(want, run.m.mine + (s.do === 'chase' ? 1.28 : o.lose ? 0.4 : 1.12) * (s.pace ?? pace) * dt + 0.01));
         if (s.do !== 'follow' || want > run.m.mine)
           Object.assign(me, { E: q[0], N: q[1], yaw: q[2], v: s.do === 'race' ? pace : v });
       } else {
         const K = { gate: 0, ride: 1 },
-          mark = [...ui.marks].sort((a, b) => (K[a.kind] ?? 2) - (K[b.kind] ?? 2))[0] ?? (s.at && !ui.wide ? W.at(s.at) : null) ?? (s.do === 'find' ? W.at(run.m.left[0]) : null) ?? (s.do === 'tune' ? W.at(s.at) : null); // prettier-ignore
+          mark = s.do === 'tune' ? W.at(s.at) : ([...ui.marks].sort((a, b) => (K[a.kind] ?? 2) - (K[b.kind] ?? 2))[0] ?? (s.at && !ui.wide ? W.at(s.at) : null) ?? (s.do === 'find' ? W.at(run.m.left[0]) : null) ?? (s.do === 'tune' ? W.at(s.at) : null)); // prettier-ignore
         // on a narrow way from one bend to the next, not across
         if (s.lane && run.m.lane && me.ride) {
           const w = run.m.lane,

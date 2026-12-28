@@ -109,28 +109,28 @@ export const FOOT = [
   ...[1.2, 1.4, 1.5, 1.2, 1.2, 1.4, 0, 1, 1.3, 1.2, 1.1, 1, 1, 1.4, 1.1, 1, 1.2, 1.4, 1.1, 1],
   ...[1.6, 1.4, 1.4, 1.3, 2.4, 1.3, 1.7, 2.4, 1.5, 1, 2.6, 0, 1.7],
 ];
-// what share of them is in flower, January to December: pink trumpet trees at the end of the cool season, golden shower in the hot one,
-// flame trees until the rains are well under way. Out of season a few flower all the same, as planted ones do. Others: SPECIES.bloom all year
+// what share of them is in flower, January to December: pink trumpet trees from January to April and never else, golden shower in the hot one,
+// flame trees until the rains are well under way. Out of season a few of these two flower all the same, as planted ones do. Others: SPECIES.bloom all year
 export const SEASON = {
-  trumpet: [0.45, 0.85, 0.95, 0.7, 0.35, 0.22, 0.2, 0.2, 0.2, 0.2, 0.22, 0.3],
+  trumpet: [0.45, 0.85, 0.95, 0.7, 0, 0, 0, 0, 0, 0, 0, 0],
   shower: [0.2, 0.35, 0.8, 0.95, 0.9, 0.5, 0.25, 0.2, 0.18, 0.18, 0.18, 0.2],
   flame: [0.2, 0.2, 0.35, 0.75, 0.95, 0.85, 0.5, 0.3, 0.25, 0.22, 0.2, 0.2],
 };
 export const slotOf = Object.fromEntries(SPECIES.map((s, i) => [s.id, i]));
 // How a tree is packed into four numbers of 16 bits: place in its square (0 to 65535, x east and y north), then
-//   height * 7 (8 bits), kind (5 bits), light of street lamps 0 to 7 (3 bits); then seed (13 bits), width 0 to 7 for .6 to 1.3 of the usual (3 bits)
+//   height (8 bits: sevenths of a metre up to 32, half metres beyond, up to 47.5), kind (5 bits), light of street lamps 0 to 7 (3 bits); then seed (13 bits), width 0 to 7 for .6 to 1.3 of the usual (3 bits)
 // The tree fern of the cloud forest is an oil palm in the faintest lamplight (1 of 7), which no oil palm ever stands in
 const PALM = slotOf.oilpalm;
 export const FERN = slotOf.treefern;
 export const pack = (h, kind, lamp = 0) => {
     const l = Math.round(lamp * 7);
     return (
-      Math.max(1, Math.min(255, Math.round(h * 7))) +
+      Math.max(1, Math.min(255, Math.round(h <= 32 ? h * 7 : 160 + h * 2))) +
       256 * (kind === FERN ? PALM : kind) +
       8192 * (kind === FERN ? 1 : kind === PALM && l === 1 ? 0 : l)
     );
   },
-  heightOf = (v) => (v & 255) / 7,
+  heightOf = (v) => ((v & 255) <= 224 ? (v & 255) / 7 : (v & 255) / 2 - 80),
   kindOf = (v) => (((v >> 8) & 255) === PALM + 32 ? FERN : (v >> 8) & 31),
   lampOf = (v) => (v >> 13) / 7;
 
@@ -141,7 +141,7 @@ const W = (h, room) => {
     mid = Math.max(0, 1 - big - small),
     tall = Math.max(0, Math.min(1, (h - 17) / 6)),
     open = Math.max(0, Math.min(1, (room - 2.5) / 5));
-  return [
+  const all = [
     big * 26 * open,
     big * 17 * open + mid * 3 * open,
     (big * 12 + mid * 3) * (0.3 + open),
@@ -167,7 +167,9 @@ const W = (h, room) => {
     tall * 14,
     big * 8 + mid * 5,
     small * 5,
-  ].map((w, k) => (SPECIES[k].wide * h * 0.6 > room + 3.5 ? w * 0.02 : w)); // no crown that would fill the house beside it
+  ];
+  for (let k = 0; k < all.length; k++) if (SPECIES[k].wide * h * 0.6 > room + 3.5) all[k] *= 0.02; // no crown that would fill the house beside it
+  return all;
 };
 const fr = (x) => x - Math.floor(x),
   hash = (a, b, c) => fr(Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453);

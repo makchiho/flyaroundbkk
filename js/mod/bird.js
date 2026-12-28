@@ -125,6 +125,10 @@ function follow(dt, snap) {
   const ahead = mix(5, 10, speed) * (1 - sat * 0.95);
   w.copy(P).addScaledVector(v, -ahead);
   w.y += mix(1, 0.1, sat) + 0.35 * cam.pit * ahead;
+  // on an upright phone the pictures of the opening cover the lower half: what flies is seen above them
+  const cards = c.aspect < 0.8 && document.getElementById('go')?.classList.contains('pictures') ? 0.17 : 0;
+  cam.low = (cam.low ?? cards) + (cards - (cam.low ?? cards)) * k(1.2);
+  w.y -= cam.low * (ahead + cam.dist);
   cam.look.copy(w);
   c.up.set(0, 1, 0);
   c.lookAt(w);
@@ -227,14 +231,16 @@ export function glide() {
   F.glide(false);
   tell('glide');
 }
-/** set by js/play/index.js: getting off. down() -> true: it is on its way to wherever one can stand below; off() -> true: somebody has got off */
-export const ways = { down: null, off: null, going: null };
+/** set by js/play/index.js: seat(matrix, steer, dt) -> true, the player's own body sits at the bars; getting off. down() -> true: it is on its way to wherever one can stand below; off() -> true: somebody has got off */
+export const ways = { down: null, off: null, going: null, seat: null };
+/** there is no place to land down there: js/play/index.js finds that out a few pictures later at times */
+export const nowhere = () => tell('nowhere');
 /** Come down, or where it stands already get off; without js/play/ on the nearest roof, or leave it again */
 export function land() {
   if (!on) return;
   if (F.S.auto) steer();
   if (F.S.mode === 'perch') ways.off?.() || F.takeOff();
-  else if (F.S.mode === 'air' && !(ways.down ? ways.down() : F.land())) tell('nowhere');
+  else if (F.S.mode === 'air' && !(ways.down ? ways.down() : F.land())) nowhere();
 }
 export const current = { place: '', height: 0, kmh: 0 };
 let mode = '';
@@ -249,6 +255,7 @@ function pilot(dt) {
     mode = S.mode;
   }
   hold({ ...S, wind: S.rough }, S.p, S.q, dt);
+  draw.bird.own(!!ways.seat?.(draw.bird.matrix, draw.bird.steer, dt));
   const low = S.mode === 'perch' ? LEG : S.height;
   draw.bird.foot.set(S.p.x, S.p.y - low, S.p.z, low - LEG);
   shade(S.p);

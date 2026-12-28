@@ -70,6 +70,8 @@ async function pack(file, soon) {
     target: 'es2022',
     charset: 'utf8',
     logLevel: 'warning',
+    // an import() whose name is not written out in it would ask for a file that is not among the packed ones: tea could not be bought for that reason
+    logOverride: { 'unsupported-dynamic-import': 'error' },
     metafile: true,
     write: false,
     external: ['three'],
@@ -232,19 +234,26 @@ for (const f of fs.readdirSync(path.join(out, 'js'), { recursive: true }))
       .matchAll(/(?:\b(?:import|export)(?:[\w$*]|\s|\{[^{}]*\})*?(?:from)?|\bimport\()"(\.\.?\/[\w./-]+\.js)"/g))
       if (!fs.existsSync(path.join(out, 'js', path.dirname(f), to)))
         throw new Error(`js/${f} asks for ${to}, which was not packed`);
-// files that the code reads beside itself
+// files that the code reads beside itself, wherever they lie: all but the code, what is written about it and the pages for trying things out.
+// (Only folders called data and files went in once, and round Phuket the land never came: its hills lay in js/land/hills/.)
 for (const f of fs.readdirSync(js, { recursive: true }))
-  if (/(^|[\\/])(data|files)[\\/][^\\/]+$/.test(f) && !f.endsWith('.js')) fs.cpSync(path.join(js, f), path.join(out, 'js', f));
+  if (/[\\/][^\\/.][^\\/]*\.(?!js$|md$|html$)\w+$/.test(f) && !/^extras[\\/]/.test(f)) fs.cpSync(path.join(js, f), path.join(out, 'js', f));
 // the browser fetches at once what js/main.js needs from the start
 const first = plan.start;
 const ahead = first
   .map((f, i) => `<link rel="modulepreload" href="js/${f.split('/js/').pop()}"${i ? ' fetchpriority="low"' : ''}>\n`)
   .join('');
+// Small lists that the first steps wait for, one after the other, come together with the code: asked for only by the code, they shared the
+// line with the big pictures and held everything up for a second and a half
+const lists = [...(extras === 'bangkok' ? ['hero-ground.json', 'hero.json'] : []), 'index.json', 'places.json']
+  .filter((f) => fs.existsSync(path.join(data, f)))
+  .map((f) => `<link rel="preload" as="fetch" href="data/${f}" crossorigin>\n`)
+  .join('');
 fs.writeFileSync(
   path.join(out, 'index.html'),
   dress(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), city).replace(
     /(?=<link rel="modulepreload" href="js\/main\.js">)/,
-    () => ahead,
+    () => ahead + lists,
   ),
 );
 for (const f of ['style.css', 'play.css']) fs.copyFileSync(path.join(root, f), path.join(out, f));
@@ -253,6 +262,8 @@ fs.copyFileSync(path.join(root, 'lib/three.module.min.js'), path.join(out, 'lib/
 fs.mkdirSync(path.join(out, 'js/tree'), { recursive: true });
 for (const f of ['leaves.webp', 'leaves-half.webp', 'bark.webp'])
   fs.copyFileSync(path.join(js, 'tree', f), path.join(out, 'js/tree', f));
+// pictures the page asks for while it runs
+if (fs.existsSync(path.join(root, 'assets'))) fs.cpSync(path.join(root, 'assets'), path.join(out, 'assets'), { recursive: true });
 if (city.cover) {
   const near = path.join(path.dirname(cityFile), city.cover); // next to the city's own file, or in the repository
   fs.copyFileSync(fs.existsSync(near) ? near : path.join(root, city.cover), path.join(out, city.cover));
@@ -268,11 +279,15 @@ if (city.country) {
   else fs.cpSync(from, to, { recursive: true, dereference: true });
 }
 let later = 0;
+const lost = new Set();
 for (const f of fs.readdirSync(path.join(out, 'js'), { recursive: true })) {
   const { size } = fs.statSync(path.join(out, 'js', f));
   if (!f.endsWith('.js')) continue;
+  for (const [a] of fs.readFileSync(path.join(out, 'js', f), 'utf8').matchAll(/\bassets\/[\w./-]+\.\w+/g))
+    if (!fs.existsSync(path.join(out, a))) lost.add(a);
   if (f.startsWith('c' + path.sep) && !first.some((g) => g.endsWith(f))) later++;
   else console.log(String(size).padStart(9), 'js/' + f);
 }
+if (lost.size) throw new Error('the page asks for what is not there: ' + [...lost].join(' '));
 if (later) console.log(`${later} files more for later`);
 console.log(`${city.name}: ${out}`);

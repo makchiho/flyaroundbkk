@@ -56,7 +56,15 @@ for (const [a, b, y] of lines.length ? BRIDGES : [])
     const c = (d, w) => [p[0] + u * d - v * w, p[1] + v * d + u * w].map((w) => +w.toFixed(1));
     P.push({ poly: [c(-LANDING, -2), c(1.4, -2), c(1.4, 2), c(-LANDING, 2)], y: +y.toFixed(2), soft: 1.2 });
   }
-const clear = open();
+const clear = [
+  ...open(),
+  [
+    [-10, 20.5],
+    [4, 20.5],
+    [5, 31],
+    [-9, 32],
+  ],
+]; // and nothing grows before the eyes of whoever arrives
 const f = new URL('../../../js/th/erawan-falls/place.js', import.meta.url);
 writeFileSync(
   f,

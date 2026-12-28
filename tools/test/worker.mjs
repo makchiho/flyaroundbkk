@@ -2,6 +2,7 @@
 // bounds, that roads, houses and trees keep to the ground, and how long a tile takes
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { isDeepStrictEqual } from 'node:util';
 import { geo } from '../../js/land/frame.js';
 const root = new URL('../../', import.meta.url);
 globalThis.fetch = async (url) => {
@@ -9,6 +10,7 @@ globalThis.fetch = async (url) => {
   return new Response(await readFile(at).catch(() => null), { status: 200 });
 };
 let answer;
+globalThis.name = 'squares, phone'; // there one square works at a time, which is the harder case
 globalThis.self = { name: '', postMessage: (m) => answer(m) };
 globalThis.document ??= { baseURI: root.href };
 (await import('../../js/land/files.js')).setRoot(new URL('th/land/', root).href);
@@ -27,6 +29,33 @@ for (const w of names) {
   if (!r.cells.length) {
     console.log('  not made yet:', w, id);
     continue;
+  }
+  // the cells about whoever lands there first, and the rest after them: the same as all of them at once
+  if (w === names[0]) {
+    const soon = [5, 6, 9],
+      parts = [];
+    await new Promise((ok) => {
+      answer = (m) => (parts.push(m), m.more ? setTimeout(() => self.onmessage({ data: { rest: true } })) : ok());
+      self.onmessage({ data: { id, soon } });
+    });
+    assert.deepEqual(parts[0].which, soon, `${id}: the wanted cells come first`);
+    const cells = [];
+    for (const p of parts) p.which.forEach((k, i) => (cells[k] = p.cells[i]));
+    for (let k = 0; k < 16; k++) assert(isDeepStrictEqual(cells[k], r.cells[k]), `${id}: cell ${k} is another one in parts`);
+    // let go of while it was on its way and asked for once more: each answer says which question it belongs to, or half a square passes for a whole one
+    const got = { 7: [], 8: [] };
+    await new Promise((ok) => {
+      let open = 2;
+      answer = (m) => {
+        got[m.no].push(...m.which);
+        if (!m.more && !--open) ok();
+      };
+      self.onmessage({ data: { id, no: 7, soon } });
+      self.onmessage({ data: { id, no: 8 } });
+      const rest = setInterval(() => (open ? self.onmessage({ data: { rest: true } }) : clearInterval(rest)), 20);
+    });
+    for (const no in got)
+      assert.equal(new Set(got[no]).size * 100 + got[no].length, 1616, `${id}: question ${no} got ${got[no]}`);
   }
   const [a, b] = id.split('_').map(Number),
     sum = { boxes: 0, outlines: 0, roads: 0, lanes: 0, bridges: 0, trees: 0, lamps: 0, bytes: 0, deck: 0, off: 0, plinth: 0 };
@@ -77,5 +106,27 @@ for (const k of ((await mapIndex(new URL('th/map/', root).href)).far || []).slic
         assert(Math.max(Math.abs(x), Math.abs(z)) < 60000 && Math.abs(y - land.distant(X * 80000 + x, -Z * 80000 - z)) < 60, `${k}: ${[x, y, z]}`); // prettier-ignore
       }
   console.log('far', k, { squares: Object.keys(r.major).length, boxes, dots });
+}
+// A square of the start comes in two parts, what is in sight first: together they are the square, cell for cell, and the second waits to be called
+if (!wanted.length) {
+  const url = new URL('data/t5_5.png', root).href,
+    whole = await new Promise((ok) => ((answer = ok), self.onmessage({ data: { id: '5_5', url } }))),
+    parts = [],
+    soon = [2, 3, 7, 14];
+  let more;
+  const both = new Promise((ok) => (more = ok));
+  answer = (m) => {
+    parts.push(m);
+    if (!m.more) more();
+  };
+  self.onmessage({ data: { id: '5_5', url, soon } });
+  while (!parts.length) await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(parts.length, 1, 'the second part waits');
+  self.onmessage({ data: { rest: true } });
+  await both;
+  assert.deepEqual(parts[0].which, soon);
+  assert.deepEqual(parts.map((m) => m.cells.length), [4, 12]); // prettier-ignore
+  for (const m of parts) m.cells.forEach((D, i) => assert.deepEqual(D, whole.cells[m.which[i]], 'cell ' + m.which[i]));
 }
 console.log('worker ok');

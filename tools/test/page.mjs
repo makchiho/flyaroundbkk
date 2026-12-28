@@ -3,6 +3,13 @@
 import assert from 'node:assert/strict';
 import './dummy/files.mjs';
 import { open, card, said, lost, lacking } from './dummy/page.mjs';
+import { first, way } from './dummy/first.mjs';
+// The sound comes after the first picture, with import('./mod/sound.js'). One import by name, from anywhere in the start, and everybody waits
+// for its 200 KB again. Only around.js may be there: it notes trees, houses and roads from the first cell on
+const start = first(),
+  early = [...start.keys()].filter((f) => f === 'js/mod/sound.js' || (f.startsWith('js/sound/') && f !== 'js/sound/around.js'));
+assert(start.size > 100 && start.has('js/sound/around.js'), 'the list of the first scripts is read rightly');
+for (const f of early) console.log('  too early, use import():', way(start, f));
 globalThis.FORCE_WIN = process.argv.includes('--win') || undefined; // the shaders for Windows
 const a = process.argv.slice(2),
   at = a.find((q) => /^[\d.]+,/.test(q)) || '100.605,14.125,300,60,22,8', // near the edge between two frames, on Bangkok's rim
@@ -60,6 +67,11 @@ function places() {
   }
   return out.sort();
 }
+const less = (a, b) => {
+  const left = new Map();
+  for (const q of b) left.set(q, (left.get(q) || 0) + 1);
+  return a.filter((q) => !left.get(q) || (left.set(q, left.get(q) - 1), false));
+};
 const was = places(),
   eye = toCountry(E.camera.position.x, E.camera.position.z),
   from = [O.x, O.z];
@@ -75,21 +87,33 @@ const there = toCountry(E.camera.position.x, E.camera.position.z),
   moved = places();
 E.shift(...from);
 for (let i = 0; i < 2; i++) (near ? tick(0) : E.frame(0, C.t, C.d), await wait(5));
-const back = toCountry(E.camera.position.x, E.camera.position.z),
-  now = places();
+const back = toCountry(E.camera.position.x, E.camera.position.z);
+// Phones let go of Bangkok's blocks and of the Skytrain while the scene is elsewhere. On return they are built again: within apart.reach of the eye
+// in the next frames, what lies further off when somebody comes nearer, and until then it waits in the line
+const { apart, queue } = await import('../../js/hooks.js'),
+  waits = (q) => {
+    const [E, N] = q.split(' ').slice(-3).map(Number);
+    return Math.hypot(E - back[0], N - back[1]) > apart.reach && Object.keys(queue().left).some((k) => k !== 'streets');
+  };
+let now = places();
+for (let i = 1; i < 900 && less(was, now).some((q) => !waits(q)); i++) {
+  tick(0);
+  await wait(5);
+  if (i % 10 === 0) now = places();
+}
 assert(
   Math.hypot(there[0] - eye[0], there[1] - eye[1]) < 0.01 && Math.hypot(back[0] - eye[0], back[1] - eye[1]) < 0.01,
   'the eye stays where it was',
 );
 // What was made by hand for Bangkok rests while the scene is measured from elsewhere; nothing else may be missing or stand somewhere new
-const less = (a, b) => {
-  const left = new Map();
-  for (const q of b) left.set(q, (left.get(q) || 0) + 1);
-  return a.filter((q) => !left.get(q) || (left.set(q, left.get(q) - 1), false));
-};
 const gone = less(was, moved),
   strange = near ? less(moved, was) : [], // far from an edge no whole step can be made there, and what follows the eye would lag behind
-  after = [...less(was, now).map((q) => '- ' + q), ...less(now, was).map((q) => '+ ' + q)];
+  after = [
+    ...less(was, now)
+      .filter((q) => !waits(q))
+      .map((q) => '- ' + q),
+    ...less(now, was).map((q) => '+ ' + q),
+  ];
 console.log(
   was.length,
   'things;',
@@ -113,6 +137,6 @@ if (lost.size) console.log('  files not there:', [...lost].slice(0, 12).join(' '
 const bad = new Map();
 for (const [kind, text] of said) bad.set(kind + ' ' + text.slice(0, 700), 1 + (bad.get(kind + ' ' + text.slice(0, 700)) || 0));
 for (const [text, n] of bad) console.log(`${n} x ${text}`);
-const fault = said.some((q) => q[0] === 'error') || strange.length || after.length || broken;
+const fault = said.some((q) => q[0] === 'error') || strange.length || after.length || broken || early.length;
 console.log(fault ? 'page: FAULTS' : 'page ok');
 process.exit(fault ? 1 : 0);

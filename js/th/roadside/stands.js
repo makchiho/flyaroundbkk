@@ -17,7 +17,7 @@ const S = (goods, boards, more = {}) => ({
 export const STANDS = {
   cartGrill: S('grill', at('ไก่ย่าง', 'หมูปิ้ง'), { open: [5, 21] }),
   cartBalls: S('balls', at('ลูกชิ้น')),
-  cartNoodle: S('noodle', at('ก๋วยเตี๋ยว', 'บะหมี่'), { open: [8, 23], lamps: [[0, 0.75, 2, 0.44]] }),
+  cartNoodle: S('noodle', at('ก๋วยเตี๋ยว', 'บะหมี่'), { open: [10, 23], lamps: [[0, 0.75, 2, 0.44]] }),
   cartFruit: S('fruitcart', at('ผลไม้สด')),
   cartDrinks: S('drinks', at('ชาเย็น', 'น้ำผลไม้')),
   cartRoti: S('roti', at('โรตี'), { open: [15, 24] }),
@@ -25,6 +25,9 @@ export const STANDS = {
   cartFried: S('fried', at('กล้วยทอด', 'ปาท่องโก๋'), { open: [5, 19] }),
   cartSquid: S('squid', at('ปลาหมึก'), { open: [15, 24] }),
   cartInsects: S('insects', at('แมลง'), { open: [16, 24], lamps: [[0, 0.85, 1.8, 0.44]] }),
+  cartPorridge: S('porridge', at('โจ๊ก'), { open: [5, 9.4], lamps: [[0, 0.75, 2, 0.44]] }),
+  cartDough: S('dough', at('ปาท่องโก๋'), { open: [5, 9.4] }),
+  cartCoffee: S('oldcoffee', at('ชาเย็น'), { open: [5, 10] }),
   somtam: S('somtam', at('ส้มตำ', 'ไก่ย่าง'), { stand: [0.3, 1.7], keeper: [0.2, -0.5], open: [9, 21], lamps: [[-0.9, 0.75, 2, 0.33], [0.9, 0.75, 2, 0.33]] }),
   fruitStand: S('fruit', at('ส้ม มะม่วง', 'ผลไม้สด'), { stand: [0, 1.9], keeper: [0.9, -0.8], open: [7, 21], lamps: [[-1, 0.85, 2, 0.33], [1, 0.85, 2, 0.33]] }),
   durianStand: S('fruit', at('ทุเรียน'), { stand: [0.8, 1.5], keeper: [1.1, -0.5], open: [8, 22], lamps: [[0, 0.85, 2, 0.55]] }),
@@ -49,6 +52,8 @@ export const STANDS = {
   pump: S('pump', at('นกแก้ว'), { stand: [0, 1.0], keeper: [0.9, 0.7], open: [0, 24], lamps: [] }),
   winStand: S('taxi', at('วินมอ'), { stand: [0, 1.2], keeper: [-0.9, -0.34], sit: 0.48, role: 'win', seats: [[0, -0.35], [0.7, -0.35]], open: [5, 24], lamps: [[0, 0.2, 2.1, 0.2]] }),
 };
+// who stands in the place of an evening's stand in the morning
+export const EARLY = { cartNoodle: 'cartPorridge', cartRoti: 'cartDough', cartSquid: 'cartCoffee', cartInsects: 'cartDough' };
 // what is left of a stand when it has shut: things under a sheet, a shed with its cloths let down; the rest stays as it is
 const SHEDS = ['somtam', 'fruitStand', 'durianStand', 'curryStand', 'crafts'],
   TABLES = ['garlandStand', 'coconutStand', 'bambooRice', 'vegStand', 'fishStand', 'clothStand', 'trinkets'];

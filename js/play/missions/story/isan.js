@@ -4,7 +4,7 @@ export default [
   {
     id: 'isan/complete',
     line: 'isan',
-    name: ['ครบ', 'Complete'],
+    name: ['ย่องเข้าโกดัง', 'Sneak Into a Warehouse'],
     about: [
       'คุณครบเชิญกินข้าวเย็น โกดังของเขาใหญ่กว่าหมู่บ้าน',
       'Khun Khrop invites you to dinner. His warehouse is bigger than a village.',
@@ -107,7 +107,7 @@ export default [
   {
     id: 'isan/doors',
     line: 'isan',
-    name: ['สิบห้าประตู', 'Fifteen Doors'],
+    name: ['ดูพระอาทิตย์ขึ้นที่พนมรุ้ง', 'Sunrise at Phanom Rung Temple'],
     about: ['นาฬิกาที่เดินเร็วไปสิบห้านาที กับพระอาทิตย์ที่ไม่เคยรอใคร', 'A watch fifteen minutes fast, and a sun that waits for no one.'],
     after: ['isan/complete'],
     at: 'nangrong-market',
@@ -206,7 +206,7 @@ export default [
   {
     id: 'isan/rocket',
     line: 'isan',
-    name: ['หัวบั้งไฟ', 'Nose Cone'],
+    name: ['ตามหาบั้งไฟกลางทุ่งนา', 'Find a Rocket in the Rice Fields'],
     about: [
       'ส่วนหัวของจรวดบุญบั้งไฟ ขึ้นไปแล้วไม่ได้ลงพร้อมกัน',
       'The nose of a festival rocket. It went up with the rest; it came down later.',
@@ -218,6 +218,19 @@ export default [
     online: { n: [1, 4], how: 'versus' },
     items: ['yasothon'],
     gives: { baht: 1200, car: 'etan', stamp: 'yasothon', clue: 'isan' },
+    // lit by the second line of the third step, found at the end of the race
+    rocket: {
+      at: 'yaso-launch',
+      off: [2.5, 18],
+      step: 2,
+      line: 1,
+      land: 'yaso-fall',
+      side: [-9, 16],
+      from: 4,
+      home: 'yaso-home',
+      lies: [0.2, 3.1, 78],
+      back: 8,
+    },
     steps: [
       meet('phlu', 'yaso-yard', ['หาตาพลุ ช่างบั้งไฟ', 'Find Ta Phlu, the rocket builder'], [
         ['you', 'หัวจรวดนี้ของตาหรือเปล่า', 'Is this nose cone yours?', { act: 'give' }],
@@ -228,22 +241,37 @@ export default [
         ['tonkhao', 'บนรถไฟขบวนเจ็ดสิบเอ็ด ทะลุหลังคาลงมา', 'On train 71. It came through the roof.'],
         ['phlu', 'ข้อยว่าแล้วว่ามันสูง! ไป มื้อนี้จุดพอดี ใครเก็บได้ก่อนชนะ', 'I KNEW it went high! Come on, we launch today. First to fetch it wins!'],
       ], { scene: { hour: 13.5, sky: 'clear' } }), // prettier-ignore
-      leap('yaso-launch', { by: 'foot' }),
+      leap('yaso-launch', {
+        by: 'foot',
+        title: ['ลานจุดบั้งไฟ', 'The launching field', 'ทั้งหมู่บ้านถอยหลังสามก้าว / everybody takes three steps back'],
+      }),
       scene(
         {
           at: 'yaso-launch',
-          cast: { phlu: [0.5, 1.6, 0, 'stand'] },
-          you: [0, 0, 0],
-          shots: { 0: ['crane', 'phlu', 'yaso-launch', 1.5, 40], 2: ['wide', 'crowd'] },
+          cast: {
+            phlu: [0.9, 1.7, 300, 'stand'],
+            local1: [-3.4, 3.2, 20, 'umbrella'],
+            local2: [-4.5, 2.6, 5],
+            local3: [4.6, 3.4, 335, 'map'],
+          },
+          you: [-0.5, 0, 0],
+          shots: {
+            0: ['spot', [2.6, -5.4, 1.5], [1.6, 17, 5.2], 58, 0.12],
+            1: ['after', [7.6, 5.6, 0.8], [2.5, 18, 6], 68],
+            2: ['after', [34, -26, 1.7], [2.5, 18, 24], 76, 0.3],
+            3: ['two', 'phlu', 'you'],
+          },
           music: 'launch',
         },
         [
           'phlu',
           'ขอฝนเด้อ พญาแถน! ห้า สี่ สาม สี่ สาม สอง...',
           'Send us rain, Lord of the Sky! Five, four, three, four, three, two...',
+          { act: 'shout', wait: 3.6 },
         ],
         ['crowd', '(เสียงเหมือนฟ้าฉีก)', '(a sound like the sky being torn along the dotted line)', { wait: 3.4, cue: 'rocket' }],
-        ['phlu', 'ไปเลย! มันลงทางทิศเหนือ!', 'Go! It’s coming down to the north!', { act: 'point' }],
+        ['tonkhao', '(วิทยุ) นั่นไม่ใช่ประทัด นั่นสายการบิน', '(radio) That is not a firework. That is an airline.', { wait: 3.6 }],
+        ['phlu', 'ไปเลย! มันลงทางทิศใต้!', 'Go! It’s coming down to the south!', { act: 'point' }],
       ),
       leap('yaso-field-road', { by: 'etan', title: ['อีแต๋น', 'The farm truck', 'เบรกไม่มี / no brakes to speak of'] }),
       race('team', ['yaso-field-road', 'yaso-dike-1', 'yaso-dike-2', 'yaso-pond', 'yaso-fall'], {
@@ -276,18 +304,24 @@ export default [
         'They got it first. With bare hands. ...Medically, we won.',
       ]),
       label('mud'),
-      leap('yaso-yard', {
+      leap('yaso-home', {
         by: 'foot',
-        hour: 17.2,
+        hour: 16.6,
         title: ['บั้งไฟกลับบ้าน', 'The rocket comes home', 'พร้อมโคลนทั้งทุ่ง / with most of the field'],
       }),
       scene(
         {
-          at: 'yaso-yard',
-          cast: { phlu: [0.6, 1.8, 195, 'mud'] },
-          you: [0, 0, 5, 'mud'],
-          hour: 17.4,
-          shots: { 0: ['wide', 'phlu'], 1: ['two', 'phlu', 'you'], 4: ['close', 'phlu'] },
+          at: 'yaso-home',
+          cast: { phlu: [0.9, 1.9, 200, 'mud'] },
+          you: [-0.7, 0.3, 45, 'mud'],
+          hour: 16.7,
+          shots: {
+            0: ['spot', [-3.4, -4.2, 1.25], [1.6, 6, 1.35], 50, 0.06],
+            1: ['two', 'phlu', 'you'],
+            2: ['close', 'phlu', 'you'],
+            3: ['spot', [-2.6, 0.4, 0.75], [2.4, 3.4, 0.75], 44, 0.05],
+            4: ['close', 'phlu', 'you'],
+          },
         },
         ['phlu', '(โคลนเต็มตัว มีความสุขมาก)', '(covered in mud, very happy)', { wait: 2.4 }],
         ['phlu', 'เครื่องรถบินคันนั้นเหรอ ข้อยสอนเอง ปี 2529', 'The engine in that flying thing? I taught that. 1986.'],
@@ -301,15 +335,26 @@ export default [
   {
     id: 'isan/morlam',
     line: 'isan',
-    name: ['ห้ามหยุดหมอลำ', 'Don’t Stop the Mor Lam'],
+    name: ['ขับรถแห่หมอลำ', 'Drive the Concert Truck'],
     about: ['ไมโครโฟนหนึ่งตัว กับรถแห่ที่หยุดเมื่อไหร่ ไฟดับเมื่อนั้น', 'A microphone, and a sound truck that dies the moment it stops.'],
     after: ['isan/rocket'],
     at: 'roiet-lake',
     who: 'aeow',
-    minutes: 7,
+    minutes: 5,
     online: { n: [1, 4], how: 'together' },
     items: ['roiet'],
     gives: { baht: 1400, car: 'soundtruck', radio: 'morlam', stamp: 'roi-et' },
+    // the band on the roof: she sings to the road ahead, Granny dances, whoever has asked to come along plays
+    deck: {
+      id: 'soundtruck',
+      y: 2.86,
+      on: [
+        ['aeow', 0.45, 0.1, 0, 'sing', 2],
+        ['yai', -1.5, 0.35, 150, 'dance', 2],
+        ['local2', -2.5, -0.45, 200, 'dance', 2],
+        ['boem', -0.7, -0.55, 40, 'khaen', 4],
+      ],
+    },
     steps: [
       meet('aeow', 'roiet-lake', ['คืนไมโครโฟนให้แอ๋ว', 'Give Aeow her microphone'], [
         ['aeow', 'หา! ว่าหยังนะ! รอแป๊บ!', 'WHAT! SAY AGAIN! HANG ON!'],
@@ -320,8 +365,8 @@ export default [
         ['aeow', 'ปัญหาคือ ไดชาร์จเสีย รถหยุด ไฟดับ เพลงดับ', 'The trouble is the alternator. Truck stops, power stops, music stops.'],
         ['aeow', 'แล้วเพลงดับ แม่ใหญ่หนูก็นั่ง ถ้านั่งแล้วลุกบ่ขึ้น', 'And if the music stops, Granny sits down. And Granny doesn’t get up.', { look: 'you' }],
         ['aeow', 'เจ้าขับ ข้อยร้อง ห้ามต่ำกว่าสิบห้า ห้ามเกินสี่สิบ', 'You drive. I sing. Not under fifteen. Not over forty.', { act: 'point' }],
-      ], { scene: { hour: 18.2, sky: 'clear' } }), // prettier-ignore
-      ride('soundtruck', 'roiet-lake-road', { as: 'hae', with: 'aeow', goal: ['ขึ้นรถแห่', 'Climb into the sound truck'] }),
+      ], { scene: { hour: 17.4, sky: 'clear' } }), // prettier-ignore
+      ride('soundtruck', 'roiet-lake-road', { as: 'hae', goal: ['ขึ้นรถแห่', 'Climb into the sound truck'] }),
       go('roiet-n', {
         by: 'soundtruck',
         r: 26,
@@ -344,7 +389,7 @@ export default [
         by: 'soundtruck',
         r: 26,
         keep: [15, 40],
-        goal: ['ตลาดข้างหน้า ช้าได้ หยุดไม่ได้', 'Market ahead. Slow is fine. Stopped is not.'],
+        goal: ['คนเต็มริมบึงแล้ว ช้าได้ หยุดไม่ได้', 'People all along the shore. Slow is fine. Stopped is not.'],
         talk: [
           [
             [
@@ -379,10 +424,11 @@ export default [
       }),
       scene(
         {
-          at: 'roiet-stage',
+          at: 'roiet-fair',
+          hour: 18.1,
           cast: { aeow: [0.6, 2, 190, 'sing'], boem: [-1.1, 2.3, 170, 'khaen'] },
           you: [0, 0, 5],
-          shots: { 0: ['crane', 'aeow', 'crowd', 2, 12], 2: ['close', 'aeow'], 4: ['two', 'aeow', 'boem'] },
+          shots: { 0: ['crane', 'aeow', 'crowd', 2, 12], 1: ['wide', 'yai'], 2: ['close', 'aeow'], 4: ['two', 'aeow', 'boem'] },
           music: 'morlam',
         },
         ['aeow', '(เสียบปลั๊ก) ...ยังดังอยู่! ยังดังอยู่!', '(plugs in) ...Still loud! STILL LOUD!', { wait: 2.6 }],
@@ -403,22 +449,22 @@ export default [
   {
     id: 'isan/ring',
     line: 'isan',
-    name: ['แหวนในบัวแดง', 'The Ring in the Red Lotus'],
+    name: ['พายเรือในทะเลบัวแดง', 'Row Across the Red Lotus Lake'],
     about: ['แหวนแต่งงานหนึ่งวง กับสามีภรรยาที่ไม่พูดกันมาสี่สิบปี', 'A wedding ring, and a couple who haven’t spoken for forty years.'],
     after: ['isan/morlam'],
     at: 'lotus-pier',
     who: 'bua',
-    minutes: 7,
+    minutes: 5,
     online: { n: [1, 2], how: 'together' },
     items: ['udon'],
     gives: { baht: 1100, car: 'rowboat', stamp: 'red-lotus' },
     steps: [
       meet('bua', 'lotus-pier', ['ถามเรื่องแหวนที่ท่าน้ำ', 'Ask about the ring at the landing'], [
-        ['bua', 'แหวน? ฉันไม่มีแหวน ฉันไม่มีผัวด้วย', 'Ring? I have no ring. I have no husband.', { act: 'row' }],
+        ['bua', 'แหวน? ฉันไม่มีแหวน ฉันไม่มีผัวด้วย', 'Ring? I have no ring. I have no husband.'],
         ['bua', 'มีแต่คนนั้น ในเรือลำโน้น พายวนอยู่ทุกเช้า', 'There’s only that man. In that boat. Every morning, round and round.', { act: 'point' }],
         ['bua', 'บอกเขาว่าหมวกน่ะ ใส่กลับด้าน', 'Tell him his hat is on backwards.'],
-        ['tonkhao', '(วิทยุ) เขาอยู่ห่างไปสองร้อยเมตร ...เราเป็นไปรษณีย์อีกแล้ว', '(radio) He’s two hundred metres away. ...We’re the postman again.'],
-      ], { scene: { hour: 6.3, sky: 'haze' } }), // prettier-ignore
+        ['tonkhao', '(วิทยุ) เขาอยู่ห่างไปร้อยห้าสิบเมตร ...เราเป็นไปรษณีย์อีกแล้ว', '(radio) He’s a hundred and fifty metres away. ...We’re the postman again.'],
+      ], { scene: { hour: 7.05, sky: 'clear' } }), // prettier-ignore
       ride('rowboat', 'lotus-pier-water', { as: 'lotusboat' }),
       go('lotus-lek', {
         by: 'rowboat',
@@ -438,7 +484,7 @@ export default [
       scene(
         {
           at: 'lotus-lek',
-          cast: { lek: [0.4, 3, 190, 'row'] },
+          cast: { lek: [1.4, -0.7, 184, 'row'] },
           you: [0, 0, 0, 'row'],
           shots: { 0: ['two', 'lek', 'you'], 3: ['close', 'lek'] },
         },
@@ -466,7 +512,7 @@ export default [
       scene(
         {
           at: 'lotus-bua',
-          cast: { bua: [-0.4, 3, 170, 'row'] },
+          cast: { bua: [-1.4, -0.7, 176, 'row'] },
           you: [0, 0, 0, 'row'],
           shots: { 0: ['over', 'you', 'bua'], 2: ['close', 'bua'], 5: ['insert', 'ring'] },
         },
@@ -482,7 +528,7 @@ export default [
       scene(
         {
           at: 'lotus-middle',
-          cast: { bua: [-1.3, 2.8, 100, 'row'], lek: [1.5, 3, 260, 'row'] },
+          cast: { bua: [-1.4, -1.9, 4, 'row'], lek: [1.4, -0.7, 184, 'row'] },
           you: [0, 0, 0, 'row'],
           shots: { 0: ['two', 'bua', 'lek'], 4: ['wide', 'bua'], 5: ['crane', 'bua', 'lotus-middle', 2, 30] },
         },
@@ -503,7 +549,7 @@ export default [
   {
     id: 'isan/naga',
     line: 'isan',
-    name: ['เจ้าของ: พญานาค', 'Owner: the Naga'],
+    name: ['แข่งเรือในแม่น้ำโขง', 'Boat Race on the Mekong'],
     about: ['เกล็ดใหญ่เท่าจานข้าว ป้ายเขียนว่า "กรุณาส่งคืนเจ้าของ"', 'A scale as big as a plate. The label says: please return to owner.'],
     after: ['isan/ring'],
     at: 'phonphisai-pier',

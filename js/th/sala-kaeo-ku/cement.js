@@ -6,13 +6,16 @@ const { sin, cos, PI, max, min } = Math;
 export const GREY = [0x85817a, 0x7a766e, 0x908b80, 0x827a6e];
 /** the ink of all of it: what: 'skin' | 'robe' | 'hair' | 'eye' as the kit's figures ask for it */
 export const cement = (k = 0, age = 0.75) => (g, what) => g.ink('concrete', what === 'eye' ? 0x4c4842 : what === 'hair' ? 0x6c675e : GREY[k % 4], { age: what === 'hair' ? min(1, age + 0.15) : age, glow: 0.5 }); // prettier-ignore
-const cells = (g, h) => (g.close ? max(0.0135, 0.075 / h) : g.fine ? max(0.022, 0.12 / h) : 0.045);
+// cells over a body h metres high, in shares of its height: large on small bodies, but never so large that a trunk or an arm falls through between them
+const cells = (g, h) => (g.close ? min(0.035, max(0.0135, 0.075 / h)) : g.fine ? min(0.05, max(0.022, 0.12 / h)) : h < 1.5 ? 0.075 : 0.045); // prettier-ignore
 const kept = new Map(), once = (key, make) => (kept.has(key) || kept.set(key, make()), kept.get(key)); // prettier-ignore
 export const skin = (g, body, h, k = 0, age) => lay(g, body, cells(g, h), [[() => cement(k, age)(g, 'skin')]]);
 /** a crown of rings that ends in a spire, r wide, h high */
 export function crown(g, r, h, k = 0) {
   cement(k, 0.9)(g, 'hair');
   const P = [[1.08, 0], [1.16, 0.05], [1.02, 0.09], [0.98, 0.13], [1.06, 0.16], [0.82, 0.21], [0.76, 0.27], [0.84, 0.3], [0.58, 0.36], [0.54, 0.42], [0.6, 0.45], [0.36, 0.52], [0.3, 0.6], [0.34, 0.63], [0.16, 0.74], [0.05, 0.94], [0, 1]]; // prettier-ignore
+  // from afar a broad foot, a step and the spire: the same outline as near by
+  if (!g.level) return void g.round([[1.16, 0], [0.8, 0.3], [0.38, 0.42]].map(([a, b]) => [a * r, b * h]), 7).round([[0.38, 0.42], [0.2, 0.68], [0, 1]].map(([a, b]) => [a * r, b * h]), 7); // prettier-ignore
   g.round(
     (g.fine ? P : P.filter((_, i) => i % 3 === 0 || i > 14)).map(([a, b]) => [a * r, b * h]),
     g.sides(18, 7),
@@ -58,7 +61,7 @@ export function idol(
     if (round) G.push({ of: limb([[0, 0.24, 0, round], [0, 0.28, 0.05, round]], 2), join: 0.08 }); // prettier-ignore
     return new Flesh(G, { floor: 0 });
   });
-  g.push().size(h);
+  g.push().grow(h);
   skin(g, body, h, k);
   const tall = seated ? 0.25 : 0.147;
   g.push().move(0, seated ? 0.725 : 0.853, 0.002);
@@ -129,7 +132,7 @@ const HEAD = () =>
   ]);
 /** h: how long the head is */
 export function serpent(g, h, k = 0) {
-  g.push().size(h);
+  g.push().grow(h);
   skin(g, once('serpent', HEAD), h, k, 0.7);
   const dark = cement(k, 0.95);
   dark(g, 'hair');
@@ -197,7 +200,7 @@ const TUSKER = () => new Flesh([
   { of: limb([[0, 0.5, 0.2, 0.3], [0, 0.2, 0.5, 0.22], [0.04, -0.3, 0.6, 0.17], [0.12, -0.8, 0.56, 0.14], [0.32, -1.1, 0.6, 0.11], [0.52, -0.98, 0.66, 0.09], [0.5, -0.8, 0.68, 0.07]], 6), join: 0.12 },
 ]); // prettier-ignore
 export function tusker(g, h, k = 0) {
-  g.push().size(h);
+  g.push().grow(h);
   skin(g, once('tusker', TUSKER), h, k);
   g.both((g) => g.sheet((u, v) => { const a = -1.5 + v * 2.9, r = 0.95 * u * (0.75 + 0.3 * sin(v * PI)); return [0.34 + r * (0.55 + 0.45 * cos(a)), 0.5 + sin(a) * r * 0.95, -0.02 - 0.22 * u + 0.07 * sin(v * 9) * u]; }, 5, 9, { thick: 0.07 })); // prettier-ignore
   g.ink('concrete', 0xa8a294, { age: 0.6 }).both((g) => g.tube([[0.22, 0.16, 0.42, 0.075], [0.3, 0.02, 0.7, 0.06], [0.3, 0.1, 0.92, 0]], 7, { smooth: 2 })); // prettier-ignore
@@ -248,7 +251,7 @@ export function folk(
       });
     return new Flesh(G);
   });
-  g.push().size(h);
+  g.push().grow(h);
   if (pose === 'lie') g.move(0, 0.085, 0).tilt(-90);
   else g.move(0, HIP[pose], 0);
   skin(g, body, h, k);
@@ -268,7 +271,7 @@ const DOG = () => new Flesh([
   { of: limb([[0, 0.56, -0.42, 0.04], [0, 0.74, -0.56, 0.032], [0, 0.9, -0.5, 0.012]], 4), join: 0.03 },
 ]); // prettier-ignore
 export function dog(g, h = 1, k = 0) {
-  g.push().size(h);
+  g.push().grow(h);
   skin(g, once('dog', DOG), h, k);
   if (g.level) g.both((g) => g.tube([[0.06, 0.85, 0.4, 0.05], [0.085, 0.95, 0.38, 0.034], [0.095, 0.98, 0.43, 0]], 5, { flat: 0.5, up: [0, 0, 1] })), cement(k)(g, 'eye').both((g) => g.ball(0.066, 0.86, 0.54, 0.016)); // prettier-ignore
   return g.pop();

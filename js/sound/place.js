@@ -76,6 +76,7 @@ export function ambience(w) {
     cool = w.wild ? 1 : ss(1300, 1900, high),
     // in the last hour of the night even the crickets thin out
     small = about(h, 4.9, 1.1);
+  const surf = exp(-max(0, sea - 20) / 420) * (0.55 + 0.45 * wind) * exp(-up / 260);
   const beds = {
     // traffic
     // it comes over the roofs everywhere, and it is twice as loud where a street is near
@@ -100,7 +101,7 @@ export function ambience(w) {
     'wind.high': cl(ss(500, 1700, high) * (1 - 0.75 * forest) + 0.8 * ss(25, 260, up)) * (0.25 + 0.75 * wind) * fair,
     'wind.low': cl(0.03 + 0.95 * wind ** 1.3) * (0.35 + 0.65 * ss(5, 120, up + 60 * (n.water || 0) + 40 * fields)) * (1 - 0.7 * roof),
     // water
-    'sea.far': exp(-max(0, sea - 20) / 420) * (0.55 + 0.45 * wind) * exp(-up / 260),
+    'sea.far': surf, 'sea.swell': surf,
     'water.stream': near(w.stream, 7, 90) * low, 'water.fall': near(w.fall, 18, 900) * exp(-up / 300),
     'water.lap': near(w.still, 6, 60) * low * (0.6 + 0.4 * wind),
     // rain: everywhere in the air; what one hears of the drops is what they land on
@@ -109,7 +110,7 @@ export function ambience(w) {
     'rain.splash': (0.95 * rain ** 0.6 + 0.2 * max(wet - rain, 0)) * exp(-up / 14) * (1 - 0.7 * forest) * (1 - 0.8 * roof),
     'rain.leaves': rain ** 0.7 * leafy * exp(-up / 40) * (1 - 0.7 * roof),
     ...rainOn(rain, wet, w.cover ?? { over: roof ? 'tin' : null }),
-    'water.under': 0,
+    'water.under': 0, 'reef.crackle': 0,
   };
   const calls = {
     // birds
@@ -156,7 +157,7 @@ export function ambience(w) {
   // in a park nobody fries, and no shutter stands open
   if (park) for (const k in calls) if (HOUSES.test(k)) calls[k] *= 1 - 0.9 * park;
   // under water nothing of it is left but the water itself
-  if (w.under) { for (const k in beds) beds[k] *= 0.12; for (const k in calls) calls[k] = 0; beds['water.under'] = 1; }
+  if (w.under) { for (const k in beds) beds[k] *= 0.12; for (const k in calls) calls[k] = 0; beds['water.under'] = 1; beds['reef.crackle'] = w.salt ? 1 : 0; }
   // people sleep, and so do most of their noises
   beds['city.wash'] *= 0.55 + 0.45 * quiet;
   // the trees that swell and stop (fields.js): in the heat, loudest in the last light, fewer in the night

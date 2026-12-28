@@ -8,10 +8,11 @@ import { surveyed } from './extras/ground.js';
 import { initMods, updateMods, mods, handmade } from './mods.js';
 import * as Tr from './traffic.js';
 import { ui } from './ui.js';
-import { SPOTS, spotted } from './spots.js';
+import { SPOTS, MORE, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
-import { sheets, waiting, queue, hold, making } from './hooks.js';
+import { sheets, waiting, queue, hold, hooks, making, apart, places } from './hooks.js';
+import { fell } from './fell.js';
 import { stayAwake } from './doze.js';
 import { setAvenues } from './lightmap.js';
 import './townlight.js';
@@ -23,26 +24,35 @@ const $ = (q) => document.querySelector(q),
   still = P.has('still'),
   cv = $('#c');
 // Blocks of the hand-made district whose middle is within so many metres of the eye stand before the first picture
-const FIRST = 900;
+// (phones: fewer, and the others only after it: they would go up while the squares unpack, which is the highest moment of the memory)
+let FIRST = 900;
 let C;
 async function boot() {
   const parts = handmade().catch((e) => (console.error('extras', e.stack || e), [])); // on its way while the engine starts
+  const coarse = matchMedia('(pointer:coarse)').matches;
+  // each of them holds some three hundred megabytes while it unpacks a square: two at once and a phone throws the page away
+  if (coarse) (E.hands(1), (FIRST = 500), (apart.reach = still ? 2600 : FIRST + 20)); // a still has no later
+  if (!still) E.wake(coarse ? 1 : LIGHT ? 2 : 4);
   await surveyed;
-  if (matchMedia('(pointer:coarse)').matches) {
+  if (coarse) {
     // phones and tablets
     sheets.small = true;
     Object.assign(E.Q, {
+      slim: true,
       shadow: 1024,
       mirror: false,
       tier: 0,
-      trees: 1100,
-      near: 1700,
-      mid: 4800,
-      load: 5200,
+      trees: 1000,
+      near: 1400,
+      mid: 3200,
+      load: 1700,
+      rise: 0.8,
+      most: 2000,
+      plan: 1500,
       photo: 1024,
-      wide: 9000,
+      wide: 6000,
       out: Math.min(devicePixelRatio || 1, 2),
-    });
+    }); // a square is 5 km wide: with these four to six of them are there at a time, further out stands the skyline
   }
   if (P.has('lite')) Object.assign(E.Q, { near: 1100, mid: 2200, load: 1500, trees: 700, shadow: 1024, tier: 1 }); // quick test renders
   if (LIGHT)
@@ -51,25 +61,40 @@ async function boot() {
       mirror: false,
       tier: 0,
       photo: 1024,
-      trees: 900,
-      near: 1500,
-      mid: 3800,
-      load: 4200,
-      wide: 8000,
+      trees: coarse ? 600 : 900,
+      near: coarse ? 900 : 1500,
+      mid: coarse ? 2000 : 3800,
+      load: coarse ? 600 : 4200,
+      wide: coarse ? 4000 : 8000,
+      ...(coarse && { rise: 0.3, most: 600, plan: 900, out: Math.min(devicePixelRatio || 1, 1.5) }),
     }); // it has failed here before
   E.Q.keen = still && !P.has('live');
   if (still) stayAwake();
   // river, main roads and skyline: fetched and made while the engine starts, handed over when it runs
-  const w = new Worker(new URL('js/static.js', document.baseURI), { type: 'module', name: 'static' });
+  const w = new Worker(new URL('js/static.js' + (still || again.back ? '' : '?after'), document.baseURI), {
+    type: 'module',
+    name: 'static',
+  });
   const early = [];
   w.onmessage = (e) => early.push(e);
   // The squares are the longest wait of all, so they are sent for as soon as there is a list of them. Those where the visit begins, and that
-  // is not where the camera stands just now: with the flight (js/ui.js), or with a link to a place, which is known only later
+  // is not where the camera stands just now: with the flight or before the place of a link (js/ui.js). Somebody who has to begin anew does so
+  // elsewhere. (#room=..., the invitation of a friend, begins with the flight like any visit)
   await E.init(cv, still && !P.has('hq'), () => {
-    if (still || location.hash) return;
-    const [x, y] = CITY.start.flight?.[0] || CITY.start.still?.at || [START[0], START[1]];
+    if (still || again.back) return;
+    const spot = [...SPOTS, ...MORE].find((q) => '#' + q[0] === location.hash);
+    if (spot) {
+      const [, , , x, y, , far, turn, tilt] = spot,
+        d = far * (innerWidth < innerHeight ? 1.35 : 1) * Math.cos((tilt * Math.PI) / 180), // as view() of js/ui.js
+        dx = Math.sin((turn * Math.PI) / 180) * d,
+        dz = Math.cos((turn * Math.PI) / 180) * d;
+      E.Q.early = true;
+      return void E.fetchAhead(x + dx, dz - y, [-dx, -dz]);
+    }
+    const [x, y] = CITY.start.flight?.[0] || CITY.start.still?.at || [START[0], START[1]],
+      to = CITY.start.flight?.[5]; // the way the flight looks
     E.Q.early = true; // all hands
-    E.fetchAhead(x, -y);
+    E.fetchAhead(x, -y, to && [to[0] - x, y - to[1]], true);
   });
   C = new Controls(E.camera, cv);
   C.there = () => E.stat.want === 0 && E.idle();
@@ -106,13 +131,23 @@ async function boot() {
   });
   // The ground all the way to the horizon: small pictures to begin with, the sharp ones once the city is on show
   const half = E.Q.photo < 2048 ? 2 : 1,
-    soil = (s, size) =>
+    soil = (s, size, from = 'data/') =>
       Promise.all(
         ['g0', 'g1'].map((g) =>
-          E.loadPhoto(`data/${g}${s}.webp`, null, size).catch((e) => console.warn(g + s, 'left out:', e.message || e)),
+          E.loadPhoto(`${from}${g}${s}.webp`, null, size).catch((e) => {
+            const none = / 404$/.test(e.message || e);
+            if (!none || !from.endsWith('half/')) console.warn(g + s, 'left out:', e.message || e);
+            return none ? undefined : null; // null: it is there, but could not be had
+          }),
         ),
       ),
-    sharp = () => soil('', { step: 64, half: half - 1 }),
+    // (a phone gets them made at that size where the country's files hold them: tools/half.py)
+    sharp = () =>
+      half > 1 && CITY.country
+        ? soil('', { step: 64, half: 0 }, CITY.country + 'half/').then((g) =>
+            g[0] !== undefined && g[1] !== undefined ? g : soil('', { step: 64, half: 1 }),
+          )
+        : soil('', { step: 64, half: half - 1 }),
     [g0, g1 = g0] = GROUND;
   let laid = false;
   const soiled = (still ? sharp() : soil('s', { step: 16, half: 0 })).then(([a, b]) => {
@@ -148,8 +183,7 @@ async function boot() {
       setAvenues(D.avenues);
       return;
     }
-    if (D.sky) E.farSky(D.sky);
-    if (D.major) E.farRoads(D.major);
+    if (D.sky || D.major) E.farOwn(D);
     if (D.water) E.water(D.water);
     got++;
   };
@@ -172,6 +206,15 @@ async function boot() {
         console.error('landmark', l.name, e.message);
       }
   };
+  // Phones let go of them while one is elsewhere in the country, and build them again on return, the nearest first
+  hooks.shift.push(() => {
+    if (!E.Q.slim) return;
+    if (home()) {
+      const e = E.camera.position,
+        d = (l) => Math.hypot(l.x - e.x, l.y + e.z);
+      LQ.sort((a, b) => d(a) - d(b));
+    } else for (const l of landmarks) if (l.o) (fell(l.o), (l.o = null), LQ.push(l));
+  });
   making.push((x, z, reach) => LQ.filter((l) => Math.hypot(l.x - x, l.y + z) < reach + 600).length);
   Tr.init();
   const about = { E, C, Tr, ll, still };
@@ -181,6 +224,9 @@ async function boot() {
   window.B = { E, C, Tr, SPOTS, ll, THREE, mods, queue };
   let last = performance.now();
   const tick = (dt) => {
+    // On phones what stands further off waits until there is a picture, at the start and wherever a journey ends: most of its shapes would only
+    // lie about under the map, and that is the highest moment of the memory
+    if (E.Q.slim) apart.reach = E.Q.early || E.Q.landing ? FIRST + 20 : LIGHT ? 1500 : 2600;
     E.recentre();
     updateMods(dt, E.camera.position);
     C.update(dt);
@@ -204,6 +250,12 @@ async function boot() {
     for (let i = 0; i < 3; i++) Tr.update(0.4, E.camera.position);
     C.ground();
     updateMods(0.001, E.camera.position);
+    // animals near by find their places and grow their bodies first, or they would be missing in the picture
+    for (const t = performance.now(); performance.now() - t < 6000 && mods.animals.pending?.();) {
+      E.stream(E.camera.position, C.t);
+      updateMods(0.001, E.camera.position);
+      await wait(10);
+    }
     const n = +(P.get('n') || 10);
     for (let i = 0; i < n; i++) E.frame(i ? 0 : 0.001, C.t, C.d);
     console.log('stat', JSON.stringify(E.stat));
@@ -229,7 +281,7 @@ async function boot() {
   E.Q.jobs = 60; // nothing is drawn yet, so nearly all the time can go into building
   E.Q.early = true; // and the line is kept free for what the first picture needs
   let best = 0,
-    high = 0,
+    high = window.sofar || 0, // how far index.html has brought the bar
     gain = 0, // when the bar last moved
     stood = 0, // when everything the first picture needs was in place
     since = {}; // and each part of it
@@ -256,7 +308,15 @@ async function boot() {
     ladder = [1.5, 1.25, 1].filter((k) => k <= Math.max(1, max) + 0.01).map((k) => rung(Math.min(k, max)));
   ladder.push(
     ...(phone
-      ? [rung(0.85), rung(0.8, 0.8), rung(0.75, 0.65), rung(0.66, 0.5, { out: Math.min(out, 1.5) })]
+      ? // antialiasing and the last step work at the size that is shown, and are half of a phone's looks into textures: it goes down along with
+        // what is drawn, or the lower rungs would save next to nothing
+        [
+          [0.85, 1, 1.75],
+          [0.8, 0.8, 1.6],
+          [0.75, 0.65, 1.5],
+          [0.66, 0.5, 1.33],
+          [0.58, 0.42, 1.16],
+        ].map(([s, far, o]) => rung(s, far, { out: Math.min(out, o) }))
       : [
           rung(0.85),
           rung(0.85, 0.85, { tier: 1 }),
@@ -271,12 +331,46 @@ async function boot() {
     Object.assign(E.Q, ladder[i]);
     if (E.Q.scale + E.Q.out / 100 !== was) size();
   };
-  const start = LIGHT ? ladder.length - (phone ? 2 : 1) : ladder.findIndex((r) => r.scale <= (WIN && !phone ? 0.85 : 1)),
+  const start = LIGHT ? ladder.length - (phone ? 3 : 1) : ladder.findIndex((r) => r.scale <= (WIN && !phone ? 0.85 : 1)),
     gov = new Governor({ rungs: ladder.length, start, apply: settle });
   settle(start);
   gov.kind = (phone ? 'phone' : 'desk') + (LIGHT ? ' light' : ''); // which ladder, for ?bench
   window.B.gov = gov;
   document.addEventListener('visibilitychange', () => gov.pause(1500));
+  // What stands beside or behind the eye is not in the first picture: nobody waits for it, and it goes up right after, the nearest first.
+  // (The flight looks west along Rama I at first, with six of the nine blocks of Siam at its back: two fifths of the work on the district.)
+  const beside = (points, wide) => {
+    const e = E.camera.position,
+      d = E.camera.getWorldDirection(new THREE.Vector3()),
+      half = Math.atan(Math.tan((E.camera.fov * Math.PI) / 360) * Math.max(1, E.camera.aspect)) + 0.2; // and a little, for it moves
+    return points.every(([x, y]) => {
+      const dx = x - e.x,
+        dz = -y - e.z,
+        l = Math.hypot(dx, dz);
+      return l > wide + 15 && Math.acos((dx * d.x + dz * d.z) / l / (Math.hypot(d.x, d.z) || 1)) > half + Math.asin(wide / l);
+    });
+  };
+  const steep = Math.abs(E.camera.getWorldDirection(new THREE.Vector3()).y) > 0.8; // from high above all of it is in sight
+  if (home() && !steep) {
+    apart.after = new Set();
+    const kits = mods.hero?.hero?.kits || {};
+    for (const [name, at] of places) {
+      const n = name.replace(/^siam /, ''),
+        L = kits[n]?.list;
+      // (a phone sees less far, and takes the block one stands in with it: js/hero/index.js says which)
+      if (
+        E.Q.slim && kits[n]?.at
+          ? !mods.hero.hero.first(n)
+          : L?.length
+          ? beside(
+              L.flatMap((b) => b.foot || [b.c]),
+              0,
+            )
+          : beside(at, 500)
+      )
+        apart.after.add(name);
+    }
+  }
   // How much of the district modelled building by building is up, where the city has one and the view is near it.
   // near: only the blocks round the eye count, which are built first
   const raised = (near) => {
@@ -285,8 +379,14 @@ async function boot() {
     if (!home() || !h || h.ready || P.has('nohero') || Math.hypot(e.x - 700, e.z) > 4000) return 1;
     let K = Object.values(h.kits).filter((k) => k.at); // the places outside the district have none
     if (near) {
-      const by = K.filter((k) => Math.hypot(k.at[0] - e.x, k.at[1] + e.z) < FIRST);
-      if (K.length && by.length) K = by;
+      const all = K.length;
+      K = Object.keys(h.kits)
+        .filter((n) => h.kits[n].at && (apart.after ? !apart.after.has('siam ' + n) : !E.Q.slim || h.first(n)))
+        .map((n) => h.kits[n]);
+      // the others are not begun before the first picture: whoever waited for them would wait for ever
+      if (all && !K.length) return 1;
+      const by = E.Q.slim ? K : K.filter((k) => Math.hypot(k.at[0] - e.x, k.at[1] + e.z) < FIRST);
+      if (by.length) K = by;
     }
     if (near && K.length && K.every((k) => k.stat?.finish !== undefined)) return 1;
     return K.length
@@ -325,7 +425,9 @@ async function boot() {
       dt = Math.max(0, Math.min(0.1, raw / 1000)); // never backwards, or the flight turns itself inside out
     last = t;
     if (shown && E.Q.jobs > pace && (raised() === 1 || performance.now() - t0 > 240000)) E.Q.jobs = pace;
-    if (shown && !document.hidden && E.Q.jobs === pace) gov.frame(raw); // before drawing: a new size wipes the canvas
+    if (E.Q.blind)
+      gov.pause(1500); // these say nothing about the pace of the machine
+    else if (shown && !document.hidden && E.Q.jobs === pace) gov.frame(raw); // before drawing: a new size wipes the canvas
     if (shown) {
       page.step(dt);
       tick(dt);
@@ -372,7 +474,7 @@ async function boot() {
             placed &&
             (!waiting(E.camera.position, 2000) || now - stood > 1500));
         // Drawn from the next frame on, which can hold everything up for some seconds: said before, for nothing on the page moves then
-        if (first) bar((high = 0.97), 'Opening the view');
+        if (first) (bar((high = 0.97), 'Opening the view'), E.rest());
         if (first && !(placed && ready === 1))
           console.warn(
             'shown without waiting any longer:',
@@ -383,6 +485,7 @@ async function boot() {
         bar(1, 'Opening the view');
         E.Q.jobs = raised() === 1 ? pace : 8; // the rest of the district goes up in view, briskly
         E.Q.early = false;
+        apart.first = null;
         setTimeout(() => $('#load video, #load img')?.remove(), 2500);
         shown = true;
         mark(`in-${[10, 20, 40, 80, 160].find((s) => spent < s * 1000) || 'more'}`);
@@ -391,6 +494,7 @@ async function boot() {
         $('#load').classList.add('done');
         gov.pause(2000);
         hold(false);
+        apart.after = null;
         initMods(about, true);
         again.watch({ E, C, mods });
         if (P.has('bench'))
@@ -425,16 +529,29 @@ const note = (k, v) => {
   } catch {} // some browsers inside other apps keep nothing
 };
 if (!still) {
-  let died = false;
+  // how far this run has come: the next one can say where the last one ended
+  const t0 = performance.now();
+  let last = null;
   try {
-    died = sessionStorage.getItem('city-up') === '1';
+    last = sessionStorage.getItem('city-step');
   } catch {}
-  if (died && LIGHT < 2) {
-    // the last run never got to say goodbye
-    note('city-light', LIGHT + 1);
-    note('city-up', null);
-    location.reload();
+  if (LIGHT && last)
+    $('#loadWhy').textContent = `Last time it ${last}. Starting ${LIGHT > 1 ? 'the lightest' : 'a lighter'} city.`;
+  const step = (how = 'was closed') => {
+    const { play } = window.B?.mods?.play || {},
+      at = $('#load').classList.contains('done')
+        ? { foot: 'walking', drive: 'driving', fly: 'flying' }[play?.mode] || 'on the map'
+        : 'while loading ' + (/\d+%/.exec($('#loadText').textContent)?.[0] || '');
+    note('city-step', `${how} after ${Math.round((performance.now() - t0) / 1000)} s (${at.trim()})`);
+  };
+  setInterval(() => gone || document.hidden || step(), 2000);
+  cv.addEventListener('webglcontextlost', () => gone || step('lost the graphics card'));
+  if (LIGHT > 2) {
+    // three times is enough: better a page that stands still than one that begins again and again
     gone = true;
+    note('city-light', 2);
+    $('#loadText').textContent = 'This device cannot hold the city. Tap here to try again, or open it on a computer.';
+    $('#load').addEventListener('click', () => location.reload(), { once: true });
   }
   const up = () => note('city-up', document.hidden ? null : '1');
   if (!gone) up();
@@ -445,7 +562,9 @@ if (!still) {
   }); // tabs in the background are closed without it being our fault
   addEventListener('pagehide', () => {
     note('city-up', null);
-    if (!gone) again.forget(); // leaving, not lost
+    if (gone) return;
+    note('city-step', null);
+    again.forget(); // leaving, not lost
   });
   addEventListener('pageshow', () => !gone && up());
 }
@@ -469,7 +588,7 @@ cv.addEventListener('webglcontextlost', (e) => {
     words.textContent = 'Starting again';
     return void setTimeout(anew, 100);
   }
-  note('city-light', LIGHT + 1);
+  note('city-light', Math.min(2, LIGHT + 1));
   mark('lost');
   if (LIGHT < 2) {
     words.textContent = 'Too much for this graphics card. Starting a lighter city';

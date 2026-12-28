@@ -34,6 +34,8 @@ export function auto(id, o = {}) {
         still = 0;
       }
       still += dt;
+      // a machine that flew itself takes over again when no hand moves
+      if (play.mode === 'fly' && r.i > 1 && B.mods.bird.state.auto) B.mods.bird.steer();
       if (r.ui.goal?.[1] === 'Go on foot' && me.ride && me.v < 1) H.use = still % 1 < 0.2;
       else if (r.ui.ask) {
         if (still > 1.5) r.choose(r.ui.ask.of[(o.pick ?? 0) % r.ui.ask.of.length].i);
@@ -46,7 +48,10 @@ export function auto(id, o = {}) {
       } else if (s.do === 'wait' && play.mode === 'fly' && still > 3) B.mods.bird.steer();
       else if (!r.ui.wide && !r.down) {
         const m = r.ui.marks[0],
-          K = r.ui.marks.find((q) => q.kind === 'gate' || q.kind === 'ride') ?? along(r, me) ?? m;
+          K =
+            s.do === 'tune'
+              ? { ...r.W.at(s.at), r: 8 }
+              : (r.ui.marks.find((q) => q.kind === 'gate' || q.kind === 'ride') ?? along(r, me) ?? m);
         if (K) {
           const dE = K.E - me.E,
             dN = K.N - me.N,
@@ -68,11 +73,11 @@ export function auto(id, o = {}) {
             H.run = me.up > 30 && Math.abs(off) < 0.2;
           } else if (play.mode === 'foot') {
             if ((queue -= dt) > 0 && K.kind === 'ride'); // on the way to its door: a step now would call that off
-            else if (K.kind === 'ride' && d < 3 && ['in', 'fly'].includes(play.offer?.id)) ((H.use = true), (queue = 5));
+            else if (K.kind === 'ride' && d < 5.5 && ['in', 'fly'].includes(play.offer?.id)) ((H.use = true), (queue = 5));
             else if (d > (K.kind === 'who' ? 1.5 : 1)) {
               camera.view.yaw = yaw;
               H.move = [0, 1];
-              H.run = d > 6 && r.step_.do !== 'sneak';
+              H.run = d > 6 && r.step_.do !== 'sneak' && !r.step_.hush;
             }
             if (s.do === 'photo') H.use = true;
           } else if (play.mode === 'drive') {
@@ -81,11 +86,12 @@ export function auto(id, o = {}) {
               ahead = s.do !== 'race' && path(r, me);
             H.steer = Math.max(-1, Math.min(1, off * 1.6));
             // the speed a careful driver allows: bends seen 80 m ahead, whoever is on that road, the end of the way, what the story asks for
-            let most = s.keep ? (0.35 * s.keep[0] + 0.65 * s.keep[1]) / 3.6 : s.lane ? 4.5 : 15;
+            let most = s.keep ? (0.35 * s.keep[0] + 0.65 * s.keep[1]) / 3.6 : s.lane ? 4.5 : s.hush ? s.hush * 0.9 : 15;
             if (s.do === 'race') most = Math.abs(off) > 0.5 ? 4 : 11;
             else {
               const slow = (d, end) => Math.sqrt(end * end + 2 * 1.9 * Math.max(0, d));
               most = Math.min(most, Math.abs(off) > 0.7 ? 4 : Math.abs(off) > 0.35 ? 7 : 99);
+              if (s.stop && !ahead) most = Math.min(most, slow(d - 5 - v, 0));
               for (const p of ahead || []) most = Math.min(most, slow(p.s - 4 - v * 0.5, p.v));
               let room = ahead ? free(me, ahead) : { d: clear(me), v: 0 };
               // whoever stands at the edge is driven round, slowly, if there is room beside them; back into the lane only when they are behind
@@ -128,7 +134,8 @@ export function auto(id, o = {}) {
           }
           // walls: the robot is not clever; after a while it is lifted on
           const q = [me.E, me.N];
-          if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.3 * dt && d > 3) stuck += dt;
+          if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.3 * dt && (d > 3 || (m?.y > me.y + 3 && d < 3)))
+            stuck += r.t > 1 ? dt : 0;
           else stuck = Math.max(0, stuck - dt);
           if (play.mode === 'drive' && clear(me) < 5)
             stuck = (queue += dt) < 20 ? Math.min(stuck, 3) : stuck; // in a queue one waits
@@ -149,15 +156,15 @@ export function auto(id, o = {}) {
             const p = on
               ? on
               : play.mode === 'fly' || play.mode === 'wing' || s.do === 'find'
-                ? { E: K.E, N: K.N }
-                : r.W.at(s.to ?? s.at ?? { E: K.E, N: K.N });
+                ? { E: K.E - (play.mode === 'drive' ? K.r * 0.8 : 0), N: K.N } // alongside, not into it
+                : r.W.at(s.to ?? s.from ?? s.at ?? { E: K.E, N: K.N });
             if (AUTO.why) log.push('  ' + JSON.stringify(AUTO.why));
             log.push(
               `  lifted from ${me.E | 0},${me.N | 0} up ${me.up | 0} v ${me.v.toFixed(1)} to ${p.E | 0},${p.N | 0} mark ${K.kind} ${K.r | 0} h ${K.h | 0} mode ${play.mode} ${B.mods.bird.state.mode}`,
             );
             // on wheels one is put into the nearest street, on foot exactly there
             r.W.move(
-              { E: p.E, N: p.N, up: K.h || 40, yaw: p.yaw && on ? p.yaw : yaw },
+              { E: p.E, N: p.N, y: p.floor ? p.y : undefined, up: K.h || 40, yaw: p.yaw && on ? p.yaw : yaw },
               {
                 ride:
                   s.do === 'find' && [s.by].flat().includes('foot')
@@ -191,7 +198,7 @@ function clear(me) {
 // on a narrow way the hands follow the way itself, five metres ahead, not the light further on
 function along(r, me) {
   const race = r.step_.do === 'race' && r.m?.road?.p,
-    w = play.mode === 'drive' && (race || (r.step_.lane && r.m?.lane));
+    w = (play.mode === 'foot' && r.m?.way) || (play.mode === 'drive' && (race || (r.step_.lane && r.m?.lane)));
   if (!w) return play.mode === 'drive' && r.ui.route ? street(r, me) : null;
   let best = 1e9,
     at = null;
@@ -264,7 +271,7 @@ function free(me, P, aside = 0) {
 function street(r, me, far = 0) {
   const L = guide?.route?.line,
     G = r.ui.route;
-  if (!L || Math.hypot(guide.goal.E - G.E, guide.goal.N - G.N) > 60 || Math.hypot(G.E - me.E, G.N - me.N) < 25) return null;
+  if (!L || !G || Math.hypot(guide.goal.E - G.E, guide.goal.N - G.N) > 60 || Math.hypot(G.E - me.E, G.N - me.N) < 25) return null;
   let best = 1e9,
     j = 0,
     f = 0;

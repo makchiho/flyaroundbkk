@@ -220,4 +220,32 @@ for (const [name, p] of Object.entries(PLACES)) {
   solid.remove('test');
   assert.equal(solid.ray(a[0], 3.5, a[1], b[0], 3.5, b[1]), 1, 'gone');
 }
+// a floor made anew is there again at once for whoever stands on it, not a few pictures later: they fell through the raft of a hut into the lake
+{
+  const raft = (y) =>
+    solid.add('raft', { x: 30, y, z: 40, floors: [-4, 0, -4, 4, 0, -4, 4, 0, 4, -4, 0, -4, 4, 0, 4, -4, 0, 4] });
+  solid.near(30, 40);
+  raft(50);
+  assert.equal(solid.ground(30.5, 40, 50.3).y, 50);
+  solid.remove('raft');
+  raft(50.2);
+  assert.equal(solid.ground(30.5, 40, 50.5).y.toFixed(2), '50.20');
+  solid.remove('raft');
+}
+// a cell whose streets run on over its edge says nothing about the ground beyond that: under a raised road nobody knew of yet one was put down
+{
+  const cx = Math.floor(-GX / S),
+    c = { cx, cy: Math.floor(-GY / S), full: true },
+    x = GX + (cx + 1) * S,
+    z = -(GY + (c.cy + 0.5) * S);
+  for (const k of [cx - 1, cx, cx + 1, cx + 2]) solid.uncell({ cx: k, cy: c.cy });
+  solid.cell(c, { space: [-S / 2, S / 2 + 200, 0, -S / 2, S / 2] });
+  solid.load(x, z, 120);
+  assert.equal(solid.ready(x - 80, z, 12), true, 'its own ground');
+  assert.equal(solid.ready(x + 80, z, 12), false, 'the neighbour has not come');
+  solid.cell({ ...c, cx: cx + 1 }, {});
+  solid.load(x, z, 120);
+  assert.equal(solid.ready(x + 80, z, 12), true, 'the neighbour has come');
+  for (const k of [cx, cx + 1]) solid.uncell({ cx: k, cy: c.cy });
+}
 console.log('solid ok');

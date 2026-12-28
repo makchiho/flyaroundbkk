@@ -200,4 +200,65 @@ The hand-made trains of js/rail are gone. All city trains are those of the timet
 - **Away from Bangkok** `transit-away.mjs` begins the page at Chiang Mai, Hat Yai and Cheow Lan. The parts of index.js that come late are called through `safely`: one that throws no longer takes the trains of that picture with it, and is left out after twenty times.
 - **Bridges over nothing**: the map has bridges over streams that its water leaves out, and the bridge lay flat on a field. `streams` and `hollow` in index.js dig 4.4 m under those (dry, ground less than 3.4 m below the rails, no crossing road known within 15 m), the water is drawn by way.js. Looked at: Nong Khai line km 297. Not looked for: a road beside the track that would dip into the hollow.
 - **Railways of the map that are not ours** (sidings, second tracks) are drawn by `siding` in js/shade/road.js: flat rails, sleepers, gravel, weeds.
-- **The flight along the lines**, one picture every 2 km on city and short lines, every 8 km on the long ones, where this workshop has map tiles (about 2000 of 4524 km; on the rest there is only lawn, to be flown on a machine with every tile). Found and mended: the two faults above. The places that looked odd from the air were right from close by. Between the pictures nobody has looked.
+- **The flight along the lines**: done for the whole country on 28 December, one picture every 2 km on city and short lines, every 8 km on the long ones, 288 of them on the 2500 km where there had only been lawn before. All were looked at. Found: a bridge over the rails too low, piers and boulders on the tracks (next section). `high bank` at ubon 193, north 513 and 537 is right, the line runs along a slope there. Between the pictures nobody has looked.
+- **The flight as a script**: `node tools/dev/transit/flight.mjs OUT` opens its own page, flies 95 minutes at most, goes on where it stopped, and writes pictures, sheets of 24 and `wrong.txt` (something solid where a train passes, ground over or under the rails, water over them, a station without platform, banks of a wrong height; country railways only, 120 m to either side of a picture). `--list` says what it would do. Tried with a wall, a floor and a missing platform put on the line at Lamphun: all three are found.
+- **Boats**: `hull` closes the bow too (that of `cross` was open by a metre); the wake is froth of fine bubbles in skin.js, no longer a sheet with dark holes.
+- **No hollow where a road runs** (js/th/transit/roads.js, asked of the worker once a bridge): of 223 bridges with a map tile here 105 have a road within reach, there the ground stays level as before. `tools/test/transit-hollows.mjs` checks it against a plain search and covers the whole country where all tiles are. `land.at` is the land before anything is dug; what one stands on is `solid.ground`.
+- **Taksin Bridge at night**: js/lm/bridges/shade.js lets the lamps of a road light nothing that lies below it, for all bridges of the river; before, the light map lit piers and soffits as if the deck let it through. Its floodlights (river.js) are down to a trace, those of the other bridges are as they were.
+
+
+## Out of Bangkok as a passenger (27 December, evening)
+- **From the hall to the seat.** At Hua Lamphong and at Krung Thep Aphiwat a path-finder has walked from the street to a carriage door through what is solid: 286 to 290 m at Aphiwat, by the front doors, the entrance hall (`js/lm/aphiwat/foyer.js`), the stairs and tracks 6 and 7. It needs a grid of .3 m or finer, the moving stairs are only 1.1 m wide: coarser, it says there is no way where there is one.
+- **The lines lie on the hall's own rails** (`APHIWAT` in lines.js): `straight` holds the course, `hall.theirs` says the platforms belong to the landmark, `rise` how high they are. The landmark's own made-up trains to the north are gone, and with them the masts of their overhead line.
+- **Viaducts of the main lines** (`slab: [[s, height], ...]` in the same place, `slabbed` and `slabEnd` in way.js): north to s 17050, south to s 8500. Before, trains flew some ten metres up with nothing under them. `transit_decks.mjs` builds the slab and drops the map's pieces beside it; only the rails are ours (iron.js, `narrow`). Where the slab ends, a stretch is two pieces with two keys (`... slab` and the usual one).
+  After any change of course or `slab`: run `transit_decks.mjs`, then `transit.mjs`, which looks at height, slope, holes and columns closer than 2.6 m to a track.
+- **Stations on the slab** (eight, Don Mueang among them) have platforms, a wall along their back and a glass lift on each side (`lifts` in lines.js: side, metres along, metres behind; below 0 the shaft stands inside the platform, in a hole of its floor). The shafts are drawn in places.js, the cabins are those of the city's stations (`more` in elevator.js).
+  Where they stand was searched among roads, viaducts, houses and columns, and is written down by hand: look again when streets or `slab` change. All 16 have free footing at both ends; ridden up and down at Bang Khen and Don Mueang. `transit-lifts.mjs` wants one for every platform there. No stairs.
+- **Missing at Aphiwat**: the boards show a fixed made-up timetable, not our trains; the moving stairs stand still; the trains on the other tracks are for show; the upper level is empty; no way in from the west side.
+- **Ferries by day and dusk**: the deckhand with the rope and the lights are in the files of the boats; seen from the pier and from the stern.
+- **Siam**: far stations throw no shadow and end 5 km out (3 km on a phone) instead of 7: 140,000 triangles became 26,000 to 51,000 there. The whole frame hardly moved: 4.0 to 4.3 M and 627 to 657 calls, over the goal of 3.5 M and 500. Of our own nothing big is left; the shadow squares of the city (a box, a deck and a poly call each) are about 1000 calls and 5 M triangles in a still that draws every shadow map.
+- Seen of the slab, in still pictures: north 285, 4500, 4560, 6300, 6900, 9000, 10190, 13700 (Don Mueang), 16985; south 420, 3000, 4200, 8420 to 8470. Not looked at: the rest, a train where the two lines part (s 272 to 350), any of it at night.
+- Postcards 27 and 28: a train on the viaduct near Thung Song Hong at sunset, the platform at Aphiwat.
+
+## What we hold in memory (27 December, night)
+- **`node tools/dev/transit/hold.cjs [BASE] [--pc] [lon,lat ...]`** goes from place to place on a phone's page and lists our meshes and the sheet of letters. Before: letters 22.4 MB everywhere for good, meshes up to 32.9 MB (and as much again on the card), nothing ever let go. Now: letters 5.6 MB on a phone and only near writing, meshes .4 to 4.2 MB, nothing but the sleepers in empty hills. Our worker holds 5 MB (Mae Hong Son).
+- The sheet of letters (text.js) is there while something with writing is near (`needed`: 260 m on a phone, 900 m and models far away too on a computer), goes 12 s (60 s) after that, and is painted anew, name boards first, 12 pieces a picture. In between `tText` is one clear texel. In still pictures give it a few frames.
+- `Still` begins small, grows with what is put in and goes when it has stood empty as long. Never keep `at` or an attribute of it: they change when it grows. Models nobody has asked for (`poolFor`) in that time go as well and come anew from the worker.
+
+## The floating train over the Pa Sak lake (28 December)
+- **A line without a file**: `pasak` ("Pa Sak Lake Line", Aphiwat to Khok Salung) is put together in lines.js (`JOIN`, `FLOAT`, `join()`) from `ubon` and `buayai`. It lays no rails (`joined`), its trains run on theirs,
+  and the timetable leaves the turns to each other (`-1` in `plan.order`; `given()` in timetable.js). s on `pasak` = s on `buayai` + 105487.2. pipeline/country/transit_clear.mjs leaves joined lines out.
+- It stands on the water (`LAKE`, km 57.25 of `buayai`, water 40.0 m, rails 44.4 m) for 20 minutes, four times in six hours; 2 h 50 from Aphiwat. `node tools/test/transit-lake.mjs --say` prints the times. Hua Lamphong is not on it.
+- **People** (lake.js, pure): some 60 by day, 18 by night get off, stand at the rail, take pictures, are back in a minute before it leaves. Who does what is a function of the turn, so all players see the same.
+- **The bridge there** (way.js `halted`, `WALK`): paved walk and rail on both sides, solid. The map has a plain low bridge.
+- **Sunflowers** (sunflower.js what and where, bloom.js drawing): 50,000 plants, three levels of 60, 18 and 6 triangles, the heads turn with the sun. 430,000 triangles at most on a computer, 216,000 on a phone; no mirror draws them.
+  `FIELDS` has the two places; a third is one line. They bloom all year, the real ones from November to January.
+- **How to get there**: "Floating train: on the Pa Sak lake now / in N min" in the menu of every station it calls at (ride.js `floating`), "Sleep until Pa Sak Lake" aboard.
+- `camera.near` in js/engine.js goes by the height above the water below, not above the sea. Before, a rail one metre away was cut off on any lake in the hills.
+- Seen: day, sunset, night; getting off and in again on the page. By number only: that nobody falls through the walk or over the rail. Not seen: the whole journey at one go, the train coming in, any of it on a real phone.
+
+## Moving stairs, time boards, the way in from the west, viaducts at night (27 and 28 December)
+- `steps.js` (pure) and `stairs.js`: the moving stairs of the city stations; `strips()` says where they run, one rides them on foot. `timeboard.js` writes the boards with the next trains. Aphiwat has a way in from the west (js/lm/aphiwat).
+- By night the lamps of the viaducts light the deck and not what lies below. Phones: our share of a frame there was small, nothing left worth cutting.
+
+## Bridges of roads over the tracks, piers, boulders (28 December)
+- **115 of 249 road bridges lay on the roofs of the trains** (the map gives them 5.5 m, less towards their ends). `lift()` in clear.js raises them to `HEAD`, 6.2 m, by a list of places: data/low.json. Where a ramp had hardly begun (-1 in the list) the
+  road now crosses level and climbs behind the rails. js/worker.js calls it where it reads the heights. `node tools/test/transit-headroom.mjs --all --map URL` measures every bridge in ten minutes, `--write` makes the list anew. Two are left:
+  nakhonsi km 21.9 (half a metre high at the rails) and north km 387.0 (2.2 m, right beside a good one).
+- **No pier stands on our tracks**: js/worker.js takes the map's railway away where ours runs, so js/piers.js no longer knew of it. `Field.shut` tells it now.
+- **No boulder lies on the tracks** (js/land/boulders.js waits for `clearNear`). Pebbles under .3 m come from the graphics card and may still lie there.
+
+## Speed, 28 December
+
+Numbers, pairs and what was left alone: `docs/thailand/fast/transit.md`. Tools, all on the page of `live.sh 8811 --full` (`--phone --w 844 --h 390` for the phone):
+`tools/dev/transit/pace.mjs` milliseconds by part at twelve places, `cost.mjs` triangles and calls there, `live.cjs hitch "js"` the longest pieces of work,
+`clip.mjs` a film picture by picture. In what runs every frame: `js/play/len.js` and not `Math.hypot`; the clock once a frame (`clockAt` in index.js).
+
+`clear.js` marks tracks and airfields in pieces on the page, at one go in workers. Whoever changes it: the marks have to stay the same to the point, houses and
+trees of the whole country depend on them.
+
+Looked at from the water, 1.7 m up, for flicker far away after the change of `camera.near` in js/engine.js: Cheow Lan and the lake of the Bhumibol dam, four pictures
+2 cm apart, by day. Hills and shores hold still. Not looked at from inside a boat with its rail in front.
+
+Begun by nobody yet: better sunflowers on the way to the Pa Sak lake (bent heart-shaped leaves, two or three to a stalk near by; from the second step on a disc with a
+dark middle and a ragged rim; faces and not backs on arrival; trees only at the edge of the field). It waits until the lead says that the speed is reached.

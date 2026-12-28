@@ -1,7 +1,6 @@
 // Where somebody was, for a page that has to begin anew without being asked to: the graphics card was taken away (phones do that to pages in
 // the background), or the system closed the page for want of memory. What the page has given to the card it does not keep, so nothing can be put
 // back: it loads again, and goes on at the same place. The note stays in this tab. Whoever leaves by himself takes it along: no note, no return.
-import { LIGHT } from './shade/common.js';
 import { O } from './land/frame.js';
 const KEY = 'city-back',
   MOST = 2, // times in a row; if the place itself is too much, the third start is an ordinary one
@@ -18,8 +17,6 @@ export const back = still ? null : take();
 function take() {
   try {
     const n = JSON.parse(box().getItem(KEY) || 'null');
-    // js/main.js loads the page once more, with a lighter city: the note is for that one
-    if (n && box().getItem('city-up') === '1' && LIGHT < 2) return null;
     put(null);
     return n && Number.isFinite(n.E) && Number.isFinite(n.N) && n.tries < MOST ? n : null;
   } catch {

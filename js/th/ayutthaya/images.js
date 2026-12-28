@@ -2,6 +2,7 @@
 // all of it. So it is not put together from parts but drawn as one skin round rounded limbs that run into one another, with bits broken off and robes laid on.
 import { Shape } from '../kit/mesh.js';
 import { head } from '../kit/figures.js';
+import { keep } from '../kit/keep.js';
 import { bump, noise, whole } from './worn.js';
 const { max, min, sqrt, abs, floor, ceil } = Math;
 // ---- limbs of an image 1 m high to the crown, looking towards +z: from x, y, z, radius to x, y, z, radius ----
@@ -103,22 +104,29 @@ export function drape(g, { P, N, Q }, { within, ao } = {}) {
   }
   return g;
 }
-const store = new Map(); // skins already worked out: many images are drawn, few are different
+const skinsOf = keep(() => new Map()); // skins already worked out: many images are drawn, few are different
+// They wait flat: as lists of small lists they take five times as much, and the worker of a phone has little to give
+const pack = ({ P, N, Q }) => ({ P: Float32Array.from(P.flat()), N: Float32Array.from(N.flat()), Q: Uint32Array.from(Q.flat()) }); // prettier-ignore
+const rows = (F, n) => Array.from({ length: F.length / n }, (_, i) => Array.from(F.subarray(i * n, i * n + n)));
+const unpack = ({ P, N, Q }) => ({ P: rows(P, 3), N: rows(N, 3), Q: rows(Q, 4) });
 function* made(key, f) {
+  const store = skinsOf();
   if (!store.has(key)) {
     if (store.size > 60) store.delete(store.keys().next().value);
-    store.set(key, yield* f());
+    const skin = yield* f();
+    store.set(key, pack(skin));
+    return skin;
   }
-  return store.get(key);
+  return unpack(store.get(key));
 }
 /** A seated image, h high if it still had its head. left: height at which it broke, 0.7: at the neck, 0.5: without shoulders, 0.25: only the lap; arms: 0, 1 or 2 left whole;
  *  worn: how much rain has taken; robe: colour of a cloth laid over it; plaster: share of stucco on the brick; cell: how fine */
 export function* image(
   g,
   h,
-  { seed = 1, left = 0.7, arms = 2, worn = 1, robe, mat = 'brick', colour, plaster = 0.85, grass = 0.1, age = 0.6, hem = true, cell = 1 } = {}, // prettier-ignore
+  { seed = 1, left = 0.7, arms = 2, worn = 1, robe, mat = 'brick', colour, plaster = 0.85, grass = 0.1, age = 0.6, hem = true, cell = 1, glow = 0.08 } = {}, // prettier-ignore
 ) {
-  const L = [...LIMBS.body, ...LIMBS.legs, ...(arms > 1 ? LIMBS.right : [LIMBS.stumps[0]]), ...(arms > 0 ? LIMBS.left : [LIMBS.stumps[1]])], s = [0.105, 0.046, 0.026][g.level] * cell; // prettier-ignore
+  const L = [...LIMBS.body, ...LIMBS.legs, ...(arms > 1 ? LIMBS.right : [LIMBS.stumps[0]]), ...(arms > 0 ? LIMBS.left : [LIMBS.stumps[1]])], s = [0.105, 0.046, g.thrift ? 0.035 : 0.026][g.level] * cell; // prettier-ignore
   const f = (d, x, y, z) => {
     if (d > 0.09) return d;
     if (hem && z > -0.02 && y > 0.24 && y < 0.64 && abs(x) < 0.2) {
@@ -134,17 +142,17 @@ export function* image(
     body = yield* made([seed, left, arms, worn, s, hem].join(), () => skins(L, b, s, f));
   const cloth = robe && (yield* made([seed, left, arms, worn, s, 'robe'].join(), () => skins(L, b, s * 0.9, (d, x, y) => d - 0.013 - 0.004 * Math.sin(y * 60 + x * 25)))); // prettier-ignore
   g.push().size(h);
-  g.ink(mat, colour, { p: plaster, q: grass, age, glow: 0.08 });
+  g.ink(mat, colour, { p: plaster, q: grass, age, glow });
   drape(g, body, { ao: (p) => (p[2] > 0.02 && p[1] > 0.14 && p[1] < 0.3 ? 0.72 : 1) });
   if (robe) {
     // the same skin a finger's breadth further out, cut along the lines a robe has: from the left shoulder under the right arm, down to the lap
-    g.ink('cloth', robe, { glow: 0.12 });
+    g.ink('cloth', robe, { glow: glow * 1.5 });
     drape(g, cloth, { within: ([x, y, z]) => min(0.553 + 0.62 * x + 0.05 * bump(0.03, -0.05, z) - y, y - 0.17, 0.605 + max(0, x) * 0.3 - y, left - y, max(x + 0.2, y - 0.5)) }); // prettier-ignore
   }
   return g.pop();
 }
 /** A whole image as people care for it today: limewashed, wrapped in yellow cloth. h: from its seat to the crown */
-export function* robed(g, h, { robe = 0xe6a21c, tone = 0xd8cfbd, age = 0.45, cell = 1, worn = 0.25, seed = 1 } = {}) {
+export function* robed(g, h, { robe = 0xe6a21c, tone = 0xd8cfbd, age = 0.45, cell = 1, worn = 0.25, seed = 1, glow = 0.08 } = {}) {
   yield* image(g, h, {
     left: 1,
     arms: 2,
@@ -158,9 +166,10 @@ export function* robed(g, h, { robe = 0xe6a21c, tone = 0xd8cfbd, age = 0.45, cel
     grass: 0,
     cell,
     seed,
+    glow,
   });
   g.push().move(0, h * 0.685, h * 0.005);
-  head(g, h * 0.265, { ink: (g, what) => g.ink('concrete', what === 'hair' ? 0x4c4640 : tone, { age: what === 'hair' ? 0.2 : age * 0.8, glow: 0.12 }), manner: 'ayutthaya', flame: 1.2 }); // prettier-ignore
+  head(g, h * 0.265, { ink: (g, what) => g.ink('concrete', what === 'hair' ? 0x4c4640 : tone, { age: what === 'hair' ? 0.2 : age * 0.8, glow: glow * 1.5 }), manner: 'ayutthaya', flame: 1.2 }); // prettier-ignore
   g.pop();
 }
 /** the same drawn at once */

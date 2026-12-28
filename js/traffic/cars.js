@@ -1,7 +1,7 @@
 // Cars, pickups and vans. A body is one skin: stations run round the car from the middle of the front to the middle of the rear, and at
 // every station a line climbs from the sill over the shoulder to the centre of the bonnet or boot. The cabin is a second skin on top.
 // Lamps, grilles, doors and everything behind the glass are painted by shade.js from the measurements in trim().
-import { mix, ss, curve } from './mesh.js';
+import { mix, ss, curve } from './kit.js';
 import { K } from './kinds.js';
 const UP = [1, 1, 1], // upper colour of a two-tone car
   LOW = [1, 1, 0.5], // body colour
@@ -401,8 +401,15 @@ export function shape(C) {
     let o = q.F * f.nose(h) + q.R * f.tail(h) + (1 - q.F - q.R) * f.flank(h);
     for (const ax of C.ax) {
       const d = Math.hypot(q.x - ax, y - C.r);
-      if (y > C.r * 0.5 && Math.abs(d - Ra) < 0.3)
-        o -= (C.flare || 0.012) * Math.exp(-(((d - Ra) / 0.075) ** 2)) * (1 - q.F) * (1 - q.R) * ss(1, 0.85, h);
+      if (y > C.r * 0.2 && Math.abs(d - Ra) < 0.3)
+        // it runs out towards the sill, or the arch would end in a step
+        o -=
+          (C.flare || 0.012) *
+          ss(C.r * 0.2, C.r * 1.1, y) *
+          Math.exp(-(((d - Ra) / 0.075) ** 2)) *
+          (1 - q.F) *
+          (1 - q.R) *
+          ss(1, 0.85, h);
     }
     return [q.x - q.nx * o, y, Math.max(0, q.z - q.nz * o)];
   };
@@ -433,7 +440,16 @@ function stations(o, lod) {
   for (let i = 0; i < n; i++) S.push((sN * i) / n);
   for (let i = 0; i < k; i++) S.push(sN + ((len - sT - sN) * i) / k);
   for (let i = 0; i <= m; i++) S.push(len - sT + (sT * i) / m);
-  return S.map(o.sample);
+  // close by the sheet follows the swell over the wheels: columns where the arch begins, at its shoulders and above the axle
+  if (lod > 1)
+    for (const ax of o.C.ax)
+      for (const f of [-1.14, -1, -0.8, -0.4, 0, 0.4, 0.8, 1, 1.14]) {
+        const s = o.atX(ax + f * o.Ra).s,
+          i = S.findIndex((q) => Math.abs(q - s) < 0.035 && q > sN && q < len - sT);
+        if (i < 0) S.push(s);
+        else S[i] = s;
+      }
+  return S.sort((a, b) => a - b).map(o.sample);
 }
 const round = (o, s) => (s < 2 ? s : o.len - s < 2 ? 4 - (o.len - s) : 2); // way round the car as the shader wants it
 export function car(b, C, lod, extra) {
@@ -552,15 +568,21 @@ export function car(b, C, lod, extra) {
   b.ink(UP, K.flat).sheet(roofG, { mirror: true, out: [0, 0, 0] });
   // ---- wheels, their wells and the lips of the arches ----
   for (const x of ax) for (const s of [1, -1]) wheel(b, x, r, s * (W / 2 - 0.118), 0.205, lod);
-  const seg = [0, 8, 16][lod],
-    a0 = -0.25,
-    a1 = Math.PI + 0.25;
+  const seg = [0, 8, 24][lod];
   if (lod)
     for (const x of ax) {
-      const on = (R, k, dz) => {
+      // from the lower edge of the body in front of the wheel to that behind it, which lies higher towards the bumpers
+      const foot = (s) => {
+          let a = 0;
+          for (let i = 0; i < 6; i++) a = Math.asin(Math.max(-0.6, Math.min(0.3, (o.low(x + s * Ra * Math.cos(a)) - r) / Ra)));
+          return a;
+        },
+        a0 = foot(1),
+        a1 = Math.PI - foot(-1),
+        on = (R, k, dz) => {
           const a = mix(a0, a1, k / seg),
             px = x + Math.cos(a) * R,
-            py = Math.max(r + Math.sin(a) * R, o.low(x) - 0.01);
+            py = Math.max(r + Math.sin(a) * R, o.low(px) - 0.002);
           return [px, py, o.wall(px, py) + dz];
         },
         lip = Array.from({ length: seg + 1 }, (_, k) =>
@@ -713,15 +735,18 @@ function fittings(b, C, o, lod) {
       return [mix(xb, xt, v) + 0.03, mix(o.over(xb, z, 0.8), C.edge[0][1], v) + 0.022, z];
     };
   b.ink(BLACK, K.dark);
+  // (in the rain the glass itself shows them moving, see WIPE in shade-car.js)
   if (near)
-    for (const [z0, z1] of [
-      [-0.62, -0.02],
-      [0.06, 0.62],
-    ]) {
-      // prettier-ignore
-      b.tube([on(z0 + 0.52, 0.0), on(mix(z0, z1, 0.45), 0.09)], 0.007, 3);
-      b.tube([on(z0, 0.1), on(mix(z0, z1, 0.5), 0.085), on(z1, 0.06)], 0.008, 3);
-    }
+    b.only(14, () => {
+      for (const [z0, z1] of [
+        [-0.62, -0.02],
+        [0.06, 0.62],
+      ]) {
+        // prettier-ignore
+        b.tube([on(z0 + 0.52, 0.0), on(mix(z0, z1, 0.45), 0.09)], 0.007, 3);
+        b.tube([on(z0, 0.1), on(mix(z0, z1, 0.5), 0.085), on(z1, 0.06)], 0.008, 3);
+      }
+    });
   // plates
   const pz = 0.2,
     ph = 0.052,

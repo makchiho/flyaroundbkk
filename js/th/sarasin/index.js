@@ -81,7 +81,8 @@ export function build(P) {
   const from = 4.6, to = AT - 4.7, n = round((to - from) / BAY), bays = []; // prettier-ignore
   for (const s of [1, -1]) for (let i = 0; i < n; i++) bays.push([0, HIGH, s * (from + ((i + (s > 0 ? 1 : 0)) * (to - from)) / n), 0, [1, 1, (to - from) / n / BAY]]); // prettier-ignore
   P.part('raised middle', { near: 260, close: 26 }, function* (g) {
-    for (const q of bays) on(q, bay)(g);
+    // each bay for itself: only those round the visitor have turned balusters
+    for (const q of bays) g.nook((g) => on(q, bay)(g), P.small ? 12 : 26);
     yield;
     g.at(0, HIGH, 0, 0, 1, middle);
     for (const z of [-32, -11.5, 11.5, 32])
@@ -156,7 +157,7 @@ export function build(P) {
     );
   });
   P.part('stalls', { near: 90, close: 14 }, (g) => {
-    ['food', 'fruit', 'food', 'cloth'].forEach((goods, i) => g.at(-36 + i * 5.4, y(-36 + i * 5.4, 338), 338, 180, 1, (g) => stall(g, 3, { goods, cover: i % 2 ? 'parasol' : 'awning', colour: [0xd8443a, 0x2a8a7a, 0xe8a030, 0x3a6ab0][i], seed: i + 21 }))); // prettier-ignore
+    ['food', 'fruit', 'food', 'cloth'].forEach((goods, i) => g.nook((g) => g.at(-36 + i * 5.4, y(-36 + i * 5.4, 338), 338, 180, 1, (g) => stall(g, 3, { goods, cover: i % 2 ? 'parasol' : 'awning', colour: [0xd8443a, 0x2a8a7a, 0xe8a030, 0x3a6ab0][i], seed: i + 21 })), 14)); // prettier-ignore
     for (const x of [-36, -30, -24, -18]) g.at(x, y(x, 321), 321, 0, 1, (g) => bench(g, 2.2));
     // mats, low tables and stools for eating by the water
     for (const [x, z] of [[-34, 328], [-28, 326], [-22, 329]]) g.at(x, y(x, z) + 0.05, z, x * 9, 1, (g) => { g.ink('teak', 0x8a5a34).box(0, 0.66, 0, 1.2, 0.06, 0.8, { under: true }).both((g) => g.box(0.5, 0, 0, 0.07, 0.66, 0.6)); g.ink('paint', 0xc8402c).both((g) => g.box(0.35, 0, 0.75, 0.34, 0.42, 0.34).box(0.35, 0, -0.75, 0.34, 0.42, 0.34)); }); // prettier-ignore

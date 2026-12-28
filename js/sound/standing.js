@@ -24,12 +24,15 @@ const { min, max, floor, cos, PI, abs } = Math,
   service = sum(about(5.6, 1.6), about(17.7, 1.9)),
   late = (h) => (h > 12 ? cl((h - 18.5) / 2) : cl((3.4 - h) / 1.2)),
   ghosts = (h) => ((h > 9.5 && h < 11) || (h > 15.4 && h < 17.6) ? 1 : 0), // SHOW of js/th/dan-sai
+  dinner = (h) => cl((h - 16.3) / 0.8) * cl((22.7 - h) / 0.7),
   go = (name, when = always, gain = 1) => ({ name, when, gain, every: 0 }),
   now = (name, every, when = always, gain = 1) => ({ name, when, gain, every });
 /* prettier-ignore */
 export const KINDS = {
   // temples
   bell: () => [now('temple.bell', 45, sum(0.55, about(17.5, 2)), 0.7)],
+  // a great bell in a tower by a river, heard on the other bank: as loud as the others beside it, but it carries (give it r: 160)
+  'far bell': () => [{ ...now('temple.bell', 45, sum(0.55, about(17.5, 2)), 0.8), ref: 60 }],
   bells: () => [go('temple.chimes')],
   'beach bar': () => [], // the radio of the bar and its bottles (beach.js), from half past nine in the morning to one at night
   'street music': () => [], // guitars in the evening, { n: 3 } with a drum or one alone (buskers.js)
@@ -49,24 +52,47 @@ export const KINDS = {
   // a street where people go out at night, until three in the morning
   'party street': () => [go('crowd.night', late, 1.8), now('laugh.woman', 9, late, 1.3), now('laugh.man', 11, late, 1.3), now('shout.man', 40, late, 0.5), now('shout.woman', 60, late, 0.4), now('crowd.cheer', 50, late, 0.35)],
   kitchen: () => [go('fry', sum(open, evening)), now('wok.clank', 8, sum(open, evening)), now('mortar', 14, open), now('knife', 9, open)],
+  // a kitchen on a raft with tables under bulbs: quiet by day, full from the late afternoon on (the guests of js/th/ayutthaya/banks.js)
+  'river kitchen': () => [go('water.lap', always, 0.6), go('crowd.night', dinner, 0.45), go('fry', dinner, 0.5), now('plates', 5, dinner), now('talk.woman', 9, dinner), now('talk.man', 11, dinner), now('wok.clank', 13, dinner, 0.8), now('laugh.woman', 37, dinner, 0.6), now('laugh.man', 53, dinner, 0.6)],
   // salo, sueng and drums on a mat in the street, at a dinner, at a fair
+  'shadow play': () => [], // band and voices of the shadow theatre, 19 to 23 h (shadow.js); z of the place is where the audience sits
   'northern band': () => [go('band.north', sum(open, evening))],
   // Phi Ta Khon at Dan Sai, when they dance there: the drummers, and the bells at the hips of the ghosts
   'ghost drums': () => [go('dance.ghosts', ghosts)],
   'ghost bells': () => [go('dance.bells', ghosts)],
+  // the two giants of bamboo that lead them: a stick with bells and a string of tins
+  'giant bells': () => [go('dance.giants', ghosts)],
+  // the candles of Ubon on their evenings: three long drums and small cymbals before every wagon; the place says on which days
+  'candle drums': () => [go('dance.candles', (h) => (h > 17.6 && h < 22.2 ? 1 : 0))],
+  // the same drums before the rockets of honour of Yasothon, by day
+  'rocket drums': () => [go('dance.candles', (h) => (h > 9 && h < 17.6 ? 1 : 0))],
   school: () => [go('crowd.school', sum(about(7.8, 0.6), about(12.2, 1), about(15.6, 0.8)))],
   station: () => [now('station.speaker', 50, sum(open, evening)), now('station.chime', 100, sum(open, evening))],
   // water
   // so named are also beaches, rivers and lakes: they are wide, and lap; the waves themselves come from the shore (surf() in js/mod/sound.js)
   water: (r) => (r >= 50 ? KINDS.canal() : KINDS.stream()),
   waterfall: () => [go('water.fall')],
+  // a wood fire in the mouth of a kiln, from dusk to dawn as js/th/sangkhalok lights it
+  fire: () => [go('fire.kiln', (h) => (h >= 17.3 || h < 6.3 ? 1 : 0))],
+  // a thin skin of water over a wide rock
+  'water film': () => [go('water.film')],
   stream: () => [go('water.stream')],
   canal: () => [go('water.lap')],
   fountain: () => [go('water.stream', always, 0.7)],
   surf: () => [now('sea.wave', 7, always, 0.8), go('water.lap', always, 0.6)],
   // a sea that lies too far off to see its waves: r reaches to where one listens
-  'far sea': () => [{ ...go('sea.far'), ref: 100 }],
+  'far sea': () => ['sea.far', 'sea.swell'].map((n) => ({ ...go(n), ref: 100 })),
   // rock full of holes: the wind over their rims, water that moves a little at the bottom, a drop now and then
+  // what one walks on, for the steps of all: boards of js/play/solid.js sound as this within r (js/mod/sound.js)
+  'bamboo floor': () => [],
+  'old planks': () => [],
+  'wet rock': () => [],
+  // the village loudspeakers begin twenty minutes later and 8 dB softer: js/sound/masts.js
+  'soft masts': () => [],
+  // soup in a big pot, bowls, plastic stools on stone
+  'noodle shop': () => [go('pot.simmer', open), now('ladle.pot', 12, open), now('wok.clank', 21, open, 0.5), now('stool.drag', 17, open), now('talk.woman', 26, open, 0.8), go('radio.news', open, 0.7)],
+  'wind pump': () => [go('wind.pump')],
+  'salt birds': () => [now('bird.stilt', 11, cool), now('bird.wader', 8, cool)],
   hollows: () => [go('wind.hollow'), go('water.lap', always, 0.4), now('drip', 7, always, 1.2)],
   drip: () => [now('drip', 3)],
   // animals

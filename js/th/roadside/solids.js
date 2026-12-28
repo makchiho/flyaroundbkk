@@ -7,6 +7,9 @@ const P = (r, h) => ({ posts: [0, 0, r, 0, h] }),
     posts: [-1, 1].flatMap((s) => [-1, 1].flatMap((t) => [(s * l) / 2, (t * w) / 2, 0.06, 0, 2.3])),
     boxes: more,
   });
+// a light roof one can stand on, in three strips from its back to its front: half its length and width, its height in the middle, how it rises to +z
+const pitched = (hl, hw, y, rise) =>
+  [-1, 0, 1].flatMap((k) => [0, (k * hw * 2) / 3, hl, hw / 3, y + (rise * k * hw * 2) / 3 - 0.09, y + (rise * k * hw * 2) / 3]);
 const SHAPES = {
   pole: P(0.17, 11),
   poleOpen: P(0.16, 11),
@@ -44,6 +47,9 @@ const SHAPES = {
   cartRoti: CART,
   cartSweets: CART,
   cartFried: CART,
+  cartPorridge: B(0.85, 0.42, 1.05),
+  cartDough: CART,
+  cartCoffee: CART,
   cartSquid: CART,
   cartInsects: CART,
   somtam: shed(2.9, 1.7, [0.25, 0.25, 0.95, 0.38, 0, 0.8]),
@@ -80,7 +86,14 @@ const SHAPES = {
   shelter: { posts: [-2.2, -0.7, 0.06, 0, 2.6, 0, -0.7, 0.06, 0, 2.6, 2.2, -0.7, 0.06, 0, 2.6], boxes: [0, -0.42, 1.95, 0.18, 0, 0.55] },
   police: B(1.1, 1.0, 2.6),
   // the left end of the bench is left out: the rider who sits there would be pushed off it
-  winStand: { boxes: [0.425, -0.4, 0.875, 0.22, 0, 0.45] },
+  winStand: {
+    posts: [-1.5, 1.5].flatMap((x) => [x, -0.6, 0.04, 0, 2.2, x, 0.6, 0.04, 0, 2.35]),
+    boxes: [0.425, -0.4, 0.875, 0.22, 0, 0.45, ...pitched(1.75, 0.95, 2.33, 0.11)],
+  },
+  carport: {
+    posts: [-2.6, 0, 2.6].flatMap((x) => [x, -1.35, 0.06, 0, 2.6, x, 1.35, 0.06, 0, 2.3]),
+    boxes: pitched(2.9, 1.62, 2.57, -0.12),
+  },
   forecourt: { boxes: [-1, 1].flatMap((s) => [-1, 1].flatMap((t) => [s * 6, t * 2.6, 0.3, 0.3, 0, 5])) },
   pump: B(0.52, 0.27, 2),
   crabTraps: B(1.3, 0.5, 1.2),
@@ -104,6 +117,11 @@ const SHAPES = {
   scooterBox: B(0.85, 0.24, 1.25),
   scooterBasket: B(0.85, 0.24, 1.0),
   pickup: B(2.5, 0.88, 1.6),
+  iceTruck: B(2.6, 0.92, 1.7),
+  greenTruck: B(2.6, 1.05, 2.2),
+  gasRider: B(0.85, 0.36, 1.0),
+  iceSacks: B(0.6, 0.36, 0.5),
+  sandTable: B(0.42, 0.3, 0.3),
   fruitTruck: B(2.6, 0.95, 1.9),
   caneTruck: B(4.2, 1.2, 3.4),
   bin: B(0.28, 0.34, 1.0),
@@ -130,6 +148,9 @@ const SHAPES = {
   grocerShut: { boxes: [0, -1.7, 2.6, 0.08, 0, 2.5, -2.6, 0, 0.08, 1.7, 0, 2.5, 2.6, 0, 0.08, 1.7, 0, 2.5, 0, 1.67, 2.6, 0.06, 0, 2.6, -1.45, 2.65, 0.85, 0.18, 0, 0.46], posts: [-2.6, 2.9, 0.04, 0, 2.2, 2.6, 2.9, 0.04, 0, 2.2] },
   fenceBamboo: B(1.2, 0.05, 1.2),
   fencePost: B(1.2, 0.05, 1.35),
+  wallBlock: B(1.5, 0.08, 1.85),
+  wallIron: B(1.5, 0.06, 1.95),
+  telBox: B(0.48, 0.25, 1.33),
   rainJars: { posts: [-1.7, 0, 0.78, 0, 1.75, 0, 0, 0.78, 0, 1.75, 1.7, 0, 0.78, 0, 1.75] },
   tractor: { boxes: [1.1, 0, 0.6, 0.55, 0, 1.15, -1.75, 0, 1.1, 0.75, 0, 1.1] },
   tyreBin: B(0.75, 0.33, 0.75),
@@ -182,7 +203,7 @@ export function shapes(names, kinds, rows, ROW) {
     if (s.boxes)
       for (let k = 0; k < s.boxes.length; k += 6) {
         const [u, w, hl, hw, low, top] = s.boxes.slice(k, k + 6);
-        boxes.push(px(u, w), pz(u, w), a, hl * Math.abs(sx), hw * sz, low - 0.3, top * h);
+        boxes.push(px(u, w), pz(u, w), a, hl * Math.abs(sx), hw * sz, low > 0 ? low * h : -0.3, top * h);
         boxOf.push(i);
       }
   }

@@ -106,7 +106,7 @@ export class Skeleton {
     this.rest = this.body();
     this.fix = this.align();
     this.m = new Float32Array(bones.length * 12);
-    this.r = bones.map(() => ONE);
+    this.r = bones.map(() => [0.5, 0.5, 0.5, 0.5]);
     this.p = bones.map((b) => b.at.slice());
   }
   /** a resting body with this figure's lengths, standing as rig.js has it: its arms may be held out level in the file, here they hang */
@@ -188,19 +188,42 @@ export class Skeleton {
   /** a pose of ours (bent by a Frame of this.rest) on to their bones: this.m, three rows of four per bone, for corners as the file has them */
   take(frame, at = frame.p[0]) {
     const { bones, order, ours, fix, r, p, m, k } = this;
-    for (const i of order) {
-      const b = bones[i],
+    // (into the lists that are there: it is done for every figure close by, in every picture)
+    for (let j = 0; j < order.length; j++) {
+      const i = order[j],
+        b = bones[i].at,
         o = ours[i],
-        u = b.parent;
+        u = bones[i].parent,
+        R = r[i],
+        P = p[i];
       // the arm and the thigh of a Frame are written with part of their twist left out: whole() has all of it
-      r[i] = o >= 0 ? qmul(frame.whole(o), fix[i]) : u < 0 ? ONE : r[u];
-      if (o === 0) for (let e = 0; e < 3; e++) p[i][e] = b.at[e] + (at[e] - this.rest[0][e]) * k;
-      else if (u < 0) p[i] = b.at.slice();
-      else {
-        const d = turn(r[u], sub(b.at, bones[u].at));
-        for (let e = 0; e < 3; e++) p[i][e] = p[u][e] + d[e];
+      if (o >= 0) {
+        const a = frame.whole(o),
+          f = fix[i];
+        R[0] = a[3] * f[0] + a[0] * f[3] + a[1] * f[2] - a[2] * f[1];
+        R[1] = a[3] * f[1] - a[0] * f[2] + a[1] * f[3] + a[2] * f[0];
+        R[2] = a[3] * f[2] + a[0] * f[1] - a[1] * f[0] + a[2] * f[3];
+        R[3] = a[3] * f[3] - a[0] * f[0] - a[1] * f[1] - a[2] * f[2];
+      } else {
+        const a = u < 0 ? ONE : r[u];
+        for (let e = 0; e < 4; e++) R[e] = a[e];
       }
-      write(m, i, r[i], p[i], b.at);
+      if (o === 0) for (let e = 0; e < 3; e++) P[e] = b[e] + (at[e] - this.rest[0][e]) * k;
+      else if (u < 0) for (let e = 0; e < 3; e++) P[e] = b[e];
+      else {
+        const q = r[u],
+          c = bones[u].at,
+          x = b[0] - c[0],
+          y = b[1] - c[1],
+          z = b[2] - c[2],
+          tx = 2 * (q[1] * z - q[2] * y),
+          ty = 2 * (q[2] * x - q[0] * z),
+          tz = 2 * (q[0] * y - q[1] * x);
+        P[0] = p[u][0] + (x + q[3] * tx + q[1] * tz - q[2] * ty);
+        P[1] = p[u][1] + (y + q[3] * ty + q[2] * tx - q[0] * tz);
+        P[2] = p[u][2] + (z + q[3] * tz + q[0] * ty - q[1] * tx);
+      }
+      write(m, i, R, P, b);
     }
     return m;
   }
@@ -258,22 +281,52 @@ function write(m, i, [x, y, z, w], p, o) {
   for (let e = 0; e < 3; e++) m[j + e * 4 + 3] = p[e] - m[j + e * 4] * o[0] - m[j + e * 4 + 1] * o[1] - m[j + e * 4 + 2] * o[2];
 }
 
-/** a mix of poses: [[pose, share]], the shares add up to 1 */
-export function mixed(list) {
-  const out = still();
+/** a mix of poses: [[pose, share]], the shares add up to 1. out: a pose of the caller's that is written over, as this is asked for in every frame */
+export function mixed(list, out = still()) {
+  const { q, at } = out;
   let sum = 0;
-  for (const [p, w] of list) {
+  for (let n = 0; n < list.length; n++) {
+    const p = list[n][0],
+      w = list[n][1];
     if (w <= 0) continue;
     sum += w;
     const t = w / sum;
-    for (let i = 0; i < BODY * 4; i += 4) {
-      const a = [out.q[i], out.q[i + 1], out.q[i + 2], out.q[i + 3]],
-        b = [p.q[i], p.q[i + 1], p.q[i + 2], p.q[i + 3]];
-      out.q.set(t >= 1 ? b : slerp(a, b, t), i);
+    if (t >= 1) {
+      q.set(p.q);
+      for (let e = 0; e < 3; e++) at[e] = p.at[e];
+      continue;
     }
-    for (let e = 0; e < 3; e++) out.at[e] = mix(out.at[e], p.at[e], t);
+    for (let i = 0; i < BODY * 4; i += 4) nudge(q, p.q, i, t);
+    for (let e = 0; e < 3; e++) at[e] = mix(at[e], p.at[e], t);
   }
   return out;
+}
+// slerp() of maths.js for the turn at i of a, in place
+function nudge(a, b, i, t) {
+  const x = a[i],
+    y = a[i + 1],
+    z = a[i + 2],
+    r = a[i + 3];
+  let d = x * b[i] + y * b[i + 1] + z * b[i + 2] + r * b[i + 3],
+    s = 1;
+  if (d < 0) ((d = -d), (s = -1));
+  let u = 1 - t,
+    v = t;
+  if (d < 0.9995) {
+    const o = Math.acos(d),
+      k = 1 / Math.sin(o);
+    u = Math.sin(u * o) * k;
+    v = Math.sin(t * o) * k;
+  }
+  const X = x * u + b[i] * v * s,
+    Y = y * u + b[i + 1] * v * s,
+    Z = z * u + b[i + 2] * v * s,
+    R = r * u + b[i + 3] * v * s,
+    l = 1 / Math.sqrt(X * X + Y * Y + Z * Z + R * R);
+  a[i] = X * l;
+  a[i + 1] = Y * l;
+  a[i + 2] = Z * l;
+  a[i + 3] = R * l;
 }
 
 /** A recording that goes round: poses at a steady rate, the last one followed by the first. speed: metres a second it was walked with;
@@ -290,7 +343,7 @@ export class Clip {
     const n = this.poses.length,
       x = (((u + this.start) % 1) + 1) % 1 * n, // prettier-ignore
       i = Math.floor(x) % n;
-    return mixed([[this.poses[i], 1 - (x - Math.floor(x))], [this.poses[(i + 1) % n], x - Math.floor(x)]]); // prettier-ignore
+    return mixed([[this.poses[i], 1 - (x - Math.floor(x))], [this.poses[(i + 1) % n], x - Math.floor(x)]], (this.out ??= still())); // prettier-ignore
   }
 }
 /** Walks and runs of one direction, slowest first, mixed so that the feet go exactly as fast as the body does */
@@ -314,6 +367,6 @@ export class Pace {
       // the length of a round and the way covered in it are mixed alike, then it is played as fast as the way asks for
       way = mix(a.speed * a.long, b.speed * b.long, t);
     this.u = (this.u + (way > 0.01 ? (v * dt) / way : dt / mix(a.long, b.long, t))) % 1;
-    return mixed([[a.at(this.u), 1 - t], [b.at(this.u), t]]); // prettier-ignore
+    return mixed([[a.at(this.u), 1 - t], [b.at(this.u), t]], (this.out ??= still())); // prettier-ignore
   }
 }

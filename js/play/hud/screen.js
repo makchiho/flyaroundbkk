@@ -21,7 +21,7 @@ const HTML = `
 <div class="h-task"><b></b><span></span><i></i><button type="button" class="h-quit" data-t="give_up"></button></div>
 <div class="h-slip" role="status"></div>
 <div class="h-stamp" role="status"></div>
-<p class="h-ask" role="status"><kbd></kbd><span></span></p>
+<p class="h-ask" role="status"><kbd></kbd><span></span><kbd hidden></kbd><span hidden></span></p>
 <ul class="h-keys"></ul>
 <p class="h-heard" role="log"></p>
 <p class="h-line" role="status"></p>
@@ -72,6 +72,12 @@ export function screen() {
     write(road.children[1], other(name));
     write(road.children[2], area || '');
   };
+  /** Gone from there, and far: neither name holds any longer */
+  S.left = () => {
+    capEnd = 0;
+    show(cap, false);
+    S.road(null, '');
+  };
   const dial = $('dial');
   S.dial = (n, unit, gear, revs) => {
     show(dial, n !== null);
@@ -99,11 +105,14 @@ export function screen() {
     if (write(span, words) && kind !== 'straight') S.tell(`${far} ${words}`);
   };
   const ask = $('ask');
-  S.ask = (key, words) => {
+  /** What the key does here, and what a second one does (a seat with an offer of its own: jump to stand up) */
+  S.ask = (key, words, key2 = '', also = '') => {
     show(ask, !!words);
     if (!words) return;
-    write(ask.children[0], key);
-    write(ask.children[1], words);
+    for (const [i, w] of [key, words, also && key2, also].entries()) {
+      ask.children[i].hidden = !w;
+      write(ask.children[i], w);
+    }
   };
   const tuk = $('tuk');
   let tukEnd = 0;

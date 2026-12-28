@@ -1,55 +1,10 @@
 // Planting along the road, and what is parked, dried, stacked or thrown away beside it. Front is +z, towards the road.
 import { M, TINT, rnd, pick, print, sign, wheel, heap, basket, bottle, STEEL, WHITE, umbrella } from './parts.js';
+import { pickup } from './auto.js';
 const CONC = 0xb3aea2,
   LEAF = [0x35602a, 0x42732f, 0x4f8238, 0x2c5226];
 // body of a car from its side outline: stations along x with [bottom, top, half width]
 const loft = (f, col, rows, mat = M.sheen, pw = 5) => f.ink(col, mat).hull(rows.map(([x, lo, hi, w]) => [x, (lo + hi) / 2, w, (hi - lo) / 2]), 14, true, pw); // prettier-ignore
-// a pick-up as half the country drives it: high on its wheels, four doors, an upright nose to +x; gives the height of the bed
-function pickup(f, col) {
-  loft(f, col, [[-2.62, 0.6, 0.98, 0.87], [-2.58, 0.55, 1.02, 0.9], [-0.98, 0.48, 1.02, 0.92], [-0.95, 0.48, 1.18, 0.92], [1.0, 0.48, 1.18, 0.92], [1.6, 0.5, 1.17, 0.92], [2.3, 0.54, 1.12, 0.9], [2.5, 0.56, 1.06, 0.87], [2.6, 0.62, 0.96, 0.8]], M.sheen, 7); // prettier-ignore
-  // the cabin leans in towards the roof
-  const lean = (y) => 0.875 - (y - 1.14) * 0.25,
-    ring = ([x, top]) => {
-      const y = Math.max(1.15, top - 0.07),
-        half = [[lean(1.12), 1.12], [lean(y), y], [lean(y) - 0.1, top]]; // prettier-ignore
-      return [...half, ...half.map(([z, h]) => [-z, h]).reverse()].map(([z, h]) => [x, h, z]);
-    },
-    cabin = [[-0.99, 1.2], [-0.92, 1.75], [-0.3, 1.8], [0.36, 1.79], [0.46, 1.745], [1.28, 1.19]].map(ring); // prettier-ignore
-  for (let k = 1; k < cabin.length; k++)
-    for (let q = 0; q < 5; q++) f.quad(cabin[k - 1][q], cabin[k][q], cabin[k][q + 1], cabin[k - 1][q + 1]);
-  f.ink(0x1a2226, M.glass);
-  for (const s of [-1, 1]) {
-    const at = (x, y) => [x, y, s * (lean(y) + 0.006)];
-    f.quad(at(-0.86, 1.25), at(-0.2, 1.25), at(-0.2, 1.67), at(-0.8, 1.67)).quad(at(-0.1, 1.25), at(1.02, 1.25), at(0.44, 1.67), at(-0.1, 1.67));
-  }
-  f.quad([1.235, 1.235, -0.76], [1.235, 1.235, 0.76], [0.52, 1.72, 0.64], [0.52, 1.72, -0.64]).quad([-0.985, 1.28, 0.7], [-0.985, 1.28, -0.7], [-0.945, 1.66, -0.62], [-0.945, 1.66, 0.62]);
-  if (f.q > 2) {
-    // from afar: dark wheels and the bed as a hollow
-    f.ink(0x15161a, M.dark).box(-1.79, 1.03, 0, 1.56, 0.02, 1.62, { sides: 16 });
-    for (const x of [-1.62, 1.58]) for (const s of [-1, 1]) f.disc(x, 0.42, s * 0.93, 0.42, 0, 14);
-    return 1.03;
-  }
-  // open bed: a floor and dark inner walls above the painted flank
-  f.ink(0x23262a, M.paint).box(-1.79, 1.0, 0, 1.56, 0.03, 1.62);
-  f.ink(col, M.sheen);
-  for (const s of [-1, 1]) f.box(-1.79, 1.0, s * 0.865, 1.62, 0.3, 0.07, { r: 0.015 });
-  f.box(-2.58, 1.0, 0, 0.06, 0.3, 1.74, { r: 0.015 }).box(-1.03, 1.0, 0, 0.05, 0.3, 1.7);
-  for (const x of [-1.62, 1.58]) for (const s of [-1, 1]) {
-    f.ink(0x0c0d0e, M.dark).disc(x, 0.47, s * 0.925, 0.47, 0, 20);
-    wheel(f, x, 0.38, s * 0.83, 0.38, 0.24, 6);
-  }
-  f.ink(0x17191b, M.plastic).box(2.52, 0.44, 0, 0.24, 0.2, 1.74, { r: 0.04 }).box(2.585, 0.72, 0, 0.05, 0.3, 1.0, { r: 0.02 });
-  f.ink(0xb9bfc1, M.chrome).box(2.605, 0.86, 0, 0.035, 0.045, 0.98, { r: 0.01 }).box(-2.68, 0.46, 0, 0.14, 0.13, 1.7, { r: 0.03 });
-  for (const s of [-1, 1]) {
-    f.ink(0xe9f0f2, M.glass).box(2.54, 0.77, s * 0.72, 0.16, 0.2, 0.36, { r: 0.04 }).ink(0xb01c14, M.reflex).box(-2.6, 0.74, s * 0.82, 0.07, 0.42, 0.13, { r: 0.01 });
-    f.ink(0x17191b, M.plastic).box(1.06, 1.2, s * 1.0, 0.11, 0.17, 0.2, { r: 0.03 }).rod([-0.8, 0.42, s * 0.93], [0.95, 0.42, s * 0.93], 0.035, undefined, 6, true);
-    for (const x of [-0.88, -0.14, 0.98]) f.box(x, 0.56, s * 0.921, 0.012, 0.6, 0.006);
-    for (const x of [-0.7, 0.04]) f.box(x, 1.02, s * 0.93, 0.16, 0.035, 0.025, { r: 0.01 });
-  }
-  print(f, 2.65, 0.54, 0, 0.36, 0.14, 0, 'tag', 12);
-  print(f, -2.76, 0.6, 0, 0.36, 0.14, 1, 'tag', 13);
-  return 1.03;
-} // prettier-ignore
 // open at the front: a shell drawn down over the ears, a tinted visor lying on it, a dark hollow below
 const helmet = (f, x, y, z, col) => {
   f.ink(col, M.sheen).lathe([[0.125, 0], [0.14, 0.08], [0.135, 0.14], [0.105, 0.2], [0.055, 0.232], [0, 0.24]], f.q ? 9 : 14, x, y, z);

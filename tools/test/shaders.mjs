@@ -42,7 +42,7 @@ for (const todo = ['js/main.js']; todo.length;) {
 }
 // what this city never makes: file -> why
 const NEVER = {
-  'js/mod/air.js:358': 'the lights of the airliners: only for a city with a runway in js/city.js',
+  'js/mod/air.js:403': 'the lights of the airliners: only for a city with a runway in js/city.js',
   'js/th/humans/crowd.js:129': 'the soft shade under a figure: so far only on the page js/th/humans/test.js',
   'js/th/humans/crowd.js:132': 'as above',
 };
@@ -278,6 +278,8 @@ async function drive({ city, country, brief, skins, mains }) {
     await attempt('the game', async () => {
       for (let k = 0; k < 2000 && !mods.transit.update; k++) (runJobs(30, E.camera.position), await wait(10));
     });
+    // `lite` is no phone to the rain, so the phone's own way of drawing wet ground is asked for by name
+    if (brief) (await import('/js/shade/rain.js')).setSmall(true);
     for (const k of weather.KINDS) await attempt(k, async () => (weather.set(k, 0), tick(0.4), tick(0.4), tick(0.4)));
     // ash comes down in any month, but only near the ground
     await attempt(
@@ -349,11 +351,43 @@ async function drive({ city, country, brief, skins, mains }) {
       new Line(E);
       new Lanterns(E);
       const { Parade } = await import('/js/play/missions/parade.js');
-      new Parade(E, null, {}, [[0, 0], [60, 0]]); // the stars along a story's way
+      new Parade(E, null, {}, [
+        [0, 0],
+        [60, 0],
+      ]); // the stars along a story's way
+      new (await import('/js/play/missions/fleet.js')).Fleet(E, { boats: [[0, 0]], lit: 0 }); // the lamps of the boats lost in the storm
+      (await import('/js/th/bang-bao-light/beam.js')).beam({ id: 'bang-bao-light', at: [0, 0], y0: 6, state: 'near' });
+      const { Rocket } = await import('/js/play/missions/rocket.js');
+      new Rocket(E, null, {}); // the smoke of the rain festival's rocket
+      const { Kite } = await import('/js/play/missions/kite.js');
+      new Kite(E, null, {}).string.visible = true; // the string of the moon kite
       const { smoke } = await import('/js/th/market/smoke.js'),
         { materials } = await import('/js/th/kit/shade.js');
       smoke({ id: 'smoke', look: materials('smoke'), pose() {} }, [[0, 0, 0]]);
+      (await import('/js/th/nakhon-pathom/bulbs.js')).bulbs({ id: 'bulbs', look: materials('bulbs'), pose() {} }, [[0, 0, 0]]);
+      (await import('/js/th/erawan-falls/mist.js')).mist(
+        { id: 'mist', look: materials('mist'), pose() {} },
+        [[0, 0, 0, 1, 0, 1]],
+        [[0, 0, 0, 1]],
+      );
+      (await import('/js/th/thi-lo-su/rainbow.js')).rainbow(
+        { id: 'rainbow', pose() {} },
+        [
+          [0, 0, 9, 1],
+          [9, 0, 9, 1],
+        ],
+        0,
+        [1, 1, 1],
+      );
+      (await import('/js/th/yasothon-rockets/trail.js')).trail(
+        { id: 'trail', look: materials('trail'), pose() {} },
+        [0, 0, 0],
+      ).mesh.visible = true;
+      (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible =
+        true;
       (await import('/js/th/animals/smoke.js')).init();
+      (await import('/js/th/animals/swarm.js')).all();
+      (await import('/js/th/animals/sleeper.js')).make();
       (await import('/js/th/animals/reef.js')).init();
       (await import('/js/th/beach/crowd.js')).show([{ q: { as: 'lounge', E: 0, N: 0, a: 0, side: 1, y: 0 } }], E.G.uSun);
       const show = await import('/js/th/animals/show.js'),
@@ -371,17 +405,28 @@ async function drive({ city, country, brief, skins, mains }) {
       for (const f of everyone) f.goods.get('umbrella');
       new (await import('/js/th/folk/close.js')).Close(); // else only when somebody happens to pass close by
       // the painted crowd close up: 'lite' counts as a phone, which never fetches the finest figures
-      const crowd = (await import('/js/mod/people.js')).painted;
-      for (let k = 0; k < 500 && !crowd.by?.figures[0].ready; k++) {
-        crowd.by?.call(0);
-        await wait(20);
-      }
-      await crowd.by.figures[0].near(true);
-      for (let k = 0; k < 500 && crowd.by.figures[0].fine !== 'here'; k++) (tick(0.05), await wait(20));
+      // (one of our own: the game's comes when the streets are ready, on a busy machine too late)
+      const own = (await import('/js/mod/people.js')).painted.by ?? new (await import('/js/th/folk/drawn.js')).Drawn(),
+        man = own.figures[0];
+      own.call(0);
+      for (let k = 0; k < 1500 && !man.ready; k++) (tick(0.05), await wait(20));
+      await man.near(true);
+      for (let k = 0; k < 1500 && man.fine !== 'here'; k++) (tick(0.05), await wait(20));
       const { lamps } = await import('/js/th/folk/lamps.js');
       lamps.begin();
       lamps.at(at.x, 0, at.z, () => 0);
       lamps.end();
+      const cave = Array.from({ length: 8 }, (_, i) => [i * 10, 0, 0, 4]);
+      (await import('/js/th/morakot/dark.js')).look(
+        { state: 'on', y0: 0, toScene: (x, z) => [x, z] },
+        { x: 0, y: 1, z: 0 },
+        cave,
+      );
+      (await import('/js/th/phraya-nakhon/dark.js')).look(
+        { id: 'cave', state: 'on', y0: 0, damps: [{ x: 0, y: 0, z: 0, r: 60 }], toScene: (x, z) => [x, z] },
+        { x: 0, y: 1, z: 0 },
+        [0, 1].map((i) => ({ x: i * 30, y: 40, z: 0, a: 9, b: 9 })),
+      );
       (await import('/js/th/animals/deep.js')).look({ x: 0, y: -5, z: 0 }, 0, {
         water: () => 0,
         ground: () => -30,

@@ -4,8 +4,9 @@ The stylised figures of Grab3D (CC0 1.0, pages looked at on 27 December 2026: gr
 
 | In `files/` | What | Size |
 |---|---|---|
-| `st-man`, `st-woman`, `st-office` `.bin`, `.webp`, `-n.webp`, `-m.webp` (masks, 512 px, for both files) | for the player and whoever stands close: 14,000 and 3,000 triangles, pictures 1024 px | 0.7 to 0.8 MB each |
+| `st-shirt`, `st-blouse`, `st-office` `.bin`, `.webp`, `-n.webp`, `-m.webp` (masks, 512 px, for both files) | for the player and whoever stands close: 14,000 and 3,000 triangles, pictures 1024 px | 0.7 to 0.8 MB each |
 | the same with `-far.bin`, `-512.webp`, `-n-512.webp`, `-256.webp`, `-m-256.webp` | for the crowd: 3,000 with the picture; 700 with a small one of its own (`-256`), a good part of it the face; 150 with the colour in the corners (`colour`, `mask`) | 0.27 to 0.3 MB each, masks counted |
+| the same with `-mid.bin` (shirt, blossom, office, blouse) | for the player on phones: only `index`, 6,500 triangles on the corners of the main file, the shoes last; made by tools/people/middle.py | 39 KB each |
 | `moves-all-m.bin`, `moves-all-f.bin` | the movements, one file for every figure | 0.45 MB each |
 | `moves-player-m.bin`, `moves-player-f.bin` | for the player's first step: `stand`, `stroll`, `walk`, `run`, `sprint` copied unchanged out of the big ones by `tools/people/player.py` (run it again when those change) | 0.06 MB each |
 
@@ -32,9 +33,9 @@ The figure stands in metres, y up, faces +z, soles at 0; the hips are bone 0. Na
 ## Who
 | name | from | hints for stylized.py | colours that can change |
 |---|---|---|---|
-| st-man, st-woman, st-office | man, woman, businessman | man `"cover":[[0.094,0.871,-0.137,0.036]]` (a label on his pocket), `"seam":1` (clean edges of the jacket when it gets another colour; also st-shaved) | hair, skin, top, trousers |
-| st-shaved | man | the same and `"shave":1`: without his beard | hair, skin, top, trousers |
-| st-shirt | man | as st-man and `"shirt":"plain"`: jacket made into an open short-sleeved shirt | hair, skin, top, trousers |
+| st-office | businessman | | hair, skin, top, trousers |
+| st-shaved | man | `"cover":[[0.094,0.871,-0.137,0.036]]` (a label on his pocket), `"seam":1` (clean edges of the jacket when it gets another colour), `"shave":1`: without his beard | hair, skin, top, trousers |
+| st-shirt | man | `cover` and `seam` as st-shaved, and `"shirt":"plain"`: jacket made into an open short-sleeved shirt | hair, skin, top, trousers |
 | st-blossom | man | as st-shaved and `"shirt":"pattern"`: the same with small blossoms | hair, skin, top, trousers |
 | st-blouse | woman | `"tall":1.68,"sex":"f","shirt":"blouse"`: her blazer made into a light blouse with short sleeves | hair, skin, blouse, trousers |
 | st-uncle | mechanic | `"tall":1.71,"uncle":1,"grey":1`: apron, straps and shirt made into one light shirt over the trousers, grey hair, milder brows; no finger bones | hair, skin, shirt, trousers |
@@ -49,7 +50,7 @@ Heights: man 1.78, woman 1.68, office 1.74, nurse 1.64, chef 1.72 with his hat, 
 
 Fingers: the files of man and woman have bones for them; stylized.py finds the fingers of the others by itself (`fingers()`) and gives them the same 15 bones a hand. The mechanic has none, his fingers are grown together. Eyes and lids have no bones in any of them.
 
-`sprint` is a recorded fast run (5.6 m/s on st-man, 4.8 on st-woman); `run` is a jog of 3 m/s.
+`sprint` is a recorded fast run (5.6 m/s on the man, 4.8 on the woman); `run` is a jog of 3 m/s.
 
 ## Sitting
 `sit` upright, hands on the thighs; `sit2` bent forward, hands near the knees. sample() lays the hands on each figure's own legs, measured once, and lets everybody sit at 0.47 m (`SEAT`; another height for one figure: `h.seat = 0.42` before the first sample or bake); the knees make up for it. In `sitdown` and `standup` hands may still sink into a leg.
@@ -58,7 +59,7 @@ Fingers: the files of man and woman have bones for them; stylized.py finds the f
 `ground(h, moves, clip)` measures each clip once on each figure: the foot that carries stands on the floor, the other is lifted by the knee where it would go through, and `speed` is the metres a second at which the soles do not slide. `pace()` and `pictures()` use it, not the `stride` in the file, which is up to a tenth too long.
 
 ## Bare feet
-st-woman, st-blouse, st-shirt and st-blossom have feet for the temples: `barefoot(h, level)` gives a second list of triangles for the same corners (shoes out, feet in, the man's trousers cut clean at the hem). Set it as the index and draw all of it; the usual `index` still wears shoes. Colour and light come from the figure's own skin, so nothing else changes. Turn painted socks off with it. Far file: only the 3,000; the two coarse levels keep their shoes (`undefined`). In `test.html` a name with `!` is barefoot. Made by `"bare":[length, half the ankle, hem, how much higher a metre further forward]`: man `[0.258,0.032,0.122,0.2]`, woman `[0.236,0.0325,0.168,null]`.
+st-blouse, st-shirt and st-blossom have feet for the temples: `barefoot(h, level)` gives a second list of triangles for the same corners (shoes out, feet in, the man's trousers cut clean at the hem). Set it as the index and draw all of it; the usual `index` still wears shoes. Colour and light come from the figure's own skin, so nothing else changes. Turn painted socks off with it. Far file: only the 3,000; the two coarse levels keep their shoes (`undefined`). In `test.html` a name with `!` is barefoot. Made by `"bare":[length, half the ankle, hem, how much higher a metre further forward]`: man `[0.258,0.032,0.122,0.2]`, woman `[0.236,0.0325,0.168,null]`.
 
 ## Going over between levels
 Everybody has 13 numbers (`STRIDE`). The thirteenth, `iD`, says how much is shown: `FADE_GLSL` and `if (away(vD)) discard;`. sort() draws people in the last tenth before a step twice, each time with the dots the other lacks (`soft`, 0 turns it off), and thins them out before the last step. Own coming and going: the last argument of set(), 0..1; the one that takes its place gets the same number below 0.

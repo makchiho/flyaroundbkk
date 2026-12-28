@@ -5,7 +5,7 @@ const HALF = 625; // of a cell
 /** whether any part of the cell round this middle lies in a place without cars or motorbikes */
 export const carless = (E, N) =>
   [[0, 0], [-HALF, -HALF], [HALF, -HALF], [-HALF, HALF], [HALF, HALF]].some(([x, y]) => ways(E + x, N + y) !== ANY); // prettier-ignore
-const MOTOR = new Set('pickup fruitTruck caneTruck tractor carport scooter scooterBox scooterBasket winStand tyreShop tyreBin bottleRack handPump coinPump pump totem apron shelter zebra signal signal2 signRound signWarn signSquare signStop signGive signBig chevron chevronL guide gantry shield stone jersey billboard'.split(' ')), // prettier-ignore
+const MOTOR = new Set('pickup fruitTruck caneTruck tractor carport scooter schoolRide gasRider iceTruck greenTruck scooterBox scooterBasket winStand tyreShop tyreBin bottleRack handPump coinPump pump totem apron shelter zebra signal signal2 signRound signWarn signSquare signStop signGive signBig chevron chevronL guide gantry shield stone jersey billboard'.split(' ')), // prettier-ignore
   BOARDS = new Set(['tourBoard', 'lightBox']),
   CARS = new Set(
     'pickup fruitTruck caneTruck carport signBig gantry shield stone jersey rail railEnd guide chevron chevronL cone billboard signal signal2'.split(

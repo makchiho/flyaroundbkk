@@ -3,7 +3,7 @@
 // again. js/sound/hall.js starts them on a footfall. All tunes are made up here. Entries as in wild.js.
 import { add, addLoop, filter, hz, modes, white } from '../dsp.js';
 import { BAND } from '../../play/radio/inst.js';
-import { GHOSTS, TIME } from './pace.js';
+import { CANDLES, GHOSTS, TIME } from './pace.js';
 import { pitch, pong, STEPS, tup } from './north.js';
 const { floor, exp, pow } = Math;
 // [step of the five notes, beats], null is a breath
@@ -92,7 +92,7 @@ const tin = (sr, r, v) => {
   return modes(0.35, sr, [[f, 0.16, v], [f * 1.47, 0.11, 0.8 * v], [f * 2.09, 0.08, 0.55 * v], [f * 2.76, 0.05, 0.5 * v], [f * 4.3, 0.025, 0.35 * v]], 0.0006); // prettier-ignore
 };
 const gong = (sr, r, f = 98) => BAND.khong(sr, r, { f, d: 2, v: 0.6 }),
-  all = { loop: true, level: -24, ref: 6, reach: 130, sr: 24000 };
+  all = { loop: true, beat: true, level: -24, ref: 6, reach: 130, sr: 24000 };
 export const dances = {
   // the masked ghosts of Dan Sai: three long drums that walk, and call each other at the end of eight steps
   'dance.ghosts': { ...all, level: -23, ref: 7, reach: 260, make: (sr, r) =>
@@ -116,6 +116,35 @@ export const dances = {
           if (r.is(0.7)) hit(tin(sr, r, r.to(0.2, 0.6)), b + r.to(0.1, 0.32), 0.16);
           if (r.is(0.35)) hit(tin(sr, r, r.to(0.1, 0.4)), b + r.to(0.4, 0.75), 0.12);
         }
+    } }) },
+  // a giant's stick comes down once in two steps, the string of old cans swings after it
+  'dance.giants': { ...all, level: -28, ref: 5, reach: 150, make: (sr, r) =>
+    piece(sr, r, GHOSTS, { drums(hit) {
+      const can = (f, v) => modes(0.5, sr, [[f, 0.2, v], [f * 1.32, 0.16, 0.7 * v], [f * 2.3, 0.07, 0.6 * v], [f * 3.7, 0.03, 0.4 * v]], 0.0008);
+      for (const b of [0, 2]) {
+        hit(can(r.to(250, 320), 1), b, 0.4);
+        for (let i = 0; i < 5; i++) hit(can(r.to(360, 620), r.to(0.3, 0.8)), b + r.to(0.1, 1.1), 0.16);
+        for (let i = 0; i < 3; i++) hit(tin(sr, r, r.to(0.3, 0.7)), b + r.to(0, 0.2), 0.1);
+      }
+    } }) },
+  // the candles of Ubon: three long drums and the small cymbals before a wagon, slow; the deep one falls with the left foot. Two troupes, so that
+  // the next wagon does not play the very same
+  'dance.candles': { ...all, n: 2, level: -24, ref: 6, reach: 200, make: (sr, r, k) =>
+    piece(sr, r, CANDLES, { drums(hit, bar) {
+      const f = k ? 88 : 94, call = bar % 4 === 3;
+      hit(pong(sr, f, 1), 0, 0.55);
+      if (bar % 2 === 0) hit(gong(sr, r, k ? 110 : 98), 0, 0.26);
+      hit(tup(sr, r, 176, 0.8), 1, 0.3);
+      hit(pong(sr, f, 0.8), 1.5, 0.34);
+      hit(pong(sr, f * 1.5, 0.9), 2, 0.42);
+      hit(tup(sr, r, 176, 0.8), 3, 0.3);
+      if (bar % 2 !== k) hit(pong(sr, f * 1.5, 0.6), 2.5, 0.26);
+      if (call) for (const b of [3, 3.33, 3.67]) hit(pong(sr, f * 1.5, 0.6 + 0.08 * b), b, 0.32);
+      else hit(pong(sr, f, 0.6), 3.5, 0.24);
+      // the cymbals ring on the one and are held on the other
+      for (const b of [0, 2]) hit(ching(sr), b, 0.06);
+      for (const b of [1, 3]) hit(ching(sr, true), b, 0.07);
+      hit(chap(sr, r), 2, 0.09);
     } }) },
   // fingernails: the long drum and the gongs walk, two and two, and the salo sings over them
   'dance.lep': { ...all, make: (sr, r) =>

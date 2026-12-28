@@ -6,8 +6,8 @@ import { Song } from '../song.js';
 import { SCALE, ladder, run, closest } from '../theory.js';
 export const slot = 260;
 export const names = {
-  titles: [['สายน้ำผ่านลาน', 'Water Through the Court'], ['นกเขาคู่', 'Two Doves'], ['แสงเทียนยามค่ำ', 'Candles at Dusk'], ['ลมโชยใบโพธิ์', 'Wind in the Bodhi Leaves'], ['ดอกบัวบาน', 'Lotus Opening'], ['เดินทางไกล', 'The Long Walk'], ['ฝนพรำบนหลังคา', 'Soft Rain on the Roof'], ['ระฆังเช้า', 'Morning Bell']],
-  bands: [['วงลานหิน', 'Ensemble of the Stone Court'], ['วงใต้ร่มจามจุรี', 'Under the Rain Tree'], ['วงไม้แข็งบ้านสวน', 'Hard Mallets of the Orchard']],
+  titles: [['สายน้ำ', 'Flowing Water'], ['นกเขาคู่', 'Two Doves'], ['แสงเทียนยามค่ำ', 'Candles at Dusk'], ['ลมโชยใบโพธิ์', 'Wind in the Leaves'], ['ดอกบัวบาน', 'Lotus Opening'], ['เดินทางไกล', 'The Long Walk'], ['ฝนพรำบนหลังคา', 'Rain on the Roof'], ['ระฆังเช้า', 'Morning Bell']],
+  bands: [['วงปี่พาทย์', 'gongs']],
 }; // prettier-ignore
 export function compose(seed) {
   const s = new Song({

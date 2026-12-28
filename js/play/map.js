@@ -1,10 +1,14 @@
 // The map of the country, over the whole screen: from all of Thailand down to the soi. Drag, pinch, wheel or keys; touch a place, or any
 // spot, and go there or be shown the way. The ground comes in squares (hud/squares.js); borders, names, pins and the way are drawn over it.
-import { lay, want, fresh } from './hud/squares.js';
+import { lay, want, fresh, large } from './hud/squares.js';
 import { INK } from './hud/ink.js';
 import { desk } from './hud/desk.js';
+import { daily, nearest } from './hud/daily.js';
+import { hooks } from '../hooks.js';
+import { toCountry } from '../land/frame.js';
+import { firstOf } from './hud/arrive.js';
 import { PROVINCES } from './hud/thailand.js';
-import { known, KINDS, EVENINGS } from './hud/known.js';
+import { known, KINDS, EVENINGS, HOURS } from './hud/known.js';
 import { t, own, other, lang, metres, minutes, tongueOf, dress } from './hud/say.js';
 import { kept, keep, once } from './hud/save.js';
 import { wishes } from './hud/wishes.js';
@@ -78,10 +82,12 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
     (p) => fly(p),
     () => (dirty = true),
   );
-  $('.a-map').after(wish.box);
+  const ask = Object.assign(document.createElement('p'), { className: 'a-ask' });
+  $('.a-map').after(wish.box, ask);
   const words = () => {
     dress(root);
     wish.words();
+    ask.textContent = t('where_to');
     input.placeholder = t('find');
     input.setAttribute('aria-label', t('find'));
     c.setAttribute('aria-label', t('map'));
@@ -249,9 +255,9 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
     $('[data-how=drive]').hidden = !can.drive();
     if (!p) return;
     tell(p);
-    if (EVENINGS.has(p.id) && !eve)
-      Promise.all([import('../th/lanna/evening.js'), import('./online/clock.js')]).then(
-        ([m, { clock }]) => ((eve = { ...m, day: () => clock.date() }), picked === p && tell(p)),
+    if (HOURS.has(p.id) && !eve)
+      import('../th/lanna/evening.js').then(
+        (m) => ((eve = m), picked === p && tell(p)),
         (e) => console.warn('evening', e),
       );
     if (p.kind === '.' || !p.area) {
@@ -268,13 +274,13 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
   // the evening of the full moon of November, on any day: js/th/lanna/evening.js, fetched with the first card that offers it
   let eve = null;
   const evening = (p) => {
-    const at = eve && EVENINGS.has(p.id) && (can.evening?.() ?? true) ? eve.now() : undefined,
+    const at = eve && HOURS.has(p.id) && (can.evening?.() ?? true) ? eve.now() : undefined,
       there = at?.id === p.id,
-      next = at === undefined ? null : eve.next(eve.day()).date;
+      next = at === undefined ? null : eve.when(p.id);
     $('.a-eve').hidden = at === undefined;
     if (at === undefined) return;
     $('.a-eve button').textContent = there ? t('today') : own(eve.evenings[p.id].say);
-    $('.a-eve small').textContent = `${own(there ? at.date : next)}, 19:30`;
+    $('.a-eve small').textContent = `${own(there ? at.date : next.date)}, ${eve.when(p.id).time}`;
   };
   const pinOf = (p) => kept.pins.findIndex((q) => hypot(q[0] - p.E, q[1] - p.N) < 40);
   const tell = (p) => {
@@ -289,7 +295,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
       .filter(Boolean)
       .join(', ');
     const isGoal = way.goal && hypot(way.goal.E - p.E, way.goal.N - p.N) < 5;
-    $('.a-line').textContent = isGoal && way.route ? `${metres(way.route.length)}, ${minutes(way.route.seconds)}` : isGoal && way.none ? t('no_way') : p.line ? own(p.line) : ''; // prettier-ignore
+    $('.a-line').textContent = isGoal && way.route ? `${metres(way.route.length)}, ${minutes(way.route.seconds)}` : isGoal && way.none ? t('no_way') : [p.line ? own(p.line) : '', p.kind === 'P' && !isGoal && firstOf(p.id) ? t('starts_at', { name: own(firstOf(p.id).slice(1, 3)) }) : ''].filter(Boolean).join(' '); // prettier-ignore
     $('.a-line').classList.toggle('big', !!isGoal && !!way.route);
     $('[data-do=way]').textContent = isGoal ? t(way.route ? 'set_off' : way.none ? 'stop_way' : 'finding') : t('take_me');
     evening(p);
@@ -372,7 +378,12 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
         l.role = 'option';
         l.setAttribute('aria-selected', String(i === sel));
         l.textContent = own(n);
-        m.textContent = [other(n), own(KINDS[p.kind] || KINDS.l), metres(hypot(p.E - me.E, p.N - me.N))]
+        m.textContent = [
+          other(n),
+          own(KINDS[p.kind] || KINDS.l),
+          metres(hypot(p.E - me.E, p.N - me.N)),
+          p.closed && t('shut_now'),
+        ]
           .filter(Boolean)
           .join(', ');
         l.append(m);
@@ -382,18 +393,45 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
       }),
     );
     if (!found.length && input.value.trim())
-      hits.append(Object.assign(document.createElement('li'), { textContent: t('nothing') }));
+      hits.append(
+        Object.assign(document.createElement('li'), {
+          textContent: daily(input.value) ? t('none_near') + ' ' + input.value.trim() : t('nothing'),
+        }),
+      );
     if (found.length) input.setAttribute('aria-activedescendant', 'a-hit' + sel);
     else input.removeAttribute('aria-activedescendant');
+  };
+  // the nearest of what there really is: stands along the streets that are loaded, beds, places of that kind
+  const everyday = async (what) => {
+    const S = hooks.stalls,
+      [pile, sleep] = await Promise.all([
+        what.things ? import('../th/roadside/pile.js') : null,
+        what.beds ? import('./sleep.js').catch(() => null) : null,
+      ]);
+    return nearest(what, me, {
+      stalls: S
+        ? [...S.all()].map((s) => {
+            const [E, N] = toCountry(s.x, s.z);
+            return { E, N, sells: s.sells, name: s.name, goods: s.goods, s };
+          })
+        : [],
+      open: (o) => S.isOpen(o.s),
+      things: (name) => pile.places(name).map(([x, z]) => toCountry(x, z)),
+      beds: (sleep?.beds || []).map((b) => known.find((p) => p.id === b.id)).filter(Boolean),
+      sort: desk.sort,
+    });
   };
   const search = async () => {
     const q = input.value.trim(),
       n = ++turn;
     sel = 0;
     if (!q) return ((found = []), list());
-    const r = await desk.find(q, me.E, me.N, 8).catch(() => []);
+    const what = daily(q),
+      [near, r] = await Promise.all([what ? everyday(what) : [], desk.find(q, me.E, me.N, 8).catch(() => [])]);
     if (n !== turn) return;
-    found = r;
+    // an everyday word: what is there of that kind, then what has the word itself in its name
+    const named = what ? r.filter((p) => (' ' + p.name.toLowerCase() + ' ').includes(' ' + q.toLowerCase() + ' ')) : r;
+    found = [...near, ...named.filter((p) => !near.some((o) => o.name === p.name))].slice(0, 8);
     list();
   };
   const choose = (i) => {
@@ -685,9 +723,11 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
       // a town and the district it gave its name to lie side by side: one name is enough
       if (p !== picked && written.some((q) => q[0] === name && Math.hypot(q[1] - x, q[2] - y) < 240)) continue;
       const w = g.measureText(name).width,
-        x0 = P ? x - w / 2 : x + 9,
-        mine = p === picked;
-      if (!mine && (!free(x0 - (P ? 4 : 18), y - 10, x0 + w + 4, y + 10) || (!P && x0 + w > W - 4))) {
+        mine = p === picked,
+        // whole names only: an area's moves in from the edge, the chosen one stands left of its needle if there is no room to the right
+        x0 = P ? (x < 0 || x > W ? x - w / 2 : cl(x - w / 2, 6, W - w - 6)) : mine && x + 9 + w > W - 4 ? x - 13 - w : x + 9;
+      if (mine && (x < 0 || x > W)) continue; // chosen, but out of the picture: no half name at its edge
+      if (!mine && (!free(x0 - (P ? 4 : 18), y - 10, x0 + w + 4, y + 10) || x0 < 4 || x0 + w > W - 4)) {
         // no room for the name: the sign alone, if that fits
         if (!P && p.famous && cam.k < 260 && free(x - 8, y - 8, x + 8, y + 8)) (sign(p.kind, x, y), boxes.push([x - 8, y - 8, x + 8, y + 8]), drawn.push([x - 8, y - 8, x + 8, y + 8, p])); // prettier-ignore
         continue;
@@ -724,7 +764,11 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
         y = Y(p[1]);
       if (x < 0 || y < 0 || x > W || y > H) continue;
       needle(x, y, '#fff', INK.edge);
-      if (p[2] && cam.k < 200) text(p[2], x + 9, y - 14, `500 13px ${FONT}`);
+      if (p[2] && cam.k < 200) {
+        g.font = `500 13px ${FONT}`;
+        const w = g.measureText(p[2]).width;
+        text(p[2], x + 9 + w > W - 4 ? x - 13 - w : x + 9, y - 14, g.font);
+      }
       drawn.push([x - 9, y - 26, x + 9, y, { name: p[2], th: '', E: p[0], N: p[1], kind: '.', size: 60 }]);
     }
     if (picked) needle(X(picked.E), Y(picked.N), INK.way, '#fff');
@@ -859,6 +903,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
       root.hidden = false;
       words();
       size();
+      large(true);
       Object.assign(to, { E: me.E, N: me.N, k: way.route ? to.k : cl(to.k, 1.5, 24) });
       Object.assign(cam, to);
       if (!areas) desk.areas().then((a) => a && ((areas = a), (dirty = true))).catch(() => {}); // prettier-ignore
@@ -874,9 +919,9 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
     /**
      * Down into the picture of a place, its name on it, and away when the world itself stands there. words: { name, line };
      * share() -> { of: 0 to 1, what: which part is being fetched, foot: whether one can stand there }. Twelve seconds, then one sees what there
-     * is; without ground underfoot a minute at most
+     * is; without ground underfoot a minute at most. ready(): the last thing before the map goes, a promise
      */
-    async dive(E, N, words, share) {
+    async dive(E, N, words, share, ready) {
       const t0 = performance.now(),
         box = $('.a-there'),
         [title, second, line, bar, what] = box.children,
@@ -912,6 +957,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
         what.textContent = bar.hidden ? '' : t(s.what);
         await wait(80);
       }
+      if (open) await ready?.();
       root.classList.add('gone');
       await wait(700);
       root.classList.remove('going', 'gone');
@@ -926,6 +972,8 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
       input.value = '';
       found = [];
       hits.hidden = true;
+      c.width = c.height = 0; // four bytes for every point of the screen
+      large(false);
     },
   };
 }

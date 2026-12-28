@@ -1,5 +1,6 @@
 // What the places on the Andaman coast have in common: sand that runs out under the water, foam round the rocks, boats that rock at their
 // ropes, ways on piles and rows of stalls. Heights are metres above the sea (`level: 0` in place.js).
+import { fishes } from './andaman-wall.js';
 import { boat } from './kit/town.js';
 import { COPY } from './kit/mats.js';
 import { within } from './karst-field.js';
@@ -98,15 +99,30 @@ export const longtail = (g) => boat(g, 11, { kind: 'longtail', colour: COPY, woo
 export function speedboat(g, l = 10, band = COPY) {
   const w = l * 0.27, n = g.sides(12, 6), up = 1.05; // prettier-ignore
   const half = (t) => (w / 2) * (t < 0.55 ? 1 : 1 - ((t - 0.55) / 0.45) ** 2.2), sheer = (t) => up + 0.35 * t * t, keel = (t) => -0.35 + 1.1 * max(0, (t - 0.7) / 0.3) ** 2; // prettier-ignore
-  // v from a to b of the height: blue against weed as far as the water reaches, white above
-  const side = (s, a, b) => (u, q) => {
-    const v = a + (b - a) * q, t = s > 0 ? 1 - u : u, y = keel(t) + (sheer(t) - keel(t)) * v; // prettier-ignore
-    return [s * half(t) * (0.35 + 0.65 * min(1, v * 1.7)), y, (t - 0.5) * l];
+  // the section: from the keel out to the chine, from there up to the rail; blue against weed a hand over the water, white above
+  const chine = (t) => keel(t) + 0.32 * min(1, (1 - t) * 3 + 0.25), wet = (t) => max(0.03, (0.13 - chine(t)) / (sheer(t) - chine(t))); // prettier-ignore
+  const bottom = (s) => (u, q) => { const t = s > 0 ? 1 - u : u; return [s * half(t) * 0.84 * q, keel(t) + (chine(t) - keel(t)) * q ** 1.15, (t - 0.5) * l]; }; // prettier-ignore
+  const side = (s, up) => (u, q) => {
+    const t = s > 0 ? 1 - u : u, v = up ? wet(t) + (1 - wet(t)) * q : wet(t) * q, y = chine(t) + (sheer(t) - chine(t)) * v; // prettier-ignore
+    return [s * half(t) * (0.84 + 0.16 * min(1, v * 1.6)), y, (t - 0.5) * l];
   };
-  g.push().ink('glaze', 0x24506e).sheet(side(1, 0, 0.32), n, 1).sheet(side(-1, 0, 0.32), n, 1);
-  g.quad(...[1, -1].flatMap((s) => [[s * half(0) * 0.35, -0.35, -l / 2], [s * half(0.7) * 0.35, -0.35, l * 0.2]]).sort((a, b) => a[2] - b[2] || a[0] * (a[2] < 0 ? 1 : -1) - b[0] * (b[2] < 0 ? 1 : -1))); // prettier-ignore
-  g.ink('glaze', 0xf4f4f0).sheet(side(1, 0.32, 1), n, 2).sheet(side(-1, 0.32, 1), n, 2);
-  g.quad([-w / 2, sheer(0), -l / 2], [w / 2, sheer(0), -l / 2], [w * 0.18, -0.35, -l / 2], [-w * 0.18, -0.35, -l / 2]);
+  g.push().ink('glaze', 0x24506e, { age: 0.3 });
+  for (const s of [1, -1]) g.sheet(bottom(s), n, 2).sheet(side(s, false), n, 1);
+  g.tri([w * 0.42, chine(0), -l / 2], [0, keel(0), -l / 2], [-w * 0.42, chine(0), -l / 2]);
+  if (g.fine) {
+    // keel and lift strakes, legs and screws of the engines: what one sees who dives below
+    const along = (x, a, b, r) => g.tube(Array.from({ length: 9 }, (_, i) => { const t = a + ((b - a) * i) / 8, q = x / 0.84; return [half(t) * x, keel(t) + (chine(t) - keel(t)) * abs(q) ** 1.15 - 0.01, (t - 0.5) * l, r]; }), 4); // prettier-ignore
+    along(0, 0.02, 0.97, 0.035);
+    for (const m of [-1, 1]) (along(m * 0.36, 0.03, 0.86, 0.022), along(m * 0.62, 0.03, 0.82, 0.022));
+    for (const x of [-0.5, 0.5]) {
+      const z = -l / 2 - 0.34;
+      g.ink('metal', 0x20262c).box(x, -0.62, z, 0.09, 1.0, 0.26, { top: 1.3 }).box(x, -0.2, z - 0.06, 0.26, 0.025, 0.46, { under: true }); // prettier-ignore
+      g.tube([[x, -0.52, z + 0.22, 0.02], [x, -0.52, z + 0.08, 0.075], [x, -0.52, z - 0.16, 0.06], [x, -0.52, z - 0.3, 0.02]], 8); // prettier-ignore
+      for (let k = 0; k < 3; k++) { const a = (k * 2 * PI) / 3 + x, c = cos(a), d = sin(a); for (const f of [1, -1]) g.ink('steel', 0xa8acac).quad(...[[0.05, -0.05, 0.02], [0.2, -0.08, 0.05], [0.2, 0.08, -0.05], [0.05, 0.05, -0.02]][f > 0 ? 'slice' : 'reverse']().map(([r, h, e]) => [x + r * c - h * d, -0.52 + r * d + h * c, z - 0.24 + e])); } // prettier-ignore
+    }
+  }
+  g.ink('glaze', 0xf4f4f0).sheet(side(1, true), n, 2).sheet(side(-1, true), n, 2);
+  g.quad([-w / 2, sheer(0), -l / 2], [w / 2, sheer(0), -l / 2], [w * 0.42, chine(0), -l / 2], [-w * 0.42, chine(0), -l / 2]);
   g.ink('plain', 0xd8d4c8).flat([...Array.from({ length: n + 1 }, (_, i) => [half(i / n) * 0.96, (i / n - 0.5) * l]), ...Array.from({ length: n + 1 }, (_, i) => [-half(1 - i / n) * 0.96, (0.5 - i / n) * l])], 0.75); // prettier-ignore
   g.ink('glaze', band).both((g) => g.tube(Array.from({ length: n + 1 }, (_, i) => [half(i / n) * 1.0, sheer(i / n) - 0.14, (i / n - 0.5) * l, 0.07]), 5)); // prettier-ignore
   if (g.fine) for (const s of [-1, 1]) g.ink('plain', 0xe8e4d8).box(s * w * 0.32, 0.75, -l * 0.08, 0.45, 0.45, l * 0.5); // prettier-ignore
@@ -151,10 +167,17 @@ export function buoys(P, name, line, every = 3, colour = 0xe8641e) {
     const l = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(l / every)); // prettier-ignore
     for (let k = 0; k < n; k++) rows.push([a[0] + ((b[0] - a[0]) * k) / n, 0, a[1] + ((b[1] - a[1]) * k) / n, 0, 1, colour]);
   });
-  P.copies(name, { near: 60, far: 420 }, (g) => g.ink('plain', COPY).ball(0, 0.06, 0, 0.2, 0.17, 0.2, 9), rows);
+  P.copies(name, { near: 30, close: 7, far: 420 }, (g) => g.ink('plain', COPY).ball(0, 0.06, 0, 0.2, 0.17, 0.2, g.fine ? 22 : g.level ? 12 : 6), rows);
+  // the rope hangs a little under the water from float to float
+  P.part(name + ' rope', { near: 50, close: 0, solid: false }, (g) => {
+    if (!g.level) return;
+    const end = line.at(-1);
+    g.ink('plain', 0xd8c890, { age: 0.5 }).tube([...rows, [end[0], 0, end[1]]].flatMap(([x, , z], i, A) => { const b = A[i + 1]; return b ? [[x, -0.05, z, 0.013], [(x + b[0]) / 2, -0.24, (z + b[2]) / 2, 0.013]] : [[x, -0.05, z, 0.013]]; }), 3, { caps: false }); // prettier-ignore
+  });
 }
 // ---- ways and stalls ----
-/** A way on piles along points [x, y, z], its floor at y. o: w, mat, rail: 'steel' | 'rope' | 0, sides: [-1, 1] which have one, down(x, z): what the piles stand on, piles: metres between */
+/** A way on piles along points [x, y, z], its floor at y. o: w, mat, rail: 'steel' | 'rope' | 0, sides: [-1, 1] which have one, down(x, z): what the piles stand on, piles: metres between;
+ *  only(x, z): draw but the stretches whose middle lies there, so that a long way can be cut into parts and looks the same */
 export function walkway(
   g,
   line,
@@ -169,6 +192,7 @@ export function walkway(
     thick = 0.22,
     age = 0.5,
     pile = 0.24,
+    only,
   } = {},
 ) {
   const Q = [];
@@ -185,6 +209,7 @@ export function walkway(
   const at = (i, s, y = 0) => [Q[i][0] + N[i][0] * s, Q[i][1] + y, Q[i][2] + N[i][1] * s];
   g.push();
   for (let i = 0; i + 1 < Q.length; i++) {
+    if (only && !only((Q[i][0] + Q[i + 1][0]) / 2, (Q[i][2] + Q[i + 1][2]) / 2)) continue;
     const A = Q[i], B = Q[i + 1], run = hypot(B[0] - A[0], B[2] - A[2]), rise = B[1] - A[1], n = g.fine && abs(rise) / run > 0.28 ? max(1, round(abs(rise) / 0.18)) : 1; // prettier-ignore
     g.ink(mat, colour, { age, q: mat === 'teak' ? 1 : 0 });
     const L = (s, t, y) => { const a = at(i, s), b = at(i + 1, s); return [a[0] + (b[0] - a[0]) * t, y, a[2] + (b[2] - a[2]) * t]; }; // prettier-ignore
@@ -206,17 +231,26 @@ export function walkway(
       g.ink(mat === 'teak' ? 'bark' : 'concrete', mat === 'teak' ? 0x6a5a48 : undefined, { age: 0.8 });
       for (const s of [-1, 1]) {
         const p = at(i, s * (w / 2 - 0.15), -thick), d = down(p[0], p[2]); // prettier-ignore
-        if (p[1] > d) g.tube([[p[0], d, p[2], pile / 2], [p[0], p[1], p[2], pile / 2]], 6); // prettier-ignore
+        if (p[1] > d) g.tube([[p[0], d, p[2], pile / 2], [p[0], p[1], p[2], pile / 2]], 6, { caps: false }); // prettier-ignore
       }
     }
   }
+  // the stretches of rail that are to be drawn: from which point to which
+  const runs = only ? [] : [[0, Q.length - 1]];
+  if (only)
+    for (let i = 0; i + 1 < Q.length; i++) {
+      if (!only((Q[i][0] + Q[i + 1][0]) / 2, (Q[i][2] + Q[i + 1][2]) / 2)) continue;
+      if (runs.at(-1)?.[1] === i) runs.at(-1)[1] = i + 1;
+      else runs.push([i, i + 1]);
+    }
   if (rail && g.shows(0.05))
     for (const s of sides) {
       const o = s * (w / 2 - 0.06);
       g.ink(rail === 'rope' ? 'teak' : 'metal', rail === 'rope' ? 0x7a5a3a : 0xd8d8d2, { age: 0.45 });
-      for (let i = 0; i < Q.length; i++) if (g.fine) g.tube([[...at(i, o), 0.03], [...at(i, o, 1.05), 0.03]], 5); // prettier-ignore
+      for (let i = 0; i < Q.length; i++) if (g.fine && (!only || only(Q[i][0], Q[i][2]))) g.tube([[...at(i, o), 0.03], [...at(i, o, 1.05), 0.03]], 5); // prettier-ignore
       g.ink(rail === 'rope' ? 'rope' : 'metal', rail === 'rope' ? undefined : 0xd8d8d2, { age: 0.45 });
-      for (const y of rail === 'rope' ? [1.02, 0.6] : [1.05, 0.55]) g.tube(Q.map((_, i) => [...at(i, o, y - (rail === 'rope' ? 0.05 : 0)), rail === 'rope' ? 0.022 : 0.028]), 5); // prettier-ignore
+      for (const y of rail === 'rope' ? [1.02, 0.6] : [1.05, 0.55])
+        for (const [i0, i1] of runs) g.tube(Q.slice(i0, i1 + 1).map((_, i) => [...at(i0 + i, o, y - (rail === 'rope' ? 0.05 : 0)), rail === 'rope' ? 0.022 : 0.028]), 5); // prettier-ignore
     }
   return g.pop();
 }
@@ -276,7 +310,17 @@ const NAMES = {
   rest: [['นวดแผนไทย', 'THAI MASSAGE'], ['นวดเท้า', 'FOOT MASSAGE'], ['นวดน้ำมัน', 'OIL MASSAGE'], ['ร้านทำเล็บ', 'NAILS'], ['สปาริมหาด', 'BEACH SPA']],
 }; // prettier-ignore
 // white tubes hang in these, warm bulbs in all others
-const COOL = new Set(['MINIMART', 'PHARMACY', 'COCONUT ICE CREAM', 'EXCHANGE', 'LAUNDRY', 'SEAFOOD', 'STEAMED CRAB', 'BOAT NOODLES', 'NAILS']);
+const COOL = new Set([
+  'MINIMART',
+  'PHARMACY',
+  'COCONUT ICE CREAM',
+  'EXCHANGE',
+  'LAUNDRY',
+  'SEAFOOD',
+  'STEAMED CRAB',
+  'BOAT NOODLES',
+  'NAILS',
+]);
 const KINDS = ['food', 'bar', 'shop', 'trip', 'rest', 'shop', 'bar', 'food', 'trip'];
 // a printed view of the islands, 0.85 by 1 m: sky, sea, sand, two rocks and a long-tail; its foot at 0, 0
 function poster(g, dice) {
@@ -288,20 +332,34 @@ function poster(g, dice) {
   band(sea, 0.3, 0.5);
   band(near, 0.14, 0.3);
   band(0xe8d8b4, 0.03, 0.14);
-  for (const [r, dark] of [[0.13 + 0.08 * dice(), 0x54604c], [0.09 + 0.05 * dice(), 0x3e5a3e]]) { // prettier-ignore
+  for (const [r, dark] of [
+    [0.13 + 0.08 * dice(), 0x54604c],
+    [0.09 + 0.05 * dice(), 0x3e5a3e],
+  ]) {
+    // prettier-ignore
     const x = -0.26 + 0.5 * dice(), h = r * (1.2 + 1.4 * dice()); // prettier-ignore
     const L = [[-r, 0], [r * 0.95, 0], [r, h * 0.6], [r * 0.5, h], [-r * 0.3, h * 0.93], [-r * 1.05, h * 0.5]].map(([a, b]) => [x + a, 0.49 + b, 0.016]); // prettier-ignore
     g.ink('plain', dark);
     for (let i = 1; i < 5; i++) g.tri(L[0], L[i], L[i + 1]);
   }
   const x = -0.15 + 0.3 * dice();
-  g.ink('plain', 0x6a3a24).quad([x - 0.1, 0.24, 0.017], [x + 0.09, 0.24, 0.017], [x + 0.17, 0.31, 0.017], [x - 0.14, 0.27, 0.017]);
+  g.ink('plain', 0x6a3a24).quad(
+    [x - 0.1, 0.24, 0.017],
+    [x + 0.09, 0.24, 0.017],
+    [x + 0.17, 0.31, 0.017],
+    [x - 0.14, 0.27, 0.017],
+  );
 }
 /** One small shop of wood under a roof of palm or iron, w wide, d deep, its open front at z = 0 looking to +z */
 export function shack(P, g, kind, { w = 6, d = 5, sign, seed = 1, roof } = {}) {
   let s = seed * 7919 + 13;
   const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647,
-    h = 2.75, palm = roof ?? dice() < 0.55, wall = [0x8a6a48, 0x6f523a, 0x9a8058, 0x4f7f86, 0xb9a888][floor(dice() * 5)]; // prettier-ignore
+    h = 2.75,
+    palm = roof ?? dice() < 0.55,
+    plain = [0x8a6a48, 0x6f523a, 0x9a8058, 0x4f7f86, 0xb9a888][floor(dice() * 5)], // prettier-ignore
+    // three in five are painted, as everybody does who wants to be seen in such a row
+    wall = seed % 5 < 3 ? [0x2f9a98, 0xe0a63a, 0xd4684c, 0x3a78b0, 0x86bfa0, 0xe6dfce][seed % 6] : plain,
+    sea = sign && /DIVE|SNORKEL|KAYAK/.test(sign[1]);
   g.ink('teak', 0x8a7254, { q: 1, age: 0.6 }).box(0, -0.6, -d / 2, w, 0.85, d, { no: 'y' });
   g.ink('teak', wall, { age: 0.55 });
   g.box(0, 0.25, -d + 0.05, w, h - 0.25, 0.1).both((g) => g.box(w / 2 - 0.05, 0.25, -d * 0.62, 0.1, h - 0.25, d * 0.76));
@@ -372,9 +430,19 @@ export function shack(P, g, kind, { w = 6, d = 5, sign, seed = 1, roof } = {}) {
       g.ink('cloth', [0xd8a040, 0x9a3a4a, 0x3a7a78][k % 3]).box(x, 0.25, -d * 0.55, 0.9, 0.22, 2.0).ink('cloth', 0xf0ece0).box(x, 0.47, -d * 0.55 - 0.75, 0.5, 0.12, 0.34); // prettier-ignore
     }
   } else {
-    g.ink('teak', 0x7a5a3a).box(0, 0.25, -1.1, w * 0.6, 0.95, 0.6).ink('teak', 0x5a3e26).box(0, 1.2, -1.1, w * 0.64, 0.05, 0.7, { under: true });
+    if (sea) {
+      // the wall behind is the sea itself, and a kayak hangs over the heads
+      const k = min((w - 0.4) / 5.6, 0.82);
+      g.at(0, 0.27, -d + 0.13, 0, k, (g) => fishes(g, 5.6, 2.95));
+      g.at(0, h - 0.62, -0.75, 90, 0.92, (g) => kayakIn(g, seed % 2 ? 0xe8842a : 0xd8c030));
+      g.ink('rope', 0xd8d0b8).both((g) => g.box(1, h - 0.45, -0.75, 0.02, 0.45, 0.02));
+    }
+    g.ink('teak', 0x7a5a3a)
+      .box(0, 0.25, -1.1, w * 0.6, 0.95, 0.6)
+      .ink('teak', 0x5a3e26)
+      .box(0, 1.2, -1.1, w * 0.64, 0.05, 0.7, { under: true });
     // pictures of islands and prices on the wall
-    for (let k = 0, n = floor(w / 1.1) - 1; k < n; k++) g.at(-w / 2 + 1 + k * 1.1, 1.3, -d + 0.14, 0, 1, (g) => poster(g, dice)); // prettier-ignore
+    for (let k = 0, n = sea ? 0 : floor(w / 1.1) - 1; k < n; k++) g.at(-w / 2 + 1 + k * 1.1, 1.3, -d + 0.14, 0, 1, (g) => poster(g, dice)); // prettier-ignore
   }
   g.solid(true);
 }
@@ -434,7 +502,15 @@ export function lane(
           key = floor((run + m) / piece);
         (groups.get(key) || groups.set(key, []).get(key)).push(o);
         all.push(o);
-        if (night) P.lamp(x - nx * 0.6, y(x, z) + 2.4, z - nz * 0.6, COOL.has(sign[1]) ? night * 0.9 : night, COOL.has(sign[1]) ? 0xdcecff : 0xffd2a0, { r: 7 });
+        if (night)
+          P.lamp(
+            x - nx * 0.6,
+            y(x, z) + 2.4,
+            z - nz * 0.6,
+            COOL.has(sign[1]) ? night * 0.55 : night,
+            COOL.has(sign[1]) ? 0xdcecff : 0xffd2a0,
+            { r: 7 },
+          );
       }
       free[side] = run + t;
     }
@@ -456,7 +532,7 @@ export function palms(P, line, every = 9, { y, seed = 1, h = [8, 14], kind = 'co
     let t = left;
     for (; t < l; t += every * (0.6 + 0.8 * dice())) {
       const x = a[0] + ((b[0] - a[0]) * t) / l + (dice() - 0.5) * 2 * off, z = a[1] + ((b[1] - a[1]) * t) / l + (dice() - 0.5) * 2 * off; // prettier-ignore
-      P.tree(kind, x, z, h[0] + (h[1] - h[0]) * dice(), { y: y?.(x, z), lamp: 0 });
+      P.tree(kind, x, z, h[0] + (h[1] - h[0]) * dice(), { y: y?.(x, z), lamp: 0, roots: true });
     }
     left = t - l;
   }

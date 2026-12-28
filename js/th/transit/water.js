@@ -4,6 +4,7 @@ import { Course } from './course.js';
 import { voyage, lookup } from './timetable.js';
 import { below } from './course.js';
 import { BOATS } from './boats.js';
+import { HEAD, BERTH } from './berth.js';
 import { dice } from '../../play/online/clock.js';
 import { livery as L } from './kinds.js';
 // model, metres of its turning circle, m/s, a boat every so many seconds, seconds at stops and at the ends, metres it keeps to the right of the drawn line, metres
@@ -17,10 +18,10 @@ export const TRADES = {
   fast: { model: 'ferry', round: 75, top: 14, every: 3600, dwell: 300, stay: 700, right: 60, turn: 300, colours: [L.purple, L.night], th: 'เรือเร็วโดยสาร', en: 'Fast ferry' }, // prettier-ignore
   tail: { model: 'tail', alone: true, round: 18, top: 9, every: 1500, dwell: 120, stay: 300, right: 10, turn: 70, colours: [L.sky, L.jade, L.coral], th: 'เรือหางยาว', en: 'Long-tail boat' }, // prettier-ignore
   speed: { model: 'speed', round: 26, top: 15.5, every: 1800, dwell: 200, stay: 420, right: 30, turn: 140, colours: [L.coral, L.sky, L.yellow, L.jade], th: 'สปีดโบ๊ท', en: 'Speedboat' }, // prettier-ignore
+  raft: { model: 'raft', alone: true, round: 8, top: 1.6, every: 600, dwell: 60, stay: 70, right: 0, turn: 24, step: 9, colours: [L.jade], th: 'แพไม้ไผ่', en: 'Bamboo raft' }, // prettier-ignore
 };
-export const HEAD = 6, // depth of the pontoon
-  BERTH = 44, // from one pontoon to the next where routes share a pier
-  RAMP = 6.4; // the bow ramp of a car ferry
+export { HEAD, BERTH };
+export const RAMP = 6.4; // the bow ramp of a car ferry
 const num = (id) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 const TAU = 2 * Math.PI,
   mod = (a) => ((a % TAU) + TAU) % TAU;
@@ -104,6 +105,7 @@ export function steer(a, b, r, land = () => false) {
 // to the right of the line there]
 const HANDS = {
   ayutthaya: { land: { 3: 5.5 } },
+  'ayutthaya-round': { narrow: [[4050, 68985, 40, 1, 0]] },
   thewet: { berths: { 0: -0.35 } },
   express: {
     narrow: [
@@ -179,12 +181,22 @@ function rounded(L, r) {
   return out;
 }
 const smooth = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
+/** the pier of a route at which a boat lying still at E, N is, or null (the express lies 16.7 m from the middle of its pier) */
+export function moored(stations, E, N) {
+  let best = null,
+    d = 20;
+  for (const q of stations) {
+    const e = Math.hypot(q.E - E, q.N - N);
+    if (e < d) ((best = q), (d = e));
+  }
+  return best;
+}
 export class Voyage {
   // made: what pack() gave in the worker, so that the page need not work it out again
   constructor(d, made = null) {
     Object.assign(this, { id: d.id, th: d.th, en: d.en, kind: d.kind });
     this.trade = TRADES[d.kind];
-    if (d.stay) this.trade = { ...this.trade, stay: d.stay };
+    if (d.stay || d.trade) this.trade = { ...this.trade, ...d.trade, stay: d.stay ?? this.trade.stay }; // a line with manners of its own
     this.boat = BOATS[this.trade.model];
     this.water = true;
     const E = [d.x[0] / 10],
@@ -277,7 +289,8 @@ export class Voyage {
         [c, s],
       ]; // bow to the land, and out again backwards
     }
-    const through = q.i > 0 && q.i < this.stations.length - 1,
+    // (a raft has no room to turn: it goes down bow first and comes back stern first)
+    const through = (q.i > 0 && q.i < this.stations.length - 1) || this.kind === 'raft',
       k = through ? way : 1,
       t = [q.t[0] * k, q.t[1] * k];
     return [t, t];
@@ -287,7 +300,7 @@ export class Voyage {
   way(way) {
     const B = this.base,
       { right, turn, round } = this.trade,
-      step = B.len > 25000 ? 160 : Math.min(40, B.len / 8),
+      step = this.trade.step ?? (B.len > 25000 ? 160 : Math.min(40, B.len / 8)),
       S = way > 0 ? this.stations : [...this.stations].reverse(),
       E = [],
       N = [],
@@ -303,7 +316,8 @@ export class Voyage {
     const spot = (q) => {
       // two boats of a line may lie at a pier at once, stern to stern
       const through = q.i > 0 && q.i < this.stations.length - 1,
-        o = through && !this.trade.alone ? this.boat.half + 1.3 : 0,
+        // where the line ends the boat has the pier to itself, but the stern, where one gets on, must lie at it and not beyond
+        o = this.trade.alone || this.kind === 'car' ? 0 : through ? this.boat.half + 1.3 : Math.max(0, -this.boat.door[0] - 3.8),
         [t] = this.lie(q, way);
       return { E: q.E + t[0] * o, N: q.N + t[1] * o };
     };
@@ -430,7 +444,8 @@ export class Voyage {
     out.E = P[0];
     out.N = P[1];
     out.a = Math.atan2(P[3], P[2]);
-    out.astern = false;
+    out.astern = this.kind === 'raft' && way < 0;
+    if (out.astern) out.a += Math.PI;
     if (this.kind === 'car') {
       // out from the ramp backwards, then she swings round
       const r = this.trade.turn;

@@ -15,33 +15,69 @@ export const PART = 9;
 const G = 30, // side of the squares in which streets are looked up
   NEAR = 2, // a leg and the gap beside it at most
   NONE = [];
-/** The streets a leg must keep off, sorted by place. add(line, x, y): a line whose 0, 0 lies at x, y; at(x, y) -> its pieces near there */
+const wider = (a, n) => {
+  if (n <= a.length) return a;
+  const b = new a.constructor(Math.max(n, a.length * 2));
+  b.set(a);
+  return b;
+};
+/** The streets a leg must keep off, sorted by place. add(line, x, y): a line whose 0, 0 lies at x, y; some(x, y, test) -> whether test(x, y, dx,
+ *  dy, half its width, height from, height to, is it a track) says yes to one of its pieces near there. In plain arrays: the streets of nine
+ *  squares are a hundred thousand pieces, and as small lists they filled the memory of a phone */
 export class Field {
-  map = new Map();
+  s = new Float64Array(8 * 4096); // the pieces
+  n = 0;
+  last = new Map(); // square -> its last entry, counted from 1 ...
+  prev = new Int32Array(16384); // ... the one before it ...
+  piece = new Int32Array(16384); // ... and whose they are
+  entries = 0;
   tracks = new Map(); // elevated rails, seen from further off
+  shut = null; // (x, y) => true where no pier may stand, whatever runs there
   add(M, x = 0, y = 0) {
     if ((M.c > 6.5 && M.c < 8) || !(M.w > 0)) return this;
     const w = M.c >= 8 ? Math.max(M.w / 2, 1.9) : M.w / 2,
-      q = w + NEAR;
+      q = w + NEAR,
+      rail = M.c >= 8,
+      reach = q + G * 0.71;
+    this.s = wider(this.s, (this.n + M.x.length) * 8);
     for (let i = 1; i < M.x.length; i++) {
-      const [ax, ay, bx, by] = [M.x[i - 1] + x, M.y[i - 1] + y, M.x[i] + x, M.y[i] + y],
-        s = [ax, ay, bx - ax, by - ay, w, M.h ? M.h[i - 1] : 0, M.h ? M.h[i] : 0, M.c >= 8],
-        l = Math.hypot(s[2], s[3]) || 1,
-        reach = q + G * 0.71;
+      const ax = M.x[i - 1] + x,
+        ay = M.y[i - 1] + y,
+        bx = M.x[i] + x,
+        by = M.y[i] + y,
+        dx = bx - ax,
+        dy = by - ay,
+        h0 = M.h ? M.h[i - 1] : 0,
+        h1 = M.h ? M.h[i] : 0,
+        l = Math.hypot(dx, dy) || 1,
+        s = this.s,
+        me = this.n++;
+      s[me * 8] = ax;
+      s[me * 8 + 1] = ay;
+      s[me * 8 + 2] = dx;
+      s[me * 8 + 3] = dy;
+      s[me * 8 + 4] = w;
+      s[me * 8 + 5] = h0;
+      s[me * 8 + 6] = h1;
+      s[me * 8 + 7] = rail ? 1 : 0;
       for (let u = Math.floor((Math.min(ax, bx) - q) / G); u <= (Math.max(ax, bx) + q) / G; u++)
         for (let v = Math.floor((Math.min(ay, by) - q) / G); v <= (Math.max(ay, by) + q) / G; v++) {
           // a long slanting piece passes only some of the squares of its box
-          if (Math.abs(((u + 0.5) * G - ax) * s[3] - ((v + 0.5) * G - ay) * s[2]) / l > reach) continue;
+          if (Math.abs(((u + 0.5) * G - ax) * dy - ((v + 0.5) * G - ay) * dx) / l > reach) continue;
           const k = u * 65536 + v,
-            b = this.map.get(k);
-          b ? b.push(s) : this.map.set(k, [s]);
+            e = ++this.entries;
+          if (e >= this.prev.length) ((this.prev = wider(this.prev, e + 1)), (this.piece = wider(this.piece, e + 1)));
+          this.prev[e] = this.last.get(k) ?? 0;
+          this.piece[e] = me;
+          this.last.set(k, e);
         }
-      if (M.c >= 8 && M.h)
+      if (rail && M.h)
         for (let u = Math.floor((Math.min(ax, bx) - 17) / G); u <= (Math.max(ax, bx) + 17) / G; u++)
           for (let v = Math.floor((Math.min(ay, by) - 17) / G); v <= (Math.max(ay, by) + 17) / G; v++) {
             const k = u * 65536 + v,
-              b = this.tracks.get(k);
-            b ? b.push(s) : this.tracks.set(k, [s]);
+              b = this.tracks.get(k),
+              t = [ax, ay, dx, dy, w, h0, h1];
+            b ? b.push(t) : this.tracks.set(k, [t]);
           }
     }
     return this;
@@ -60,9 +96,40 @@ export class Field {
     }
     return out.sort((a, b) => a - b);
   }
-  at(x, y) {
-    return this.map.get(Math.floor(x / G) * 65536 + Math.floor(y / G)) || NONE;
+  some(x, y, test) {
+    const { s, prev, piece } = this;
+    for (let e = this.last.get(Math.floor(x / G) * 65536 + Math.floor(y / G)) ?? 0; e; e = prev[e]) {
+      const o = piece[e] * 8;
+      if (test(s[o], s[o + 1], s[o + 2], s[o + 3], s[o + 4], s[o + 5], s[o + 6], s[o + 7])) return true;
+    }
+    return false;
   }
+}
+/** The same seen from some kilometres off: a plain row down the middle. Whether one stands three metres further left nobody sees from there, and
+ *  to find that out for all of Bangkok took ten seconds of every visit */
+export function row(L) {
+  const rail = L.c >= 8,
+    every = rail ? 28 : 34,
+    th = rail ? 1.7 : 1.5,
+    r = rail ? 0.85 : Math.min(1.5, 0.7 + L.w * 0.05),
+    low = L.g ? -2 : 0,
+    out = [];
+  let next = every / 2,
+    d = 0;
+  for (let i = 1; i < L.x.length; i++) {
+    const dx = L.x[i] - L.x[i - 1],
+      dy = L.y[i] - L.y[i - 1],
+      l = Math.hypot(dx, dy) || 1;
+    for (; next < d + l; next += every) {
+      const t = (next - d) / l,
+        mix = (a) => (a ? a[i - 1] * (1 - t) + a[i] * t : 0),
+        up = mix(L.h),
+        foot = mix(L.g);
+      if (up >= 4.2) out.push(mix(L.x), mix(L.y), Math.atan2(-dx, -dy), r, r * 0.85, foot + low, foot + up - th, 0, 0);
+    }
+    d += l;
+  }
+  return Float32Array.from(out);
 }
 /** L: a line with heights h above the ground (js/worker.js); all: the lines around it, or a Field of them in which the 0, 0 of L lies at X, Y
  *  -> Float32Array of parts */
@@ -94,11 +161,11 @@ export function piers(L, all, X = 0, Y = 0) {
     },
     free = (x, y, up, gap) => {
       ((x += X), (y += Y));
-      for (const [ax, ay, dx, dy, w, h0, h1] of field.at(x, y)) {
+      if (field.shut?.(x, y)) return false;
+      return !field.some(x, y, (ax, ay, dx, dy, w, h0, h1) => {
         const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
-        if (Math.hypot(ax + dx * t - x, ay + dy * t - y) < w + gap && h0 + (h1 - h0) * t < up - ROOM) return false;
-      }
-      return true;
+        return Math.hypot(ax + dx * t - x, ay + dy * t - y) < w + gap && h0 + (h1 - h0) * t < up - ROOM;
+      });
     },
     // may there be a crosshead from o = a to b under the deck: a slip road that climbs beside it runs through there
     open = (p, a, b, y0, y1) => {
@@ -107,24 +174,24 @@ export function piers(L, all, X = 0, Y = 0) {
         const o = a + ((b - a) * i) / n,
           x = p.x + p.nx * o + X,
           y = p.y + p.ny * o + Y;
-        for (const [ax, ay, dx, dy, w, h0, h1, track] of field.at(x, y)) {
+        const shut = field.some(x, y, (ax, ay, dx, dy, w, h0, h1, track) => {
           const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))),
             h = h0 + (h1 - h0) * t;
           // (tracks a little lower lie on it as well)
-          if (
+          return (
             h > y0 - PASS &&
             h < (rail && track ? p.up - ROOM : y1 - 0.05) &&
             Math.hypot(ax + dx * t - x, ay + dy * t - y) < w + 0.3
-          )
-            return false;
-        }
+          );
+        });
+        if (shut) return false;
       }
       return true;
     },
     // is there asphalt where a leg stands, or right beside it
     bare = (x, y, hx) => {
       ((x += X), (y += Y));
-      return field.at(x, y).some(([ax, ay, dx, dy, w, h0, h1, track]) => {
+      return field.some(x, y, (ax, ay, dx, dy, w, h0, h1, track) => {
         const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
         return !track && h0 + (h1 - h0) * t < 0.6 && Math.hypot(ax + dx * t - x, ay + dy * t - y) < w + hx + 0.5;
       });

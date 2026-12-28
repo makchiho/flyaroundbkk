@@ -190,6 +190,7 @@ export function market(
   if (edge) for (const [x, s] of gaps) hot.push([...put(x + 0.55, s * edge, s > 0 ? 180 : 0), of(x)]);
   copies(GOODS, 'grills', { near: 26, close: 5, far: 60 }, (g) => g.fine && barbecue(g), hot.map((h) => h.slice(0, 4)), hot.map((h) => h[4])); // prettier-ignore
   let air = null;
+  for (const [x, y, z, t, k] of hot) sections[k].boxes.push([x, z, t, 0.38, 0.24, y, y + 0.84]); // nobody walks through the embers
   for (const [x, y, z, , k] of hot) { sections[k].fires.push([fires.length, x, y + 0.95, z]); fires.push([x, y + 0.95, z, 0.8, 1]); } // prettier-ignore
   copies(FRAME, 'tables', { near: 28, close: 7, far: 130 }, supper, tables.map(([x, z, t], i) => [x, P.ground(x, z) + 0.02, z, t, 1, [0xc8382c, 0x2a62a8, 0x2f8a4a][i % 3]]), tables.map((t) => t[3])); // prettier-ignore
   for (const [x, z, t, k] of tables) { const y = P.ground(x, z); sections[k].boxes.push([x, z, t, 0.42, 0.42, y, y + 0.75]); } // prettier-ignore
@@ -209,6 +210,11 @@ export function market(
     }
   });
   for (const [k, rows] of seats) folk(k, 'seat', rows, {});
+  // and a free stool for whoever comes by, while the tables stand
+  sections.forEach((s, k) => {
+    const rows = tables.filter((t) => t[3] === k).flatMap(([x, z, t]) => [0, 90, 180, 270].map((q) => { const b = ((t + q) * PI) / 180; return [x + 0.66 * sin(b), P.ground(x, z) + 0.5, z + 0.66 * cos(b), t + q + 180]; })); // prettier-ignore
+    if (rows.length) P.chairs(rows, () => s.up >= GOODS);
+  });
   // those who stroll, in stretches of six sections
   for (let k = 0; k * SECTION * 6 < B - A; k++) {
     const x = A + k * SECTION * 6, end = Math.min(B + 6, x + 6 * SECTION), way = (a, b, off) => [0, 1, 2, 3].map((i) => on(a + ((b - a) * i) / 3, off).slice(0, 2)); // prettier-ignore

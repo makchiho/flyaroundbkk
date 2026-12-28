@@ -1,5 +1,6 @@
 // The boardwalk: planks laid crosswise on two beams, a hand to half a metre over the forest floor, posts of round wood with a rail; and the platform at
 // the water. And the feet of the great trees beside it.
+import { COPY } from '../kit/mats.js';
 import { noise } from '../erawan-falls/rock.js';
 const { sin, cos, PI, hypot, max, min, round, floor } = Math;
 const WOOD = 0x8a7258, DARK = 0x5f4c38; // prettier-ignore
@@ -45,16 +46,40 @@ export function boards(g, Q, w, ground, rails = []) {
 }
 /** the foot of a giant: wings of wood that run out from the trunk into the ground. r: the trunk, high: where the wings begin */
 export function wings(g, r, high, seed = 1, n = 6) {
-  g.ink('mud', 0x9d9482, { age: 0.5 });
+  g.ink('mud', 0x89826f, { age: 0.55 });
   for (let i = 0; i < n; i++) {
     const a = ((i + 0.7 * (any(seed, i) - 0.5)) / n) * 2 * PI, far = r * (2.6 + 2.4 * any(seed, i + 9)), top = high * (0.6 + 0.5 * any(seed, i + 20)), bend = 0.5 * (any(seed, i + 31) - 0.5); // prettier-ignore
     const K = g.level ? 9 : 4;
     // a blade: thin at its back, thick at the ground, its crest a falling curve
     for (const s of [-1, 1])
       g.sheet((u, v) => {
-        const d = r * 0.55 + (far - r * 0.55) * u, crest = top * (1 - u) ** 2.1 + 0.05, y = -0.45 + (crest + 0.45) * v, A = a + bend * u * u; // prettier-ignore
-        const thick = (0.055 + 0.13 * (1 - v) ** 2 + 0.12 * (1 - u) ** 3) * (1 - 0.55 * u ** 3) * (v > 0.98 ? 0.25 : 1) * (0.85 + 0.4 * noise(u * 5 + seed, v * 3 + i)), t = s * thick * r * 1.5; // prettier-ignore
+        const d = r * 0.2 + (far - r * 0.2) * u, crest = top * (1 - u) ** 2.1 + 0.05, y = -0.45 + (crest + 0.45) * v, A = a + bend * u * u; // prettier-ignore
+        const thick = (0.055 + 0.13 * (1 - v) ** 2 + 0.3 * (1 - u) ** 4) * (1 - 0.55 * u ** 3) * (v > 0.98 ? 0.4 : 1) * (0.85 + 0.4 * noise(u * 5 + seed, v * 3 + i)), t = s * thick * r * 1.5; // prettier-ignore
         return [sin(A) * d + cos(A) * t, y, cos(A) * d - sin(A) * t];
       }, K, g.level ? 5 : 2, { ao: (_, v) => 0.5 + 0.5 * v, E: false }); // prettier-ignore
+  }
+}
+/** a fern: fronds that arch over, with leaflets to both sides that grow shorter towards the tip */
+export function fern(g) {
+  const n = g.close ? 11 : g.fine ? 8 : 4, m = g.close ? 11 : g.fine ? 6 : 0; // prettier-ignore
+  g.solid(false).ink('plain', COPY, { glow: 0.3 });
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4, k = 0.75 + 0.35 * ((i * 0.618) % 1), c = [sin(a), cos(a)], o = [cos(a), -sin(a)], low = 0.6 + 0.5 * ((i * 0.37) % 1); // prettier-ignore
+    const at = (t, s = 0, dy = 0) => { const r = (0.05 + 0.62 * t) * k, h = (0.5 * sin(t * 2.25) * low + 0.06 * (1 - t)) * k + dy; return [c[0] * r + o[0] * s, h, c[1] * r + o[1] * s]; }; // prettier-ignore
+    if (!m) { g.quad(at(0.1, -0.02), at(0.5, -0.09), at(0.55, 0.09), at(0.1, 0.02), { E: false }).tri(at(0.5, -0.09), at(1), at(0.55, 0.09)); continue; } // prettier-ignore
+    for (let j = 0; j < m; j++) {
+      const t = 0.12 + (0.86 * j) / m, w = 0.17 * k * sin(min(1, (1 - t) * 1.35 + 0.12) * 1.9), d = 0.5 / m; // prettier-ignore
+      for (const s of [-1, 1]) { const A = at(t), B = at(t + d * 0.9, s * w, -0.022), C = at(t + d); s < 0 ? g.tri(A, B, C) : g.tri(A, C, B); } // prettier-ignore
+    }
+  }
+}
+/** a handful of fallen leaves; what they are coloured with */
+export const LEAF = [0x7a5530, 0x9a7038, 0x6a4a2c, 0xb08a3c, 0x8a5a34];
+export function leaves(g) {
+  g.solid(false).ink('plain', COPY, { glow: 0.2 });
+  const n = g.fine ? 9 : 4, q = g.fine ? 1 : 1.7; // prettier-ignore
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4, d = 0.62 * Math.sqrt((i + 0.5) / n), w = 0.032 * q, l = (0.06 + 0.02 * (i % 3)) * q; // prettier-ignore
+    g.at(sin(a) * d, 0.004 * (i % 4), cos(a) * d, i * 77, 1, (g) => g.quad([0, 0, l], [w, 0.012, 0], [0, 0.003, -l], [-w, 0.016, 0], { E: false })); // prettier-ignore
   }
 }

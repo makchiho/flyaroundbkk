@@ -7,7 +7,7 @@ import { LOTUS_GLSL } from './lotus.js';
 // uMurk: how fast red, green and blue get lost, per metre; uBody: colour of deep water. [0] the Gulf, [1] rivers and lakes, [2] Andaman Sea
 export const DEPTH_GLSL = `
 uniform vec3 uMurk[3], uBody[3];
-uniform vec4 uReef, uBeds;
+uniform vec4 uReef, uBeds, uPatch;
 uniform vec3 uPlot;
 uniform float uRich;
 uniform vec4 uRidge;  // a point of the line between the two seas, and the way west from it
@@ -18,6 +18,26 @@ const vec3 SILT = vec3(.106, .087, .048);
 float silted(vec2 xz, float still) {
   float off = length(max(max(uOld.xy - xz, xz - uOld.zw), 0.)), s = 1. - smoothstep(2000., 45000., off);
   return mix(s * s, 1. - smoothstep(300., 9000., off), still);  // up the rivers it ends sooner
+}
+// Pak Nam Pho, where the green Ping and the red Nan become the Chao Phraya: for a while they run side by side in one bed. uTwin: the tip of the
+// land between them. The line goes from there upstream over that land and down the middle of the river; it frays, and after a kilometre is gone
+uniform vec2 uTwin;
+const vec2 SEAM[10] = vec2[10](vec2(775., -2010.), vec2(875., -1210.), vec2(625., -510.), vec2(75., -40.), vec2(-175., 90.), vec2(-375., 290.), vec2(-550., 490.), vec2(-750., 690.), vec2(-975., 890.), vec2(-1300., 1140.));
+vec3 twins(vec2 xz, vec3 body) {
+  vec2 p = xz - uTwin;
+  float r = length(p);
+  if (r > 3400.) return body;
+  float run = max(-p.x + p.y, 0.) * .7071, fray = smoothstep(20., 900., run);
+  p += (vec2(textureLod(tNoise, p * .011, 0.).r, textureLod(tNoise, p * .011 + .37, 0.).g) - .5) * mix(6., 60., fray) + (vec2(textureLod(tNoise, p * .06, 0.).g, textureLod(tNoise, p * .06 + .61, 0.).r) - .5) * mix(3., 14., fray);
+  float near_ = 1e9, side = 1.;
+  for (int i = 0; i < 9; i++) {
+    vec2 a = SEAM[i], b = SEAM[i + 1] - a, q = p - a;
+    float d = length(q - b * clamp(dot(q, b) / dot(b, b), 0., 1.));
+    if (d < near_) near_ = d, side = sign(b.y * q.x - b.x * q.y);
+  }
+  float nan_ = smoothstep(-1., 1., side * near_ / mix(2.5, 45., fray));
+  vec3 c = mix(vec3(.024, .064, .038), vec3(.150, .071, .032), nan_);
+  return mix(body, c, (1. - smoothstep(700., 1700., run)) * (1. - smoothstep(2400., 3400., r)));
 }
 // what is left of the light that goes down to the bed and comes back, besides what the skin itself takes away
 vec3 bedLight(vec2 xz, float depth, float level) {
@@ -78,14 +98,15 @@ const SWELL = `
 uniform float uSwell;  // js/land/sea.js
 // metres from the shore, as the depth over a sandy bed tells it
 float offshore(float depth) { return depth < 1.08 ? depth / .09 : 12. + (depth - 1.08) / .035; }
-// height of the sea: x swell, y the breaker's place in its run (0 just passed), z how much it breaks
-vec3 surge(vec2 q, float depth) {
-  float t = uTime, n = textureLod(tNoise, q / 240., 2.).r, s = offshore(depth), run = s / 13. + t / 5.2 + n * 2.6, f = fract(run);
+// where the swell runs high, how far its crests wander, and (r) when it runs up the sand, as in ebbed() of land.js: one look serves neighbours too
+vec4 groups(vec2 q) { return textureLod(tNoise, q / 240., 2.); }
+// height of the sea: x swell, y the breaker's place in its run (0 just passed), z how much it breaks; w: groups()
+vec3 surge(vec2 q, float depth, vec4 w) {
+  float t = uTime, n = w.r, s = offshore(depth), run = s / 13. + t / 5.2 + n * 2.6, f = fract(run);
   float open = smoothstep(.4, 5., depth), k = smoothstep(.0, .3, depth) * (1. - smoothstep(1.2, 3.4, depth)) * (.35 + 1.1 * textureLod(tNoise, q / 96. + floor(run) * .37, 2.).g);
   k *= uSwell;
   // it comes in groups, and its crests wander: three even waves crossed in a lattice, seen from a boat as rows of patches
-  vec4 w = textureLod(tNoise, q / 320. + vec2(t * .0009, 0.), 2.5);
-  vec3 a = .35 + 1.3 * smoothstep(.3, .7, w.rgb), ph = (w.gba - .5) * 9.;
+  vec3 a = .35 + 1.3 * smoothstep(.3, .7, w.rgb), ph = (w.gba - .5) * 7.;
   float h = uSwell * open * (.16 * a.x * sin(dot(q, vec2(.150, .062)) + t * 1.26 + ph.x) + .10 * a.y * sin(dot(q, vec2(.21, -.17)) + t * 1.63 + ph.y) + .06 * a.z * sin(dot(q, vec2(-.12, .41)) - t * 2.05 + ph.z));
   h += .46 * k * pow(.5 + .5 * cos((f - .08) * 6.2831853), 3.);
   // the last of it runs up the sand and back
@@ -109,8 +130,9 @@ varying vec3 vP, vW;  // vW: slope of the swell east and south, height of the sw
 varying vec2 vQ;
 ${SWELL}
 void main() {
-  float cell = iP.z / 32.;
-  vec2 g = position.xy, p = iP.xy + vec2(g.x, -g.y) * cell;
+  // a quarter of a square of ground: iP.w says which, 0 to 3, and 4 more with every other corner only (js/land/show.js); 8: a whole one
+  float cell = iP.z / 32., four_ = iP.w > 7.5 ? 0. : mod(iP.w, 4.), few = iP.w > 3.5 && iP.w < 7.5 ? 1. : 0.;
+  vec2 g = position.xy + 16. * vec2(mod(four_, 2.), floor(four_ * .5)), p = iP.xy + vec2(g.x, -g.y) * cell;
   float d = length(vec3(p - uLook.xy, uLook.z)), m = clamp((d / iP.z - uLook.w - 1.45) / (uLook.w - 1.55), 0., 1.);
   vec2 odd = mod(g, 2.) * m;
   p -= vec2(odd.x, -odd.y) * cell;
@@ -121,7 +143,7 @@ void main() {
   float y = h.y;
   vDry = 0.;
   if (h.y < -400.) {
-    float s = cell * (m > 0. ? 2. : 1.);
+    float s = cell * (m + few > 0. ? 2. : 1.);
     y = max(max(max(landW(p + vec2(s, 0.)).y, landW(p - vec2(s, 0.)).y), max(landW(p + vec2(0., s)).y, landW(p - vec2(0., s)).y)), max(landW(p + vec2(s, -s)).y, landW(p + vec2(-s, s)).y));
     if (y < -400.) {
       y = h.x - 2.;
@@ -131,10 +153,11 @@ void main() {
   vCalm = d < 4000. && abs(h.y) < .8 ? inland(p) : 0.;
   vW = vec3(0.);
   if (d < 420. && abs(h.y) < .3) {
-    float k = (1. - smoothstep(260., 420., d)) * (1. - vCalm), e = .7, a = surge(vQ, h.y - h.x).x, ex = landH(p + vec2(e, 0.)), ez = landH(p + vec2(0., e));
+    vec4 w = groups(vQ);
+    float k = (1. - smoothstep(260., 420., d)) * (1. - vCalm), e = .7, a = surge(vQ, h.y - h.x, w).x, ex = landH(p + vec2(e, 0.)), ez = landH(p + vec2(0., e));
     // no breaker rises where the bed drops away at once, at the foot of a cliff
     k *= 1. - .75 * smoothstep(.16, .5, length(vec2(ex, ez) - h.x) / e);
-    vW = vec3(surge(vQ + vec2(e, 0.), h.y - ex).x - a, surge(vQ + vec2(0., e), h.y - ez).x - a, a * e) * k / e;
+    vW = vec3(surge(vQ + vec2(e, 0.), h.y - ex, w).x - a, surge(vQ + vec2(0., e), h.y - ez, w).x - a, a * e) * k / e;
     y += a * k;
   }
   vP = vec3(p.x, y, p.y);
@@ -228,6 +251,7 @@ void main() {
   vec3 murk = mix(mix(uMurk[0], uMurk[2], west), uMurk[1], still), body = mix(mix(uBody[0], uBody[2], west), uBody[1], still), seen = groundTint(vP.xz, max(foot, 80.));
   float lum = dot(body, vec3(.3, .5, .2)) / (dot(seen, vec3(.3, .5, .2)) + .004);
   body = mix(body, seen * clamp(lum, .3, 3.), .38) * (.82 + .36 * ns(p / 480. + t * .0004).r);
+  if (still > .5) body = twins(vP.xz, body);
   float silt = silted(vP.xz, still);
   murk = mix(murk, vec3(1.1, .9, 1.2), silt);
   body = mix(body, SILT * mix(1., .60 + .32 * ns(c_ * .0019 + t * .0004).r + .34 * ns(c_ * .013 + g * .4).g, home), silt);
@@ -238,24 +262,27 @@ void main() {
   // light coming through a steep wave towards the eye
   body += vec3(.01, .07, .055) * (1. - still) * smoothstep(.12, .5, vW.z) * smoothstep(.10, .28, length(vW.xy)) * smoothstep(.2, 1., dot(vh, sd) + .4);
   // foam: on the breakers, what they leave behind, a lace along the water's edge, and round rocks
-  float foam = 0., froth = 1.;
+  float foam = 0., froth = 1., thick = depth;
   if (d < 2600. && still < .5) {
     vec2 e = vec2(max(1.5, foot), 0.);
     float steep = length(vec2(landH(vP.xz + e.xy) - landH(vP.xz - e.xy), landH(vP.xz + e.yx) - landH(vP.xz - e.yx))) / (2. * e.x);
-    vec3 b = surge(p, depth);
+    vec3 b = surge(p, depth, groups(p));
     float lf = log2(max(foot, 1e-4) * 512.), n2 = textureLod(tNoise, p / 15., max(lf - 3.9, 0.)).b;
     // the web that bubbles draw: thin threads between round holes, in two sizes, carried along by the water
     vec2 fq = p + g * .5 + vec2(sin(t * .31 + p.y * .2), cos(t * .27 + p.x * .2)) * .12;
     vec4 w1 = textureLod(tNoise, fq / 7.5, max(lf - 2.9, 0.)), w2 = textureLod(tNoise, fq.yx / 2.6 + .4, max(lf - 1.4, 0.));
     float web = min(min(abs(w1.r - .5), abs(w1.g - .5)) * 1.1, min(abs(w2.r - .5), abs(w2.b - .5)) * .8 + .012);
+    // the front runs up in lobes: left to the mesh it would end in straight lines, like cut paper
+    if (d < 160.) thick -= (.032 * smoothstep(.30, .70, w1.g) + .010 * w2.r) * smoothstep(.30, .08, depth) * smoothstep(1.2, .3, steep);
     // the front of the water as it runs up the sand, the breakers, what they leave behind, and rocks
-    float edge = 1. - smoothstep(.0, .022 + .035 * n2, depth), rock = smoothstep(.35, 1., steep) * (1. - smoothstep(.0, 3.2, depth)) * (.6 + .4 * sin(t * 1.21 + n2 * 20.));
+    float edge = 1. - smoothstep(.0, .022 + .035 * n2, thick), rock = smoothstep(.35, 1., steep) * (1. - smoothstep(.0, 3.2, depth)) * (.6 + .4 * sin(t * 1.21 + n2 * 20.));
     float crest = b.z * smoothstep(.74, .97, b.y) * smoothstep(1.7, .6, depth), wake = b.z * exp(-b.y * 2.6) * smoothstep(1.7, .5, depth) + .32 * smoothstep(.75, .1, depth) * n2;
     froth = .74 + .30 * w2.g + .34 * w1.g * w2.a + .10 * n2;
     float a = max(max(crest * 1.25, edge * .8 * smoothstep(1.2, .3, steep)), rock);
     float full = smoothstep(.30, .95, a + (w2.g - .5) * .9 + (w1.b - .5) * .5), thin = smoothstep(.012 + .075 * wake, .0, web - .035 * wake) * smoothstep(.04, .5, wake);
     foam = mix(max(full, thin * .8), clamp(a * .55 + wake * .3, 0., 1.), smoothstep(.25, 1.6, foot)) * step(.01, max(a, wake));
     foam = max(foam, smoothstep(.17, .3, length(g)) * smoothstep(.6, .95, gust) * w2.a * (.15 + uRain) * open);
+    foam *= smoothstep(-.001, .007, thick);
   }
   vec3 E = uSunCol * max(uSun.y, 0.) * mix(.25, 1., sh) + uSkyCol;
   // after dark the lamps of the town along the beach, as on the sand (lit() in common.js)
@@ -267,7 +294,7 @@ void main() {
   float v2 = lost * .5 + .00012, D = exp(-min(dot(ds, ds) / (2. * v2), 40.)) / (6.2832 * v2), hv = max(dot(H, V), 0.);
   c += uSunCol * min(D * (.02 + .98 * pow(1. - hv, 5.)) / (4. * max(ny, st * .6) * pow(max(H.y, .2), 4.)), 26.) * sh * smoothstep(-.01, .07, uSun.y) * (1. - foam);
   // the very edge is a film without colour
-  float film = smoothstep(.0, .05, depth), cover = (1. - Tr * (1. - F)) * film;
+  float film = smoothstep(.0, .05, thick), cover = (1. - Tr * (1. - F)) * film;
   c = mix(c * film, vec3(.90, .92, .92) * E * .80 * froth, foam);
   if (uLotus.w > 0. && still > .5) {
     vec4 lily = lotus(vP.xz - uLotus.xy, V, foot, depth);

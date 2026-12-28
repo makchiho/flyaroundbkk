@@ -65,12 +65,13 @@ export class LightMap {
     this.gain = 1;
     this.vivid = 1.35;
     Object.assign(this, place);
-    this.sum = new Float32Array(this.w * this.h * 5);
-    // the wet air scatters part of the light further: the same map blurred over some sixty metres, laid over the first
-    this.wide = new Float32Array(this.w * this.h * 3);
+    // (the tables it is worked out in come with build(): a visit by day never needs them)
   }
   // lights: [east, north, height, r, g, b, reach in metres if it is more than usual]; done(how bright its brightest spot was)
   build(lights, done) {
+    this.sum = new Float32Array(this.w * this.h * 5);
+    // the wet air scatters part of the light further: the same map blurred over some sixty metres, laid over the first
+    this.wide = new Float32Array(this.w * this.h * 3);
     steps(this.add(lights), () =>
       steps(this.spread(), () =>
         avenues((city) =>
@@ -229,7 +230,9 @@ export function avenuesUnder(x, y, cell, w, h) {
   return out;
 }
 export function setAvenues({ x, y, cell, w, h, map }) {
-  map = Uint16Array.from(map, (q) => (q ? half(q) : 0)); // as on the sheet: it is kept for the way back
+  const bits = new Uint16Array(map.length); // as on the sheet: it is kept for the way back
+  for (let i = 0; i < bits.length; i++) if (map[i]) bits[i] = half(map[i]);
+  map = bits;
   laid = [{ slot: 3, x, y, cell, w, h, at: [0, 0] }, map];
   steps(lay(...laid));
   city = (px, py) => {

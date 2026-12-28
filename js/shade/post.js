@@ -1,6 +1,7 @@
 // Full-screen passes, in the order they run: ambient occlusion, temporal antialiasing, then the film camera
 // (meter, motion blur, depth of field, bloom, streak, print). js/mod/lens.js drives everything after the antialiasing.
-const Q = 'precision highp float;varying vec2 vUv;';
+import { PHONE } from './common.js';
+const Q = `precision highp float;varying vec2 vUv;${PHONE ? '\n#define PHONE 1\n' : ''}`;
 // One bad pixel (not a number, or infinite) would spread through every blur and stay in the history for good.
 const OK = `
 vec3 ok(vec3 c) { return c.r + c.g + c.b < 2e5 ? max(c, 0.) : vec3(0.); }`;
@@ -104,7 +105,7 @@ void main() {
 // few frames as a true average and an old one stays calm. Anything that moves by itself writes alpha .98 into the scene
 // (moving() in engine.js) and is given a short memory, so cars leave no trail. The people
 // close by say which way each point of them came (alpha 2 and more), and stay as smooth as a wall while they walk.
-export const TAA_FS =
+const TAA_LIB =
   Q +
   OK +
   `
@@ -121,6 +122,8 @@ vec3 iY(vec3 y) {
   vec3 c = vec3(t + y.y, y.x + y.z, t - y.y);
   return max(c / (1. - min(max(c.r, max(c.g, c.b)), .9985)), 0.);
 }
+`;
+const TAA_REST = `
 // Catmull-Rom in five taps: keeps the history sharp while the view drifts
 vec4 past(vec2 u, float still) {
   if (still > .5) return textureLod(tH, u, 0.);
@@ -134,7 +137,17 @@ vec4 past(vec2 u, float still) {
            textureLod(tH, vec2(b.x, d.y), 0.).rgb * w.x * w3.y;
   return vec4(max(s / (w.x * w.y + (w0.x + w3.x) * w.y + w.x * (w0.y + w3.y)), 0.), m.a);
 }
+#ifdef TWICE
+uniform sampler2D tM0, tM1, tM2;  // what AROUND_FS found
+#endif
 void main() {
+#ifdef TWICE
+  vec2 at = vUv / uPx, ip = floor(at), df = ip + .5 - at, o = -floor(df + uJ + .5);  // the sample of this frame that fell nearest
+  vec4 m4 = texelFetch(tM0, ivec2(ip), 0), s4 = texelFetch(tM1, ivec2(ip), 0);
+  vec2 r = o + df + uJ;
+  float wm = exp(-1.8 * uUp * uUp * dot(r, r));
+  vec3 m = m4.rgb, s = s4.rgb, c = Y(ok(textureLod(tC, vUv + (o + df) * uPx, 0.).rgb));
+#else
   vec3 m = vec3(0.), s = m, c = m;
   float ws = 0., zn = 2., wm = 0.;
   vec2 zo = vec2(0.), ip = vUv / uPx, df = uUp > 1. ? floor(ip) + .5 - ip : vec2(0.);  // to the middle of the nearest pixel of the scene
@@ -161,6 +174,15 @@ void main() {
   c /= ws;
   m /= 9.;
   s = sqrt(max(s / 9. - m * m, 0.));
+#endif
+#ifdef TWICE
+  vec4 go = texelFetch(tM2, ivec2(ip), 0);
+  float still = go.w;
+  bool gone = go.z > 3.5, told, mv, mine;
+  go.z -= gone ? 4. : 0.;
+  told = go.z > 2.5, mine = !told && go.z > 1.5, mv = go.z > .5 && !told && !mine;
+  vec2 u = vUv + go.xy;
+#else
   float mark = texelFetch(tM, ivec2((vUv + zo) / uPx), 0).a, still = uStill;
   // 2 and more: it says itself which way it came (MARK in js/engine.js), in pixels
   bool told = mark > 1.5;
@@ -174,6 +196,8 @@ void main() {
   bool mine = mark < .97, mv = mark < .99 && !mine;  // travels with the player; moves by itself
   vec4 p = (mine ? uRide : uRe) * vec4(vec3(vUv + zo, zn) * 2. - 1., 1.);
   vec2 u = (uStill > .5 && !mine ? vUv : p.xy / p.w * .5 + .5 - zo) + way * uPx;
+  bool gone = p.w < 0.;
+#endif
   vec4 h = past(u, still);
   // 64 and more: somebody or something that moves stood there. Whoever has stepped aside leaves nothing behind on the wall
   float n = texelFetch(tH, ivec2(clamp(u, 0., .99999) / uHx), 0).a;
@@ -181,7 +205,7 @@ void main() {
   n -= went ? 64. : 0.;
   bool goes = told || mv || mine;
   if (went && !goes) n = 0.;
-  if (any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.))) || p.w < 0. || uN < 1.) n = 0.;
+  if (any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.))) || gone || uN < 1.) n = 0.;
   vec3 H = Y(h.rgb), d = H - m, e = abs(d) / max(s * mix(uUp > 1. ? 1.35 : 1.15, 1.6, still), vec3(.0015));
   float k = max(e.x, max(e.y, e.z));
   vec3 K = k > 1. ? m + d / k : H;
@@ -190,6 +214,66 @@ void main() {
   // Where more pixels are shown than drawn, only a sample that fell close by has much to say about this one
   float k1 = uUp > 1. ? clamp(wm, .04, 1.) : 1.;
   gl_FragColor = vec4(iY(mix(H, c, k1 / (n + k1))), n + k1 + (goes ? 64. : 0.));
+}
+`;
+export const TAA_FS = TAA_LIB + TAA_REST;
+// Where four pixels are shown for each one drawn (phones), what lies round a pixel of the scene is found out once for all four of them, in a
+// step of its own at the size of the scene: mean and spread of the colours, and of what is nearest to the eye the way it came, what kind of
+// thing it is (1 moves, 2 goes with the player, 3 tells its way; 4 more: it was behind the eye) and whether it stands still
+export const AROUND_FS =
+  TAA_LIB +
+  `
+layout(location = 0) out highp vec4 o0;
+layout(location = 1) out highp vec4 o1;
+layout(location = 2) out highp vec4 o2;
+void main() {
+  ivec2 at = ivec2(gl_FragCoord.xy), most = textureSize(tC, 0) - 1;
+  vec3 m = vec3(0.), s = m;
+  float zn = 2.;
+  ivec2 who = at;
+  for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) {
+      ivec2 q = clamp(at + ivec2(x, y), ivec2(0), most);
+      if (x == 0 || y == 0) {
+        float z = texelFetch(tD, q, 0).r;
+        if (z < zn) {
+          zn = z;
+          who = q;
+        }
+      }
+      vec3 c = Y(ok(texelFetch(tC, q, 0).rgb));
+      m += c;
+      s += c * c;
+    }
+  m /= 9.;
+  o0 = vec4(m, 1.);
+  o1 = vec4(sqrt(max(s / 9. - m * m, 0.)), 1.);
+  float mark = texelFetch(tM, who, 0).a, still = uStill;
+  // 2 and more: it says itself which way it came (MARK in js/engine.js), in pixels
+  bool told = mark > 1.5;
+  vec2 way = vec2(0.);
+  if (told) {
+    int k = int(packHalf2x16(vec2(mark, 0.)) & 0xffffu) - 16384;
+    way = vec2(k / 123, k % 123) - 61.;
+    way *= abs(way) * (48. / 3721.);
+    if (way != vec2(0.)) still = 0.;
+  }
+  bool mine = mark < .97, mv = mark < .99 && !mine;  // travels with the player; moves by itself
+  vec2 mid = (vec2(who) + .5) * uPx;
+  vec4 p = (mine ? uRide : uRe) * vec4(vec3(mid, zn) * 2. - 1., 1.);
+  vec2 go = (uStill > .5 && !mine ? vec2(0.) : p.xy / p.w * .5 + .5 - mid) + way * uPx;
+  o2 = vec4(go, (told ? 3. : mine ? 2. : mv ? 1. : 0.) + (p.w < 0. ? 4. : 0.), still);
+}
+`;
+export const TAA2_FS = '#define TWICE 1\n' + TAA_FS;
+// What has been gathered, laid over into a picture of another size. It counts for a few frames only, so the new sharpness comes in softly
+export const KEEP_FS =
+  Q +
+  `
+uniform sampler2D tH;
+void main() {
+  float n = texelFetch(tH, ivec2(vUv * vec2(textureSize(tH, 0))), 0).a;
+  gl_FragColor = vec4(textureLod(tH, vUv, 0.).rgb, n > 32. ? 64. + min(n - 64., 6.) : min(n, 6.));
 }
 `;
 
@@ -491,9 +575,13 @@ void main() {
   vec2 e = vUv - .5;
   float r2 = dot(e * vec2(uAsp, 1.), e * vec2(uAsp, 1.)) / (.25 * (1. + uAsp * uAsp));  // 1 in the corners
   vec3 a = ok(textureLod(tC, vUv, 0.).rgb), c = a;
+#ifdef PHONE  // two looks between the dots instead of four on them
+  vec3 b = (textureLod(tC, vUv + uPx * vec2(1., .5), 0.).rgb + textureLod(tC, vUv - uPx * vec2(1., .5), 0.).rgb) * .5;
+#else
   vec3 b = (textureLod(tC, vUv + vec2(uPx.x, 0.), 0.).rgb + textureLod(tC, vUv - vec2(uPx.x, 0.), 0.).rgb +
             textureLod(tC, vUv + vec2(0., uPx.y), 0.).rgb + textureLod(tC, vUv - vec2(0., uPx.y), 0.).rgb) *
            .25;
+#endif
   b = b.r + b.g + b.b < 2e5 ? b : a;
   c = max(c + clamp((c - b) * uGlass.z, -c * .3, c * .3), 0.);
   c = mix(c, b, r2 * r2 * uGlass.y);
@@ -515,7 +603,7 @@ void main() {
   vec4 g = textureLod(tB, vUv, 0.);
   c = mix(c, g.rgb, uGlow.x);
   c += g.a * vec3(1., .30, .07) * uGlow.y;
-  c += textureLod(tS, vUv, 0.).rgb * uGlow.z;
+  if (uGlow.z > 0.) c += textureLod(tS, vUv, 0.).rgb * uGlow.z;
   c *= uTone.x * exp2(texelFetch(tM, ivec2(0), 0).r) * uWhite;
   float v = 1. / (1. + r2 * uGlass.w);
   c *= v * v;
@@ -525,7 +613,7 @@ void main() {
   float hue = (c.r - c.b) / max(mx, .02), warm = smoothstep(.03, .28, hue) * smoothstep(.08, .35, mx) *
                                                  mix(.5, 1., max(smoothstep(.45, .75, mx), smoothstep(.6, .8, hue)));
   c = max(l + (c - l) * mix(uTone.z, uTone.w, warm), 0.);
-  c = mix(c, l * vec3(.78, 1.01, 1.45), uRods * (1. - .8 * warm) * smoothstep(.45, .12, l));
+  if (uRods > 0.) c = mix(c, l * vec3(.78, 1.01, 1.45), uRods * (1. - .8 * warm) * step(textureLod(tD, vUv, 0.).r, .9999999) * smoothstep(.45, .12, l));
   c *= mix(uShade, uHigh, smoothstep(.05, .75, l));
   c = uLift + c * (1. - uLift);
   // colour that would burn out in one channel pales instead, at the same brightness: or the sky round a low sun becomes a flat orange plate

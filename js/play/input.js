@@ -22,13 +22,16 @@ const down = new Set(), // keys, by where they are on the keyboard: the letters 
 export const onHand = (name, f) => (ears.get(name) ?? ears.set(name, []).get(name)).push(f);
 const tell = (name, ...a) => (ears.get(name) || []).forEach((f) => f(...a));
 export const tap = (name) => taps.add(name);
+// a small screen for thumbs stays with its buttons, also when a key was pressed: there is no room for both, and the button is the bigger one
+const small = matchMedia('(pointer: coarse) and (max-width: 500px), (pointer: coarse) and (max-height: 500px)');
 const used = (kind) => {
+  if (kind === 'keys' && hands.kind === 'touch' && small.matches) return;
   hands.at = 0;
   if (hands.kind === kind) return;
   hands.kind = kind;
   tell('kind', kind);
 };
-export const ONCE = { KeyE: 'use', Enter: 'use', Space: 'jump', KeyF: 'lights', KeyV: 'view', KeyR: 'reset' };
+export const ONCE = { KeyE: 'use', Enter: 'use', Space: 'jump', KeyF: 'lights', KeyV: 'view', KeyR: 'reset', KeyC: 'duck' };
 const PAGE = { KeyM: 'map', KeyP: 'photo', KeyJ: 'jobs', KeyQ: 'radio', KeyT: 'say', Escape: 'menu', Tab: null };
 let el = null,
   mx = 0,
@@ -86,7 +89,8 @@ export function init(canvas) {
     // a button that has the focus keeps its own two keys
     if ((c === 'Space' || c === 'Enter') && e.target.closest?.('button, a, [role=button]')) return;
     e.preventDefault();
-    if (e.repeat) return;
+    // (held since before there was anybody to walk: that counts from now on)
+    if (e.repeat) return void (/^(Key[WASD]|Arrow\w+)$/.test(c) && down.add(c));
     used('keys');
     down.add(c);
     if (ONCE[c]) taps.add(ONCE[c]);
@@ -197,7 +201,7 @@ export function buzz(power = 0.5, ms = 90) {
 }
 
 // ---- once a frame ----
-const PADS = [null, null, 'use', 'view', 'lights', null, null, null, 'map', 'menu', null, 'say', 'lights', 'photo', null, null];
+const PADS = [null, null, 'use', 'view', 'lights', null, null, null, 'map', 'menu', 'duck', 'say', 'lights', 'photo', null, null];
 let done = false;
 /** Has somebody read the hands since this was last asked? js/play/index.js does it before the player moves */
 export const wasRead = () => {
@@ -213,7 +217,7 @@ export function read(dt) {
     T = hands.touch,
     K = (...k) => (k.some((q) => down.has(q)) ? 1 : 0);
   hands.at += dt;
-  I.jump = I.use = I.lights = I.view = I.reset = false;
+  I.jump = I.duck = I.use = I.lights = I.view = I.reset = false;
   I.zoom = 1;
   I.kind = hands.kind;
   I.calm = S.calm;
@@ -255,7 +259,7 @@ export function read(dt) {
     I.gas = max(I.gas, cl((T.y - 0.12) / 0.75, 0, 1));
     I.back = max(I.back, cl((-T.y - 0.2) / 0.7, 0, 1));
   }
-  I.run = !!(K('ShiftLeft', 'ShiftRight') || T.run || T.dash || (P && (P.v(5) > 0.4 || P.v(10) > 0.4 || P.v(7) > 0.4)));
+  I.run = !!(K('ShiftLeft', 'ShiftRight') || T.run || T.dash || (P && (P.v(5) > 0.4 || P.v(7) > 0.4)));
   I.brake = !!(K('Space') || T.brake || (P && P.v(0) > 0.4));
   I.horn = !!(K('KeyH') || T.horn || (P && P.v(1) > 0.4));
   I.ind = K('KeyC') - K('KeyZ') || (K('KeyX') ? 2 : 0);

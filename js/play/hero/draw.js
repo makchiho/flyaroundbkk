@@ -3,10 +3,12 @@
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
-import { COMMON } from '../../shade/common.js';
+import { again } from '../../data.js';
+import { COMMON, PHONE } from '../../shade/common.js';
 import { COUNT, BONE } from './rig.js';
 import { Goods, HELMET } from './goods.js';
 import { KEY } from './key.js';
+import { ss } from './maths.js';
 import { CAST_FS, CAST_VS, CLOTH_FS, HAIR_FS, SKIN_FS, VS } from './shade.js';
 import { swimming } from './swim.js';
 import { WHOLE_CAST_FS, WHOLE_CAST_VS, WHOLE_FS, WHOLE_VS } from './shade-whole.js';
@@ -43,6 +45,7 @@ function start() {
   hooks.shift.push((dx, dz) => {
     for (const f of everyone) ((f.past.elements[12] += dx), (f.past.elements[14] += dz));
   });
+  if (E.renderer) shade();
   hooks.pass.fogged.push({ on: () => [...everyone].some((f) => f.shown), run: ground });
 }
 const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
@@ -58,7 +61,7 @@ export function painting(url) {
     const t = new THREE.Texture();
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 8;
-    t.ready = new THREE.ImageLoader().loadAsync(url).then((i) => ((t.image = i), (t.needsUpdate = true)));
+    t.ready = again(() => new THREE.ImageLoader().loadAsync(url)).then((i) => ((t.image = i), (t.needsUpdate = true)));
     paintings.set(url, t);
   }
   return paintings.get(url);
@@ -129,6 +132,7 @@ export class Figure {
       uReach: v(new THREE.Vector2()),
       uBow: v(0),
       uSoaked: v(0),
+      uMud: v(0), // how much of a wet field is on them, see muddy() in shade.js
       uBare: v(0),
       uHelm: v(new V4(0, 0, 0, 0)), // whole figures: middle of the helmet in the pose of the corners, and whether it is on
       uFrom: v(new M4()),
@@ -276,12 +280,23 @@ export class Figure {
       (u.uOpen.value.fromArray(iris.open), u.uRim.value.set(...iris.rim, eyes[5]), u.uIris.value.set(...iris.at, 0), u.uTone.value.fromArray(iris.tone)); // prettier-ignore
       this.ball = iris.ball;
       const none = [0, 0, 0, 0],
-        { fore = lid, fleck, brow = none, mouth = none, chin = none, collar, lapel, speck = none, neck = none } = face ?? {};
+        {
+          fore = lid,
+          fleck,
+          brow = none,
+          mouth = none,
+          chin = none,
+          collar,
+          lapel,
+          speck = none,
+          neck = none,
+          bare,
+        } = face ?? {};
       u.uFore.value.fromArray(fore);
       u.uFleck.value.fromArray(fleck ?? none);
       u.uBrow.value.set(brow[0], brow[1], brow[2], fleck ? 1 : 0);
       u.uMouth.value.fromArray(mouth);
-      u.uChin.value.set(chin[0], chin[1], chin[2], 0);
+      u.uChin.value.set(chin[0], chin[1], chin[2], bare ? 1 : 0);
       u.uCollar.value.set(...(collar ?? [0, 0, 0]), collar && !lapel ? 1 : 0);
       u.uLapel.value.fromArray(lapel ?? none);
       u.uSpeck.value.fromArray(speck);
@@ -308,8 +323,32 @@ export class Figure {
     if (!s || s.off === !!unshod) return;
     s.off = !!unshod;
     if (this.swims) return; // they have triangles of their own
-    const index = s.off ? s.bare : s.shod;
-    for (const { geometry: g } of this.meshes) (g.setIndex(index), g.setDrawRange(0, index.count));
+    this.fit();
+  }
+  /** which triangles the body and its shadow are drawn with: in shoes, barefoot, in swimming clothes; on phones fewer where that does not show */
+  fit() {
+    const w = this.A.whole,
+      bare = this.soles?.off ? 1 : 0,
+      few = (l) => (l?.[bare] ? ((l.sent ??= [])[bare] ??= attr(l[bare], 1)) : null),
+      all = this.swims ? w.swim.all : bare ? this.soles.bare : this.shod,
+      body = (PHONE && !this.swims && this.small && few(w.mid)) || all,
+      shade = (PHONE && !this.swims && few(w.low)) || all;
+    for (const o of this.meshes) {
+      const g = o.geometry,
+        index = o === this.cast ? shade : body;
+      if (g.index === index) continue;
+      g.setIndex(index);
+      g.setDrawRange(0, index.count);
+    }
+  }
+  /** once a picture, on phones: does it fill less than half the height of the picture? Then the middle step does */
+  size(eye) {
+    if (!this.A?.whole) return;
+    const e = this.root.elements,
+      far = Math.sqrt((e[12] - eye.x) ** 2 + (e[13] + 1 - eye.y) ** 2 + (e[14] - eye.z) ** 2),
+      much = (0.88 * E.camera.projectionMatrix.elements[5]) / Math.max(far, 0.1);
+    this.small = much < (this.small ? 0.54 : 0.5);
+    this.fit();
   }
   /** a little of the work on them, while somebody is still on the beach. -> whether they are there */
   sew() {
@@ -343,11 +382,8 @@ export class Figure {
         })
       : this.dry;
     if (on) s.all ??= attr(s.index, 1);
-    const index = on ? s.all : this.soles?.off ? this.soles.bare : this.shod;
-    for (const { geometry: g } of this.meshes) {
-      for (const k in all) g.setAttribute(k, all[k]);
-      (g.setIndex(index), g.setDrawRange(0, index.count));
-    }
+    for (const { geometry: g } of this.meshes) for (const k in all) g.setAttribute(k, all[k]);
+    this.fit();
   }
   /** a helmet for a whole figure, whose hair has to go into it */
   helmet(on) {
@@ -418,6 +454,7 @@ export function ready() {
   r.clear();
   cam.up.set(0, Math.abs(sun.y) > 0.98 ? 0 : 1, Math.abs(sun.y) > 0.98 ? 1 : 0);
   for (const f of list) {
+    if (PHONE) f.size(eye);
     const e = f.u.uRoot.value.copy(f.root).elements;
     e[12] -= eye.x;
     e[13] -= eye.y;
@@ -428,6 +465,11 @@ export function ready() {
       const [x, , z] = f.eyes,
         by = Math.min(1, 0.3 / (Math.hypot(eye.x - x, eye.z - z) || 1));
       if (by > 0.3) ((e[12] += (eye.x - x) * by), (e[14] += (eye.z - z) * by));
+      // who turns to look back turns the shoulders too. This body does not, so it gives way, or one sees one's own closed collar from above
+      const { x: right, z: aside } = dir.set(1, 0, 0).applyQuaternion(E.camera.quaternion),
+        long = Math.hypot(e[8], e[10]) || 1,
+        back = ss(-0.25, 0.45, (e[10] * right - e[8] * aside) / long / (Math.hypot(right, aside) || 1));
+      ((e[12] += (e[8] / long) * 0.34 * back), (e[14] += (e[10] / long) * 0.34 * back));
     }
     came(f, eye);
     // the light looks at the middle of the body
@@ -499,12 +541,13 @@ void main() {
   float nl = dot(N, uSun), lit_ = 1., low = max(-dot(q - uMid, uSun), 0.);
   if (u.x > .005 && u.y > .005 && u.x < .995 && u.y < .995 && nl > 0.) {
     float an = ign() * 6.2832, s = 0., soft = (.0025 + .0047 * low) / 1.32 * .5;
-    for (int i = 0; i < 12; i++) {
+    const int LOOK = ${PHONE ? 5 : 12};
+    for (int i = 0; i < LOOK; i++) {
       float f = float(i);
-      vec2 o = vec2(cos(an + f * 2.4), sin(an + f * 2.4)) * sqrt((f + .5) / 12.) * soft;
+      vec2 o = vec2(cos(an + f * 2.4), sin(an + f * 2.4)) * sqrt((f + .5) / float(LOOK)) * soft;
       s += textureLod(tOwn, vec3(uOwnAt.xy + clamp(u.xy + o, .003, .997) * uOwnAt.z, min(u.z, .9999) - .001), 0.);
     }
-    lit_ = max(s / 12., uShut * smoothstep(.6, .85, low));
+    lit_ = max(s / float(LOOK), uShut * smoothstep(.6, .85, low));
   }
   vec3 w = vec3(.3, .6, .1), P = q + uCam;
   float sun = 0.;
@@ -526,23 +569,28 @@ void main() {
 `;
 let pass = null,
   quad = null;
+const own = new THREE.Scene();
 const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+// Its own little scene among those of the engine: the program is made ready ahead, and until then there is no shadow instead of a standstill
+function shade() {
+  const U = { tD: v(null), tMark: v(null), tOwn: v(sheet.map.depthTexture), uOwn: v(new M4()), uOwnAt: v(new V4()), uR: v(new V3()), uU: v(new V3()), uF: v(new V3()), uFeet: v([new V3(), new V3()]), uShut: v(0), uMid: v(new V3()), uNF: v(new THREE.Vector2()) }; // prettier-ignore
+  pass = E.mat('varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', GROUND_FS, U, {
+    depthTest: false,
+    depthWrite: false,
+    transparent: true,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.ZeroFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
+  });
+  quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pass);
+  quad.frustumCulled = false;
+  own.add(quad);
+  E.stages.push(own);
+}
 function ground(c, src) {
-  if (!pass) {
-    const U = { tD: v(null), tMark: v(null), tOwn: v(sheet.map.depthTexture), uOwn: v(new M4()), uOwnAt: v(new V4()), uR: v(new V3()), uU: v(new V3()), uF: v(new V3()), uFeet: v([new V3(), new V3()]), uShut: v(0), uMid: v(new V3()), uNF: v(new THREE.Vector2()) }; // prettier-ignore
-    pass = E.mat('varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', GROUND_FS, U, {
-      depthTest: false,
-      depthWrite: false,
-      transparent: true,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.ZeroFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
-      blendSrcAlpha: THREE.ZeroFactor,
-      blendDstAlpha: THREE.OneFactor,
-    });
-    quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pass);
-    quad.frustumCulled = false;
-  }
+  if (!pass) shade();
   const u = pass.uniforms,
     e = E.camera.matrixWorld.elements,
     r = E.renderer,
@@ -563,7 +611,7 @@ function ground(c, src) {
     if (f.low) u.uMid.value.y -= 99; // a pair of shoes: there is no body over them
     'LR'.split('').forEach((s, i) => joint(f, 'foot' + s, u.uFeet.value[i], [0, -0.075, 0.06]));
     r.setRenderTarget(src);
-    r.render(quad, flat);
+    r.render(own, flat);
   }
   src.scissorTest = false;
   r.setRenderTarget(null);

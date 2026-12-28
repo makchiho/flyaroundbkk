@@ -49,8 +49,8 @@ export function init(ctx) {
   layers.push((x, z) => {
     const r = relief(x + O.x, -(z + O.z), true);
     if (!r || r.part < 0.99) return null;
-    foot.y = r.y;
-    foot.water = r.water > r.y + 0.01 ? r.water : null;
+    foot.y = r.y + r.crust; // (bua-tong: its lime is a mesh of its own over the land, and water runs down it)
+    foot.water = r.film > 0.01 ? foot.y + r.film : r.water > foot.y + 0.01 ? r.water : null;
     foot.kind = r.sand > 0.5 ? 'sand' : r.kind === 1 ? 'earth' : 'rock';
     return foot;
   });

@@ -1,9 +1,9 @@
 // Who one can be and what there is to wear. An outfit is a handful of words, one from each list below:
 //   { sex, build, face, skin, hair, dye, top, topc, legs, legsc, feet, feetc, head, headc, back, backc, eyes }
 // cut(outfit) makes of it what build.js wants to know, paint(outfit) the colours and the face for the shader: a new colour needs no new body.
-// { figure: 'man' } is somebody out of a file instead, clothes and all, see figures.js.
+// { figure: 'shirt' } is somebody out of a file instead, clothes and all, see figures.js.
 import { dice } from './maths.js';
-import { FIGURES } from './figures.js';
+import { SENT, known } from './figures.js';
 
 const C = (id, en, th, hex) => ({ id, en, th, c: hex });
 // skin from light to dark, as one meets it between Chiang Mai and Yala, and visitors
@@ -123,7 +123,7 @@ const BASE = { sex: 'm', build: 'medium', face: 'a', skin: 'honey', hair: 'short
 export const whole = (o = {}) => {
   const q = {};
   for (const p of PARTS) q[p] = find(p, o[p] ?? BASE[p]).id;
-  if (Object.hasOwn(FIGURES, o.figure ?? '')) q.figure = o.figure; // a whole figure out of a file: the words above then only fill its place
+  if (known(o.figure)) q.figure = known(o.figure); // a whole figure out of a file: the words above then only fill its place
   if (o.old > 0) q.old = Math.min(1, o.old); // 0..1, not on the menu and not sent to others
   return q;
 };
@@ -266,7 +266,7 @@ export function pack(outfit) {
   PARTS.slice(1, 16).forEach((p, i) => (b[i + 1] = LISTS[p].findIndex((q) => q.id === o[p])));
   // sex and glasses share the first byte with the edition of the lists; a figure says so there, and its number stands where the next list would
   b[0] = 0x10 | (o.sex === 'f' ? 1 : 0) | (o.eyes === 'sun' ? 2 : 0) | (o.figure ? 4 : 0);
-  if (o.figure) b[1] = Object.keys(FIGURES).indexOf(o.figure);
+  if (o.figure) b[1] = SENT.lastIndexOf(o.figure);
   return b;
 }
 /** never fails: whatever does not make sense becomes something that does */
@@ -275,6 +275,6 @@ export function unpack(b) {
   PARTS.slice(1, 16).forEach((p, i) => (o[p] = LISTS[p][(b?.[i + 1] ?? 0) % LISTS[p].length].id));
   o.sex = (b?.[0] ?? 0) & 1 ? 'f' : 'm';
   o.eyes = (b?.[0] ?? 0) & 2 ? 'sun' : 'none';
-  if ((b?.[0] ?? 0) & 4) ((o.figure = Object.keys(FIGURES)[b[1]] ?? Object.keys(FIGURES)[0]), delete o.build);
+  if ((b?.[0] ?? 0) & 4) ((o.figure = SENT[b[1]] ?? SENT[0]), delete o.build);
   return whole(o);
 }

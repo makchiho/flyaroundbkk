@@ -1,3 +1,4 @@
+import { len, len3 } from './len.js';
 // The game: who you are, where, and what you are doing. One mode at a time; each is registered with
 //   play.mode_(name, { start(how, was), step(dt), stop(next), camera(dt) })
 // camera() says what it wants to see, see follow() in camera.js; index.js moves the picture. 'map' and 'fly' belong to js/controls.js and
@@ -10,6 +11,8 @@
 //                                           of: which one it is, if there are several of the same name
 //                                           A shop, a food stall or a ticket gate is one call of this.
 //   play.spot(name, { E, N, y, r, id, en, th, go })    the same for one fixed place, in country metres; without go: takes it away
+//   play.low(name, { E, N, y, r, en, th })  something low to look into or to look up to from below: kneeling down is offered there, without a key
+//                                           for it on a phone; null takes it away. Everywhere else it is C, or the left stick pressed
 //   play.act('eat', 3)                      a movement of the body by name (js/play/hero/SEAMS.md), for so many seconds
 import * as solid from './solid.js';
 import { stat as shapes, update as shown, measured } from './places.js';
@@ -21,16 +24,17 @@ import * as brink from './brink.js';
 import * as below from './below.js';
 import * as lanes from './lanes.js';
 import * as whistle from './whistle.js';
-import { hooks, waiting as busy } from '../hooks.js';
+import { hooks, awaited, unmade, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
 import { land } from '../land/index.js';
 import { old } from '../border.js';
-import { cover, covered } from '../clouds.js';
+import { cover, covered, need } from '../clouds.js';
 import { rushing } from '../sector.js';
 const modes = new Map(),
   ears = new Map(),
   uses = new Map(),
-  spots = new Map();
+  spots = new Map(),
+  lows = new Map();
 let ctx = null, // { E, C, Tr, still } once the page is there
   early = false, // on foot before all that is solid had come
   blind = false, // and before the houses
@@ -49,7 +53,17 @@ export const play = {
   offer: null, // what "use" would do now: { id, en, th }
   paused: false,
   read: null, // js/play/input.js: called first in every step to fill input
-  input: { move: [0, 0], look: [0, 0], run: false, jump: false, use: false, brake: false, horn: false, lights: false },
+  input: {
+    move: [0, 0],
+    look: [0, 0],
+    run: false,
+    jump: false,
+    duck: false,
+    use: false,
+    brake: false,
+    horn: false,
+    lights: false,
+  },
   vehicles: null, // js/play/vehicles.js puts itself here: near(), hail(), solids()
   view: camera.view,
   body: walk.body,
@@ -65,6 +79,7 @@ export const play = {
     }),
   use: (name, f) => (f ? uses.set(name, f) : uses.delete(name)),
   spot: (name, s) => (s?.go ? spots.set(name, s) : spots.delete(name)),
+  low: (name, s) => (s ? lows.set(name, s) : lows.delete(name)),
   act: (name, seconds) => walk.act(name, seconds),
   enter(name, how = {}) {
     if (!modes.has(name)) return false;
@@ -117,24 +132,38 @@ function hush() {
   if (saying) play.tell('hint', '', 0);
   saying = false;
 }
+// there, or within three metres if something is in the way, on that same floor: a raft or a hall has little room beside a bed. null: no such floor
+function level(x, z, y) {
+  for (let r = 0; r < 3.2; r += 0.6)
+    for (let k = 0; k < (r ? 12 : 1); k++) {
+      const X = x + Math.sin((k * Math.PI) / 6) * r,
+        Z = z + Math.cos((k * Math.PI) / 6) * r,
+        g = solid.ground(X, Z, y + 0.4);
+      if (g && g.water === null && Math.abs(g.y - y) < 1 && !solid.inside(X, Z, 0.3, g.y + 0.5, 1.1).length)
+        return { x: X, z: Z, y: g.y };
+    }
+  return null;
+}
+// where one stood, exactly, after the page has begun anew: on that floor, or if it is not there (not yet, or the note does not know the height) on what
+// lies there under the open sky. null: water, or something solid, and nothing beside it
+const again = (x, z, y) => level(x, z, y) || level(x, z, solid.ground(x, z, solid.bare(x, z) + 1.5).y);
 function arrive({ x, z, how }) {
   hush();
   let s;
-  const was = Number.isFinite(how.stood) ? solid.ground(x, z, how.stood + 0.4) : null;
+  const same = Number.isFinite(how.stood) ? again(x, z, how.stood) : null;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
-  // the page has begun anew (js/again.js): right where one stood, unless the floor has not come yet or something is there now
-  else if (was && was.water === null && Math.abs(was.y - how.stood) < 1 && !solid.inside(x, z, 0.3, was.y + 0.5, 1.1).length)
-    s = { x, z, y: was.y, sure: true, yaw: how.yaw };
+  // the page has begun anew (js/again.js), or one comes to a friend: right where one stood, or where they do, unless the floor has not come yet
+  else if (same) s = { ...same, sure: true, yaw: how.yaw };
   else if (how.spot && mods?.places?.zero?.(how.spot.id) != null) {
     // a place has said where its visitors arrive (js/th/index.js, arrival)
     const y = mods.places.zero(how.spot.id) + how.spot.y;
     s = { x, z, y: solid.ground(x, z, y + 0.4).y };
     if (solid.inside(x, z, 0.4, s.y + 0.6, 0.9).length) s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over); // a train is there just now
-  } else s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over);
-  walk.put(s.x, s.z, s.sure ? s.yaw : (how.yaw ?? s.yaw), s.y);
+  } else s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over, how.roam);
+  walk.put(s.x, s.z, s.sure || s.good !== undefined ? s.yaw : (how.yaw ?? s.yaw), s.y);
   // with the back to a wall there is no room for the camera: look along the street rather than across it
   // and whoever comes from afar looks along it one way or the other, but not at a wall that ends the walk after three steps
-  if (!s.sure && (how.yaw === undefined || how.roam)) {
+  if (!s.sure && !s.good && (how.yaw === undefined || how.roam)) {
     const along = how.yaw !== undefined,
       from = body.yaw,
       y = body.y + 1.5,
@@ -153,9 +182,9 @@ function arrive({ x, z, how }) {
     }
   }
   camera.cut(how.from === 'drive' ? null : body.yaw, how.spot?.pitch);
-  waiting = null;
+  waiting = awaited.at = null;
   landed = { x: body.x, z: body.z };
-  late = early && how.spot ? { x, z, how, from: [s.x, s.z] } : null;
+  late = early && (how.spot || Number.isFinite(how.stood)) ? { x, z, how, from: [s.x, s.z] } : null;
   stand();
   play.tell('place', play.me);
 }
@@ -170,7 +199,7 @@ play.walkTo = walkTo;
 let goal = null;
 function down(x, z) {
   dress?.();
-  if (descent.active() && !descent.landing() && goal && Math.hypot(goal[0] - x, goal[1] - z) < 400) descent.over(x, z);
+  if (descent.active() && !descent.landing() && goal && len(goal[0] - x, goal[1] - z) < 400) descent.over(x, z);
   else descent.begin(eye || ctx.E.camera, x, z);
   goal = [x, z];
   if (!ctx.still) cover(x, z);
@@ -223,7 +252,7 @@ play.mode_('foot', {
     }
   },
   stop() {
-    waiting = going = null;
+    waiting = going = struck = awaited.at = null;
     hush();
     brink.forget();
     descent.end();
@@ -231,9 +260,11 @@ play.mode_('foot', {
   },
   step(dt) {
     const i = play.input;
+    awaited.at = waiting;
     if (waiting) {
       const d = passed(dt);
-      solid.hurry(waiting.x, waiting.z, 60, Math.min(60, Math.max(2, d * 60)));
+      solid.hurry(waiting.x, waiting.z, 60, awaited.most / 2);
+      mods?.places?.expect?.(waiting.x, waiting.z);
       const come = solid.ready(waiting.x, waiting.z, waiting.since < 6 ? 50 : 30) && !spot.blind(waiting.x, waiting.z);
       waiting.since += d;
       if (come) waiting.there += d;
@@ -245,12 +276,19 @@ play.mode_('foot', {
           play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
         }
       }
-      const made = !busy(waiting, 60) && laid(waiting.x, waiting.z);
+      // The street itself. Work for the streets does not say where it is, and over a city there are hundreds of such jobs far off, all the time:
+      // once this street stands they hold nobody up for more than a second
+      const here = come && laid(waiting.x, waiting.z) && spot.furnished(waiting.x, waiting.z);
+      if (here) waiting.here = (waiting.here || 0) + d;
+      // (asked at once, whatever else is missing: the question is what sends for them)
+      const stocked = here && hooks.roadside?.(waiting.x, waiting.z) !== false;
+      const made =
+        here && (!busy(waiting, 60) || (waiting.here > 1 && !unmade(waiting.x, waiting.z, 60))) && (stocked || waiting.here > 4);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
       // the woods round the spot too, but nobody waits longer than 6 seconds for a tree
       const grown = waiting.since > 6 || land.planted(waiting.x, waiting.z);
       // (under the cloud nobody sees the wait: a visitor of a bridge or a pier would otherwise be set into the water first)
-      const patient = waiting.how.spot ? (covered() ? 23 : 14) : 8;
+      const patient = waiting.how.spot || Number.isFinite(waiting.how.stood) ? (covered() ? 23 : 14) : 8;
       if ((come && grown && (made || waiting.there > patient)) || waiting.since > (covered() ? 25 : 20)) {
         early = !made;
         blind = !come || early;
@@ -258,15 +296,22 @@ play.mode_('foot', {
       } else return;
     }
     // it began before the ground made by hand was there: once that has come, up on to it
-    if (early && !aloft && laid(body.x, body.z) && solid.ready(body.x, body.z)) {
+    // (there, not where one was put for the time being, which may be a street some way off)
+    const due = late || body;
+    if (early && !aloft && laid(due.x, due.z) && solid.ready(due.x, due.z)) {
       early = false;
       // where a place wants its visitors there may be a deck or a bridge by now: once more, unless they have walked off
       const l = late;
       late = null;
-      if (l && Math.hypot(l.from[0] - body.x, l.from[1] - body.z) < 4) return arrive(l);
+      if (l && len(l.from[0] - body.x, l.from[1] - body.z) < 4) {
+        const s = Number.isFinite(l.how.stood) ? again(l.x, l.z, l.how.stood) : null;
+        if (!s || len(s.x - body.x, s.z - body.z) > 0.6) return arrive(l);
+        body.y = s.y; // the right spot already: the view stays as it is
+        return stand();
+      }
       const g = solid.ground(body.x, body.z, body.y + 2.5);
       // set down before anybody knew where the kerbs are, and still standing there: not in the lane, among the cars
-      const still = landed && Math.hypot(body.x - landed.x, body.z - landed.z) < 1.5;
+      const still = landed && len(body.x - landed.x, body.z - landed.z) < 1.5;
       if (g?.kind === 'asphalt' && still && body.mode === 'foot') arrive({ x: body.x, z: body.z, how: { yaw: body.yaw } });
       else if (g && g.y > body.y + 0.3 && body.mode === 'foot') body.y = g.y;
     }
@@ -280,14 +325,14 @@ play.mode_('foot', {
     if (wanted && tuk?.state === 'stands') {
       wanted = false;
       // whoever has walked off meanwhile finds it waiting
-      if (Math.hypot(tuk.x - body.x, tuk.z - body.z) < 13 && !going && body.mode === 'foot') board();
+      if (len(tuk.x - body.x, tuk.z - body.z) < 13 && !going && body.mode === 'foot') board();
     }
     let input = i,
       yaw = camera.view.yaw;
     if (going) {
       const dx = going.x - body.x,
         dz = going.z - body.z,
-        d = Math.hypot(dx, dz);
+        d = len(dx, dz);
       going.t += dt;
       if (Math.hypot(...i.move) > 0.5 && going.t > 0.4) going = null;
       else if (d < 0.18 || (going.t > 4 && d < 3.2)) {
@@ -302,6 +347,8 @@ play.mode_('foot', {
         input = { move: [0, d > 1.5 ? 0.75 : 0.45], run: false, jump: false };
       }
     }
+    count(dt);
+    aid(dt);
     // cars and the like: they stop one, and what comes fast enough knocks one over
     for (const m of near) if (m.v !== undefined && body.mode !== 'down' && body.mode !== 'climb') hit(m);
     if (hero?.backs?.() && !going) input = { ...input, back: 0.45 };
@@ -319,13 +366,21 @@ play.mode_('foot', {
     if (i.view && !aloft) camera.swap();
     if (i.use) {
       if (play.offer?.go && !going) ((spent = true), play.offer.go());
-      else if (body.mode === 'sit') walk.stand();
+      else if (body.mode === 'sit' && !play.offer?.busy) walk.stand();
     }
     pose(dt);
   },
   camera() {
     const low =
-        body.mode === 'sit' ? 1.15 : body.mode === 'down' ? 0.7 : body.mode === 'swim' ? 1.5 : body.mode === 'dive' ? 1.1 : 1.42,
+        body.mode === 'sit'
+          ? 1.15
+          : body.mode === 'down'
+            ? 0.7
+            : body.mode === 'swim'
+              ? 1.5
+              : body.mode === 'dive'
+                ? 1.1
+                : 1.42 - 0.62 * body.low,
       e = hero?.points?.eyes;
     if (aloft) {
       const p = whistle.seat();
@@ -337,10 +392,11 @@ play.mode_('foot', {
       face: other ? [other.x, other.y + 1.52 - (other.seat || 0), other.z] : null,
       at: [body.x, body.y + low, body.z],
       yaw: body.yaw,
-      speed: Math.hypot(body.vx, body.vz),
+      speed: len(body.vx, body.vz),
       way: Math.atan2(body.vx, -body.vz),
+      show: tasting(),
       fall: body.mode === 'air' ? body.vy : 0,
-      back: body.mode === 'swim' ? 4.2 : 2.9 + Math.min(1, body.speed / 6.4) * 0.8,
+      back: body.mode === 'swim' ? 4.2 : 2.9 - 0.7 * body.low + Math.min(1, body.speed / 6.4) * 0.8,
       up: 0.28,
       side: body.mode === 'down' ? 0 : 0.42,
       rise: body.mode === 'down' ? 1.3 : 0,
@@ -348,11 +404,32 @@ play.mode_('foot', {
       view: 'over',
       under: body.mode === 'dive' ? body.water : null,
       eye: e
-        ? [e[0], e[1], e[2]]
-        : [body.x + Math.sin(body.yaw) * 0.08, body.y + (body.mode === 'sit' ? 1.15 : EYE), body.z - Math.cos(body.yaw) * 0.08],
+        ? [e[0], e[1] + (body.y + 0.8 - e[1]) * body.low, e[2]] // crouching the eyes go lower than the figure can
+        : [
+            body.x + Math.sin(body.yaw) * 0.08,
+            body.y + (body.mode === 'sit' ? 1.15 : EYE - 0.8 * body.low),
+            body.z - Math.cos(body.yaw) * 0.08,
+          ],
     };
   },
 });
+// Whoever eats or drinks standing sees what is in the hand: the picture comes round to the side with more room. -> where from (yaw), or undefined
+let bite = null;
+function tasting() {
+  if (body.mode !== 'foot' || (body.act !== 'eat' && body.act !== 'drink') || camera.view.eyes || play.story?.run)
+    return (bite = null)?.yaw;
+  if (!bite || bite.act !== body.act) {
+    const { x, z, yaw } = body,
+      [best, far] = [1.35, -1.35]
+        .map((a) => [
+          yaw + a,
+          camera.room(x, body.y + 1.42, z, yaw + a, 2.2) - (Math.cos(a - camera.view.yaw + yaw) < -0.4 ? 0.6 : 0),
+        ])
+        .sort((a, b) => b[1] - a[1])[0];
+    bite = { act: body.act, yaw: far > 1.3 ? best : undefined };
+  }
+  return bite.yaw;
+}
 // ---- the flying tuk-tuk, from the ground ----
 function board() {
   const [x, , z, yaw] = whistle.door();
@@ -368,7 +445,7 @@ play.whistle = () => {
   if (play.mode !== 'foot' || waiting || aloft) return false;
   const { me } = play,
     tuk = whistle.at();
-  if (tuk?.state === 'stands' && Math.hypot(tuk.x - me.x, tuk.z - me.z) < 14 && body.mode === 'foot') return (board(), true);
+  if (tuk?.state === 'stands' && len(tuk.x - me.x, tuk.z - me.z) < 14 && body.mode === 'foot') return (board(), true);
   if (body.mode !== 'foot' && body.mode !== 'sit') return false;
   if (!whistle.come(me.x, me.z, me.y)) return false;
   if (body.mode === 'foot') walk.act('whistle', 0.9);
@@ -377,7 +454,7 @@ play.whistle = () => {
 };
 play.use('flying', (me, reach) => {
   const t = whistle.at(),
-    d = t ? Math.hypot(t.x - me.x, t.z - me.z) - 0.9 : 99;
+    d = t ? len(t.x - me.x, t.z - me.z) - 0.9 : 99;
   return t?.state !== 'stands' || d > reach || Math.abs(t.y - me.y) > 1.5
     ? null
     : { id: 'in', en: 'Flying tuk-tuk', th: 'ตุ๊กตุ๊กบิน', d, go: board };
@@ -401,6 +478,7 @@ let site = null, // where it is coming down: what js/play/below.js has found
   under = null, // the same, looked for now and then for the words of the hint
   looked = 0,
   search = null, // one that is still going on, a little in every picture: for the hint, or for where one gets off
+  hasty = null, // E has been pressed before a place was found: { what } the hint had said, so long it goes on looking
   stale = 0; // so long the words of the hint have been waiting for it
 const off = () => {
   const s = site;
@@ -412,6 +490,28 @@ const off = () => {
   return s ? play.enter('foot', { x: s.x, y: s.over ?? s.y, z: s.z, yaw: s.yaw, off: s.what }) : play.enter('foot');
 };
 function ways() {
+  // at the bars of the flying tuk-tuk sits whoever one is
+  const S = { bars: { at: [0.98, 1.08, 0], w: 0.3 } }, // prettier-ignore
+    ride = { id: 'flytuk', S, matrix: null, seat: { style: 'tuk', hip: [0.27, 0.91, 0], lean: 0.04 }, grips: [[0, 0, 0], [0, 0, 0]], gripDir: [[0, 0, -1], [0, 0, 1]], free: [0, 0], pedals: [[0.74, 0.33, -0.2], [0.74, 0.33, 0.2]], look: [0, 0], g: [0, 0, 0], speed: 0, steer: 0, lean: 0 }; // prettier-ignore
+  mods.bird.ways.seat = (matrix, steer, dt) => {
+    if (play.mode !== 'fly' || !hero?.sit) return false;
+    dress?.();
+    ride.matrix = matrix;
+    ride.steer = steer;
+    ride.speed = mods.bird.state.v;
+    const c = Math.cos(steer),
+      s = Math.sin(steer);
+    for (const n of [0, 1]) {
+      const z = n ? 0.3 : -0.3,
+        x = -0.095;
+      ride.grips[n] = [0.98 + x * c + z * s, 1.13, z * c - x * s];
+      ride.gripDir[n] = [Math.sign(z) * s, 0, Math.sign(z) * c];
+    }
+    hero.show?.();
+    hero.head?.(true);
+    hero.sit(ride, dt, 0, play.online?.doing);
+    return !!hero.self?.()?.posed;
+  };
   mods.bird.ways.off = () => (off(), true);
   mods.bird.ways.going = () => !!site; // somebody gets off as soon as it stands
   mods.bird.ways.down = () => {
@@ -422,15 +522,39 @@ function ways() {
     if (!solid.ready(p.x, p.z, 30) || !laid(p.x, p.z))
       return play.enter('foot', { x: p.x, z: p.z, yaw: -mods.bird.state.yaw, roam: true });
     const { vel, yaw } = mods.bird.state;
-    let way = under?.way && below.holds(under, p, vel);
-    site = way ? under : below.now(below.look(p, -yaw, vel));
-    if (!way && under?.way && under.what !== site?.what && (way = below.again(under, p, vel))) site = under;
-    if (site && way) site = { ...site, way };
-    if (!site) return false;
-    settle();
-    play.offer = null;
-    return true;
+    const way = under?.way && below.holds(under, p, vel);
+    if (way) return come({ ...under, way });
+    // a few thousandths of a second now, and if that is not enough the rest in the next pictures: none of them has to wait
+    search = below.look(p, -yaw, vel);
+    hasty = under ?? {};
+    under = null;
+    return seek(6) !== false;
   };
+}
+const come = (place) => {
+  hasty = search = null;
+  site = place;
+  settle();
+  play.offer = null;
+  return true;
+};
+// goes on looking for whoever has pressed E -> true: down it goes, false: there is nowhere, null: not yet known
+function seek(ms) {
+  const n = below.slice(search, ms);
+  if (!n.done) return null;
+  const { p, vel } = mods.bird.state,
+    said = hasty,
+    found = n.value;
+  search = hasty = null;
+  // the hint has said something else: that then, if it still can be
+  if (said.way && said.what !== found?.what) {
+    const way = below.again(said, p, vel);
+    if (way) return come({ ...said, way });
+  }
+  if (!found) return false;
+  // it has flown on a little meanwhile
+  const way = below.holds(found, p, vel) || below.again(found, p, vel);
+  return come(way ? { ...found, way } : found);
 }
 function settle() {
   const { state, flight } = mods.bird;
@@ -459,7 +583,7 @@ function settling(dt, ms) {
 // once a picture while somebody flies
 function airborne(dt) {
   const { state, flying } = mods.bird;
-  if (play.mode !== 'fly' || !flying() || state.auto) return void (play.offer = site = search = null);
+  if (play.mode !== 'fly' || !flying() || state.auto) return void (play.offer = site = search = hasty = null);
   if (state.mode === 'perch') {
     if (site) return void off();
     return void (play.offer = { id: 'down', d: 0, say: { en: 'Get off', th: 'ลงจากรถ' }, go: () => mods.bird.land() });
@@ -471,6 +595,11 @@ function airborne(dt) {
     return void (site && settling(dt, ms));
   }
   site = null;
+  if (hasty) {
+    play.offer = null;
+    if (seek(Math.max(ms, 5)) === false) mods.bird.nowhere();
+    return;
+  }
   const { x, y, z } = state.p;
   if (search) {
     const n = below.slice(search, ms);
@@ -494,6 +623,64 @@ function airborne(dt) {
   const w = under && below.WORDS[under.what];
   play.offer = w ? { id: 'down', d: 0, say: { en: w[0], th: w[1] }, go: () => mods.bird.land() } : null;
 }
+// ---- cars ----
+const NEW = 180, // so many seconds on foot, over all visits, somebody is new here
+  WALKED = 'flyaround.walked';
+let walked = null,
+  noted = 0,
+  kerb = null, // where they last stood beside the road, country metres
+  struck = null; // { t, dark }: run over, since when
+play.newcomer = () => {
+  if (walked === null)
+    try {
+      walked = +localStorage.getItem(WALKED) || 0;
+    } catch {
+      walked = 0; // private windows have no memory
+    }
+  return walked < NEW;
+};
+play.newcomer.set = (seconds) => (walked = noted = seconds); // for tests
+function count(dt) {
+  if (body.mode === 'foot' && body.kind !== 'asphalt' && body.water === null && !struck) {
+    const [E, N] = toCountry(body.x, body.z);
+    // (a step back from the edge: every metre one)
+    if (!kerb || len(kerb.E - E, kerb.N - N) > 1)
+      kerb = { E, N, y: body.y, was: kerb && len(kerb.E - E, kerb.N - N) < 4 ? { ...kerb, was: null } : null };
+  }
+  if (!play.newcomer()) return;
+  walked += dt;
+  if (walked < NEW && walked - noted < 5) return;
+  noted = walked;
+  try {
+    localStorage.setItem(WALKED, Math.round(walked));
+  } catch {
+    // see above
+  }
+}
+// Whoever has been run over does not get up among the cars: in a blink of dark they come to stand on the pavement
+function aid(dt) {
+  if (!struck) return;
+  struck.t += dt;
+  if (body.mode !== 'down' && !struck.dark) return void (struck.t > 0.3 && (struck = null));
+  if (struck.t > 0.8 && !struck.said) {
+    struck.said = true;
+    play.tell('hint', { en: 'A car. Look right first.', th: 'รถมา มองขวาก่อนข้าม' }, 4);
+  }
+  if (struck.t < 1.5) return;
+  if (!struck.dark) {
+    const q = solid.street(body.x, body.z, 12);
+    if (!(lanes.among(body.x, body.z, body.y) || (q && q.off < q.half + 0.3))) return void (struck = null); // it lies beside the road
+    struck.dark = true;
+  }
+  if (struck.t < 1.85) return;
+  struck = null;
+  const k = kerb?.was ?? kerb,
+    [x, z] = k ? toScene(k.E, k.N) : [0, 0],
+    p = k && len(x - body.x, z - body.z) < 40 ? level(x, z, k.y) : null,
+    to = p ?? walk.pavement(body.x, body.z);
+  walk.put(to.x, to.z, body.yaw, to.y);
+  camera.cut(body.yaw);
+}
 // a moving box that touches the player at speed
 function hit(m) {
   const c = Math.cos(m.yaw),
@@ -508,7 +695,10 @@ function hit(m) {
     vz = -m.v * s - body.vz,
     ahead = Math.abs(w) < m.hw + 0.1 && u * Math.sign(m.v || 1) > 0;
   if (Math.abs(m.v) < 2.6 || !ahead) return;
+  // somebody who is new here is never run over: it stands
+  if (play.newcomer()) return void (m.ride?.from === 'traffic' && (m.id.v = 0));
   walk.knock(vx, vz);
+  struck = { t: 0 };
   play.tell('bump', Math.min(1, Math.abs(m.v) / 12), m);
 }
 // the body: what js/play/hero/ wants to know, or a passer-by as a stand-in until it is there
@@ -524,8 +714,11 @@ function pose(dt) {
     const s = { mode: b.mode, vx: b.vx, vy: b.vy, vz: b.vz };
     if (b.water !== null) s.water = b.water;
     if (walk.manner.soft) s.crouch = walk.manner.lug ? 0.15 : 0.45;
+    if (b.low) s.crouch = Math.max(s.crouch ?? 0, b.low);
     if (b.act) ((s.act = b.act), (s.t = b.actTime));
     else if (walk.manner.lug) s.act = 'lug';
+    else if (walk.manner.lamp) s.act = 'lamp';
+    else if (walk.manner.down) s.act = walk.manner.down;
     if (b.mode === 'climb') {
       s.t = (b.time * hero.climbTime(b.ledge.high)) / walk.CLIMB(b.ledge.high, b.ledge.pace); // at the body's own pace
       s.ledge = [b.ledge.x, b.ledge.y, b.ledge.z];
@@ -534,6 +727,13 @@ function pose(dt) {
     if (b.knock) s.knock = b.knock;
     if (b.seat) s.seat = b.seat.high;
     if (play.lens) ((s.camera = play.lens), (s.holy = solid.isHoly(b.x, b.z)));
+    // a picture with friends (js/play/online/): all make the same gesture, with their eyes on the camera
+    if (play.lens?.act)
+      Object.assign(s, {
+        act: play.lens.act,
+        t: Math.min(1.42, (performance.now() - play.lens.since) / 1000),
+        look: [play.lens.x, play.lens.y, play.lens.z],
+      });
     s.still = play.input.still; // on stage: no scratching and yawning while others speak
     hero.pose(s, dt);
   } else if (mods?.people?.lead && !camera.view.eyes) {
@@ -568,7 +768,7 @@ play.use('vehicle', (me, reach) => {
     ...(v.label || {}),
     astride: v.astride,
     busy: v.busy,
-    d: Math.hypot(x - me.x, z - me.z),
+    d: len(x - me.x, z - me.z),
     go() {
       const { still } = play.vehicles;
       if (still && !still(v)) return;
@@ -594,7 +794,7 @@ let spent = false, // this frame's press has done something
   held = null; // the press: { o, x, z, t }
 const same = (a, b) =>
   a.id === b.id && a.en === b.en && a.who === b.who && a.of === b.of && (a.say?.en ?? a.say) === (b.say?.en ?? b.say);
-const beside = (q) => Math.hypot(play.me.x - q.x, play.me.z - q.z) < 3;
+const beside = (q) => len(play.me.x - q.x, play.me.z - q.z) < 3;
 function press(dt, use) {
   if (spent || (seen && (seen.t += dt) > PATIENCE)) seen = null;
   if (held && ((held.t += dt) > PATIENCE || play.mode !== 'foot' || going)) held = null;
@@ -609,6 +809,18 @@ function press(dt, use) {
     if (mine) return void ((seen = null), o.go());
   }
   seen = { o, x: play.me.x, z: play.me.z, t: 0 };
+}
+// A seat may have something of its own for the key: seat.offer() -> { id, en, th, go } or null, asked ten times a second. To stand up one walks off
+// or jumps then, on every device; { busy: true } without go: not just now, and the key does not make one stand up either; `also` says so to whoever draws the hint
+function seated() {
+  try {
+    const o = body.seat?.offer?.();
+    return o ? { d: 0, also: { by: 'jump', en: 'Stand up', th: 'ลุกขึ้น' }, ...o } : null;
+  } catch (e) {
+    body.seat.offer = null;
+    console.error('seat', e.stack || e);
+    return null;
+  }
 }
 function offers(dt) {
   if ((asked -= dt) > 0) return;
@@ -629,19 +841,29 @@ function offers(dt) {
       }
     const [E, N] = toCountry(me.x, me.z);
     for (const s of spots.values()) {
-      const d = Math.hypot(s.E - E, s.N - N);
+      const d = len(s.E - E, s.N - N);
       if (d < (s.r || 2) && Math.abs((s.y ?? me.y) - me.y) < 2.5) take({ ...s, d });
     }
+    if (body.duck)
+      best ??= { id: 'rise', en: 'Get up', th: 'ลุกขึ้น', say: { en: 'Get up', th: 'ลุกขึ้น' }, d: 1, go: () => walk.duck(false) };
+    else if (!best)
+      for (const [name, s] of lows)
+        if (s.of?.state === 'gone') lows.delete(name);
+        else if (len(s.E - E, s.N - N) < (s.r || 1.5) && Math.abs((s.y ?? me.y) - me.y) < 1.5) {
+          const say = { en: s.en ?? 'Kneel down', th: s.th ?? 'ย่อตัวลง' };
+          best = { id: 'duck', ...say, say, d: 1, go: () => walk.duck(true) };
+        }
     if (!best && body.speed < 0.4) {
       const s = walk.bench() ?? walk.brink();
       if (s) best = { id: 'sit', en: 'Sit down', th: 'นั่ง', d: 1, go: () => walk.sit(s) };
     }
     if (!best) {
       const l = walk.ledge();
-      if (l && l.high > 0.7) best = { id: 'climb', en: 'Climb up', th: 'ปีนขึ้น', d: 1, go: () => (play.input.jump = true) };
+      if (l && l.high > 0.7 && !body.duck)
+        best = { id: 'climb', en: 'Climb up', th: 'ปีนขึ้น', d: 1, go: () => (play.input.jump = true) };
     }
   } else if (body.mode === 'sit' && play.mode === 'foot')
-    best = { id: 'stand', en: 'Stand up', th: 'ลุกขึ้น', d: 0, go: walk.stand };
+    best = seated() ?? { id: 'stand', en: 'Stand up', th: 'ลุกขึ้น', d: 0, go: walk.stand };
   else best = modes.get(play.mode)?.offer?.() ?? null;
   play.offer = best;
 }
@@ -709,6 +931,7 @@ export function update(dt) {
     keep(dt);
     // before the camera of the photo mode whoever stands still may smile and pose; a run or a jump stays frozen for the picture
   } else pose(play.lens && play.mode === 'foot' && body.mode === 'foot' && body.speed < 0.1 && !body.act ? Math.min(dt, 0.1) : 0);
+  if (play.lens && play.mode === 'foot') me.yaw = body.yaw; // others see them turn to it
 }
 // below the surface one sees a few metres and light from above; made only for who goes into the water
 let deep = null;
@@ -730,11 +953,12 @@ function submerge(v, dt) {
   deep.under(top !== null && v.y < top ? top : null, !home(), bare ? solid.ground(v.x, v.z, v.y - 1.2, floor).y : -99);
   // a swimmer lies flat: the mouth is ahead of the middle of the body
   const { x, y, z, yaw } = body;
-  deep.breathe(
+  const string = deep.breathe(
     dt,
     wet && body.mode === 'dive' ? [x + Math.sin(yaw) * 0.75, y + 0.95, z - Math.cos(yaw) * 0.75] : null,
     body.water ?? 0,
   );
+  if (string) play.tell('bubbles');
 }
 // a blink of dark over the picture, as long as `shut` (the look of it: js/play/hud/)
 let lid = null;
@@ -775,7 +999,7 @@ function pilot(dt) {
       p = descent.hang(drawn(dt));
     turnTo(E.camera, p);
     C.t.set(x, solid.bare(x, z), z);
-    C.d = Math.hypot(p.x - x, p.y - C.t.y, p.z - z);
+    C.d = len3(p.x - x, p.y - C.t.y, p.z - z);
     if (E.G?.uWide) E.G.uWide.value = E.G.uVeil.value.w = E.G.uTalk.value.w = veil = chat = 0;
     return;
   }
@@ -789,7 +1013,7 @@ function pilot(dt) {
     c = E.camera;
   const down = descent.active() && !ctx.still ? descent.land(drawn(dt), v) : null;
   if (ctx.still) descent.end();
-  blink(descent.dark() || brink.dark());
+  blink(descent.dark() || brink.dark() || !!struck?.dark);
   c.position.set(v.x, v.y, v.z);
   submerge(v, dt);
   // what stands loose between the eye and the player is left out, not when one sees with their eyes
@@ -823,7 +1047,7 @@ function pilot(dt) {
   if (down) turnTo(c, down);
   c.closest = v.eyes ? 0.12 : 0.25;
   C.t.set(v.at[0], v.at[1], v.at[2]);
-  C.d = down ? Math.hypot(down.x - v.at[0], down.y - v.at[1], down.z - v.at[2]) : Math.max(v.back, 2);
+  C.d = down ? len3(down.x - v.at[0], down.y - v.at[1], down.z - v.at[2]) : Math.max(v.back, 2);
   // (out on the water nothing stands near the boat: the shore is the picture, and stays sharp)
   mods?.lens?.set?.({
     focus: Math.max(4, down ? C.d : v.back * 2.2),
@@ -843,6 +1067,16 @@ export async function init(c) {
     a.start(c, m.TYPES);
     around = a;
   });
+  // whoever comes down on foot or at the wheel: no bare field where the houses are still on their way
+  need(
+    'houses',
+    ['the houses', 'บ้านเรือน'],
+    (x, z) => {
+      const on = waiting ?? hover ?? (play.mode === 'drive' && !play.ride ? play.me : null);
+      return !on || len(on.x - x, on.z - z) > 100 || (solid.ready(x, z, 50) && !busy({ x, z }, 60));
+    },
+    15,
+  );
   import('../traffic/net.js').then(lanes.traffic, (e) => console.warn('landing without the traffic:', e.message));
   ({ mods } = await import('../mods.js'));
   const { bird } = mods;
@@ -863,7 +1097,10 @@ export async function init(c) {
       if (!how.quiet) bird.enter?.(how);
       if (how.from) bird.from?.(how.from.p, how.from.yaw, how.from.v);
     },
-    stop: () => bird.flying?.() && bird.leave(),
+    stop() {
+      hero?.hide?.();
+      return bird.flying?.() && bird.leave();
+    },
   });
   let nested = false;
   const enter = play.enter,

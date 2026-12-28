@@ -5,7 +5,7 @@ province. The player begins by sitting down in tuk-tuk No. 1 (item 1, "do not si
 closes on Loy Krathong night. Item 77 is Jaem herself, who runs the room. Mek, 72, the voice of radio 77.7, sits in foggy Betong.
 88 missions: 32 on the main line (`bkk/ north/ isan/ east/ south/ end/`), 56 off it (`side/ small/`), every text in Thai and English.
 
-**The honest state in one line: a robot plays all 88 in plain Node; six of them (all of `bkk/`) have been watched in the page to the card, each found faults no test had: the other 82 will hide more.**
+**The honest state in one line: a robot plays all 88 in plain Node; about 48 of them have been watched in the page to the card, nearly each showed faults no test had: the other 40 will hide more.**
 
 ## What stands, and where
 All in `js/play/missions/`; `README.md` there is the interface for the others.
@@ -22,6 +22,13 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 
 - `models.js` the lost things as bodies (23 of 77, in decimetres, drawn with the kit) and their paper tags; `things.js` puts one on the counter, the floor or into the air for an `insert`, and red stools under whoever sits (`sit`, `eat`; pose `floor`: on the ground)
 - Lines of mine since: `js/play/vehicles.js` (`led`: a stand somebody of the story steers; it is drawn and solid, cannot be taken), `js/mod/people.js` (`spare(lines)`, `away`: extras are sent home while a picture is taken), `js/th/folk/mind.js` (the same for those awake), `js/th/folk/acts.js` (offer, lean, write, peruse, tinker, steer), `js/play/hero/key.js` with one line in each shader of `shade.js` (the crew's lamp, black outside of scenes), `js/play/hero/modes.js` (`S.still`: no yawning on stage), `js/lm/clear.js`, `js/mod/signs.js`, `play.css`, `js/play/hud/story.js`
+
+- `rocket.js` the bamboo rocket of `isan/rocket`: tower, launch, smoke in one draw call, stuck in the ground (mission field `rocket`); the shot `['after', ...]` follows it. Mud: `soil` in `js/play/hero/index.js`, `you: [r, a, yaw, 'mud']`
+- Mission field `deck`: people who stand on the player's own vehicle and go on singing and dancing (`onDeck` in `world.js`, used by the sound truck of `isan/morlam`). Whoever is carried must tell the crowd where they are now: `goes()` in `js/th/folk/company.js`
+- `guest.js` a story for two: words, aim, clock and a question for whoever sits in the back; `online` sends them. `node tools/test/missions-guest.mjs`. **Never seen with two real pages**
+- `openings.js` and `assets/openings/` the three stories of the start screen, pictures out of the game itself
+- `js/play/garage/story.js` farm truck, sound truck, rowboat; `parade.js` the fair's procession
+- In the air the player's own figure sits at the bars of the flying tuk-tuk: `ways.seat` in `js/mod/bird.js`, set by `js/play/index.js`; `bird.own()` in `js/bird/draw.js` leaves the old driver out, keeps the lamps' glare off the body and lights it from the dials. Until the figure is there the old driver flies
 
 ## How to look at it
 - `node tools/dev/missions/live.cjs open` keeps one page open (80 s to come up; port 8810); then `story bkk/stool /abs/prefix --every 6 --real 420` plays it with the robot and leaves a picture every so many seconds, `js "code"` asks the page something, `shot out.png`, `stack` says where a hanging page hangs, `close`. After a change of code close and open. `--from N` begins at a step, but the player is then not where the steps before would have brought them
@@ -78,8 +85,9 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
   Tha Rae among them): a field without a road there is the workshop's fault, and nothing seen or measured there counts.
 
 ## Known faults, worst first
-1. **33 of 88 watched from start to card**, the long drives only in part (the robot is lifted on where it gets stuck): `bkk/*`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole,seas}` (seas: its first beach has no land here), `isan/{doors,complete}`, `end/tonight`, `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon,nakhonphanom,ubon}`, and in two or three pieces `side/{songkhla,phetchabun}`. Ending only: `side/nakhonsi`. First minutes only: `side/{phitsanulok,sukhothai}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`. **All others only pass the test in Node**
-   - `end/pass` said "down the mountain" at Betong and climbs: the words are changed. Its heights came from the coarse squares, look again where the land is there
+1. **About 48 of 88 watched from start to card** by the robot, the long drives only in part (it is lifted on where it gets stuck): `bkk/*` but `ledger`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole,seas}`, `isan/{doors,complete,rocket,morlam,ring,naga}`, `end/{tonight,fog,pass}` (the last two in pieces), `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon,nakhonphanom,ubon,sakon,songkhla,trang}`, `side/phetchabun` in pieces. Ending only: `side/nakhonsi`. First minutes only: `side/{phitsanulok,sukhothai}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`. **All others only pass the test in Node**
+   - `side/saensaep`: the race runs on the big road 150 m from the canal, so the rival's boat is not seen on the way; the bank itself would be the better track
+   - bad starts: `side/kret` (298 m to walk), `side/angthong` (a turn right at the start), `north/whistle` (242 m; its far end lies 240 m off the road)
    - `small/nakhonpathom`: the robot drove the samlor into the canal at Rotfai Road
 2. Long drives with a load have not been judged by a human hand; the robot, which still hits things, brings drum, dumplings and cabbages home with the new rule, though not at the first try every time
 3. Stamp, hint and title lie over each other in low windows; the stamp stays long in a slow page
@@ -113,3 +121,83 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 3. Two players in `bkk/stool`, with online
 
 Three postcards: (1) late afternoon in the station, low sun through the great window, coloured light on the polished floor, somebody waiting on a bench, tuk-tuk No. 1 small under the arch; (2) night and rain at the hatch: one warm lamp, shelves full of things, Jaem over her ledger, the tuk-tuk wet in front; (3) close enough to touch: the counter with the red stool, an old camera and a paper tag, Tok asleep below.
+
+## Lately: the lighthouse, the lake, kneeling
+
+- `east/light` ends at a real lighthouse on the cape of Bang Bao (`js/th/bang-bao-light`). `light.js` there says `light.out`; the story puts it out and
+  lights it again. The boats of the storm are `js/play/missions/fleet.js`, from the mission's `fleet: { boats: [[E, N], ...], lit: step }`.
+- Lights that must be seen through rain and mist go through `js/th/late.js`: laid over the picture after haze and sky, with a look at its depth. Anything
+  added in the scene itself is drowned by the haze.
+- `js/th/tilok-aram`: the temple in the lake of Phayao, open to everybody; the boat there is route `kwan`, written by
+  `pipeline/country/transit_kwan.mjs`, to be run again after `transit_water.py` and `transit_piers.mjs`. The lake lies 392 m above the sea, and `level`
+  in a `place.js` means above the sea: with 0 the island hung in the air under the lake, and no test noticed.
+- The fourth word of a scene's `you` now moves the player too: `kneel`, `sit`, `floor`, `drum` (the last three sit on the floor), `lamp`, `mud`.
+- A story whose last point is of kind `path` may still lie in open water: look at the end of every story in the page, Node does not see it.
+- With something breakable in the hands (`carry`) walking is safe and running is not; the robot runs.
+
+## Lately: the bell over the lake
+
+- `tune` takes `peaks: [[E, N, height, th, en], [...]]`: two summits to be brought into line instead of a signal to be found. Both are marked, the bar says "In line".
+- `pupils: { step, line, near, from, way, yaw, level }` of a mission (`js/play/missions/pupils.js`): twenty boats with somebody in each come out from behind a rock at that line and draw up before the player at the next. Low mist hides whatever lies flat on the water from about 90 m on: film such boats from nearer.
+- A scene at a place of kind `water`: whoever is in its cast (but `row` and `floor`) sits in the player's boat. They used to stand on the bed of the lake. When the place says which way one looks, the boat one sits in is shifted there (`play.ride.put(x, y, z, heading)` of `drive.js`), so no second one is left behind. A close-up of somebody who rides is taken from the way they face, not from the side of whoever they talk to.
+- A camera of the stage never goes below the water.
+- south/shadow goes where Thale Noi has something: through the round of the swimming herd, round the hut of the pier, into the lilies, where three buds are picked. It used to lead a kilometre out over empty water.
+
+## Lately: the paint on the prow
+
+- `kolae` is a vehicle of its own (last in `LIST`): hull and pattern in `js/play/garage/kolae.js`, drawn into any clay; `js/th/kolae-yard/boat.js` turns
+  the same boat into the material of the places, for boats ashore. `js/traffic/kit.js` is `mesh.js` without three.js, so places may use it in Node.
+- `js/th/kolae-yard`: the boatyard of Sai Buri, open to everybody. On the last boat the wave at the bow is missing. The story paints it with the beat
+  (`paints: true` on the `cook` step, `wave()` in `index.js`, `painted(share)` in `world.js`), and once the story is done it stays.
+- A race takes `mates: [[who, metres before or behind the rival, to the left], ...]`: a whole fleet that weaves, gives way to the player and runs out when
+  the race is over (`fleet`, `coast` in `engine.js`).
+- `run.i` counts the steps without their labels: look things up in `run.steps`, never in `run.mission.steps`.
+
+## Lately: the town in the fog, and the relay home
+
+- `js/th/betong-hut` (the hut of 77.7 above the town, wireless and telephone on the veranda) and `js/th/betong-square` (clock tower, giant postbox) are open to
+  everybody. A place needs `place.js` and `index.js`, else `tools/places.mjs` leaves it out without a word.
+- Weather `mist` is real fog in the valleys: `end/fog` drives through it, past Bunmi, who sleeps on the road (`dogs`).
+- After a leap across the country the story waits until one really sits in the new seat (`travels()` in `world.js`); before, it told people to go back to a
+  vehicle they sat in. A vehicle that lies under a street that came later is lifted onto it (`safety()` in `drive.js`, checked in `getin.mjs`).
+- Dark glasses are drawn on people near by as well (`look.eyes` in `js/th/folk/fit.js`); Mek looks past whoever speaks, and `act: 'stand'` gets somebody up.
+- `pod: [from, to]` on a boat leg: three dolphins keep the boat company (`escort()` in `js/th/animals/index.js`, `beside()` in `swimmers.js`).
+- A vehicle known by its colour stands in `PAINT` of `world.js`; the paint comes along on a leap too. Tuk-tuk Number One is red before it flies as well.
+- The sound truck has benches on its deck: four more seats.
+- A leg must go where its lines are true: "fourteen salt pans, three windmills" was said in the middle of Hua Hin. `keep` (a speed to be kept) is unfair where there
+  are traffic lights: the robot failed four times at a red one.
+- A scene that needs room needs open ground: kind `field` puts a vehicle exactly there (`stands` of the scene), `road` puts it on the nearest street.
+- `side/loei` plays inside the feast of Dan Sai. `feast: 'dan-sai'` on a step or in a scene goes to that day (`W.feast`, `js/th/lanna/evening.js`); put it on
+  every step from there on, so that whoever comes back in the middle has it too. A person's pose `ghost` or `ghost 2` puts them into a mask and rags.
+- `side/buengkan` climbs the real rock (`js/th/phu-thok`): gate, plank steps, fourth level, fifth, bridge, chapel. In `points.js` `'place/@4.5'` says: here, on whatever floor lies
+  4.5 m over the zero of that place. Such a goal is only reached on its own floor, its mark hangs there, and after a failure one is put back on the floor one stood on.
+  The ways round the rock are in `ways.js` (`way:` of a `go`), made from `js/th/phu-thok/way.js`; they have to be made anew when that changes.
+- Poses: `lap` for a monk who receives people; the fourth word of `you` (`kneel`) works in the scene of a `meet` too.
+- `side/chachoengsao` walks under the angsana in which `js/th/animals` hangs its colony at Bang Khla (`bat-tree-1` is that tree: the tallest that stands free; if the trees there change, look
+  again) and turns round at the river, where they fly over one's head. They leave by the light now, not by the clock.
+- **Is what is told really there?** Three stories spoke of things nobody saw. Now they are: `js/th/wind-ridge`, nine wind turbines over the lane of `side/chaiyaphum` (which chases its hat
+  800 m, not three kilometres); `passage` in `js/th/animals` (sites.js, flocks.js, swarm.js), 4,312 birds of prey that climb over Khao Dinso and glide south from column to column, moved by
+  the graphics card, for `side/chumphon`, whose rings hang in the columns; and `side/chiangrai` ends on the terrace of `js/th/mae-salong`, over the tea.
+- A scene on a floor (`points.js`, `@`) that follows a drive waits for that floor before it sets the player down (`open` in `move()`, world.js).
+- **Five more sides now show what they tell.** `js/th/mon-bridge` (Sangkhla: the timber bridge at first light, on foot, with way and floor of its own), `js/th/phu-wiang` (the roofed quarry with bone 207 in its gap, a long neck and a hunter of concrete by the road), `js/th/khaen-stage` (Maha Sarakham: boards, curtain, chairs, an audience; the act and the thing `khaen` are in `js/th/folk`), `js/th/bang-pu` (the Sukta pier with its rail and hall) with `js/th/animals/gulls.js` (over a thousand gulls by the clock of all, fewer in the hot months), and the two colours of the river at Pak Nam Pho (`uTwin`, `SEAM`, `twins()` in `js/shade/land-water.js`).
+- **Taught by these**: a map's road over the water draws street houses beside itself: `clear` must reach 30 m to each side. South of Bangkok as far as Bang Pu the map is the old one of the city: `js/lm/clear.js` clears there, `js/lm/bridges/clear.js` for what stands on legs, and the sea lies at -1.6 m. A pad lower than the floor over it: the player is put on the pad unless the floor is known, so `point()` in `world.js` looks at that. `meet` and `photo` take `way:` as `go` does. A foot is one point: no gap in a floor, however small. Nobody of the story calls out phrases of the street any more.
+
+## Lately: the pier of Prachuap, palm sugar, the dye yard
+
+- Built and watched from the start to the card: `side/prachuap` (places `prachuap-pier`, squid boats), `side/phetchaburi` (`palm-grove`, `sugar-hut`), `side/phrae` (`dye-yard`, which also has the flagpole of the school 420 m away).
+- `js/th/kit/pier-plan.js` and `pier.js`: a long pier from a list of floors (deck, edges, rails, legs). `bang-pu` and `prachuap-pier` use it. Bang Pu has not been looked at in the page since it was moved over; its floors and edges are the same numbers.
+- `fleet: { calm: true, boats, crew, blink }` lights every boat, puts two people on those near by and lets one blink. Whoever stands on such a boat is known to the scene's camera through `aboard` in `world.js`.
+- `ride` takes a `way` like `go` and `meet`: then the vehicle stands exactly at its place, without looking for a berth.
+- Somebody high up in a scene: a floor in `points.js` (`'tan-top': 'palm-grove/@10.4'`) and a `scene` there without `you`; the player stays below.
+- `stir` is a pose for a pan or a vat (`js/th/folk/acts.js`), about a metre before the feet and half a metre high.
+- `W.people(steps)` has the bodies of everybody in the story sewn when it begins (`folk.expect`). Before, the first of them stood there as the crowd's plain figure for some seconds, with empty hands. On a phone it still waits until the place around has been made.
+- On narrow lanes the robot gets stuck behind oncoming and parked cars and is lifted on (three times to the sugar hut). A person can drive round them; nobody has tried yet whether 260 s are fair.
+
+## Lately: a kite, a flute, a stone
+
+- `side/narathiwat`: `kite.js` flies a moon kite behind, over and then ahead of whoever runs (`kite: { step, end, from, look, ahead }` on the mission). The two models are `moonkite` and `kitepole` in `loads.js`. In fast motion its paper shows streaks, for the antialiasing does not know that it moves.
+- `side/rayong`: starts on the new place `banphe-pier`, goes round the north cape of Samet by three points at sea (a straight line runs over land), and ends at the statues of `ko-samet`. `nap: { play, sleep }` lets the player play and the beach fall asleep: `told` in `js/th/ko-samet/flute.js`.
+- `side/satun`: could not be finished before, the "beach" of Hin Ngam was a cliff. Now `hin-ngam` has one of stones.
+- `js/th/kit/pier.js` has `ramp` and `landing` (the stage for boats with its stairs) besides `deck` and `legs`; `prachuap-pier` and `banphe-pier` use them.
+- New hat `kapiyoh` in `js/traffic/figure.js` and `js/th/folk/worn.js`. With it all seven numbers for hats are taken.
+- `side/suphanburi` can be finished, but its old wooden market is a lawn, and the straight way to the landing leads through the river. It needs a place.

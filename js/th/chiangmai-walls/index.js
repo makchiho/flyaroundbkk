@@ -53,7 +53,7 @@ export function build(P) {
   });
   // the night market by Chiang Mai Gate sets up along the inner side
   P.part('market at Chiang Mai Gate', { near: 90 }, (g) => {
-    ['food', 'food', 'fruit', 'food', 'fruit', 'flowers', 'food', 'veg'].forEach((k, i) => g.at(274 + i * 4.6, -2.4, 781.8 + i * 0.2, 180, 1, (g) => stall(g, 2.1, { goods: k, seed: i, colour: i % 3 ? 0xd84a3a : 0x3a7ac0 }))); // prettier-ignore
+    ['food', 'food', 'fruit', 'food', 'fruit', 'flowers', 'food', 'veg'].forEach((k, i) => g.at(274 + i * 4.6, -2.4, 781.8 + i * 0.2, 180, 1, (g) => g.nook((g) => stall(g, 2.1, { goods: k, seed: i, colour: i % 3 ? 0xd84a3a : 0x3a7ac0 }), 26))); // prettier-ignore
   });
   // bulbs on a wire over the stalls and over the tables on the other side of the way, where people sit on low stools and eat
   const bulbs = Array.from({ length: 8 }, (_, i) => [274 + i * 4.6, 0.02, 781.2 + i * 0.2]).concat([[289, 0.1, 773], [294, 0.1, 773], [299, 0.1, 773]]); // prettier-ignore
@@ -97,14 +97,16 @@ export function build(P) {
 }
 
 // guests at the market's tables: x, height of the seat, z, the way they look
-const TABLES_SEATS = [[288.5, 774.4, 0], [291.8, 771.9, 1], [295, 774.5, 2], [298.2, 772, 3], [300.2, 775, 4]].flatMap(([x, z, i]) => [0, 1, 2, 3].filter((k) => (i + k * 2) % 5 !== 1).map((k) => { const d = k * 90 + 45 + i * 13, a = (d * PI) / 180; return [x + Math.sin(a) * 0.82, -1.98, z + Math.cos(a) * 0.82, d + 180]; })); // prettier-ignore
+const STOOLS = [[288.5, 774.4, 0], [291.8, 771.9, 1], [295, 774.5, 2], [298.2, 772, 3], [300.2, 775, 4]].flatMap(([x, z, i]) => [0, 1, 2, 3].map((k) => { const d = k * 90 + 45 + i * 13, a = (d * PI) / 180; return [x + Math.sin(a) * 0.82, -1.98, z + Math.cos(a) * 0.82, d + 180, 0.42, (i + k * 2) % 5 !== 1]; })); // prettier-ignore
+const TABLES_SEATS = STOOLS.filter((q) => q[5]).map((q) => q.slice(0, 4));
 // old trees over the three swept yards beside Ratchadamnoen Road: a rain tree and a mango each
 const YARDS = [[466.8, 45.4], [480.2, 44.5], [-251.5, -4.3], [-233.0, -4.8], [-88.8, 3.4], [-72.3, 2.7]]; // prettier-ignore
 function life(P) {
   YARDS.forEach(([x, z], i) => P.tree(i % 2 ? 'mango' : 'rain2', x, z, i % 2 ? 7 : 9, { lamp: 4, wide: i % 2 ? 4 : 5 }));
   P.crowd(292, 779.2, 8, 2.4);
   P.crowd(278, 779, 6, 3);
-  P.seat(TABLES_SEATS); // prettier-ignore
+  P.seat(TABLES_SEATS);
+  P.chairs(STOOLS.map((q) => q.slice(0, 5)));
   P.crowd(732, -731, 3, 2);
   P.crowd(-862, -40, 3, 2);
   P.crowd(40, -757, 3, 2);

@@ -79,12 +79,22 @@ function shape(g, name = '', { flat = false, mesh = null } = {}) {
   stat.waiting++;
   const work = () => {
     if (gone) return void stat.waiting--;
-    if (!soup.run(3000)) return void jobs.unshift({ f: work, of });
-    let s = soup.done();
-    stat.waiting--;
+    // reading it, putting it together and handing it over are jobs of their own: a temple took 16 ms and more in one picture
+    const next = (f) => jobs.unshift({ f, of });
+    if (!soup.run()) return void next(work);
+    next(finish);
+  };
+  const finish = () => {
+    if (gone) return void stat.waiting--;
+    const s = soup.done();
     stat.shapes++;
     stat.tris += soup.n;
-    if (!s) return;
+    if (s) jobs.unshift({ f: () => hand(s), of });
+    else stat.waiting--;
+  };
+  const hand = (s) => {
+    stat.waiting--;
+    if (gone) return;
     stat.walls += s.walls.length / 6;
     stat.floors += s.floors.length / 9;
     stat.list.push([name || '?', soup.n, s.walls.length / 6, s.floors.length / 9, s.box.map(Math.round).join(' ')]);
@@ -167,8 +177,11 @@ hooks.props.push((props, key, rows, frame) => {
 /** Is the ground round Siam there, if x, z lies on it? It answers before its kerbs are drawn, and calls everything asphalt until then */
 export const measured = (x, z) => hero.built || !home() || !hero.inArea(x, -z);
 // the measured ground of the district round Siam: kerbs, squares, the humps of its canal bridges
+const measure = { y: 0, kind: '' }; // the same one every time: nobody keeps it
 solid.layers.push((x, z) => {
   if (!hooks.groundY || !home() || !hero.inArea(x, -z)) return null;
   const up = hero.isRaised(x, z);
-  return { y: hero.groundY(x, z), kind: up ? 'concrete' : 'asphalt' };
+  measure.y = hero.groundY(x, z);
+  measure.kind = up ? 'concrete' : 'asphalt';
+  return measure;
 });

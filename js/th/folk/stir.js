@@ -58,7 +58,7 @@ export class Stir {
     const wet = wx === 'rain' || wx === 'storm';
     if (wet && !p.dry) {
       if (p.brolly) o.push('brolly');
-      else if (!act && !p.base) o.push('shield');
+      else if (!act && !p.base && !(p.speak > 0)) o.push('shield'); // who speaks shows their face
     }
     if (p.speak > 0) !act && o.push('talk');
     else if (p.with && !act) o.push('listen');

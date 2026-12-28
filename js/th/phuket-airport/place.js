@@ -5,7 +5,7 @@ export const place = {
   local: 'ท่าอากาศยานภูเก็ต',
   lon: 98.3064247,
   lat: 8.1079215,
-  arrive: { x: -30, z: 18.2, yaw: 72 }, // where a visitor stands first, and which way they look
+  arrive: { x: -30, z: 16.3, yaw: 85, pitch: 0.12, see: [[10, 5, 14, 14], [50, 5, 14, 14]] }, // yaw counts from the turned place, not from north
   yaw: 284.1, // the front looks towards the car park and the road
   level: 7,
   reach: 1500,

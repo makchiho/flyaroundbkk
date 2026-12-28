@@ -125,6 +125,9 @@ class Page {
     }
     const { starts, counts, times } = m, size = this.wide ? 4 : 2; // prettier-ignore
     cone.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(pool.node));
+    // the picture itself draws only the copies that are in it; see() of place.js puts them first
+    const mine = !tx && cam === E.camera && pool.see;
+    if (mine) pool.see(cam);
     let n = 0, all = 0, end = -1; // prettier-ignore
     const put = (e, k) => {
       let { start, count } = e;
@@ -147,7 +150,7 @@ class Page {
       let k = 1;
       if (tx && (e.set ? e.set.cast === false : pool.mute.has(e.k))) continue;
       if (e.set) {
-        k = e.set.count[e.level];
+        k = (mine && e.set.seen ? e.set.seen : e.set.count)[e.level];
         if (!k || (rough && e.tall < tx * 1.5)) continue;
       } else {
         const s = show[e.k];
@@ -233,7 +236,7 @@ export class Pool {
     let p = this.pages.find((p) => p.corners.fit(n) && p.index.fit(len));
     if (p) return p;
     const c = max(this.room, n);
-    this.pages.push((p = new Page(this, c, max(Math.ceil(c * 2.5), len))));
+    this.pages.push((p = new Page(this, c, max(c * 3, len))));
     this.put(p.shade, true);
     return p;
   }
@@ -263,7 +266,7 @@ export class Pool {
   /** a model of the row of copies c, which has count: [how many at each level] and box */
   copies(c, level, o) {
     const h = this.write(o),
-      big = c.a.reduce((m, r) => max(m, r.big), 0);
+      big = c.big;
     h.stretches.push({ set: c, level, tall: (o.box[4] - o.box[1]) * big, start: h.start, count: h.len, cut: h.cuts[0] });
     h.page.near.push(...h.stretches);
     return h;

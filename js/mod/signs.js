@@ -8,7 +8,9 @@ import { O } from '../land/frame.js';
 import { land } from '../land/index.js';
 import { cutLand } from '../cut.js';
 import { Props, model, PROP_VS } from '../props.js';
+import { Pack } from '../pack.js';
 import { inHero } from '../extras/ground.js';
+import { OPENING, TURN } from '../shade/opening.js';
 import { lay, unitKey, rnd, isShop, isFront, upperStyle, owner, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
 import { read, readPoly, form, seedOf, shops, REAR, DINE, S0, S1, S2, S5 } from '../th/houses/rules.js';
 import { fonts, signJobs, roomJobs } from './shopart.js';
@@ -40,7 +42,9 @@ function paint(t, jobs, after) {
     t.dispose();
     t.image = c;
     spent(t);
-    after?.(t.image.width / 2048);
+    const k = t.image.width / 2048; // before the canvas is emptied
+    renderer.initTexture(t); // to the card at once, or the canvas stays until the first shop comes near
+    after?.(k);
   });
 }
 // The first picture waits for three designs of each kind of shop; until then the other six of the nine are copies of those. They are painted on
@@ -116,7 +120,8 @@ const KIT = {
 };
 export const KIT_FS = `
 uniform sampler2D tBoard;
-uniform float uGlow;  // 1 for things that stand in the light of an open shop
+uniform vec4 uShops;  // js/shade/opening.js
+flat varying float vTag;  // 1 for things that stand in the light of an open shop
 varying vec3 vP, vN, vC;
 varying vec2 vW;
 flat varying float vM;
@@ -195,10 +200,12 @@ void main() {
     a *= 1. - .25 * pulse(vP.y / .22, 0., .1, fwidth(vP.y) / .22);
   } else if (m == 7) {  // upright lightbox
     vec2 q = clamp(vec2(vW.x, 1. - vW.y), .004, .996);
-    vec3 t = pow(textureGrad(tBoard, vec2((vK.x + q.x) / 16., ${LOW} + q.y * ${1 - LOW}), dFdx(vW) * vec2(.0625, ${1 - LOW}), dFdy(vW) * vec2(.0625, ${1 - LOW})).rgb, vec3(2.2));
+    vec3 t = pow(textureGrad(tBoard, vec2((mod(vK.x, 16.) + q.x) / 16., ${LOW} + q.y * ${1 - LOW}), dFdx(vW) * vec2(.0625, ${1 - LOW}), dFdy(vW) * vec2(.0625, ${1 - LOW})).rgb, vec3(2.2));
     a = t * .8 * (.8 + .3 * g.r);
     float bad = step(.93, vK.y) * step(.5, h11(floor(uTime * 11.) + vK.y * 91.));  // a tube on its way out
     e = t * (1.55 / (.75 + dot(t, vec3(.4, .5, .3)))) * uNight * (1. - .8 * bad) * step(.12, vK.y) * (.85 + .3 * sin(vW.y * 9.));
+    float mine = floor(vK.x / 16.);  // the turn its shop shuts with
+    e *= mix(1., step(vK.y * .9, mine < .5 ? uShops.x : mine < 1.5 ? uShops.y : uShops.z), uShops.w);
     ro = .3;
   } else if (m == 9) {  // corrugated roofing, sheet by sheet
     float x = vW.x / .16, sh = floor(vW.x / .9), keep = 1. - smoothstep(.15, .5, fw.x / .16);
@@ -235,18 +242,20 @@ void main() {
     N = normalize(N + vec3(f.x, 0., f.y) * 1.2 * keep * (1. - rim));
     ro = .4;
   }
-  e += a * vec3(1., .84, .60) * uGlow * uNight * (.16 + .40 * max(N.y, 0.));
+  e += a * vec3(1., .84, .60) * vTag * uNight * (.16 + .40 * max(N.y, 0.));
   ao *= mix(.7, 1., smoothstep(0., 2.5, vP.y));
   gl_FragColor = vec4(lit(a, N, vP, ro, me, f0, ao) + e, 1.);
 }
 `;
 
-// goods are carried in when the shop shuts: the row's seed is the number that opens the shop in shopWall()
-const WARES_VS = PROP_VS.replace('uniform vec3 uEye;', 'uniform vec3 uEye;\nuniform float uNight, uLitP;').replace(
-  'vec3 p = position * iB.xyz * g',
-  `g *= step(.98, (mix(.70, .22 + .60 * uLitP, uNight) - iC.w) * 9.);
+// goods are carried in when the shop shuts: the row's seed is the number that opens the shop in shopWall(), and the turn of its trade
+const HOUSE_VS = PROP_VS.replace('uniform vec3 uEye;', `uniform vec3 uEye;\nuniform float uLitP;${OPENING}`)
+  .replace('iB.w, iC.w', 'iB.w, vTag > .5 ? fract(iC.w) : iC.w')
+  .replace(
+    'vec3 p = position * iB.xyz * g',
+    `if (vTag > .5) g *= step(.98, ((iC.w < 1. ? uShops.x : iC.w < 2. ? uShops.y : uShops.z) - fract(iC.w)) * 9.);
   vec3 p = position * iB.xyz * g`,
-);
+  );
 
 // ---- light falling out of open shops on to the pavement, and the shop itself mirrored in it when the ground is wet ----
 const STAIN_FS = `
@@ -262,13 +271,14 @@ void main() {
 const SPILL_VS = `
 attribute vec4 iA, iB, iC;
 uniform float uRange, uNight, uLitP;
+${OPENING}
 uniform vec3 uEye;
 varying vec3 vP;
 varying vec2 vQ;
 flat varying vec4 vS;
 flat varying vec2 vT;
 void main() {
-  float share = mix(.70, .22 + .60 * uLitP, uNight), opn = clamp((share - iC.w) * 9., 0., 1.);  // as in shopWall()
+  float opn = iB.w > 15.5 ? 1. : clamp((shopShare(iB.w) - iC.w) * 9., 0., 1.);  // as in shopWall()
   vec2 n = vec2(sin(iA.w), cos(iA.w)), t = vec2(n.y, -n.x);
   vQ = vec2(position.x * (iB.x + 1.6), position.z * iB.z);
   vP = iA.xyz + vec3(t.x * vQ.x + n.x * vQ.y, 0., t.y * vQ.x + n.y * vQ.y);
@@ -1194,7 +1204,9 @@ function dressWall(r, b, w, out) {
       } else
         for (let i = 0; i < 2; i++)
           if (rnd(key, i) < 0.45) {
-            const u = (rnd(key, i + 5) - 0.5) * l * 0.8,
+            const at = (rnd(key, i + 5) - 0.5) * l * 0.8,
+              k = Math.round((at + l / 2) / 3.7) * 3.7, // in the country between two windows, side() in js/th/houses/shops.js
+              u = away.value && l > 5 ? Math.min(Math.max(k, 0.6), l - 0.6) - l / 2 : at,
               y = 2.6 + Math.floor(rnd(key, i + 9) * (H - 3));
             put('ac', u, y, 0, 1, 1, 1, 0, W1, rnd(key, i + 3));
             put('stain', u, y, 0.012, 1, Math.min(y, 1.6 + 2.2 * rnd(key, i + 7)), 1, 0, W1, rnd(key, i + 3));
@@ -1247,7 +1259,7 @@ function dressWall(r, b, w, out) {
           h / 4 > 0.75 ? 1.1 : 1,
           h / 4,
           h / 4,
-          kind,
+          kind + 16 * TURN[sh],
           W1,
           R(47),
         );
@@ -1270,7 +1282,7 @@ function dressWall(r, b, w, out) {
             1,
             R(95 + q),
             pick(COLORS[TINT[what]] || [W1], R(97 + q)),
-            R(21),
+            own(21) + TURN[ty], // the whole number: with which trades it shuts
           );
           taken |= at_ < 0 ? 1 : 2;
         }
@@ -1740,7 +1752,7 @@ function dressOne(r, b, out) {
 }
 // the scene is measured from another point: what was worked out in its coordinates is worked out anew
 hooks.shift.push(() => {
-  away.value = O.x || O.z ? 1 : 0;
+  G.uAfar.value = away.value = O.x || O.z ? 1 : 0;
   for (const r of known.values()) if (!r.busy) r.chunks = r.grid = r.roads = null;
 });
 const strip = (r) => {
@@ -1762,7 +1774,7 @@ let still = false,
   since = 9;
 export async function init(ctx) {
   still = ctx.still;
-  const small = Q.near < 2000 && Q.load > 4000; // phones and tablets
+  const small = Q.slim; // phones and tablets
   if (small) far = near * 0.6;
   else ((roomTex.size_ = [3072, 1536]), (signTex.size_ = [3072, 3840])); // a sign has as many dots as ever
   const ready = fonts(still ? 9000 : 6000).then(() => {
@@ -1771,6 +1783,7 @@ export async function init(ctx) {
     paint(roomTex, roomJobs);
   });
   if (still) await ready;
+  const pack = new Pack({ name: 'on houses', vs: HOUSE_VS, fs: KIT_FS, shadow: !small });
   for (const k in SPEC) {
     const [range, max, shadow] = SPEC[k],
       stain = k === 'stain';
@@ -1780,10 +1793,10 @@ export async function init(ctx) {
       range: small ? range * 0.55 : range,
       max: small ? max >> 1 : max,
       shadow: shadow && !small,
-      fs: stain ? STAIN_FS : KIT_FS,
-      ...(stain && { order: 2, material: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 } }), // prettier-ignore
-      vs: WARES.has(k) ? WARES_VS : PROP_VS,
-      uniforms: { uGlow: { value: WARES.has(k) ? 1 : 0 } },
+      stands: shadow && !small && !WARES.has(k),
+      tag: +WARES.has(k),
+      ...(!stain && { pack }),
+      ...(stain && { fs: STAIN_FS, order: 2, material: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 } }), // prettier-ignore
     });
   }
   prop.spill = new Props({

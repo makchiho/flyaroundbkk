@@ -4,7 +4,7 @@
 import { Far, Near } from './both.js';
 import { styles } from './styles.js';
 import mall, { DECK, hotel } from './t21.js';
-import { TREES } from './life.js';
+import { TREES, afresh } from './life.js';
 import { plant } from '../../trees.js';
 import * as offices from './exchange.js';
 import * as hotels from './hotels.js';
@@ -64,6 +64,7 @@ export const landmarks = [
   },
 ];
 export default function* fine(k) {
+  afresh();
   styles(k);
   const t = new Near(k);
   for (const f of ALL) {
@@ -82,7 +83,7 @@ let close = false,
   dry = null;
 export function update(dt, eye) {
   const k = hero.kits?.asok;
-  if (!k?.stat) return;
+  if (!k?.stat) return void (close = false);
   // umbrellas come out with the rain
   const brolly = hero.sys.field.pools.get('aq-brolly');
   if (brolly && G.uWet.value < 0.2 !== dry) brolly.mesh.layers.mask = (dry = G.uWet.value < 0.2) ? 0 : 1;

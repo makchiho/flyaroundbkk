@@ -1,9 +1,10 @@
 // Plays the game by script and takes pictures: node play.js CHECKOUT /abs/out.png --at lon,lat[,yaw] [options] "script"
 //   --at 100.51,13.74[,90]   where to start (degrees; yaw 0 looks north, 90 east). Or --en east,north[,yaw] in country metres
 //   --mode foot              the mode to begin with ('foot', 'drive', 'fly', 'map'); --how '{"y":12}' = more for play.enter(mode, how)
-//   --hour 17.5  --rain|--storm|--haze|--clear  --w 800 --h 450  --n 8 (frames that make one picture)  --full (not only 2 km round)  --phone
+//   --hour 17.5  --rain|--storm|--haze|--clear  --w 800 --h 450  --n 8 (frames that make one picture)  --full (not only 2 km round)  --phone  --dpr 2
 //   --js "code"              run once before the start (async, with B, play, walk, solid, camera in reach)
 //   --most 4                 minutes the script may take once the city is up
+//   --count                  triangles and calls as a player has them: a still draws reflections whether water is in sight or not, up to a million too many
 //   --cols 2                 pictures per row          --log   prints the state every half second of the game
 // Script: steps split by ';'. A step is
 //   2 w run                  hold keys for 2 seconds of the game: w a s d run brake horn gas back left right; numbers: move=0.3,0.5 steer=-0.4
@@ -26,7 +27,7 @@ const a = process.argv.slice(2),
 while (a.length) {
   const k = a.shift();
   if (/^--(rain|storm|haze|clear)$/.test(k)) o.weather = k.slice(2);
-  else if (/^--(log|full|phone)$/.test(k)) o[k.slice(2)] = 1;
+  else if (/^--(log|full|phone|count)$/.test(k)) o[k.slice(2)] = 1;
   else if (k.startsWith('--')) o[k.slice(2)] = a.shift();
   else steps.push(...k.split(';'));
 }
@@ -61,7 +62,10 @@ process.on('SIGINT', () => process.exit(1));
     b = await chromium.launch({
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
     }),
-    p = await b.newPage({ viewport: { width: +o.w, height: +o.h }, ...(o.phone && { isMobile: true, hasTouch: true }) });
+    p = await b.newPage({
+      viewport: { width: +o.w, height: +o.h },
+      ...(o.phone && { isMobile: true, hasTouch: true, deviceScaleFactor: +(o.dpr || 1) }),
+    });
   p.setDefaultTimeout(600000); // a busy machine takes minutes to bring the city up
   let told = 0;
   p.on('pageerror', (e) =>
@@ -79,7 +83,7 @@ process.on('SIGINT', () => process.exit(1));
   });
   const at = `${lon.toFixed(6)},${lat.toFixed(6)},160,${yaw},25`;
   await p.goto(
-    `http://localhost:8800/${co}/index.html?still&n=1${o.full ? '' : '&lite'}${o.weather ? '&w=' + o.weather : ''}${o.blocks ? '&blocks=' + o.blocks : ''}&at=${at}`,
+    `http://localhost:8800/${co}/index.html?still${o.count ? '&live' : ''}&n=1${o.full ? '' : '&lite'}${o.weather ? '&w=' + o.weather : ''}${o.blocks ? '&blocks=' + o.blocks : ''}&at=${at}`,
   );
   await Promise.race([
     p.waitForFunction(() => document.title === 'ready'),
@@ -109,7 +113,8 @@ process.on('SIGINT', () => process.exit(1));
         i.kind = 'keys';
       };
       const { updateMods } = await import(new URL('js/mods.js', document.baseURI).href),
-        { runJobs } = await import(new URL('js/hooks.js', document.baseURI).href);
+        { runJobs, apart } = await import(new URL('js/hooks.js', document.baseURI).href);
+      if (apart.reach < 2600) apart.reach = 2600; // js/main.js does it when the loading screen goes, which it never does here
       // one step of the game without a picture
       T.step = (dt) => {
         runJobs(4, E.camera.position); // the page does it in its loop: traffic, models and stalls are made there
@@ -196,11 +201,11 @@ process.on('SIGINT', () => process.exit(1));
     await p.evaluate(() => T.settle(60));
     // what is only made while frames are drawn (the lamps' light on people, js/th/lamplight.js) is there in the first picture too
     if (!files.length) await p.evaluate(() => { for (let k = 0; k < 3; k++) (T.draw(1), T.step(1 / 30)); }); // prettier-ignore
-    const cost = await p.evaluate((n) => T.draw(n), +o.n),
+    const cost = await p.evaluate((n) => T.draw(n), o.count ? Math.max(16, +o.n) : +o.n),
       f = out.replace(/\.png$/, '') + `.p${files.length}.png`;
     await p.screenshot({ path: f });
     files.push(f);
-    console.log(`shot ${files.length} ${name || ''}`, JSON.stringify(await p.evaluate(() => T.state())), JSON.stringify(cost));
+    console.log(`shot ${files.length} ${name || ''}`, JSON.stringify(await p.evaluate(() => T.state())), JSON.stringify(cost) + (o.count ? '' : ' (mirror drawn, seen or not: --count for what a player has)'));
   };
   for (const raw of steps) {
     const s = raw.trim();

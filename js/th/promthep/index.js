@@ -107,7 +107,7 @@ export function build(P) {
   put(4.72, 0.75, 34, 0.55, 0.2);
   put(6.2, 0.35, 38, 0.66, 0.5);
   put(8, 0.05, 36, 0.95, 0.3);
-  P.copies('elephant', { near: 26, close: 3, far: 150, solid: true }, (g) => !g.fine ? g.ink('stucco', COPY, { glow: 0.3, age: 0.35 }).box(0, 0, -0.1, 0.42, 1, 0.85, { no: 'Y' }).box(0, 0.35, 0.5, 0.34, 0.6, 0.35, { no: 'zY' }) : elephant(g, 1, { skin: 'stucco', colour: COPY, saddle: true, o: { glow: 0.3, age: 0.35 } }), herd); // prettier-ignore
+  P.copies('elephant', { ...(P.small ? { near: 9, close: 1.2 } : { near: 26, close: 3 }), far: 150, solid: true }, (g) => !g.fine ? g.ink('stucco', COPY, { glow: 0.3, age: 0.35 }).box(0, 0, -0.1, 0.42, 1, 0.85, { no: 'Y' }).box(0, 0.35, 0.5, 0.34, 0.6, 0.35, { no: 'zY' }) : elephant(g, 1, { skin: 'stucco', colour: COPY, saddle: true, o: { glow: 0.3, age: 0.35 } }), herd); // prettier-ignore
 
   // ---- the terrace over the sea, its wall to sit on ----
   const L = [
@@ -138,7 +138,7 @@ export function build(P) {
     g.ink('terrazzo', 0x8a5a48, { age: 0.4 }).flat(ring(3.4), 0).ink('terrazzo', 0xe0d4bc, { age: 0.4 }).flat(ring(3.15), 0.004);
     for (const [n, l, w, dark, pale] of [[4, 2.1, 0.5, 0x4a6a78, 0xa8c0c4], [4, 3, 0.62, 0x7a2f24, 0xd8a860]]) for (let i = 0; i < n; i++) { g.push().turn(i * 90 + (l < 3 ? 45 : 0)).move(0, l < 3 ? 0.008 : 0.012, 0); const q = l + (l === 3 && i === 2 ? 0.6 : 0); g.ink('terrazzo', dark).tri([0, 0, 0], [0, 0, q], [w, 0, w]).ink('terrazzo', pale).tri([0, 0, 0], [-w, 0, w], [0, 0, q]).pop(); } // prettier-ignore
     g.pop().solid(true);
-    [['fruit', 21, 74.6, 215, 0xd8443a], ['food', 17.4, 72.4, 208, 0xe8a030], ['food', 13, 70.4, 205, 0x2a8a7a]].forEach(([goods, x, z, a, colour], i) => g.at(x, up, z, a - 180, 1, (g) => stall(g, 2.3, { goods, cover: 'parasol', colour, seed: i + 4 }))); // prettier-ignore
+    [['fruit', 21, 74.6, 215, 0xd8443a], ['food', 17.4, 72.4, 208, 0xe8a030], ['food', 13, 70.4, 205, 0x2a8a7a]].forEach(([goods, x, z, a, colour], i) => g.nook((g) => g.at(x, up, z, a - 180, 1, (g) => stall(g, 2.3, { goods, cover: 'parasol', colour, seed: i + 4 })), 26)); // prettier-ignore
     for (const [x, z, a] of [[-12, 78, -100], [-7.4, 89, -140], [6, 94.4, 180], [18, 92.4, 160]]) g.at(x, up, z, a + 180, 1, (g) => bench(g, 2.2)); // prettier-ignore
     for (const [x, z] of [[-13.4, 64.6], [27.4, 80.8], [6.6, 68.6], [12.4, 71]]) g.at(x, up, z, 0, 1, (g) => pot(g, 0.8)); // prettier-ignore
     for (const [x, z, a] of [
@@ -222,7 +222,7 @@ export function build(P) {
     if (g.fine) for (const [x, b, z, a] of posts) g.at(x, b - 0.3, z, a, 1, (g) => g.box(0, 0, 0, 0.2, 1.3, 0.2));
     for (const h of g.fine ? [0.45, 0.88] : [0.88]) g.tube(posts.map(([x, b, z]) => [x, b + h, z, 0.05]), g.sides(6, 3)); // prettier-ignore
     g.at(15.4, y(15.4, 34) - 0.1, 34.1, -90, 1, (g) => { g.ink('wash', 0xeee4d0, { age: 0.4 }).box(0, -0.8, 0, 10.2, 3.8, 4.4); pyramid(g, 11.6, 5.8, 2.9, 1.7, 6, 0.2, { field: 0xa04a2c }); if (g.fine) { g.ink('teak', 0x4a6a7a); for (const x of [-3.4, 3.4]) g.box(x, 0, 2.22, 0.95, 2.05, 0.06); g.ink('room', 0x506a70, { seed: 0.3 }).box(0, 0.95, 2.2, 3, 1.2, 0.05); } }); // prettier-ignore
-    [['cloth', 27, -30.4, 0x3a6ab0], ['fruit', 31.4, -32.8, 0x4a9a4a], ['food', 35.8, -35.2, 0xd8443a], ['cloth', 40.2, -37.6, 0xe8a030]].forEach(([goods, x, z, colour], i) => g.at(x, y(x, z), z, -28, 1, (g) => stall(g, 2.8, { goods, cover: 'awning', colour, seed: i + 11 }))); // prettier-ignore
+    [['cloth', 27, -30.4, 0x3a6ab0], ['fruit', 31.4, -32.8, 0x4a9a4a], ['food', 35.8, -35.2, 0xd8443a], ['cloth', 40.2, -37.6, 0xe8a030]].forEach(([goods, x, z, colour], i) => g.nook((g) => g.at(x, y(x, z), z, -28, 1, (g) => stall(g, 2.8, { goods, cover: 'awning', colour, seed: i + 11 })), 20)); // prettier-ignore
     if (g.fine) for (const [x, z] of L.slice(4)) g.at(x, y(x, z), z, 0, 1, (g) => lampPost(g, 3.4));
   });
   for (const [x, z] of L) P.lamp(x, y(x, z) + 3.4, z, 0.6, 0xffdca8);

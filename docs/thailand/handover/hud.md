@@ -10,7 +10,7 @@ Nothing here imports `three` except line3d.js, so most of it runs in Node. All w
 - `js/play/hud/`:
   - `index.js` ties it together, ten times a second for words, every frame for the maps and the line. `hud` is what others may use.
   - `screen.js` (what is written), `touch.js` (thumb stick, buttons by activity, tilt), `mini.js` (round map), `line3d.js` (the way on the road, light at the goal), `over.js` (names and bubbles in the world)
-  - `ink.js`, `relief.js`, `atlas.js`, `squares.js`, `ink-worker.js`: the map, painted in squares of 256 in a worker. First without hills and borders, a moment later with them
+  - `ink.js`, `relief.js`, `atlas.js`, `squares.js`, `ink-worker.js`: the map, painted in squares of 256 in the helper. First without hills and borders, a moment later with them
   - `desk.js`, `desk-worker.js`: the desk that looks things up: route, where am I, search, what is near. `nets.js`, `roads.js`, `areas.js`, `known.js`, `finder.js` read `th/net`, `th/areas.png`, `th/places*` and Bangkok's `data/`
   - `way.js`: the goal, following, asking again. `jobs.js` + `jobs-data.js`: rides, deliveries, 13 time trials, postcards, no page in it. `finds.js`: things to find at the famous places. `todo.js`: ties these to the page, stamps too. `thailand.js`: 77 provinces, famous places
   - `menu.js`, `panels.js`, `panes.js`, `rooms.js` (together, clothes, stories, trains and boats), `photo.js`, `start.js` (Walk, Drive, Fly), `save.js` (all that is kept, on the device only)
@@ -39,6 +39,9 @@ On the test page: wide, phone upright and sideways, foldable: every page of the 
 
 Proved in Node only: jobs from start to finish, directions, search, finds. Cost of the main thread in the real city, driving at 80 km/h with a route, 600 frames on a machine without a graphics card: 0.37 ms on average, half of the frames under 0.1, one in twenty over 2.2, the worst 7.7 (goal: 4). The line and the light: two draw calls, about 400 triangles.
 
+The first minute in the running game (START as it is): 390 x 844 English from the opening to the stamp, 1280 x 720 Thai with keys as far as the ride. The arrival itself was seen only with the tuk-tuk put down 40 m before the shrine by a script. A careful automatic driver was not yet at Siam Square after 157 s of the game's time (it never passes a queue and got caught at the corner), hence the rule with the red light, seen after 13 s of driving. Drive at 390 x 844 from the press to the stamp and the buttons coming one after the other; there the script does not steer. All three stories begun from their pictures at 390 x 844.
+Never seen: the first minute with a gamepad, the hint for one's phone held sideways, the province's stamp after going on from a sight. Seen after far jumps: the names of Ko Lipe and Kwan Phayao, the cloud without keys, the stamp Kwan Phayao.
+
 ## Known faults, worst first
 1. Nobody has played it with their hands.
 2. After a jump: see the veil below. On a real machine nobody has timed it. By the shared clock it may be night there: a new player who jumps at 4 in the morning sees little.
@@ -59,9 +62,26 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 - 'mae-salong' is the tea hills as modelled, by Ban Klang. The village itself (Wat Santi Khiri, school, tea market) is 3.7 km further west, at 99.626, 20.165.
 - One thing to read at a time: a passing line and a stamp never show together, on any screen; whichever comes second waits (`held` in screen.js). On a
   phone held upright the line stands under the small map, off the player's head, and the words of a task step aside for it (a task may last a quarter of an hour).
-- The start words (start.js, picture `hud-start.jpg`): Story first and lit, then Walk, Drive, Fly, Anywhere (on a phone in two columns, below the tuk-tuk). All have their place from the first picture on; Story and
-  Drive are dim (`.later`) until `play.story` and `play.vehicles` are there, and a press before that is done then. Story calls `play.story.begin()` if there is
-  one, else `start()` with the story that was left or the next open one.
+- The opening (start.js): whoever has begun no story sees three of them as pictures (names, lines and pictures from `js/play/missions/openings.js`, which imports nothing), the first larger and with its line, and Walk, Drive, Fly, Anywhere small below. Whoever has begun one sees the word Story first, which goes on with it. Nothing is dim: what is pressed too early shows its progress in itself and is done when it can be.
+  A picture starts its story with `play.story.start(id, { again: true })`: without `again` the two side stories are closed until `bkk/stool` is done and nothing would happen. While the far place loads, `meanwhile()` keeps the picture over the dark with its progress, until the clock of the story runs.
+- Where one stands first after choosing a province (arrive.js): `FIRST` (number of the province -> famous place or point) and `SPOTS` (famous place -> better point). Only walkers; the map's point does not move; the card says "You start at …". `eyes` judges the arrivals of all 77 and changes these two tables. Each entry was seen by hud on arrival; Chanthaburi, Bueng Kan, Rayong, Si Sa Ket, Yasothon, Suphan Buri are left out on purpose: seen bad, or not to be judged here.
+- The loading screen: the script in index.html draws `#loadSay` and `#loadRun` and reads `#loadText`, into which js/main.js writes (others read it too: leave its form "words, 42%"). First 30 %: files that have arrived, measured on the packed page (3.6 MB). A failed js/main.js, no internet and a slow line have their own words. Try it: a packed page behind a server with gzip and a throttled line.
+- Words of the first minute: "Walk to the tuk-tuk" until its button is there (six metres; said again from twelve), "Hold the pink button to drive" until it rolls.
+- On the start screen a touch on the picture does nothing (js/ui.js, `take`); a key or a gamepad still takes over the flight.
+- A seat with an offer of its own: `offer.also` ({ by, en, th }) is the second button on the glass (`.pad.also`) and the second key beside the first.
+- Flying has a goal (`js/play/hud/tour.js`): "Fly to Wat Arun" with the distance, a mark over it, the same on the small map; there, one line says what it is and 11 s later the next near place is named. Quiet during a story, with a goal of one's own, or after "Hide". Stations, airports and the Grand Palace are left out. Test: `tools/test/tour.mjs`. Seen in the game upright, sideways and on a computer; the arrival seen by setting the tuk-tuk down near the place, not by flying there.
+- `node tools/dev/hud/thumbs.mjs [side]`: opens every screen of the real page on a phone and fails when anything to touch is under 44 points, under the notch or on the home bar (last run: 154 things upright, 264 sideways, none wrong). It also fails when two buttons lie on each other, with two offers at a table (`touch.js`: the second stands over the first, on a phone on its side left of it). Run it after every change to play.css.
+- Seen in the game, by key and by thumb: breakfast in Trang, order at the counter, sit, "Eat" with "Stand up" beside it, stand up. Seen on a phone sideways: "Walk to the tuk-tuk" goes away beside the tuk-tuk and comes back once one has walked past it.
+- `tools/test/firsttouch.mjs` (about a minute): the real page as a phone, nothing drawn. From each word of the start screen a tap and then a thumb: the first story
+  and Fly are steered within a second, Walk walks (a thumb that is down before one stands counts), Drive drives and turns. It saw both faults of 28 December.
+- `tools/dev/hud/cost.mjs`: what the interface costs per frame, and who asked for it; numbers in `docs/thailand/fast/hud.md`. Never ask the page for a size inside a
+  frame (`innerWidth`, `clientWidth`, `ctx.font =`): use `size.js`, or keep it. `titles.mjs` now also reads the names the map draws itself, at 360 px.
+- Aboard a train, a bus or somebody else's tuk-tuk the task says where it goes (`aboard()` in index.js).
+- `node tools/dev/hud/titles.mjs [folder for pictures]`: puts the name of every story, race and station (English and Thai, 360 and 390 points) into the button of the offer, the task, the pay, the first picture, the card at the end, the book, the radio on the screen and in the menu; fails above two lines (one on the small radio), when cut off, hidden or beyond the edge. Run it when a name changes. It is the test page with the names put in, not a played story.
+- A small touch screen keeps its buttons when a key is pressed (input.js `used`); a tablet with a keyboard goes over to keys.
+- Whoever chooses a far place before the first minute is over is out of it at once (first.js, 600 m from START): name and small map are there on arrival. From the link to the temple on Doi Suthep it is three touches: Anywhere, the place, Walk.
+- The first minute (first.js, picture `hud-first-minute.jpg`): only for somebody without any trace (`kept.told`, `kept.last`, stamps). `first.step`: walk, ride, go. A tuk-tuk with its driver stands at the first asphalt 7 to 15 m ahead; vehicles waiting there are taken away before anything is seen. One hint at a time, each gone when done; no district, stamp, radio, talk or jobs until the ride is over: there, or 3 s at a red light after 50 m, or 300 m, or a minute at the wheel (or walking 90 m off, flying, the map, a story). Then name and stamp, radio after 5 s, view 10, horn 15, camera 20 (`LATER`); the lamps' button only at dusk or in bad weather (`#hud.bright`). The aim is Siam Square, 460 m and one light to the left; the way to Erawan Shrine was measured at more than two minutes, 40 s of it before the first corner. The aim keeps its mark until one is there. Drive begins with the same hint at the wheel. `choosy()` replaces `folk.near` for good: 2.5 m, 50 degrees, nobody who walks away, one name held until that one is gone for a second.
+- Arriving: `settled()` in index.js offers nothing while the cloud covers the picture and 2.5 s after; "Get out" only when standing. One place, one stamp: the small one first, the province when one has gone on 500 m or left the sight (todo.js). An island or sight goes by its own name before the district.
 - Four seconds after a press that is not done yet, one small line under the word says what is being done (`PATIENCE` in start.js, words `wait_*`); the other words
   make room. It is written in `data-says` and drawn by the style sheet, since `dress()` replaces the text of a button.
 - A narrow window with a keyboard (up to 680 wide, last block of play.css): map and speed along the foot, keys or street name over the speed, what is offered over the
@@ -116,7 +136,9 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 - Stations that stories give (`gift`) are on the dial once given; 77.7 is below every scale, the needle stands at the edge for it.
 - No boxes in the menus: `.main` is a word underlined in pink.
 - Pushing the stick on runs (0.38 s at the rim); the button Run stays for those who look for it.
-- The desk is one worker for everything (search, route, near, where). About 140 MB with the country read.
+- One helper for everything (`helper.js` on the page, `helper-worker.js`): it draws the squares (`ink-worker.js`) and looks things up (`desk-worker.js`). It starts with the first question and is ended after 10 s without one, so on foot and standing there is none. `where` is asked only after 12 m, jobs are looked for three times in one place: whatever asks on a clock keeps it awake.
+- On a phone (`SMALL`, pointer: coarse) every table is forgotten 4 s after its last use (`recall`, `brief`), and streets are cut out of the network round the player (`cut`, `narrow` in the desk; where that finds no way, the whole files). Measured at 393x852, after collection: driving 15 to 19 MB, large map 28 MB for some seconds, idle 0. Kept pictures: 14 squares, 40 while the large map is open. The large map's canvas is 0 x 0 while it is closed.
+- No `closePath()` in a path with thousands of shapes: Chrome takes longer for each. It cost 12 s for four squares of Bangkok.
 - A route in three pieces: streets, main roads (`main.png`), streets, joined where nodes coincide to a metre. If nothing is found it looks again with ends up to 450 m further out: loose scraps of road ended journeys before they began.
 - Whole-country hills in the first drawing made squares arrive after 9 s on a busy machine: therefore two drawings.
 - `play.tell('place')` belongs to walk; crossing a border is `'district'`.
@@ -157,7 +179,7 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 - For me: `drive` (`play.vehicles`; without it the word Drive, the garage and paid rides stay hidden), `hero` (`play.hero.OUTFITS`), `transit` (`play.transit`), `online` with a server. In a dry run ten branches merged with mine without a clash.
 
 ## Lines in other people's files
-`js/mods.js` (import, `hud` last), `js/ui.js` (keys rest while `body.play` or `.reading`; N for sound, M is the map), `index.html` (viewport-fit, play.css, keys in About), `style.css` (safe areas, header, #find, #dock), `tools/build.mjs` (two workers, play.css).
+`js/mods.js` (import, `hud` last), `js/ui.js` (keys rest while `body.play` or `.reading`; N for sound, M is the map), `index.html` (viewport-fit, play.css, keys in About), `style.css` (safe areas, header, #find, #dock), `tools/build.mjs` (one worker, play.css).
 
 ## Next ten steps
 1. A real machine with a graphics card: the first minute, by hand. Walk, Drive, Anywhere, Walk. Count the seconds.
@@ -172,3 +194,12 @@ Proved in Node only: jobs from start to finish, directions, search, finds. Cost 
 10. Search by voice of the street: "ร้านก๋วยเตี๋ยวใกล้ฉัน", "beach near Krabi"; the kinds are in the data, the words are not.
 
 Postcards, `docs/thailand/shots/`: `hud-1.jpg` Yaowarat at dusk with the way on the road (`play.sh`, real city), `hud-2.jpg` the way from Bangkok to Mae Hong Son with visited provinces (`shots.sh OUT journey`), `hud-3.jpg` the bends up to Doi Suthep in the morning.
+
+## The search of the map: everyday words
+
+- `js/play/hud/daily.js`: "coffee", "food", "clothes", "toilet", "7-eleven", "hotel", "beach" ... lead to the nearest one that is there: stands along the streets that are loaded
+  (`hooks.stalls`, 1 to 2 km round one), beds, and places of that kind (`desk.sort`). What is open comes first; if there is none, that is said. New words go into the list `DAILY`.
+- `sure` leaves out places without a rank: the list of businesses has beaches of Krabi in the middle of Bangkok. The search by name still finds those.
+- Names (`finder.js`): whole words before beginnings of words before likenesses; within 3 km a little before all others; one word that is only alike by its sound must be nearly the same by
+  its letters. Test: `tools/test/find.mjs`.
+- "Turn round" (`behind()` in way.js): the way goes on behind whoever stands or drives slowly; it goes when they look half way round.

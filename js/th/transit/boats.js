@@ -1,9 +1,14 @@
 // The boats that run to a timetable, y = 0 at the water: x forward, z to the right. make(lod, text) -> Shape. Runs in Node.
 import { Shape } from './shape.js';
 import { K } from './kinds.js';
+import { BOLLARDS, DECK, HIGH } from './rope.js';
+import { bollard } from './snacks.js';
+import { RAFT } from '../umphang-rafts/raft.js';
 const DARK = 0x23211f,
   WOOD = 0x8c5a30;
-// Hull through frames [x, half beam at the deck, half beam at the water, height of the deck, depth]; colours from the livery: above the rubbing strake and below
+// where a frame stands at height y: a raked stem has its foot farther back than its head
+const along = ([x, , , d, , rake = 0], y) => x - rake * Math.max(0, Math.min(1, (d - y) / d)) ** 1.4;
+// Hull through frames [x, half beam at the deck, half beam at the water, height of the deck, depth, how far the foot stays behind the head (a raked stem)]; colours from the livery: above the rubbing strake and below
 function hull(
   S,
   F,
@@ -15,10 +20,10 @@ function hull(
   } = {},
 ) {
   const P = (f) => {
-    const [x, b, w, d, k] = f,
+    const [, b, w, d, k] = f,
       m = d - strake * Math.min(1, b / 0.4),
       q = [[b, d], [b * 0.995, m], [b + (w - b) * ((m - 0.05) / m), 0.05], [w * 0.92, -0.12], [w * 0.55, k * 0.8], [0, k]]; // prettier-ignore
-    return q.map(([z, y]) => [x, y, z]);
+    return q.map(([z, y]) => [along(f, y), y, z]);
   };
   const R = F.map(P),
     row = (i, ink) => {
@@ -29,10 +34,13 @@ function hull(
   row(0, band);
   row(1, side);
   for (const i of [2, 3, 4]) row(i, bottom);
-  // stern
-  const a = R[0];
+  // stern, and the bow where it does not run to a point: a board across it
+  const a = R[0],
+    b = R[R.length - 1],
+    ring = (r) => [...r.map(([x, y, z]) => [x, y, -z]), ...r.slice(0, -1).reverse()];
   S.ink(...side);
-  S.face([...a.map(([x, y, z]) => [x, y, -z]), ...a.slice(0, -1).reverse()].reverse());
+  S.face(ring(a).reverse());
+  S.face(ring(b));
 }
 // how far the side is from the middle at height y of a frame
 const beam = ([, b, w, d], y) => w + (b - w) * Math.max(0, Math.min(1, (y - 0.05) / Math.max(0.1, d - 0.3)));
@@ -42,7 +50,8 @@ const deck = (S, F, y, ink, inset = 0.05) => {
     const [a, b] = [F[i], F[i + 1]],
       p = Math.max(0.01, beam(a, y) - inset),
       q = Math.max(0.01, beam(b, y) - inset);
-    S.face([[a[0], y, p], [b[0], y, q], [b[0], y, -q], [a[0], y, -p]], [[a[0], p], [b[0], q], [b[0], -q], [a[0], -p]]); // prettier-ignore
+    const [u, v] = [along(a, y), along(b, y)];
+    S.face([[u, y, p], [v, y, q], [v, y, -q], [u, y, -p]], [[u, p], [v, q], [v, -q], [u, -p]]); // prettier-ignore
   }
 };
 // roof on posts: a slightly arched sheet with a hem of cloth
@@ -256,6 +265,15 @@ function car(lod, text) {
   }
   S.ink(...sal).box(-16, 6.15, -6.1, 8.6, 8.5, 6.1, 'zZyY');
   S.ink(K.paint, 0xffffff, { slot: 1 }).box(-28.6, 8.5, -6.9, 9.4, 8.66, 6.9);
+  // the after end of the saloon: windows, and a sliding door in the middle
+  if (lod < 2) {
+    const pane = (z0, y0, z1, y1) => S.face([[-16.04, y0, z0], [-16.04, y0, z1], [-16.04, y1, z1], [-16.04, y1, z0]], [[z0, 0], [z1, 0], [z1, 1], [z0, 1]]); // prettier-ignore
+    S.ink(K.dark, 0x141a1e);
+    for (const z of [-5.4, -3.6, 1.8, 3.6]) pane(z, 7.05, z + 1.5, 7.95);
+    pane(-0.85, 6.25, -0.04, 8.1);
+    pane(0.04, 6.25, 0.85, 8.1);
+    S.ink(K.paint, 0xd0392b).box(-16.09, 8.16, -0.7, -16.03, 8.36, 0.7);
+  }
   // bridge
   S.ink(...sal).box(9.4, 6.15, -5.2, 14.6, 7.3, 5.2, 'y');
   S.ink(...sal)
@@ -300,9 +318,10 @@ function car(lod, text) {
     const seats = [];
     for (let i = 0; i < 10; i++)
       for (const s of [1, -1]) {
-        const x = -27.4 + i * 1.05;
-        seatRow(S, x, Math.min(s * 1.2, s * 5.6), Math.max(s * 1.2, s * 5.6), 6.15, [K.wood, 0xa87a48, { light: 0.2 }], lod);
-        for (const z of [1.7, 2.6, 3.5, 4.4, 5.2]) seats.push({ hip: [x, 6.65, s * z], f: 1 });
+        // facing the stern, the wake and the shore one leaves: forward there is only the wall of the saloon
+        const x = -27.2 + i * 1.05;
+        S.put(x, 0, 0, Math.PI, () => seatRow(S, 0, Math.min(s * 1.2, s * 5.6), Math.max(s * 1.2, s * 5.6), 6.15, [K.wood, 0xa87a48, { light: 0.2 }], lod)); // prettier-ignore
+        for (const z of [1.7, 2.6, 3.5, 4.4, 5.2]) seats.push({ hip: [x, 6.65, s * z], f: -1, view: i < 1 && z > 4 ? 4 : 0.4 });
       }
     S.seats = seats;
     rail(
@@ -421,26 +440,52 @@ function speed(lod) {
   wake(S, 6, 1.4);
   return S;
 }
+// The motor of an old pickup on a frame, with all that hangs on it: block and sump, the cover of its valves, air filter, manifold and pipe, belt and fan,
+// a radiator before them, battery and fuel behind the steersman
+function motor(S, lod) {
+  const n = lod ? 7 : 12, X = -5.35; // prettier-ignore
+  S.ink(K.gear, 0x2c2f32).box(-5.78, 0.98, -0.21, -4.9, 1.03, -0.15).box(-5.78, 0.98, 0.15, -4.9, 1.03, 0.21).box(-5.72, 0.98, -0.2, -5.66, 1.03, 0.2).box(-5.04, 0.98, -0.2, -4.98, 1.03, 0.2); // prettier-ignore
+  S.ink(K.gear, 0x25282a).box(-5.62, 1.0, -0.11, -5.1, 1.1, 0.11); // sump
+  S.ink(K.gear, 0x565c5e).box(-5.66, 1.1, -0.14, -5.06, 1.3, 0.14); // block
+  S.ink(K.gear, 0x7b8183).box(-5.64, 1.3, -0.12, -5.08, 1.37, 0.12); // head
+  S.ink(K.paint, 0x8c3a2a).box(-5.6, 1.37, -0.085, -5.12, 1.44, 0.085); // cover of the valves
+  S.ink(K.gear, 0x33373a).rod([-5.86, 1.18, 0], [-5.66, 1.2, 0], 0.13, { n }); // bell of the clutch
+  S.ink(K.gear, 0x1d1f21).rod([-5.32, 1.46, 0.17], [-5.32, 1.55, 0.17], 0.12, { n, cap: true }); // air filter
+  S.ink(K.steel, 0x9a9d9e).rod([-5.32, 1.36, 0.17], [-5.32, 1.46, 0.17], 0.035, { n: 5 });
+  // radiator, fan and belt
+  S.ink(K.gear, 0x3b3f42).box(-4.96, 1.03, -0.2, -4.9, 1.42, 0.2).ink(K.steel, 0xa9adae).box(-4.97, 1.42, -0.18, -4.89, 1.46, 0.18); // prettier-ignore
+  S.ink(K.paint, 0xc9a02a).rod([-5.0, 1.22, 0], [-4.98, 1.22, 0], 0.13, { n, cap: true });
+  S.ink(K.gear, 0x141414).rod([-5.06, 1.1, 0], [-5.03, 1.1, 0], 0.08, { n, cap: true }).rod([-5.06, 1.28, 0.14], [-5.03, 1.28, 0.14], 0.05, { n, cap: true }); // prettier-ignore
+  // manifold, and the pipe with its rust that goes up and back over the water
+  S.ink(K.gear, 0x6b4434);
+  if (!lod) for (let i = 0; i < 4; i++) S.pipe([[-5.58 + i * 0.14, 1.33, -0.12], [-5.58 + i * 0.14, 1.3, -0.2], [X - 0.02, 1.25, -0.22]], 0.018, 5); // prettier-ignore
+  S.pipe([[X, 1.26, -0.22], [-5.6, 1.28, -0.25], [-5.72, 1.4, -0.26], [-5.78, 1.86, -0.27]], 0.032, lod ? 4 : 7);
+  if (lod) return;
+  // hoses and leads, a battery in its tray, a can of fuel
+  S.ink(K.gear, 0x161616).pipe([[-5.1, 1.36, 0.06], [-5.02, 1.44, 0.07], [-4.95, 1.4, 0.08]], 0.02, 5).pipe([[-5.1, 1.13, -0.08], [-5.0, 1.06, -0.1], [-4.95, 1.08, -0.1]], 0.02, 5); // prettier-ignore
+  S.ink(K.gear, 0x16181a).box(-5.22, 0.72, 0.3, -4.94, 0.92, 0.48).ink(K.paint, 0xb8402c).box(-5.18, 0.92, 0.33, -5.13, 0.94, 0.38).pipe([[-5.15, 0.94, 0.35], [-5.2, 1.08, 0.3], [-5.3, 1.18, 0.15]], 0.01, 4); // prettier-ignore
+  S.ink(K.paint, 0x2f5f9a).box(-5.24, 0.72, -0.5, -4.98, 1.06, -0.32).ink(K.gear, 0x16181a).rod([-5.17, 1.06, -0.41], [-5.17, 1.1, -0.41], 0.03, { n: 6, cap: true }); // prettier-ignore
+}
 // A long-tail: a slim wooden hull with a high stem, cloth over the benches, and at the stern the motor of a car on a pole, with its long shaft in the water
 function tail(lod) {
   const S = new Shape(),
-    F = [[-5.6, 0.72, 0.6, 0.72, -0.12], [-4, 0.92, 0.76, 0.64, -0.24], [0, 1, 0.82, 0.62, -0.28], [3, 0.86, 0.66, 0.74, -0.24], [4.9, 0.46, 0.3, 1.1, -0.14], [6.1, 0.1, 0.05, 1.62, -0.04]]; // prettier-ignore
+    F = [[-5.6, 0.72, 0.6, 0.72, -0.12], [-4, 0.92, 0.76, 0.64, -0.24], [0, 1, 0.82, 0.62, -0.28], [3, 0.86, 0.66, 0.74, -0.24], [4.9, 0.46, 0.3, 1.1, -0.14, 0.35], [6.1, 0.1, 0.05, 1.62, -0.04, 1.3]]; // prettier-ignore
   hull(S, F, { strake: 0.14, bottom: [K.wood, 0x5a3a24], side: [K.wood, WOOD], band: [K.paint, 0xffffff, { slot: 1 }] });
-  deck(S, F.slice(0, 5), 0.16, [K.wood, 0x9a7448], 0.08);
+  deck(S, F, 0.16, [K.wood, 0x9a7448], 0.08);
   // sides seen from within
   S.ink(K.wood, 0x9a6b3e);
-  for (const s of [1, -1]) for (let i = 0; i + 1 < F.length; i++) { const a = F[i], b = F[i + 1], q = [[a[0], 0.16, s * Math.max(0.01, beam(a, 0.16) - 0.06)], [b[0], 0.16, s * Math.max(0.01, beam(b, 0.16) - 0.06)], [b[0], b[3], s * Math.max(0.01, b[1] - 0.03)], [a[0], a[3], s * (a[1] - 0.03)]]; S.face(s > 0 ? q.reverse() : q); } // prettier-ignore
+  for (const s of [1, -1]) for (let i = 0; i + 1 < F.length; i++) { const a = F[i], b = F[i + 1], q = [[along(a, 0.16), 0.16, s * Math.max(0.01, beam(a, 0.16) - 0.06)], [along(b, 0.16), 0.16, s * Math.max(0.01, beam(b, 0.16) - 0.06)], [b[0], b[3], s * Math.max(0.01, b[1] - 0.03)], [a[0], a[3], s * (a[1] - 0.03)]]; S.face(s > 0 ? q.reverse() : q); } // prettier-ignore
   // the stem goes on upwards, with cloths tied round it for luck
-  S.ink(K.wood, 0x6e4526).pipe([[5.2, 0.95, 0], [6.1, 1.5, 0], [6.75, 2.1, 0], [7.05, 2.6, 0]], 0.075, lod ? 4 : 7); // prettier-ignore
+  S.ink(K.wood, 0x6e4526).pipe([[4.92, 0.1, 0], [5.3, 0.45, 0], [5.68, 0.9, 0], [6.1, 1.5, 0], [6.75, 2.1, 0], [7.05, 2.6, 0]], 0.075, lod ? 4 : 7); // prettier-ignore
   [0xd8433b, 0xf0c23a, 0x2f8f5b].forEach((c, i) => S.ink(K.curtain, c).rod([6.28 + i * 0.14, 1.66 + i * 0.13, 0], [6.4 + i * 0.14, 1.77 + i * 0.13, 0], 0.13, { n: lod ? 5 : 8 })); // prettier-ignore
   awning(S, -3.5, 2.9, 0.98, 2.12, 0.16, [K.curtain, 0xffffff, { slot: 2 }], { posts: 2.1, floor: 0.6, hem: 0.1, post: [K.wood, 0x7a5030], n: lod ? 4 : 6 }); // prettier-ignore
   // the motor on its pole: shaft and propeller behind, the bar one steers with before it
   S.ink(K.gear, 0x3a3d42).rod([-5.35, 0.66, 0], [-5.35, 1.02, 0], 0.06, { n: 6 });
-  S.ink(K.gear, 0x6d2f28).box(-5.75, 1.02, -0.2, -4.95, 1.42, 0.2);
+  if (lod > 1) S.ink(K.gear, 0x4c5154).box(-5.75, 1.02, -0.17, -4.98, 1.46, 0.17);
+  else motor(S, lod);
   S.ink(K.steel, 0xb9bcbd).rod([-5.7, 1.14, 0], [-9.3, -0.22, 0], 0.035, { n: 5 });
   S.rod([-4.95, 1.2, 0.05], [-3.85, 1.26, 0.2], 0.022, { n: 5 });
   if (lod < 2) {
-    S.ink(K.gear, 0x2b2d30).box(-5.55, 1.42, -0.12, -5.15, 1.58, 0.12, 'y').pipe([[-5.3, 1.3, -0.2], [-5.3, 1.35, -0.34], [-5.5, 1.75, -0.36]], 0.03, 5); // prettier-ignore
     const seats = [{ hip: [-4.3, 0.65, -0.3], f: 1, side: 0, crew: true }]; // who steers is the first
     for (let i = 0; i < 6; i++) {
       const x = -3 + i * 0.98;
@@ -454,7 +499,7 @@ function tail(lod) {
     if (!lod) for (const x of [-2.4, -0.4, 1.6]) S.ink(K.curtain, 0xe2711d).box(x, 1.98, -0.5, x + 0.5, 2.06, 0.5); // prettier-ignore
     S.ink(K.gear, 0xb79a5f).wheel(4.1, 0.24, 0, 0.14, 0.24, { n: 9, hub: 0.1 });
   }
-  wake(S, 5.6, 0.9);
+  wake(S, 4.8, 0.9);
   return S;
 }
 // A pontoon with its roof: where the boats lie. z towards the land; the boat lies at z = 0
@@ -483,6 +528,8 @@ export function pier(o) {
       .box(x + 0.1, 0.62, D - 1.55, x + 0.16, 1.04, D - 1.15, 'yY')
       .box(x + 2.04, 0.62, D - 1.55, x + 2.1, 1.04, D - 1.15, 'yY');
   }
+  // bollards at the edge, for the rope of the boats (rope.js)
+  for (const x of BOLLARDS) (S.pole(x, 0.42, 0.12, DECK, DECK + HIGH + 0.05), S.put(x, DECK, 0.42, 0, () => bollard(S)));
   // piles it slides up and down on, tyres, and the gangway ashore
   for (const x of [-L - 0.35, L + 0.35])
     for (const z of [0.6, D - 0.6]) S.ink(K.concrete, 0x8f8a7e).rod([x, -5, z], [x, 3.0, z], 0.22, { n: 8, cap: true });
@@ -601,9 +648,10 @@ export function slip(o) {
 }
 // long: how the boat lies at its pier; walk: [x0, z0, x1, z1, y]; door: where one steps aboard; draft
 export const BOATS = {
+  raft: RAFT,
   express: { make: express, half: 15.4, pitch: 31, side: 2.5, floor: 0.72, door: [-13.8, 1.9], walk: [[-14.6, -1.7, -11.6, 1.7, 0.72], [-11.6, -0.26, 8, 0.26, 0.72]] }, // prettier-ignore
   cross: { make: cross, half: 7.2, pitch: 14.6, side: 2.6, floor: 0.7, door: [3.6, 2.1], walk: [[-6.2, -1.7, 4, 1.7, 0.7]] }, // prettier-ignore
-  car: { make: car, half: 30, pitch: 62, side: 7.6, floor: 6.15, door: [-20, 5], walk: [[-29, -1, -16.3, 1, 6.15], [-29, -6.9, -28.2, 6.9, 6.15], [-29, 6.2, 16.5, 6.9, 6.15], [-29, -6.9, 16.5, -6.2, 6.15], [14.7, -6.9, 16.6, 6.9, 6.15]] }, // prettier-ignore
+  car: { make: car, half: 30, pitch: 62, side: 7.6, floor: 6.15, door: [-20, 5], enter: [-24, 6.55], walk: [[-29, -1, -16.3, 1, 6.15], [-29, -6.9, -28.2, 6.9, 6.15], [-29, 6.2, 16.5, 6.9, 6.15], [-29, -6.9, 16.5, -6.2, 6.15], [14.7, -6.9, 16.6, 6.9, 6.15]] }, // prettier-ignore
   ferry: { make: ferry, half: 16.5, pitch: 33, side: 3.6, floor: 4.32, door: [-14.6, 2.4], walk: [[-15, -2.7, -14.2, 2.7, 4.32], [-15, -0.35, 3, 0.35, 4.32]] }, // prettier-ignore
   tail: { make: tail, half: 5.8, pitch: 13, side: 1, floor: 0.16, door: [3.2, 0.7], walk: [[-3.6, -0.14, 3.9, 0.14, 0.16]] }, // prettier-ignore
   speed: { make: speed, half: 6, pitch: 13, side: 1.9, floor: 0.55, door: [3.2, 1.0], walk: [[-4.4, -0.9, 3.4, 0.9, 0.55]] }, // prettier-ignore

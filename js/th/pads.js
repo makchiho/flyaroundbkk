@@ -115,7 +115,8 @@ export async function reliefs(E0, N0, E1, N1) {
   squares ??= index(list);
   const all = new Set();
   for (let E = Math.floor(E0 / SIDE); E <= E1 / SIDE; E++) for (let N = Math.floor(N0 / SIDE); N <= N1 / SIDE; N++) for (const q of squares.get(key(E * SIDE, N * SIDE)) || []) if (q.relief && !q.rock) all.add(q); // prettier-ignore
-  await Promise.all([...all].map(async (q) => (q.rock = await import(`./${q.id}/rock.js`))));
+  // one that does not come must not stop the land: it stands there without that rock, and the next tile asks again
+  await Promise.all([...all].map(async (q) => (q.rock = await import(`./${q.id}/rock.js`).catch((e) => (console.warn('land: no rock at', q.id, e?.message), null)))));
 }
 // the place that shapes the ground here -> its rock, and where that is in its own metres
 const spot = { rock: null, x: 0, z: 0, y: 0 };
@@ -136,7 +137,8 @@ function shaped(E, N) {
 }
 /** What a place that shapes its ground has there: { y, water, sand, part }, heights above the sea; fine: with all that is too small for the land's mesh.
  *  null: none does. The same object every time */
-const own = { y: 0, water: 0, sand: 0, part: 0, kind: 0 }; // kind: what covers it, if rock.js says so (kind(x, z)); else sand or bare rock
+const own = { y: 0, water: 0, sand: 0, part: 0, kind: 0, crust: 0, film: 0 }; // crust, film: metres its own mesh lies over that, and of water that runs down a slope there;
+// kind: what covers it, if rock.js says so (kind(x, z)); else sand or bare rock
 export function relief(E, N, fine = false) {
   const s = shaped(E, N);
   if (!s) return null;
@@ -146,6 +148,8 @@ export function relief(E, N, fine = false) {
   own.water = s.y + s.rock.water(s.x, s.z);
   own.sand = s.rock.sand(s.x, s.z);
   own.kind = s.rock.kind?.(s.x, s.z) ?? 0;
+  own.crust = (fine && s.rock.crust?.(s.x, s.z)) || 0;
+  own.film = (fine && s.rock.film?.(s.x, s.z)) || 0;
   return own;
 }
 /** The place that shapes the ground here, or null: { rock, x, z } */

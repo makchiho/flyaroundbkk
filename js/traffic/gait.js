@@ -14,7 +14,8 @@ uniform vec4 uVeil;
 float unveiled(vec3 P) {
   vec2 l = uVeil.xz - uEye.xz, q = P.xz - uEye.xz;
   float L = length(l) + 1e-4, t = dot(q, l) / L, r = abs(q.x * l.y - q.y * l.x) / L;
-  return uVeil.w < .01 || abs(P.y + 1.2 - uEye.y) > 2. ? 1. : mix(1., smoothstep(.75, 1.2, length(q)), uVeil.w) * (1. - uVeil.w * (1. - smoothstep(L - .9, L - .5, t)) * smoothstep(-.9, -.5, t) * (1. - smoothstep(.86, 1., r / mix(1.04, .5, clamp(t / 2.6, 0., 1.)))));
+  float N = clamp(L * .7, 1.2, 2.1);  // so near the eye somebody fills a quarter of the picture; as in js/th/folk/index.js
+  return uVeil.w < .01 || abs(P.y + 1.2 - uEye.y) > 2. ? 1. : mix(1., smoothstep(N - .45, N, length(q)), uVeil.w) * (1. - uVeil.w * (1. - smoothstep(L - .9, L - .5, t)) * smoothstep(-.9, -.5, t) * (1. - smoothstep(.86, 1., r / mix(1.04, .5, clamp(t / 2.6, 0., 1.)))));
 }
 uniform float uClock, uCrowd, uRain, uSunny, uHour;
 #define TAU 6.2831853

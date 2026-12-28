@@ -3,6 +3,7 @@
 // saloons are not looked into, a pane is dark glass that mirrors the sky and the fronts. Rules here: derivatives once at the top of main,
 // every lookup by textureLod, light, shade, lettering and the outline of a lamp worked out once each, after the branches have chosen.
 // shadow() of shade/common.js with one lookup in place of five, softened by the hardware alone
+import { WIPE } from './shade-car.js';
 export const SHADE1 = `
 float shade1(vec3 P, vec3 N) {
   float o = 2.8 - 1.9 * max(dot(N, uSun), 0.);
@@ -87,7 +88,7 @@ const CAR = `
       a = mix(a, vec3(.022), bl * .9);
       coat *= 1. - .8 * bl;
       me *= 1. - bl;
-      gap = line(y - jb, .003, fd.y);
+      gap = line(y - jb, .003, fd.y) * step(L.x, uT[0].y);
       a = mix(a, vec3(.42, .012, .01), cov(bx(vec2(4. - w, y), vec2(uT[14].x * .86, sill + .16), vec2(.07, .014), .008), fs));
     }
     gap = min(gap, 1.) * near_;
@@ -112,6 +113,10 @@ const CAR = `
     see = (uSkyCol * .012 + uSunCol * max(uSun.y, 0.) * .002) * film + horizon * film * film * .22 * smoothstep(.35, .6, vW.y);
     if (id < .5) {
       see *= 1. - .75 * smoothstep(.86, .93, vW.y);
+      if (uWet > .01) {
+        vec2 wp = wipe(vW, w, hh, sd, fw);
+        see = mix(mix(see, uSkyCol * .30, uWet * .22 * (1. - wp.x)), vec3(.004), wp.y);
+      }
       if (cab) {   // the red lamp that says the cab is free
         ip = vec2((L.z + .30) / .26, (L.y - uT[14].z - .115) / .085);
         ic = vec4(0., 3., 3., 1.);
@@ -170,8 +175,8 @@ const BIG = `
         float f = fract((E.x - L.x) / W.z) * W.z, g = max(max(W.w - min(f, W.z - f), max(L.x - E.x, E.y - L.x)), max(W.x - y, y - W.y));
         g = max(g, .07 - door_);
         if (L.z > 0.) g = min(g, max(max(L.x - uT[1].x + .52 + Z.y * smoothstep(1., 3.1, y), E.x + .10 - L.x), max(max(W.x - .22, 1.18) - y, y - W.y)));
-        float leaf = abs(abs(L.x - (d1 < 0. ? D.x : D.z)) - (d1 < 0. ? D.y : D.w) * .5);
-        if (door_ < 0.) g = max(leaf - (d1 < 0. ? D.y : D.w) * .5 + .045, max(.74 - y, y - F.x + .10));
+        float hw_ = d1 < 0. ? D.y : D.w, u_ = abs(L.x - (d1 < 0. ? D.x : D.z)), wide_ = old ? 0. : hw_ * .84 * clamp(fract(vS.x) / .45, 0., 1.);
+        if (door_ < 0.) g = u_ < wide_ ? F.y - y : max(abs(u_ - (hw_ + wide_) * .5) - (hw_ - wide_) * .5 + .045, max(.74 - y, y - F.x + .10));
         float band = max(max(L.x - E.x - .06, E.y - .06 - L.x), max(W.x - .05 - y, y - W.y - .05));
         a = mix(a, old ? vec3(.36) : vec3(.008), max(old ? cov(g - .035, fw) : cov(band, fw), door_ < 0. ? 1. : 0.));
         pane = cov(g, fw);
@@ -491,7 +496,7 @@ void main() {
 `;
 export const SLIM = (o) =>
   HEAD +
-  (o.cars ? SIX : '') +
+  (o.cars ? WIPE + SIX : '') +
   MAIN.replace('CAR_\n', () => (o.cars ? CAR : '') + '\n')
     .replace('BIG_\n', () => (o.bigs ? BIG : '') + '\n')
     .replace('BIKE_\n', () => (o.bikes ? BIKE : '') + '\n')

@@ -4,7 +4,7 @@
 // surface reads anyway: neither a texture nor a line of a shader more. In Bangkok that map is Yaowarat's, so there it is handed back.
 //   shine(id, [{ E, N, y, r, s, c: [r, g, b] }, ...])   the lamps of one place: country metres, y the floor below, r how far, s how strong
 //   shine(id, null)   it has gone
-import { G } from '../engine.js';
+import { G, Q } from '../engine.js';
 import { hooks } from '../hooks.js';
 import { CITY } from '../city.js';
 import { own } from '../border.js';
@@ -12,13 +12,13 @@ import { toCountry } from '../land/frame.js';
 import { avenuesUnder, places, steps } from '../lightmap.js';
 import { toHalf } from './kit/cover.js';
 const { min, max, ceil, floor, sqrt, abs, round, hypot } = Math;
-const N = 512,
-  CELL = 0.75, // metres to a dot: 384 m a side, and what lies within sight of a face is in it
-  HALF = (N * CELL) / 2,
+const WIDE = 384, // metres a side: what lies within sight of a face is in it
+  HALF = WIDE / 2,
   RIM = 40, // towards its edge the lamps give way to what the avenues shed
   MOVE = 48, // so far may the eye go before it is made again
   HANG = 3, // a lamp hangs so high over its floor; what is far above it gets little
-  COARSE = 8; // dots of ours to one of the avenues'
+  FIRST = 120, // whoever has just come gets so many metres round the feet at once, in a fifth of the steps, and the rest after it
+  AVENUE = 6; // metres to a dot of the avenues'
 const sets = new Map(),
   mid = { x: 0, y: 0 };
 let a = null, // colour, how high the floor is times how strong, how strong; kept, since it is made again at every fifty metres
@@ -49,14 +49,33 @@ export function shines(x, z) {
         sum += fall(hypot(e - E, n - M) / r, s) * (0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2]);
   return min(1, sum / 0.5);
 }
-function* build(X, Y) {
-  const x0 = X - HALF,
-    y1 = Y + HALF,
-    from = [...sets.values()].flat().filter((l) => near(l, X, Y, HALF));
-  a ??= new Float32Array(N * N * 5);
-  out ??= new Uint16Array(N * N * 4);
+/** how much the eye at x, z of the scene is taken up by our lamps, 0 to 1: also from some way off, where their light no longer falls */
+export function amid(x, z) {
+  if (!sets.size) return 0;
+  const [E, M] = toCountry(x, z);
+  let sum = 0;
+  for (const set of sets.values())
+    for (const { E: e, N: n, r, s, c } of set) {
+      const far = r * 1.6 + 16,
+        d = hypot(e - E, n - M);
+      if (d < far) sum += min(1, (far - d) / 16) * (0.5 + s) * (0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2]);
+    }
+  return min(1, sum / 1.5);
+}
+function* build(X, Y, side, CELL) {
+  const N = side / CELL,
+    FULL = WIDE / CELL,
+    COARSE = AVENUE / CELL,
+    half = side / 2,
+    rim = min(RIM, half / 3),
+    pause = floor((16 * 512) / N), // rows in one step
+    x0 = X - half,
+    y1 = Y + half,
+    from = [...sets.values()].flat().filter((l) => near(l, X, Y, half));
+  a ??= new Float32Array(FULL * FULL * 5);
+  out ??= new Uint16Array(FULL * FULL * 4);
   yield;
-  a.fill(0);
+  a.fill(0, 0, N * N * 5);
   let work = 0;
   for (const { E, N: M, y, r, s, c } of from) {
     const R = r * 1.6,
@@ -75,7 +94,7 @@ function* build(X, Y) {
         a[k + 3] += y * f;
         a[k + 4] += f;
       }
-    if ((work += (R / CELL) ** 2) > 4000) {
+    if ((work += (R / CELL) ** 2) > 10000) {
       work = 0;
       yield;
     }
@@ -98,20 +117,19 @@ function* build(X, Y) {
           (city[m + c] * (1 - s) + city[m + 4 + c] * s) * (1 - t) +
           (city[m + n * 4 + c] * (1 - s) + city[m + n * 4 + 4 + c] * s) * t;
       if (a[k + 4] > 1e-4) {
-        // the eye gets used to a bright spot, as on the place's own floor
-        const f =
-            (min(1, (min(i, j, N - 1 - i, N - 1 - j) * CELL) / RIM) * 1.35) /
-            (1 + 0.8 * (0.3 * a[k] + 0.5 * a[k + 1] + 0.2 * a[k + 2])),
+        // the eye gets used to a bright spot and to part of its colour, as on the place's own floor; a face, lit from several sides, sooner still
+        const most = 0.3 * a[k] + 0.5 * a[k + 1] + 0.2 * a[k + 2],
+          f = (min(1, (min(i, j, N - 1 - i, N - 1 - j) * CELL) / rim) * 1.35) / (1 + 2.4 * most),
           here = v[0] + v[1] + v[2],
           more = (a[k] + a[k + 1] + a[k + 2]) * f;
         v[3] = (v[3] * here + ((a[k + 3] / a[k + 4] + HANG) / 32) * more) / (here + more || 1);
-        for (let c = 0; c < 3; c++) v[c] += a[k + c] * f;
+        for (let c = 0; c < 3; c++) v[c] += (a[k + c] * 0.68 + most * 0.32) * f;
       }
       for (let c = 0; c < 4; c++) out[o + c] = v[c] ? toHalf(v[c]) : 0;
     }
-    if (j % 16 === 15) yield;
+    if (j % pause === pause - 1) yield;
   }
-  yield* places({ x: x0, y: y1, cell: CELL, w: N, h: N }, out);
+  yield* places({ x: x0, y: y1, cell: CELL, w: N, h: N }, out.subarray(0, N * N * 4));
 }
 const run = (it) => {
   busy = true;
@@ -123,7 +141,7 @@ hooks.under.push((eye) => {
     far = max(abs(E - mid.x), abs(M - mid.y)),
     now = performance.now();
   if (on && !news && far < MOVE) return;
-  if (now - when < (far > HALF ? 0 : 1000)) return;
+  if (now - when < (far > HALF ? 0 : on ? 1000 : 100)) return;
   when = now;
   news = false;
   const here =
@@ -133,12 +151,16 @@ hooks.under.push((eye) => {
   if (!here) {
     if (on) run(places(null));
     on = false;
+    if (Q.slim) a = out = null;
     mid.x = E;
     mid.y = M;
     return;
   }
+  const first = !on || far > HALF;
   on = true;
-  mid.x = round(E / CELL) * CELL;
-  mid.y = round(M / CELL) * CELL;
-  run(build(mid.x, mid.y));
+  const cell = Q.slim ? 1.5 : 0.75; // metres to a dot: on phones a quarter as many
+  mid.x = round(E / cell) * cell;
+  mid.y = round(M / cell) * cell;
+  run(build(mid.x, mid.y, first ? FIRST : WIDE, cell));
+  if (first) ((news = true), (when = -1e9)); // the whole of it as soon as this is done
 });

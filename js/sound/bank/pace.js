@@ -10,13 +10,26 @@ export const TIME = {
 };
 // the ghosts of Dan Sai (js/th/dan-sai/dance.js) dance for hours without a beginning: what the clock shows at a moment is where their music is
 export const GHOSTS = { beat: 0.62, beats: 32, step: 1.24, land: 0.42 };
-export const ghostly = (t) => {
-  const long = GHOSTS.beat * GHOSTS.beats;
+// the drummers of the candles of Ubon (js/th/ubon-candles/dance.js): the same pace, the foot a little sooner down
+export const CANDLES = { ...GHOSTS, land: 0.4 };
+const walked = (t, { beat, beats, step, land }) => {
+  const long = beat * beats;
   // (15 seconds and 0.036 more: how the people of js/th/folk who move together count, and the seed they share)
-  return ((((t % 5000) + 15.036 - GHOSTS.land * GHOSTS.step) % long) + long) % long;
+  return ((((t % 5000) + 15.036 - land * step) % long) + long) % long;
+};
+export const ghostly = (t) => walked(t, GHOSTS);
+/** which music goes with whose feet: kinds of P.sound() */
+export const FEET = {
+  'ghost drums': ghostly,
+  'ghost bells': ghostly,
+  'giant bells': ghostly,
+  'candle drums': (t) => walked(t, CANDLES),
+  'rocket drums': (t) => walked(t, CANDLES), // js/th/yasothon-rockets, the same step
 };
 // the guitars of the street (street.js, js/sound/buskers.js): 2.1 strokes a second, as the hand goes; the song twice, then a rest. 35 cycles are the
 // 5000 seconds after which the people begin to count anew
 export const BUSK = { step: 1 / 2.1, strokes: 128, long: 128 / 2.1, cycle: 300 / 2.1 };
+// the band of the shadow theatre (south.js, js/sound/shadow.js): six times round is one round of the play, LOOP in js/th/nang-talung/play.js
+export const SHADOW = { beat: 0.625, beats: 32 };
 /** seconds into song and rest; the hand goes down half a stroke after the count of the people begins */
 export const busked = (t, shift = 0) => ((t % 5000) + 15.036 - 0.5 / 2.1 + shift) % BUSK.cycle;

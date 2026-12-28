@@ -14,7 +14,7 @@ export const place = {
   local: 'เขาสามเกลอ เขื่อนเชี่ยวหลาน',
   lon: 98.7087,
   lat: 8.9971,
-  arrive: { of: 'khao-sok', x: 113, z: -12, y: 0.5, yaw: 262 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'khao-sok', x: 113, z: -12, y: 0.5, yaw: 262, see: [[3, 20, -3, 34], [3, 40, -3, 34]] }, // where a visitor stands first, and which way they look
   yaw: 0,
   level: 85, // heights are metres above the lake
   reach: 5000,

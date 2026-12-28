@@ -19,23 +19,28 @@
 //      stalls: [{ row, kind, x, y, a, seed }],  signs: [{ row, block, x, y, say }]     words to be painted when somebody comes near
 import { carless, without } from './carless.js';
 import { yards } from './yards.js';
+import { plots } from './plots.js';
+import { walks } from './walks.js';
 import { country } from './country.js';
 import { stations } from './fuel.js';
 import { fishing } from './fishing.js';
-import { lanterns } from './seafront.js';
+import { lanterns, sands } from './seafront.js';
 import { forecourts, hire } from './forecourt.js';
 import { KINDS, TOWN } from './catalog.js';
 import { ahead, region } from './towns.js';
 import { STANDS, boardFor } from './stands.js';
 import { CLOTH, PAINT, BLOOM } from './colours.js';
 import { Ground } from './ground.js';
+import { S2, isPublic, Streets } from '../houses/rules.js';
 import { Line, dice, from, hash, LINK, ONEWAY, BRIDGE, TUNNEL } from './lines.js';
 import { poles, bends, edges, grades, stones, stops, bridge } from './along.js';
-import { highway, street } from './life.js';
+import { cooks, deliveries, highway, morning, street } from './life.js';
 import { corners, entrances } from './corners.js';
 import { shapes } from './solids.js';
 const BAR_ROOM = 3.6; // metres round a beach bar: its steps go down about two, and one wants to get to them
 const NAMES = KINDS.map((k) => k.name),
+  FACE = [0, 3, 1, 2], // the order of the walls in the map
+  LASTING = KINDS.map((k) => (k.hours ? '' : k.name)),
   NO = Object.fromEntries(NAMES.map((k, i) => [k, i]));
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
   rgb = (c) => [lin((c >> 16) / 255), lin(((c >> 8) & 255) / 255), lin((c & 255) / 255)];
@@ -80,6 +85,7 @@ export function furnish({
       stalls: [],
       signs: [],
       lamps: [],
+      slabs: [], // x, y, a, half its length, half its width, with a step round it
       lampOf: [], // lamp -> which of the stalls it belongs to
       temples: [],
       ground: new Ground(half, cover, shut),
@@ -102,6 +108,20 @@ export function furnish({
   C.bars = bars.map((i) => [...boxes.subarray(i * 7, i * 7 + 5)]);
   for (const b of C.bars) g.apart(...b, BAR_ROOM);
   for (let k = 0; k < walls.length; k += 4) g.wall(walls[k], walls[k + 1], walls[k + 2], walls[k + 3]);
+  if (!old) {
+    const streets = new Streets([...roads, ...next]);
+    for (let b = 0; b < boxes.length; b += 7) {
+      const f = fronts[b / 7],
+        [x, y, L, W, t, , kind] = boxes.subarray(b, b + 7);
+      if (kind !== 2 || !(f >= 0) || !isPublic(f >> 4)) continue;
+      for (let i = 0; i < 4; i++) {
+        const a = t + (i * Math.PI) / 2,
+          out = (i % 2 ? W : L) / 2 + 0.5;
+        if ((f >> FACE[i]) & 1 || f >> 4 === S2.SCHOOL)
+          g.yard(x + Math.cos(a) * out, y + Math.sin(a) * out, a, (i % 2 ? L : W) / 2, f >> 4 === S2.SCHOOL, streets);
+      }
+    }
+  }
   for (let k = 0; k < trees.length; k += 2) g.tree(trees[k], trees[k + 1]);
   C.houses = homes;
   C.town = old || C.houses >= TOWN; // or a village
@@ -182,12 +202,18 @@ export function furnish({
     }
     if (l.c < 0.5) continue;
     stops(C, l);
-    if (l.lit) street(C, l);
+    if (l.lit) (cooks(C, l), deliveries(C, l), street(C, l), l.c < 6 && morning(C, l), plots(C, l));
     else highway(C, l);
   }
   corners(C);
   if (!old)
-    (entrances(C), forecourts(C, boxes, fronts, high), lanterns(C, beach, boxes), fishing(C, boxes), yards(C, boxes, fronts));
+    (entrances(C),
+      forecourts(C, boxes, fronts, high),
+      sands(C, fronts, bars),
+      lanterns(C, beach, boxes),
+      fishing(C, boxes),
+      yards(C, boxes, fronts));
+  if (!old) for (const l of C.lines) if (l.lit) walks(C, l);
   // no two households in sight of each other have the same washing out
   const wash = ['laundry', 'laundry2', 'laundry3', 'laundry4'].map((n) => NAMES.indexOf(n)),
     out = [];
@@ -218,7 +244,8 @@ export function furnish({
 export function answer({ cell }, shut) {
   const [E, N] = cell.mid,
     reply = inSquares(furnish({ ...cell, shut: shut && ((x, y) => shut(E + x, N + y)) }));
-  reply.solid = shapes(NAMES, reply.K, reply.rows, 16);
+  // what is only there at certain hours: hours.js
+  reply.solid = shapes(LASTING, reply.K, reply.rows, 16);
   return { reply, move: [reply.K, reply.rows, reply.lamps, ...Object.values(reply.solid)].map((a) => a.buffer) };
 }
 
@@ -388,7 +415,8 @@ function temples(C) {
       for (const side of [1, -1]) {
         if (s + q < 2 || s + q > l.len - 2) continue;
         const [x, y, a] = l.beside(s + q, side, l.half + 1);
-        if (g.claim(x, y, 0.3)) put('flag', x, y, a, { v: fair ? 14 : nation && (q / 6) & 1 ? 13 : 12 });
+        if (!g.claim(x, y, 0.3)) continue; // no string where no pole may stand: it would hang before the image of a temple made by hand
+        put('flag', x, y, a, { v: fair ? 14 : nation && (q / 6) & 1 ? 13 : 12 });
         if (fair && s + q + 6 < l.len) put('pennants', ...l.at(s + q + 3, side * (l.half + 1)).slice(0, 2), a, { up: 3.5 });
       }
     if (fair && l.half < 3.4 && s - 50 > 5) {

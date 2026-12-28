@@ -32,6 +32,7 @@ import { nameOf } from './names.js';
 
 const { sin, cos, hypot, abs, min, max, floor, PI } = Math,
   phone = () => E.Q.near < 2000;
+let waited = 0; // seconds that the bodies have been wanted
 let minds = null,
   Bodies = null, // the class Close, once its file is there
   close = null, // the detailed bodies; without them the crowd's own figures do
@@ -282,27 +283,34 @@ function step(dt) {
     p.stir.step(dt, t, how);
   }
   // over the player's shoulder nobody stands in the picture between the lens and the body: they thin out while they pass
-  const shoulder = me.on === 'foot' && !view.eyes;
+  // (in a scene of a story the lens goes close to its people on purpose)
+  const shoulder = me.on === 'foot' && !view.eyes,
+    filmed = !!play.story?.run?.ui.wide,
+    // so near the lens one fills a quarter of the picture; as in js/traffic/gait.js
+    lens = min(2.1, max(1.2, Math.hypot(me.x - eye.x, me.z - eye.z) * 0.7));
   for (const p of list) {
     const gone =
       shoulder &&
       !p.with &&
+      !(filmed && p.told) &&
       p.far < 6 &&
-      (Math.hypot(p.x - eye.x, p.z - eye.z) < 1.2 ||
+      (Math.hypot(p.x - eye.x, p.z - eye.z) < lens ||
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
   }
   // their buffers are made when somebody is near for the first time: who only flies never needs them. Whoever is painted (drawn.js), or will be
-  // as soon as the figure has come, needs none; the few others (monks, dancers, scarves) take fewer places, on a phone 6 MB instead of 12
+  // as soon as the figure has come, needs none; the few others (monks, dancers, scarves) take fewer places, on a phone 6 MB instead of 12.
+  // On a phone they wait until what stands around is made: both at once is where a page is closed for want of memory
   const sewn = painted ? list.filter((p) => !(p.model >= 0)) : list;
-  if (!close && Bodies && sewn.some((p) => p.fit))
+  if (!close && Bodies && (due.length || sewn.some((p) => p.fit)) && (!phone() || E.idle() || (waited += dt) > 25))
     close = new Bodies(
       painted
-        ? phone() ? { big: 1, small: 5, keep: 8 } : { big: 3, small: 12, keep: 40 }
-        : phone() ? { big: 2, small: 10 } : { big: 4, small: 22 },
+        ? phone() ? { big: 1, small: 5, keep: 8, budget: 32500 } : { big: 3, small: 12, keep: 40 }
+        : phone() ? { big: 2, small: 10, budget: 45000 } : { big: 4, small: 22 },
     ); // prettier-ignore
   close?.show(sewn, eye, dt);
   if (painted) painted.sewn = close?.stats.tris ?? 0;
+  if (due.length && dt) sews();
   // ---- what they hold and what stands about ----
   things.begin();
   const bodies = list.filter((p) => (p.fit || p.drawn) && p.shown > 0.5 && !(p.thin > 0.5));
@@ -312,6 +320,8 @@ function step(dt) {
       has = PROP[wet && p.brolly && !p.dry ? 'brolly' : (p.act ?? p.base)] ?? PROP[p.base] ?? [];
     for (let i = 0; i < has.length; i += 2) things.hold(has[i], p.body, has[i + 1] || 'belly', p.fit?.tone);
   }
+  // a boy who plays the khaen stays the simple figure, but one sees what he plays
+  for (const p of list) if (!p.fit && p.base === 'khaen' && p.body) things.hold('khaen', p.body, 'belly');
   outdoors.eye = eye;
   lamps.begin();
   const T = clock.time() % 1000;
@@ -324,7 +334,7 @@ function step(dt) {
   lamps.end();
   things.end();
   for (const p of minds) {
-    if (LIES.has(p.base) || (p.far < 30 && (p.act ?? p.base)?.startsWith('ghost '))) continue; // the crowd's figure has no mask
+    if (LIES.has(p.base) || (p.far < 30 && /^(ghost|candle) /.test(p.act ?? p.base))) continue; // the crowd's figure has no mask and holds no rope: their places draw a double until the body is there
     const sit = p.seat > 0 || (p.mode > 2.5 && p.mode < 3.5);
     people.lead(
       p.x,
@@ -336,7 +346,7 @@ function step(dt) {
       max(p.speed, 0.4),
       (p.lit ?? 0) * E.G.uNight.value, // under the lamps of a carriage
       p.seed,
-      p.look,
+      !p.who.close && p.base === 'khaen' ? hands(p, 12) : p.look,
       // on a mat, on a seat, on their knees
       sit
         ? p.base?.startsWith('mat ')
@@ -356,7 +366,7 @@ function step(dt) {
   }
 }
 /** those awake whom drawn.js has a figure for */
-function awake(D, dt) {
+function drawAwake(D, dt) {
   for (const p of minds) {
     const posed = p.far < 30 && !p.leaving;
     if (!p.drawn || (!posed && LIES.has(p.base))) continue;
@@ -365,6 +375,15 @@ function awake(D, dt) {
   }
 }
 // the crowd's figure can only stand, walk, sit and kneel: whoever swims or lies on the sand would stand upright on the water or the towel.
+// the simple figure with its arms as in ACT of js/traffic/wardrobe-acts.js: 12 holds something before the breast with both hands
+function hands(p, act) {
+  if (p.armed?.[0] !== act) {
+    const look = p.look.slice();
+    look[2] += (act - (floor(look[2] / 64) % 16)) * 64;
+    p.armed = [act, look];
+  }
+  return p.armed[1];
+}
 // Until the finer body is there, js/th/beach/crowd.js draws them
 const LIES = new Set(['swim', 'sun', 'perch', 'lounge']);
 // those who ride with the player; and those who have been let out are gone once nobody looks
@@ -389,6 +408,26 @@ function carry() {
 // under a roof on the ground of a temple, on a raised floor
 const roofed = (x, y, z) => solid.ray(x, y + 1.9, z, x + 1, y + 27, z) < 1,
   inHall = ({ x, y, z }) => solid.isHoly(x, z) && y > solid.bare(x, z) + 0.12 && roofed(x, y, z);
+// whoever will be needed soon: their finer bodies are sewn before anybody sees them, else they stand there as the crowd's plain figure for the
+// first seconds, which can neither hold nor do anything
+const due = []; // { o, fit }
+function sews() {
+  if (!close || !company) return;
+  const q = due[0];
+  if (!q.fit) {
+    const p = company.made({ id: q.o.id, o: q.o, E: 0, N: 0, y: 0, yaw: 0, act: null });
+    // whoever has a painted figure needs none; asking sends for the figure
+    if (painted && (painted.takes(p) || p.model >= 0)) return void due.shift();
+    q.fit = p.who.close ? fit(p.look, 0, p.who) : null;
+    q.kinds = phone() ? ['small'] : ['small', 'big'];
+    if (!q.fit) return void due.shift();
+  }
+  // asked for one after the other: those who stand here already come first
+  if (close.jobs.size > 1) return;
+  q.kinds = q.kinds.filter((k) => !close.shapes.has(k + q.fit.key));
+  if (q.kinds.length) close.shape(q.fit, q.kinds[0], 9);
+  else due.shift();
+}
 // a body for somebody who has just woken up
 function ready(p) {
   p.unshod = !!(p.kneels || p.indoors || inHall(p));
@@ -457,7 +496,10 @@ function speech_(dt) {
     // a few times a minute somebody nearby calls out, sells, sighs about the heat
     calls = 9 + 12 * dice(floor(clock.time()), 5);
     const n = now(),
-      who = [...minds].filter((p) => p.d < 9 && p.d > 1.4 && !p.act && p.who.role !== 'monk'),
+      who = [...minds].filter(
+        (p) =>
+          p.d < 9 && p.d > 1.4 && !p.act && !p.mute && p.who.role !== 'monk' && !String(p.id ?? p.key ?? '').startsWith('story'),
+      ),
       p = who[floor(dice(floor(clock.time()), 6) * who.length)],
       l = p && !quiet && (talk.could('call', p.who, n).length ? talk.say('call', p.who, n, {}, roll(p, 7)) : null);
     if (l) say(p, l);
@@ -659,6 +701,8 @@ export const folk = {
     say(p, l);
     return l;
   },
+  /** everybody who is awake near the player, see Person in mind.js */
+  awake: () => minds ?? [],
   head(id) {
     const p = minds?.get(id);
     return p ? [p.x, (p.stir?.high ?? p.y) + (p.mode > 2.5 && p.mode < 3.5 ? 1.35 : p.who.size * 1.7) + 0.24, p.z] : null;
@@ -666,6 +710,8 @@ export const folk = {
   gesture: (what, on = true) => minds?.gesture(what, on),
   /** somebody of your own, see SEAMS.md */
   put: (o) => company.put(o),
+  /** the same words as for put(): they will be put there soon, so that their bodies are ready by then */
+  expect: (all) => (due.splice(0, 99, ...all.map((o) => ({ o }))), due.length),
   scene: (name, o) => company.scene(name, o),
   /** the keeper of a stall that somebody else has modelled, and a few customers when it is open */
   stall({ id, E, N, yaw = 0, kind = 'grill', goods = null, open = [7, 21] }) {
@@ -754,7 +800,7 @@ export function start() {
     import('./drawn.js')
       .then((m) => {
         painted = people.painted.by = new m.Drawn();
-        people.painted.persons = awake;
+        people.painted.persons = drawAwake;
       })
       .catch((e) => console.error('folk, painted:', e.stack || e));
   hooks.shift.push((dx, dz) => minds.shift(dx, dz));

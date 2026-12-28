@@ -21,10 +21,11 @@ import {
   ss,
   sub,
   turn,
+  unit,
   wrap,
 } from './maths.js';
 import { BONE, SIDES } from './rig.js';
-import { get, set } from './pose.js';
+import { get, set, still } from './pose.js';
 import { mixed } from './bones.js';
 import { waiting } from './modes.js';
 import { HEEL } from './gait.js';
@@ -39,6 +40,7 @@ export function recorded(m, p, S, ground) {
   const { W, dt, clips, c, rest } = m,
     v = m.sp,
     crouch = clamp(S.crouch ?? 0),
+    squat = ss(0.5, 1, crouch), // half way down is the stoop of someone who sneaks, all the way sits on the heels
     slow = clips.pace.clips[0].speed;
   waiting(m, S, dt, 1 - ss(0.1, 0.7, v));
   const R = (m.record ??= { go: 0, u: 0, way: 0, sunk: 0, L: { x: 0, z: 0, yaw: 0, y: 0 }, R: { x: 0, z: 0, yaw: 0, y: 0 } });
@@ -49,10 +51,13 @@ export function recorded(m, p, S, ground) {
     want = back ? wrap(to + PI) : to;
   R.way += wrap(want - R.way) * ease(9, dt);
   const legs = clips.pace.step(dt, back ? -v : v),
-    now = mixed([
-      [clips.idle.at(m.time / clips.idle.long), 1 - R.go],
-      [legs, R.go],
-    ]);
+    now = mixed(
+      [
+        [clips.idle.at(m.time / clips.idle.long), 1 - R.go],
+        [legs, R.go],
+      ],
+      (R.now ??= still()),
+    );
   p.q.set(now.q);
   p.at = now.at.slice();
   m.swing = R.go;
@@ -73,12 +78,28 @@ export function recorded(m, p, S, ground) {
   // where the recording has the feet, before the body leans or stoops
   const feet = {};
   for (const s of SIDES) feet[s] = { ankle: c.of(p, 'foot' + s), knee: c.of(p, 'shin' + s).p, hip: c.of(p, 'thigh' + s).p };
+  // close to the ground there is no room for a step: the feet are hardly lifted, and flatter
+  if (squat > 0)
+    for (const s of SIDES) {
+      const a = feet[s].ankle,
+        [, , z] = turn(a.r, [0, 1, 0]);
+      a.r = qmul(spin([1, 0, 0], -Math.asin(clamp(z, -1, 1)) * 0.75 * squat), a.r);
+      a.p[1] = mix(a.p[1], rest[BONE['foot' + s]][1] + 0.3 * (a.p[1] - rest[BONE['foot' + s]][1]), squat);
+    }
   // ---- the body gives: to its own starts and stops, to a landing, to a stoop ----
-  p.at[1] += (m.base - W.y) / W.k - crouch * 0.3 - m.squash;
-  p.at[2] -= 0.05 * crouch + 0.12 * m.squash;
-  const lean = m.lean[0] * 0.6 + 0.5 * crouch + m.squash * 1.6;
+  p.at[1] += (m.base - W.y) / W.k - crouch * 0.3 - squat * (0.34 - 0.13 * R.go) - m.squash;
+  p.at[2] -= 0.05 * crouch + squat * (0.13 + 0.17 * R.go) + 0.12 * m.squash;
+  // (creeping like that the feet stay ahead of the hips: a knee has no room behind them)
+  const lean = m.lean[0] * 0.6 + 0.5 * crouch + 0.3 * squat * R.go + m.squash * 1.6;
   set(p, 'hips', qmul(qmul(spin([1, 0, 0], lean * 0.4), spin([0, 0, 1], -m.lean[1] * 0.7)), get(p, 'hips')));
   for (const n of ['spine1', 'spine2']) set(p, n, qmul(spin([1, 0, 0], lean * 0.35), get(p, n)));
+  // the arms forward, elbows outside the knees and the hands together before them
+  if (squat > 0)
+    for (const s of SIDES) {
+      const q = s === 'L' ? squat : -squat;
+      set(p, 'arm' + s, qmul(qmul(spin([0, 0, 1], 0.3 * q), spin([1, 0, 0], -0.95 * squat)), get(p, 'arm' + s)));
+      set(p, 'fore' + s, qmul(qmul(spin(Y, -0.75 * q), spin([1, 0, 0], -0.75 * squat)), get(p, 'fore' + s)));
+    }
   // ---- the feet ----
   const k = W.k,
     f = [sin(W.yaw), -cos(W.yaw)],
@@ -173,7 +194,9 @@ export function recorded(m, p, S, ground) {
     if (bears) drop = max(drop, short());
     // the knee points where the recording has it; a straight leg has no such direction, then it is the foot's
     const pole = mad(mul(sub(knee, mul(add(feet[s].hip, ankle.p), 0.5)), 6), turn(q, [0, 0, 1]), 0.4);
-    m.solid[s] = { p: at, q, pole: sided(s, pole) };
+    // on the heels: up in front, between the arms
+    const knees = unit([s === 'L' ? 0.16 : -0.16, 0.8, 0.55]);
+    m.solid[s] = { p: at, q, pole: sided(s, squat > 0 ? add(mul(unit(pole), 1 - squat), mul(knees, squat)) : pole) };
   }
   // one leg too short: the hips come down to it, softly
   R.sunk += (drop - R.sunk) * ease(18, dt);

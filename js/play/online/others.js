@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { later } from '../../hooks.js';
-import { O, toScene } from '../../land/frame.js';
+import { O, toScene, toCountry } from '../../land/frame.js';
 import { MODELS } from '../../traffic/models.js';
 import * as solid from '../solid.js';
 import { MODE, BIT, LOOK_MAX } from './wire.js';
@@ -22,15 +22,17 @@ const SIT = { car: [[0.05, 0.62, 0.36], [0.05, 0.62, -0.36], [-0.85, 0.62, -0.36
 // [name in js/traffic/models.js, variant, hips until the garage has told them, 1: that model has nobody on it]
 const AS = {
   tuktuk: ['tuk', 0, [[0.22, 0.83, 0], [-0.78, 0.8, -0.3], [-0.78, 0.8, 0.3]]], flying: ['tuk', 0, [[0.22, 0.83, 0], [-0.78, 0.8, -0.3], [-0.78, 0.8, 0.3]]],
+  etan: ['farmtruck', 0, [[0.02, 1.08, 0.36], [0.02, 1.08, -0.36], [-1.0, 0.92, 0.5], [-1.0, 0.92, -0.5]]],
+  frog: ['frog', 0, [[0.2, 0.7, 0], [-0.45, 0.7, 0.42], [-0.95, 0.7, -0.42]]],
   scooter: ['scoot', 0, SIT.bike], moped: ['moto', 0, SIT.bike], motorbike: ['roadster', 5, SIT.bike, 1],
   bicycle: ['bicycle', 5, [[-0.2, 0.95, 0], [-0.6, 0.85, 0]], 1], samlor: ['samlor', 5, [[0.35, 0.98, 0], [-0.75, 0.8, -0.2], [-0.75, 0.8, 0.2]], 1],
   taxi: ['taxi', 1, SIT.car], songthaew: ['pickup', 2, SIT.car], bus: ['bus', 2, [[4.9, 1.6, 0.7], [2, 1.6, -0.8], [2, 1.6, 0.8]]], lorry: ['truck', 1, [[2.9, 1.7, 0.5], [2.9, 1.7, -0.5]]],
-  longtail: ['longtail', 0, [[-6.8, 0.75, 0], [-1, 0.55, -0.4], [-1, 0.55, 0.4]], 1],
+  longtail: ['longtail', 0, [[-6.8, 0.75, 0], [-1, 0.55, -0.4], [-1, 0.55, 0.4]], 1], kolae: ['kolae', 0, [[-3.9, 1.0, 0.1], [-1, 0.55, -0.4], [-1, 0.55, 0.4]], 1],
   speedboat: ['speedboat', 0, [[-0.2, 0.95, 0.4], [-0.2, 0.95, -0.4], [-1.6, 0.8, -0.5], [-1.6, 0.8, 0.5]], 1], jetski: ['jetski', 0, [[-0.35, 0.95, 0], [-0.85, 0.95, 0]], 1],
 }, // prettier-ignore
   as = (id) => (AS[id] ??= [id, 0, SIT.car]), // the rest are called the same
   modelOf = (id) => (MODELS[as(id)[0]] ? as(id)[0] : null);
-const HALF = { bus: [6, 1.25, 3.1], lorry: [3.7, 1.15, 3.1], longtail: [8.5, 1, 1.6], speedboat: [3.2, 1.1, 1.6], jetski: [1.5, 0.55, 1.1], bicycle: [0.9, 0.3, 1.1], samlor: [1.3, 0.5, 1.5], scooter: [0.95, 0.35, 1.5], motorbike: [1, 0.35, 1.5], tuktuk: [1.55, 0.73, 1.95] }; // prettier-ignore
+const HALF = { bus: [6, 1.25, 3.1], lorry: [3.7, 1.15, 3.1], longtail: [8.5, 1, 1.6], kolae: [8.5, 1.05, 1.6], speedboat: [3.2, 1.1, 1.6], jetski: [1.5, 0.55, 1.1], bicycle: [0.9, 0.3, 1.1], samlor: [1.3, 0.5, 1.5], scooter: [0.95, 0.35, 1.5], motorbike: [1, 0.35, 1.5], tuktuk: [1.55, 0.73, 1.95] }; // prettier-ignore
 export const idOf = (k) =>
   k === FLYING ? 'flying' : k === NONE ? null : craft.craftOf(k) ? 'wing-' + craft.craftOf(k) : (kinds.list[k] ?? 'sedan');
 export const seatsOf = (id) => {
@@ -134,7 +136,7 @@ function car(o, id) {
         car.busy = false;
         const it = garage.make(id, paint(o.look));
         // it goes its own way, not that of the camera: the antialiasing forgets it as it does the traffic
-        for (const k in it.meshes) if (it.meshes[k]) it.meshes[k].material.fragmentShader = it.meshes[k].material.fragmentShader.replace('gl_FragColor.a=.96;', 'gl_FragColor.a=.98;'); // prettier-ignore
+        for (const k in it.meshes) if (it.meshes[k]?.material.fragmentShader) it.meshes[k].material.fragmentShader = it.meshes[k].material.fragmentShader.replace('gl_FragColor.a=.96;', 'gl_FragColor.a=.98;'); // prettier-ignore
         it.show(false);
         cars.push({ it, id, who: null, of: o.look });
       });
@@ -147,6 +149,8 @@ function car(o, id) {
 }
 
 // ---- one picture ----
+// by the clock of the game and not by what they send: a late line would leave them standing there with their arms down. Held where the hands are up and the head is no longer bowed
+const posing = (o) => eyes.on?.who.has(o) && { look: eyes.on.look, ...(eyes.on.act && { act: eyes.on.act, t: Math.min(1.42, (performance.now() - eyes.on.since) / 1000) }) }; // prettier-ignore
 const ACT4 = { phone: 1, photo: 1, wai: 6, eat: 10, drink: 11, point: 9, wave: 9, cheer: 9 }, // what the arms of a passer-by can do instead
   POSE = { sitfloor: 3, dance: 4, stretch: 5, cheer: 4 },
   outfits = new Map();
@@ -165,10 +169,12 @@ function figureOf(o) {
   return o.view.figure ?? null;
 }
 // a passer-by of the crowd in the place of a player; never a monk and never a child
+// who sleeps in a bed or a tent sits there quietly for the others
+const actOf = (s) => (ACTS[s.act] === 'sleep' ? 'sitfloor' : ACTS[s.act] || '');
 function crowd(P, o, x, y, z, yaw, dt, sitting, swims = 0) {
   const s = o.s,
     v = o.view,
-    act = ACTS[s.act] || '',
+    act = actOf(s),
     speed = sitting || v.craft ? 0 : s.on ? hypot(s.on.vx, s.on.vz) : hypot(s.vE, s.vN),
     figure = figureOf(o);
   const drawn = figure && afar.show(figure, v, x, y, z, yaw, dt, speed, act, sitting, swims) ? 1 : 0; // then the crowd only gives the soft shade on the ground
@@ -231,6 +237,8 @@ export function settle(others, dt, eye, { carrier, hidden, mine }) {
       [x, y, z] = [p.x, p.y, p.z];
       yaw = Math.atan2(c.elements[0], -c.elements[2]) + s.on.yaw;
       (v.deck ??= new THREE.Matrix4()).copy(c);
+      const [E, N] = toCountry(x, z);
+      o.deck = { E, N, y };
     } else if (s.mode === MODE.drive || s.mode === MODE.boat || s.mode === MODE.fly) id = idOf(o.look.kind) ?? 'sedan';
     v.d = hypot(x - eye.x, y - eye.y, z - eye.z);
     if (s.mode === MODE.foot && v.d < 60 && !s.on) {
@@ -334,7 +342,7 @@ export function draw(others, dt, { riding, mine, people }) {
     if (b?.ready) {
       const a = b.a;
       a.show?.(true);
-      const act = ACTS[s.act] || undefined,
+      const act = actOf(s) || undefined,
         doing = { act, t: act ? s.age : undefined },
         in_ = drives ? ride(o, v.id, v.matrix) : o.host === 'me' ? { ...ctx.play.ride, matrix: mine.matrix } : o.host && ride(host, host.view.id, host.view.matrix); // prettier-ignore
       if (in_) a.sit(in_, dt, drives ? 0 : o.seat, doing);
@@ -349,7 +357,7 @@ export function draw(others, dt, { riding, mine, people }) {
         a.place(v.x, v.y, v.z, v.yaw);
         const names = ['foot', 'air', 'swim', 'dive', 'climb', 'sit', 'down'];
         flat.y = v.y;
-        a.pose({ mode: names[s.mode] ?? 'foot', ...(v.craft ? { vx: 0, vy: 0, vz: 0, ground: () => flat } : { vx: s.vE, vy: s.vy, vz: -s.vN }), ...doing }, dt); // prettier-ignore
+        a.pose({ mode: names[s.mode] ?? 'foot', ...(v.craft ? { vx: 0, vy: 0, vz: 0, ground: () => flat } : { vx: s.vE, vy: s.vy, vz: -s.vN }), ...doing, ...(!s.mode && posing(o)) }, dt); // prettier-ignore
       }
       levels.bodies++;
       continue;
@@ -442,6 +450,7 @@ export function taken(x, y, z, below = Infinity) {
   }
   return false;
 }
+export const eyes = { on: null }; // a picture together: { look: [x, y, z] of the camera, who: Set of those in it, act: the gesture all make or null, since }
 let push = null; // told when I run into one
 export function init(c) {
   ctx = c;

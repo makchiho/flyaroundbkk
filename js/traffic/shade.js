@@ -37,6 +37,7 @@ attribute vec4 iA;  // x, y, z, heading
 attribute vec4 iB;  // paint, variant + 8 * tone
 attribute vec4 iC;  // pitch, roll, wheel angle, flags + seed (flags: 1 brake, 2 left, 4 right, 8 lights on, 16 parked, nobody inside, 32 times 0 to 15 how far it has faded)
 uniform vec3 uCam;
+uniform float uRain;
 #ifdef BIGS
 uniform vec4 uB[36], uT[16];
 #endif
@@ -51,7 +52,8 @@ ${WORN}const vec3 TONE[8] = vec3[8](vec3(1.), vec3(.78, .44, .02), vec3(.72, .72
 void main() {
   float part = floor(aM / 32. + .001), var = mod(iB.w, 8.), tone = floor(iB.w / 8. + .001), sd = fract(iC.w), fl = floor(iC.w);
   vec3 p = position, n = normal;
-  // parts: 1..6 by variant, 7 a rider, absent when parked, 8 and 9 one half of the vehicles each, 10 not on parked ones, 11 to 13 by thirds
+  // parts: 1..6 by variant, 7 a rider, absent when parked, 8 and 9 one half of the vehicles each, 10 not on parked ones, 11 to 13 by thirds,
+  // 14 only while it is dry
 #ifdef BIGS
   // four buses from one: taller above the first metre, the nose leaning back
   if (var < .5) var = 4.;
@@ -61,7 +63,7 @@ void main() {
   p.y += up_ * (Z.x - 1.);
 #endif
   bool gone = part > .5 && (part < 6.5 ? abs(part - var) > .5 : part < 7.5 ? var > 4.5 : part < 8.5 ? sd >= .5 : part < 9.5 ? sd < .5
-            : part < 10.5 ? mod(fl, 32.) > 15.5 : abs(floor(fract(sd * 7.13) * 3.) - (part - 11.)) > .5);
+            : part < 10.5 ? mod(fl, 32.) > 15.5 : part > 13.5 ? uRain > .03 && mod(fl, 32.) < 15.5 : abs(floor(fract(sd * 7.13) * 3.) - (part - 11.)) > .5);
   if (gone) p = vec3(0., .3, 0.);
   vL = p;
   vO = n;
@@ -402,6 +404,10 @@ void main() {
     s.a = vec3(.017) + .012 * ns(vec2(vW.y * 9., r * 3.)).b;
     s.a = mix(s.a, vec3(.062, .056, .048), .45 * ns(L.xy * .7 + vS.w).g + .25 * smoothstep(.985, 1., r));
     s.a *= 1. - .35 * line(r - .80, .006, fwidth(r)) - .35 * line(r - .93, .006, fwidth(r));
+    // raised on the wall: the maker's letters in two arcs, the size between them, and ribs towards the tread
+    float turn_ = vW.y * 2., arc = abs(fract(turn_) - .5), g_ = fract(turn_) * 34., on_ = step(arc, .19) * step(.12, h11(floor(g_) + 3.));
+    float tall = smoothstep(.835, .842, r) * smoothstep(.905, .898, r), cut_ = step(.45, h11(floor(g_ * 3.) + floor(r * 48.) * 7.));
+    s.a += .034 * k * (on_ * tall * max(cut_, .35) * smoothstep(.5, .4, abs(fract(g_) - .5)) + .5 * smoothstep(.94, .955, r) * smoothstep(.985, .97, r) * pulse(vW.y * 110., 0., .45, fwidth(vW.y) * 110.));
     if (r > .985) s.a *= 1. - .8 * pulse(az * 46., 0., .22, fw * 46.) * smoothstep(20., 8., d);
     s.ao *= mix(.55, 1., smoothstep(-.1, .1, L.y));
   } else if (m == 5) {
@@ -456,7 +462,8 @@ void main() {
     if (d < 2.5) N = normalize(N + (ns(L.xz * 9. + L.y * 7.).gbr - .5) * .16 * smoothstep(2.5, .6, d));
   } else if (m == 15) {
     vec3 c = vS.w < .3 ? vec3(.05, .35, 1.) : vS.w < .55 ? vec3(1., .08, .55) : vS.w < .8 ? vec3(.10, 1., .35) : vec3(.6, .15, 1.);
-    s.a = vec3(.6);
+    if (vC.g < .99 || vC.r < .1) c = vC;   // a lamp that has its own colour
+    s.a = mix(vec3(.6), c, vC.g < .99 || vC.r < .1 ? .55 : 0.);
     s.e = c * uLights * (3.2 + 1.2 * sin(uTime * 3. + vS.w * 40. + L.x * 4.));
   } else if (m == 18) {
     float t = texture2D(tInk, vW).r;

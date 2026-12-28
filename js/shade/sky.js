@@ -3,7 +3,7 @@
 // horizon gets most of the rows) and only repainted when the hour, the weather or the wind has changed it.
 // Clouds lie at real heights above the sea: the painter knows how high it stands (uEye).
 import { CITY } from '../city.js';
-import { SKYUV, COMMON, LAMPMAP, WIN } from './common.js';
+import { SKYUV, COMMON, LAMPMAP, PHONE, WIN } from './common.js';
 import { BEAM_GLSL } from './beam.js';
 const CLOUDSH = COMMON.match(/float cloudSh[\s\S]*?\n}/)[0]; // cloud shade, exactly as the ground sees it
 // the middle of town in the sky's kilometres, east and south
@@ -122,6 +122,7 @@ uniform vec4 uDk;    // low rain deck, storm in it, haze per km at the ground, s
 uniform vec4 uDeck[3];  // storms near by carry a piece of that deck of their own: x, z (km from the eye), radius, how closed
 uniform vec4 uLie;   // km above the eye: floor of the cumulus, and what to add for its height above the sea ; the low deck ; a hint of green
 uniform vec3 uDark;  // light of a clear night sky without lamps
+uniform vec3 uRim;   // and of its lowest ten degrees, against which hills and trees stand
 uniform vec3 uBlue;  // and of the blue hour
 uniform float uBrown;  // smoke of the burning season
 uniform vec4 uDome[5];  // towns below the horizon: east, south (a unit vector), strength, how wide
@@ -272,7 +273,7 @@ float tower(vec3 p, vec4 a, vec4 b, bool fine) {
       float r = (k == 0 ? .98 : .82 - .05 * g) * (1.30 - .62 * z) * sqrt(max(1. - z3, 0.));
       m = max(m, z > 1.1 ? -1. : r - length(q / a.z - o));
     }
-    den = m + ((n - .52) * 1.7 + (lump - .52) * 1.3) * smoothstep(-.55, .1, m) - .55 * smoothstep(.20, .0, h);
+    den = max(m + ((n - .52) * 1.3 + (lump - .52) * .95) * smoothstep(-.55, .1, m), m * 1.3 - .24) - .55 * smoothstep(.20, .0, h);
     // the anvil: ice spread under the ceiling of the weather, its floor sloping up and away downwind
     if (b.x > .01) {
       vec2 w = q - vec2(.92, .37) * a.z * b.x * .75;
@@ -324,7 +325,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, inout float bare) {
           if (D > .004) {
             gap = 0;
             float h = sat(p.y / 11.);
-            vec3 li = glow(o * 1.9 / (1. + .22 * o * smoothstep(.3, .8, mu)), mu, mix(sun2[0], sun2[1], sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
+            vec3 li = glow(o * 1.9, mu, mix(sun2[0], sun2[1], sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
                       uCity * .35 * exp(-p.y * .4);
             float ac = 1. - exp(-D * df * 3.6);
             C += B * ac * li;
@@ -413,7 +414,8 @@ float tower(vec3 p, int i, bool fine) {
     float r = (k == 0 ? .98 : .82 - .05 * g) * (1.30 - .62 * z) * sqrt(max(1. - z * z * z, 0.));
     m = max(m, r - length(q / a.z - o));
   }
-  float den = m + ((n - .52) * 1.7 + (lump - .52) * 1.3) * smoothstep(-.55, .1, m) - .55 * smoothstep(.20, .0, h);
+  // (the lumps shape its rim. Its heart is closed: with holes in it a tower before the sun would be a pale one)
+  float den = max(m + ((n - .52) * 1.3 + (lump - .52) * .95) * smoothstep(-.55, .1, m), m * 1.3 - .24) - .55 * smoothstep(.20, .0, h);
   // the anvil: ice spread under the ceiling of the weather, its floor sloping up and away downwind
   if (b.x > .01) {
     vec2 w = q - vec2(.92, .37) * a.z * b.x * .75;
@@ -462,7 +464,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, inout float bare) {
         float o = tower(p + sd * .22, i, true) * .42 + tower(p + sd * .75, i, false) * .85 + tower(p + sd * 1.8, i, false) * 1.5 +
                   tower(p + sd * 4., i, false) * 2.6;
         float h = sat(p.y / 11.);
-        vec3 li = glow(o * 1.9 / (1. + .22 * o * smoothstep(.3, .8, mu)), mu, mix(sLo, sHi, sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
+        vec3 li = glow(o * 1.9, mu, mix(sLo, sHi, sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
                   uCity * .35 * exp(-p.y * .4);
         float ac = 1. - exp(-D * df * 3.6);
         C += B * ac * li;
@@ -631,7 +633,7 @@ const AIM = `  float az = (uv.x - .5) * 6.2831853, y = uv.y * uv.y, c = sqrt(max
 `,
   BARE = (stars) => `  vec3 T, L = sky(normalize(vec3(d.x, max(d.y, .004), d.z)), uSun, T);
   float town = .72 + .56 * fl(vec2(uv.x * 2., .61), .03).r;  // the city is not equally bright all the way round
-  L += uNight * uDark * (.45 + .55 * d.y);
+  L += uNight * uDark * (.45 + .55 * d.y) + uRim * smoothstep(.24, 0., d.y);
   vec2 dh = normalize(d.xz + 1e-5);
   L += uBlue * (.62 + .38 * dot(dh, normalize(uSun.xz))) * (1.15 - .55 * d.y) + uBlue * pow(max(dot(dh, normalize(uSun.xz)), 0.), 3.) * exp(-d.y * 10.) * vec3(9.5, 2.9, .3);
 ${stars}  // town light: a warm band along the horizon, thinning out fast into the dark
@@ -759,7 +761,7 @@ void main() {
   v /= k;
   float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * mod(uFrame, 16.), vec2(.06711056, .00583715))));
   float lit = 0., thick = 0., W = 0., W2 = 0., od = 0.;
-  const int N = 18;
+  const int N = ${PHONE ? 10 : 18};
   for (int i = 0; i < N; i++) {
     float x = (float(i) + j) / float(N), t = d * x * x, dt = 2. * x * d / float(N);
     vec3 P = uCam + v * t;
@@ -826,7 +828,7 @@ void main() {
 }
 `;
 
-const Q = 'precision highp float;varying vec2 vUv;';
+const Q = `precision highp float;varying vec2 vUv;${PHONE ? '\n#define PHONE 1\n' : ''}`;
 export const FOG_FS =
   Q +
   `
@@ -874,6 +876,9 @@ vec4 cubic(sampler2D t, vec3 D, vec2 blown) {
   vec2 q = vec2(su.x * 6.2831853, su.y);
   vec2 n = textureLod(tNoise, q * vec2(5., 9.), 0.).rg * .6 + textureLod(tNoise, q * vec2(13., 23.), 0.).gb * .4 - .5;
   su += n * uGlare.w * vec2(1., 1.6) / sz * smoothstep(.02, .10, D.y) * smoothstep(.12, .5, length(D.xz));  // not overhead, where it would draw a star
+#ifdef PHONE  // (the picture is fine enough for a small screen, and each is looked at in every frame)
+  return textureLod(t, su, 0.);
+#endif
   vec2 p = su * sz - .5, f = fract(p), w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f),
        w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w = w1 + w2, o = w2 / w;
   p = floor(p) + .5;
@@ -935,7 +940,7 @@ vec3 streets(vec3 s) {
 }
 // the sun in a pocket of damp air (js/sky/damp.js), s: how much of it the way to the eye has met
 vec3 damp(vec3 c, float s, float mu) {
-  return c * (1. - .2 * min(s, 1.)) + uSunCol * s * (.24 + .5 * pow(mu, 3.) + 1.2 * pow(mu, 16.));
+  return c * (1. - .07 * min(s, 1.)) + mix(uSunCol, vec3(dot(uSunCol, vec3(.3, .55, .15))), .4) * s * (.30 + .75 * pow(mu, 3.) + 1. * pow(mu, 16.));
 }
 // how much haze lies on the way to a point
 float air(float y0, float y1, float d) {
@@ -1035,9 +1040,15 @@ void main() {
     return;
   }
   float z = Z(vUv), ao = 0., w = 0.;
+#ifdef PHONE  // four looks between the dots of the half-size picture
+  for (int y = 0; y < 2; y++)
+    for (int x = 0; x < 2; x++) {
+      vec4 a = textureLod(tA, vUv + (vec2(x, y) * 2. - 1.) * uPx * 1.5, 0.);
+#else
   for (int y = -1; y <= 1; y++)
     for (int x = -1; x <= 1; x++) {
       vec4 a = textureLod(tA, vUv + vec2(x, y) * uPx * 2., 0.);
+#endif
       float k = exp(-abs(a.g - z) / (z * .02 + .2));
       ao += a.r * k;
       w += k;

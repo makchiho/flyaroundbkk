@@ -88,16 +88,18 @@ export function ribs(g, r, n = 16) {
   const at = (a, q, d = 0) => [sin(a) * q * r, (fall(q) - 0.012 - d) * r, cos(a) * q * r];
   for (let i = 0; i < n; i++) {
     const a = ((i + 0.5) * 2 * PI) / n;
-    g.beam(at(a, 0.05), at(a, 0.5), 0.014 * r, 0.02 * r).beam(at(a, 0.5), at(a, 1), 0.014 * r, 0.02 * r).beam([0, -0.62 * r, 0], at(a, 0.5, 0.02), 0.012 * r, 0.016 * r); // prettier-ignore
+    g.beam(at(a, 0.05), at(a, 0.5), 0.014 * r, 0.02 * r, { ends: false }).beam(at(a, 0.5), at(a, 1), 0.014 * r, 0.02 * r).beam([0, -0.62 * r, 0], at(a, 0.5, 0.02), 0.012 * r, 0.016 * r, { ends: false }); // prettier-ignore
   }
   return g.round([[0.05 * r, -0.66 * r], [0.05 * r, -0.58 * r], [0, -0.58 * r]], 8).round([[0.05 * r, -0.08 * r], [0.05 * r, 0.02 * r], [0, 0.05 * r]], 8); // prettier-ignore
 }
 /** r: radius, c: its colour, motif: which picture or null, stick: length of the handle in radii, detail: the picture in full */
 export function umbrella(g, r, c, motif = null, { stick = 1.15, detail = g.close, cane = detail } = {}) {
   const n = g.sides(20, 10), rim = 0.94; // prettier-ignore
-  const prof = [1, 0.75, 0.5, 0.25, 0].map((q) => [q * r, fall(q) * r]);
+  // the paper falls nearly as straight as a cone: with half the rings it is out by less than a hundredth of the radius, and the picture lies over it
+  const prof = (g.close ? [1, 0.75, 0.5, 0.25, 0] : [1, 0.5, 0]).map((q) => [q * r, fall(q) * r]);
   g.ink('cloth', c, { age: 0.08 }).round(prof, n);
-  g.round(prof.map(([x, y]) => [x * 0.995, y - 0.008 * r]).reverse(), n); // prettier-ignore
+  // the lining; without ribs nobody is meant to look into it
+  g.round((g.close && (cane || !g.thrift) ? prof : [prof[0], prof.at(-1)]).map(([x, y]) => [x * 0.995, y - 0.008 * r]).reverse(), n); // prettier-ignore
   if (g.fine) g.ink('cloth', 0x2a1a14).round([[r * 1.003, fall(1) * r - 0.012 * r], [r * rim, fall(rim) * r + 0.004]], n).round([[0.07 * r, fall(0.07) * r + 0.004], [0.05 * r, 0.05 * r], [0, 0.07 * r]], 8); // prettier-ignore
   if (stick)
     g.ink('bamboo', CANE).tube(

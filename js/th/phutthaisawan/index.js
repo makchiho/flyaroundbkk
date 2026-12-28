@@ -111,7 +111,7 @@ export function build(P) {
     g.ink('slabs', 0xb09a86, { age: 0.7 }).box(0, -0.3, 0, 2 * (G - D) + 0.4, COURT + 0.3, 2 * (G - D) + 0.4, { no: 'y' });
     old(g, 0.8, 0.15, 0.6);
     g.push().move(0, COURT - 0.02, -1.6);
-    yield* worn(g, square(35, 26), [[0.2, 0], [0.2, 0.3], [0, 0.45], [0, 0.75], [0.15, 0.85], [0.15, 1]], { seed: 21, wear: 0.05, cell: 1.4, lid: false }); // prettier-ignore
+    yield* worn(g, square(35, 26), [[0.2, 0], [0.2, 0.3], [0, 0.45], [0, 0.75], [0.15, 0.85], [0.15, 1]], { seed: 21, wear: 0.05, cell: 1.4, lid: 'kerb' }); // prettier-ignore
     g.ink('slabs', 0xb8a894, { age: 0.6 }).flat(square(35, 26), 0.98);
     g.pop();
     for (const x of [-12.7, 0, 12.7]) g.at(x, COURT - 0.02, 11.4, 0, 1, (g) => (old(g, 0.8, 0.12, 0.5), wornStair(g, 2.4, 0.98, 1.5, { seed: 23 + x, rise: 0.2, cheeks: 0.35 }))); // prettier-ignore
@@ -178,7 +178,7 @@ export function build(P) {
   P.part('lying image', { near: 160, close: 16 }, function* (g) {
     g.push().move(-29.7, 0, 49.5);
     old(g, 0.2, 0.5);
-    yield* worn(g, square(8.6, 19.4), [[0.2, 0], [0.2, 0.3], [0, 0.4], [0, 0.55]], { seed: 51, wear: 0.12, cell: 1.2, lid: false }); // prettier-ignore
+    yield* worn(g, square(8.6, 19.4), [[0.2, 0], [0.2, 0.3], [0, 0.4], [0, 0.55]], { seed: 51, wear: 0.12, cell: 1.2, lid: 'kerb' }); // prettier-ignore
     g.ink('bricks', 0x9a5a40, { age: 0.9 }).flat(square(8.4, 19.2), 0.52);
     old(g, 0.5, 0.35);
     g.push().move(0, 0.48, 0);
@@ -237,7 +237,7 @@ export function build(P) {
   P.crowd(0, 15, 5, 3, { y: COURT, turn: 180 });
   P.crowd(-23, 50, 4, 1.8, { turn: -90 });
   P.walk([...LANDING.slice().reverse(), [31.6, -18.8], [31.6, 31.4], [11.8, 31.4]], { width: 1.6, perMetre: 0.05 }); // prettier-ignore
-  P.sound('bell', 0, 12, -2, { r: 60, gain: 0.4, every: 40 });
+  P.sound('far bell', 0, 12, -2, { r: 160, every: 40 });
   P.sound('birds', -34, 6, 0, { r: 70 });
   P.point({ id: 'prang', name: 'The white prang', local: 'พระปรางค์ประธาน', x: 0, y: COURT + 1, z: 12.6, r: 5, about: 'White and slender, in the middle of its cloister. A steep stair leads up to the cell.' }); // prettier-ignore
   P.point({ id: 'cloister', name: 'The cloister', local: 'ระเบียงคด', x: 25, y: F, z: 8, r: 4, about: 'Rows of gilded images sit along the dark wall, each with a hand to the earth.' }); // prettier-ignore

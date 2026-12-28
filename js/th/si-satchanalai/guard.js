@@ -3,7 +3,7 @@ import { niche, rings } from '../kit/chedi.js';
 import { lotus, octagon, square, step } from '../kit/outline.js';
 import { dice } from '../kit/ruins.js';
 import * as S from '../sukhothai-mahathat/forms.js';
-const { sin, cos, PI, max } = Math;
+const { sin, cos, PI, max, min } = Math;
 export const LATERITE = 0x6f5344,
   STUCCO = 0x94897a;
 export const stone = (g, q = 0.45, o = {}) => g.ink('laterite', LATERITE, { q, age: 0.85, glow: 0.95, ...o });
@@ -12,11 +12,40 @@ export const lime = (g, age = 0.72, colour = STUCCO) => g.ink('wash', colour, { 
 export const terrace = (g, w, h, l = w, { out = 0.22, p } = {}) =>
   (p ? S.brick(g, p, 0.4) : stone(g)).courses(square(w, l), [[out, 0], [out, 0.22], [out * 0.5, 0.26], [out * 0.5, 0.46], [0, 0.5], [0, h - 0.5], [out * 0.5, h - 0.44], [out * 0.5, h - 0.28], [out, h - 0.24], [out, h]]); // prettier-ignore
 
+// a number that seems chosen at random, -1..1, but runs on smoothly and closes after a whole turn
+const rough = (a, k) => 0.5 * sin(a * 3 + k * 1.7) + 0.3 * sin(a * 7 - k * 2.3) + 0.2 * sin(a * 12 + k * 4.1);
+/** where a limb has broken off: a ragged collar of stucco round a core of stone that has crumbled. c: middle of the break, d: the way it pointed
+ *  (up or down and forward), r: how thick; shell: is there stucco left round it */
+function broken(g, [cx, cy, cz], [dy, dz], r, seed, shell = true) {
+  // a and d are at right angles, the third way is x
+  const l = Math.hypot(dy, dz), y = dy / l, z = dz / l, at = (a, q, h) => [cx + cos(a) * q, cy - sin(a) * q * z + h * y, cz + sin(a) * q * y + h * z]; // prettier-ignore
+  const n = g.sides(18, 9), turn = (u) => -u * 2 * PI; // prettier-ignore
+  if (shell && g.fine) lime(g, 0.88).sheet((u, v) => { const a = turn(u); return at(a, r * (1.03 - 0.05 * v), -0.35 * r + v * r * (0.5 + 0.42 * rough(a, seed))); }, n, 2, { thick: r * 0.13, wrap: true }); // prettier-ignore
+  stone(g, 0.1);
+  return g.sheet((u, v) => { const a = turn(u), q = 1 - v; return at(a, r * 0.93 * q * (1 + 0.1 * rough(a, seed + 3)), r * (0.62 * (1 - q * q) + 0.3 * rough(a + q * 2, seed + 5) * min(1, q * 2.2) - 0.1)); }, n, 4, { wrap: true }); // prettier-ignore
+}
+// the outline of an ear from where it leaves the brow, round behind, to where it comes back at the cheek: [up, forward]
+const EAR = [[1, 0.5], [1.09, 0.385], [1.09, 0.21], [0.98, 0.08], [0.82, 0.05], [0.65, 0.12], [0.545, 0.23], [0.6, 0.35], [0.71, 0.44], [0.8, 0.5]]; // prettier-ignore
+/** an ear that lies back against the shoulder, on the side s; torn 0..1: how much of its edge has gone */
+function ear(g, s, seed, torn) {
+  const outline = (v) => { const t = v * (EAR.length - 1), i = min(EAR.length - 2, Math.floor(t)), f = t - i, p = (k) => EAR[max(0, min(EAR.length - 1, i + k))]; return [0, 1].map((k) => { const [a, b, c, d] = [p(-1)[k], p(0)[k], p(1)[k], p(2)[k]]; return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a))); }); }; // prettier-ignore
+  const skin = (u, v) => {
+    const bite = torn * 0.5 * max(0, rough(v * 2.1 + 0.6, seed + 2) - 0.12) + 0.03 * torn * (1 + rough(v * 7, seed)); // prettier-ignore
+    const [y, z] = outline(v), k = u * (1 - sin(PI * v) * bite), dy = (y - 1 + 0.2 * v) * k, dz = (z - 0.5) * k, far = Math.hypot(dy, dz) / 0.47; // prettier-ignore
+    // it stands away the more the further it is from the head, is hollow in the middle, and rolls over along its upper edge; soft folds run outwards
+    const x = 0.212 + 0.185 * far ** 0.85 - 0.03 * sin(PI * min(1, far)) + 0.03 * k ** 5 * far * max(0, 1 - v * 2.2) + 0.008 * far * sin(v * 17 + seed); // prettier-ignore
+    return [s * x, 1 - 0.2 * v + dy, 0.5 + dz];
+  };
+  g.sheet(skin, 5, 15, { thick: 0.022 });
+  // the edge is as thick as a finger, and worn round
+  if (g.fine) g.tube(Array.from({ length: g.close ? 34 : 18 }, (_, i, L) => { const v = i / ((g.close ? 34 : 18) - 1), q = skin(1, v); return [q[0] - s * 0.009, q[1], q[2], 0.0165 + 0.004 * rough(v * 9, seed + 1)]; }), 7); // prettier-ignore
+}
+
 /** One who has carried the chedi, h high at the shoulder, its back to a wall behind it, looking to +z.
  *  state 0: whole but for its tusks; 1: the trunk and an ear gone; 2: the stucco off the body; 3: only courses of stone. fine: with harness, for the corners */
 export function guard(g, h, state = 0, { seed = 1, harness = false } = {}) {
   const r = dice(seed), skin = (k = 0) => (k ? stone(g, 0.2) : lime(g, 0.84 + 0.07 * state)); // prettier-ignore
-  g.push().size(h);
+  g.push().grow(h);
   const legs = [[0.2, 0.27], [0.2, -0.46]]; // prettier-ignore
   if (state === 3) {
     // the core: drums for the legs, courses for the body, each a little off the last
@@ -45,11 +74,18 @@ export function guard(g, h, state = 0, { seed = 1, harness = false } = {}) {
     }
   // the head: two domes, a high brow, cheeks where the tusks came out
   skin(bare && r() < 0.5);
-  g.tube([[0, 0.86, 0.26, 0.25], [0, 0.94, 0.42, 0.27], [0, 0.9, 0.55, 0.235], [0, 0.81, 0.65, 0.17], [0, 0.72, 0.72, 0.115]], 14, { smooth: 2 }); // prettier-ignore
+  g.tube([[0, 0.86, 0.26, 0.25], [0, 0.94, 0.42, 0.27], [0, 0.9, 0.55, 0.235], [0, 0.81, 0.65, 0.17], [0, 0.72, 0.72, 0.11], [0, 0.66, 0.76, 0.07], [0, 0.63, 0.775, 0.02]], 14, { smooth: 2 }); // prettier-ignore
+  // the lower lip, a soft point under the trunk
+  if (g.fine) g.tube([[0, 0.76, 0.46, 0.12], [0, 0.66, 0.56, 0.088], [0, 0.575, 0.625, 0.055], [0, 0.525, 0.66, 0.03], [0, 0.508, 0.672, 0.008]], 11, { smooth: 3, flat: 1.1 }); // prettier-ignore
   g.both((g) => g.ball(0.095, 1.09, 0.46, 0.115, 0.1, 0.13, 9).ball(0.105, 0.74, 0.62, 0.075, 0.09, 0.09, 7));
   if (g.shows(0.06)) {
-    // stumps of the tusks, eyes under heavy lids
-    g.both((g) => g.tube([[0.12, 0.76, 0.6, 0.06], [0.15, 0.66, 0.76, 0.05], [0.165, 0.63, 0.86, 0.042]], 8, { caps: true })); // prettier-ignore
+    // stumps of the tusks, each broken at another length, eyes under heavy lids
+    for (const s of [-1, 1]) {
+      const l = 0.55 + 0.45 * r(), end = [0.15 + 0.015 * l, 0.66 - 0.03 * l, 0.76 + 0.1 * l]; // prettier-ignore
+      lime(g, 0.84 + 0.07 * state).tube([[s * 0.12, 0.76, 0.6, 0.06], [s * 0.15, 0.66, 0.76, 0.05], [s * end[0], end[1], end[2], 0.043]], 9, { smooth: 2 }); // prettier-ignore
+      broken(g, [s * end[0], end[1], end[2]], [-0.28, 0.96], 0.043, seed * 3 + s, false);
+    }
+    skin(bare);
     g.both((g) =>
       g.ball(0.2, 0.93, 0.61, 0.036, 0.03, 0.04, 8).tube(
         [
@@ -63,18 +99,19 @@ export function guard(g, h, state = 0, { seed = 1, harness = false } = {}) {
     );
   }
   const trunk = [[0, 0.82, 0.66, 0.125], [0, 0.66, 0.78, 0.098], [0, 0.44, 0.82, 0.082], [0, 0.22, 0.8, 0.07], [0, 0.07, 0.8, 0.075], [0, 0.03, 0.88, 0.06], [0, 0.09, 0.94, 0.045]]; // prettier-ignore
-  g.tube(state ? trunk.slice(0, bare ? 2 : 3) : trunk, 11, { smooth: 3, caps: true });
-  if (state && g.fine) stone(g, 0.1).tube([[0, bare ? 0.58 : 0.4, 0.79, 0.075], [0, bare ? 0.5 : 0.3, 0.8, 0.055]], 6, { caps: true }); // prettier-ignore
+  skin(bare);
+  const stump = state ? trunk.slice(0, bare ? 2 : 3) : trunk;
+  g.tube(stump, 11, { smooth: 3, caps: !state });
+  if (state) { const [x, y, z, q] = stump.at(-1), [, y0, z0] = stump.at(-2); broken(g, [x, y, z], [y - y0, z - z0], q, seed, !bare); } // prettier-ignore
   // ears that lie back against the shoulder
   if (!bare && g.shows(0.12)) {
     lime(g, 0.7);
-    for (const s of state ? [r() < 0.5 ? -1 : 1] : [-1, 1])
-      g.sheet((u, v) => { const a = -1 + v * 2.5, q = 0.36 * u * (0.78 + 0.36 * sin(v * PI)); return [s * (0.225 + q * 0.34), 0.92 + sin(a) * q - 0.05 * u, 0.44 - cos(a) * q * 0.92]; }, 4, 8, { thick: 0.025 }); // prettier-ignore
+    for (const s of state ? [r() < 0.5 ? -1 : 1] : [-1, 1]) ear(g, s, seed + s, state ? 1 : 0.2);
   }
   if (harness && state < 2 && g.shows(0.04)) {
     // those at the corners wear bands with rosettes about brow, neck and breast
     lime(g, 0.7, 0xa89c88);
-    for (const [y, z, a, b, lean] of [[0.78, 0.2, 0.335, 0.33, 10], [0.92, 0.38, 0.262, 0.262, 16]]) // prettier-ignore
+    for (const [y, z, a, b, lean] of [[0.71, -0.06, 0.372, 0.362, 4], [0.92, 0.38, 0.262, 0.262, 16]]) // prettier-ignore
       g.at(0, y, z, 0, 1, (g) => (g.tilt(lean), g.tube(Array.from({ length: 19 }, (_, i) => [sin((i / 18) * 2 * PI) * a, cos((i / 18) * 2 * PI) * b, 0, 0.024]), 5), g.both((g) => { for (const q of [1.1, 1.7, 2.3]) g.ball(sin(q) * a, cos(q) * b, 0.01, 0.05, 0.05, 0.028, 8); }))); // prettier-ignore
   }
   return g.pop();

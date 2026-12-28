@@ -22,6 +22,8 @@ export const WEIGHTS = [
 ];
 /** for phones: the model at arm's length may cost some 15,000 triangles there */
 export const lighten = () => Object.assign(WEIGHTS[0], { edge: 0.36, most: 10, thin: 0.045, fine: 1.1, fold: false, slim: true });
+/** which weights are asked for: phones never have all three made at once (js/trees.js). A weight left out is null */
+export const wanted = { weights: [0, 1, 2] };
 // the way a curve goes at b, between a and c: whichever is nearer counts for more. Where a short step meets a long one it must not swing past
 const heading = (a, b, c) => {
   const x = add(b, a, -1),
@@ -173,7 +175,14 @@ export class Mesh {
         const a = turn[j] * TAU,
           e = add(mul(X, Math.cos(a)), Y, Math.sin(a)),
           r = swell ? swell(Math.atan2(e[2], e[0]), Q[i].p[1], Q[i].r) : Q[i].r;
-        row.push({ p: add(Q[i].p, e, r), e });
+        let p = add(Q[i].p, e, r);
+        // on the inner side of a tight bend a ring must not dip below the one before it, or the bark folds over itself
+        if (i && r > 0.05) {
+          const u = V[i - 1][j].p,
+            under = dot(add(p, u, -1), D[i - 1]);
+          if (under < 0) p = add(p, D[i - 1], 0.01 - under);
+        }
+        row.push({ p, e });
       }
       V.push(row);
     }
@@ -245,7 +254,7 @@ export class Mesh {
     const m = mul(add(add(q.p[0], q.p[1]), add(q.p[2], q.p[3])), 0.25),
       L = this.light(m, q.N, 0),
       b = this.p.length / 3;
-    q.p.forEach((v, i) => this.vert(v, q.Ns?.[i] || q.N, q.uv[i], L, q.tone, q.flex, 0, q.dry || 0, q.rank ?? 1));
+    q.p.forEach((v, i) => this.vert(v, q.Ns?.[i] || q.N, q.uv[i], L, q.tone, q.flex, q.kind || 0, q.dry || 0, q.rank ?? 1));
     this.I.push(b, b + 1, b + 2, b, b + 2, b + 3);
   }
   done() {
@@ -288,7 +297,8 @@ export function lightField(leaves, R, H, thick = 0.36) {
     known = new Map();
   return (p, N) => {
     const o = add(p, N, st * 0.35),
-      key = Math.round(o[0] * 8) + ',' + Math.round(o[1] * 8) + ',' + Math.round(o[2] * 8),
+      // one number: a tree asks some ten thousand times, and as many strings are megabytes
+      key = ((Math.round(o[0] * 8) + 4096) * 8192 + Math.round(o[1] * 8) + 4096) * 8192 + Math.round(o[2] * 8) + 4096,
       old = known.get(key);
     if (old) return old;
     let a = 0;

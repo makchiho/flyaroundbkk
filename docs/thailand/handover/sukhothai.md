@@ -1,7 +1,7 @@
 # Handover: `sukhothai`
 
-Eight places made by hand. All eight have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
-`docs/thailand/shots/sukhothai-1..13.jpg` are pictures of the real thing.
+Nine places made by hand. All nine have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
+`docs/thailand/shots/sukhothai-1..26.jpg` are pictures of the real thing.
 
 ## What stands, and where
 Each place is a folder `js/th/ID/` with `place.js` (pure data: spot, yaw, pads, clear) and `index.js` (`build(P)`). Read `js/th/README.md` first.
@@ -17,6 +17,7 @@ Sources, and what is worked out instead of known, are named in the head of every
 | `nakhon-pathom` | `index.js`: chedi of 120 m, two terraces, round cloister, four halls with their images, 24 belfries, stairs, stalls, the lawns and the avenue from the station | 23.4k / 404k |
 | `si-satchanalai` | `hills.js` (two hills and their stairs), `guard.js` (elephants, their chedi, niches), `towers.js` (towers of the garden, Buddha under the naga, wall of vines), `index.js` (the rest) | 11.2k / 123k |
 | `sakae-krang` | Uthai Thani. `lay.js` (both banks, where the 77 rafts lie: pure sums), `raft.js` (six kinds of raft house, cages, beds of pandanus, green afloat, ladders), `temple.js` (Wat Ubosatharam and its hall afloat), `town.js` (promenade, landing, morning market, footbridge), `trip.js` (the boat one rides, `P.rides`), `wake.js` (how the wake lifts rafts and boats), `feed.js` (fish food, page only), `index.js` (the rest: people, the monk's boat, points) | 14.4k / 367k |
+| `sangkhalok` | the kilns of Ban Ko Noi. `kiln.js` (a brick kiln: vault, mouth, chimney, the hole in it, feet of older ones, and the same curves for the shader), `pots.js` (dishes and their painting, bottles, stands, wasters, sherds), `light.js` (day through the glass of the roof, light in the chamber, flames), `index.js` (shelter, both pits, tables, the kiln that is fired) | 12.2k / 85k |
 
 The counts are those of `tools/test/place.mjs`; a place takes 3 to 14 draw calls. The budget is 25k far and 500k near, 40 calls.
 
@@ -68,7 +69,23 @@ hill shows a white void, not a fault.
 - Never: frame rate on a real graphics card.
 
 - The brook of Erawan was waded upstream in the game with `follow.mjs`, some 700 m of it, level by level, and nothing stops one: the footbridge above level 4 goes up and over the water in steps (`bridge.js`; `sukhothai-16.jpg`). All three footbridges stand on trestles that reach the ground; no post of a rail may stand on the edge of a step, or `kit/solids.js` makes a wall of both. The banks (`banks 1..8`) are solid, the falls are not. The whole trail (1,668 m) was walked afterwards too, nowhere stuck. After a far jump the place stands after 11 s here (4 cores, no graphics card), against 5 s on the drawn land: `whole` has the land's worker give it the true heights.
-- Where a stranger arrives (`arrive` in place.js) was looked at in the game at all eight places, by day and at 6:36 with the mist on the water.
+- Where a stranger arrives (`arrive` in place.js) was looked at in the game at all eight places, by day and at 6:36 with the mist on the water.  Since then Sakae Krang's arrival has moved from a raft to the footbridge (both rows of rafts before one), the Kwai's looks 13 degrees further to the bridge.
+
+## The kilns of Sangkhalok: what is known, what is guessed
+**From the open map**: the outline of the shelter over kilns 42 and 123 (a hall at each end, a passage between), the road, the bank of the Yom.
+**Published** (the archaeology database of the anthropology centre sac.or.th, the Fine Arts Department): a kiln like a boat turned over, of brick laid in clay; a mouth like a horseshoe; pit for the fire
+low in front, pots in the middle, round chimney behind; a floor that rises 10 to 30 degrees; 10 to 15 cm of sand with stands like tubes, 5 to 40 cm high, one to a pot; kiln built upon kiln; an older kind dug
+into the ground, about 8 by 4 m, plastered with 10 cm of clay, without a pit for the fire; wares with fish, flowers and wheels, celadon, brown, with lids; more than 200 kilns at Ban Ko Noi.
+**Guessed**: walls, roof, glass and floor height of the shelter (1.5 m, because the land is too coarse for a pit in it); which kiln lies in which hall, and how; length, breadth and height of the brick kiln, its hole and how
+much of the chimney stands; the feet of three older ones; every piece on the tables and the bowl with two fish (its painting follows the kind, not one known piece); the mounds in the grass.
+**As it was, not as it is**: the kiln outside with two potters burns from 17:18 to 6:18 (the potters stay until 23:36). Nothing like it stands there; the board and the text of its spot say so.
+Look first: `eye(13.9,.8,-2.35,20,1.6,-2.1)` through the fire mouth, `eye(-.6,3.05,2.75,-.6,2.48,3.3)` the two fish, `hour(18.6)` with `eye(-16,1.7,25,-6,1.5,22.6)` the fire.
+A spot is left free for somebody with a story (a sherd that belongs to a bowl in Bangkok): x 8.2, z 3.4, y 1.5, turn 230, at the end of the passage by the last table, with the kiln in view.
+The painting is in `paint()` of pots.js: a dish is recognised by its place in `DISHES`, so move it there and nowhere else.
+Walked in the whole game (`follow.mjs`, line `sangkhalok`, 145 m): door, passage, down to the fire mouth, up again, round the pit, out to the river, stuck nowhere.
+The bank behind it (bank.js): river and slope are those of the map; steps, landing, both boats and the man who sits there in the morning are made up. The line goes on down to the landing, 173 m in all.
+Not there: kneeling. Whoever walks sees the mouth over the shoulder of their figure and only part of the chamber; a look with the eye near the ground needs something of `play`.
+Needs land squares `-3_22`, `-4_22` and map block `-2_11` in the samples.
 
 ## Known faults, worst first
 1. In the woods of Erawan it is dark, as it is there; the shafts of light in the air (`air()` in `rock.js`) are hardly to be seen.
@@ -157,6 +174,21 @@ hill shows a white void, not a fault.
   the noise is added up to a cover and never cut at a threshold: a threshold in a stretched pattern gives upright white bars. Threads that all have one width look like a comb: three widths.
 - The land stays 30 cm under water behind every sill over which one pool runs into the next (`pads()` of `steps.js`): its bank looked out between the veils in dark points.
 - At 18:12 the last red sun strikes single trunks at Erawan's third level while the rock lies in shade: they look orange. The colour is that of the light, no bark is wrong.
+- **Over a lip fed by the brook** (`fed` not 'pool'): the land lies 34 cm over the rock's edge and dips under water in the shape of `feeder()`; the sheet of water is wider than that bed, so the land
+  itself cuts it off along a shore; the rock's top runs over the land beside the water and goes under it 6 m back. The last three metres of every brook lie level with that water (`low` of `pans()`).
+- After a change of `pads()`: `erawan-place.mjs`, prettier **and `tools/places.mjs`**, else the game shows the old land.
+
+- **Spray and damp air at Erawan are mist.js now**: soft clouds that are blended, one draw call for all steps, only in the page. They were sheets that left out pixels, which stayed a grid of white dots. Its material is made in tools/test/skinsglsl.mjs.
+- **Threads of the fall strike two ledges** (water.js, `led`, `hits`): some burst, jump aside and fall on. They fade in between 5 and 9 m of fall; on the low second level they looked like knotted hair.
+- **Nothing grows within 16 m of the arrival at Erawan** (index.js), and the land's shrubs are cleared there (erawan-place.mjs): boughs and big leaves hung before the first look.
+
+- **Damp air at Erawan (`P.damp`) gives no shafts**: tried towards the sun at 8:20 to 8:40, once also with a gap cut in the crowns of level 4. The hill in the south-east stands before the sun as well. It stays a thin haze (k .35).
+- **Nakhon Pathom in the evening** (round.js, hands.js, bulbs.js, candle.js): from 17:48 to 21:12 two companies of monks and visitors walk round the chedi with candles, the right shoulder towards it; where they are follows from the shared clock. Candles on four trays of sand, twelve lines of bulbs from under the spire. Walking with candles belongs to holy days and the bulbs to the fair in November: here it is every evening, and number, place and hang of the lines are made up. By day the crowd of the kit walks the same ring, until 17:42.
+- **Phones**: `node tools/dev/sukhothai/phone.cjs URL id ...` says what a place holds on a phone's page and which parts have the most triangles there. On 27 December: 1 to 3 MB of arrays a place, 8 to 19 MB of shapes on the card (heaviest: Sakae Krang, Kamphaeng Phet), 41 MB of pictures of the kit's look.
+- **The page's process while one arrives on a phone** (packed page, 28 December, graphics side not counted): `node tools/dev/sukhothai/arriving.cjs URL OUT id|lon,lat ...`, with `WHO=1` also which worker holds it. Highest moment, some 25 s after leaving: Nakhon Pathom 1435 to 1630 MB in three runs, the Kwai 1410, Erawan 1202 to 1214, Sakae Krang 1154, Kamphaeng Phet 1108; before leaving some 700 to 770. The town of Nakhon Pathom 1.6 km from the chedi takes 1529 without the place: it is the town with its railway, not the chedi. The place's own worker holds 20 to 70 MB of it; page 400 to 450, land 120 to 210, roadside up to 180, rails up to 170, map tiles up to 270, all at once. `tools/dev/sukhothai/tiles-rest.patch` (not applied) lets the rails' worker go down from 104 to 20 MB when it rests; the highest moment did not change by it.
+- **The first look on a phone held upright**: `node tools/dev/sukhothai/upright.cjs URL OUT id ...` goes there as the map does. The picture is only some 27 degrees wide: what one comes for has to stand within 12 degrees of `arrive.yaw`. Nobody may arrive nearer than 40 cm to a railing: the game then takes another spot, at Sakae Krang once down in the river.
+- **`close: 0`** for a part whose finest model is not finer: else it is held twice. `node tools/dev/sukhothai/twice.mjs id ...` finds them (parts that follow the ground may differ in the game).
+- **The note of pads.mjs about Sa Si is no fault**: "pad 2" is the lake, and the fifth of it that is lifted out is the island of the temple.
 
 ## Needed from others
 - Nothing in the way of land: the tiles in `th-samples` are those the levels were set on (compared byte by byte; four pixels differ, at the Kwai).
@@ -168,3 +200,22 @@ hill shows a white void, not a fault.
 2. Shafts of light at Erawan (by `SHAFT_FS`, with `sky`), and swallows of mist at level 7 in the morning.
 3. After any change of ground at Erawan: walk it again with `follow.mjs`. Pictures did not show that one could not get through.
 4. People who step into the bays when the train whistles (`transit` knows when it comes).
+
+## Thi Lo Su (28 December)
+
+- `js/th/thi-lo-su/steps.js` holds every fall as a step of Erawan's kind; rock, water, brook and mist are Erawan's (`rock.js`, `water.js`, `brook.js`, `mist.js`), with a few new words: `dense` (corners to the metre at each level), `form: 'wall'`, `ends`, `ragged`, `seeds` (which stream runs dry first), `skin(fish, [season, denser, older])`, `mist(…, size, far)`. When a step, a brook or the way moves: `node tools/dev/sukhothai/thi-lo-su-place.mjs`, then prettier.
+- **Known**: from Thai Wikipedia the three groups (left the broadest, in terraces; the middle sheer, nearly as high; right many streams over a lower wall), the forest of bamboo, the 1.5 km from the station; from the open map the brook, the shelter and the place of the view; from Copernicus the fall of the valley, some 130 m. **Worked out**: every single fall, the pools, the platform, the handrail, the signs. Sources say 200 to 300 m of height and 400 to 500 m of width and that nobody has surveyed it; ours is some 95 m high over the pool at its foot and some 290 m wide, as the land there allows.
+- **The season** (`season.js`): from the rains of `js/land/rains.js` with a memory of four months: January .74, April .29, July .99, October 1, today .83.
+- **The bow** (`rainbow.js`) is computed from the sun: 42 degrees round the shadow of one's head, the fainter one at 51 to 54 with its colours reversed. The wall looks east, so it stands there in the morning and never in the afternoon.
+- Pictures of another month in view.html: put `clock.date` of js/play/online/clock.js over with a function of your own before `hour()`.
+- The Mae Klong flows 7 km east of the falls: its rafts are a place of their own, see below.
+- `tools/dev/sukhothai/relief.mjs` draws a map of the land round any point; `phone.cjs` now also counts triangles.
+
+## The rafts of Umphang (28 December)
+
+- `js/th/umphang-rafts`: a camp on the inner side of a bend of the Mae Klong and a sandbank 360 m further down. The river (its line, 13 to 15 m of width, its fall of 0.6 m between the landings) is the land data's; **both landings and the camp are made up**. That people go to Thi Lo Su by raft is known; where they land is not from a source.
+- **The ride is `transit`'s**: route `umphang` in `water.json`, written by `node pipeline/country/transit_raft.mjs` (run it again after `transit_water.py` or `transit_piers.mjs`, and when `river.js` changes). One raft, five minutes down and five back, 70 s at each landing. New there: the kind `raft` in `TRADES`, which has no room to turn, so it comes back stern first; `step`, how finely a course follows its line; the model in `BOATS` comes from `umphang-rafts/raft.js`.
+- `bars.js` is the raft as a list of canes, for the one that runs and for those at the bank.
+- The raft's corners stay at least 0.7 m from the edge of the water all the way. Boarding by key was tried at both landings in the whole game, getting off at both too.
+- Seen: at the last seconds of a stay's first half every boat of `transit` still offers a ride "to" the pier it lies at (ride.js takes the way from the timetable). Not touched.
+

@@ -60,9 +60,11 @@ crawl.push((x, y) => {
   return Math.abs(o) < 14 && s > 0 && s < LENGTH ? 1.9 : 1;
 });
 let ready = false;
-export async function init() {
-  await load(ALL + '華都大酒店蘭花大旅社龍蓮寺中門唐人街');
-  from('yaowarat', plan);
+// Its lettering comes from another host, which can take seconds: nobody who begins elsewhere waits for that
+export function init({ still } = {}) {
+  const there = load(ALL + '華都大酒店蘭花大旅社龍蓮寺中門唐人街').then(() => from('yaowarat', plan));
+  if (still) return there;
+  there.catch((e) => console.error('yaowarat', e.stack || e));
 }
 function plan() {
   const jobs = [signs.plan, () => named.signs(signs.word, signs.column), planStalls, marketLights, laneLights, templeLights];
@@ -93,6 +95,7 @@ export function update(dt, eye) {
     paint(() => (painted = 2));
   }
   if (ready && (painted > 1 && walls && d < (lettered ? 3000 : 2800) * phone) !== lettered) signs.show((lettered = !lettered));
+  if (lettered) signs.update(eye);
   const k = hero.kits?.yaowarat;
   if (!k?.stat) return;
   const now = d < (close ? 1750 : 1600);

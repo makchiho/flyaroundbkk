@@ -36,6 +36,23 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   a strength below 0 is coloured light: only a glow on the ground (`glow.js`), never in the light map. No real light sources anywhere.
 - `beachLamp`: a lantern on a post where a lane comes down to the sand (between them `houses` hangs `bulbs`, js/th/beach/lay.js), 19 m from the water, in the resorts of `fishing.js` and wherever a cell has
   two bars. `lamps()` in `terrain.js` finds the points (the tile knows the sand), `lanterns()` in `seafront.js` sets them within 60 m of a house.
+- The morning: `EARLY` in `stands.js` says who sells breakfast at the spot of an evening's stand until half past nine (`cartPorridge`, `cartDough`, `cartCoffee`);
+  `trade()` in `stalls.js` changes kind, board, goods, seller and seats of the same stall. `cooks()` in `life.js` sets one such place about every eighty
+  metres before the shops of towns, on each side of a street. `alms`: a low table by the wall for the monks' round, 5:36 to 8; `schoolKerb` at school gates, 6:30 to
+  8:24 and 14:48 to 16:24. What is only there at certain hours has `hours` in `catalog.js` and belongs
+  to `hours.js`: each copy comes and goes some minutes earlier or later, not while it is looked at, and is solid only while it stands there. Ask `there(key, i)`.
+- What is brought in the morning (`deliveries()` in `life.js`, models in `models/brought.js`): a pickup with ice in sacks and three of them set down, a pickup
+  hung with bags of vegetables, a scooter with gas bottles, bundles of papers. Hours in `catalog.js`. Their ground is kept free all day, for parked cars as well.
+  In Bangkok they are set before `street()` and so take the place of other things: three corners at 7:00 -0.04, -0.02, -0.01 M triangles against the same without
+  them, at 19:30 -0.03, +0.01, -0.01 M.
+- `sands()` in `seafront.js`: mats, low tables and three-cornered pillows on the sea side of beach bars, from half past three to five in the morning. Only
+  where the view is open for 12 m, off slabs and other people's yards. Up to four of the nearest seats are taken (`company.js`).
+- A cook is shown only when the model of the stand is here (`pile.ready(name)`, which also asks for it); the same before a stand changes its trade.
+- `company.js`: people who belong to things, by `folk.put`: the giver behind the table, a volunteer in a vest at `schoolKerb` (school days only), up to three who
+  eat at `tables` beside an open stand. `watched()` in `hours.js` puts a change of trade off while the stand is in the picture (within 70 m); a jump of the
+  hour by more than 0.2 (the menu) shows at once. Seen in Nan: dough while looked at, a covered roti cart after a walk of 90 m.
+- Stands and whatever has `hours` go by the hour of the sky (`hour` of the engine), no longer by the clock of all players: whoever picked the morning in the menu
+  saw sheets over everything when it was night in Thailand.
 - Washing: `laundry`, `laundry2..4`, no two near each other alike (`rules.js`); as rain begins they are drawn as the empty `laundryRack` one after the other
   (`pile.indoors(share)`), and come out again when it has dried. What hangs on lines and balconies of houses is `houses`' and stays out.
 - Pavements of country towns go to `pave()` as well (`pavements()` in `index.js`): grass stood on the kerbs of Nan and Korat.
@@ -76,9 +93,27 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   of the country; in dense cells up to 2,200 houses less often. Schools are the houses the map knows as such.
 - `yards.js` what a household keeps behind and beside its house (never before the wall with the door, found as `houses` finds it): hens, bananas,
   washing, firewood, a tin roof for the pickup. Models in `models/yards.js`. Outside Bangkok only.
+- `plots.js` the empty plots of a town: 9 to 70 m between two houses or lanes get a wall of blocks, old roofing iron or posts and wire behind the pavement,
+  one piece left open, now and then a board (land for sale, to let). Longer gaps stay open (a park or a field, the map does not say which). `paved(C, l)`
+  tells how wide the pavement of a line is: no crash barrier (unless the land falls away), no guide post stands on one. Models in `models/plots.js`.
+- `walks.js` comes last and only fills: where nothing stands for some 10 m of a town's pavement, a bench between tubs, bins, scooters or the cabinet of
+  the telephone (`telBox`, models/plots.js). Not in Bangkok.
+- `strings.js`: the bulbs over a market and in its tents go off half an hour after its last stand (kinds `festoonOut`, `tentOut`: the same without light).
+  Who minds a stand goes home when it is under its sheet (stalls.js), and the tables beside it empty with it (company.js).
+- `homeward.js`: before somebody's eyes the guests get up first, eight seconds later the sheet goes over the stand, and its keeper walks off along the pavement
+  (`goHome(who, seed)`, for anybody `folk.put` made). `wayAlong()` looks for a free line every 3 m, round parked things over the kerb if need be; who is stuck
+  steps back and tries again, turns round once, and is taken away when nobody looks or 60 m off. After a jump of the hour they are simply gone (`leap()`).
+  The fourteen keepers stand at the nearest open stands; it used to be the first fourteen met, and a stand right before the player could stay without one.
+- Shops by the hour: `js/shade/opening.js`, one sum for the painted walls, the near houses, the goods and light before the doors and the upright signs. Three
+  turns of trades (`TURN`); in an ordinary town about half are shut at nine, noodles and the corner store last. `LIVELY` lists where the evening is long:
+  there, and in Bangkok, 0.75 of the shops are open from noon to dusk, then fewer as the windows go dark (`calm()` is 0); only noodles and the corner store open
+  in the evening, up to 0.85. It was 0.7 by day and 0.85 at nightfall for all, and once shutters moved goldsmiths were seen to open in the dark. More than 0.75
+  by day breaks the limit of housemove.mjs: every open shop is a furnished room.
 - `glow.js` pools of lamplight on open ground, one draw call; lamps that stand close share the ground. `addLamps` alone only draws the points of light seen from afar.
   A pool follows the ground: slope, bend along both axes and twist from eight heights, within 8 cm on the slopes of Samet; as a flat disc it was cut off hard.
-- `terrain.js` keeps two tiles of land at most (8.7 MB each, 35 to 40 MB for a moment where four corners meet) and none ten seconds after the last cell.
+- `terrain.js` keeps two tiles of land at most (up to 18 MB each) and nothing four seconds after the last cell. The sheet of the whole country (14 MB) comes only
+  where a tile is missing (`H.keep.far = false`) and goes too (`H.forget()`). The worker holds 2.4 MB of arrays at rest on Ko Lipe and 1.8 in Patong; it was 16 in both, and
+  34 for whoever measured while a cell had just been laid out. Ten places by the sea, inland and at the border gave the same answers before and after.
 - `fumes.js` smoke and steam of open stands within 75 m, one draw call. `stead.js` gives Bangkok's hand-made districts the new models.
 - `siam.js` sets the pavements of Rama I Road at Siam by hand (a list: side of the road, east, metres from the kerb, what): sellers, a queue,
   motorcycle taxis, a market of eight awnings, two guards. Called at the end of `js/hero/furniture.js`; `lay()` in `stead.js` does the laying.
@@ -161,7 +196,8 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
    heights where land rises and heights above the ground on the plain.
 3. Before detached houses `household()` in `life.js` sets things on the metre beside the lane, each house with its own habits. The plan of `ground.js`
    knows whole metres only: ask the middle of a narrow strip, not `free()`, or hardly anything finds room.
-4. The table of models is a texture of 1024 rows, about 930 used (`HIGH` in `pile.js`; `no room for` in the console when it is full).
+4. The table of models is a texture that grows by 128 rows of 32 KB (`grow()` in `pile.js`, copied by the card itself). One place needs 200 to 650 rows, all
+   223 kinds 1439, the limit is `HIGH` = 2048; until 27 December it was fixed at 1152 and the last kinds of a long journey were missing.
 5. `rules.js` takes 0.1 to 0.2 s a cell in the worker; things may pop in when driving fast. The nearest cell goes first; the nearest squares of a
    cell could too.
 6. The materials in `shade.js` are four chains of `if`, not one: the parser of Windows runs out of memory at a long `else if`.
@@ -170,7 +206,34 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
 `tools/test/page.mjs` starts the whole page at the street in Chiang Mai without an error of the roadside. It ends with FAULTS all the same: 15 shapes
 stay behind when the scene moves to another frame. By their attributes they belong to cars, people and boats, not to this folder.
 
+## Phones
+`node tools/dev/roadside/phone.cjs URL 60` opens the page as a phone (`Q.slim`), walks for a minute at the usual start and tells what the roadside holds and
+which of its functions took the main thread. On a computer without a graphics card; a real phone has not been seen. Before and after 27 December:
+
+| | before | after |
+|---|---|---|
+| main thread in the first minute | 610 ms | 136 ms (two earlier runs of nearly the same code: 468 and 248) |
+| of it `apart()` in js/traffic.js | 270 ms at once | 24 ms, with laying out its squares |
+| models on the card | 37.7 MB | 8.4 MB |
+| second printed sheet on the card, reckoned | 26 MB | 6.5 MB |
+| canvas of the first sheet while loading, reckoned | 19.5 MB | 5 MB |
+
+- The data of cells that wait to be furnished (38 MB before the walk, 16 after) are not freed by forgetting them here: js/mod/signs.js and js/th/houses/near.js hold
+  the same object as long as the cell lives, and so does the engine (`cell.plan`), which empties it (`poly`, `g`) for all of them at once beyond `Q.plan`,
+  1,500 m on phones. What signs and houses hold is therefore nothing extra; copies in signs.js or near.js would only add to it. A copy of what `collect.js` needs was tried and made it worse (24 MB instead of 16): dead end.
+- `copyTextureToTexture()` of three.js asks the card for its state, and each answer waits for all that was sent before: `pile.js` writes by hand.
+
+- Pictures: `again()` and `blob()` in js/data.js. One that cannot be unpacked (an iPhone short of memory) is asked for three times, a photograph of the
+  ground again after 20 s, the grounds of the country after 30 s. Tried in the page with the first 2, 4 and 5 calls of `createImageBitmap` failing in
+  every worker: all ground was there in the end. Only the bark of the trees stays plain if it fails three times.
+
 ## Decisions and dead ends
+- **Yards of schools, hospitals and offices**: `yard()` in `ground.js` reckons them from the same streets as `court()` of `houses`, since `hooks.room` names a yard
+  only when somebody stands near it, long after the stalls were set. `look()` calls them a house, so every rule keeps out. In Phrae 254 things stood in 48 of 90
+  yards, now 5 (of 31,000). Not covered: public buildings drawn as outlines, whose fronts `collect.js` does not know.
+- **The pickup** (`models/auto.js`) is the body of js/traffic/cars.js, its wheel openings cut out, with lamps, grille and doors laid on. 11,900 triangles within 13 m,
+  5,700 to 40 m, 2,000 to 115 m, then 280. For this the kit of the traffic's models lies in js/traffic/kit.js, without three.js; mesh.js only adds the geometry.
+
 - Everything is a function of place and clock, so all players see the same. Never `Math.random()`, never "since the page opened".
 - One texture holds all models as packed vertices; a copy is 16 numbers. Instanced meshes for each kind were given up: over 100 draw calls.
 - `js/shade/road.js` DECK_VS packs the flags of a road with its side as `side * 1000 + flags` (was 100: flags go beyond 100).
@@ -200,7 +263,7 @@ stay behind when the scene moves to another frame. By their attributes they belo
 - `hooks.room` (js/hooks.js) tells the country's trees where halls and school gates stand; `js/land/forest.js` has to listen, `trees` has been asked.
 - `js/cut.js`: the road table of a cell is built in flat arrays, 0.65 ms instead of 1.2 in Node on average, about 4 for the first; same answers as
   before at 640,000 places. It is still made in one go: whoever asks for a height needs all of it.
-- Lines changed in files of others: `js/mod/cables.js` (kinds of wires, leaning poles; three parts, see there), `js/shade/road.js` (laterite, slabs, frayed edges,
+- Lines changed in files of others: `js/traffic.js` (`apart()` looks up squares of 16 m), `js/traffic/mesh.js` (its kit moved to `kit.js`), `js/mod/cables.js` (kinds of wires, leaning poles; three parts, see there), `js/shade/road.js` (laterite, slabs, frayed edges,
   patches, no kerb without lamps), `js/hero/furniture.js` (`instead()`), `js/worker.js` (points), `js/shade/land-plants.js`
   (one line: nothing grows where the ground is paved, also at a frayed edge).
 

@@ -14,6 +14,12 @@ at sunset), `-2` (Patong by night), `-3` (the surf at one's feet): full quality,
 - `js/land/windows.js`, `stream.js`, `worker.js`: the windows, what is asked for next, the answers (2 ms a frame), the uploads.
 - `js/land/cover.js`, `paint.js`, `fields.js`, `built.js`, `sources.js`: kinds and colours; fields with their stage; roads and houses that keep plants off.
 - `js/land/quadtree.js`, `show.js`: which squares, how fine (K); the ground, its three shadow casters, what is called once a frame.
+- `js/land/squares.js`, `coarse.js`: the meshes. A square is drawn whole with few corners in its middle, or by its quarters, each as fine as it needs;
+  every mesh keeps all corners of its rim, so any two fit and no crack can open. `coarse.js` measures what a coarser one would lose against the real
+  ground (shores, roads and yards each have their own limit) a few rows a frame; until then a square is fine. Under a road the ground is a hand lower,
+  but only on rims and in full meshes: in a coarse one such a corner would pull too much down. `iP.w` in LAND_VS and SEA_VS says which part is drawn.
+  The sea's skin goes by quarters too, only where there is water. `relief()` returns the same array until `changes` (js/land/index.js) counts on:
+  whoever changes heights or road beds must count there. Look with `tools/dev/ground/tris.cjs`; test: `tools/test/squares.mjs`.
 - `js/land/plants.js`, `stones.js`, `ring.js`: grass, rice and crops in four rings to 260 m; stones in two. `boulders.js`: the big ones, set out on the
   processor for the picture and for js/play/solid.js alike; at most 900 are drawn, tools/test/boulders.mjs watches that.
 - `js/land/woods.js`, `forest.js`: single trees by kind of ground to about 1 km (rubber and oil palm in lines, coconuts leaning over beaches,
@@ -29,6 +35,8 @@ at sunset), `-2` (Patong by night), `-3` (the surf at one's feet): full quality,
   needs `see.sh -r`. `w:'rain'`, `'mist'`, `'haze'`; `fov:7` looks through a telescope. `LITE=0 W=1600 H=900 open.sh` for full quality.
 - **`GAME=lon,lat open.sh`** holds the whole game open there, with the same views: roads cut into the hills, houses, cars. **The land alone has no road
   cuttings**: hills bury mountain roads there, and only there.
+- **Before every push that touches land, sea or sand: `tools/dev/ground/favourites.sh`**, and look: surf, fields at sunset, road 1004, kept left, new right.
+  The surf had got worse unseen for two days. `clip.sh` makes a film; `fetched.cjs` counts what a phone fetches after a jump.
 - Black or blinking bits: let the shader say it. Replace its last line on the open page (a view can be any js) by one that paints isnan().
 - By hand: `js/land/test.html?live&at=98.95,18.8&up=2`. `shot.sh` is the older, slower way.
 - `node tools/dev/ground/glsl.mjs`: compiles all shaders of this part in two seconds (needs `glslang-tools`). Run it after every change of a shader.
@@ -67,7 +75,7 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
    `F=1 P=2 fly.mjs`, paddies: ground 410 k, plants 569 k, crowns 254 k; `draw()` 1.9 ms, `follow()` 0.4 ms of processor time.
 3. In rain and mist the first metres of a stubble field look washed out.
 4. Bamboo far off shows its stems as a yellow stump under a green ball.
-5. Beside one another, squares of full and of quarter mesh may show hairline cracks (`flat` in quadtree.js). In theory below a pixel; none seen.
+5. (Done: hairline cracks between squares; every mesh now keeps its whole rim.)
 6. Grass still sways by its own formula, not by the shared wind of `js/shade/wind.js`.
 7. Mangroves: mud in the shade is still bluish. Their ground is pressed down to the tide (`tidal()` in height.js) tile by tile, so where a mangrove's
    edge meets the border of a tile there can be a step.
@@ -79,14 +87,27 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 10. Fields beyond the near cover (from about 600 m) are worked out for every dot by `parcel()`: 18 hashes and more. Its price on a card is not known.
 11. `crowns()` in height.js works across tile edges now; measured by numbers, not looked at there.
 
-12. Flooded terraces on a slope: level since their steps are counted by `stair()` (height.js), but from some 60 m on a far edge still zigzags: the mesh there
-    is wider than their walls (country metres -245450, 491500, looking 260).
+12. Terraces: only the finest table (1.2 m, some 300 m round the eye) has the steps in its heights. The next one keeps the smooth slope and land.js draws treads,
+    walls and level water by the pixel from the height (`terr`), with the same line for `stair()` as height.js: change both. Seen above Mae Chaem from 60 m.
+14. Limestone hills that the height filter had cut down (docs/thailand/lost-hills.md) are given back by a patch: see "Hills given back". They come back as wooded cones; bare rock faces show only where the ground gets steep enough, mostly by the sea.
 13. The high bank behind the beach at Khao Lak is 16 m in the survey; whether tree tops are in it is not known.
 
 14. From far off a thin greenish line still crosses the Gulf at Bangkok's border (country metres 7586, -13730, 900 m up, looking 180, fov 15; or 9000, -27370, 532 m up). From near it is gone.
 
 ## Decisions, and roads not to walk again
 
+- **Since 28 December the one by the sea is three**: COAST, PRINTS (`TROD`: the player's footprints, only squares within 26 m of the eye) and DEEP (`DIVING`:
+  the bed as a diver sees it, only with the eye less than a metre above the sea); `ELSE` in js/land/show.js says what stands in until one has come.
+  `soilOf()` and `sward()` read tables instead of a chain of else-if. Windows, before rain, single runs that scatter by a tenth: far 3.4 s, plains 3.4, hills 4.4,
+  coast 4.8 (was 6.0), footprints 5.9, diving 5.1. Still over 3. What the rest goes by (one part taken out at a time, plains): all that shows only
+  near the eye 1.6, the sky and hills mirrored in flooded fields 0.6, the ragged end of a beach 0.4; in the far one the parcels of fields 1.1, the bed 0.8; by the coast
+  the walls of rock 0.7. `lit()` alone is 0.25. No gain: integer division, the branch round the near part, hashing four corners at once in `parcel()`, fewer footprints,
+  constant tables or uniforms (the same). A program for level beaches: nearly every beach has a steep square, so it was one more to wait for.
+- **Near the eye there are three programs since then**: PLAIN (`DRY` and `GENTLE`: no sea near, no steep land), SLOPE (`DRY`) and WHOLE; `needs()`
+  in js/land/show.js says which a square takes, and each is made when the first square asks. What stands inside `#ifndef DRY` or `#ifndef GENTLE` must
+  come to nothing on the squares that leave it out, or their edges show. Bit 4 of a level's `wet`: a water level is known. Until the first rain all are
+  made with `UNSOAKED` (js/shade/common.js leaves out `soak()`); then the wet ones are built beside them and take over one by one, and stay.
+  Windows, before rain: far 3.7 s, plains 3.7, hills 4.7, coast 6.9; with rain 4.6, 4.9, 5.7, 7.7. Half of each is `lit()`. The next lines are older.
 - **The ground has two programs** (`FAR` in js/shade/land.js, `sheets` in js/land/show.js): one for squares wholly beyond 260 m, one for near the eye. The
   far one is ready first and draws everything until the other is there. Whoever adds something that only shows near the eye puts it inside `#ifndef FAR`; what
   is for land beyond the finest table of kinds goes inside `#ifdef FAR`. Milliseconds in Microsoft's compiler (wine, tools/dev/sky/wincol.cjs and
@@ -108,9 +129,17 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - Colour of the rock by region: `earthAt()` in soil.js sets `uStone` (limestone, sandstone on the plateau, granite by `graniteAt()`); a place names its
   own with `rock: { tint: 0xae9c7e, r: 400 }` in place.js (then `node tools/places.mjs`). Seen: Phuket, Three Whales, Erawan. Not yet used by any place.
   Never measure along a wall by its direction times a map position: every bend becomes a contour line. Read along both axes, mix what is seen.
-- Surf by the room it has: `swell()` in sea.js counts of 12 directions those with 2300 m of open sea (0-1: a hand's breadth, 4 and more: a coast), one a
-  frame. Cliffs a place has built are not in the ground: `calm: 300` in place.js (Maya Bay). One number for the whole picture, by the eye. Waters too wide for it (Songkhla's lake, Chalong) stand by name in LAKES there; the lake's northern half is not in the samples and was not checked.
+- Surf by the room it has: js/land/swell.js counts of 12 directions those with 2300 m of open sea (0-1: a hand's breadth, 4 and more: a coast), one a
+  frame; fresh water (kind 24, known 600 m round the eye) never has any. Cliffs a place has built are not in the ground: `calm: 300` in place.js (Maya
+  Bay); Chalong stands by name in sea.js. One number for the whole picture, by the eye. Test: tools/test/swell.mjs.
   The swell comes in groups with wandering crests (`surge()`): even waves crossed in a lattice of patches.
+- Rice by the calendar: from July to October `rice()` (js/land/rice.js, once in JS and once in GLSL: change both) sets how far a paddy has come, by the
+  month of js/play/online/clock.js, the real one; else the satellite's picture does. Other crops do not follow yet. To see a month:
+  replace `clock.date` in the page.
+- Green in the rains: `greenness()` (js/land/rains.js) says from the wetness of the last two months (js/sky/climate.js) how green the land round the eye is,
+  0 to 1; `rained()` in js/land/cover.js turns the picture's dry colours by it, by kind of ground. One number for the whole picture, by the eye.
+- `heap()` in boulders.js: large blocks at the foot of capes and in the shallows, washed dark below; drawn to 230 m, beyond 150 m only those over 1 m.
+- `foot()` in paint.js: where the ground rises steeply out of the open sea its foot is bare rock, 8 to 22 m, sand only in coves. Trees do not know of it.
 - Slopes of loose ground are limited (`lean` in land.js), or dents in sand turn blue-black.
 - The sea within 700 m outside Bangkok's border has the level of the city's river (-1.6 m); land-water.js tells it from a river by its depth.
 - `GRANITE` (height.js): tiles without limestone walls: Ko Tao, Pha Ngan, Samui, Phuket. The Similan islands have no fine tile, so nothing can be set there.
@@ -189,3 +218,45 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 1. The list "Never seen", and a drive of 20 km without a hole or a jolt.
 2. What is left of the list of `eyes` (fault 8). 3. The shared wind in the grass. 4. A graphics card: milliseconds; then `?phone` and Windows.
 5. `karstWall()` beside this part's own rock, and the better of the two. 6. Every region to be known at a glance: southern hills, central plain.
+
+## Hills given back
+
+- `js/land/hills.js` adds to the heights of a tile what the filter took from small hills: `raise()` for fine and coarse tiles, `raiseWide()` for the
+  squares of 80 km. Called in `js/land/sources.js`, so everybody who asks js/land/height.js has them. The sheet of the whole country does not know them.
+- Data: `js/land/hills/A_B.png`, one small file for a square of 80 km, asked for with the first tile in it. Bangkok's own ground has none.
+- Made by `tools/dev/ground/hills/`: `survey.mjs` (heights, cover, houses, roads of a tile), `around.mjs` (places, main roads), `hills.py` (the rule, at
+  its head). RAW is the surface model on our points, by `DEM.on()` of pipeline/country/land_sources.py. When the country is computed again with a better
+  filter, the patch has to go or be made anew, or the hills stand twice.
+- Only sure ones, 2,133 of the 10,800 places of lost-hills.md: at least 36 m are missing (50 among hills), an older model of the heights (NASADEM, 2000) shows
+  the hill too, and the map of tree heights (GLAD, 2019) lacks 18 m to explain it by trees. `RAW/../s` and `RAW/../t` hold the two on our points: `SPARE.on()` and `Trees.on()` of
+  pipeline/country/land_sources.py. Whoever wants more hills lowers SURE and ROCK, and looks at each: with 28 and 14 a mound stood in a flat town of Isan.
+- Within 56 m of a house the ground stays as it is, and a hill that would move it by half a metre under a house or road is left out. `feet.mjs` counts it in
+  the game's own heights and writes what is worse off to `bad*.json`; then `hills.py` again, until it finds none (0 of 148,000 houses, 0 of 278,000 pieces of road).
+  Places keep 900 m free of it, those with rocks of their own up to 8 km (`ROCKS` in around.mjs).
+- Test: `node tools/test/lost-hills.mjs`.
+
+## Memory of the worker
+
+`node --expose-gc tools/dev/ground/worker-memory.mjs [lon,lat]` counts what js/land/worker.js holds on a phone, where one worker does all (its name is
+'land, all in one'; its shelves are smaller, js/land/worker.js). Pictures are unpacked by quarters, 4 MB each, and thrown away after 6 s; that of
+the whole country, 28 MB, only where a square of 80 km is lacking. A tile keeps its metres to the shore in full only within 250 m of water
+(`squared()` in height.js); its raw heights are gone as soon as it is made.
+
+28 December, in the browser as a phone (`PLACE=ko-lipe node tools/dev/ground/worker-live.cjs URL 45`: the most there was from arriving on): 133 to 153 MB
+before, 93 to 102 after, three runs each. What did it, and what to keep in mind:
+- Two thirds of the peak was rubbish. bytes() of js/data.js reads the packed files piece by piece now and gives every piece back.
+  Of the 48 tiles further out only the heights are unpacked (`files.tile(A, B, ['h'])`).
+- Large tables go by `scrap()` the moment they are given up: tiles in height.js, pictures and tables of houses through js/land/spent.js, which waits until
+  every piece of work that was under way is done. Whoever keeps a tile over an `await` holds an empty one: ask `tile()` again.
+- The distance to the shore is worked out in strips of 256 rows; the picture of the whole country is unpacked in 16 parts (it was 28 MB in one).
+- `sum` in worker-memory.mjs is a checksum of all pieces: it must stay the same when only memory was the aim. `peak` there does not see the browser's rubbish.
+
+Files the land can do without (hills, rock.js of a place, map tiles, pictures) may be missing, broken or silent: `node tools/test/lost-files.mjs`. The tiles and
+the wide squares are the land itself; without them it waits and asks again.
+
+## Ponds that are shade
+
+The satellite saw the shade of cliffs by the sea as ponds, up to 200 m high on a slope, and the sea at their foot climbed towards them. `shades()` in
+js/land/height.js sorts them out while a tile is made: ponds (kinds 3 and 5, up to 400 points of 39 m, near the sea) beside which the ground falls away, or
+in which it stands 8 m above the water at a quarter of the points. Touching the sea they become sea, else dry land (`dried()` sets the metres to the shore
+anew). 194 along all coasts. Larger ones and those far from the sea are left alone. Test: tools/test/edges.mjs.

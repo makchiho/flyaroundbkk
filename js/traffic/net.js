@@ -45,6 +45,13 @@ hooks.shift.push((dx, dz) => {
     }
   for (const J of junctions) ((J.x += dx), (J.y -= dz));
 });
+// who shares the ground with whom is reckoned anew for those that begin or end where this one does, see tight(), and so is what follows on those that
+// lead here, see options()
+const anew = (w) => {
+  for (const u of w.from.in) u.next = null;
+  for (const u of w.from.out) u.tight = null;
+  for (const u of w.to.in) u.tight = null;
+};
 export class Way {
   constructor(e, dir) {
     this.e = e;
@@ -64,8 +71,19 @@ export class Way {
     this.to = dir > 0 ? e.b : e.a;
     this.from.out.push(this);
     this.to.in.push(this);
+    anew(this);
     this.next = null;
     this.t = 0;
+    // Everything a way ever gets stands here (js/traffic/sim.js fills it in). A field that only some of them have gives them another shape, and
+    // the browser throws away what it has compiled of the whole step: a tenth of a second at a crawl. One half first: a number with a fraction
+    this.owe = this.had = 0.5;
+    this.owe = this.had = 0;
+    this.grp = this.far = this.gate = 0;
+    this.on = this.dead = this.slim = this.inner = false;
+    this.mix = this.thick = undefined;
+    this.tight = this.halt = null;
+    this.halts = -1;
+    this.plan = { sig: null, grp: 0, inner: false, stop: 1.5, ahead: 0.5, zebra: [] }; // what linking() is working out for it
   }
   // ways that can follow this one, with the turn each asks for
   options() {
@@ -90,6 +108,9 @@ class Lane {
     this.o = o; // metres to the left of the centre line, along the street's own direction
     this.moto = moto;
     this.q = []; // vehicles, the leader first
+    this.turn = 0.5; // by how much the last one turned to come into it
+    this.turn = 0;
+    this.wall = null; // who stands on it that is not of the traffic
   }
 }
 // h: metres above the ground, if it is a bridge; g: the height of the ground under it, where that is not level
@@ -111,7 +132,23 @@ function edge(x, y, h, w, c, f, cell, g, room) {
   if (len < 0.8) return null;
   const over = h ? [h[0], h[h.length - 1]] : null; // how far above the ground its ends are
   if (g) h = Float32Array.from(g, (v, i) => v + (h ? h[i] : 0));
-  const e = { X: x, Y: y, h, over, D, len, w, c, f, cell, ways: [], free: room && !real ? eased(room, len) : null };
+  const e = {
+    X: x,
+    Y: y,
+    h,
+    over,
+    D,
+    len,
+    w,
+    c,
+    f,
+    cell,
+    on: false,
+    shut: false,
+    still: false,
+    ways: [],
+    free: room && !real ? eased(room, len) : null,
+  };
   e.a = nodeAt(...A);
   e.b = nodeAt(...B);
   const one = (f & 2) > 0,
@@ -260,10 +297,17 @@ export function minor(D) {
 }
 export const centre = (cell) => [GX + (cell.cx + 0.5) * S, GY + (cell.cy + 0.5) * S];
 export function addCell(cell, small) {
-  const [ox, oy] = centre(cell),
-    list = [];
+  for (const _ of adding(cell, small));
+}
+/** the same a few streets at a time: a full square takes as long as a whole picture may */
+export function* adding(cell, small) {
+  const list = [];
+  edges.set(cell.key, list); // from the start, so that they move along when the frame does
+  let ox, oy;
   for (const L of cell.cars) {
     if (L.c > 4.5 || L.f & 64) continue;
+    yield;
+    [ox, oy] = centre(cell);
     const X = Float32Array.from(L.x, (v) => v + ox),
       Y = Float32Array.from(L.y, (v) => v + oy);
     if (divided(X, Y, L)) {
@@ -280,6 +324,8 @@ export function addCell(cell, small) {
   }
   for (const L of small) {
     if (L.c > 5.5) continue;
+    yield;
+    [ox, oy] = centre(cell);
     const e = edge(
       Float32Array.from(L.x, (v) => v + ox),
       Float32Array.from(L.y, (v) => v + oy),
@@ -293,7 +339,6 @@ export function addCell(cell, small) {
     );
     if (e) list.push(e);
   }
-  edges.set(cell.key, list);
   dirty();
 }
 export function dropCell(k) {
@@ -304,6 +349,7 @@ export function dropCell(k) {
     for (const w of e.ways) {
       w.from.out.splice(w.from.out.indexOf(w), 1);
       w.to.in.splice(w.to.in.indexOf(w), 1);
+      anew(w);
       w.dead = true;
       for (const n of [w.from, w.to])
         if (!n.out.length && !n.in.length) {
@@ -322,8 +368,19 @@ export const forget = () => {
   for (const l of edges.values()) for (const e of l) for (const w of e.ways) w.next = null;
 };
 export function link() {
-  if (!stale) return false;
+  for (const _ of linking());
+}
+let tied = 0; // how often it has been begun
+/** what linking() was at is dropped; relink() then does it all */
+export const untie = () => ((stale = true), tied++);
+/** the same a few streets at a time. All of it is worked out beside what holds until now and only then takes its place, street by street: lights
+ * keep time by where they stand, so that a junction half old, half new is the same one unless streets have come to it. If streets come or go
+ * meanwhile and are tied together at once, the older attempt gives up */
+export function* linking() {
+  if (!stale) return;
   stale = false;
+  const mine = ++tied;
+  let n = 0;
   const all = [];
   for (const l of edges.values()) for (const e of l) all.push(e);
   const up = new Map(),
@@ -333,11 +390,18 @@ export function link() {
       return r;
     };
   for (const e of all) {
+    if (!(++n & 255)) {
+      yield;
+      if (mine !== tied) return;
+    }
     for (const w of e.ways) {
-      w.next = w.tight = null;
-      w.sig = null;
-      w.inner = false;
-      w.zebra = [];
+      const p = w.plan;
+      p.sig = null;
+      p.inner = false;
+      p.grp = w.grp;
+      p.stop = w.stop;
+      p.ahead = w.ahead;
+      p.zebra = [];
     }
     if (e.c > 4.5 || (e.over && Math.max(...e.over) > 2.5)) continue;
     for (const n of [e.a, e.b]) if (!up.has(n)) up.set(n, n);
@@ -348,8 +412,12 @@ export function link() {
     const r = find(n);
     groups.has(r) ? groups.get(r).push(n) : groups.set(r, [n]);
   }
-  junctions = [];
+  const found = [];
   for (const [, g] of groups) {
+    if (!(++n & 127)) {
+      yield;
+      if (mine !== tied) return;
+    }
     const inside = new Set(g),
       app = [];
     for (const n of g)
@@ -372,11 +440,12 @@ export function link() {
       app: [],
       hero: junctionAt(x, y),
     };
-    for (const n of g) for (const w of n.in) if (w.len < 30 && inside.has(w.from)) w.inner = true;
+    for (const n of g) for (const w of n.in) if (w.len < 30 && inside.has(w.from)) w.plan.inner = true;
     for (const w of app) {
       const k = side.includes(w) ? 1 : 0;
-      w.sig = J;
-      w.grp = k;
+      const p = w.plan;
+      p.sig = J;
+      p.grp = k;
       const cross = Math.max(
         4,
         ...w.to.out
@@ -384,12 +453,12 @@ export function link() {
           .filter((q) => Math.abs(Math.sin(q.a0 - w.a1)) > 0.6)
           .map((q) => q.e.w),
       );
-      w.stop = Math.min(w.len * 0.45, cross * 0.5 + 6.5);
-      w.ahead = 1.5;
+      p.stop = Math.min(w.len * 0.45, cross * 0.5 + 6.5);
+      p.ahead = 1.5;
       J.app.push(w);
       if (J.hero >= 0) continue;
       // people cross here two seconds after this approach has gone red
-      const back = Math.max(1.5, w.stop - 3.9),
+      const back = Math.max(1.5, p.stop - 3.9),
         z = {
           s: w.len - back,
           half: 1.6,
@@ -397,14 +466,35 @@ export function link() {
           cycle: J.cycle,
           secs: 3 + (w.e.w + 5) / 1.15,
         };
-      w.zebra.push(z);
-      w.e.ways.find((q) => q !== w)?.zebra.push({ ...z, s: back });
+      p.zebra.push(z);
+      w.e.ways.find((q) => q !== w)?.plan.zebra.push({ ...z, s: back });
     }
-    junctions.push(J);
+    found.push(J);
   }
-  if (hero && home()) painted(all);
-  for (const J of junctions) for (const w of J.app) for (const q of w.e.ways) q.zebra.sort((a, b) => a.s - b.s);
-  return true;
+  if (hero && home())
+    for (const _ of painted(all)) {
+      yield;
+      if (mine !== tied) return;
+    }
+  for (const J of found) for (const w of J.app) for (const q of w.e.ways) q.plan.zebra.sort((a, b) => a.s - b.s);
+  yield;
+  if (mine !== tied) return;
+  for (const e of all) {
+    if (!(++n & 255)) {
+      yield;
+      if (mine !== tied) return;
+    }
+    for (const w of e.ways) {
+      const p = w.plan;
+      w.sig = p.sig;
+      w.grp = p.grp;
+      w.inner = p.inner;
+      w.stop = p.stop;
+      w.ahead = p.ahead;
+      w.zebra = p.zebra;
+    }
+  }
+  junctions = found;
 }
 // where a point lies on a street: metres along it and to its left, or null when it is off either end
 export function on(e, x, y) {
@@ -424,10 +514,12 @@ export function on(e, x, y) {
   return r;
 }
 // the stop lines and crossings really painted in the hero district take the place of the reckoned ones
-function painted(all) {
+function* painted(all) {
   const Z = zebras(),
     L = stopLines();
+  let n = 0;
   for (const e of all) {
+    if (!(++n & 63)) yield;
     if (e.c > 4.5 || e.over?.[0] > 2.5) continue;
     const m = e.X.length >> 1,
       near = (q) => Math.hypot(q.x - e.X[m], q.y - e.Y[m]) < e.len + 12;
@@ -435,7 +527,7 @@ function painted(all) {
       if (!near(z)) continue;
       const q = on(e, z.x, z.y);
       if (!q || Math.abs(q.o) > z.w / 2 + 2 || Math.abs(Math.cos(q.a - z.a)) < 0.85) continue;
-      for (const w of e.ways) w.zebra.push({ ...z, of: z, s: w.dir > 0 ? q.s : e.len - q.s });
+      for (const w of e.ways) w.plan.zebra.push({ ...z, of: z, s: w.dir > 0 ? q.s : e.len - q.s });
     }
     for (const l of L) {
       if (!near(l)) continue;
@@ -443,13 +535,14 @@ function painted(all) {
       if (!q || Math.abs(q.o) > 6) continue;
       for (const w of e.ways) {
         const s = w.dir > 0 ? q.s : e.len - q.s;
-        if (Math.cos(q.a + (w.dir > 0 ? 0 : Math.PI) - l.a) > 0.85 && w.len - s < 70) w.stop = w.len - s;
+        if (Math.cos(q.a + (w.dir > 0 ? 0 : Math.PI) - l.a) > 0.85 && w.len - s < 70) w.plan.stop = w.len - s;
       }
     }
     for (const w of e.ways) {
-      w.zebra.sort((a, b) => a.s - b.s);
-      const z = w.zebra.find((q) => q.s > w.len - w.stop);
-      if (z) w.ahead = Math.max(0, Math.min(3.4, z.s - z.half - 0.7 - (w.len - w.stop)));
+      const p = w.plan;
+      p.zebra.sort((a, b) => a.s - b.s);
+      const z = p.zebra.find((q) => q.s > w.len - p.stop);
+      if (z) p.ahead = Math.max(0, Math.min(3.4, z.s - z.half - 0.7 - (w.len - p.stop)));
     }
   }
 }

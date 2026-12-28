@@ -1,6 +1,6 @@
 // Coral reefs: boulders, brains, tables, leaves, barrel sponges, sea fans and thickets of staghorn, for those who dive or look down through
-// clear shallows. What grows where follows from the place alone. Two bodies, each in two levels of detail: a round sheet bent into six
-// shapes in the vertex shader, and a bush of branches. Five draw calls, and only where there is a reef.
+// clear shallows. What grows where follows from the place alone. Two bodies, each in three levels of detail: a round sheet bent into six
+// shapes in the vertex shader, and a bush of branches. Six draw calls, and only where there is a reef.
 //   update(eye, T, sites, w, swim)       swim: swarm.swim, for the small fish that keep to one coral each
 import * as THREE from 'three';
 import { Q, mat, scene, camera } from '../../engine.js';
@@ -11,7 +11,8 @@ import { later } from '../../hooks.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { add, remove } from '../../play/solid.js';
 import { water } from '../../land/sea.js';
-import { TILE, plant, plotAt } from './garden.js';
+import { settled, tell } from './stones.js';
+import { TILE, plant, plotAt, phases } from './garden.js';
 import { THROUGH, DEEP } from './water.js';
 const { hypot, floor, round, sin, cos, PI, max } = Math,
   v = (x) => ({ value: x }),
@@ -299,7 +300,7 @@ function bush(many, sides) {
   for (let i = 0; i < many; i++) {
     const a = (i / many) * 2 * PI + dice(i, 5),
       s = 0.35 + 0.35 * dice(i, 6);
-    twig(cos(a) * 0.12, -0.05, sin(a) * 0.12, cos(a) * s, Math.sqrt(1 - s * s), sin(a) * s, 0.48, 0.062, sides > 3 ? 2 : 1);
+    twig(cos(a) * 0.12, -0.05, sin(a) * 0.12, cos(a) * s, Math.sqrt(1 - s * s), sin(a) * s, 0.48, 0.062, sides > 5 ? 2 : 1);
   }
   return { P, N, T, I };
 }
@@ -323,17 +324,21 @@ const make = ({ P, N, T, I }, most, m) => {
   return { o, g, a, b: a.map((q) => q.array.slice()), most, n: 0, m: 0, tris: I.length / 3 };
 };
 export function init() {
-  const k = Q.near < 2000 ? 0.45 : 1,
+  const k = Q.slim ? 0.45 : 1,
     m = (d) => moving(mat(`${d}${VS}`, `${d}${COMMON}${FS}`, { uAt, uT, uSteep }, { side: THREE.DoubleSide })),
     round = m(''),
     twigs = m('#define BUSH\n');
   herds = [
     [
-      make(sheet(44, 16), Math.round(28 * k), round),
-      make(sheet(22, 8), Math.round(180 * k), round),
-      make(sheet(11, 4), Math.round(540 * k), round),
+      make(sheet(44, 16), Math.round(24 * k), round),
+      make(sheet(22, 8), Math.round(130 * k), round),
+      make(sheet(11, 4), Math.round(500 * k), round),
     ],
-    [make(bush(7, 7), Math.round(24 * k), twigs), make(bush(5, 3), Math.round(280 * k), twigs)],
+    [
+      make(bush(7, 7), Math.round(13 * k), twigs),
+      make(bush(6, 5), Math.round(60 * k), twigs),
+      make(bush(5, 3), Math.round(180 * k), twigs),
+    ],
   ];
 }
 // ---- what grows where ----
@@ -364,7 +369,7 @@ const OVER = [
   ['parrot', 0.36, 1, 1, 0.35, 2.6],
 ];
 // what each fish is and how it goes about, worked out once when the corals near by are chosen; the nearest corals come first
-const MOST = 700; // as many as the shoal can draw (swarm.js)
+const MOST = Q.slim ? 110 : 700; // swarm.js draws 280 on a phone, 700 elsewhere, and who comes last is left out: the schools want room as well
 let shoal = [],
   lived = null; // where that was done
 // homes: the corals near by that have fish, the nearest first; out: the list to fill
@@ -377,7 +382,7 @@ function* settle(homes, out) {
     crowds++;
     yield;
     const s = floor(seed * 1e6),
-      many = 90 + floor(70 * dice(s, 1));
+      many = (90 + floor(70 * dice(s, 1))) * (Q.slim ? 0.35 : 1);
     for (let m = 0; m < many; m++) {
       const a = 2 * PI * dice(s, m, 2),
         r = size * (0.3 + 1.1 * Math.sqrt(dice(s, m, 3))),
@@ -492,6 +497,14 @@ function* choose(E, N, x, y0, z, R) {
     }
   ready = true;
 }
+// a place has put blocks into the sea: what was planted round them is planted again, with what grows on them
+tell((list) => {
+  for (const [E, N] of list) {
+    const k = `${floor(E / TILE)},${floor(N / TILE)}`;
+    if (tiles.get(k)) (tiles.delete(k), remove('reef:' + k));
+  }
+});
+const asked = [1e9, 0, 0, undefined]; // where and when it was last looked for, and the reef there
 export function update(eye, T, sites, w, swim) {
   stat.tris = stat.calls = 0;
   const show = (yes) =>
@@ -499,7 +512,7 @@ export function update(eye, T, sites, w, swim) {
       L.forEach((h) => ((h.o.visible = yes && h.n > 0), yes && h.n && ((stat.tris += h.n * h.tris), stat.calls++))),
     );
   const [E, N] = toCountry(eye.x, eye.z),
-    site = sites.find((s) => s.kind === 'reef' && hypot(s.E - E, s.N - N) < s.r + 80);
+    site = hypot(E - asked[0], N - asked[1]) < 12 && T - asked[2] < 2 && T >= asked[2] ? asked[3] : ((asked[0] = E), (asked[1] = N), (asked[2] = T), (asked[3] = sites.find((s) => s.kind === 'reef' && hypot(s.E - E, s.N - N) < s.r + 80))); // prettier-ignore
   // the free camera cuts away what is nearer than half a metre: among corals it would look into hollow branches.
   // Whoever plays has a closeness of his own, that one is left alone
   // (and a hand above the water it would cut a strip out of the surface, through which the bed shines green)
@@ -515,13 +528,14 @@ export function update(eye, T, sites, w, swim) {
   const [e0, n0] = toCountry(0, 0),
     turn = (v) => v % (2 * PI);
   water.uBeds.value.set(turn(e0 / 11), turn(n0 / 17), turn(n0 / 13), turn(e0 / 19));
+  water.uPatch.value.set(...phases(e0, n0).map(turn));
   uSteep.value = site.wall ? 0.75 : 0.07;
   water.uRich.value = site.wall ? 0 : (site.rich ?? 0.7);
   const plot = plotAt(sites, E, N, 150);
   if (plot) water.uPlot.value.set(...toScene(plot.E, plot.N), plot.r);
   else water.uPlot.value.z = 0;
   uT.value = T % 4096;
-  const R = Q.near < 2000 ? 40 : 66,
+  const R = Q.slim ? 40 : 66,
     I = floor(E / TILE),
     J = floor(N / TILE),
     n = Math.ceil(R / TILE);
@@ -533,7 +547,17 @@ export function update(eye, T, sites, w, swim) {
       waits++;
       later(() => {
         waits--;
-        tiles.set(k, hypot(site.E - E, site.N - N) < site.r + 80 ? firm(k, plant(i, j, site, w)) : []);
+        tiles.set(
+          k,
+          hypot(site.E - E, site.N - N) < site.r + 80
+            ? firm(
+                k,
+                site.wall
+                  ? plant(i, j, site, w)
+                  : [...plant(i, j, site, w), ...settled(i, j, TILE, w)].sort((a, b) => b[5] - a[5]),
+              )
+            : [],
+        );
         stale = true;
       });
     }

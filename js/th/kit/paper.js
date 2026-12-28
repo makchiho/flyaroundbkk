@@ -12,6 +12,7 @@ export const NOTED = [
   'flood',
   'crowd',
   'seat',
+  'chairs',
   'walk',
   'file',
   'festival',
