@@ -8,10 +8,11 @@
 // w answers questions about the ground, all in country metres: kind(E, N) a name, at(E, N) height, water(E, N) surface or null, town(E, N) 0..1,
 // region(E, N), ok(E, N, r) free ground to stand on, free(E, N, E2, N2) nothing in between, wall(E, N) something to lie on -> height or null,
 // open(E, N) whether it is more than a gap between walls, month 1..12, sites: [{ kind, E, N, r, n, perch }] (sites.js)
+import { hypot } from './sum.js';
 import { bathe, bathing, cared, ford } from './bath.js';
 import { dice } from '../../play/online/clock.js';
 import { seating } from './seats.js';
-const { floor, hypot, sin, cos, PI, abs, min, max } = Math;
+const { floor, sin, cos, PI, abs, min, max } = Math;
 export const SIDE = 128;
 const ss = (a, b, x) => ((x = max(0, min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
 // 1 between two hours of the day, soft at both ends; may run over midnight
@@ -245,6 +246,14 @@ function fishes(h, x, s) {
 // ---- the places a herd goes to ----
 const WAYS = 6;
 export function plan(h, w) {
+  const job = planning(h, w);
+  for (;;) {
+    const { done, value } = job.next();
+    if (done) return value;
+  }
+}
+// The same bit by bit: in a dense quarter a search takes milliseconds. It rests after every place that was looked at, and the herd has no places until all are found
+export function* planning(h, w) {
   const { K, seed } = h,
     ground = new Set(K.where || []);
   // the map often counts a sanctuary to the village beside it; houses and walls are asked for anyway
@@ -252,23 +261,33 @@ export function plan(h, w) {
   const { mire, spot } = h.site ?? {};
   // some keep to one spot, whatever the ground is called there
   if (spot) for (const k of spot) ground.add(k);
-  if (h.host) return (h.host.way?.length || plan(h.host, w)) && ((h.way = h.host.way), (h.bath = null), true);
+  if (h.host) {
+    if (!h.host.way?.length && !(yield* planning(h.host, w))) return false;
+    h.way = h.host.way;
+    h.bath = null;
+    return true;
+  }
   const good = (E, N, r) => ground.has(w.kind(E, N)) && w.ok(E, N, r, K);
-  h.way = [];
-  h.bath = null;
-  if (h.site?.perch?.length) return perches(h);
+  if (h.site?.perch?.length) {
+    h.way = [];
+    h.bath = null;
+    return perches(h);
+  }
+  const way = [];
+  let bath = null;
   // the dogs of a temple know where the shade is, beside the hall and under its roof, and look for it all over their square
   const cool = h.site && !spot && h.id === 'dog' && w.shade ? 150 : 0;
   let last = null;
   for (let k = 0, t = 0; t < 40 + cool && k < WAYS; t++) {
+    if (t) yield;
     const a = dice(seed, 20, t) * 2 * PI,
       // whoever lives by the water looks for the bank all over its square
       d =
         !last && (cool || (K.shore && t < 30))
           ? (cool ? 45 : 70) * dice(seed, 22, t)
           : (spot ? h.site.r : K.roam) * (last ? 0.35 + 0.65 * dice(seed, 21, t) : 0.02 * t * (1 + dice(seed, 22, t))),
-      E = (last ? h.way[0][0] : h.E) + cos(a) * d,
-      N = (last ? h.way[0][1] : h.N) + sin(a) * d;
+      E = (last ? way[0][0] : h.E) + cos(a) * d,
+      N = (last ? way[0][1] : h.N) + sin(a) * d;
     if (t < cool && !w.shade(E, N)) continue;
     if (mire && hypot(E - h.site.E, N - h.site.N) < 14) continue; // that is for the hot hours
     if (!good(E, N, K.big ? 1.6 : 0.35)) continue;
@@ -280,24 +299,29 @@ export function plan(h, w) {
     const high = K.high && w.wall ? w.wall(E, N, seed + t) : null;
     last = [E, N, 0, high];
     if (high) ((last[0] = high.E), (last[1] = high.N), (last[2] = high.h));
-    h.way.push(last);
+    way.push(last);
     if (high) last = [E, N, 0];
     k++;
   }
-  if (!h.way.length) return false;
+  if (!way.length) {
+    h.way = way;
+    return false;
+  }
+  h.way = way;
   h.ford = cared(h) ? ford(h, w) : null;
   // a wallow or a river near by
-  if (mire) h.bath = [h.site.E, h.site.N, 0, null, mire / K.r];
+  if (mire) bath = [h.site.E, h.site.N, 0, null, mire / K.r];
   else if (K.bath)
-    for (let t = 0; t < 24 && !h.bath; t++) {
+    for (let t = 0; t < 24 && !bath; t++) {
       const a = (t / 24) * 2 * PI,
-        [E0, N0] = h.way[0],
+        [E0, N0] = way[0],
         r = 12 + 5 * t,
         E = E0 + cos(a * 5) * r,
         N = N0 + sin(a * 5) * r,
         s = w.water(E, N);
-      if (s !== null && s - w.at(E, N) > 0.35 && s - w.at(E, N) < 2.5) h.bath = [E, N, 0];
+      if (s !== null && s - w.at(E, N) > 0.35 && s - w.at(E, N) < 2.5) bath = [E, N, 0];
     }
+  h.bath = bath;
   return true;
 }
 // whether its places are still free, and the ways between them

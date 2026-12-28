@@ -2,8 +2,9 @@
 // and takes the next; now and then one runs off with its piece. A place says where: P.point({ kind: 'feast', id, name: '', local: '', x, y, z, r }),
 // r: how far round the point pieces lie; from, to: the hours it is there (all day without them). By the common clock, so that everybody sees the
 // same one reach. No three.js.
+import { hypot } from './sum.js';
 import { dice } from '../../play/online/clock.js';
-const { hypot, min, max, abs, floor, atan2 } = Math;
+const { min, max, abs, floor, atan2 } = Math;
 export const ARM = 0.6, // so far from where it sits it reaches
   GRAB = 1.9, // seconds until it has a piece
   FAR = 8; // metres it runs with one

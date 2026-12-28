@@ -66,6 +66,19 @@ the bench's way 0.3 to 2.8 µs a ray before, 0.3 to 1.8 after; a picture's camer
 
 Of `ground` in solid.js (0.25 ms) three quarters are the animals asking (`under`, js/th/animals/world.js, nearly all from `bird` in life.js).
 
+**What the figure and the rays throw away** (`ms.cjs CHECKOUT --go drive --garbage`, KB a picture, one run each; the tool's numbers waver by a tenth):
+
+| | before | after |
+|---|---|---|
+| `of` in limbs.js | 239 | not seen any more |
+| `cut` in shapes.js | 78 | not seen any more |
+| all of js/play/hero | about 385 | 65 |
+| the whole page | 1999 | 1602 |
+
+`of` went up the skeleton with half a dozen lists for every bone, some sixty times a picture for two hands on a wheel. `cut` held a small function that shared two numbers with it: that
+makes objects of them in every call. Numbers kept in the file itself (`let NX`) are objects too; they lie in a Float64Array now. At the wheel the figure takes 39 us instead of 72
+(Node, three pairs). The same to the last bit: 17,360 poses (every vehicle, both bodies, all acts, swimming, climbing), 6,400 figures from files, 400,000 shapes with 23,576 hits.
+
 ## Tried and taken back
 
 - Solids only to 180 m instead of 300: half the memory and 1.4 ms less, but the milliseconds were animals that were no longer there: in the old city they settle only where solid.js knows the ground.
