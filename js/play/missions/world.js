@@ -1109,6 +1109,11 @@ function marks(at, spec) {
 }
 /** a scene or a talk is coming: a step of the story or null; asked again every half second */
 function soon(s) {
+  // whoever was not ready in time gets their fine face now
+  for (const id of W.stage?.cast ?? []) {
+    const p = actors.get(id)?.api?.person;
+    if (p?.stir && folk?.closer && !folk.closer(p)) return;
+  }
   if (!s || W.stage) return;
   const spec = s.spec ?? s.scene ?? {},
     shots = [...Object.values(spec.shots ?? {}), ...(s.lines ?? []).map((l) => l[3]?.shot)];

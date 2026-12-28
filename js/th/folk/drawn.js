@@ -6,7 +6,7 @@
 //   D.begin(eye); D.crowd(a, i, spot, d) for the crowd, D.person(p, t) for those awake; D.end()
 import * as THREE from 'three';
 import * as E from '../../engine.js';
-import { later, given } from '../../hooks.js';
+import { calm, later, given } from '../../hooks.js';
 import { ashore, moving } from '../../traffic/moving.js';
 import * as H from '../humans/index.js';
 import { COMMON } from '../humans/shade.js';
@@ -528,7 +528,8 @@ export class Drawn {
       dz = z - e.z,
       d = hypot(dx, dy + 0.9 * scale, dz),
       R = this.R;
-    if (d < R[0] * 1.6) f.near().catch((q) => console.warn('folk:', q.message));
+    // (while a scene is filmed only its own people get finer ones, see closer(): each is fifty milliseconds)
+    if (d < R[0] * 1.6 && !calm.on) f.near().catch((q) => console.warn('folk:', q.message));
     let l = 0;
     while (l < 4 && d > R[l]) l++;
     if (l > 3 || !(shown > 0)) return;
