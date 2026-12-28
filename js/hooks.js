@@ -176,7 +176,8 @@ export function runJobs(ms = 3, eye = null, streets = false) {
       } else if ((far.get(of) ?? 0) < best && !rests(of)) [near, best] = [i, far.get(of) ?? 0];
     }
     const now = awaited.at ? jobs.findIndex((j) => j.soon && !rests(j.of)) : -1,
-      first = now >= 0 ? [now] : streets || ++turn & 1 ? [plain, near] : [near, plain],
+      // (what was made by hand right there too: it does not take turns with the streets of the whole city)
+      first = now >= 0 ? [now] : awaited.at && best < 400 ? [near] : streets || ++turn & 1 ? [plain, near] : [near, plain],
       [j] = jobs.splice(first[0] < 0 ? first[1] : first[0], 1);
     const s = performance.now();
     try {
