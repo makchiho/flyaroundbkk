@@ -297,7 +297,8 @@ export function walkway(key, pts, { width = 3, perMetre = 0.3, who } = {}) {
 // snap: { share, hours: [from, to] }: between these hours that share of them now and then holds up a phone for a picture of what they look at
 function snapping(o, snap) {
   if (!snap) return;
-  const code = Math.max(1, Math.round(snap.hours[0] * 10)) * 1000 + Math.round(snap.hours[1] * 10);
+  const [from, to] = snap.hours ?? [0, 24], // (without hours: whenever they are there)
+    code = Math.max(1, Math.round(from * 10)) * 1000 + Math.round(to * 10);
   for (let i = 0; i < o.length; i += W)
     if (o[i + 10] > 1.5 && !o[i + 11] && h1(F(o[i + 8] * 53)) < (snap.share ?? 0.5)) o[i + 11] = code;
 }
@@ -1168,6 +1169,8 @@ export function spare(lines) {
   spared = lines;
   dirty();
 }
+/** whether a scene wants the ground at x, z for itself: whoever else is put by hand (js/th/folk) keeps off it as well */
+export const spares = (x, z) => spared.length > 0 && near_(x, z, x, z);
 /** a spot the crowd walks round (skirt) that somebody awake comes near: [x, z, r] or null; monks go there */
 export const skirted = (a, i, x, z) => (a.roles?.[i / W] === 'monk' ? null : spotNear(x, z, 3));
 /** whether somebody is sent home just now */

@@ -31,7 +31,7 @@ let reach = 110,
 const surveys = new Map(), // key of a cell -> { cell, D, told, squares: Map(q -> square), cost: Map(q -> [triangles plain, full]), firm: squares one bumps into, t: Uint8Array, tex }
   waiting = new Map(), // number of a question -> what to do with the answer
   going = new Set(); // what is fading in or out: { o: its meshes, v: its cell, out, age, then }
-export const stats = { squares: 0, tris: 0, ms: 0, most: 0, solids: 0 };
+export const stats = { squares: 0, tris: 0, ms: 0, most: 0, solids: 0, there: [] }; // there: told where a square has arrived, for tools/dev/houses/arrive.js
 let built = 0; // ms spent on building in this thread, which only happens without a worker: not counted
 const SOLID = nearFS(false),
   FADING = nearFS(true),
@@ -113,7 +113,19 @@ export async function init(ctx = {}) {
     for (const ag of [D.ag, D.poly?.ag])
       for (let i = 0; i < (ag?.length || 0); i += 2) ((lo = Math.min(lo, ag[i])), (hi = Math.max(hi, ag[i])));
     if (lo > hi) lo = hi = 0;
-    surveys.set(key, { key, cell, D, lo, hi, told: false, squares: new Map(), cost: new Map(), firm: new Set(), t: null, tex: null });
+    surveys.set(key, {
+      key,
+      cell,
+      D,
+      lo,
+      hi,
+      told: false,
+      squares: new Map(),
+      cost: new Map(),
+      firm: new Set(),
+      t: null,
+      tex: null,
+    });
   });
   hooks.drop.push((cell) => forget(cell.cx + '_' + cell.cy));
   hooks.shift.push((dx, dz) => {
@@ -125,6 +137,8 @@ export async function init(ctx = {}) {
         if (m.box) for (const p of [m.box.min, m.box.max]) ((p.x += dx), (p.z += dz));
       }
     rolls.shift(dx, dz);
+    ahead.x += dx;
+    ahead.z += dz;
     thought = 1e9;
   });
 }
@@ -240,7 +254,8 @@ function lie(mid, q) {
     half = ((LAND.n - 1) * LAND.step) / 2;
   if (!land.ready(mid.x + x0 + half, mid.z + z0 + half)) return null;
   const l = new Float32Array(LAND.n * LAND.n);
-  for (let j = 0, k = 0; j < LAND.n; j++) for (let i = 0; i < LAND.n; i++) l[k++] = land.at(mid.x + x0 + i * LAND.step, mid.z + z0 + j * LAND.step);
+  for (let j = 0, k = 0; j < LAND.n; j++)
+    for (let i = 0; i < LAND.n; i++) l[k++] = land.at(mid.x + x0 + i * LAND.step, mid.z + z0 + j * LAND.step);
   return l;
 }
 // four corners each, from the middle of the cell -> as pave() wants them
@@ -249,7 +264,14 @@ function spots(L, mid) {
   for (let i = 0; i < L.length; i += 8) {
     const [ax, az, bx, bz, cx, cz] = L.slice(i, i + 6),
       l = Math.hypot(bx - ax, bz - az);
-    out.push(mid.x + O.x + (ax + cx) / 2, -(mid.z + O.z + (az + cz) / 2), (bx - ax) / l, (az - bz) / l, l / 2, Math.hypot(cx - bx, cz - bz) / 2);
+    out.push(
+      mid.x + O.x + (ax + cx) / 2,
+      -(mid.z + O.z + (az + cz) / 2),
+      (bx - ax) / l,
+      (az - bz) / l,
+      l / 2,
+      Math.hypot(cx - bx, cz - bz) / 2,
+    );
   }
   return Float32Array.from(out);
 }
@@ -305,7 +327,11 @@ function arrive(v, key, q, s, r, env, detail) {
   }
   const pool = `house ${key} ${q}`;
   if (!r.lamps.length) glow.drop(pool);
-  else glow.light(pool, Float32Array.from(r.lamps, (n, i) => (i % 5 === 0 ? n + v.cell.mid.x : i % 5 === 2 ? n + v.cell.mid.z : n)));
+  else
+    glow.light(
+      pool,
+      Float32Array.from(r.lamps, (n, i) => (i % 5 === 0 ? n + v.cell.mid.x : i % 5 === 2 ? n + v.cell.mid.z : n)),
+    );
   tell(v, q, s.has === 2 ? r : null);
   fade(s.o, v, false, () => {
     s.o.a.material.dispose();
@@ -313,6 +339,8 @@ function arrive(v, key, q, s, r, env, detail) {
     hide(v, q, true);
     drop(s.old);
     s.old = null;
+    for (const f of stats.there)
+      f(v.cell.mid.x - S / 2 + ((q % N) + 0.5) * SIDE, v.cell.mid.z + S / 2 - (Math.floor(q / N) + 0.5) * SIDE, detail);
   });
 }
 function leave(v, key, q, s) {
@@ -342,10 +370,15 @@ function mind(eye) {
           E = x + O.x,
           N = -(z + O.z),
           id = `shop ${Math.round(E * 2)}_${Math.round(N * 2)}`;
-        if (d < (minding.has(id) ? 32 : 24)) near.push({ d: d - (minding.has(id) ? 5 : 0), id, E, N, y: k[i + 2], yaw: Math.PI - k[i + 3] });
+        if (d < (minding.has(id) ? 32 : 24))
+          near.push({ d: d - (minding.has(id) ? 5 : 0), id, E, N, y: k[i + 2], yaw: Math.PI - k[i + 3] });
       }
   if (!near.length && !minding.size) return;
-  if (!folk) return void (folk = import('../folk/index.js').then((m) => (folk = m.folk), () => (folk = {})));
+  if (!folk)
+    return void (folk = import('../folk/index.js').then(
+      (m) => (folk = m.folk),
+      () => (folk = {}),
+    ));
   if (!folk.company) return; // still on its way, or a page without people
   near.sort((a, b) => a.d - b.d).length = Math.min(near.length, 3);
   for (const [id, p] of minding) if (!near.some((q) => q.id === id)) (p?.remove(), minding.delete(id));
@@ -402,7 +435,9 @@ function choose(eye) {
       k = 0.7 + 0.6 * ((q * 0.618) % 1), // each square at its own time, or a whole street would shut at one stroke
       stale =
         s.env &&
-        (s.env.shops.some((v, i) => Math.abs(v - env.shops[i]) > 0.12 * k) || Math.abs(s.env.lit - env.lit) > 0.2 * k || Math.abs(s.env.late - env.late) > 0.3 * k);
+        (s.env.shops.some((v, i) => Math.abs(v - env.shops[i]) > 0.12 * k) ||
+          Math.abs(s.env.lit - env.lit) > 0.2 * k ||
+          Math.abs(s.env.late - env.late) > 0.3 * k);
     if (!s.want) leave(v, key, q, s);
     else if (!s.asked && (s.has !== s.want || stale)) want.push({ d: s.d + (s.has ? 30 : 0), v, key, q, s });
   }
@@ -414,7 +449,9 @@ function choose(eye) {
     if (!v.told) {
       if (!v.cell.full) continue; // its outlines are on their way
       const { a, b, ag, poly, cars, lanes, beside, dine } = v.D, // beside: streets of the next cells that pass its edge
-        lines = [...(cars || []), ...(lanes || []), ...(beside || [])].filter((l) => !l.h && l.c < 8).map(({ x, y, w, c }) => ({ x, y, w, c })),
+        lines = [...(cars || []), ...(lanes || []), ...(beside || [])]
+          .filter((l) => !l.h && l.c < 8)
+          .map(({ x, y, w, c }) => ({ x, y, w, c })),
         { mid } = v.cell;
       send({ survey: key, S, east: mid.x + O.x, north: -(mid.z + O.z), old: home(), D: { a, b, ag, dine, poly: poly && { p: poly.p, n: poly.n, a: poly.a, ag: poly.ag, i: poly.i }, roads: lines } }); // prettier-ignore
       v.told = true;
@@ -434,6 +471,21 @@ function choose(eye) {
   }
   return still ? sent + late : want.length;
 }
+// Who drives looks ahead: the circles lie round a point as far in front as one gets in 0.8 seconds, but never so far that the houses beside one are left out
+const ahead = { x: 0, z: 0, u: 0, w: 0, on: false }, // the last place of the eye, and metres a second
+  front = new THREE.Vector3();
+function lead(dt, eye) {
+  const u = (eye.x - ahead.x) / (dt || 1),
+    w = (eye.z - ahead.z) / (dt || 1),
+    jump = !ahead.on || !dt || Math.hypot(u, w) > 90, // set down somewhere else
+    k = Math.min(1, dt * 3);
+  ahead.u = jump ? 0 : ahead.u + (u - ahead.u) * k;
+  ahead.w = jump ? 0 : ahead.w + (w - ahead.w) * k;
+  ((ahead.x = eye.x), (ahead.z = eye.z), (ahead.on = true));
+  const v = Math.hypot(ahead.u, ahead.w),
+    far = v < 5 || still ? 0 : Math.min(0.8, (fine * 0.75) / v); // on foot all stays as it was
+  return front.set(eye.x + ahead.u * far, eye.y, eye.z + ahead.w * far);
+}
 let left = 0;
 export function update(dt, eye) {
   if (!send) return;
@@ -446,9 +498,9 @@ export function update(dt, eye) {
   thought += dt;
   if ((minded += dt) > 0.7 || still) ((minded = 0), mind(eye));
   if (still) for (let i = 0; i < 400 && (left = choose(eye)); i++);
-  else if (thought > 0.12) {
+  else if ((lead(dt, eye), thought > 0.12)) {
     thought = 0;
-    left = choose(eye);
+    left = choose(front);
   }
   for (const g of [...going]) {
     if (!still && !g.o.a.layers.mask) continue; // its program is not ready
@@ -471,6 +523,8 @@ export function tally() {
   }
   return stats;
 }
+/** For checks: how far the built houses and those in full reach, metres */
+export const range = (r, f) => ((reach = r), (fine = f));
 /** For checks: everything round the eye at once */
 export async function settle(eye) {
   for (let i = 0; i < 600; i++) {

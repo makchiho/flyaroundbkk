@@ -231,7 +231,8 @@ class Person {
     if (this.figure) this.figure.rides = !!this.deck;
     const { x, y, z, yaw } = this.at,
       out = this.seated; // just got out of something
-    if (out) this.rise(x, y, z);
+    if (out) this.rise(x, y, z, S.act === 'knock');
+    else if ((this.bare || this.helmet) && S.act !== 'knock') this.unhelm();
     this.shelter(dt, S);
     if (this.first)
       S = {
@@ -258,7 +259,7 @@ class Person {
       this.aside = does.turn ?? 0;
       this.backs = !!does.back;
     }
-    this.mover.step(dt, this.at, out && this.glide ? { ...S, blend: 0.7 } : S, S.ground ?? floor_);
+    this.mover.step(dt, this.at, out && this.glide ? { ...S, blend: S.act === 'knock' ? 0.25 : 0.7 } : S, S.ground ?? floor_);
     m4.makeRotationY(PI - yaw)
       .scale(one.setScalar(this.k))
       .setPosition(x, y, z);
@@ -287,6 +288,8 @@ class Person {
     const two = s.style === 'bike' || s.style === 'cycle',
       sits = this.seated;
     if (!sits) this.settle(ride, s, two ? 0.7 : ride.hinge && !place && ride.way < 1 ? 0.3 : 1.1);
+    // also when one changes from a car to a scooter without getting up in between, and back
+    if (!!s.helmet !== !!this.helmet) this.helm(!!s.helmet);
     this.at = { x: 0, y: 0, z: 0, yaw: 0 };
     const g = this.glide;
     const h = s.hip;
@@ -352,20 +355,28 @@ class Person {
         held = ['footL', 'footR'].map((n) => new THREE.Vector3().fromArray(this.frame.p[BONE[n]]).applyMatrix4(from));
       this.glide = { t: 0, T, from, held, high: T < 0.5 ? 0 : T < 1 ? 0.1 : -0.06 };
     }
+  }
+  helm(on) {
+    if (!on) return this.unhelm();
     // a figure out of a file has a helmet that is put over it, see pose()
-    this.helmet = !!seat.helmet;
-    if (seat.helmet && this.outfit && this.outfit.head !== 'helmet' && !this.outfit.figure) {
+    this.helmet = true;
+    if (this.outfit && this.outfit.head !== 'helmet' && !this.outfit.figure) {
       this.bare = this.outfit;
       this.look(this.outfit);
     }
   }
   /** and back on one's feet */
-  rise(x, y, z) {
+  // thrown: off the saddle in one go, and the helmet stays on until one stands
+  rise(x, y, z, thrown = false) {
     const f = this.last,
       near = this.recent() && Math.hypot(f.elements[12] - x, f.elements[13] - y, f.elements[14] - z) < 4.5;
-    this.glide = !near ? null : this.byDoor ? { t: 0, T: 0.25, from: f.clone(), high: 0 } : { t: 0, T: 0.8, from: f.clone(), high: 0, soon: 0.6 }; // prettier-ignore
-    this.byDoor = this.helmet = false;
+    this.glide = !near ? null : this.byDoor || thrown ? { t: 0, T: 0.25, from: f.clone(), high: 0 } : { t: 0, T: 0.8, from: f.clone(), high: 0, soon: 0.6 }; // prettier-ignore
+    this.byDoor = false;
     this.seated = null;
+    if (!thrown) this.unhelm();
+  }
+  unhelm() {
+    this.helmet = false;
     const { bare } = this;
     this.bare = null;
     if (bare) this.look(bare);

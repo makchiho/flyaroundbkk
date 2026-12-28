@@ -12,6 +12,7 @@ import { hooks } from '../../hooks.js';
 import { land, KIND } from '../../land/index.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { Minds, Person, REACH } from './mind.js';
+import { bodies } from './crash.js';
 import { whoIs, dressFor } from './cast.js';
 import { KNEELS } from './temple.js';
 import { fit } from './fit.js';
@@ -156,6 +157,7 @@ function sense(dt) {
     const s = play.ride.size; // [width, height, length]
     me.size[0] = s ? s[0] / 2 : 0.8;
     me.size[1] = s ? s[2] / 2 : 1.7;
+    me.high = s ? s[1] : 1.6;
     if (play.input.horn) minds.sign !== 'horn' && minds.gesture('horn', true);
     else if (minds.sign === 'horn') minds.gesture('horn', false);
   }
@@ -298,6 +300,9 @@ function step(dt) {
       (Math.hypot(p.x - eye.x, p.z - eye.z) < lens ||
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
+    // where a scene is made nobody else stands about: gone with the cut, and back when the player is far (whoever keeps a shop stays in it)
+    p.off_stage = !p.with && !/^(story|shop)/.test(p.id) && people.spares(p.x, p.z) && (filmed || !!p.off_stage);
+    if (p.off_stage) p.thin = 1;
   }
   // their buffers are made when somebody is near for the first time: who only flies never needs them. Whoever is painted (drawn.js), or will be
   // as soon as the figure has come, needs none; the few others (monks, dancers, scarves) take fewer places, on a phone 6 MB instead of 12.
@@ -486,7 +491,9 @@ let quiet = 0;
 // something has happened that people have a word for; not everybody says it, and never all at once
 function remark(p, topic) {
   if (p.with) return;
-  const often = { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 1, stare: 0.3, gather: 0.35 }[topic] ?? 0.4;
+  const often =
+    { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 1, shock: 1, knocked: 1, stare: 0.3, gather: 0.35 }[topic] ??
+    0.4;
   if ((quiet > 0 && topic !== 'miss' && topic !== 'wai' && topic !== 'bump') || roll(p, 3) > often) return;
   quiet = 2.2;
   const l = talk.say(topic, p.who, now(), {}, roll(p, 4));
@@ -724,6 +731,12 @@ export const folk = {
     return p ? [p.x, (p.stir?.high ?? p.y) + (p.mode > 2.5 && p.mode < 3.5 ? 1.35 : p.who.size * 1.7) + 0.24, p.z] : null;
   },
   gesture: (what, on = true) => minds?.gesture(what, on),
+  /** somebody awake (or their id) is knocked over by what comes with push = [vx, vz], metres a second in the scene. They fly, land, get up, dust
+   * themselves off and go on; p.fall.phase: air, lie, sit, up, brush. how: { kind } as in KINDS of js/play/hero/tumble.js */
+  knock(who, push, how) {
+    const p = typeof who === 'object' ? who : minds?.get(who);
+    return p && !p.ridden ? minds.knock(p, push, how) : null;
+  },
   /** somebody of your own, see SEAMS.md */
   put: (o) => company.put(o),
   /** the same words as for put(): they will be put there soon, so that their bodies are ready by then */
@@ -808,6 +821,8 @@ const word = (p, topic) => {
 export function start() {
   if (minds) return folk;
   minds = new Minds(world, phone() ? 16 : 30);
+  // whoever drives into them: js/play/wheels-thing.js
+  (play.bodies ??= []).push((x, z, r, out) => bodies(minds, x, z, r, out));
   things = new Things(phone() ? 90 : 170);
   company = new Company(Object.assign(outdoors, { minds, now }));
   risen();

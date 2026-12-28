@@ -10,7 +10,7 @@ import { CAST, GUESTS, who, whereabouts } from '../../js/play/missions/cast.js';
 import { CONDITIONS } from '../../js/play/missions/cond.js';
 import { RIDES } from '../../js/play/missions/rides.js';
 import { flatten, width } from '../../js/play/missions/steps.js';
-import { Run } from '../../js/play/missions/engine.js';
+import { Run, bends } from '../../js/play/missions/engine.js';
 import ITEMS from '../../js/play/missions/items.js';
 import P from '../../js/play/missions/places.js';
 import POINTS from '../../js/play/missions/points.js';
@@ -36,10 +36,14 @@ const LEGS = JSON.parse(readFileSync(new URL('./missions-legs.json', import.meta
   }
   if (seen.size < 100) bad('cast', 'only', seen.size, 'names found: does the test still read the file rightly?');
 }
+// what moves on its own feet, or rolls: world.js draws it. One it does not know leaves the player waiting for ever
+const LOOSE = new Set(
+  [...readFileSync(new URL('../../js/play/missions/world.js', import.meta.url), 'utf8').split('\nconst LOOSE = {')[1].split('\n};')[0].matchAll(/^  (\w+)\(/gm)].map((q) => q[1]),
+); // prettier-ignore
 const THAI = 66, // letters that fit two rows of a phone, without the vowels above and below
   ENGLISH = 80;
 const KNOWN = new Set([...Object.keys(CAST), ...Object.keys(GUESTS), 'you', 'radio', 'crowd']);
-const LINE = new Set(['at', 'wait', 'act', 'look', 'mood', 'shot', 'sky', 'cue', 'if', 'walk']);
+const LINE = new Set(['at', 'wait', 'act', 'look', 'mood', 'wears', 'shot', 'sky', 'cue', 'if', 'walk']);
 const STEP = new Set('go ride off fly leap train race chase follow find photo sneak tune cook until wait hold say meet scene choose title set give put jump'.split(' ')); // prettier-ignore
 function lineOk(id, l) {
   if (!Array.isArray(l) || l.length < 3) return bad(id, 'not a line', JSON.stringify(l).slice(0, 80));
@@ -96,7 +100,7 @@ for (const m of ALL) {
     if (s.path) for (let k = 1; k < s.path.length; k++) if (!WAYS[s.path[k - 1] + '>' + s.path[k]]) bad(where, 'no way', s.path[k - 1], '>', s.path[k]); // prettier-ignore
     if (s.to && s.do === 'jump' && names[s.to] === undefined) bad(where, 'no label', s.to);
     for (const k of ['lost', 'late']) if (s[k] && names[s[k]] === undefined) bad(where, 'no label', s[k]);
-    for (const r of [...list(s.by), ...list(s.kind)]) if (r !== 'foot' && !RIDES[r] && !s.pace) bad(where, 'no vehicle', r);
+    for (const r of [...list(s.by), ...list(s.kind)]) if (r !== 'foot' && !RIDES[r] && !LOOSE.has(r)) bad(where, 'no vehicle', r);
     const ride = list(s.by).find((b) => b !== 'foot') ?? (s.do === 'ride' ? s.kind : null),
       goal = s.to ?? s.at;
     if (ride && P[goal] && s.do !== 'jump') {
@@ -250,6 +254,21 @@ for (const m of ALL) {
     bad(m.id, 'taken up again', e.stack.split('\n').slice(0, 3).join(' '));
   }
 }
+// while the day turns to that of a feast behind closed eyes the step has not begun: nobody speaks, no second runs
+for (const m of ALL) {
+  const i = m.steps.findIndex((s) => s.feast);
+  if (i < 0) continue;
+  const W = new World(),
+    run = new Run(m, W);
+  run.enter(i);
+  const was = run.i;
+  W.turning = () => true;
+  for (let k = 0; k < 200; k++) run.step(0.05);
+  if (run.i !== was || run.t || run.ui.line) bad(m.id, 'goes on behind the curtain of the feast');
+  W.turning = () => false;
+  run.step(0.05);
+  if (!run.t && run.i === was) bad(m.id, 'stands still after the curtain of the feast');
+}
 // how long it takes, and whether the time allowed is fair: a calm driver needs a quarter less than there is
 for (const m of ALL) {
   const r = took[m.id];
@@ -274,6 +293,16 @@ for (const m of ALL) {
   });
   if (times)
     console.log(m.id.padEnd(22), min.toFixed(1).padStart(5), 'min', r.run.steps.map((s, i) => (r.spent[i] > 25 ? `${s.do}:${s.to ?? s.whom ?? s.rival ?? s.at ?? ''} ${r.spent[i] | 0}` : null)).filter(Boolean).join(' ')); // prettier-ignore
+}
+
+// ---- down the stairs, not over the railing: the mark follows the way for as long as it is clearly longer than the straight line ----
+{
+  const w = [[0, 0], [10, 0], [10, 6], [0, 6]], // prettier-ignore
+    m = {},
+    at = (E, N, how = m) => String(Object.values(bends(w, { E, N }, how) ?? ['-']));
+  // at the start, by the railing with the end straight below it, round the two corners; and over the railing after all
+  const got = [at(0, 0.5), at(1, 4), at(9.6, 0.3), at(10, 5.5), at(0.5, 6), at(3, 6, {})];
+  if (got.join(' ') !== '10,0 10,0 10,6 0,6 - -') bad('bends', got.join(' '));
 }
 
 // ---- the whole story in order ----

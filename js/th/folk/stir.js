@@ -5,6 +5,7 @@
 import { BONE, MAN, WOMAN, rest } from '../../play/hero/rig.js';
 import { AT, Poser, clamp, fresh, gait, h1, mix, slow, ss, strideOf } from './pose.js';
 import { ACTS, FIXED, LAST } from './acts.js';
+import { Fallen } from './fallen.js';
 import { syllables } from './gestures.js';
 import { Gaze } from '../../play/hero/gaze.js';
 
@@ -12,7 +13,7 @@ const { sin, cos, atan2, hypot, abs, min, max, PI } = Math,
   turnTo = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
   ease = (rate, dt) => 1 - Math.exp(-rate * dt),
   // seconds to come and to go
-  COME = { startle: 0.12, bumped: 0.2 },
+  COME = { startle: 0.12, bumped: 0.2, stumble: 0.12 },
   // these know by themselves how to sit
   SEATED = new Set([
     'sit',
@@ -60,6 +61,7 @@ export class Stir {
   wanted(p, wx) {
     const o = [],
       act = p.act;
+    if (p.fall) return act ? [act] : o; // whoever is being knocked over lets go of everything
     if (p.seat && !SEATED.has(p.base) && !SEATED.has(act)) o.push('sit');
     if (p.base && !(act && FIXED.has(act)) && act !== 'startle' && act !== 'bumped') o.push(p.base);
     const wet = wx === 'rain' || wx === 'storm';
@@ -81,7 +83,7 @@ export class Stir {
   /** Turning on the spot: the feet stay where they stand while the body turns, and follow one after the other with a small step */
   tread(P, dt, bound) {
     const { p, feet } = this,
-      free = p.go > 0.05 || p.ridden || p.seat || bound || this.first;
+      free = p.go > 0.05 || p.fall || p.ridden || p.seat || bound || this.first;
     for (const f of feet) if (free) ((f.yaw = f.to = p.yaw), (f.t = 1));
     if (free) return;
     if (feet.every((f) => f.t >= 1)) {
@@ -152,7 +154,7 @@ export class Stir {
     this.high += (p.y - this.high) * (p.ridden || abs(p.y - this.high) > 1.2 ? 1 : ease(11, dt || 1));
     let lift = null;
     // (whoever sits is carried by the seat: reaching for a floor far below would draw the hips down through it)
-    if (ground && height && !p.ridden && !p.seat) {
+    if (ground && height && !p.ridden && !p.seat && !p.fall?.f.keys) {
       const c = cos(p.yaw),
         s = sin(p.yaw);
       ['footL', 'footR'].forEach((n, i) => {
@@ -164,6 +166,7 @@ export class Stir {
       if (abs(this.lift[0]) + abs(this.lift[1]) > 0.006) lift = this.lift;
     }
     this.poser.set(P, p.x, this.high, p.z, p.yaw, lift);
+    if (p.fall?.f.keys) (this.fallen ??= new Fallen(this.poser)).pose(P, p.fall);
     // what hangs loose lags behind, and the wind plays with it
     p.sway ??= [0, 0, 0, 0];
     const go = min(p.speed, 3);

@@ -83,6 +83,12 @@ export class Company {
         if (q.p) ((q.p.base = name), self.hold(q.p, name, o));
         return this;
       },
+      /** sit: what one sits on, mud: 0..1. It holds as well for somebody who is not there yet, because they are far away */
+      be(how) {
+        Object.assign(o, how);
+        if (q.p) ((q.p.seat = o.sit ?? 0), (q.p.mud = o.mud ?? 0));
+        return this;
+      },
       face(E, N) {
         q.yaw = Math.atan2(E - q.E, N - q.N);
         if (q.p) q.p.home = q.yaw;
