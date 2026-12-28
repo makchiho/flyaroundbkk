@@ -1644,6 +1644,11 @@
   font-size: 17px;
   font-weight: 400;
 }
+/* fading, they are no longer to be touched: a thumb that comes down on them now wants to walk or steer */
+:is(.play, .fly, .story, .reading, .bare, .clean) #go,
+:is(.play, .fly, .story, .reading, .bare, .clean) #go * {
+  pointer-events: none;
+}
 :is(.play, .fly, .story, .reading, .bare, .clean) #go {
   opacity: 0;
   visibility: hidden;
@@ -3425,4 +3430,10 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
 #hud.no-photo > .h-photo {
   opacity: 0;
   visibility: hidden !important;
+}
+/* the longest names of places in two lines, not three, on a narrow phone */
+@media (max-width: 400px) {
+  .a-card h2 {
+    font-size: 26px;
+  }
 }
