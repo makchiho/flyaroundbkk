@@ -176,6 +176,12 @@ vec3 over(vec3 a, vec3 mask, float far, out float plain) {
 `;
 const PLAIN = 'vec2 g = R.rg * 2. - 1.;';
 const DAMP = 'alb *= mix(1., .6, uSoaked); rough = mix(rough, .3, uSoaked * .7);';
+/** mud out of a wet field, most of it low down; it needs vB, alb and uMud */
+export const MUD = `    vec2 mu = vec2(vB.x + vB.z * .7, vB.y - vB.z * .3);
+    float mn = textureLod(tNoise, mu * 1.7, 0.).r * .55 + textureLod(tNoise, mu * 6.1 + .3, 0.).r * .3 + textureLod(tNoise, mu * 19., 0.).r * .15,
+      on = mn - .74 + uMud * (.2 + .34 * (1. - smoothstep(.25, 1.75, vB.y))), md = smoothstep(-.01, .035, on);
+    alb = mix(alb, mix(vec3(.21, .125, .07), vec3(.095, .052, .028), smoothstep(0., .13, on)) * (.8 + .5 * textureLod(tNoise, mu * 31., 0.).r), md * .95);
+`;
 /** rain begins in spots, on shoulders and hair first; cloth goes dark and dull-glossy, skin keeps its colour and shines, hair does both. It stays opaque */
 const WET = `
   vec3 mk = texture2D(tMask, uv).rgb;
@@ -184,11 +190,7 @@ const WET = `
   alb *= mix(1., mix(.46, .86, skinny), wet);
   rough = mix(rough, mix(mix(.36, .24, hairy), .27, skinny), wet * .85);
   if (uMud > .01 && length(vec2(abs(vB.x) - uEyes.x, vB.y - uEyes.y)) > .035 - .03 * step(vB.z, .03)) {
-    vec2 mu = vec2(vB.x + vB.z * .7, vB.y - vB.z * .3);
-    float mn = textureLod(tNoise, mu * 1.7, 0.).r * .55 + textureLod(tNoise, mu * 6.1 + .3, 0.).r * .3 + textureLod(tNoise, mu * 19., 0.).r * .15,
-      on = mn - .74 + uMud * (.2 + .34 * (1. - smoothstep(.25, 1.75, vB.y))), md = smoothstep(-.01, .035, on);
-    alb = mix(alb, mix(vec3(.21, .125, .07), vec3(.095, .052, .028), smoothstep(0., .13, on)) * (.8 + .5 * textureLod(tNoise, mu * 31., 0.).r), md * .95);
-    rough = mix(rough, .4, md * smoothstep(.02, .15, on));
+${MUD}    rough = mix(rough, .4, md * smoothstep(.02, .15, on));
   }
 `;
 /** Close to strong orange lamps skin turned into flat orange paint. An eye gets used to such light: at night a part of its tint goes, more on

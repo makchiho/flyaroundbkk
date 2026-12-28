@@ -13,7 +13,7 @@ import { COMMON } from '../humans/shade.js';
 import { light, tones, DRESS_GLSL, UNPACK_GLSL } from '../humans/looks.js';
 import { KEY, KEY_GLSL } from '../../play/hero/key.js';
 import { LAMPS } from '../../play/hero/shade.js';
-import { PAINTED } from '../../play/hero/shade-whole.js';
+import { MUD, PAINTED } from '../../play/hero/shade-whole.js';
 import { painting } from '../../play/hero/draw.js';
 import { chinned, elbows, smoothed, wrists } from '../../play/hero/mend.js';
 import { BONE } from '../../play/hero/rig.js';
@@ -137,11 +137,12 @@ vec3 under(vec3 a, vec3 m) {
 const NEAR = `${COMMON}
 ${VARY.replace('varying vec2 vUv;', 'varying vec2 vUv; varying vec3 vP, vE, vN; varying vec4 vT;')}
 #define uLook vEye.xyz
-#define uSoaked vEye.w
+#define uSoaked mod(vEye.w, 2.)
+#define uMud (floor(vEye.w * .5) * .1)
 vec4 topped();
 uniform vec2 uHeadAt; varying vec3 vB; uniform sampler2D tMask;
 ${MASK}
-${drop(PAINTED, ['uHair', 'uSkin', 'uTop', 'uLegs', 'uLook', 'uSoaked', 'tMask'])
+${drop(PAINTED, ['uHair', 'uSkin', 'uTop', 'uLegs', 'uLook', 'uSoaked', 'uMud', 'tMask'])
   .replace('varying vec2 vSuit;', 'const vec2 vSuit = vec2(-9., 0.);')
   .replace('varying vec3 vB;', '')
   .replaceAll('texture2D(tMask, uv).rgb', 'masked(uv)')
@@ -169,7 +170,10 @@ void main() {
   vec3 alb = dressed(s * s * (s * .305306 + .682171) + s * .012523, m, uHair, uSkin, uTop, uLegs);
   alb = under(alb, m);
   ${l > 1 ? 'if (vBare > .5 && vB.y < .085) alb = vSkin.rgb;' : ''}
-  alb *= mix(1., mix(.55, .86, m.g), vEye.w);
+  alb *= mix(1., mix(.55, .86, m.g), mod(vEye.w, 2.));
+#define uMud (floor(vEye.w * .5) * .1)
+  if (uMud > .01 && vB.y < uHeadAt.y) {
+${MUD}  }
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   gVis = 0.; gWet = 0.; gLoc = .16; gGlow = .25;
   vec3 c = lit(alb, N, vP, .85, 0., .02, 1.) + lamplight(alb, N, V, vP, .85, .028, 1., .3, .6), wrap = vec3(.22, .13, .10);
@@ -616,7 +620,7 @@ export class Drawn {
     EYES[1] = ball * sin(g[1]);
     EYES[2] = shut;
     const [x, y, z, turn, scale] = q && posed ? [q.x, q.y, q.z, PI - q.yaw, q.scale] : [p.x, p.y, p.z, PI - p.yaw, (p.who.size * 1.7) / TALL]; // prettier-ignore
-    this.put(f, x, y, z, turn, row, -(f.live + 1), w, scale, c, b, 1 - (p.thin ?? 0), EYES, p.soaked ?? 0, on);
+    this.put(f, x, y, z, turn, row, -(f.live + 1), w, scale, c, b, 1 - (p.thin ?? 0), EYES, min(p.soaked ?? 0, 1) + 2 * Math.round((p.mud ?? 0) * 10), on); // wet and muddy in one number
     if (posed) f.live++;
     p.shown = p.leaving ? p.live : 1; // mind.js lets them go back to their round when nothing of it shows any more
   }

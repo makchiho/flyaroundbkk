@@ -364,7 +364,7 @@ function actor(id, place, o = {}) {
   if (was) {
     a.api?.move(a.E, a.N, a.y, a.yaw);
     a.api?.act(does(a.pose));
-    if (a.api?.person) ((a.api.person.seat = a.sits), (a.api.person.mud = a.pose === 'mud' ? 0.85 : 0));
+    a.api?.be?.({ sit: a.sits || undefined, mud: a.pose === 'mud' ? 0.85 : 0 }); // they may be far off still: it is kept until they come
   } else {
     actors.set(id, a);
     if (LOOSE[movers.get(id)?.kind]) mover(id, null); // it has stopped running away
