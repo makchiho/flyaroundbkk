@@ -68,3 +68,39 @@ Seen on the way, not touched: at Siam on a computer the plain boxes that cast th
 ## Not begun
 
 Triangles and calls by block on a computer.
+
+## Siam and the railway in the first picture: made beforehand, or not?
+
+Asked for: the blocks and the viaduct as finished numbers in a file. Measured first (phone, processor slowed four times), and the shapes are not where the time is:
+
+| before, ms | Siam Square, MBK, Paragon | |
+| --- | --- | --- |
+| painting signs | 1 375 | lettering: a file of it would be a picture, and not the same to the dot |
+| solids | 600 | 150 000 triangles: about as long on a line of 10 Mbit/s as it takes to make them |
+| clearing the walls of the lots | 450 | |
+| walls, parts, the rest | 900 | |
+
+The railway, 1 700 ms: packed at steps of 2 mm it is 0.57 MB, 0.46 s on that line. It would save the slow phone about 1 s and cost the ordinary one 0.1. So **no file**; instead less work, and none for what is
+not in the picture:
+
+- The railway is 14 pieces and 5 stations, each a place of its own, nearest first. The opening looks west: three stations and most of the viaduct are behind it and come after the
+  first picture. 1 700 -> 950 ms. National Stadium and Siam are in the picture and stay.
+- The map of lamplight and shade of the ground (750 ms) is made by a helper that goes when it is done (js/hero/lamplight-worker.js); by day the shade is needed too, so it cannot
+  wait for the lamps. The same to the last of 4 176 000 bytes. The page does it where a helper is not to be had.
+- Signs that nobody sees wait. That is little at the opening: 357 of 403 are in sight from 42 m up. After a return to Bangkok those in sight are painted first now.
+- Clearing: only the walls round about are gone through, not all of them for every surface. 450 -> 200 ms.
+- The triangles of `Build` are worked out in plain numbers, the solids of a block are not copied one by one, the queue asks once for every place whether it rests. Every corner of all nine
+  blocks, Yaowarat and Wat Pho is the same to the last bit (checksums).
+- The last step of a block, 44 ms and more (and 47 in `houses`' list), is cut in pieces: none over 8 ms but the last, which was 5 to 17 for the blocks that go up while one looks.
+
+`tools/dev/eyes/minute.cjs`, packed, 10 Mbit/s, six pairs in turns, seconds to the first picture, median (lowest to highest):
+
+| | before | after |
+| --- | --- | --- |
+| slow phone | 22.3 (20.8 - 23.1) | **20.7** (19.5 - 21.8), sooner in each of the six pairs |
+| ... until the district stands | 14.5 | 12.4 |
+| phone | 11.4 (10.9 - 11.8) | 11.5 (11.1 - 11.5): **no gain** |
+| ... until the district stands | 4.2 | 2.6; then it waits for squares and layers, which is the line |
+
+What did not help: many signs on one canvas before it is handed over (the browser paints only when it is read, so the time is the lettering itself). What is left of mine on the slow phone: signs 1.1 s
+(could go to a helper, with the typefaces fetched there once more and some 30 MB for it at the fullest moment of the start: not done), shapes of the blocks about 1.5, railway 0.95.
