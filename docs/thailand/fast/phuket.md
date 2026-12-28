@@ -44,7 +44,7 @@ The tool has changed: triangles and calls are now the middle of 40 frames, then 
 | rawai | 19 s | 23 s | 490k, 517k | 74, 94 | 372 = 75 + 289 + 8 MB | 1010 MB |
 | phuket-airport | 7 s | 25 s | 324k, 432k | 63, 134 | 373 = 72 + 293 + 8 MB | 812 MB |
 
-By the middle frame five of fourteen are over 700k (Patong, Trang, Old Town, Kata, Karon), by the largest ten. The card is over 250 MB everywhere, textures 273 to 293 MB of it.
+By the middle frame five of fourteen are over 700k (Patong, Trang, Old Town, Kata, Karon), by the largest eight. The card is over 250 MB everywhere, textures 273 to 293 MB of it.
 Promthep's 1183 MB did not come again: 785, 758, 785 MB. Rawai has the most now, 1010 MB in one run (967 before); not repeated.
 
 ## What was done
