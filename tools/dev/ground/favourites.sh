@@ -11,7 +11,7 @@ for n in "$@"; do
   case $n in
     surf) at=98.296269,7.901210 v="E:-243071,N:-646558,up:1.2,yaw:255,pit:-16,h:16.8" ;;
     fields) at=98.993383,18.869116 v="E:-166196.95,N:566345.5,up:1.4,yaw:268,pit:-5,h:18" ;;
-    road) at=98.937734,18.807571 v="E:-172061,N:559537,up:1.7,yaw:${YAW:-260},pit:${PIT:--8},h:17.2" ;;
+    road) at=98.937734,18.807571 v="E:-172061,N:559537,up:1.7,yaw:170,pit:-3,h:8.5" ;;
   esac
   LITE=0 W=1600 H=900 GAME=$at "$here/open.sh"
   M=590 C=1 "$here/see.sh" "favourite-$n" "const {clock}=await import(new URL('js/play/online/clock.js',document.baseURI));clock.date=()=>({year:2026,month:2,day:15,weekday:0});await look({$v,n:6})" | tail -1

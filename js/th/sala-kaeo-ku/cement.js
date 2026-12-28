@@ -6,7 +6,7 @@ const { sin, cos, PI, max, min } = Math;
 export const GREY = [0x85817a, 0x7a766e, 0x908b80, 0x827a6e];
 /** the ink of all of it: what: 'skin' | 'robe' | 'hair' | 'eye' as the kit's figures ask for it */
 export const cement = (k = 0, age = 0.75) => (g, what) => g.ink('concrete', what === 'eye' ? 0x4c4842 : what === 'hair' ? 0x6c675e : GREY[k % 4], { age: what === 'hair' ? min(1, age + 0.15) : age, glow: 0.5 }); // prettier-ignore
-const cells = (g, h) => (g.close ? max(0.0135, 0.075 / h) : g.fine ? max(0.022, 0.12 / h) : 0.045);
+const cells = (g, h) => (g.close ? max(0.0135, 0.075 / h) : g.fine ? max(0.022, 0.12 / h) : max(0.045, 0.17 / h)); // never finer from afar than from near by
 const kept = new Map(), once = (key, make) => (kept.has(key) || kept.set(key, make()), kept.get(key)); // prettier-ignore
 export const skin = (g, body, h, k = 0, age) => lay(g, body, cells(g, h), [[() => cement(k, age)(g, 'skin')]]);
 /** a crown of rings that ends in a spire, r wide, h high */

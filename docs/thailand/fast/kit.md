@@ -75,8 +75,23 @@ phu-kradueng/low.js 199,000 (5), pha-sorn-kaew 187,000 (1), hin-sam-wan 186,000 
 
 Limestone (karst.js) looks dear in this list only because it is in 13 places: about 4,000 triangles for 48 m of cliff, 48,000 on average all round a place. Looked at, left alone.
 
-### Heaviest single parts there (finer level, phone), for whoever owns them
-Tiger Cave pagoda 81,000 (17 chedis, seen so up to 231 m) - Phanom Rung first bridge 73,000 - Phu Kradueng pine 72,000 -
-Ko Panyee lanes 69,000 (55,000 of them round posts, andaman.js:231) - Golden Triangle kiosks 67,000 - Phuket Old Town north 7 59,000 - Cabbage Hill cut 57,000 - Hin Sam Wan rock 1.3 and 1.4 57,000 each -
-Phumin hall 55,000 - Phanan Choeng gates 54,000 - Phra Singh library 54,000 - Chiang Mai Gate market 53,000.
-`node tools/dev/kit/who.mjs PLACE 'PART' [LEVEL]` says which lines draw them.
+### Heavy single parts, made lighter
+A long part turns fine as a whole as soon as one end of it is near. These are cut now, by `g.nook()` or into several parts, with the same distances as before: what stands before the eye is as fine as it was.
+Triangles of the whole place, all round its first spot, phone (`census.mjs --phone --arrival`, the same tool on both states):
+| | before | after | how |
+| --- | --- | --- | --- |
+| Three Whale Rock | 194,000 | 128,000 | pieces of 31 m instead of 62 |
+| Tiger Cave | 239,000 | 175,000 | the 16 small chedis of the pagoda are copies |
+| Ko Panyee | 176,000 | 122,000 | lanes in squares of 90 m; posts without lids nobody sees |
+| Golden Triangle | 161,000 | 110,000 | each kiosk for itself |
+| Phanom Rung | 187,000 | 145,000 | each serpent's hood of a bridge for itself |
+| Phuket Old Town | 235,000 | 204,000 | each house for itself |
+| Chiang Mai Gate | 63,000 | 44,000 | each stall for itself |
+| Phra Singh | 196,000 | 183,000 | each side of the library for itself |
+| Phu Kradueng | 247,000 | 237,000 | twigs of the pine without lids |
+
+Whole picture, in the same spots, before and after: Three Whale Rock 818,000 -> 702,000, Old Town 1,180,000 -> 1,113,000, Tiger Cave 848,000 -> 784,000, Ko Panyee 896,000 -> 846,000, Golden Triangle 837,000 -> 816,000.
+One run each; people and cars differ from run to run and are in these numbers.
+The Old Town now has 128 parts, as many as a place may have: whoever adds some there takes them from the houses.
+Left alone: the heap of cabbages (57,000; it is 3 m wide, and seen from near it is meant to be fine). Not mine: the gates of Phanan Choeng, Phumin's hall.
+`node tools/dev/kit/who.mjs PLACE 'PART' [LEVEL]` says which lines draw a part.

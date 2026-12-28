@@ -837,7 +837,7 @@ export function lotusDisc(g, s, d) {
 export function nagaBridge(
   g,
   s,
-  { l = 10, w = 4.1, a = 10, b = 4, h = 1.5, big = 1.7, steps = 'f', hoods = 'fblr', flower = true, rail = 0.62 },
+  { l = 10, w = 4.1, a = 10, b = 4, h = 1.5, big = 1.7, steps = 'f', hoods = 'fblr', flower = true, rail = 0.62, reach = 9 },
 ) {
   const P = [[w, l], [w, b], [a, b], [a, -b], [w, -b], [w, -l], [-w, -l], [-w, -b], [-a, -b], [-a, b], [-w, b], [-w, l]], k = h * 0.34; // prettier-ignore
   skin(g, s, 'low');
@@ -855,8 +855,8 @@ export function nagaBridge(
   for (const p of [1, -1]) for (const q of [1, -1]) {
     const e = 0.38;
     nagaRail(g, s, [[p * (w - e), h, q * (l - 0.7)], [p * (w - e), h, q * (b - e)], [p * (a - 0.7), h, q * (b - e)]], rail);
-    if (hoods.includes(q > 0 ? 'f' : 'b')) g.at(p * (w - e), h, q * (l - 0.45), q > 0 ? 0 : 180, 1, (g) => nagaHood(g, s, q > 0 ? big : big * 0.72));
-    if (hoods.includes(p > 0 ? 'r' : 'l')) g.at(p * (a - 0.45), h, q * (b - e), p * 90, 1, (g) => nagaHood(g, s, big * 0.92));
+    if (hoods.includes(q > 0 ? 'f' : 'b')) g.at(p * (w - e), h, q * (l - 0.45), q > 0 ? 0 : 180, 1, (g) => g.nook((g) => nagaHood(g, s, q > 0 ? big : big * 0.72), reach));
+    if (hoods.includes(p > 0 ? 'r' : 'l')) g.at(p * (a - 0.45), h, q * (b - e), p * 90, 1, (g) => g.nook((g) => nagaHood(g, s, big * 0.92), reach));
   } // prettier-ignore
   if (flower && g.close) lotusDisc(g.push().move(0, h + 0.004, 0).tilt(-90).move(0, -0.95, 0), s, 1.9).pop(); // prettier-ignore
   return g;

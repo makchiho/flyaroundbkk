@@ -15,7 +15,10 @@ export function tussock(g, seed = 0) {
     for (let k = 0; k + 1 < L.length; k++) {
       const A = P(L[k], -1), B = P(L[k], 1), C = P(L[k + 1], 1), D = P(L[k + 1], -1); // prettier-ignore
       const p = 0.12 * L[k] ** 2, q = 0.12 * L[k + 1] ** 2; // prettier-ignore
-      g.tri(A, B, C, { p: [p, p, q] }).tri(A, C, D, { p: [p, q, q] }).tri(C, B, A, { p: [q, p, p] }).tri(D, C, A, { p: [q, q, p] }); // prettier-ignore
+      // the last piece of a blade is a point: a tenth of so little is not seen from any distance
+      const last = k + 2 === L.length, E = P(1, 0); // prettier-ignore
+      if (last) g.tri(A, B, E, { p: [p, p, q] }).tri(E, B, A, { p: [q, p, p] });
+      else g.tri(A, B, C, { p: [p, p, q] }).tri(A, C, D, { p: [p, q, q] }).tri(C, B, A, { p: [q, p, p] }).tri(D, C, A, { p: [q, q, p] }); // prettier-ignore
     }
   }
 }

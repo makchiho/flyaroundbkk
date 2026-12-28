@@ -230,6 +230,7 @@ async function look(name) {
   const text = `${name}: ${k(B[0])} at x ${round(B[1])}, z ${round(B[3])}, floor ${B[2].toFixed(1)}${phone ? `, ${(held(B[1], B[2] + 1.7, B[3]) / 1e6).toFixed(1)} MB` : ''}; median ${k(L[L.length >> 1][0])}; ${P.parts.length} parts; most by ${who.slice(0, 5).map(([n, w]) => `${w} ${k(n)}`).join(', ')}`; // prettier-ignore
   const more = process.argv.includes('--parts')
     ? P.parts.map((p) => [p, part.get(p.k) ?? [0, 0, 0]]).sort((a, b) => b[1][2] - a[1][2] || b[1][1] - a[1][1]).slice(0, 14).map(([p, q]) => `\n  ${p.name}: ${k(q[1])} within ${p.near} m, ${k(q[2])} within ${p.close} m`).join('') // prettier-ignore
+      + P.sets.map((c) => [c, copied.get(c)]).sort((a, b) => b[1][1] - a[1][1]).slice(0, 14).map(([c, q]) => `\n  ${c.name}, ${c.all.length} copies: each ${(q[0] / 1e3).toFixed(1)}k far, ${(q[1] / 1e3).toFixed(1)}k within ${c.r[0].toFixed(0)} m, ${(q[2] / 1e3).toFixed(1)}k within ${(c.r[2] ?? 0).toFixed(0)} m`).join('') // prettier-ignore
     : '';
   P.end();
   return { name, worst: B[0], text: text + more };

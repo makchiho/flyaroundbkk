@@ -73,6 +73,7 @@ export const story = {
     }
     run = new Run(m, W, { book, from: left });
     W.beasts?.(m.steps);
+    W.people?.(m.steps);
     show();
     play.tell('story', 'start', id);
     return true;
