@@ -51,6 +51,10 @@ const copyOf = ([x, y, z, turn = 0, size = 1, colour, age = 0], i) => {
   return [x, y, z, turn * RAD, ...s, ((i * 0.6180339) % 1) * 0.999, ...k, age];
 };
 const WORDS = 12; // numbers a copy
+const TURN = 0.03, // radians the view may turn, and metres it may go, before see() looks again
+  ROOM = 0.3,
+  WIND = 0.4, // metres that cloth and leaves reach beyond their model
+  pv = new THREE.Matrix4();
 const gap = (b, x, y, z) => hypot(max(b[0] - x, 0, x - b[3]), max(b[1] - y, 0, y - b[4]), max(b[2] - z, 0, z - b[5]));
 // The light of street lamps in a tree, 0 to 15: by the lamps that stand near its crown, and never as much as in a lit street. Only none or some:
 // js/species.js has eight steps for it, and the faintest marks a kind of its own there
@@ -114,6 +118,7 @@ export class Place {
     this.state = 'new';
     this.tally = { far: 0, near: 0, close: 0, parts: 0 }; // triangles at levels 0, 1 and 2
     this.node = new THREE.Matrix4();
+    this.seeing = { view: new Float64Array(16), cone: new THREE.Frustum() }; // see()
     this.pool = new Pool(
       this.look,
       this.node,
@@ -121,6 +126,7 @@ export class Place {
       (...m) => this.gone(...m),
       this.small,
     );
+    this.pool.see = (cam) => this.sheets && this.see(cam);
     this.settle();
   }
   // ---- where ----
@@ -851,6 +857,7 @@ export class Place {
     s.a.set(copyOf(row, i), k);
     s.touch(k, k + WORDS);
     if (c.r) this.widen(c, i);
+    c.seen = null;
   }
   // how far the row reaches; a copy that moves only ever makes that larger
   widen(c, i) {
@@ -947,9 +954,60 @@ export class Place {
       c.reach = [one && R[0] ? R[0] : -2, one && R[0] ? R[1] : -1, two && R[2] ? R[2] : -2, two && R[2] ? R[3] : -1];
     if (this.small && !this.rough) this.comeAndGo(c, this.level === null ? nearest : 0);
     c.count = n;
+    c.seen = null;
     n.forEach((m, k) => m && list.touch(c.first * 3 + k * N, c.first * 3 + k * N + m));
     head.a.set([...c.reach, c.far, c.first * 3, N, 0], c.k * 8);
     head.touch(c.k * 8, c.k * 8 + 8);
+  }
+  /** Which copies the picture shows: they go to the front of their lists, and it draws only those (c.seen: how many at each level). Shadows and
+   *  mirrors draw the whole list, whatever its order. Asked before every drawing; worked out with some room to turn and walk, so mostly there is nothing to do */
+  see(cam) {
+    const v = this.seeing, m = pv.multiplyMatrices(cam.matrixWorldInverse, this.node).elements, was = v.view, p = cam.projectionMatrix.elements; // prettier-ignore
+    // how far the view has turned and gone since. Rows of m: the axes of the camera in the frame of the place
+    const same = v.wide === p[0] && v.high === p[5] && v.x === p[8] && v.y === p[9];
+    let turned = 0, gone = 0; // prettier-ignore
+    if (same) {
+      for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) turned += (m[k] - was[k]) ** 2; // 8 sin2(half the angle)
+      for (let k = 0; k < 3; k++) {
+        const at = (q) => q[k * 4] * q[12] + q[k * 4 + 1] * q[13] + q[k * 4 + 2] * q[14];
+        gone += (at(m) - at(was)) ** 2;
+      }
+    }
+    const all = !same || turned > 2 * TURN * TURN || gone > ROOM * ROOM;
+    if (all) {
+      was.set(m);
+      Object.assign(v, { wide: p[0], high: p[5], x: p[8], y: p[9] });
+      v.cone.setFromProjectionMatrix(pv.premultiply(cam.projectionMatrix));
+    }
+    const { list, copy: { a: C } } = this.sheets, a = list.a, eye = [0, 1, 2].map((k) => -(was[k * 4] * was[12] + was[k * 4 + 1] * was[13] + was[k * 4 + 2] * was[14])); // prettier-ignore
+    for (const c of this.sets) {
+      if (!c.count || (c.seen && !all)) continue;
+      c.seen = [0, 0, 0];
+      for (let l = 0; l < 3; l++) {
+        const from = c.first * 3 + l * c.n, to = from + c.count[l]; // prettier-ignore
+        let at = from, changed = 0; // prettier-ignore
+        for (let i = from; i < to; i++) {
+          const id = a[i], q = id * WORDS, x = C[q], y = C[q + 1], z = C[q + 2]; // prettier-ignore
+          const r = c.span * max(C[q + 4], C[q + 5], C[q + 6]) + ROOM + WIND, d = hypot(x - eye[0], y - eye[1], z - eye[2]); // prettier-ignore
+          let out = false;
+          // the four sides of the view; what is too far or too near is left to the lists
+          for (let k = 0; k < 4 && !out; k++) {
+            const { normal: n, constant } = v.cone.planes[k];
+            out = n.x * x + n.y * y + n.z * z + constant < -r - TURN * (d + r);
+          }
+          if (out) continue;
+          if (i !== at) {
+            a[i] = a[at];
+            a[at] = id;
+            changed = i + 1;
+          }
+          at++;
+        }
+        c.seen[l] = at - from;
+        if (changed) list.touch(from, changed);
+      }
+    }
+    list.send();
   }
   // ---- moving things ----
   mover(m, k) {
