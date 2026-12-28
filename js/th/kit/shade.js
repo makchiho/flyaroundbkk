@@ -333,6 +333,14 @@ void main() {
     alb = mix(alb, mix(vec3(.75, .10, .22), vec3(.9, .55, .08), step(.5, vX.y)), fl);
     ao *= .55 + .45 * smoothstep(.1, .6, R.b);
   }
+  if (id == ${M.granite} && up > .8) {
+    // a floor of granite is sawn slabs, 60 cm square, a joint of 4 mm between them; no two are quite of one grey
+    vec2 f = vW / .6, e = (.5 - abs(fract(f) - .5)) * .6, k = h22(mod(floor(f), 509.));
+    float fine = 1. - smoothstep(.02, .09, px), wide = max(.002, px * .5), line = (1. - smoothstep(wide, wide + max(px, .002), min(e.x, e.y))) * .002 / wide;
+    alb *= mix(1., .90 + .18 * k.x, fine) * mix(vec3(1.), vec3(1.03, 1., .96), k.y);
+    alb *= 1. - .62 * line;
+    ro += line * .3 + (k.y - .5) * .10 * fine;
+  }
   // what the relief itself darkens, and what lies in its gaps
   float gap = C.x > 1.5 && C.x < 2.5 ? m : 0.;
   alb *= max(.12, 1. + tone);
