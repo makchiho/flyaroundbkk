@@ -7,6 +7,7 @@
 //   popped / vanished   a vehicle nearer than 120 m, in the picture and with nothing in front of it, that was not there, or is no longer there
 //   lost ride the vehicle one has left is gone though one is within 400 m
 //   camera    the eye stands in something solid for a third of a second
+//   moved     the player is somewhere else in one step: a way back after getting stuck, or something broken
 //   stuck     somebody pushes for eight seconds and does not come a metre further
 //   fell      under the ground, or falling for more than three seconds; nowhere: a place that is no number
 //   words     cut off, out of the picture, or two pieces of the interface over each other
@@ -112,7 +113,9 @@ await p.evaluate(async () => {
     push = null,
     left = null,
     lastRide = null,
-    quiet = 0;
+    quiet = 0,
+    covered = false,
+    put = null;
   const f3 = (v) => +v.toFixed(1),
     place = () => toCountry(play.me.x, play.me.z).map(Math.round);
   // every vehicle within 170 metres that can be seen at all, asked of the traffic itself
@@ -127,6 +130,17 @@ await p.evaluate(async () => {
       for (const v of play.vehicles.stands) if (!v.driven) put(v, v.x, v.z, v.y, 'stand');
       return l.filter((q) => Math.hypot(q.x - me.x, q.z - me.z) > 7);
     };
+  // who put it on the road or took it off: the places in the code
+  const why = new WeakMap(),
+    trace = () => (new Error().stack || '').split('\n').slice(3, 7).map((l) => l.trim().replace(/^at /, '').replace(/\(?http.*\/js\/(.*?):(\d+):\d+\)?/, '$1:$2')).join(' < '); // prettier-ignore
+  for (const k of ['add', 'delete']) {
+    const { cars } = Tr.sim,
+      plain = cars[k];
+    cars[k] = function (v) {
+      if (k === 'add' || cars.has(v)) why.set(v, trace());
+      return plain.call(this, v);
+    };
+  }
   // is it in the picture, near, and is nothing in front of it?
   const seen = (q, c, m) => {
     const dx = q.x - c.x,
@@ -146,13 +160,23 @@ await p.evaluate(async () => {
       c = E.camera.position,
       m = E.camera.matrixWorld.elements,
       { mode } = play;
-    if (ms > 50) MS.push([STEP, Math.round(ms), mode]);
     if (![me.x, me.y, me.z, c.x, c.y, c.z].every(Number.isFinite))
       return say('nowhere', `player ${me.x},${me.y},${me.z} eye ${c.x},${c.y},${c.z}`);
+    // set somewhere else in one step, by the game itself
+    const leap = put && put.mode === mode && mode !== 'map' ? Math.hypot(me.x - put.x, me.z - put.z) : 0;
+    if (leap > 5) say('moved', `${leap.toFixed(0)} m in one step of ${ms.toFixed(0)} ms, ${mode}`, { key: mode, leap });
+    if (ms > 500)
+      say('slow', `${ms.toFixed(0)} ms in one step, ${mode}`, { key: 'over 500 ' + mode + (leap > 5 ? ' moved' : '') });
+    if (ms > 50) MS.push([STEP, Math.round(ms), mode]);
+    put = { x: me.x, z: me.z, mode };
     // a jump, a cut or another mode: everything is new, for a second
-    if (!cam || Math.hypot(c.x - cam.x, c.z - cam.z) > 6 || cam.mode !== mode || E.camera.fov < 8) ((quiet = 30), (was = null), (high = null), (push = null)); // prettier-ignore
+    if (leap > 5 || !cam || Math.hypot(c.x - cam.x, c.z - cam.z) > 6 || cam.mode !== mode || E.camera.fov < 8) ((quiet = 30), (was = null), (high = null), (push = null)); // prettier-ignore
     cam = { x: c.x, y: c.y, z: c.z, mode };
-    const live = mode === 'map' ? [] : around(c, me);
+    // the map, a menu, a talk that waits for a press: what lies behind it is nobody's business
+    if (STEP % 5 === 0) covered = !document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('#c,#hud,#touch') || !!document.querySelector('dialog[open]') || !!play.paused; // prettier-ignore
+    if (covered) ((quiet = 10), (was = null), (push = null));
+    window.COVERED = covered;
+    const live = mode === 'map' || covered ? [] : around(c, me);
     if (quiet > 0) quiet--;
     else if (was) {
       const known = new Set(was.map((q) => q.o)),
@@ -160,12 +184,12 @@ await p.evaluate(async () => {
       for (const q of live)
         if (!known.has(q.id) && !near(was, q, 7)) {
           const d = seen(q, c, m);
-          if (d) say('popped', `${q.id.id ?? q.id.k ?? '?'} ${(2 * q.hl).toFixed(1)} m long, ${d.toFixed(0)} m off, ${q.from ?? ''}`, { key: `${q.from}${d < 60 ? ' near' : ''} ${mode}`, d, where: [f3(q.x), f3(q.z)] }); // prettier-ignore
+          if (d) say('popped', `${q.id.id ?? q.id.k ?? '?'} ${(2 * q.hl).toFixed(1)} m long, ${d.toFixed(0)} m off, ${q.from ?? ''}`, { key: `${q.from}${d < 60 ? ' near' : ''} ${mode}`, d, where: [f3(q.x), f3(q.z)], why: why.get(q.id ?? q.o) }); // prettier-ignore
         }
       for (const q of was)
         if (!still.has(q.o) && !near(live, q, 7) && Math.hypot(q.x - me.x, q.z - me.z) > 9) {
           const d = seen(q, c, m);
-          if (d) say('vanished', `${q.name} ${(2 * q.hl).toFixed(1)} m long, ${d.toFixed(0)} m off, ${q.from ?? ''}`, { key: `${q.from}${d < 60 ? ' near' : ''} ${mode}`, d, where: [f3(q.x), f3(q.z)] }); // prettier-ignore
+          if (d) say('vanished', `${q.name} ${(2 * q.hl).toFixed(1)} m long, ${d.toFixed(0)} m off, ${q.from ?? ''}`, { key: `${q.from}${d < 60 ? ' near' : ''} ${mode}`, d, where: [f3(q.x), f3(q.z)], why: why.get(q.id ?? q.o) }); // prettier-ignore
         }
     }
     was = live.map((q) => ({ o: q.id, x: q.x, z: q.z, y0: q.y0, hl: q.hl, from: q.from, name: q.id.id ?? q.id.k }));
@@ -205,7 +229,12 @@ await p.evaluate(async () => {
       parts = [];
     for (const e of document.querySelectorAll('body *')) {
       const own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim()).map((n) => n.data.trim()).join(' '); // prettier-ignore
-      if (!own || /^(SCRIPT|STYLE|OPTION|NOSCRIPT)$/.test(e.tagName) || !shown(e) || e.closest('#names,[aria-hidden=true],.sr'))
+      if (
+        !own ||
+        /^(SCRIPT|STYLE|OPTION|NOSCRIPT)$/.test(e.tagName) ||
+        !shown(e) ||
+        e.closest('#names,#credit,[aria-hidden=true],.sr')
+      )
         continue;
       const s = getComputedStyle(e),
         r = e.getBoundingClientRect();
@@ -264,7 +293,7 @@ async function run(s) {
       await go(n);
       const ev = EV.splice(0),
         [E, N] = [play.me.x, play.me.z].map(Math.round);
-      return { ev, step: STEP, mode: play.mode, at: [E, Math.round(play.me.y), N], ride: play.ride?.id, ms: MS.splice(0), story: play.missions?.story?.run?.id ?? null }; // prettier-ignore
+      return { ev, step: STEP, mode: play.mode, at: [E, Math.round(play.me.y), N], ride: play.ride?.id, ms: MS.splice(0), covered: !!window.COVERED, story: play.missions?.story?.run?.id ?? null }; // prettier-ignore
     }, n);
     left -= n;
     now = q.step / 30;
@@ -451,6 +480,13 @@ const acts = {
   // twice Escape, map, photo, the camera, the light, a word: at the wrong moment too
   odd: async () =>
     key(some(['Escape', 'KeyM', 'KeyP', 'KeyV', 'KeyF', 'KeyT', 'KeyQ', 'KeyC', 'KeyR', 'Enter', 'Tab', 'Digit1', 'Digit2'])),
+  // a talk goes on when somebody presses, and a menu has a way back
+  async onward() {
+    const l = (await buttons()).filter((q) => /go on|next|back to the game|close|continue|ok|start|begin|skip/i.test(q.says));
+    if (l.length) await press(some(l));
+    else if (phone) await press({ X: 195, Y: 400, says: 'the middle' });
+    else await key(some(['Enter', 'KeyE', 'Escape']));
+  },
   async away() {
     const l = (await buttons()).filter((q) => /back|close|leave|quit|skip|cancel|map|done|later|×|not now/i.test(q.says + q.cls));
     if (l.length && rnd() < 0.7) await press(some(l));
@@ -480,21 +516,22 @@ const PLAN = {
   drive: { drive: 9, turn: 1, use: 1.5, odd: 1.5, anyButton: 0.7, wait: 0.7, turnPhone: 0.3, away: 0.4 },
   fly: { fly: 8, odd: 1, use: 1.5, anyButton: 1.5, wait: 1, turn: 1, turnPhone: 0.3, away: 0.4 },
 };
+const COVER = { onward: 6, anyButton: 3, away: 3, odd: 1, wait: 0.5 };
 let quietly = 0,
   was = '';
 const times = {};
 function save() {
   const over = (n) => slow.filter((q) => q[1] > n).length,
-    rank = ['error', 'nowhere', 'dead', 'fell', 'lost ride', 'vanished', 'popped', 'camera', 'stuck', 'words', 'slow'];
+    rank = ['error', 'nowhere', 'dead', 'fell', 'lost ride', 'vanished', 'popped', 'camera', 'moved', 'stuck', 'words', 'slow'];
   found.sort((p, q) => rank.indexOf(p.k) - rank.indexOf(q.k) || q.n - p.n);
   const head = `seed ${seed}, ${phone ? 'phone' : 'computer'}, ${(now / 60).toFixed(1)} minutes of the game in ${((Date.now() - t0) / 60e3).toFixed(1)}; seconds in ${JSON.stringify(times)}; steps over 50 ms ${slow.length}, over 100 ${over(100)}, over 200 ${over(200)}, the longest ${Math.max(0, ...slow.map((q) => q[1]))}`; // prettier-ignore
   writeFileSync(`${dir}/report.json`, JSON.stringify({ seed, phone, minutes: now / 60, times, slow, found, done }, null, 1));
-  writeFileSync(`${dir}/report.md`, `${head}\n\n| second | what | how often | said | where | picture | after |\n| --- | --- | --- | --- | --- | --- | --- |\n` + found.map((f) => `| ${f.t} | ${f.k} | ${f.n} | ${f.msg.replace(/[|\n]/g, ' ')} | ${f.mode ?? ''} ${f.at ?? ''} ${f.ride ?? ''} ${f.story ?? ''} | ${f.pic ?? ''} | ${f.after.slice(-3).join('; ')} |`).join('\n') + '\n'); // prettier-ignore
+  writeFileSync(`${dir}/report.md`, `${head}\n\n| second | what | how often | said | where | picture | after |\n| --- | --- | --- | --- | --- | --- | --- |\n` + found.map((f) => `| ${f.t} | ${f.k} | ${f.n} | ${f.msg.replace(/[|\n]/g, ' ')} | ${f.mode ?? ''} ${f.at ?? ''} ${f.ride ?? ''} ${f.story ?? ''} | ${f.pic ?? ''} | ${f.after.slice(-3).join('; ')} ${f.why ?? ''} |`).join('\n') + '\n'); // prettier-ignore
   return head;
 }
 await run(1);
 while (now < minutes * 60 && Date.now() - t0 < real) {
-  const plan = PLAN[state.mode] ?? PLAN.map;
+  const plan = state.covered && state.mode !== 'map' ? COVER : (PLAN[state.mode] ?? PLAN.map);
   let r = rnd() * Object.values(plan).reduce((q, v) => q + v, 0),
     what = 'wait';
   for (const k in plan) if ((r -= plan[k]) < 0) { what = k; break; } // prettier-ignore
@@ -510,12 +547,14 @@ while (now < minutes * 60 && Date.now() - t0 < real) {
   times[state.mode] = Math.round((times[state.mode] || 0) + now - from);
   // nobody can move: does everything lead out again?
   const spot = `${state.mode} ${state.at}`;
-  if (spot === was && state.mode !== 'map') quietly++;
+  if (spot === was && state.mode !== 'map' && what !== 'wait') quietly++;
   else quietly = 0;
   was = spot;
   if (quietly === 25) {
     for (let i = 0; i < 2; i++) await key('Escape');
-    if (!phone) await key('KeyW', 2);
+    if (state.covered) await acts.onward();
+    if (phone) await stick(0, 1, 2);
+    else await key('KeyW', 2);
     if (`${state.mode} ${state.at}` === spot)
       await picture(note('dead', `25 things done and still at ${spot}`, { mode: state.mode, at: state.at, story: state.story }));
     quietly = 0;
