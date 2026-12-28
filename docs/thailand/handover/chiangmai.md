@@ -249,3 +249,31 @@ The chedi at 0, 0, the front with gate and lions towards the river (+z), north i
 - **Weak:** the open ground beside the forecourt is bare earth of the map; the great hall hides most of the chedi from the gate, as the plan has it;
   friends online do not hear one's stroke on the gong.
 - Postcards: `chiangmai-6.jpg` Kad Kong Ta, `chiangmai-7.jpg` Hariphunchai.
+- `chiangmai-8.jpg`: the Silver Temple.
+
+## Wua Lai, the street of the silversmiths (`js/th/wua-lai`)
+
+Stands every day at the same origin as the Saturday market (`saturday-street`), which therefore has no arrival of its own: `arrive` finds one place per spot.
+
+- From the open map: street and lanes.
+- Guessed: which houses are workshops and what they look like, the gate at the mouth of the lane.
+- The workshops are `house()` of `chiang-khan` with a room of our own: `below` may be a function `(g, { w, d, h, r })`.
+- Smiths: act `hammer`. Their hammering is silent: a sound for it is still missing.
+
+## The Silver Temple, Wat Si Suphan (`js/th/silver-temple`)
+
+- From the open map: place, size and direction of the ordination hall (19.7 x 10 m, zero of the place) and of the older hall beside it (16.5 x 8.1 m).
+- From what is written about it: clad in silver, aluminium and tin by the smiths of the quarter, coloured light after dark, only men go inside.
+- Guessed: that the front is the north-eastern end, all heights and patterns, the nagas and lions at the stair, seven boundary stones, the forecourt (two small houses of the map were taken away for it), the look of the older hall, the colours of the light and that each lasts a quarter of a minute.
+- The light is `uFlood`, written in `P.tick`: the page plays `P.flood()` back only once, a second call does nothing.
+
+## Bricks
+
+- `js/th/kit/shade.js`: a brick's tone comes from its place in the wall, no longer from the tile, which holds four to a course; repeated, those drew waves over long walls. Every place with `brick` gets this.
+- Tha Phae and the town walls: less red, `mends()` in `lanna/walls.js` lays fields of paler and darker brick over a stretch.
+
+## Phones
+
+`node tools/dev/worst.mjs --phone PLACE` walks a place with a phone's distances and says how many MB its models take on the card at the dearest spot (images, trees and people not counted).
+Before and after `far()` (`lanna/index.js`), which draws the long distances of halls and walls in on phones: Hariphunchai 30.9 and 25.1 MB, Phra Singh 29.2 and 25.4, Chedi Luang 30.0 and 31.2 (at another spot; the median there fell from 259k to 178k triangles), Doi Suthep 24.6 and 23.8, Lampang Luang 24.1 and 23.7.
+Not measured: the memory of the whole page at these places, and a real phone.

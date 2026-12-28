@@ -18,12 +18,27 @@ const load = () =>
           const [X, Z] = P.toScene(x, z), d = hypot(X - me.x, Z - me.z), y = P.y0 + floor; // prettier-ignore
           if (d > 0.95 || d > (best?.d ?? 9) || abs(me.y - y) > 0.35) continue;
           const a = (turn * PI) / 180, [u, v] = P.toScene(x + sin(a), z + cos(a)); // prettier-ignore
-          best = { d, seat: { x: X, z: Z, y, high, yaw: atan2(u - X, Z - v), brink: true, of: P, row } }; // brink: whoever gets up steps back; of, row: for order.js
+          best = {
+            d,
+            seat: {
+              x: X,
+              z: Z,
+              y,
+              high,
+              yaw: atan2(u - X, Z - v),
+              brink: true,
+              of: P,
+              row,
+              offer: () => meals.get(P)?.(row) ?? null,
+            },
+          }; // brink: whoever gets up steps back; of, row: for order.js
         }
       }
       return best && { id: 'sit', en: 'Sit down', th: 'นั่ง', d: best.d, go: () => walk.sit(best.seat) };
     }),
   ));
+/** order.js: what the key does for whoever sits there, (row) => offer or null; js/play/walk.js says what an offer is */
+export const meals = new WeakMap();
 export function chairs(P, rows) {
   if (typeof document === 'undefined' || !document.baseURI) return; // a test without a page
   rooms.set(P, rows);

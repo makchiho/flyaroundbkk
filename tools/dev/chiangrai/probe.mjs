@@ -26,3 +26,17 @@ export async function parked(id, x, z, r = 20) {
     ]),
   );
 }
+/** why does a place not come? Its state, whether the heights are gathered, and whether a smith's worker answers at all */
+export async function smith(id) {
+  const { standing } = await import('../../../js/th/index.js'),
+    o = standing.get(id),
+    w = new Worker(new URL('../../../js/th/kit/smith-worker.js', import.meta.url), { type: 'module' }),
+    r = await new Promise((yes) => {
+      w.onmessage = (e) => yes(JSON.stringify(e.data).slice(0, 400));
+      w.onerror = (e) => yes('ERROR ' + e.message + ' ' + e.filename + ' ' + e.lineno);
+      setTimeout(() => yes('silent'), 25000);
+      w.postMessage({ n: 1, id, what: 'fetch', a: [] });
+    });
+  w.terminate();
+  return JSON.stringify([o?.state, 'heights', !!o?.felt, 'told', !!o?.told, r]);
+}

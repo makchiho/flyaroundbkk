@@ -400,7 +400,7 @@ export const boat = (m, r = () => 0.4) => {
 };
 // a small motorcycle on its stand, nose to +z: the step-through that carries the country. On an island without any, what does its work there
 export const scooter = (m, r = () => 0.4) => {
-  if (!here.ways.bikes) return r(3) < 0.55 ? bicycle(m, r) : handcart(m, (n) => r(n + 5));
+  if (!here.ways.bikes) return (r(3) < 0.55 ? bicycle(m, r) : handcart(m, (n) => r(n + 5))).solid(-0.2, 0.2, -0.8, 0.8, 0, 0.9);
   const c = pick([0xb3221d, 0x1d2126, 0x27508f, 0xd8d8d4, 0x2b6e62, 0x7a1f3a], r(1)),
     dark = 0x1a1b1d;
   const wheel = (z) => {
@@ -467,14 +467,14 @@ export const scooter = (m, r = () => 0.4) => {
     m.ink(0x8d9093, steel); // wire basket
     m.ink(0x5a5d60, bars, 0, 4, 4).box(-0.17, 0.17, 0.72, 0.93, 0.58, 0.82, 'du');
   }
-  return m;
+  return m.solid(-0.2, 0.2, -0.86, 0.84, 0, 0.95); // the handlebar gives way
 };
 export const tyre = (m, y = 0, r = 0.3) =>
   m.ink(0x1b1b1c, plain).lathe([[r * 0.6, y], [r, y + 0.03], [r, y + 0.14], [r * 0.6, y + 0.17], [r * 0.6, y]], 10); // prettier-ignore
 export const gas = (m, c = 0x2f7a4f) =>
   m.ink(c, plain, 0, 90).lathe([[0.15, 0], [0.17, 0.06], [0.17, 0.5], [0.1, 0.62], [0.04, 0.64], [0.1, 0.66], [0.1, 0.76]], 9); // prettier-ignore
 export const sack = (m, c = 0xd9d2bd) =>
-  m.ink(c, cloth, 40, 0).block(0, 0, 0, 0.52, 0.2, 0.38).ink(c, cloth, 40, 0).block(0.02, 0.2, 0.01, 0.42, 0.05, 0.3);
+  m.ink(c, cloth, 40, 0).block(0, 0, 0, 0.52, 0.2, 0.38).ink(c, cloth, 40, 0).block(0.02, 0.2, 0.01, 0.42, 0.05, 0.3).solid(-0.26, 0.26, -0.19, 0.19, 0, 0.23);
 export const carton = (m, l = 0.45, h = 0.36, w = 0.36, r = 0.5) => {
   m.ink(pick([0xa67c4e, 0x94693d, 0xb58a5a], r), plain, 0, 20).block(0, 0, 0, l, h, w);
   return m.ink(0xc9b06a, plain, 0, 120).box(-l / 2, l / 2, h, h + 0.002, -0.03, 0.03, 'dlrbf');
@@ -482,7 +482,7 @@ export const carton = (m, l = 0.45, h = 0.36, w = 0.36, r = 0.5) => {
 // crate of bottles
 export const crate = (m, c = 0xb3261c, col = 5) => {
   m.ink(c, plain, 0, 90).block(0, 0, 0, 0.42, 0.24, 0.32, 'u');
-  return m.ink(0xffffff, goods, 7, 0).top(-0.2, 0.2, -0.15, 0.15, 0.22);
+  return m.ink(0xffffff, goods, 7, 0).top(-0.2, 0.2, -0.15, 0.15, 0.22).solid(-0.21, 0.21, -0.16, 0.16, 0, 0.24);
 };
 export const bucket = (m, c = 0x2f6fb5) => m.ink(c, plain, 0, 130).lathe([[0.11, 0], [0.15, 0.28], [0.16, 0.28], [0.13, 0.03]], 9); // prettier-ignore
 export const broom = (m) => {

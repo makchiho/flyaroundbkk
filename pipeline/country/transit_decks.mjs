@@ -314,14 +314,49 @@ for (const l of lines) {
   }
   console.log(l.id.padEnd(10), `${l.len} m, track found for ${((known / n) * 100).toFixed(0)} %, ${out[l.id].h.filter((h) => h < 0).length * STEP} m under the ground, steepest ${(steep * 100).toFixed(1)} %, sharpest swing ${side.toFixed(2)} m, tracks ${gap.toFixed(1)} m apart, heights ${Math.min(...H).toFixed(1)} to ${Math.max(...H).toFixed(1)}`); // prettier-ignore
 }
+// The main lines north and south of the central station, whose height is given by hand in lines.js: one deck for both tracks, from the end of the hall to
+// where it is down on the ground. The map has these in pieces, with kilometres missing.
+{
+  const { readLines } = await import(root + 'js/th/transit/lines.js'),
+    { slabEnd } = await import(root + 'js/th/transit/way.js'),
+    all = await readLines(async (f) => {
+      const b = await readFile(new URL(f, DATA));
+      return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+    }),
+    [N, W] = ['north', 'south'].map((id) => all.find((l) => l.id === id)),
+    WIDE = 8.3,
+    at = (l, s) => (l.course.at(s, Q), [Q[0], Q[1], l.raised(s), Q[2], Q[3]]);
+  for (const l of [N, W]) await l.load(async (f) => { const b = await readFile(new URL(f, DATA)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }); // prettier-ignore
+  // they part on one deck, which grows wider step by step until each has its own
+  let from = N.hand.roof;
+  for (; from < 600; from += 10) {
+    const [a, b, c, d] = [at(N, from), at(W, from), at(N, from + 10), at(W, from + 10)],
+      gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (gap > WIDE) break;
+    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, p[2]];
+    store(WIDE + Math.hypot(c[0] - d[0], c[1] - d[1]), 8, [mid(a, b), mid(c, d)]);
+  }
+  for (const l of [N, W]) {
+    const end = slabEnd(l),
+      P = [];
+    for (let s = from; s < end; s += STEP) P.push(at(l, s).slice(0, 3));
+    P.push([...at(l, end + 1.5).slice(0, 2), l.raised(end)]);
+    store(WIDE, 8, P);
+    for (let s = 0; s < l.hand.slab.at(-1)[0]; s += STEP) {
+      const [E, F, h, u, v] = at(l, s);
+      slabs.push([E, F, u, v, 4.4, s > 900 ? h : undefined]); // (round the hall the map lets its viaducts sink into the ground)
+    }
+    console.log(l.id.padEnd(10), `on its viaduct to ${end} m`);
+  }
+}
 // what the map has there itself: every raised track that runs along ours for most of its length
 const near = new Map();
 for (const q of slabs) {
   const k = Math.floor(q[0] / 40) + '_' + Math.floor(q[1] / 40);
   near.has(k) ? near.get(k).push(q) : near.set(k, [q]);
 }
-const beside = ([x, y], [ux, uy]) => {
-  for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const q of near.get(Math.floor(x / 40) + u + '_' + (Math.floor(y / 40) + v)) ?? []) if (Math.abs((x - q[0]) * q[2] + (y - q[1]) * q[3]) < 6 && Math.abs((y - q[1]) * q[2] - (x - q[0]) * q[3]) < q[4] && Math.abs(ux * q[2] + uy * q[3]) > 0.9) return true; // prettier-ignore
+const beside = ([x, y, h], [ux, uy]) => {
+  for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const q of near.get(Math.floor(x / 40) + u + '_' + (Math.floor(y / 40) + v)) ?? []) if (Math.abs((x - q[0]) * q[2] + (y - q[1]) * q[3]) < 6 && Math.abs((y - q[1]) * q[2] - (x - q[0]) * q[3]) < q[4] && Math.abs(ux * q[2] + uy * q[3]) > 0.9 && !(Math.abs(h - q[5]) > 5)) return true; // prettier-ignore
   return false;
 };
 let gone = 0,

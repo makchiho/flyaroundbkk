@@ -1,11 +1,29 @@
-// The boards of a place: all on one sheet of 1024 x 2048 points. Here they get their room on it and their faces; lettering.js paints them.
+// The boards of a place: all on one sheet of 1024 x 2048 points (painted only as far down as they reach). Here they get their room on it and their faces; lettering.js paints them.
 // Invented names only, and the place's own.
-const PX = 96; // points to the metre for a board of usual size
+const PX = 96, // points to the metre for a board of usual size
+  BIG = 80000, // and no board takes more of them than this: the large ones hang high and are seen from afar
+  COL = 4, // the sheet in columns of so many points
+  COLS = 1024 / COL;
 export class Sheet {
   constructor() {
     this.list = new Map();
-    this.w = 1024;
-    this.x = this.y = this.row = 2;
+    this.top = new Uint16Array(COLS).fill(2); // how far down each column of the sheet is taken
+    this.area = 0; // and how much of it all
+    this.wrong = []; // boards that found no room
+  }
+  // the highest free spot for W x H points: over the columns it covers, the one that reaches furthest down decides
+  room(W, H) {
+    const n = Math.ceil(W / COL);
+    let best = null;
+    for (let i = 0; i + n <= COLS; i++) {
+      let y = 0;
+      for (let j = i; j < i + n; j++) y = Math.max(y, this.top[j]);
+      if (y + H <= 2046 && (!best || y < best[1])) best = [i * COL + 2, y];
+    }
+    if (!best) return null;
+    this.top.fill(best[1] + H, (best[0] - 2) / COL, (best[0] - 2) / COL + n);
+    this.area += (W * H) / (1024 * 2048);
+    return best;
   }
   // o: back, ink: colours; font: weight; night: shines after dark 0..1; frame: a line round it; thick: the board itself; z: how far in front
   board(
@@ -20,22 +38,20 @@ export class Sheet {
     const key = JSON.stringify([lines, Math.round(Math.log(w / h) / Math.log(1.13)), back, ink, frame, weight, upright]);
     let s = this.list.get(key);
     if (!s) {
-      // as the sheet fills, those that still come are drawn smaller
-      const k = Math.min(PX, 900 / w, 440 / h) * (this.y < 1100 ? 1 : this.y < 1650 ? 0.7 : 0.5),
-        W = Math.max(24, Math.round(w * k)),
-        H = Math.max(24, Math.round(h * k));
-      if (this.x + W + 4 > this.w) {
-        this.x = 2;
-        this.y += this.row + 4;
-        this.row = 0;
+      // as the sheet fills, those that still come are drawn smaller; and smaller still before one has to say what another says
+      const k = Math.min(PX, 900 / w, 440 / h, Math.sqrt(BIG / (w * h))),
+        fair = this.area < 0.5 ? 1 : this.area < 0.72 ? 0.7 : 0.5;
+      for (const q of [fair, 0.7, 0.5, 0.35, 0.22]) {
+        if (q > fair || s) continue;
+        const W = Math.max(24, Math.round(w * k * q)),
+          H = Math.max(24, Math.round(h * k * q)),
+          at = this.room(W + 4, H + 4);
+        if (at) s = { lines, x: at[0], y: at[1], W, H, back, ink, frame, weight, upright };
       }
-      if (this.y + H < 2046) {
-        s = { lines, x: this.x, y: this.y, W, H, back, ink, frame, weight, upright };
-        this.x += W + 4;
-        this.row = Math.max(this.row, H);
-      } else {
-        if (!this.full) console.warn('signs: the sheet is full, some boards say what others say');
-        this.full = true;
+      if (!s) {
+        // tools/test/place.mjs names them
+        if (!this.wrong.length) console.warn('signs: the sheet is full, some boards say what others say');
+        this.wrong.push(lines.join(' / '));
         s = [...this.list.values()].sort((a, b) => Math.abs(a.W / a.H - w / h) - Math.abs(b.W / b.H - w / h))[0];
       }
       this.list.set(key, s);

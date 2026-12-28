@@ -46,17 +46,15 @@ export function boards(g, Q, w, ground, rails = []) {
 }
 /** the foot of a giant: wings of wood that run out from the trunk into the ground. r: the trunk, high: where the wings begin */
 export function wings(g, r, high, seed = 1, n = 6) {
-  g.ink('mud', 0x9d9482, { age: 0.5 });
-  // and the trunk itself as far as the first boughs: the flat picture that stands in for a tree further off leans back when seen from below, and its foot is lost
-  g.tube([[0, 1.5, 0, r * 0.56], [0, 8, 0, r * 0.51], [0, 15, 0, r * 0.46]], g.sides(14, 7)); // prettier-ignore
+  g.ink('mud', 0x89826f, { age: 0.55 });
   for (let i = 0; i < n; i++) {
     const a = ((i + 0.7 * (any(seed, i) - 0.5)) / n) * 2 * PI, far = r * (2.6 + 2.4 * any(seed, i + 9)), top = high * (0.6 + 0.5 * any(seed, i + 20)), bend = 0.5 * (any(seed, i + 31) - 0.5); // prettier-ignore
     const K = g.level ? 9 : 4;
     // a blade: thin at its back, thick at the ground, its crest a falling curve
     for (const s of [-1, 1])
       g.sheet((u, v) => {
-        const d = r * 0.55 + (far - r * 0.55) * u, crest = top * (1 - u) ** 2.1 + 0.05, y = -0.45 + (crest + 0.45) * v, A = a + bend * u * u; // prettier-ignore
-        const thick = (0.055 + 0.13 * (1 - v) ** 2 + 0.12 * (1 - u) ** 3) * (1 - 0.55 * u ** 3) * (v > 0.98 ? 0.25 : 1) * (0.85 + 0.4 * noise(u * 5 + seed, v * 3 + i)), t = s * thick * r * 1.5; // prettier-ignore
+        const d = r * 0.2 + (far - r * 0.2) * u, crest = top * (1 - u) ** 2.1 + 0.05, y = -0.45 + (crest + 0.45) * v, A = a + bend * u * u; // prettier-ignore
+        const thick = (0.055 + 0.13 * (1 - v) ** 2 + 0.3 * (1 - u) ** 4) * (1 - 0.55 * u ** 3) * (v > 0.98 ? 0.4 : 1) * (0.85 + 0.4 * noise(u * 5 + seed, v * 3 + i)), t = s * thick * r * 1.5; // prettier-ignore
         return [sin(A) * d + cos(A) * t, y, cos(A) * d - sin(A) * t];
       }, K, g.level ? 5 : 2, { ao: (_, v) => 0.5 + 0.5 * v, E: false }); // prettier-ignore
   }

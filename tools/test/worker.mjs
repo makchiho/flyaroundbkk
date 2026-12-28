@@ -2,6 +2,7 @@
 // bounds, that roads, houses and trees keep to the ground, and how long a tile takes
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { isDeepStrictEqual } from 'node:util';
 import { geo } from '../../js/land/frame.js';
 const root = new URL('../../', import.meta.url);
 globalThis.fetch = async (url) => {
@@ -27,6 +28,19 @@ for (const w of names) {
   if (!r.cells.length) {
     console.log('  not made yet:', w, id);
     continue;
+  }
+  // the cells about whoever lands there first, and the rest after them: the same as all of them at once
+  if (w === names[0]) {
+    const soon = [5, 6, 9],
+      parts = [];
+    await new Promise((ok) => {
+      answer = (m) => (parts.push(m), m.more ? setTimeout(() => self.onmessage({ data: { rest: true } })) : ok());
+      self.onmessage({ data: { id, soon } });
+    });
+    assert.deepEqual(parts[0].which, soon, `${id}: the wanted cells come first`);
+    const cells = [];
+    for (const p of parts) p.which.forEach((k, i) => (cells[k] = p.cells[i]));
+    for (let k = 0; k < 16; k++) assert(isDeepStrictEqual(cells[k], r.cells[k]), `${id}: cell ${k} is another one in parts`);
   }
   const [a, b] = id.split('_').map(Number),
     sum = { boxes: 0, outlines: 0, roads: 0, lanes: 0, bridges: 0, trees: 0, lamps: 0, bytes: 0, deck: 0, off: 0, plinth: 0 };
