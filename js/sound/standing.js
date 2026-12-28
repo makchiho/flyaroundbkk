@@ -55,6 +55,7 @@ export const KINDS = {
   // a kitchen on a raft with tables under bulbs: quiet by day, full from the late afternoon on (the guests of js/th/ayutthaya/banks.js)
   'river kitchen': () => [go('water.lap', always, 0.6), go('crowd.night', dinner, 0.45), go('fry', dinner, 0.5), now('plates', 5, dinner), now('talk.woman', 9, dinner), now('talk.man', 11, dinner), now('wok.clank', 13, dinner, 0.8), now('laugh.woman', 37, dinner, 0.6), now('laugh.man', 53, dinner, 0.6)],
   // salo, sueng and drums on a mat in the street, at a dinner, at a fair
+  'shadow play': () => [], // band and voices of the shadow theatre, 19 to 23 h (shadow.js); z of the place is where the audience sits
   'northern band': () => [go('band.north', sum(open, evening))],
   // Phi Ta Khon at Dan Sai, when they dance there: the drummers, and the bells at the hips of the ghosts
   'ghost drums': () => [go('dance.ghosts', ghosts)],

@@ -41,6 +41,7 @@ import { FEET } from '../sound/bank/pace.js';
 import { Waking } from '../sound/waking.js';
 import { Lake } from '../sound/lake.js';
 import { Hall } from '../sound/hall.js';
+import { Shadow } from '../sound/shadow.js';
 import { Metro } from '../sound/metro.js';
 import { Passers, Stands } from '../sound/passers.js';
 import { Switch } from '../sound/switch.js';
@@ -599,6 +600,7 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   stands = new Stands(desk),
   crowd = new Crowd(desk),
   hall = new Hall(desk),
+  shadow = new Shadow({ ...desk, clock: () => clock.time() }),
   lake = new Lake(desk),
   waking = new Waking(desk),
   underway = new Underway(desk),
@@ -1077,6 +1079,7 @@ function famous(ear, now) {
       }
     });
   };
+  let cloth = null; // of a shadow theatre near here
   for (const [id, p] of standing) {
     // what goes about while it sounds, a procession: P.moving = [{ kind, r, gain, at: (time) => [[x, z], ...] }], as many voices as places
     if (p.at)
@@ -1088,10 +1091,18 @@ function famous(ear, now) {
       );
     const rows = p.rows?.sounds;
     if (!rows?.length || !p.at) continue; // it may still be coming up
+    const play = rows.find((q) => q.kind === 'shadow play');
+    if (play) {
+      const [x, z] = p.toScene(play.x, play.z),
+        [a, b] = p.toScene(play.x + 1, play.z),
+        [c, e] = p.toScene(play.x, play.z + 1);
+      cloth = { x, z, y: p.y0 + play.y, ax: a - x, az: b - z, fx: c - x, fz: e - z };
+    }
     rows.forEach((q, i) => source(id, i, q, p.toScene(q.x, q.z)[0], p.y0 + (q.y || 0), p.toScene(q.x, q.z)[1]));
   }
   buskers.look(ear, players, clock.time(), E.hour);
-  hush = min(hush, buskers.hush);
+  shadow.look(ear, cloth, clock.time(), E.hour);
+  hush = min(hush, buskers.hush, shadow.hush);
   beach.soft = buskers.soft;
   const day = clock.date().weekday,
     [CE, CN] = toCountry(ear.x, ear.z);

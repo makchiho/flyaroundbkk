@@ -27,10 +27,12 @@ uniform float uPull;  // how much nearer to the eye it is drawn, as a share of t
 varying vec3 vP;
 varying vec3 vR;
 flat varying vec2 vK;
+flat varying float vM;  // which of its edges lie on another street, js/traffic/mouth.js: 1 left, 2 right
 void main() {
   vP = (modelMatrix * vec4(position.x + uCell.x + uCell.z * .5, position.y, position.z + uCell.y - uCell.z * .5, 1.)).xyz;
   vR = aR.xyz;
-  vK = vec2(mod(aR.w, 16.), floor(aR.w / 16.));
+  vM = floor(aR.w / 8192.);
+  vK = vec2(mod(aR.w, 16.), floor((aR.w - vM * 8192.) / 16.));
   vec4 p = viewMatrix * vec4(vP + vec3(0., .04, 0.), 1.);
   p.xyz *= 1. - uPull;
   gl_Position = projectionMatrix * p;
@@ -92,6 +94,7 @@ varying vec3 vR;
 flat varying vec2 vK;
 float flag(float fl, float b) { return mod(floor(fl / b), 2.); }
 // the flags are listed in js/worker.js: 1 link, 2 one-way, 8 unpaved, 64 track, 128 without lamps, 256 only walked on (js/traffic/isles.js)
+float gMouth = 0.;  // as vM
 float gWear = 0., gRough = .82, gSoft = .25;  // how ragged its edges are, metres; how rough it is where the eye looks; over how much it fades out
 // A road that nobody has paved: laterite, washed out and driven into two tracks
 vec3 laterite(vec2 p, vec4 n, vec4 m, float u, float s, float hw, float track, float px) {
@@ -146,6 +149,7 @@ vec3 street(float c, float fl, out vec3 em) {
   vec4 n = ns(vP.xz * .05), m = ns(vP.xz * .6);
   float fu = length(vec2(dFdx(u), dFdy(u))) + 1e-4, fs = length(vec2(dFdx(s), dFdy(s))) + 1e-4;
   bool one = flag(fl, 2.) > .5;
+  float shut = flag(gMouth, u < 0. ? 1. : 2.);
   float dirt = flag(fl, 8.), track = flag(fl, 64.), dark = flag(fl, 128.);
   float lane = c < 1.5 ? 3.6 : c < 4.5 ? 3.25 : 2.7;
   float ln = max(1., floor((w - .8) / lane));
@@ -183,13 +187,13 @@ vec3 street(float c, float fl, out vec3 em) {
     a = mix(a, vec3(.055, .053, .05) * (.8 + .5 * pulse(rd / .1, 0., .4, px / .1)), near * step(h, .55) * smoothstep(.38 + px, .38, rd));
     worn = mix(1., smoothstep(.80, .55, m.g * .5 + q.g * .5), near * .8);
     // dust along the kerb, and the kerb stones themselves, painted on main roads
-    a *= 1. - .35 * near * smoothstep(hw - 1.1, hw - .2, abs(u)) * m.r;
+    a *= 1. - .35 * near * (1. - shut) * smoothstep(hw - 1.1, hw - .2, abs(u)) * m.r;
     float k = smoothstep(hw - .20 - fu, hw - .20, abs(u));
     vec3 kc = vec3(.40, .39, .36);
     if (c < 3.5 && c > 1.5) kc = mix(h11(floor(s / 130.) + w) < .55 ? vec3(.46, .03, .025) : vec3(.60, .38, .02), vec3(.60, .59, .56), pulse(s / 2., 0., .5, fs / 2.));
-    a = mix(a, kc * (.7 + .5 * q.r), k * near * step(1.5, c) * step(c, 5.5) * (1. - dark));
+    a = mix(a, kc * (.7 + .5 * q.r), k * near * (1. - shut) * step(1.5, c) * step(c, 5.5) * (1. - dark));
   }
-  float edge = smoothstep(.10 + fu, .06, abs(abs(u) - (hw - .35))) * min(1., .16 / fu);
+  float edge = smoothstep(.10 + fu, .06, abs(abs(u) - (hw - .35))) * min(1., .16 / fu) * (1. - shut);
   float dash = pulse(s / 9., 0., .36, fs / 9.);
   float inner = x > .5 && x < ln - .5 ? 1. : 0.;
   float li = smoothstep(.09 + fu, .05, abs(fract(x + .5) - .5) * lw) * min(1., .14 / fu) * inner;
@@ -261,6 +265,7 @@ export const ROAD_FS =
   CUT_GLSL +
   `
 uniform vec4 uPh;
+flat varying float vM;
 // a railway of the map that nobody rides on: a siding, a branch, the second track beside ours. Metre gauge, flat: grey gravel gone brown between
 // the rails, weathered sleepers half buried in it, two rusty rails with a worn top, weeds from the sides
 vec3 siding(vec2 p, float u, float s, float hw) {
@@ -280,6 +285,7 @@ void main() {
   if (heroGround(vP.xz)) discard;
   float d = length(uCam - vP);
   vec3 em;
+  gMouth = vM;
   vec3 a = street(vK.x, vK.y, em);
   // a road without lamps has the light of those it meets: no black end of it on the crossing
   if (uNight > .01 && vK.x < 7.5 && flag(vK.y, 128.) > .5) em += a * vec3(1., .66, .36) * uNight * lampSpill(vP.xz) * mix(.3, 1., uHere.x * uHere.x) * .95;
