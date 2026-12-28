@@ -467,7 +467,7 @@ function tail(lod) {
   const S = new Shape(),
     F = [[-5.6, 0.72, 0.6, 0.72, -0.12], [-4, 0.92, 0.76, 0.64, -0.24], [0, 1, 0.82, 0.62, -0.28], [3, 0.86, 0.66, 0.74, -0.24], [4.9, 0.46, 0.3, 1.1, -0.14], [6.1, 0.1, 0.05, 1.62, -0.04]]; // prettier-ignore
   hull(S, F, { strake: 0.14, bottom: [K.wood, 0x5a3a24], side: [K.wood, WOOD], band: [K.paint, 0xffffff, { slot: 1 }] });
-  deck(S, F.slice(0, 5), 0.16, [K.wood, 0x9a7448], 0.08);
+  deck(S, F, 0.16, [K.wood, 0x9a7448], 0.08);
   // sides seen from within
   S.ink(K.wood, 0x9a6b3e);
   for (const s of [1, -1]) for (let i = 0; i + 1 < F.length; i++) { const a = F[i], b = F[i + 1], q = [[a[0], 0.16, s * Math.max(0.01, beam(a, 0.16) - 0.06)], [b[0], 0.16, s * Math.max(0.01, beam(b, 0.16) - 0.06)], [b[0], b[3], s * Math.max(0.01, b[1] - 0.03)], [a[0], a[3], s * (a[1] - 0.03)]]; S.face(s > 0 ? q.reverse() : q); } // prettier-ignore
