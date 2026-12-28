@@ -269,6 +269,7 @@ export const KINDS = [
   K('bitPole', 140, 30),
   K('bitFoam', 140, 30),
   K('bitShard', 60, 20),
+  K('bollard', 140, 60),
 ];
 // Things with `hours` (hours.js): each comes and goes some minutes earlier or later than its like
 export const LATE = 0.6; // hours between the first and the last
