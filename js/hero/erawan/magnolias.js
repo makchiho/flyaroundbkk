@@ -95,10 +95,17 @@ export default function (k) {
     sweep(m, [row(0.02), row(0.18)], { closed: true, fade });
     m.ink(WHITE, H.clean);
   };
-  k.solid((m) => {
-    m.at(0, 0, 0, 0).ink(WHITE, H.clean);
+  // Every few floors are a job of their own: all of them in one were a tenth of a second and thirty megabytes of growing lists
+  const white = (f) => k.solid((m) => f(m.at(0, 0, 0, 0).ink(WHITE, H.clean)));
+  const floors = (n, f) => {
+    for (let i = 0; i < n; i += 5)
+      white((m) => {
+        for (let j = i; j < min(n, i + 5); j++) f(m, j);
+      });
+  };
+  {
     // the wing: thin blades that stand well out at the road end, ribbons along the sides
-    for (let i = 0; i < 15; i++) {
+    floors(15, (m, i) => {
       const y = 9 + i * FLOOR,
         d = [],
         t = [];
@@ -111,11 +118,11 @@ export default function (k) {
       }
       ribbon(m, low, y, d, t);
       line(m, low, y, d, (j) => 0.4 + 0.6 * (1 - smooth(1034, 1060, low[j][0])));
-    }
+    });
     // the tower
     const fl = Math.round((CROWN - WING) / 3.52),
       fh = (CROWN - WING) / fl;
-    for (let i = 0; i < fl; i++) {
+    floors(fl, (m, i) => {
       const y = WING + i * fh,
         P = oval(y),
         f = P.map((p) => petal(bearing(p), y)),
@@ -123,7 +130,9 @@ export default function (k) {
         t = f.map((q) => mix(0.5, 2.75, q ** 1.4));
       ribbon(m, P, y, d, t);
       line(m, P, y, d, (j) => 0.3 + 0.6 * f[j] ** 2);
-    }
+    });
+  }
+  white((m) => {
     // the crown. Ribbons at floor height on the east and south, as far up as the slant allows
     for (let i = 0; i < 13; i++) {
       const y = CROWN + i * 3.52,

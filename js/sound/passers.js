@@ -179,7 +179,7 @@ export class Stands {
       }
   }
   hail(ear, all) {
-    const now = this.desk.ctx.currentTime;
+    const now = performance.now() / 1000;
     for (const s of all) {
       const [name, far, gain] = HAIL[s.sells] ?? [];
       if (!name || now < this.quiet || hypot(s.x - ear.x, s.z - ear.z) > far || now - (this.hailed.get(s.id) ?? -1e9) < AGAIN)

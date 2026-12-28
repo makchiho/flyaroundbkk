@@ -119,8 +119,10 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
   Bay); Chalong stands by name in sea.js. One number for the whole picture, by the eye. Test: tools/test/swell.mjs.
   The swell comes in groups with wandering crests (`surge()`): even waves crossed in a lattice of patches.
 - Rice by the calendar: from July to October `rice()` (js/land/rice.js, once in JS and once in GLSL: change both) sets how far a paddy has come, by the
-  month of js/play/online/clock.js, the real one; else the satellite's picture does. Grass, hills and other crops do not follow yet. To see a month:
+  month of js/play/online/clock.js, the real one; else the satellite's picture does. Other crops do not follow yet. To see a month:
   replace `clock.date` in the page.
+- Green in the rains: `greenness()` (js/land/rains.js) says from the wetness of the last two months (js/sky/climate.js) how green the land round the eye is,
+  0 to 1; `rained()` in js/land/cover.js turns the picture's dry colours by it, by kind of ground. One number for the whole picture, by the eye.
 - `heap()` in boulders.js: large blocks at the foot of capes and in the shallows, washed dark below; drawn to 230 m, beyond 150 m only those over 1 m.
 - `foot()` in paint.js: where the ground rises steeply out of the open sea its foot is bare rock, 8 to 22 m, sand only in coves. Trees do not know of it.
 - Slopes of loose ground are limited (`lean` in land.js), or dents in sand turn blue-black.
@@ -210,9 +212,12 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - Made by `tools/dev/ground/hills/`: `survey.mjs` (heights, cover, houses, roads of a tile), `around.mjs` (places, main roads), `hills.py` (the rule, at
   its head). RAW is the surface model on our points, by `DEM.on()` of pipeline/country/land_sources.py. When the country is computed again with a better
   filter, the patch has to go or be made anew, or the hills stand twice.
-- Near houses and roads the ground stays low and rises away from them at 1.1 at most. `feet.mjs` counts what is wrong there. What stands on the very top
-  is lifted with the hill. Places keep 900 m free of it, those with rocks of their own up to 8 km (`ROCKS` in around.mjs).
-- Tall forest may pass for a hill; among hills the rule asks for 46 m instead of 28 for that reason.
+- Only sure ones, 2,133 of the 10,800 places of lost-hills.md: at least 36 m are missing (50 among hills), an older model of the heights (NASADEM, 2000) shows
+  the hill too, and the map of tree heights (GLAD, 2019) lacks 18 m to explain it by trees. `RAW/../s` and `RAW/../t` hold the two on our points: `SPARE.on()` and `Trees.on()` of
+  pipeline/country/land_sources.py. Whoever wants more hills lowers SURE and ROCK, and looks at each: with 28 and 14 a mound stood in a flat town of Isan.
+- Within 56 m of a house the ground stays as it is, and a hill that would move it by half a metre under a house or road is left out. `feet.mjs` counts it in
+  the game's own heights and writes what is worse off to `bad*.json`; then `hills.py` again, until it finds none (0 of 148,000 houses, 0 of 278,000 pieces of road).
+  Places keep 900 m free of it, those with rocks of their own up to 8 km (`ROCKS` in around.mjs).
 - Test: `node tools/test/lost-hills.mjs`.
 
 ## Memory of the worker
