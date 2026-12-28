@@ -3,6 +3,7 @@
 import { square } from '../kit/outline.js';
 import { COPY } from '../kit/mats.js';
 import { bench, lampPost } from '../kit/parts.js';
+import { groups } from '../groups.js';
 import { around, before, bodhiRoots, broken, dice, door, enclosures, floodlight, hallRuin, headInRoots, heaps, noise, old, ruin, seated, steps, tower, tuft, tufts, worn, wornColumn, wornStair, wornWall } from '../ayutthaya/index.js'; // prettier-ignore
 import { housings, skin } from '../ayutthaya/index.js';
 import { low } from '../../play/low.js';
@@ -261,8 +262,11 @@ export function* build(P) {
   enclosures(P, 'inner walls', [[[[-14.2, -99.5], [-13.6, -40.5]], 1.3, 700, 0.15], [[[12.6, -100], [13.8, -40.5]], 1.3, 710, 0.15]], { open: [[-14.1, -90.5], [-13.6, -44], [12.8, -91], [13.8, -44.7]] }); // prettier-ignore
 
   // ---- small things ----
-  P.part('fallen bricks', { near: 70 }, (g) => {
-    heaps(g, [[-24, 26, 2.4], [25, 27, 2.2], [-26, -8, 2], [27, 12, 2.4], [26, -16, 2], [-8, -28, 2.2], [10, -27, 2.6], [-56, 12, 2], [41, 27, 1.8], [56, -3, 2.2], [42, -14, 2], [-55, -26, 2.2], [24, 56, 2.4], [-19, 60, 2], [40, 60, 2], [-40, 62, 1.8], [22, -60, 2.4], [-20, -62, 2.2], [40, -88, 2], [-57, 44, 2]], 900); // prettier-ignore
+  // in groups, for the board is all of it there is from afar: so far from that, phones never drew the heaps
+  groups(P, 'fallen bricks', { near: 70, within: 30 }, (g) => {
+    for (const [x, z, wide] of [[-24, 26, 2.4], [25, 27, 2.2], [-26, -8, 2], [27, 12, 2.4], [26, -16, 2], [-8, -28, 2.2], [10, -27, 2.6], [-56, 12, 2], [41, 27, 1.8], [56, -3, 2.2], [42, -14, 2], [-55, -26, 2.2], [24, 56, 2.4], [-19, 60, 2], [40, 60, 2], [-40, 62, 1.8], [22, -60, 2.4], [-20, -62, 2.2], [40, -88, 2], [-57, 44, 2]]) g.at(x, 0, z, 0, 1, (g) => heaps(g, [[0, 0, wide]], 900 + x * 31 + z * 7)); // prettier-ignore
+  });
+  P.part('board', { near: 70 }, (g) => {
     g.at(5.5, 0, 107, 8, 1, (g) => { g.ink('teak', 0x4a3424, { age: 0.6 }).both((g) => g.box(1.05, 0, 0, 0.12, 1.75, 0.12)); P.sign(g.move(0, 0.85, 0.04), ['วัดมหาธาตุ', 'WAT MAHATHAT'], 2, 0.85, { back: 0x4a3424, ink: 0xf4ead0 }); }); // prettier-ignore
   });
   P.copies('tufts', { near: 22, far: 30 }, tuft, tufts([wall, around(22.7, 23.4), around(41, 41.4, 0, 1.8), around(8.6, 24.4, -0.2, -67.3), around(10.2, 30, 0.8, 72.6)], 1.2)); // prettier-ignore
