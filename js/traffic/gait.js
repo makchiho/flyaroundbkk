@@ -90,7 +90,7 @@ ${
   return P;
 }
 `
-}${LANE_GLSL}bool here() { return iC.z > 3.5 || h1(iC.x * 1931.) < uCrowd * (1. - .45 * uRain * step(iC.z, .5)); }
+}${LANE_GLSL}bool here() { return true; }
 
 // ---- the pose, for a body of 1.70 m facing +x ----
 vec3 pel;              // where the hips have moved to
@@ -391,7 +391,7 @@ void shape(inout vec3 p, inout vec3 n, float limb, vec3 w, bool cloth, out float
       gBust = gFem * (.55 + .6 * h1(iC.x * 47.)) * (1. - gChild);
     }
   }
-  if (limb < .5) p = mix(p, vec3(-.012, 1.475, 0.) + (p - vec3(-.012, 1.475, 0.)) * (.98 + .27 * gChild - .025 * gFem), w.x);
+  if (limb < .5) p = mix(p, vec3(-.012, 1.475, 0.) + (p - vec3(-.012, 1.475, 0.)) * (.98 + .42 * sqrt(gChild) - .025 * gFem), w.x);
   n = normalize(n);
 }
 `;

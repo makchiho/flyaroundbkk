@@ -103,7 +103,7 @@ export default [
             at: 'saensaep-win',
             cast: { jit: [-0.9, 1.1, 150], yot: [1.1, 1.3, -150] },
             you: [0, -1.1, 0],
-            stands: [['yot', 'longtail', 'saensaep-boat']],
+            stands: [['yot', 'longtail', 'saensaep-boat'], ['win', 'scooter', 'saensaep-bike']],
             shots: { 0: ['spot', [3.6, -4, 1.9], [-0.9, 3, 0.9], 50, 0.4], 1: ['close', 'yot'], 2: ['spot', [2.9, -1.2, 1.6], [-0.1, 1.3, 1.3], 40, 0.2], 3: ['close', 'jit'] },
           },
         },
@@ -246,7 +246,7 @@ export default [
           hour: 17.4,
           shots: {
             0: ['close', 'nuan'],
-            2: ['two', 'nok', 'nuan'],
+            2: ['two', 'nuan', 'nok'],
             4: ['close', 'nok'],
             6: ['spot', [3.4, -3.2, 1.6], [-0.8, 4, 1.3], 50, 0.4],
           },

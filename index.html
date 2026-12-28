@@ -10,6 +10,19 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="play.css">
 <link rel="preload" as="image" href="load.jpg" fetchpriority="high">
+<script>
+// Where a browser keeps nothing (cookies blocked, a page inside another app) even asking for the memory throws: a stand-in that lasts as long as the
+// page, so that the game is the same there, only forgotten afterwards.
+for (const k of ['localStorage', 'sessionStorage'])
+  try {
+    window[k].getItem('');
+  } catch {
+    const m = new Map();
+    try {
+      Object.defineProperty(window, k, { configurable: true, value: { getItem: (n) => m.get(String(n)) ?? null, setItem: (n, v) => void m.set(String(n), String(v)), removeItem: (n) => void m.delete(String(n)), clear: () => m.clear(), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } } });
+    } catch {}
+  }
+</script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <link rel="modulepreload" href="lib/three.module.min.js">
 <link rel="modulepreload" href="js/main.js">

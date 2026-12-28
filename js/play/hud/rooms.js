@@ -211,9 +211,24 @@ export function stories(box, api) {
     L = play.missions
       .list()
       .map((m, i) => ({ ...m, i }))
-      .sort((a, b) => !!a.done - !!b.done || !!a.locked - !!b.locked || a.i - b.i);
+      .sort((a, b) => !!a.done - !!b.done || !!a.locked - !!b.locked || a.i - b.i),
+    // the one that is being played: what is to be done in it, and the way out. It is kept, and goes on from there
+    run = play.story?.run,
+    left = play.story?.book?.s.at?.id;
+  if (run && !run.over && !run.guest) {
+    // (the stories write Thai first)
+    const say = (w) => own(Array.isArray(w) ? { th: w[0], en: w[1] } : w);
+    box.append(
+      el('div', { className: 'at-hand' }, el('b', { textContent: say(run.mission.name) }), el('p', { textContent: say(run.ui.goal) }), word(t('leave_story'), () => (api.close(), play.story.quit()))), // prettier-ignore
+    );
+  }
   for (const m of L) {
-    const b = word(t(m.done ? 'again_story' : 'begin'), () => (api.close(), m.start()), m.done ? 'word' : 'main');
+    if (run && !run.over && m.id === run.mission.id) continue;
+    const b = word(
+      t(m.done ? 'again_story' : m.id === left ? 'go_on_talk' : 'begin'),
+      () => (api.close(), m.start()),
+      m.done ? 'word' : 'main',
+    );
     b.disabled = !!m.locked;
     const words = el('div', {}, el('b', { textContent: own(m.name) }), el('p', { textContent: own(m.locked || m.line) }));
     words.append(el('small', { textContent: [own(m.part), m.far != null ? metres(m.far) : ''].filter(Boolean).join(', ') }));

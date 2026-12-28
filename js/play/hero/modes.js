@@ -51,9 +51,10 @@ export function waiting(m, S, dt, calm) {
     if (S.holy && /hip|stretch/.test(idle.act)) idle.act = null;
     if (S.still) ((idle.act = null), (idle.wait = max(idle.wait, 4)));
     else if ((idle.wait -= dt) < 0) {
-      const list =
-        (S.hot ?? 0) > 0.5 ? ['wipe', 'wipe', 'wipe', 'stretch', 'phone'] : ['scratch', 'phone', 'phone', 'stretch', 'neck'];
+      const list = (S.hot ?? 0) > 0.5 ? ['wipe', 'wipe', 'wipe', 'phone'] : ['scratch', 'phone', 'phone', 'neck'];
       list.push('hip', 'hip');
+      // arms wide apart and up: only who has stood about for long does that, not who has just stopped or got up from a fall
+      if (idle.t > 45) list.push('stretch');
       // on the ground of a temple nobody stretches or stands with a hand on the hip
       if (S.holy) list.splice(0, 9, 'phone', 'scratch');
       // both hands go behind the back where nothing hangs there
@@ -64,7 +65,7 @@ export function waiting(m, S, dt, calm) {
   } else if (calm < 0.99) {
     idle.t = 0;
     idle.act = null;
-    idle.wait = 2.5 + m.rnd() * 4;
+    idle.wait = 5 + m.rnd() * 6;
   }
 }
 const foot = (m, p, S, ground) => {
