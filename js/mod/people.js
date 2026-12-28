@@ -711,9 +711,10 @@ export function init() {
   }); // prettier-ignore
   shade.m.name = 'people shade';
   for (const s of [...sets, shade]) s.m.visible = false;
-  // the shapes are cut in small steps while the city loads
-  for (const j of fig.jobs) later(j);
-  later(() => (ready3 = true));
+  // the shapes are cut in small steps while the city loads, on a phone once the first picture is there: that is from the air, where nobody is seen
+  const cut = Q.slim ? unseen : later;
+  for (const j of fig.jobs) cut(j);
+  cut(() => (ready3 = true));
   hooks.cell.push((cell, D) => {
     pending.set(cell.key, [cell, D]);
     kick();
