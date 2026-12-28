@@ -7,6 +7,7 @@ import { square, lotus, indented } from '../kit/outline.js';
 import { buddha, singha } from '../kit/figures.js';
 import { bells, belfry, bench } from '../kit/parts.js';
 import { flames, body, white, gold, WHITE, Y3 } from './lao.js';
+import { seated } from './plain.js';
 import { roof } from '../kit/roof.js';
 export { place } from './place.js';
 const { min, max, sin, cos, PI } = Math;
@@ -38,7 +39,7 @@ export function build(P) {
   side(41.4, 17.4, -94.2, 109, 'cloister north');
   side(-26.2, 69.6, 180, 32, 'cloister east left');
   side(23, 73.2, 184.5, 28.5, 'cloister east right');
-  P.copies('images', { near: 22, close: 7, far: 120 }, (g) => { if (!g.level) return gold(g).push().loft([[0.6, 0], [0.5, 0.55], [0.55, 0.9], [0.3, 1.2], [0.1, 1.9]], square(2, 1.4)).pop(); gold(g, { age: 0.2 }).push().courses(square(1.25, 0.95), lotus(0.55, 0.07)).pop(); g.at(0, 0.55, 0, 0, 1, (g) => buddha(g, 1.35, { skin: 'gold', manner: 'lanna', pose: 'earth', base: 0.14 })); }, seats); // prettier-ignore
+  P.copies('images', { near: 22, close: 7, far: 120 }, (g) => { if (!g.level) return void (gold(g).push().courses(square(1.25, 0.95), [[0, 0], [-0.1, 0.3], [-0.05, 0.7]], { lid: true }), seated(g.move(0, 0.68, 0), gold, 1.22), g.pop()); gold(g, { age: 0.2 }).push().courses(square(1.25, 0.95), lotus(0.55, 0.07)).pop(); g.at(0, 0.55, 0, 0, 1, (g) => buddha(g, 1.35, { skin: 'gold', manner: 'lanna', pose: 'earth', base: 0.14 })); }, seats); // prettier-ignore
   P.part('gate', { near: 300, close: 12 }, (g) => gateway(g));
   P.part('river arch', { near: 260, close: 10 }, (g) => g.at(4.9, P.ground(4.9, 319), 319, 0, 1, arch));
   P.part('brick stupa', { near: 200, close: 0 }, (g) => g.at(91.8, P.ground(91.8, 246.5), 246.5, 0, 1, brick));

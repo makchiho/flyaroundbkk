@@ -104,3 +104,22 @@ In the running game (th/next of 28 December, morning at the gate) one sat on the
 - Phi Phi, from the summit to the foot of the stair, after the repair of the path: 89 s of game time at a run, not stuck anywhere, two steps of 0.4 m.
 - **Things stayed undrawn for a frame wherever houses came and went** (js/engine.js, `unbind()`, an old fault of ours): a shape that throws away another with itself (js/th/houses/near.js) left
   no vertex array bound, and what was drawn next was lost with `Must have element array buffer bound`. Three walks before: errors in each (up to 49 lost draws); two after: none.
+
+## The peak of a phone's page while Phi Phi comes up
+
+- **The 180 MB "in nobody's account" do not exist** (docs/thailand/fast/sukhothai.md). Under load the browser's dump takes up to twenty seconds, and the size of the process had been read before it. Read in the dump
+  itself (`tools/dev/andaman/books.cjs`): private 652 against 648 in the accounts, 683 against 669, 949 against 959; Thi Lo Su 632 against 632. Rows taken while much was going on still differ by up to 110 either way.
+- Every size of a process given in this folder contains some 110 MB that are the browser's own program, not ours, and 30 to 65 shared ones.
+- At the highest moment, private 978: arrays 495, scripts 296 (about 115 of them room for young things, mostly empty), malloc 119, buffers 68, the page's own objects 48. After a forced clean-up arrays 256: page 148, the land's worker 100, the smith 8.
+- What makes the peak? `tools/dev/andaman/peak.cjs` reads the process every 200 ms and takes one thing away at a time, in the page and in its workers. Four runs each, highest moment in MB:
+
+  | taken away | runs | mean |
+  | --- | --- | --- |
+  | nothing | 1301, 1082, 1111, 1244 | 1185 |
+  | rubbish: collected every two seconds | 1068, 976, 1075, 984 | 1026 |
+  | pictures: unpacked to 4 x 4 points | 1208, 1051, 988, 1037 | 1071 |
+  | textures: nothing sent to the card | 1123, 1054, 1201, 1094 | 1118 |
+
+  So no single culprit. Rubbish is the largest share, then the unpacked pictures; the textures are within the scatter. The software card is a process of its own and is not in these numbers.
+- Who makes the rubbish (`thrown.cjs`, Phi Phi): js/land/paint.js, 68 satellite pictures of 17 MB unpacked, 1.14 GB, and 421 MB cut from them, of 2.7 GB in all. The rocks of this place 46 MB.
+- All of it is Chromium. An iPhone has another engine with other rules for collecting: there the pictures and arrays count, not the room for young things.
