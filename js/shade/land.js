@@ -92,11 +92,12 @@ uniform vec2 uCorner;
 varying vec3 vR;
 varying vec2 vQ;
 // The sea runs up the sand and back (the last line of surge() in js/shade/land-water.js: keep the two alike). up: metres above its level.
-// -> seconds since the water left this spot, 99 where it does not come; while it is under it, minus the metres of water above
-float ebbed(vec2 q, float up) {
+// -> seconds since the water last left this spot, counting on while the next wave covers it, 99 where it does not come; metres of water above it now;
+// 1 while the water goes down
+vec3 ebbed(vec2 q, float up) {
   float f = uTime * .92 + textureLod(tNoise, q / 240., 2.).r * 16., s = clamp(up / .15, -1., 1.);
-  if (up > .15) return 99.;
-  return sin(f) > s ? (s - sin(f)) * .15 : mod(f - (3.14159265 - asin(s)), 6.2831853) / .92;
+  if (up > .15) return vec3(99., 0., 1.);
+  return vec3(mod(f - (3.14159265 - asin(s)), 6.2831853) / .92, max(sin(f) - s, 0.) * .15, smoothstep(.25, -.25, cos(f)));
 }
 // one footprint, a sole from heel to toes with its inner side hollow; o: from its middle, y the way it points, x to the outer side -> height, how much pressed
 vec2 sole(vec2 o) {
@@ -409,11 +410,13 @@ void main() {
     if (k == 8. && w.y > -400. && rise > -.17 && rise < .5) {
       // the grains drink the water: a mirror at first, then dark and dull until the next wave
       // under the wave it is the water that shines, not the sand, and further down it is the sea's bed like any other: no line between the two
-      float since = ebbed(vQ, rise + (n2.g - .5) * .02), bare = smoothstep(-.035, .0, since), down = smoothstep(-.17, -.02, rise) * smoothstep(.15, .085, rise + (n2.g - .5) * .02);
-      since = max(since, 0.);
-      gone_ = since;
+      vec3 tide_ = ebbed(vQ, rise + (n2.g - .5) * .02);
+      float cover = tide_.y, bare = smoothstep(.035, .0, cover), down = smoothstep(-.17, -.02, rise) * smoothstep(.15, .085, rise + (n2.g - .5) * .02);
+      // the front comes in lobes (js/shade/land-water.js): what it is about to reach is still as dull as the last wave left it, and wet once it is over it
+      float fresh_ = cover > 0. ? max(smoothstep(.02, .06, cover), tide_.z) : 0., since = tide_.x * (1. - fresh_);
+      gone_ = cover > 0. ? 0. : since;
       film = exp(-since * .30) * bare;
-      sheen = max(smoothstep(.24, .12, rise + (n1.g - .5) * .10) * .55, min(1., exp(-since * .28) * 1.1)) * bare * down;
+      sheen = max(smoothstep(.24, .12, rise + (n1.g - .5) * .10) * .55, min(1., exp(-since * .28) * 1.1)) * smoothstep(.12, .03, cover) * down;
       a *= mix(1., .80, exp(-since * .22) * down) * mix(1., .92, smoothstep(.30, .16, rise + (n1.g - .5) * .08) * down);
       float flat_ = mix(1., .22, smoothstep(.34, .16, rise + (n1.g - .5) * .08) * down);
       H *= flat_;
