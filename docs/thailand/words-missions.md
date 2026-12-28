@@ -2,7 +2,9 @@
 
 A title says what one does, and where if that helps. The line under it may keep its charm; the title may not be a riddle. The Thai says the same.
 
-Not changed, already plain: Fly a Tuk-Tuk, Canal Race, Mountain Truck Run.
+Not changed, already plain: Fly a Tuk-Tuk, Mountain Truck Run.
+
+Canal Race -> Race the Canal Boat (`side/saensaep`): one rides on the road, the boat has the canal.
 
 ## Stories
 

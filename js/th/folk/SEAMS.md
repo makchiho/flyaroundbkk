@@ -30,9 +30,10 @@ you come near; y only where it is not the ground. `role`, `look`, `act` are name
 seat), `hat` ('ngob' | 'cap' | 'sun' | 'hardhat'), `prop` ([thing, where]), `goods` ([{ th, en, baht }]: they sell), `mute` (cannot be spoken to), `row` (twelve numbers of
 js/traffic/wardrobe.js: exactly this dress). `lines` = `[{ th, en, mood }]`
 or a function `(topic) => line`. Then `p.walk([[E, N], ...], pace)`, `p.act('mend')`, `p.face(E, N)`, `p.say({ th, en })`, `p.move(E, N, y, yaw)`,
-`p.remove()`. For crowds: `folk.scene(name, { E, N, yaw, seed })`, a small group with its things (`noodles`, `chess`, `alms`, `crossing`, `rank`, `nets`,
+`p.remove()`. For crowds: `folk.scene(name, { E, N, yaw, seed })`, a small group with its things (`noodles`, `chess`, `alms`, `crossing`, `rank`, `hoeing`, `stove`, `hammock`, `yard`, `nets`,
 `football`, `drums`, ...: the list is in js/th/folk/scenes.js) and `.remove()`.
 Everybody whose dress is not a grown person's (js/th/folk/cast.js, `grown`) stays the simple figure of the crowd at every distance.
+`rate`: strokes a second for the acts `drum` (1.9) and `strum` (2.1), with `same: true` for all who play the same song.
 `folk.stall({ id, E, N, yaw, kind, goods: [{ th, en, baht }], open: [from, to] })`: a stall that you model; we send its keeper and customers.
 The old calls of js/mod/people.js (walkway, crowd, seat, lead) stay, and also give people who can be spoken to.
 
@@ -43,4 +44,14 @@ The old calls of js/mod/people.js (walkway, crowd, seat, lead) stay, and also gi
 - `desk.route()` of js/play/hud/desk.js for the way along the streets; `sim.cars` of js/traffic/ for people on the back of pick-ups
 
 ## The crowd (js/mod/people.js)
+`people.seat(key, rows, { pose, who, snap })`: `pose` and `who` are one name for all or a list, one for each row (nothing: just sitting, dressed by
+the place). Poses and their seats over the height in the row, which is the floor, are in js/th/folk/seats.js: `recline` (0.42 m, back at 45
+degrees, heels on a stool 0.4 m high and 0.85 m in front; `who: 'guest'` is barefoot and without bag or glasses), `rub` (0.28 m, 1.36 m in
+front of the guest's seat and facing it: hands on the feet), `salo`, `sueng`, `taphon` (on a mat, about 0.95 m apart; `who: 'elder'` is grey and
+in northern cotton). They bring their instruments; chairs, stools and mats are yours, or take the whole of `folk.scene('northern' | 'footrub', ...)`.
 Outside Bangkok, `walkway`, `crowd` and `seat` dress people by the place they are in (js/th/folk/local.js): nothing to be done by the caller.
+
+`people.skirt(key, [{ x, z, r, hours: [5.5, 8] }])`: spots the crowd walks round, in scene metres (`P.toScene(x, z)` in a place): monks at their
+alms, a dance, a prayer. Without `hours` at any time; `[22, 2]` goes past midnight; `[]` takes them away, so call it when the place goes. Rounds
+are laid beside the spot or end before it, whoever is awake makes a bow round it, monks walk through. People put there with `crowd` or `seat`
+stay. A round never changes within 25 m of the player: say it when the place comes, not when the monks do. The scene `alms` has its own spot.

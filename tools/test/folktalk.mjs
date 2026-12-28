@@ -5,13 +5,14 @@ const js = (s) => ({ url: 'data:text/javascript,' + encodeURIComponent(s), short
 const EMPTY = {
   three: 'export class DataTexture{};export class Vector3{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z}};export class Vector4 extends Vector3{};export const RGBAFormat=0,FloatType=0;',
   '/engine.js': 'export const E={};export const Q={near:3000};export const G={uRain:{value:0},uNight:{value:0},uSun:{value:{x:0,y:.5,z:0}}};export let hour=12;export const camera={position:{x:0,y:1.6,z:3}};export const at=(h)=>(hour=h);',
-  '/mod/people.js': 'export const mind={};export const rows=new Map();export const led=[];export const nearby=()=>{},roundOf=()=>[0,0,0],rowsOf=(k)=>rows.get(k),wake=()=>{},stepsOf=()=>0,lead=(...a)=>led.push(a);',
+  '/mod/people.js': 'export const mind={};export const rows=new Map();export const painted={by:null,persons:null};export const led=[];export const nearby=()=>{},roundOf=()=>[0,0,0],rowsOf=(k)=>rows.get(k),wake=()=>{},stepsOf=()=>0,lead=(...a)=>led.push(a);',
   '/traffic/net.js': 'export const junctions=[];',
   '/traffic.js': 'export const lag=0;export const sim={cars:new Set()};',
   '/play/index.js': 'export const told=[];export const play={mode:"foot",me:{x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0},input:{},ride:null,on(){},use(n,f){play.uses=f},tell:(...a)=>told.push(a)};',
-  '/play/solid.js': 'export const isHoly=()=>false;export const ground=(x,z,y,o={})=>(o.y=0,o),push=(x,z,r,y,h,o)=>((o[0]=o[1]=o[2]=0),o),ray=(ax,ay,az,bx,by,bz)=>(ax<6&&bx>6?(6-ax)/(bx-ax):1),wet=()=>null,ready=()=>true,street=()=>null,near=()=>{};',
+  '/play/solid.js': 'export const ground=(x,z,y,o={})=>(o.y=0,o),push=(x,z,r,y,h,o)=>((o[0]=o[1]=o[2]=0),o),ray=(ax,ay,az,bx,by,bz)=>(ax<6&&bx>6?(6-ax)/(bx-ax):1),wet=()=>null,ready=()=>true,street=()=>null,near=()=>{},isHoly=()=>false,bare=()=>0;',
   '/land/index.js': 'export const KIND={paddy:1,crop:2,sand:3,town:4,grass:5};export const land={on:true,at:()=>0,kind:()=>9,water:()=>null};',
   '/things.js': 'export class Things{constructor(){this.n=0}begin(){this.n=0}hold(){this.n++}put(){this.n++}end(){}}',
+  '/drawn.js': 'export class Drawn{takes(){return false}has(){return false}begin(){}end(){}person(){}}',
   '/close.js': 'export class Close{constructor(){this.stats={waiting:0}}show(l){for(const p of l)p.shown=1}forget(){}}',
   '/hud/desk.js': 'export const desk={near:async(E,N)=>[{name:"Ban Mai Market",th:"ตลาดบ้านใหม่",E:E+300,N,kind:"k",size:200}],route:async(a,b)=>({length:Math.hypot(b[0]-a[0],b[1]-a[1])*1.2,line:[a[0],a[1],a[0]+90,a[1],a[0]+90,b[1],b[0],b[1]]})};',
 }; // prettier-ignore

@@ -32,7 +32,7 @@ const frame = async () => {
     let all = 0,
       bad = 0;
     for (const p of seen) {
-      if (!p.all || !p.sg.instanceCount) continue;
+      if (!p.all || !p.sg?.instanceCount) continue; // (some kinds throw none)
       const drawn = new Set(),
         o = p.buf.array;
       for (let i = 0; i < p.g.instanceCount; i++) drawn.add(o[i * 12] + ' ' + o[i * 12 + 1] + ' ' + o[i * 12 + 2]);

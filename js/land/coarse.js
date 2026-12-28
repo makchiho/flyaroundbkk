@@ -83,6 +83,36 @@ const lost = (t, size, corner) => {
     }
   return most;
 };
+// How steeply the ground rises at most towards each of eight points of the compass (east, north-east, north ...), in the triangles of the mesh with every
+// second corner, which the hills' shadows are drawn with (caster() in show.js)
+const DIAG = Math.SQRT1_2;
+function rises(s) {
+  const most = new Float32Array(8),
+    c = (2 * s) / M,
+    see = (e, n) => {
+      const p = (e + n) * DIAG,
+        q = (n - e) * DIAG;
+      if (e > most[0]) most[0] = e;
+      if (p > most[1]) most[1] = p;
+      if (n > most[2]) most[2] = n;
+      if (q > most[3]) most[3] = q;
+      if (-e > most[4]) most[4] = -e;
+      if (-p > most[5]) most[5] = -p;
+      if (-n > most[6]) most[6] = -n;
+      if (-q > most[7]) most[7] = -q;
+    };
+  for (let j = 0; j < M; j += 2)
+    for (let i = 0; i < M; i += 2) {
+      const k = j * W + i,
+        a = G[k],
+        b = G[k + 2],
+        d = G[k + 2 * W],
+        e = G[k + 2 * W + 2];
+      see((b - a) / c, (e - b) / c);
+      see((e - d) / c, (d - a) / c);
+    }
+  return most;
+}
 // for the whole square and for each of its quarters
 const measure = () => [
   WHOLE.map((t) => lost(t, M, 0)),
@@ -91,49 +121,64 @@ const measure = () => [
 let until = 0,
   shift = 0;
 export const stat = { measured: 0, ms: 0, full: false }; // full: every square with all its corners, to see what is lost (tools/dev/ground/step.js)
-/** a new picture: so many milliseconds may go into measuring */
-export function begin(ms) {
+/** so many milliseconds may go into measuring. picture: a new one begins (else a shadow map, which asks in between and must not wear out what is being read) */
+export function begin(ms, picture = true) {
   const at = O.x + O.z;
   until = performance.now() + ms;
   if (known.size > 6000) known.clear();
   // the scene has a new middle, or the square that was being read has gone out of sight
-  if (at !== shift || (job && job.idle++ > 2)) job = null;
+  if (at !== shift || (picture && job && job.idle++ > 2)) job = null;
   shift = at;
 }
-/** which meshes will do (see pick) for the square with its south-west corner at x, z in the scene; -1: not known yet. d: metres to the eye, which is at height y */
-export function coarse(x, z, s, n, r, d, y) {
-  if (d < 40 || r[3] < 0 || stat.full) return r[3] < 0 && !stat.full ? -1 : 8;
+// what is known of this square; null: nothing yet, and no time to find out
+function look(x, z, s, n, r, bed) {
   const E = x + O.x,
     N = -(z + O.z),
     far = Math.max(Math.abs(E + s / 2 - C.E), Math.abs(N + s / 2 - C.N));
   let l = 0;
   while (l < 4 && far >= levels[l].reach) l++;
-  const bed = d < 2700 ? r[4] : 0,
-    sig = r[0] + r[1] * 3.7 + bed * 1e4 + l * 1e8;
+  const sig = r[0] + r[1] * 3.7 + bed * 1e4 + l * 1e8;
   // r stays the same as long as nothing changes: what is known hangs on it
   let k = r.lost;
   if (k?.sig !== sig) {
     const key = (Math.round((E + 2e6) / 39.0625) * 2 ** 18 + Math.round((N + 2e6) / 39.0625)) * 16 + n;
     k = known.get(key);
-    if (k?.sig === sig) return pick((r.lost = k).e, d, y, r, bed);
-    if (job && (job.key !== key || job.sig !== sig)) return -1;
+    if (k?.sig === sig) return (r.lost = k);
+    if (job && (job.key !== key || job.sig !== sig)) return null;
     const t = performance.now();
     if (job) job.idle = 0;
-    if (t > until) return -1;
+    if (t > until) return null;
     if (!job) {
       job = { key, sig, x, z, s, road: bed > 0, wet: r[2] & 1, j: 0, idle: 0 };
       T.fill(0);
     }
     const done = read(until);
     if (done) {
-      known.set(key, (k = { sig, e: measure() }));
+      known.set(key, (k = { sig, e: measure(), rises: rises(s) }));
       job = null;
       stat.measured++;
     }
     stat.ms += performance.now() - t;
-    if (!done) return -1;
+    if (!done) return null;
   }
-  return pick(k.e, d, y, r, bed);
+  return k;
+}
+const bedOf = (r, d) => (d < 2700 ? r[4] : 0);
+/** which meshes will do (see pick) for the square with its south-west corner at x, z in the scene; -1: not known yet. d: metres to the eye, which is at height y */
+export function coarse(x, z, s, n, r, d, y) {
+  if (d < 40 || r[3] < 0 || stat.full) return r[3] < 0 && !stat.full ? -1 : 8;
+  const bed = bedOf(r, d),
+    k = look(x, z, s, n, r, bed);
+  return k ? pick(k.e, d, y, r, bed) : -1;
+}
+/** Can this square throw a shadow? A ray on its way to the sun enters a hill only where the ground rises towards the sun more steeply than the ray. sun: which way
+ * it stands, in eighths of a turn from the east over the north; tan: how steeply its light falls. Not known yet: true */
+export function shades(x, z, s, n, r, d, sun, tan) {
+  const k = r[3] < 0 || stat.full ? null : look(x, z, s, n, r, bedOf(r, d));
+  if (!k) return true;
+  const a = Math.floor(sun) & 7;
+  // between two of the eight directions it is at most 1.09 times the greater; and a tenth to spare, for soft edges
+  return Math.max(k.rises[a], k.rises[(a + 1) & 7]) * 1.2 > tan;
 }
 // the answer: below 8 one of WHOLE, else 8 and for each quarter two bits that say which of PART
 function pick(e, d, y, r, bed) {

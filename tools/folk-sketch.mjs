@@ -201,7 +201,7 @@ const scene = (name, seed = 1) => {
   T = { P: [], N: [], C: [] };
   const s = SCENES[name](roller(seed, 3));
   // the street is at the back of a scene (z minus): look at it from there
-  s.people.forEach((q, i) => person({ ...q, x: -q.x, z: -q.z, yaw: q.yaw, seed: dice(seed, i) }, i));
+  s.people.forEach((q, i) => person({ ...q, x: -q.x, z: -q.z, yaw: -q.yaw, seed: dice(seed, i) }, i));
   for (const t of s.things) stand(t.name, -t.x, t.y ?? 0, -t.z, (t.yaw ?? 0) + Math.PI, t.colour, t.size);
 };
 for (const s of steps) new Function('row', 'look', 'scene', 'o', s)(row, look, scene, o);

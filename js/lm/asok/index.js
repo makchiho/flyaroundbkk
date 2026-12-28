@@ -86,7 +86,7 @@ export function update(dt, eye) {
   if (!k?.stat) return void (close = false);
   // umbrellas come out with the rain
   const brolly = hero.sys.field.pools.get('aq-brolly');
-  if (brolly && G.uWet.value < 0.2 !== dry) brolly.mesh.layers.mask = (dry = G.uWet.value < 0.2) ? 0 : 1;
+  if (brolly && G.uWet.value < 0.2 !== dry) hero.sys.field.hide(brolly, (dry = G.uWet.value < 0.2));
   const d = Math.hypot(at[0] - eye.x, at[1] + eye.z),
     now = d < range + (close ? 600 : 100);
   if (now === close && !landmarks.some((l) => l.o && l.o.a.visible === close)) return;

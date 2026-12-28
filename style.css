@@ -24,6 +24,15 @@ body {
     system-ui,
     sans-serif;
   -webkit-tap-highlight-color: transparent;
+  /* a finger that is held down steers or fires the jets: an iPhone would mark the words of the page and offer to copy them */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+dialog {
+  -webkit-user-select: text;
+  user-select: text;
 }
 #c {
   position: fixed;
@@ -189,7 +198,8 @@ header p {
 }
 #day,
 #sky,
-#look {
+#look,
+#quality {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -383,8 +393,7 @@ header p {
 }
 #wings button {
   min-width: 44px;
-  user-select: none;
-  -webkit-user-select: none;
+  touch-action: none; /* held while the other thumb steers */
 }
 @media (pointer: coarse) {
   .fly #wings {
@@ -669,6 +678,16 @@ dialog :focus-visible {
   pointer-events: none;
 }
 
+/* the line that opens under the bar on a wide window */
+@media (min-width: 1181px) {
+  #bar:has(#quality:not([hidden])) {
+    flex-wrap: wrap;
+  }
+  #quality {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+}
 /* ---- narrower windows: the bar becomes two lines, then on a phone each line slides under the thumb ---- */
 @media (max-width: 1180px) {
   #bar {
@@ -706,7 +725,8 @@ dialog :focus-visible {
     row-gap: 0;
   }
   #sky,
-  #look {
+  #look,
+  #quality {
     gap: 20px;
   }
   #bar {
@@ -743,7 +763,8 @@ dialog :focus-visible {
     bottom: 78px;
   }
   #sky,
-  #look {
+  #look,
+  #quality {
     flex: none;
   }
 }

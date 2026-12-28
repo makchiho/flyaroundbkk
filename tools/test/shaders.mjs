@@ -370,8 +370,19 @@ async function drive({ city, country, brief, skins, mains }) {
         [[0, 0, 0, 1, 0, 1]],
         [[0, 0, 0, 1]],
       );
-      (await import('/js/th/thi-lo-su/rainbow.js')).rainbow({ id: 'rainbow', pose() {} }, [[0, 0, 9, 1], [9, 0, 9, 1]], 0, [1, 1, 1]);
-      (await import('/js/th/yasothon-rockets/trail.js')).trail({ id: 'trail', look: materials('trail'), pose() {} }, [0, 0, 0]).mesh.visible = true;
+      (await import('/js/th/thi-lo-su/rainbow.js')).rainbow(
+        { id: 'rainbow', pose() {} },
+        [
+          [0, 0, 9, 1],
+          [9, 0, 9, 1],
+        ],
+        0,
+        [1, 1, 1],
+      );
+      (await import('/js/th/yasothon-rockets/trail.js')).trail(
+        { id: 'trail', look: materials('trail'), pose() {} },
+        [0, 0, 0],
+      ).mesh.visible = true;
       (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible =
         true;
       (await import('/js/th/animals/smoke.js')).init();
@@ -393,6 +404,14 @@ async function drive({ city, country, brief, skins, mains }) {
       await hero.look(hero.OUTFITS[0].look); // the player's own body is made only when somebody lands
       for (const f of everyone) f.goods.get('umbrella');
       new (await import('/js/th/folk/close.js')).Close(); // else only when somebody happens to pass close by
+      // the painted crowd close up: 'lite' counts as a phone, which never fetches the finest figures
+      // (one of our own: the game's comes when the streets are ready, on a busy machine too late)
+      const own = (await import('/js/mod/people.js')).painted.by ?? new (await import('/js/th/folk/drawn.js')).Drawn(),
+        man = own.figures[0];
+      own.call(0);
+      for (let k = 0; k < 1500 && !man.ready; k++) (tick(0.05), await wait(20));
+      await man.near(true);
+      for (let k = 0; k < 1500 && man.fine !== 'here'; k++) (tick(0.05), await wait(20));
       const { lamps } = await import('/js/th/folk/lamps.js');
       lamps.begin();
       lamps.at(at.x, 0, at.z, () => 0);

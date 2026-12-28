@@ -155,7 +155,8 @@ for (const [name, point] of Object.entries(POINTS)) {
   const [place, id] = point.split('/');
   if (!P[name]) bad('points.js', 'no place', name);
   const f = new URL(`../../js/th/${place}/index.js`, import.meta.url);
-  if (id[0] !== '@' && existsSync(f) && !readFileSync(f, 'utf8').includes(`id: '${id}'`)) bad('points.js', place, 'has no point', id);
+  if (id[0] !== '@' && existsSync(f) && !readFileSync(f, 'utf8').includes(`id: '${id}'`))
+    bad('points.js', place, 'has no point', id);
 }
 
 // ---- played ----
@@ -285,6 +286,11 @@ if (!only) {
   if (b.returned() !== 77 || Object.keys(ITEMS).length !== 77) bad('the book', 'gives back', b.returned());
 }
 // the start screen promises what the book keeps
+// the race on the start screen: decent driving and a minute at a red light still win it, dawdling does not
+for (const [v, won] of [[9.5, true], [7, false]]) {
+  const r = play(mission['side/saensaep'], { speed: (t) => (t > 40 && t < 100 ? 0 : v) });
+  if (!!r.run.vars.won !== won) bad('side/saensaep', v, 'm/s and a minute of standing: won', !!r.run.vars.won);
+} // prettier-ignore
 for (const o of OPENINGS) {
   const m = mission[o.id];
   if (!m || m.after?.length || String(m.name) !== String(o.name))

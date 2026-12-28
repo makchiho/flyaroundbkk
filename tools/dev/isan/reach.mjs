@@ -22,8 +22,10 @@ for (const id of names)
         }),
       );
       if (!A || !B) continue; // without a plain model the kit measures the finer one
-      const off = Math.hypot(...[0, 1, 2].map((k) => Math.max(A[k] - B[k], B[k + 3] - A[k + 3], 0)));
-      if (off > p.near * 0.55) console.log(`${id} / ${p.name}: near ${p.near}, on a phone ${(p.near * 0.55).toFixed(0)} m, but it goes ${off.toFixed(0)} m beyond its plain model`); // prettier-ignore
+      const gap = [0, 1, 2].map((k) => Math.max(A[k] - B[k], B[k + 3] - A[k + 3], 0)),
+        off = Math.hypot(...gap);
+      // the ground is flat here: where the plain model lies on it and the finer one knows its height, the height is no fault
+      if (off > p.near * 0.55) console.log(`${id} / ${p.name}: near ${p.near}, on a phone ${(p.near * 0.55).toFixed(0)} m, but it goes ${off.toFixed(0)} m beyond its plain model, ${gap[1].toFixed(0)} m of that in height`); // prettier-ignore
     }
   } catch (e) {
     console.log(id, e.message.slice(0, 120));

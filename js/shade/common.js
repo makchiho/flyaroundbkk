@@ -7,11 +7,15 @@
 // failed before (LIGHT). ?win=1 and ?win=0 choose by hand.
 // city-up is there while the page is looked at and goes when somebody leaves. Is it still there at the start, then the system has closed the
 // page for want of memory and opened it again: the count goes up here, before anything is made, so that this start is the lighter one already.
+// Ten minutes later that is forgotten: a tab may stay open for days, and one bad moment must not leave it with the lighter city for good.
 export const LIGHT = (() => {
   try {
-    let n = +sessionStorage.getItem('city-light') || 0; // how often it has failed since this tab was opened
-    if (typeof document !== 'undefined' && sessionStorage.getItem('city-up') === '1') {
+    let n = +sessionStorage.getItem('city-light') || 0; // how often it has failed of late
+    if (typeof document === 'undefined') return n;
+    if (n && !(Date.now() - sessionStorage.getItem('city-when') < 600000)) sessionStorage.setItem('city-light', (n = 0));
+    if (sessionStorage.getItem('city-up') === '1') {
       sessionStorage.setItem('city-light', ++n);
+      sessionStorage.setItem('city-when', Date.now());
       sessionStorage.removeItem('city-up');
     }
     return n;

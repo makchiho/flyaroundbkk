@@ -20,6 +20,8 @@ at sunset), `-2` (Patong by night), `-3` (the surf at one's feet): full quality,
   but only on rims and in full meshes: in a coarse one such a corner would pull too much down. `iP.w` in LAND_VS and SEA_VS says which part is drawn.
   The sea's skin goes by quarters too, only where there is water. `relief()` returns the same array until `changes` (js/land/index.js) counts on:
   whoever changes heights or road beds must count there. Look with `tools/dev/ground/tris.cjs`; test: `tools/test/squares.mjs`.
+  `shades()` there says whether a square can throw a shadow at all: only then does it go into the shadow maps (caster() in show.js). Do not give those
+  maps coarser meshes: in the mountains that moves the shadows by metres (docs/thailand/fast/ground.md).
 - `js/land/plants.js`, `stones.js`, `ring.js`: grass, rice and crops in four rings to 260 m; stones in two. `boulders.js`: the big ones, set out on the
   processor for the picture and for js/play/solid.js alike; at most 900 are drawn, tools/test/boulders.mjs watches that.
 - `js/land/woods.js`, `forest.js`: single trees by kind of ground to about 1 km (rubber and oil palm in lines, coconuts leaning over beaches,
@@ -33,6 +35,8 @@ at sunset), `-2` (Patong by night), `-3` (the surf at one's feet): full quality,
 - `tools/dev/ground/open.sh`, then `tools/dev/ground/see.sh NAME "{E:-243071,N:-646545,up:1.7,yaw:20,pit:-4,h:16,n:3}" ...` -> `~/thai/shots/NAME.png`.
   The page stays open and takes changed texts of `js/shade/` before every job: 10 to 20 s a view after 40 to 80 s for the first. Everything else
   needs `see.sh -r`. `w:'rain'`, `'mist'`, `'haze'`; `fov:7` looks through a telescope. `LITE=0 W=1600 H=900 open.sh` for full quality.
+- `tools/dev/ground/step.js`: what fewer triangles change in the picture, to the dot (everything else stands still). Look at `eye` and `light` first: they prove
+  that it sees anything. `tools/dev/ground/peak.cjs`: the highest moment in memory while a phone arrives, several checkouts in turns.
 - **`GAME=lon,lat open.sh`** holds the whole game open there, with the same views: roads cut into the hills, houses, cars. **The land alone has no road
   cuttings**: hills bury mountain roads there, and only there.
 - **Before every push that touches land, sea or sand: `tools/dev/ground/favourites.sh`**, and look: surf, fields at sunset, road 1004, kept left, new right.
