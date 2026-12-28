@@ -42,14 +42,14 @@ higher. The standing views below are the clean comparison (all passes, computer;
 
 | view | before | after | dots that differ by more than 24 of 255 |
 | --- | --- | --- | --- |
-| old town | 1952k / 339 | 1752k / 360 | 0.1 % |
+| old town | 1952k / 339 | 1752k / 360 | 0.1 %, insects |
 | Yaowarat, night | 3363k / 533 | 3141k / 552 | 5.3 %, traffic |
-| Silom from the air | 2855k / 457 | 2628k / 472 | 0.5 % |
+| Silom from the air | 2855k / 457 | 2628k / 472 | 0.5 %, traffic, and the trees of the park, which differ from one loading to the next |
 | Chiang Mai | 2416k / 308 | 2269k / 314 | 0.000 % |
 | Chiang Mai, night | 2470k / 331 | 2332k / 339 | 0.000 % |
 | Chiang Mai from the air | 1650k / 248 | 1510k / 259 | 0.3 %, traffic |
 | Hat Yai | 2284k / 328 | 2174k / 338 | 2.8 %, traffic |
-| Hat Yai from the air | 1675k / 282 | 1571k / 288 | 0.4 % |
+| Hat Yai from the air | 1675k / 282 | 1571k / 288 | 0.4 %, traffic |
 | Isan | 1297k / 296 | 1282k / 297 | 0.000 % |
 | phone, old town | 766k / 213 | 628k / 221 | 0.01 % |
 | phone, Yaowarat, night | 936k / 238 | 808k / 244 | 12.7 %, traffic and people |
