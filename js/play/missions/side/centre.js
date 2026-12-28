@@ -715,8 +715,8 @@ export default [
         ...say(['tonkhao', 'สังขละบุรี ลงรถแล้วเดิน สะพานไม้ยาวที่สุดในประเทศ', 'Sangkhla Buri. On foot from here. The longest wooden bridge in the country.']), // prettier-ignore
       },
       go('sangkhla-bridge', { by: 'foot', way: 'sangkhla-town', r: 5, hour: 6.8, sky: 'haze', music: 'dawn', goal: ['เดินข้ามสะพานไม้', 'Walk across the wooden bridge'], talk: [
-        ['crowd', 'ทาแป้งไหมคะ ทานาคา เย็นดี', 'Some thanaka on your cheeks? It’s cooling.', { at: 0.4 }],
-        ['tonkhao', '(วิทยุ) ทาเลยพี่ เหมือนตั๋วที่โดนปั๊มแล้ว', '(radio) Go on. You’ll look like a stamped ticket.'],
+        ['tonkhao', '(วิทยุ) คนที่นั่นทาแป้งทานาคาที่แก้มนะพี่ เย็นดี', '(radio) They wear thanaka on their cheeks out there. It’s cooling.', { at: 0.4 }],
+        ['tonkhao', '(วิทยุ) ลองทาดูสิ เหมือนตั๋วที่โดนปั๊มแล้ว', '(radio) Try some. You’ll look like a stamped ticket.'],
       ] }), // prettier-ignore
       meet('chan', 'sangkhla-mon', ['เดินต่อไปหามิจันทร์', 'Walk on to Mi Chan'], [
         ['chan', 'ฝั่งโน้นพูดไทย ฝั่งนี้พูดมอญ กลางสะพานพูดอะไรก็ได้', 'They speak Thai over there, Mon over here. On the bridge, anything.'],
