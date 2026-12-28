@@ -339,7 +339,7 @@ export default [
         ['jai', 'ต้องลงไปก่อนหมอกหมด พี่ขับ ผมจับกะหล่ำ', 'They must be down before the fog lifts. You drive, I’ll hold the cabbages.'],
         ['jai', 'ใช้เกียร์ต่ำ เบรกไหม้มันกลิ่นเหมือนกะหล่ำผัด', 'Low gear. Burning brakes smell just like fried cabbage.'],
       ], { scene: { at: 'thapboek-rows', hour: 7.1, sky: 'haze', cast: { jai: [0.75, 0.9, 235] }, you: [-0.75, 0.5, 60], shots: {
-        0: ['spot', [-4.2, -5.6, 2.9], [1, 9, 0.2], 54, 0.5], 1: ['spot', [-8, 8, 2.8], [6, 40, -9], 50, 2.2], 2: ['two', 'jai', 'you'], 3: ['close', 'jai'],
+        0: ['spot', [-1.6, -6.4, 2.4], [1, 9, 0.2], 50, 0.5], 1: ['spot', [-8, 8, 2.8], [6, 40, -9], 50, 2.2], 2: ['two', 'jai', 'you'], 3: ['close', 'jai'],
       } } }), // prettier-ignore
       ride('pickup', 'thapboek-field', { as: 'cabbage', with: 'jai' }),
       go('thapboek-down', { by: 'pickup', carry: 'cabbage', r: 16, whole: 0.6, goal: ['พากะหล่ำลงเขา', 'Bring the cabbages down'], music: 'mountain', talk: [

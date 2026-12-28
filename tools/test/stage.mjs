@@ -41,7 +41,9 @@ for (const [m, screen] of [1.78, 0.46].flatMap((a) => MISSIONS.map((m) => [m, a]
       );
       before.people = people;
     }
-    for (const c of [...Object.values(spec.shots ?? {}), ...s.lines.map((l) => l[3]?.shot)]) if (c?.[0] === 'insert' && !MODELS[c[1]] && !RIDES[c[1]]) wrong.push(m.id + ' ' + i + ': a picture of ' + c[1] + ', and nobody has made one');
+    for (const c of [...Object.values(spec.shots ?? {}), ...s.lines.map((l) => l[3]?.shot)])
+      if (c?.[0] === 'insert' && !MODELS[c[1]] && !RIDES[c[1]])
+        wrong.push(m.id + ' ' + i + ': a picture of ' + c[1] + ', and nobody has made one');
     scenes++;
     const S = before;
     for (const [n, l] of s.lines.entries()) {

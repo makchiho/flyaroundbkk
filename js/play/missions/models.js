@@ -715,7 +715,9 @@ const bowl = {
     for (const s of [0, 1]) {
       const arc = s ? [181, 359] : [1, 179],
         cut = s ? 0 : 0.17; // the chip
-      g.push().move(0, 0, s ? 0.012 : -0.012).turn(s ? 1.2 : 0);
+      g.push()
+        .move(0, 0, s ? 0.012 : -0.012)
+        .turn(s ? 1.2 : 0);
       g.old(0.35).ink('glaze', s ? 0x93a78a : 0x9cae92);
       g.round([[cut, 0.17], ...inside.slice(1), [1.37, 1.03], ...outside], 40, { arc }); // prettier-ignore
       g.ink('mud', 0x9a6a4a).round([[0.62, 0.08], [0.6, 0], [0.5, 0], [0.48, 0.05], [cut, 0.05]], 40, { arc }); // prettier-ignore
@@ -727,10 +729,34 @@ const bowl = {
     for (const R of [0.95, 1.02]) for (const s of [0, 1]) line(Array.from({ length: 17 }, (_, i) => { const a = (s ? PI : 0) + 0.04 + (i / 16) * (PI - 0.08); return [R * cos(a), R * sin(a)]; }), 0.012, 1); // prettier-ignore
     const body = (z, k) => 0.004 + 0.19 * k * Math.sin(PI * min(1, max(0, (0.47 - z) / 0.6))) ** 0.8;
     for (const s of [-1, 1]) line(Array.from({ length: 12 }, (_, i) => { const z = 0.46 - (i / 11) * 0.43; return [s * body(z, 1), z]; }), 0.016); // prettier-ignore
-    for (const z of [0.3, 0.22, 0.14]) line([[-body(z, 0.8), z], [0, z - 0.035], [body(z, 0.8), z]], 0.008);
-    line([[-0.12, 0.37], [0, 0.33], [0.12, 0.37]], 0.01);
+    for (const z of [0.3, 0.22, 0.14])
+      line(
+        [
+          [-body(z, 0.8), z],
+          [0, z - 0.035],
+          [body(z, 0.8), z],
+        ],
+        0.008,
+      );
+    line(
+      [
+        [-0.12, 0.37],
+        [0, 0.33],
+        [0.12, 0.37],
+      ],
+      0.01,
+    );
     g.ink('plain', 0x3b2f22).ball(0.05, 0.2, 0.6, 0.03, 0.014, 0.03, 8);
-    for (const s of [-1, 1]) line([[s * 0.05, -0.05], [s * 0.05, -0.16], [s * 0.2, -0.38], [s * 0.02, -0.3]], 0.016);
+    for (const s of [-1, 1])
+      line(
+        [
+          [s * 0.05, -0.05],
+          [s * 0.05, -0.16],
+          [s * 0.2, -0.38],
+          [s * 0.02, -0.3],
+        ],
+        0.016,
+      );
     g.pop();
   },
 };
@@ -747,13 +773,15 @@ const flyinggreens = {
         r = 0.7 * dice(i + 120),
         bend = 0.7 * (dice(i + 160) - 0.5);
       g.push().move(r * cos(a), up, r * sin(a)).turn(dice(i + 200) * 360).tilt((dice(i + 240) - 0.5) * 110); // prettier-ignore
-      if (i % 5 < 2) g.ink('plain', i % 2 ? 0x8fb04a : 0x6f9a3c).tube([[-l / 2, 0, 0, 0.06], [0, bend, 0.1, 0.07], [l / 2, 0, 0.2, 0.05]], 6); // prettier-ignore
+      if (i % 5 < 2)
+        g.ink('plain', i % 2 ? 0x8fb04a : 0x6f9a3c).tube([[-l / 2, 0, 0, 0.06], [0, bend, 0.1, 0.07], [l / 2, 0, 0.2, 0.05]], 6); // prettier-ignore
       else g.ink('plain', [0x2f6a26, 0x3f7f2c, 0x24551f][i % 3]).ball(0, 0, 0, l / 2, 0.03, 0.16 + 0.08 * dice(i + 280), 9);
       g.pop();
     }
     for (let i = 0; i < 7; i++) {
       const at = [(dice(i + 300) - 0.5) * 2.2, (dice(i + 320) - 0.5) * 1.6, (dice(i + 340) - 0.5) * 2.2];
-      if (i < 4) g.ink('plain', 0xc3221a).tube([[at[0] - 0.22, at[1], at[2], 0.02], [at[0], at[1] + 0.06, at[2], 0.065], [at[0] + 0.24, at[1], at[2], 0.015]], 6); // prettier-ignore
+      if (i < 4)
+        g.ink('plain', 0xc3221a).tube([[at[0] - 0.22, at[1], at[2], 0.02], [at[0], at[1] + 0.06, at[2], 0.065], [at[0] + 0.24, at[1], at[2], 0.015]], 6); // prettier-ignore
       else g.ink('plain', 0xeee2bc).ball(...at, 0.09, 0.07, 0.06, 7);
     }
   },
