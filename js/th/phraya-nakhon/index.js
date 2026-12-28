@@ -68,6 +68,8 @@ export function* build(P) {
       g.at(-2.1, 0, -0.6, 90, 1, (g) => bench(g, 1.9, 'teak', 0x7a5c3e));
     });
   });
+  // nobody falls over the ropes
+  P.bump({ walls: [...sides(STAIR, 0.92), ...EDGE.slice(1).map((b, i) => [...EDGE[i], ...b, DECK[1] - 1, DECK[1] + 1.1])] });
   P.bump({ floors: [...belt(STAIR, 1.7), ...belt(FROM, 1.5)] });
   const up = lay(P, TRAIL, 0.7, 3),
     way = lay(P, SEA, 0.8, 4);
@@ -150,6 +152,18 @@ export function* build(P) {
 const LAMPS = [[HALL.x, HALL.y + 3.6, HALL.z, 0.55, 0], [30.4, DECK[1] + 2.2, 12.6, 0.35, 1], [-4.2, 119.6, -17.6, 0.35, 1], [-9.6, 131, -52, 0.3, 1]]; // prettier-ignore
 /** from the landing down to the floor */
 const FROM = [[27, DECK[1], DECK[2] + 2.4], [25.2, FLOOR + 2.2, 23], [23.4, FLOOR + 0.7, 27.4]]; // prettier-ignore
+/** the rim of the landing, open where the stair comes and where it goes on */
+const EDGE = [[27.6, 12], [30.8, 12], [30.8, 17], [28.9, 17]]; // prettier-ignore
+/** what holds one on a stair, d metres to both sides of its middle */
+const sides = (L, d) => {
+  const at = (i, s) => {
+    const a = L[max(0, i - 1)], b = L[min(L.length - 1, i + 1)], l = hypot(b[0] - a[0], b[2] - a[2]); // prettier-ignore
+    return [L[i][0] - ((b[2] - a[2]) / l) * s, L[i][2] + ((b[0] - a[0]) / l) * s];
+  };
+  return L.slice(1).flatMap((b, i) =>
+    [-d, d].map((s) => [...at(i, s), ...at(i + 1, s), min(L[i][1], b[1]) - 0.5, max(L[i][1], b[1]) + 1.1]),
+  );
+};
 /** slopes to walk on along a line, w wide */
 const belt = (L, w) =>
   L.slice(1).flatMap((b, i) => {

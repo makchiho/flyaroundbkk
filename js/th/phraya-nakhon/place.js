@@ -23,7 +23,7 @@ export const place = {
   level: 0, // heights are metres above the sea
   reach: 3000,
   whole: true,
-  arrive: { of: 'sam-roi-yot', x: DECK[0], z: DECK[2], y: DECK[1], yaw: 207, pitch: 2 },
+  arrive: { of: 'sam-roi-yot', x: DECK[0], z: DECK[2], y: DECK[1], yaw: 200, pitch: 0.12 },
   start: [[290, -399, 1]],
   pads: [
     // the land has no caves: it goes down to the floor of the chambers, and the rock of index.js stands over it
