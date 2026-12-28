@@ -490,12 +490,14 @@ export function update(dt, eye) {
   if (!rolled) roll(dt);
   rolled = false;
   const far2 = (reach * 0.8) ** 2,
-    hidden = (w) => {
-      const x = w.e.X[0] - eye.x,
-        y = -w.e.Y[0] - eye.z,
+    at = (X, Y, enters = false) => {
+      const x = X - eye.x,
+        y = -Y - eye.z,
         d = x * x + y * y;
-      return d > far2 || (d > 8100 && x * fwd.x + y * fwd.z < 0);
-    };
+      return d > (enters ? Math.min(far2, 40000) : far2) || (d > 8100 && x * fwd.x + y * fwd.z < 0);
+    },
+    hidden = (w) => at(w.e.X[0], w.e.Y[0]);
+  hidden.at = at;
   // right behind the back of somebody on foot, who does not stand there
   const spot = (x, y, h) =>
     sim.guests.length > 0 &&

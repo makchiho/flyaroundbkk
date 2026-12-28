@@ -1486,7 +1486,7 @@ export function regulate(dens, hidden, hurry, dt = 0, spot = null) {
       const W = want(w, dens);
       // a vehicle every couple of seconds on each lane of a busy road, and no more than the street is meant to hold
       if (W && load(w) < W * 1.1 + 0.5 && rnd() < Math.min(0.95, tick * dens * w.cars * (w.c < 4.5 ? 0.45 : 0.03)))
-        squeeze(w.lanes[(w.gate = ((w.gate || 0) + 1) % w.lanes.length)], true);
+        squeeze(w.lanes[(w.gate = ((w.gate || 0) + 1) % w.lanes.length)], true, hidden);
     }
     tick = 0;
     summon(hidden, spot);
@@ -1496,26 +1496,33 @@ export function regulate(dens, hidden, hurry, dt = 0, spot = null) {
       W = want(w, dens),
       have = load(w);
     // whoever has been stuck for long, and not at a red light, is quietly taken off the road
-    if (hidden(w)) for (const l of w.lanes) if (l.q[0]?.wait > 25) leave(l.q[0]);
+    if (hidden(w)) for (const l of w.lanes) if (l.q[0]?.wait > 25 && unseen(hidden, l.q[0].x, l.q[0].y)) leave(l.q[0]);
     if (less > 0.2 && have > W + 0.5) {
       const { q } = pick(w.lanes),
         v = q[(rnd() * q.length) | 0];
       if (v && !v.quit && !v.own && dist(v.x - driver.at?.x, v.y - driver.at?.y) > 75) ((v.quit = 0.01), quits.add(v));
     }
-    if (have < W * 0.8 && w.len > 14 && hidden(w)) squeeze(pick(w.lanes));
+    if (have < W * 0.8 && w.len > 14 && hidden(w)) squeeze(pick(w.lanes), false, hidden);
     else if (have > W * 1.3 + 2 && hidden(w)) {
       const l = pick(w.lanes);
-      if (l.q.length) leave(l.q[l.q.length - 1]);
+      if (l.q.length && unseen(hidden, l.q[l.q.length - 1].x, l.q[l.q.length - 1].y)) leave(l.q[l.q.length - 1]);
     }
   }
 }
-function squeeze(lane, start) {
+// a street that begins behind the back of whoever looks may run right before their feet: so the very place has to be out of sight, hidden.at(x, y north)
+const unseen = (hidden, x, y) => !hidden?.at || hidden.at(x, y);
+function squeeze(lane, start, hidden) {
   const p = start ? 1 : 3 + rnd() * Math.max(1, lane.way.len - 6),
     q = lane.q;
   let i = 0;
   while (i < q.length && q[i].p > p) i++;
   if (i > 0 && q[i - 1].p - q[i - 1].L - p < 3) return;
   if (i < q.length && p - 6 - q[i].p < 3) return;
+  if (hidden?.at) {
+    at(lane.way, p, lane.o, near);
+    // (the traffic flows in from far off in full view: there it is a few dots)
+    if (!hidden.at(near[0], near[1], start)) return;
+  }
   const v = add(lane, p, i);
   if (i < q.length - 1 && p - v.L - q[i + 1].p < 1) return leave(v);
   v.v = i > 0 ? Math.min(v.v0 * 0.6, q[i - 1].v) : v.v0 * 0.6;
