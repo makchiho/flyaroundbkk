@@ -310,12 +310,14 @@ function step(dt) {
     }
     keys(i, v);
   } else if (on.phase === 'halt') {
-    // brakes first, then gets out; another touch of the pedals calls it off
-    if (on.t > 0.4 && (I.gas > 0.4 || i.use)) on.phase = 'go';
+    // brakes first, then gets out; another touch of the pedals calls it off. Who presses again after a second is in a hurry: on a slope that
+    // is too steep for the brakes one would call off one's own getting out for ever
+    const now = i.use && on.t > 1 && fast < 5;
+    if (on.t > 0.4 && (I.gas > 0.4 || (i.use && !now))) on.phase = 'go';
     I.gas = 0;
     I.back = v > 0.6 && !S.water ? 1 : 0;
     I.brake = v < 6;
-    if (fast < (S.water ? 2.2 : 0.7) || on.t > 6) {
+    if (on.phase === 'halt' && (now || fast < (S.water ? 2.2 : 0.7) || on.t > 6)) {
       on.phase = 'out';
       on.t = 0;
       const s = on.stand;
