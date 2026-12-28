@@ -17,6 +17,7 @@ import { along, h21, reliefOf } from './relief.js';
 import { lights } from './pool.js';
 import * as U from './util.js';
 import { washMesh } from './wash.js';
+import { flush } from './flush.js';
 import { roof, plant } from './roof.js';
 import { plant as wood, uproot } from '../trees.js';
 import { auto } from './auto.js';
@@ -116,6 +117,7 @@ export class Kit {
     this.byId = new Map(list.map((b) => [b.id, b]));
     this.done = new Set();
     this.walls = new Walls();
+    this.upright = []; // [first corner, points, blank] of every wall()
     this.solids = new Build(); // all of them, one after the other
     this.lent = new Set(); // what it has put into the lists of the field and the signs
     this.clusters = new Map();
@@ -188,6 +190,7 @@ export class Kit {
       m = this.meta(s, g, L, H_, seed, tint, o.dirt || 0, blank),
       W = this.walls,
       nrm = [];
+    this.upright.push([W.n, n, blank]);
     for (let i = 0; i < n - 1; i++)
       nrm.push([(P[i + 1][1] - P[i][1]) / (cum[i + 1] - cum[i] || 1), -(P[i + 1][0] - P[i][0]) / (cum[i + 1] - cum[i] || 1)]);
     let prev = null;
@@ -757,6 +760,8 @@ export class Kit {
     wallD ??= mat(WALL_VS, DEPTH, {}, { side: 2 });
     solidM ??= mat(SOLID_VS, COMMON + SOLID_FS, { ...lights }, { side: 2 });
     solidD ??= mat(SOLID_VS, DEPTH, {}, { side: 2 });
+    if (this.walls.n) yield* flush(this.walls, this.upright);
+    this.upright = [];
     const walls = this.walls.n && this.walls.geo();
     yield;
     const { p, n, c, m, u } = this.solids;
