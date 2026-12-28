@@ -102,7 +102,7 @@ export function settings(box, api) {
     location.reload();
   };
   const K = [
-    [['W', 'A', 'S', 'D'], 'h_drive'], [['E'], 'h_in'], [[t('space')], 'h_hand'], [['Shift'], 'h_run'], [['H'], 'h_horn'], [['F'], 'h_lights'], [['Q'], 'h_radio'],
+    [['W', 'A', 'S', 'D'], 'h_drive'], [['E'], 'h_in'], [[t('space')], 'h_hand'], [['Shift'], 'h_run'], [['C'], 'h_duck'], [['H'], 'h_horn'], [['F'], 'h_lights'], [['Q'], 'h_radio'],
     [['V'], 'h_view'], [['M'], 'h_map'], [['P'], 'photo'], [['J'], 'jobs'], [['Esc'], 'h_menu'],
   ]; // prettier-ignore
   box.append(
