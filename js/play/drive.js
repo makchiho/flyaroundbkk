@@ -420,8 +420,14 @@ function safety(dt, i, v, fast) {
   // the pedal down for two seconds and not a metre further (a wall is worked round by itself before that, see swing() in wheels-thing.js): on
   // an island, against a wall, over a kerb. Whoever can simply go the other way is left alone longer. Another car is pushed out of the way, and takes a little longer
   const push = I.brake ? 0 : I.gas > 0.5 ? 1 : I.back > 0.5 ? -1 : 0;
+  // by the ground it covers: wedged in, its wheels may push it on at walking pace and it stays where it is
+  if (!on.lag || hypot(x - on.lag[0], z - on.lag[1]) > 9) on.lag = [x, z];
+  const sway = min(1, dt * 4);
+  on.lag[0] += (x - on.lag[0]) * sway;
+  on.lag[1] += (z - on.lag[1]) * sway;
+  const real = min(fast, hypot(x - on.lag[0], z - on.lag[1]) * 4);
   if (!on.hung || hypot(x - on.hung.x, z - on.hung.z) > 1 || on.phase !== 'go') on.hung = { x, z, t: 0 };
-  else if (push && fast < 0.7) {
+  else if (push && real < 0.7) {
     // (a rowing boat on open water is only slow to start)
     const slow = S.water && fine && !rig.wall ? 5 : ahead(x, z, cos(b.heading) * push, -sin(b.heading) * push) ? 1.4 : 1;
     on.hung.t += dt / slow;
@@ -472,8 +478,15 @@ function clear(way) {
 function loose() {
   const { rig, S, id, stand } = on,
     [x, y, z] = rig.body.p,
-    p = S.water ? null : vehicles.room(id, x, z, null, stand);
-  if (!p || abs(p.y - y) > 4 || hypot(p.x - x, p.z - z) < 2.5) return back();
+    a = rig.body.heading,
+    now = performance.now();
+  // again within a quarter of a minute: that was no good place, so further on along the street, one way and then the other
+  on.again = now - (on.loosed || -1e9) < 15000 ? (on.again || 0) + 1 : 0;
+  on.loosed = now;
+  const far = on.again * (on.again % 2 ? -16 : 16);
+  // (with eight metres of open way before it: else it stands before the same pillar again)
+  const p = S.water ? null : vehicles.room(id, x + cos(a) * far, z - sin(a) * far, null, stand, 8);
+  if (!p || abs(p.y - y) > 4) return back();
   good.length = 0;
   rig.place(p.x, p.y + 0.05, p.z, p.a);
   cut(PI / 2 - p.a);

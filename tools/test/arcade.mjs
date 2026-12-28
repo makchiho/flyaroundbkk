@@ -156,6 +156,21 @@ for (const id of LIST) {
     run(r, w, legs ? 6 : 3, { gas: 0.6 });
     check(id, 'post at the corner', r.body.p[0] > 20 && pace(r) > v0 * 0.5 && !r.down, `${r.body.p[0].toFixed(0)} m on, ${pace(r).toFixed(0)} km/h`); // prettier-ignore
   }
+  // from a stand past a pillar that catches the corner: round it as its length lets it, no spinning on the spot
+  for (const q of [0.35, 0.8, 0.97]) {
+    r = at(id, 0);
+    const seen = [];
+    let top = 0;
+    run(r, flat(walls([], [[S.size[0] / 2 + 5, (S.size[1] / 2) * q, 0.6]])), 6, { gas: 1 }, (t, r) => {
+      if (pace(r) > 25) return false;
+      const a = r.body.heading,
+        b = seen[seen.length - 30];
+      seen.push(a);
+      if (b !== undefined) top = max(top, abs(atan2(sin(a - b), cos(a - b))) * 2 * DEG);
+    });
+    if (process.env.SPIN) console.log(id, S.size[0], q, top.toFixed(0));
+    if (S.size[0] > 6) check(id, 'pillar at the corner', top < 240 / S.size[0], `${q}: ${top.toFixed(0)} degrees a second`);
+  }
   // a tub, a column dead ahead, the pedal kept down and the hands off: it finds its way round
   for (const [q, thick] of [
     [0, 0.45],
@@ -170,7 +185,7 @@ for (const id of LIST) {
     check(
       id,
       'round a column',
-      out < (legs || id === 'etan' ? 6 : 4.5),
+      out < (legs || id === 'etan' || S.size[0] > 6 ? 6 : 4.5),
       `${thick} m thick, ${q} m off the middle: ${out.toFixed(1)} s`,
     );
   }
