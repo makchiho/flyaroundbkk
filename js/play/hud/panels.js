@@ -49,7 +49,8 @@ export function panels({ me, S, ctx, hud }) {
       if (open) return;
       map ||= atlas({
         me,
-        way,
+        // what is known of the way, and the two things the map does with it (js/play/hud/way.js gives them by themselves)
+        way: Object.assign(Object.create(way), { lead: hud.goal, stop }),
         jump: dive,
         shut: shutMap,
         marks: () => [...hud.marks, ...todo.marksOf()],
