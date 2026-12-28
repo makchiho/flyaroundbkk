@@ -2,7 +2,7 @@
 // crowns, the light under the lamps) is painted once from the plan into three small maps, and the shader turns that into grass, fallen
 // leaves, kerbs and worn tar. The same surface is used for the palm mound, the grassy banks of the lakes, the bridge decks and the cycle lane.
 import * as THREE from 'three';
-import { spent } from '../../hooks.js';
+import { spent, hooks } from '../../hooks.js';
 import * as E from '../../engine.js';
 import earcut from '../../../lib/earcut.js';
 import { COMMON } from '../../shade/common.js';
@@ -61,6 +61,9 @@ float px;  // metres of ground under one pixel
 // how much of the pixel lies inside an outline: v as painted, T metres to a dot of the map, out: metres moved outwards
 float cover(float v, float T, float out_) { return clamp(((v - .5) * T + out_) / clamp(px, .015, T) + .5, 0., 1.); }
 void main() {
+#ifndef SOLID
+  if (uCam.y < vP.y) discard;  // the lakes are cut out for an eye above the lawn only: for who swims there it would hang in the air
+#endif
   vec3 P = vP, N = vec3(0., 1., 0.);
 #ifdef SOLID
   N = normalize(vN);
@@ -429,7 +432,10 @@ export function solid(parts) {
     for (const v of s.i) o.i.push(v + k);
     for (let i = 0; i < s.p.length / 3; i++) o.k.push(kind);
   });
-  return E.stay(geometry(o), material({ SOLID: 1 }), null, 0, 'lumphini banks');
+  const g = geometry(o);
+  // it throws no shadow and is no flat ground, so stay() does not pass it on: without this one sank into the mound and walked through the bridges
+  for (const f of hooks.shape) f(g, 'lumphini banks', { flat: true });
+  return E.stay(g, material({ SOLID: 1 }), null, 0, 'lumphini banks');
 }
 export function hills() {
   const o = { p: [], n: [], e: [], i: [] },

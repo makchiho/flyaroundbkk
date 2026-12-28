@@ -5,6 +5,7 @@ import { scrap } from '../row.js';
 import earcut from '../../lib/earcut.js';
 import { Build } from '../build.js';
 import { stay as add, mat, G, frugal, thin } from '../engine.js';
+import { fell } from '../fell.js';
 import { COMMON } from '../glsl.js';
 import { model } from '../props.js';
 import { WALL_VS, WALL_FS } from './facade.js';
@@ -16,11 +17,22 @@ import { lights } from './pool.js';
 import * as U from './util.js';
 import { washMesh } from './wash.js';
 import { roof, plant } from './roof.js';
-import { plant as wood } from '../trees.js';
+import { plant as wood, uproot } from '../trees.js';
 import { auto } from './auto.js';
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
 export { H, U };
-const bench = new Build(); // every solid is made on the same one
+// every solid is made on the same one, which stays as large as the largest of them: it goes when none has come for a while
+let bench = null,
+  tidy = 0;
+function workbench() {
+  clearTimeout(tidy);
+  tidy = setTimeout(() => {
+    for (const k of ['p', 'n', 'c', 'm', 'u']) scrap(bench[k].a);
+    bench = null;
+  }, 6000);
+  tidy.unref?.(); // tests outside a browser need not wait for it
+  return (bench ??= new Build()).clear();
+}
 // growing vertex buffer of the wall shader
 class Walls {
   constructor() {
@@ -101,6 +113,7 @@ const measure = (P) => {
   return { cum, L: cum[P.length - 1] };
 };
 let wallM, wallD, solidM, solidD;
+const LIT = ['rows', 'points', 'pools', 'screens'];
 export class Kit {
   // sys: what all blocks share: { styles, field, signs, later, small }
   constructor(name, list, sys) {
@@ -112,6 +125,7 @@ export class Kit {
     this.done = new Set();
     this.walls = new Walls();
     this.solids = [];
+    this.lent = new Set(); // what it has put into the lists of the field and the signs
     this.clusters = new Map();
     // and so do sills and fins
     this.sites = [];
@@ -146,6 +160,8 @@ export class Kit {
   step(f) {
     this.pending++;
     this.sys.later(() => {
+      if (this.gone) return;
+      this.begun = true;
       const t = performance.now();
       try {
         f();
@@ -509,7 +525,7 @@ export class Kit {
   solid(m, f) {
     if (!f) [m, f] = [null, m];
     this.step(() => {
-      const b = bench.clear();
+      const b = workbench();
       if (m !== null) b.ink(m[0], typeof m[1] === 'string' ? H[m[1]] : m[1]);
       f(b);
       this.solids.push([b.p, b.n, b.c, b.m, b.u].map((q) => q.copy()));
@@ -758,7 +774,7 @@ export class Kit {
     }
     if (this.screens) this.screenMesh = this.screenGeo();
     if (this.washes) this.washMesh = washMesh(this.washes);
-    for (const o of this.sites) this.sys.field.site(o);
+    for (const o of this.sites) this.site(o);
     this.sites = [];
     for (const rows of this.clusters.values()) {
       const n = rows.length,
@@ -766,10 +782,10 @@ export class Kit {
         y = rows.reduce((a, r) => a + r[2], 0) / n,
         h = rows.reduce((a, r) => a + r[3], 0) / n,
         r = Math.max(...rows.map((q) => Math.hypot(q[1] - x, q[2] - y, q[3] - h))) + 2;
-      this.sys.field.site({ x, y, h, r, make: (put) => rows.forEach((q) => put(...q)) });
+      this.site({ x, y, h, r, make: (put) => rows.forEach((q) => put(...q)) });
     }
-    for (const k of ['rows', 'points', 'pools', 'screens']) {
-      for (const r of this.held[k]) this.lit[k].push(r);
+    for (const k of LIT) {
+      for (const r of this.held[k]) (this.lit[k].push(r), this.lent.add(r));
       this.held[k] = [];
     }
     this.lit.stale = true;
@@ -785,6 +801,22 @@ export class Kit {
     this.clusters = new Map();
     this.screens = null;
     this.washes = null;
+  }
+  // a place in the shared field (js/hero/pool.js) that goes with the block
+  site(o) {
+    this.lent.add(this.sys.field.site(o));
+  }
+  // takes the block down again, finished or not, with everything it gave to what all blocks share. To have it back, build it with a new kit
+  fall() {
+    this.gone = true; // what is still queued does nothing
+    for (const o of [this.wallMesh, this.solidMesh, this.screenMesh, this.washMesh]) fell(o);
+    this.wallMesh = this.solidMesh = this.screenMesh = this.washMesh = null;
+    uproot('hero ' + this.name);
+    for (const k of LIT) this.lit[k] = this.lit[k].filter((r) => !this.lent.has(r));
+    this.lit.stale = true;
+    this.sys.field.clear(this.lent);
+    this.lent = new Set();
+    this.walls = this.solids = this.clusters = this.sites = this.held = this.screens = this.washes = null;
   }
   screenGeo() {
     const p = [], n = [], u = [], s = [], I = []; // prettier-ignore

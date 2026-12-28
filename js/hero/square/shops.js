@@ -18,6 +18,8 @@ const FRONT = [
   ['sq-paint', 5, PAINTS], ['sq-round', 2, PAINTS], ['sq-blank', 6, [0xf0efe9, 0x1f2126, ...PAINTS]], ['sq-ribbon', 3, [0xd8d3c6, 0xeceae2, 0xaeb6b4]],
 ]; // prettier-ignore
 export function styles(k) {
+  // the block can be built again, and is to come out the same with the same signs
+  recent.length = turn = 0;
   const S = (name, from, o) => k.style({ name, from, street: 'shop', night: 'shop', room: 'shop', corner: 0.15, ...o });
   S('sq-white', 'sh-clad', { wall: 0xe6e4dd, trim: 0x2e3134, bay: 2.7, floor: 3.7, side: 0.35, sill: 0.7, head: 0.55, recess: 0.22, panes: [2, 1], spandrel: 'wall', joint: [1.35, 1.2], ground: 4.5, streetBay: 4.6, crown: 1.3, dirt: 0.32, warm: 0.55 }); // prettier-ignore
   S('sq-black', 'sq-white', { wall: 0x202226, trim: 0x505458, joint: [0.9, 2.4], bay: 2.3, side: 0.2, glass: 0x26333a, warm: 0.8, lit: 1.15, rough: 0.4 }); // prettier-ignore

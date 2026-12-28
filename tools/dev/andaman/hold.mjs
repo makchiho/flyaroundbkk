@@ -6,7 +6,7 @@ const js = new URL('../../../js/th/', import.meta.url),
   { KEEP, short, pack } = await import(new URL('karst-seek.js', js)),
   check = process.argv.includes('--check'),
   names = process.argv.slice(2).filter((n) => !n.startsWith('-')),
-  all = ['ko-tapu', 'railay', 'maya-bay', 'ko-panyee', 'phi-phi', 'tiger-cave', 'cheow-lan', 'phra-wat-noi', 'morakot'];
+  all = ['ko-tapu', 'railay', 'maya-bay', 'ko-panyee', 'phi-phi', 'tiger-cave', 'cheow-lan', 'phra-wat-noi', 'morakot', 'phraya-nakhon'];
 for (const id of names.length ? names : all) {
   const file = new URL(id + '/hold.js', js),
     m = await import(new URL(id + '/index.js', js)),

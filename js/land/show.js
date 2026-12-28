@@ -13,7 +13,7 @@ import { OLD } from '../border.js';
 import { loadSoil, soil, earthAt, stoneAt } from './soil.js';
 import { select, sight, UNIT } from './quadtree.js';
 import { WEST, SOUTH } from './height.js';
-import { LAND_VS, LAND_FS, LAND_DEPTH, NEAR, FAR, DRY, GENTLE, UNSOAKED } from '../shade/land.js';
+import { LAND_VS, LAND_FS, LAND_DEPTH, NEAR, FAR, DRY, GENTLE, TROD, DIVING, UNSOAKED } from '../shade/land.js';
 import { COMMON } from '../shade/common.js';
 import { mirror } from '../shade/mirror.js';
 const v = (value) => ({ value });
@@ -23,7 +23,7 @@ let E,
   skin, // the squares with water: near, with all their corners for the waves,
   flat, // and further out
   pair, // makes one of the sheets below, from its shader
-  sheets, // the ground, by program: PLAIN, SLOPE, WHOLE near the eye and BEYOND. Each twice, the second where it is so level that every other corner will do
+  sheets, // the ground, by program: PLAIN to DEEP near the eye and BEYOND. Each twice, the second where it is so level that every other corner will do
   phone = false,
   K = 2.6;
 let half = null; // the mesh with every other corner
@@ -80,7 +80,16 @@ const send = (g, n) => {
 };
 // The photographed grounds come with the first of the land: Bangkok's own ground does without them, so the city does not wait
 let asked = null;
-const soiled = () => (asked ??= loadSoil(E.renderer, phone).catch((e) => (console.error('soil', e), (soil.none = true))));
+// (without them the land is drawn plain, and they are asked for once more every half minute)
+const soiled = () =>
+  (asked ??= loadSoil(E.renderer, phone).then(
+    () => (soil.none = false),
+    (e) => {
+      console.error('soil', e);
+      soil.none = true;
+      if (!/ 404$/.test(e?.message)) setTimeout(() => ((asked = null), soiled()), 30000);
+    },
+  ));
 /** Can the land be seen as it is meant? */
 export const dressed = () => !!soil.tSoil.value || !!soil.none;
 export async function init(ctx) {
@@ -198,9 +207,13 @@ export function follow(eye) {
 }
 const PLAIN = 0,
   SLOPE = 1,
-  WHOLE = 2,
-  BEYOND = 3,
-  TEXT = [DRY + GENTLE, DRY, '', FAR],
+  COAST = 2, // (nearly every beach has a square steep enough for rock: one for level beaches would only be one more to wait for)
+  PRINTS = 3, // where the player has left footprints
+  DEEP = 4, // under a diver
+  BEYOND = 5,
+  TEXT = [DRY + GENTLE, DRY, '', TROD, DIVING, FAR],
+  // until a program has come: those that can do as much, or nearly, the best first
+  ELSE = [[SLOPE, COAST], [COAST], [], [COAST], [COAST]],
   GENTLY = 0.85; // metres a block of 16 posts may rise: less than it takes to show rock on its steepest side (`steep` in js/shade/land.js)
 // Which program a square near the eye needs, by the blocks it lies in and those round it
 function needs(x, z, s) {
@@ -218,7 +231,7 @@ function needs(x, z, s) {
       if (i * 16 < w.i0 || j * 16 < w.j0 || i * 16 + 16 > w.i1 || j * 16 + 16 > w.j1) ((w = levels[1]), (i >>= 2), (j >>= 2));
       const q = (j & 31) * 32 + (i & 31);
       if (w.high[q] < w.low[q]) return BEYOND; // nobody knows yet
-      if (w.wet[q] & 4) return WHOLE;
+      if (w.wet[q] & 4) return COAST;
       if (!(w.high[q] - w.low[q] < GENTLY)) slope = true;
     }
   return slope ? SLOPE : PLAIN;
@@ -249,7 +262,7 @@ const pv = new THREE.Matrix4();
 export function draw({ camera }) {
   const t = performance.now(),
     e = camera.position,
-    k = [0, 0, 0, 0, 0, 0, 0, 0],
+    k = TEXT.flatMap(() => [0, 0]),
     w = [skin, flat].map((s) => s.attributes.iP.array),
     m = [0, 0];
   drawn = true;
@@ -274,7 +287,7 @@ export function draw({ camera }) {
   // which program a square takes: the one for near the eye where any of it lies within NEAR metres and the finest table of kinds knows it all
   const { x: cx, y: cz } = uniforms.uLandC.value,
     knows = cover.layers[0].reach * 0.85,
-    there_ = [PLAIN, SLOPE, WHOLE].map((p) => ready(sheets[p])),
+    there_ = TEXT.map((_, p) => ready(sheets[p])),
     trod = own.uStep.value[0].w > 0,
     out = (v, a, b) => Math.max(a - v, 0, v - b),
     close = (x, z, s, lo, hi) =>
@@ -284,10 +297,14 @@ export function draw({ camera }) {
     if (bare && Math.max(Math.abs(x + s / 2 - e.x), Math.abs(z - s / 2 - e.z)) + s / 2 > there) return;
     let p = BEYOND;
     if (close(x, z, s, lo, hi)) {
-      p = trod && Math.hypot(out(e.x, x, x + s), out(e.z, z - s, z)) < 26 ? WHOLE : needs(x, z, s);
+      p = needs(x, z, s);
+      if (p === COAST) {
+        // (one metre: no water that shows a diver its bed lies higher, js/shade/land.js)
+        if (e.y < 1) p = DEEP;
+        else if (trod && Math.hypot(out(e.x, x, x + s), out(e.z, z - s, z)) < 26) p = PRINTS;
+      }
       ask(p);
-      // until its own has come another that can do as much, or the one for the distance
-      while (p < BEYOND && !there_[p]) p++;
+      if (p < BEYOND && !there_[p]) p = ELSE[p].find((q) => there_[q]) ?? BEYOND;
     }
     const i = p * 2 + (level ? 1 : 0);
     if (k[i] >= MOST) return;
@@ -315,9 +332,9 @@ export function draw({ camera }) {
   stones.draw({ camera, high: up, sees, keen: E.Q.keen });
   forest.draw({ camera, high: up, sees });
   stat.squares = k.reduce((a, b) => a + b, 0);
-  stat.kinds = [0, 1, 2, 3].map((p) => k[p * 2] + k[p * 2 + 1]);
+  stat.kinds = TEXT.map((_, p) => k[p * 2] + k[p * 2 + 1]);
   stat.wet = m[0] + m[1];
-  stat.tris = (k[0] + k[2] + k[4] + k[6]) * 2048 + (k[1] + k[3] + k[5] + k[7]) * 512 + m[0] * 2048 + m[1] * 512;
+  stat.tris = k.reduce((sum, n, i) => sum + n * (i & 1 ? 512 : 2048), m[0] * 2048 + m[1] * 512);
   Object.assign(stat, { plants: plants.stat.tris, trees: forest.stat.trees, crowns: forest.stat.crowns });
   stat.ms = performance.now() - t;
 }

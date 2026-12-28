@@ -226,6 +226,25 @@ const clear = (f, x, y, z, h, col, s = 1) => {
   f.ink(0xd83a3a, M.plastic).rod([x, y + h, z], [x + 0.02, y + h + 0.09, z], 0.004, undefined, 4);
 }; // prettier-ignore
 
+// roof of a market pitch, 2.6 m square; its cloth in the colour of the copy. s: how bright its two bulbs are
+function tent(f, s) {
+  f.ink(0xd8d8d4, M.steel);
+  const a = 1.28;
+  for (const r of [-1, 1]) for (const t of [-1, 1]) f.box(r * a, 0, t * a, 0.035, 2.15, 0.035).rod([r * a, 1.75, t * a], [r * a * 0.7, 2.13, t * a], 0.01, undefined, 4).box(r * a, 0, t * a, 0.12, 0.01, 0.12);
+  for (const t of [-1, 1]) f.box(0, 2.12, t * a, 2 * a, 0.03, 0.025).box(t * a, 2.12, 0, 0.025, 0.03, 2 * a);
+  const P = [0, 2.86, 0],
+    e = 1.34,
+    n = f.q < 1 ? 5 : f.q < 2 ? 3 : 1;
+  f.ink(TINT, M.cloth);
+  for (let k = 0; k < 4; k++) {
+    f.push().turn((k * Math.PI) / 2);
+    // each side sinks a little between its poles
+    f.sheet([-e, 2.14, e], [e, 2.14, e], [0.001, P[1], 0], [-0.001, P[1], 0], n, n, (u, v) => [0, -0.09 * Math.sin(v * Math.PI) - 0.05 * Math.sin(u * Math.PI) * (1 - v), 0]);
+    f.hang((_, py) => (py < 2 ? 0.8 : 0), () => f.sheet([-e, 1.92, e + 0.01], [e, 1.92, e + 0.01], [e, 2.14, e], [-e, 2.14, e], n * 2, 1, (u, v) => [0, -0.05 * Math.sin(u * Math.PI) * v, 0.02 * Math.sin(u * 19) * (1 - v)]));
+    f.pop();
+  }
+  bulbs(f, [-1.2, 2.08, 0.55], [1.2, 2.08, 0.55], 2, 0.05, s);
+} // prettier-ignore
 export const STALLS = {
   // grilled chicken and pork skewers over charcoal
   cartGrill: (f) => {
@@ -830,25 +849,8 @@ export const STALLS = {
     bulbs(f, [-0.9, 2.0, 0], [0.9, 2.0, 0], 3, 0.05, 1.2);
     f.ink(STEEL, M.steel).rod([-0.98, 0.76, -0.3], [-0.98, 2.0, -0.3], 0.012, undefined, 5).rod([0.98, 0.76, -0.3], [0.98, 2.0, -0.3], 0.012, undefined, 5);
   }, // prettier-ignore
-  // roof of a market pitch, 2.6 m square; its cloth in the colour of the copy
-  tent: (f) => {
-    f.ink(0xd8d8d4, M.steel);
-    const a = 1.28;
-    for (const s of [-1, 1]) for (const t of [-1, 1]) f.box(s * a, 0, t * a, 0.035, 2.15, 0.035).rod([s * a, 1.75, t * a], [s * a * 0.7, 2.13, t * a], 0.01, undefined, 4).box(s * a, 0, t * a, 0.12, 0.01, 0.12);
-    for (const t of [-1, 1]) f.box(0, 2.12, t * a, 2 * a, 0.03, 0.025).box(t * a, 2.12, 0, 0.025, 0.03, 2 * a);
-    const P = [0, 2.86, 0],
-      e = 1.34,
-      n = f.q < 1 ? 5 : f.q < 2 ? 3 : 1;
-    f.ink(TINT, M.cloth);
-    for (let k = 0; k < 4; k++) {
-      f.push().turn((k * Math.PI) / 2);
-      // each side sinks a little between its poles
-      f.sheet([-e, 2.14, e], [e, 2.14, e], [0.001, P[1], 0], [-0.001, P[1], 0], n, n, (u, v) => [0, -0.09 * Math.sin(v * Math.PI) - 0.05 * Math.sin(u * Math.PI) * (1 - v), 0]);
-      f.hang((_, py) => (py < 2 ? 0.8 : 0), () => f.sheet([-e, 1.92, e + 0.01], [e, 1.92, e + 0.01], [e, 2.14, e], [-e, 2.14, e], n * 2, 1, (u, v) => [0, -0.05 * Math.sin(u * Math.PI) * v, 0.02 * Math.sin(u * 19) * (1 - v)]));
-      f.pop();
-    }
-    bulbs(f, [-1.2, 2.08, 0.55], [1.2, 2.08, 0.55], 2, 0.05, 1.5);
-  }, // prettier-ignore
+  tent: (f) => tent(f, 1.5),
+  tentOut: (f) => tent(f, 0), // strings.js
   // plain umbrellas, stools and tables for whatever stands by the road
   umbrella: (f) => umbrella(f, 0, 0, 2.4, 1.45, TINT, 0xf4efe0),
   stool: (f) => stool(f, 0, 0, TINT),
@@ -886,5 +888,9 @@ export const STALLS = {
   // festoon between two poles of a night market, 6 m
   festoon: (f) => {
     bulbs(f, [-3, 0, 0], [3, 0, 0], 9, 0.28, 1.2);
+  },
+  // the same, switched off: strings.js
+  festoonOut: (f) => {
+    bulbs(f, [-3, 0, 0], [3, 0, 0], 9, 0.28, 0);
   },
 };

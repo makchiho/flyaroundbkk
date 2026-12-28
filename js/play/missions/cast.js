@@ -93,7 +93,7 @@ export const CAST = {
     voice: 'Low, unhurried, amused. Hears weather, engines and lies. Leaves pauses in.',
     look: L('woman', 72, 1.64, { skin: 'ac7f60', hair: ['cropped', 'c6c2be'], top: ['shirt', '33425c'], low: ['trousers', '5a5148'], shoes: ['boots', '3a2417'], wear: ['dark glasses', 'scarf:clouds', 'white cane'] }), // prettier-ignore
     side: 'c9b6ff',
-    days: [[0, 24, 'betong-hut', 'radio']],
+    days: [[0, 24, 'betong-hut', 'sit']],
     hum: [],
   },
 
@@ -373,7 +373,8 @@ export const GUESTS = {
   khang: one('ป้าค้าง', 'Pa Khang', 'woman', 59, { top: ['raincoat', 'f0b93a'] }), // bats
   pi: one('น้าปี่', 'Na Pi', 'man', 50, { top: ['shirt', '3c7f86'] }),
   dino: one('น้องได', 'Dai', 'boy', 8, { top: ['tee', '6fae5e'] }),
-  khon: one('พี่โขน', 'Khon', 'man', 37, { top: ['patchwork', 'b8433a'], wear: ['Phi Ta Khon mask'] }),
+  khon: one('พี่โขน', 'Khon', 'man', 37, { top: ['patchwork', 'b8433a'] }),
+  khwan: one('พี่ขวัญ', 'Khwan', 'woman', 42, { top: ['patchwork', '3a6ea8'] }), // his sister
   star: one('ครูดาว', 'Kru Dao', 'woman', 45, { top: ['dress', '2b3350'] }),
   fai: one('แม่ใหญ่ไฟ', 'Mae Yai Fai', 'woman', 67, { top: ['blouse', '7a2a2a'] }),
   somsi: one('ยายสมศรี', 'Somsi', 'woman', 78, { top: ['blouse', 'd86a7a'] }),

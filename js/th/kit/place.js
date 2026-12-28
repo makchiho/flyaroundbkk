@@ -109,6 +109,7 @@ export class Place {
     this.passed = false; // has it given all of them?
     this.level = null; // viewer: everything at this level whatever the distance
     this.eye = [0, 1e6, 0];
+    this.pace = 0;
     this.clock = 0;
     this.state = 'new';
     this.tally = { far: 0, near: 0, close: 0, parts: 0 }; // triangles at levels 0, 1 and 2
@@ -342,7 +343,8 @@ export class Place {
   point(o) {
     this.rows.points.push({ r: 3, kind: 'view', y: this.ground(o.x, o.z), ...o });
   }
-  /** solids by hand: { boxes: [[x, z, turn, half length, half width, y0, y1]], walls: [[ax, az, bx, bz, y0, y1]], posts: [[x, z, r, y0, y1]], floors: [[[x, y, z], [], []]] } */
+  /** solids by hand: { boxes: [[x, z, turn, half length, half width, y0, y1]], walls: [[ax, az, bx, bz, y0, y1]], posts: [[x, z, r, y0, y1]], floors: [[[x, y, z], [], []]],
+   *  lids: [[nine numbers]] a roof that only the camera minds } */
   bump(o) {
     this.extra.push(o);
   }
@@ -736,6 +738,7 @@ export class Place {
         boxes: flat('boxes'),
         floors,
         kinds: new Uint8Array(floors.length / 9),
+        lids: flat('lids'),
         box: null,
       });
     }
@@ -781,6 +784,13 @@ export class Place {
     for (const m of this.meshes) m.visible = true;
     this.mirrors(true);
     E.shadowsDirty();
+  }
+  // metres at which its plain model comes: on phones a little over half of what the place says; and at a large temple what is low (galleries, walls)
+  // waits until 80 m. Not what is tall: a tower without its carving is seen from the foot of the stairs
+  nearer(p) {
+    if (!this.small) return p.near;
+    const r = p.near * 0.55;
+    return r > 80 && this.tally.far > 10000 && p.box[4] - p.box[1] < 7 ? 80 : r;
   }
   // metres at which its finest model comes
   finest(p) {
@@ -859,7 +869,8 @@ export class Place {
     let size = 0;
     for (let i = 0; i < c.n; i++)
       size += max(a[(c.first + i) * WORDS + 4], a[(c.first + i) * WORDS + 5], a[(c.first + i) * WORDS + 6]) / c.n;
-    const near = c.near * (this.small ? 0.6 : 1), close = this.small ? min(c.close * 0.6, FINEST / max(size, 0.5)) : c.close; // prettier-ignore
+    c.size = max(size, 0.5);
+    const near = c.near * (this.small ? 0.6 : 1), close = this.small ? min(c.close * 0.6, FINEST / c.size) : c.close; // prettier-ignore
     c.r = [near, near * 1.12, close, close * 1.12];
     // on phones the finer ones come and go: see fetch()
     const levels = this.rough ? [0] : this.small ? (c.solid ? [0, 1] : [0]) : c.close ? [0, 1, 2] : [0, 1];
@@ -882,10 +893,11 @@ export class Place {
   // nearest: metres to the nearest of the row, as for a thing of size 1, less what the eye may go meanwhile
   comeAndGo(c, nearest) {
     if (!c.done) return;
+    const lead = (this.pace * 1.5) / c.size; // what the eye covers in the time a phone may take to make one
     for (const level of c.close ? [1, 2] : [1]) {
       const r = c.r[level * 2 - 1];
-      if (!c.got[level] && nearest < r * 1.15) this.fetch(c, level);
-      if (c.got[level] !== 2 || nearest < r * 1.4 + 6) continue;
+      if (!c.got[level] && nearest < r * 1.15 + lead) this.fetch(c, level);
+      if (c.got[level] !== 2 || nearest < r * 1.4 + 6 + lead) continue;
       if (c.lists[level]) this.pool.drop(c.lists[level].m);
       c.lists[level] = null;
       c.got[level] = 0;
@@ -899,8 +911,8 @@ export class Place {
     this.unsorted = true;
   }
   // the solids of all copies in one go
-  stamp(c, { walls, floors }) {
-    const W = [], F = [], n = typeof c.solid === 'number' ? min(c.n, c.solid) : c.n; // prettier-ignore
+  stamp(c, { walls, floors, lids = [] }) {
+    const W = [], F = [], V = [], n = typeof c.solid === 'number' ? min(c.n, c.solid) : c.n; // prettier-ignore
     for (let i = 0; i < n; i++) {
       const [x, y, z, a, sx, sy, sz] = this.sheets.copy.a.subarray((c.first + i) * WORDS, (c.first + i + 1) * WORDS);
       const q = Math.cos(a), r = Math.sin(a), at = (X, Z) => [x + X * sx * q + Z * sz * r, z + Z * sz * q - X * sx * r]; // prettier-ignore
@@ -908,8 +920,9 @@ export class Place {
         W.push(...at(walls[i], walls[i + 1]), ...at(walls[i + 2], walls[i + 3]), y + walls[i + 4] * sy, y + walls[i + 5] * sy);
       for (let i = 0; i < floors.length; i += 3)
         ((p) => F.push(p[0], y + floors[i + 1] * sy, p[1]))(at(floors[i], floors[i + 2]));
+      for (let i = 0; i < lids.length; i += 3) ((p) => V.push(p[0], y + lids[i + 1] * sy, p[1]))(at(lids[i], lids[i + 2]));
     }
-    this.extra.push({ walls: [new Float32Array(W)], floors: [new Float32Array(F)] });
+    this.extra.push({ walls: [new Float32Array(W)], floors: [new Float32Array(F)], lids: [new Float32Array(V)] });
     this.later(() => this.solids());
   }
   fill(c) {
@@ -952,8 +965,10 @@ export class Place {
     if (this.state !== 'on') return;
     const [x, z] = this.toLocal(eye.x, eye.z),
       y = eye.y - this.y0,
-      k = this.small ? 0.55 : 1,
-      leap = hypot(x - this.eye[0], y - this.eye[1], z - this.eye[2]) > 60;
+      far = hypot(x - this.eye[0], y - this.eye[1], z - this.eye[2]),
+      leap = far > 60;
+    // metres a second, falling slowly: whoever comes fast needs the finer copies earlier, see comeAndGo()
+    if (dt > 0) this.pace = leap ? 0 : max(min(far / dt, 40), this.pace * (1 - min(1, dt)));
     this.eye = [x, y, z];
     this.look.u.uEyeL.value.set(x, y, z);
     if (!this.lived && !this.hidden) {
@@ -975,7 +990,7 @@ export class Place {
         show[p.k] = p.s;
         continue;
       }
-      let want = d < p.near * k ? (p.close && d < this.finest(p) ? 2 : 1) : 0;
+      let want = d < this.nearer(p) ? (p.close && d < this.finest(p) ? 2 : 1) : 0;
       if (this.level !== null) want = this.level;
       if (this.rough) want = 0;
       if (want >= 1 && !p.state[1]) wish.push([d, p, 1]);
@@ -988,7 +1003,7 @@ export class Place {
       show[p.k] = p.aloft ? 2 : p.s; // as if it were near, but there is no such model
       if (was < 0.5 !== p.s < 0.5) E.shadowsDirty();
       for (const [l, r] of [
-        [1, p.near * k],
+        [1, this.nearer(p)],
         [2, this.finest(p)],
       ])
         // prettier-ignore

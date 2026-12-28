@@ -148,7 +148,9 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   test allows one, none deeper than 0.15 m.
 - Ayutthaya's tuk-tuk with the nose of a frog: js/traffic/frog.js, after the parked one of js/th/ayutthaya/frog.js; id `frog` in the garage, model
   `frog` in the traffic, where the simulation knows it as `tuk` (`frogs` in js/traffic/region.js: all tuk-tuks of the town). Taken from the traffic and
-  driven in the browser: shots/drive-frog.jpg. Not tried: as a passenger (js/th/transit/street.js has its benches), with other players.
+  driven in the browser: shots/drive-frog.jpg. As a passenger: shots/drive-frog-ride.jpg (KIND.frog in js/th/transit/street.js; `sat`: eyes lower than
+  elsewhere, the helmet is low). The player sits on the bench by the kerb, up to two real people on the other one (FROG in js/th/folk/aboard.js; the painted
+  passengers of the model stay away then, `v.real`). Asking to stop and getting off were tried by script. Not tried: with other players, on a phone.
 - Expressways (js/traffic/express.js, models js/th/roadside/models/express.js, picture shots/drive-tollway.jpg): posts under the lights of js/static.js,
   boards with the real exits, walls against the noise, kilometres, toll gates at the ways up. Where they belong comes from the open map with
   `node tools/express.mjs` into js/next/express.js (run it again when th/net or data/t*.png change); the test is tools/test/express.mjs. 299 of 319 boards,
@@ -178,6 +180,35 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   lorries have neither moving blades nor streaks yet; nor has the pane of the Windows shader streaks (blades and film only).
 - Headlamps on the ground (PO_FS in js/traffic/lights.js): what the eye bears is worked out first and the form of the two cones laid over it last. The
   other way round a dark lane was one even field from kerb to kerb. Cars: brightest at 8 to 20 m, gone at 45; motorbikes: gone at 25. shots/drive-lamps.jpg.
+- Memory: all models of the traffic are 13.4 MB of corners (`tools/dev/drive/hold.mjs`), once on the page and once on the card. The page lets go of its copy
+  after the upload (`cardOnly` in js/traffic/fleet.js, also for the own vehicle), and on phones (`Q.slim`) the middle and near models are made when first
+  wanted, the near ones within 14 m only. On Sukhumvit, phone emulated: 1.8 MB on the page and 4.4 on the card. What an own vehicle was built with (2 to 6 MB)
+  goes at once. Pictures by script: the traffic chooses what lies in view when the game ticks, not in `E.frame` alone, so turn the camera before that.
+- Hanging fast: five seconds with the pedal down and not a metre further (`on.hung`, `loose()` in js/play/drive.js) puts one on the street beside it, along the
+  street; behind a standing car it takes five times as long, with the brake on it does not count.
+- Somebody new (`calm` in js/traffic/sim.js, set by js/play/around.js until 150 s after their first drive began): hardly any vehicles are sent into the streets
+  that end at a signal within 160 m, and no bus pulls in once they drive. From START to the first corner 21 to 53 s, before that more than 200 (six runs each,
+  16:30, the clock moved along with the game); 43 to 52 vehicles stand and drive within 70 m all the same. A shorter red would not do: on a full street only
+  one car a lane gets away with each green, the junction itself is what is full.
+- Mouths of streets in the country: js/traffic/mouth.js tells the worker which stretches of an edge lie on the asphalt of another street; `mouths()` in
+  js/worker.js cuts the ribbon there, and `street()` in js/shade/road.js leaves out kerb stones and edge line (8192 left, 16384 right in the last number of
+  aR, read as `vM`). Some 57 % more points for the asphalt of a dense town (tools/test/mouth.mjs). Bangkok's squares are as they were.
+- What windscreens, wipers and headlamps cost: by the software renderer, heavy rain at night, 960 wide, six turns each with and without: nothing that
+  stands out of the noise of 3 %. So phones keep them. Not measured on a real phone.
+- Bus stops, people and doors (picture drive-bus-stop.jpg): `v.ajar` (0 to 1) is how far the doors are open; it goes to the shader as the fraction of the
+  variant (0.45 at most, so that rounding still finds the variant). js/traffic/boarding.js, called by js/play/around.js: within 85 m of a stop up to
+  three people wait (one on phones), get in at the front door, one to three get out at the middle one, new ones come along the pavement. They are people of
+  js/th/folk (`put`, `walk`), beside the crowd that stands there anyway. The kerb railing is open 6 m to either side of a shelter (js/hero/open-rail.js).
+  Tests: tools/test/boarding.mjs, halts.mjs. Coaches (look 4) do not open, the old red ones (1) always stand open.
+- The first ride, played on an emulated phone (tools/dev/eyes/phone.mjs, the clock of the signals moved along with the game; picture drive-first-phone.jpg).
+  "Drive" used to begin 450 m before the first light and right behind a side street where everybody waited for everybody: 120 to 130 s to the first corner,
+  141 s to Siam Square. Now 250 m before it (LANE in js/play/hud/panels.js): about 80 s and 98 s. "Walk": 6 s to the tuk-tuk, the corner some 20 s after
+  getting in, the square after 85 s. One ride each; in the simulation (36 rides each) the mean to the corner went from 155 to 102 s.
+  What did it: on pieces shorter than 40 m cars stay in lane (`keep` in sim.js; both lanes used to choose the same "emptier" one on a stub of 5 m);
+  `calm.r`: whoever drives finds short queues at lights up to 450 m off, on foot 160 m. The rest is the red light itself.
+  Tried without gain, so not in: swapping no lanes on long pieces, and right of way for the main street over a soi.
+- The pink line keeps 1.7 m off a median (js/play/hud/clear.js, tools/test/clear.mjs): the map knows only the middle of the whole of Rama I Road, and the
+  line ran less than a metre from the kerb with the pillars.
 - Known: junctions let few through from the side street at 17 h, since the next queue stands across them. More green after the people on foot was
   tried and measured (8 runs each): no gain, taken out again.
   Not tried: a person who walks.

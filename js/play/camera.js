@@ -100,6 +100,7 @@ export function above(b, x, y, z) {
     d = Math.hypot(Math.max(u, 0), Math.max(w, 0));
   return Math.max(0, b.y1 + 0.45 - y) * (1 - cl((d - 0.25) / 0.75, 0, 1));
 }
+const LENS = 0.1; // metres to each side of its middle that it needs at the very least
 let far = 1; // how far back it was before it went behind the eyes
 /** from over the shoulder to behind the eyes, and back to where it was */
 export function swap() {
@@ -155,6 +156,17 @@ export function room(x, y, z, yaw, back = 3.2, beside = 0.42) {
 }
 // 2: a wall on this side stays out of the picture, 1: the lens fits in, 0: it does not
 const airy = (...a) => (open(...a, 1) ? 2 : open(...a) ? 1 : 0);
+// In a pit, below a quay, beside a terrace: over the edge behind it would look at the player's hair through the railing up there. -> how far back it may
+// stand so as to see the chest too. Only for a step as high as a table and higher: stairs, slopes and stalls are no reason to come closer
+function ledge(x, y, z, fx, fy, fz, reach, level) {
+  const chest = level - 0.6,
+    d = reach + 0.3,
+    k = solid.ray(x, chest, z, x - fx * d, y - fy * d, z - fz * d, 0);
+  if (k >= 1) return reach;
+  const floor = (q) => solid.ground(x - fx * d * q, z - fz * d * q, y + 1).y;
+  if (floor(Math.min(1, k + 0.3 / d)) - floor(Math.max(0, k - 0.3 / d)) < 0.9) return reach;
+  return Math.min(reach, Math.max(0.25, d * k - 0.2));
+}
 // w: { at: [x, y, z] the point it turns about (scene metres), yaw: where the player or vehicle heads, speed,
 //      back, up, side: how far behind, above and beside that point, fov, roll, pitch: tilt it likes to have,
 //      view: 'over' (on foot) | 'chase' | 'bonnet' | 'inside', eye: [x, y, z] for the view from inside,
@@ -304,19 +316,16 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       if (climb < 0.01) climb = 0;
     } else climb = 0;
     const rise = climb / reach;
-    free = clear(
-      px,
-      top,
-      pz,
-      px - fx * (reach + 0.3),
-      top + (rise - fy) * (reach + 0.3),
-      pz - fz * (reach + 0.3),
-      0.16 - 0.08 * snug,
-    );
-    let room = Math.max(0.25, (reach + 0.3) * free - 0.3);
-    if (room > reach) room = reach;
+    // what is before the lens itself moves it in at once. What only touches the hand's breadth round it, as the banister of a stair it glides along at a
+    // flat angle, now does and now does not: for that it comes in quickly, but does not jump
+    const back = reach + 0.3,
+      to = [px, top, pz, px - fx * back, top + (rise - fy) * back, pz - fz * back],
+      fits = (wide) => Math.min(reach, Math.max(0.25, back * clear(...to, wide) - 0.3)),
+      room = fits(LENS),
+      snugly = fits(0.16 - 0.08 * snug);
     // it feels for walls to both sides and draws in before one comes between, rather than jumping
     let soon = room;
+    if (fresh) soon = snugly;
     if (!fresh)
       for (const [a, much] of FEEL) {
         const c = Math.cos(pitch),
@@ -325,8 +334,11 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
         // (between two walls close by it is near enough already)
         soon = Math.min(soon, reach + (Math.max(0.9, d * k - 0.3) - reach) * much * (1 - 0.85 * snug));
       }
+    if (!chase) soon = Math.min(soon, ledge(px, top, pz, fx, fy, fz, reach, level));
     // in at once, out again without haste
     if (room < arm) arm = room + Math.min(0.25, (arm - room) * Math.exp(-dt * 26));
+    if (snugly < arm) arm += (snugly - arm) * ease(10, dt);
+    soon = Math.min(soon, snugly);
     if (soon < arm) arm += (soon - arm) * ease(5, dt);
     else if (room >= arm) arm += (Math.min(room, soon) - arm) * ease(fresh ? 1e9 : 2.6, dt);
     v.x = px - fx * arm;
@@ -356,7 +368,9 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     if (dives !== null && v.y > dives - 0.3) v.y = dives - 0.3; // it goes under with the diver
     if (v.y < floor) {
       // boards overhead (a landing, a porch, a bridge) are no ground to be lifted onto: it stays below them, with the player
-      if (floor > level && ray(px, top, pz, v.x, floor, v.z, 0) < 1) {
+      // (also where one looks up through the opening of a stair: what has a storey under it is a ceiling as long as the head is below)
+      const storey = () => ray(px, top, pz, v.x, floor, v.z, 0) < 1 || solid.ground(v.x, v.z, level - 0.6).y < floor - 1.4;
+      if (floor > level && storey()) {
         arm = Math.min(arm, room);
         v.x = px - fx * arm;
         v.y = top - fy * arm;
@@ -383,6 +397,8 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       const low = Math.max(0, v.rx - most) * cl((0.45 - pitch) / 0.3, 0, 1);
       dip += (low - dip) * ease(fresh ? 1e9 : low > dip ? 14 : 6, dt);
       v.rx -= dip;
+      // with the back to a wall that would be the floor before one's feet: rather the room over the shoulder, and less of the head
+      if (!w.rise) v.rx = Math.max(v.rx, Math.min(pitch, 0) - 0.45);
     }
   }
   const fast = v.calm ? 0 : cl(((w.speed || 0) - (chase ? 10 : 4.5)) / (chase ? 30 : 3), 0, 1),

@@ -183,6 +183,6 @@ export function storyBoard(root, box) {
         quit: false,
       };
     },
-    marks: (story) => (story?.ui?.marks || []).map((m) => ({ E: m.E, N: m.N, kind: m.kind === 'ride' ? 'ride' : 'job', r: m.r, h: m.h, quiet: m.quiet, peak: m.kind === 'peak', y: m.kind === 'peak' ? m.y : undefined, name: own(typeof m.name === 'string' ? story.who?.(m.name) : m.name) })), // prettier-ignore
+    marks: (story) => (story?.ui?.marks || []).map((m) => ({ E: m.E, N: m.N, kind: m.kind === 'ride' ? 'ride' : 'job', r: m.r, h: m.h, quiet: m.quiet, peak: m.kind === 'peak', y: m.y, floor: m.kind !== 'peak' && m.kind !== 'gate' && m.y !== undefined, name: own(typeof m.name === 'string' ? story.who?.(m.name) : m.name) })), // prettier-ignore
   };
 }

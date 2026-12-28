@@ -19,6 +19,8 @@
 //      stalls: [{ row, kind, x, y, a, seed }],  signs: [{ row, block, x, y, say }]     words to be painted when somebody comes near
 import { carless, without } from './carless.js';
 import { yards } from './yards.js';
+import { plots } from './plots.js';
+import { walks } from './walks.js';
 import { country } from './country.js';
 import { stations } from './fuel.js';
 import { fishing } from './fishing.js';
@@ -200,7 +202,7 @@ export function furnish({
     }
     if (l.c < 0.5) continue;
     stops(C, l);
-    if (l.lit) (cooks(C, l), deliveries(C, l), street(C, l), l.c < 6 && morning(C, l));
+    if (l.lit) (cooks(C, l), deliveries(C, l), street(C, l), l.c < 6 && morning(C, l), plots(C, l));
     else highway(C, l);
   }
   corners(C);
@@ -211,6 +213,7 @@ export function furnish({
       lanterns(C, beach, boxes),
       fishing(C, boxes),
       yards(C, boxes, fronts));
+  if (!old) for (const l of C.lines) if (l.lit) walks(C, l);
   // no two households in sight of each other have the same washing out
   const wash = ['laundry', 'laundry2', 'laundry3', 'laundry4'].map((n) => NAMES.indexOf(n)),
     out = [];

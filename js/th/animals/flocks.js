@@ -334,6 +334,32 @@ export function exodus(site, c, most) {
     site.crowd = { L, birds: Array.from({ length: most }, (_, m) => Object.assign(hung(9000001 + m * 7919, L[m % L.length], m % L.length), { lap: LAP * dice(m, 21) })) }; // prettier-ignore
   return { birds: site.crowd.birds, show, k: c.hour > 12 ? 1 : -1 };
 }
+// Birds of prey on their way south past Khao Dinso, by day. They climb in circles in a column of warm air, glide to the foot of the next and climb again
+// (Passage in swarm.js moves them): STOPS places, the first where they come from and the last where they are lost to sight
+export const STOPS = 7,
+  RISING = 84, // seconds in a column
+  GLIDE = 62, // and between two
+  LONG = (STOPS - 2) * (RISING + GLIDE) + GLIDE;
+export const passing = (hour) => hour > 7.5 && hour < 17.2;
+let raptors = null;
+export const passage = () =>
+  (raptors ??= Array.from({ length: 4312 }, (_, m) => {
+    const s = 300007 + m * 7919,
+      ring = 16 + 74 * dice(s, 1) ** 0.8;
+    return {
+      lap: LONG * dice(s, 2),
+      ring,
+      turn: (dice(s, 3) < 0.9 ? 9.5 : -9.5) / ring,
+      first: dice(s, 4) * TAU,
+      low: -22 + 44 * dice(s, 5),
+      rise: 125 + 55 * dice(s, 6),
+      size: 0.62 + 0.55 * dice(s, 7) ** 2,
+      seed: dice(s, 8),
+      beat: dice(s, 9),
+      rate: 2.4 + dice(s, 10),
+      off: [70 * (dice(s, 11) - 0.5), 18 * (dice(s, 12) - 0.5), 70 * (dice(s, 13) - 0.5)], // each on a line of its own
+    };
+  }));
 // one of them: its place in tree number i, in bunches on the outer branches, and how it will leave
 function hung(s, [x0, y0, z0, tall, wide, kind, turned = 0, full = 1], i) {
   const own = TWIGS[kind],
@@ -441,7 +467,8 @@ export function moths(lamps, c, put) {
 }
 // ---- fish: a school keeps together, turns as one and gives way to whoever comes too close ----
 // a stream of fish that goes round and round at one place, each a little behind the next; barracuda hang in it like a slow tower
-export function ring(h, c, swim) {
+// part: of a school only so many come (phones); the same ones for everybody
+export function ring(h, c, swim, part = 1) {
   const { a, b, y, tall, thick, share } = h.ring,
     { look, size } = h.fish,
     { me, T } = c,
@@ -449,7 +476,7 @@ export function ring(h, c, swim) {
     way = dice(h.seed, 1) < 0.5 ? 1 : -1,
     w = (way * pace) / ((a + b) / 2);
   const level = c.w.water(h.x, h.z) ?? 0; // one look for all: that they swim clear of the rock is seen to by their place in sites.js, and by the test
-  for (let m = 0; m < h.n; m++) {
+  for (let m = 0; m < h.n * part; m++) {
     const s = h.seed + m * 7919,
       q = w * T - way * share * TAU * (dice(s, 2) + 0.02 * sin(T * 0.23 + s)),
       // the nearer to the middle of the stream the more of them
@@ -468,7 +495,7 @@ export function ring(h, c, swim) {
     swim(look, x, Y, z, yaw, 0.06 * sin(T * 0.3 + s), T * (look === 'barracuda' ? 4 : 9) + s, dice(s, 7), size * (0.8 + 0.4 * dice(s, 8)), level, 0.07, look === 'barracuda' ? 0.5 : 1); // prettier-ignore
   }
 }
-export function school(h, c, swim) {
+export function school(h, c, swim, part = 1) {
   const { seed } = h,
     t = c.T,
     { look, size, roam, deep, tight } = h.fish,
@@ -485,7 +512,7 @@ export function school(h, c, swim) {
     cy = cos(yaw),
     sy = sin(yaw),
     me = c.me;
-  for (let m = 0; m < h.n; m++) {
+  for (let m = 0; m < h.n * part; m++) {
     const s = seed + m * 7919,
       u = (dice(s, 2) - 0.5) * 2.4 + 0.3 * sin(t * 0.4 + s),
       v = (dice(s, 3) - 0.5) * 1.5 + 0.2 * sin(t * 0.53 + s * 2);

@@ -20,6 +20,7 @@ import * as signals from './signals.js';
 import * as stalls from './stalls.js';
 import * as company from './company.js';
 import * as hours from './hours.js';
+import * as strings from './strings.js';
 import * as fumes from './fumes.js';
 import * as glow from './glow.js';
 import { collect } from './collect.js';
@@ -27,6 +28,7 @@ import { KINDS, PAVE, TOWN } from './catalog.js';
 import { now } from '../../mod/weather.js';
 import { lift } from './solids.js';
 const { ROW } = pile,
+  gone = [0, 0], // how far the scene has been moved, metres
   REACH = () => (Q.slim ? 420 : 900), // metres from the edge of a cell at which it is furnished
   waiting = new Map(), // key -> [cell, D], cells that have come and are still far away
   done = new Map(); // key -> { ends: the last poles of its lines }, cells that are furnished or being so
@@ -56,6 +58,8 @@ export function init() {
     signs.shift(dx, dz);
     stalls.shift(dx, dz);
     company.shift(dx, dz);
+    gone[0] += dx;
+    gone[1] += dz;
   });
   sheet.init(unseen).then(() => {
     pile.init({ tInk: sheet.ink, tNames: sheet.names, uSig: signals.uniform });
@@ -74,6 +78,7 @@ function clear(key) {
   stalls.drop(key);
   company.drop(key);
   hours.drop(key);
+  strings.drop(key);
   cables.drop('@road ' + key);
   dropLamps('@road ' + key);
   glow.drop(key);
@@ -139,6 +144,7 @@ export function update(eye) {
   if (now.rain > 0.03) pile.indoors(now.rain * 4);
   else if (now.wet < 0.3) pile.indoors(0);
   hours.update(hour, company.school());
+  strings.update(hour);
   pile.update(eye, up);
   signs.update(eye, up);
   signals.update(eye);
@@ -287,7 +293,8 @@ async function furnish(cell, D) {
   );
   await frame();
   if (!there(cell)) return;
-  // the lamps of those stands that are open
+  // the lamps of those stands that are open, where they are after the scene has moved with the player
+  const [gx, gz] = gone;
   const light = (list) => {
     if (!lamps.length) return;
     const on = [],
@@ -295,20 +302,23 @@ async function furnish(cell, D) {
     lampOf.forEach((s, i) => {
       if (s >= 0 && !list[s].shown) return;
       const l = lamps.subarray(i * 4, i * 4 + 4);
-      if (l[3] > 0) on.push(...l); // coloured light is but a glow on the ground
-      pools.push(...l, under[i]);
+      if (s < 0 && strings.out(key, l[0], l[2])) return;
+      const [x, z] = [l[0] + gone[0] - gx, l[2] + gone[1] - gz];
+      if (l[3] > 0) on.push(x, l[1], z, l[3]); // coloured light is but a glow on the ground
+      pools.push(x, l[1], z, l[3], under[i]);
     });
     addLamps(name, Float32Array.from(on));
     glow.light(key, Float32Array.from(pools));
   };
   stalls.set(key, stands, rows, light);
   company.set(key, K, rows);
+  strings.set(key, K, rows, stalls.at(key), hour, () => light(stalls.at(key)));
   light(stalls.at(key));
   await string(cell, wires);
   stats.cells = done.size;
 }
 // things that are set end to end, with half their length
-const LONG = KINDS.map((k) => ({ rail: 2, jersey: 1.5, kerb: 1, bridgeRail: 2 })[k.name] || 0);
+const LONG = KINDS.map((k) => ({ rail: 2, jersey: 1.5, kerb: 1, bridgeRail: 2, wallBlock: 1.5, wallIron: 1.5 })[k.name] || 0);
 const slope = (d) => Math.max(-0.5, Math.min(0.5, d / 0.7));
 // f(i) for every i below n, so many a frame
 const slices = (n, size, f) =>

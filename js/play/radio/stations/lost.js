@@ -39,7 +39,7 @@ export const THINGS = [
 ];
 /* prettier-ignore */
 const BACK = {
-  title: ['ของที่ได้คืนคืนนี้', 'Given back tonight'],
+  title: ['ของที่ได้คืน', 'Found things'],
   things: [
     ['รองเท้าแตะข้างซ้าย ได้คืนแล้ว อยู่กับข้างขวา', 'The left sandal. Found. It is with the right one.', 'step.tile'],
     ['กระดิ่งจักรยาน ได้คืนแล้ว มีจักรยานมารับ', 'The bicycle bell. A bicycle came for it.', 'horn.bell'],
@@ -55,7 +55,7 @@ const BACK = {
     ['ร่มดำ ได้คืนแล้ว ฝนก็กลับมาด้วย', 'The black umbrella. Returned. So was the rain.', 'drip'],
   ],
 };
-export const names = { titles: [['คืนนี้มีของหายห้าชิ้น', 'Lost tonight, five things']], bands: [['เสียงกลางคืน', 'A voice in the night']] }; // prettier-ignore
+export const names = { titles: [['ของหาย', 'Lost things']], bands: [['ช่วงดึก', 'at night']] }; // prettier-ignore
 export const talk = () => null; // the whole evening is talk
 export const compose = (seed, n = seed) => evening(seed, n);
 export function evening(seed, n, river = false) {
@@ -128,7 +128,7 @@ export function evening(seed, n, river = false) {
   sign(0);
   say(4.6, 4.2, 0.2);
   say(9.6, 5, 0.12);
-  if (river) (s.title = BACK.title), (s.by = ['77.7 และทุกคน', '77.7 and everybody']); // prettier-ignore
+  if (river) (s.title = BACK.title), (s.by = ['ช่วงดึก', 'at night']); // prettier-ignore
   s.lines = [];
   const cells = [[[0, 0.75], [0.75, 0.25], [1, 1], [2, 1.5]], [[0.5, 0.5], [1, 0.5], [1.5, 0.5], [2, 1.8]], [[0, 1.5], [1.5, 0.5], [2, 1.7]]]; // prettier-ignore
   five.forEach(([th, en, name, g = 1], i) => {

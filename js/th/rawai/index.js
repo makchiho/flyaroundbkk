@@ -7,6 +7,7 @@ import { COPY } from '../kit/mats.js';
 import { any, hut, petrol, counter } from '../kata/coast.js';
 import { market, FROM, TO } from './market.js';
 import { morning } from './morning.js';
+import { anglers } from './anglers.js';
 export { place } from './place.js';
 const { sin, cos, PI, floor, hypot, atan2, max, min, round } = Math;
 // the waterline of the map from west to east
@@ -92,8 +93,7 @@ export function build(P) {
   for (const s of [L - 46, L - 5]) { const [a, b, c] = on(s, 0); P.lamp(a, b + 2.7, c, 0.8, 0xffd8a0); } // prettier-ignore
   P.walk([on(4, -0.8), on(L * 0.35, -0.6), on(L * 0.7, -0.8), on(L - 8, -0.4)], { width: 1.6, perMetre: 0.07 });
   P.seat([[L - 6.4, 1], [L - 5.2, 1], [L - 3.6, 1], [L - 5.6, -1], [L - 47, 1], [L - 45.6, 1], [L - 46.4, -1]].map(([s, e]) => [...on(s, e * (s > L - 20 ? 4 : 3.5)).map((v, i) => (i === 1 ? DECK + 0.49 : v)), ang + (e > 0 ? -90 : 90)])); // prettier-ignore
-  // men with rods at the rail
-  for (const [s, e] of [[96, 1], [121, 1], [150, -1], [203, 1], [231, -1], [262, 1]]) { const q = on(s, e * 1.75); P.crowd(q[0], q[2], 1, 0.1, { y: DECK, turn: ang + 90 * e }); } // prettier-ignore
+  anglers(P, on, ang, DECK, L - 46);
   // from the land up to the deck: broad steps between low walls
   P.part('steps to the pier', { near: 150 }, (g) => {
     const foot = on(-9, 0), low = y(foot[0], foot[2]), n = max(2, round((DECK - low) / 0.15)); // prettier-ignore
@@ -107,9 +107,6 @@ export function build(P) {
         P.sign(g, ['ท่าเรือราไวย์ · RAWAI PIER'], 4.4, 0.7, { back: 0x2a6a9a, ink: 0xfff6e0, night: 1 }),
       );
     });
-  });
-  P.part('rods', { near: 60, solid: false, cast: false }, (g) => {
-    for (const [s, e] of [[96, 1], [121, 1], [150, -1], [203, 1], [231, -1], [262, 1]]) g.at(...on(s + 0.4, e * 2.1), ang + 90 * e, 1, (g) => g.ink('teak', 0x2a2a2c).tube([[0, 0.9, 0, 0.018], [0, 2.4, 2.4, 0.009]], 4).ink('plain', 0xd8e0e4).beam([0, 2.4, 2.4], [0, -3, 3.4], 0.008).ink('plain', 0x3a7ab8).round([[0.12, -0.9], [0.14, -0.6]], 8)); // prettier-ignore
   });
   // ---- long-tails: five companies at their ropes, bows to the land; each company rides the swell in its own time ----
   const fleets = [[52, 6], [128, 6], [196, 7], [268, 6], [345, 6]]; // prettier-ignore

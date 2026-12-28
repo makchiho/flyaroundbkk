@@ -11,7 +11,8 @@ import { ui } from './ui.js';
 import { SPOTS, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
-import { sheets, waiting, queue, hold, making, apart } from './hooks.js';
+import { sheets, waiting, queue, hold, hooks, making, apart } from './hooks.js';
+import { fell } from './fell.js';
 import { stayAwake } from './doze.js';
 import { setAvenues } from './lightmap.js';
 import './townlight.js';
@@ -30,7 +31,7 @@ async function boot() {
   const parts = handmade().catch((e) => (console.error('extras', e.stack || e), [])); // on its way while the engine starts
   const coarse = matchMedia('(pointer:coarse)').matches;
   // each of them holds some three hundred megabytes while it unpacks a square: two at once and a phone throws the page away
-  if (coarse) (E.hands(1), (FIRST = 500), (apart.reach = FIRST + 20));
+  if (coarse) (E.hands(1), (FIRST = 500), (apart.reach = still ? 2600 : FIRST + 20)); // a still has no later
   if (!still) E.wake(coarse ? 1 : LIGHT ? 2 : 4);
   await surveyed;
   if (coarse) {
@@ -123,13 +124,19 @@ async function boot() {
     soil = (s, size, from = 'data/') =>
       Promise.all(
         ['g0', 'g1'].map((g) =>
-          E.loadPhoto(`${from}${g}${s}.webp`, null, size).catch((e) => console.warn(g + s, 'left out:', e.message || e)),
+          E.loadPhoto(`${from}${g}${s}.webp`, null, size).catch((e) => {
+            const none = / 404$/.test(e.message || e);
+            if (!none || !from.endsWith('half/')) console.warn(g + s, 'left out:', e.message || e);
+            return none ? undefined : null; // null: it is there, but could not be had
+          }),
         ),
       ),
     // (a phone gets them made at that size where the country's files hold them: tools/half.py)
     sharp = () =>
       half > 1 && CITY.country
-        ? soil('', { step: 64, half: 0 }, CITY.country + 'half/').then((g) => (g[0] && g[1] ? g : soil('', { step: 64, half: 1 })))
+        ? soil('', { step: 64, half: 0 }, CITY.country + 'half/').then((g) =>
+            g[0] !== undefined && g[1] !== undefined ? g : soil('', { step: 64, half: 1 }),
+          )
         : soil('', { step: 64, half: half - 1 }),
     [g0, g1 = g0] = GROUND;
   let laid = false;
@@ -166,8 +173,7 @@ async function boot() {
       setAvenues(D.avenues);
       return;
     }
-    if (D.sky) E.farSky(D.sky);
-    if (D.major) E.farRoads(D.major);
+    if (D.sky || D.major) E.farOwn(D);
     if (D.water) E.water(D.water);
     got++;
   };
@@ -190,6 +196,15 @@ async function boot() {
         console.error('landmark', l.name, e.message);
       }
   };
+  // Phones let go of them while one is elsewhere in the country, and build them again on return, the nearest first
+  hooks.shift.push(() => {
+    if (!E.Q.slim) return;
+    if (home()) {
+      const e = E.camera.position,
+        d = (l) => Math.hypot(l.x - e.x, l.y + e.z);
+      LQ.sort((a, b) => d(a) - d(b));
+    } else for (const l of landmarks) if (l.o) (fell(l.o), (l.o = null), LQ.push(l));
+  });
   making.push((x, z, reach) => LQ.filter((l) => Math.hypot(l.x - x, l.y + z) < reach + 600).length);
   Tr.init();
   const about = { E, C, Tr, ll, still };
@@ -452,10 +467,13 @@ if (!still) {
   try {
     last = sessionStorage.getItem('city-step');
   } catch {}
-  if (LIGHT && last) $('#loadWhy').textContent = `Last time it ${last}. Starting ${LIGHT > 1 ? 'the lightest' : 'a lighter'} city.`;
+  if (LIGHT && last)
+    $('#loadWhy').textContent = `Last time it ${last}. Starting ${LIGHT > 1 ? 'the lightest' : 'a lighter'} city.`;
   const step = (how = 'was closed') => {
     const { play } = window.B?.mods?.play || {},
-      at = $('#load').classList.contains('done') ? { foot: 'walking', drive: 'driving', fly: 'flying' }[play?.mode] || 'on the map' : 'while loading ' + (/\d+%/.exec($('#loadText').textContent)?.[0] || '');
+      at = $('#load').classList.contains('done')
+        ? { foot: 'walking', drive: 'driving', fly: 'flying' }[play?.mode] || 'on the map'
+        : 'while loading ' + (/\d+%/.exec($('#loadText').textContent)?.[0] || '');
     note('city-step', `${how} after ${Math.round((performance.now() - t0) / 1000)} s (${at.trim()})`);
   };
   setInterval(() => gone || document.hidden || step(), 2000);

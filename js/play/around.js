@@ -2,6 +2,9 @@
 // that they stop, wait and hoot (js/traffic/sim.js, guests). When js/play/vehicles.js is there it knows them all itself (solids).
 import { play } from './index.js';
 import { hooks } from '../hooks.js';
+import { Q } from '../engine.js';
+import { O, toCountry } from '../land/frame.js';
+import * as boarding from '../traffic/boarding.js';
 let TYPES = null,
   Tr = null,
   stood = [], // parked near by
@@ -41,9 +44,27 @@ export function start(ctx, types) {
   TYPES = types;
   Tr.sim.told.hoot = (v) => play.tell('hoot', v.x, v.h + 1, -v.y, v);
 }
+/** does somebody of the traffic stand within a few metres of x, z that way? Then one waits behind them, and does not hang fast */
+export const ahead = (x, z, dx, dz) => {
+  for (const v of Tr?.sim.cars || []) {
+    const a = v.x - x,
+      b = -v.y - z,
+      f = a * dx + b * dz;
+    if (v.v < 1.5 && f > 0 && f < v.L + 7 && Math.abs(a * dz - b * dx) < 2.5) return true;
+  }
+  return false;
+};
+let began = 0; // the first drive of somebody new
 // next: the mode that is just beginning
 export function update(next = play.mode) {
   if (!Tr) return;
+  if (next === 'drive') began ||= performance.now();
+  if (play.folk && Tr.sim.stops.length) {
+    const [E, N] = toCountry(play.me.x, play.me.z);
+    boarding.tick(Tr.sim, play.folk, { E, N }, Q.slim, O);
+  }
+  Tr.sim.calm.on = !!play.newcomer?.() && (!began || performance.now() - began < 150e3);
+  Tr.sim.calm.r = next === 'drive' ? 450 : 160;
   const { guests } = Tr.sim,
     i = guests.indexOf(me),
     here = next === 'foot' && play.body.mode !== 'swim' && play.body.mode !== 'dive';

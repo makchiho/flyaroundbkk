@@ -1,5 +1,6 @@
 // Railways, boats, buses and aircraft that run by themselves, and riding in them. Where everything is follows from the clock alone
 // (timetable.js), so all players see the same train at the same place.
+import { helper } from '../../turns.js';
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
 import { O, home } from '../../land/frame.js';
@@ -18,7 +19,8 @@ import { AIRCRAFT } from './planes.js';
 import * as aloft from './aloft.js';
 import { world } from './axes.js';
 import { haze } from './haze.js';
-import { carried, theirs, slabbed, slabEnd } from './way.js';
+import { carried, theirs, slabbed, slabEnd, halted, WALK } from './way.js';
+import { bloom } from './bloom.js';
 import { LOW, HIGH, behind } from './places.js';
 import * as bed from './bed.js';
 import * as grade from './grade.js';
@@ -33,6 +35,8 @@ import { bedOf } from './iron.js';
 import { hallOf, busy } from './passengers.js';
 import * as noise from './noise.js';
 import { guard } from './aside.js';
+import { carrier, strips } from './stairs.js';
+import { keeper } from './timeboard.js';
 import { Still, rest, says } from './still.js';
 import { many, emit, begin, flush, tally, says as written } from './many.js';
 import { board, table, needed } from './text.js';
@@ -51,7 +55,7 @@ let worker = null,
 const waiting = new Map();
 export function ask(what, m = {}) {
   if (!worker) {
-    worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module', name: 'transit' });
+    worker = helper('transit', 2, () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module', name: 'transit' }));
     worker.onmessage = ({ data: d }) => {
       const [good, bad] = waiting.get(d.id);
       waiting.delete(d.id);
@@ -402,7 +406,7 @@ function ground(key, l, a, b) {
     l.course.at(s, Q);
     P.push(Q[0], Q[1], railTop(l, s) - down);
     l.course.at(e, Q);
-    P.push(Q[0], Q[1], railTop(l, e) - down, d + (bank ? 1.45 + bed.SHOULDER : 1.8));
+    P.push(Q[0], Q[1], railTop(l, e) - down, d + (bank ? 1.45 + bed.SHOULDER : halted(l, (s + e) / 2) ? WALK : 1.8));
     K.push(bank ? bed.BANK : bed.DECK);
   }
   for (const w of streams(l, a, b)) if (w.s >= a && w.s < b) hollow(l, w, P, K);
@@ -438,6 +442,7 @@ async function lay1(key, l, i) {
   later(() => {
     if (wanted.get(key) !== 'asked') return;
     if (!way.add(key, d, d.E - O.x, d.h, -d.N - O.z)) console.warn('transit: no room for more track');
+    if (d.solid) solid.add('transit ' + key, { x: d.E - O.x, y: d.h, z: -d.N - O.z, yaw: 0, ...d.solid });
     wanted.set(key, 'there');
     tieList.set(key, d.ties);
     E.shadowsDirty();
@@ -748,6 +753,7 @@ export async function init() {
     farHalls.shift(dx, dz);
     aloft.shift(dx, dz);
   });
+  parts.push(bloom({ line: () => transit.lines.find((l) => l.id === 'buayai'), slim: small() }));
   transit.ready = true;
   // for whoever plays: getting on, and flying oneself
   if (transit.play !== false)
@@ -758,6 +764,16 @@ export async function init() {
       parts.push((dt) => far(dt, home() && play.mode === 'aboard' && ['train', 'road'].includes(transit.riding()?.trip.kind)));
       const aside = guard({ play, walk, solid, O, near, passing, placeCar, put: (l, s) => r.put(l.stations.reduce((a, b) => (Math.abs(a.s - s) < Math.abs(b.s - s) ? a : b))) }); // prettier-ignore
       parts.push((dt, eye, t) => aside(t));
+      let stairs = [],
+        from = [1e9, 0];
+      parts.push(carrier({ play, walk, O, list: () => {
+        if (Math.hypot(near.E - from[0], near.N - from[1]) > 1 || !stairs.length) ((from = [near.E, near.N]), (stairs = home() ? strips(near.E, near.N, city.list()) : []));
+        return stairs;
+      } })); // prettier-ignore
+      import('../../lm/aphiwat/mat.js').then((m) => {
+        const boards = keeper(() => transit.lines, m.departures);
+        parts.push((dt, eye, t) => home() && boards(dt, eye, t, O));
+      }, tell);
       import('./hoist.js').catch(tell); // the lifts of the places
       // and those of the city's stations
       const cabins = elevators({

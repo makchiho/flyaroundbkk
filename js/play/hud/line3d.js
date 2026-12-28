@@ -6,6 +6,7 @@ import { hooks } from '../../hooks.js';
 import { ground, ready } from '../solid.js';
 import { land } from '../../land/index.js';
 import { ONEWAY } from '../route.js';
+import { clear } from './clear.js';
 import { kept } from './save.js';
 import { play } from '../index.js';
 const { abs, hypot, min, max, floor, ceil, exp } = Math,
@@ -95,7 +96,7 @@ export class Line {
     this.n = 0;
     this.i = 0;
     this.run = 0; // metres along the route at point i of its line
-    this.pts = []; // E, N, height or null
+    this.pts = []; // E, N, height or null, one metre to the left where traffic goes both ways
     this.first = -1;
   }
   more(upTo) {
@@ -118,7 +119,13 @@ export class Line {
       let part = parts?.[0];
       for (const p of parts || []) if (p.at <= s) part = p;
       const lane = !part || part.f & ONEWAY ? 0 : LANE[part.c] || 0;
-      this.pts.push([line[i] + dx * l * f - dy * lane, line[i + 1] + dy * l * f + dx * lane, null]);
+      this.pts.push([
+        line[i] + dx * l * f - dy * lane,
+        line[i + 1] + dy * l * f + dx * lane,
+        null,
+        lane ? -dy : 0,
+        lane ? dx : 0,
+      ]);
       this.n++;
     }
   }
@@ -130,16 +137,26 @@ export class Line {
       g = ground(x, z, y + 0.6, FIXED),
       h = g ? g.y : land.at(x, z);
     // for good once the streets there have arrived. To ask is dear, and they arrive from here outwards: after a no nobody asks further on
-    if (this.asks > 0) ready(x, z) ? ((p[2] = h), this.asks--) : (this.asks = 0);
+    if (this.asks > 0 && !ready(x, z)) this.asks = 0;
+    if (this.asks > 0) {
+      p[2] = h;
+      this.asks--;
+      if (p[3] || p[4]) {
+        const d = clear((E, N) => ground(E - O.x, -N - O.z, h + 0.6, FIXED)?.kind, p[0], p[1], p[3], p[4]);
+        p[0] += p[3] * d;
+        p[1] += p[4] * d;
+      }
+    }
     return h;
   }
-  /** now: way of way.js; me; ring: { E, N, r } to stand the light on instead of the goal, or null */
+  /** now: way of way.js; me; ring: { E, N, r, floor: it is on a floor at the height y } to stand the light on instead of the goal, or null */
   draw(way, me, dt, ring, out) {
     const { band, post, u } = this,
       r = kept.set.line && out ? way.route : null;
     u.uEx.value = this.E.sky?.uEx.value ?? 1;
     u.uTime.value = (u.uTime.value + dt) % 1000;
     if (r !== this.route) r ? this.follow(r) : (this.route = null);
+    way.drawn = r ? this.pts : null;
     band.visible = !!r;
     if (r) {
       const foot = me.by === 'foot',
@@ -197,16 +214,16 @@ export class Line {
     const g = ring || way.goal;
     post.visible = !!g && out;
     if (!g) return;
-    if (g.E !== this.goal[0] || g.N !== this.goal[1] || this.turn++ > 60) {
+    if (g.y !== this.goal[2] || g.E !== this.goal[0] || g.N !== this.goal[1] || this.turn++ > 60) {
       // again now and then: the ground there may only have arrived meanwhile
-      this.goal = [g.E, g.N];
+      this.goal = [g.E, g.N, g.y];
       this.turn = 0;
       const x = g.E - O.x,
         z = -g.N - O.z,
         d = hypot(g.E - me.E, g.N - me.N);
       this.at.uAt.value.set(
         x,
-        d < 250 ? (ground(x, z, max(land.at(x, z), me.y) + 1, FIXED) ?? { y: land.at(x, z) }).y : land.at(x, z),
+        d < 250 ? (ground(x, z, g.floor ? g.y + 1 : max(land.at(x, z), me.y) + 1, FIXED) ?? { y: land.at(x, z) }).y : land.at(x, z),
         z,
       );
       this.at.uR.value = g.r ? min(9, g.r * 0.5) : 4;

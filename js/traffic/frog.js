@@ -96,6 +96,29 @@ export function frog(b, lod) {
     { out: [-0.4, 3, 0] },
   );
   for (const s of s2) b.sheet(grid(4, 2, flank(s, 0.03)), { out: [-0.7, 0.6, s * 3] });
+  if (near) {
+    // what passengers have over their heads: the hoops that carry the helmet, a rail along either side to hold on to, a painted border, a lamp
+    const under = (u, v, o) => helmet(u, v, 0.03 + o),
+      hoopAt = (v, o) => Array.from({ length: 13 }, (_, i) => under(0.03 + (0.94 * i) / 12, v, o));
+    b.ink(STEEL, K.chrome);
+    for (const v of [0.4, 0.68, 0.955]) t(hoopAt(v, 0.012), 0.011);
+    for (const s of s2) {
+      t(
+        Array.from({ length: 7 }, (_, i) => under(0.5 + s * 0.33, 0.4 + (0.555 * i) / 6, 0.05)),
+        0.011,
+      );
+      for (const v of [0.4, 0.68, 0.955]) t([under(0.5 + s * 0.33, v, 0.012), under(0.5 + s * 0.33, v, 0.05)], 0.008);
+    }
+    b.ink(TRIM, K.flat);
+    for (const s of s2)
+      b.sheet(
+        grid(8, 1, (a, k) => under(0.5 + s * (0.4 + 0.035 * k), 0.41 + 0.54 * a, 0.004)),
+        { out: [-0.4, 3, 0] },
+      );
+    const [lx, ly] = under(0.5, 0.54, 0);
+    b.ink(STEEL, K.chrome).box(lx, ly - 0.012, 0, 0.17, 0.02, 0.1);
+    b.ink([0.8, 0.76, 0.62], K.flat).box(lx, ly - 0.028, 0, 0.14, 0.014, 0.07);
+  }
   b.sheet(
     grid(M >> 1, N >> 1, (u, v) => skin(-88 + 176 * v, high(u), -0.03)),
     { out: [6, 0.65, 0] },

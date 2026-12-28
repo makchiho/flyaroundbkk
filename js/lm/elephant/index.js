@@ -39,7 +39,7 @@ export default function* fine(k) {
 let close = false;
 export function update(dt, eye) {
   const k = hero.kits?.elephant;
-  if (!k?.stat) return;
+  if (!k?.stat) return void (close = false);
   const now = Math.hypot(at[0] - eye.x, at[1] + eye.z, eye.y) < range * (close ? 1.26 : 1.1);
   if (now === close && !landmarks.some((l) => l.o && l.o.a.visible === close)) return;
   close = now;

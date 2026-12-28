@@ -7,8 +7,8 @@ import { answer } from '../hands.js';
 import { bed } from '../air.js';
 export const slot = 200;
 export const names = {
-  titles: [['พัดเล่มนี้ของใคร', 'Whose Fan Is This?'], ['สามคืนไม่มีใครแพ้', 'Three Nights, Nobody Lost'], ['ท่าน้ำยามเย็น', 'The Landing at Dusk'], ['พี่มาช้า', 'You Are Late Again'], ['ขนมหวาน ฟันผุ', 'Sweet Words, Bad Teeth'], ['ถามคำ ตอบสามคำ', 'One Question, Three Answers'], ['ควายพี่หรือควายใคร', 'Your Buffalo or Mine'], ['ไม้ห้องแถวลั่น', 'The Old Boards Creak in Time'], ['ข้าวออกรวง', 'When the Rice Has Ears'], ['แม่ก็ว่าอย่างนี้', 'That Is What My Mother Said']],
-  bands: [['วงท่าน้ำร้อยปี', 'The Hundred-Year Landing'], ['คณะพัดสาน', 'The Woven Fans'], ['ลูกคู่ท้ายตลาด', 'The Back of the Market Choir']],
+  titles: [['เพลงอีแซว', 'I-saew song']],
+  bands: [['ร้องโต้กัน', 'two singers']],
 }; // prettier-ignore
 export function compose(seed) {
   const s = new Song({ seed, bpm: 112, human: 0.009, room: { t60: 0.9, wet: 0.35, dark: 0.35 }, warm: 1.4, low: 3, mid: -2.5, high: 1.5, wide: 1.7, duck: 0.15 }), // prettier-ignore

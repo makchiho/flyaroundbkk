@@ -115,7 +115,8 @@ export async function reliefs(E0, N0, E1, N1) {
   squares ??= index(list);
   const all = new Set();
   for (let E = Math.floor(E0 / SIDE); E <= E1 / SIDE; E++) for (let N = Math.floor(N0 / SIDE); N <= N1 / SIDE; N++) for (const q of squares.get(key(E * SIDE, N * SIDE)) || []) if (q.relief && !q.rock) all.add(q); // prettier-ignore
-  await Promise.all([...all].map(async (q) => (q.rock = await import(`./${q.id}/rock.js`))));
+  // one that does not come must not stop the land: it stands there without that rock, and the next tile asks again
+  await Promise.all([...all].map(async (q) => (q.rock = await import(`./${q.id}/rock.js`).catch((e) => (console.warn('land: no rock at', q.id, e?.message), null)))));
 }
 // the place that shapes the ground here -> its rock, and where that is in its own metres
 const spot = { rock: null, x: 0, z: 0, y: 0 };

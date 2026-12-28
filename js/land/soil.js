@@ -1,6 +1,6 @@
 // The photographed grounds (js/shade/land-soil.js) on the graphics card, and the colour of the earth in this part of the country.
 import * as THREE from 'three';
-import { grab } from '../data.js';
+import { blob, again } from '../data.js';
 import { noise, smooth, mix } from './noise.js';
 import { list } from '../th/list.js';
 import { site } from '../th/site.js';
@@ -13,11 +13,13 @@ export const soil = {
   uStoneAt: { value: new THREE.Vector4(0, 0, 0, 0) }, // its middle in the scene, how far its rock goes, 1: there is one
 };
 const LAYERS = 16;
-export async function loadSoil(renderer, phone) {
-  const r = await grab(phone ? 'th/soils.webp' : 'th/soil.webp');
-  if (!r.ok) throw new Error('soil ' + r.status);
+export const loadSoil = (renderer, phone) => again(() => load(renderer, phone));
+async function load(renderer, phone) {
   // unpacked once: cut straight from the file it would be unpacked anew for each of the sixteen
-  const b = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }),
+  const b = await createImageBitmap(await blob(phone ? 'th/soils.webp' : 'th/soil.webp'), {
+      premultiplyAlpha: 'none',
+      colorSpaceConversion: 'none',
+    }),
     n = phone ? 256 : 512,
     io = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' },
     t = new THREE.DataArrayTexture(null, n, n, LAYERS),
@@ -31,7 +33,11 @@ export async function loadSoil(renderer, phone) {
   t.needsUpdate = true;
   renderer.initTexture(t);
   for (let i = 0; i < LAYERS; i++) {
-    const p = await createImageBitmap(b, 0, i * n, n, n, io);
+    const p = await createImageBitmap(b, 0, i * n, n, n, io).catch((e) => {
+      b.close();
+      t.dispose();
+      throw e;
+    });
     renderer.state.activeTexture(gl.TEXTURE0);
     renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -89,7 +95,7 @@ export function earthAt(E, N) {
   soil.uStone.value.set(...[0, 1, 2].map((i) => mix(mix(LIME[i], SANDSTONE[i], isan), GRANITE[i], g)));
   // white coral sand on the islands of the south, yellow round the head of the Gulf, brown on the banks of rivers inland
   const inland = smooth(-20000, 90000, N),
-    white = smooth(-240000, -420000, N);
+    white = Math.max(smooth(-240000, -420000, N), 1.25 * box(E, N, 96000, -140000, 109000, -125000, 4000)); // and the glassy white one of Samet
   soil.uSand.value.set(
     ...[0, 1, 2].map((i) => mix(mix([0.5, 0.4, 0.27][i], [0.43, 0.33, 0.22][i], inland), [0.55, 0.455, 0.335][i], white)),
   );
