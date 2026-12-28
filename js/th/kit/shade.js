@@ -14,7 +14,6 @@ import { given } from '../../hooks.js';
 export { CHUNKS };
 const v = (value) => ({ value });
 // ---- what all places share ----
-const small = WIN || matchMedia('(pointer:coarse)').matches;
 let shared = null;
 function common() {
   if (shared) return shared;
@@ -26,7 +25,8 @@ function common() {
   const t = new THREE.DataTexture(b, w, h + EDGES.length, THREE.RGBAFormat, THREE.FloatType);
   t.needsUpdate = true;
   // the reliefs start as a flat grey and arrive one after another from the worker
-  const n = small ? 256 : 512;
+  const small = WIN || E.Q.slim,
+    n = small ? 256 : 512;
   let d = new Uint8Array(n * n * 4 * LAYERS.length);
   new Uint32Array(d.buffer).fill(0x00808080);
   const r = new THREE.DataArrayTexture(d, n, n, LAYERS.length);
@@ -39,6 +39,7 @@ function common() {
   shared = { tMat: v(t), tRelief: v(r), ready: false };
   shared.done = new Promise((ok) => {
     const W = new Worker(new URL('./reliefs-worker.js', import.meta.url), { type: 'module' });
+    shared.end = () => (W.terminate(), r.dispose(), t.dispose(), ok(false));
     let left = LAYERS.length;
     W.onmessage = ({ data: { i, a } }) => {
       d.set(a, i * n * n * 4);
@@ -55,6 +56,18 @@ function common() {
   return shared;
 }
 export const patterns = () => common().done;
+// Once no place has stood for a while they go too: 11 MB on the card of a phone, 46 on others. The next place has them made anew
+let bye = 0;
+const parting = () => {
+  clearTimeout(bye);
+  if (looks.size || !shared) return;
+  bye = setTimeout(() => {
+    if (looks.size) return;
+    shared.end();
+    shared = null;
+  }, E.Q.slim ? 20e3 : 120e3); // prettier-ignore
+  bye.unref?.(); // in Node: no test has to wait for it
+};
 export const LIST = 1024,
   COPY = 512; // how many go in a row of tList and of tCopy
 const VS = `
@@ -136,7 +149,7 @@ uniform sampler2D tMat, tSign, tPool, tCap;
 uniform mat4 modelMatrix, uHome;  // uHome: from the scene to the metres of the place, for what moves is drawn round a zero of its own (vL). All 0: there is no place, vL it is
 uniform float uTurned;  // 1 in the picture that lies in water
 uniform vec4 uFlood;   // colour of the floodlights of this place, and how high they reach in metres
-uniform vec2 uAloft;  // more of them on the roofs, for what rises above: from what height on, how strong
+uniform vec3 uAloft;  // more of them on the roofs, for what rises above: from what height on, how strong; how much of the light gets in under a roof
 uniform float uHall;    // how strongly the lamps deep in a hall burn by day: 0 not at all
 uniform vec4 uCap;     // the map of what covers it (cover.js), laid out like the next
 uniform float uDim;     // how much of their light the lamps give at the moment: Place.dim()
@@ -555,7 +568,7 @@ void main() {
     vec2 nl = max(vec2(dot(Nw, L1), dot(Nw, L2)), 0.), rl = max(vec2(dot(Ra, L1), dot(Ra, L2)), 0.);
     vec3 dif = alb * (1. - me * .82) * (nl.x * 1.05 + nl.y * .16 + .03 + .12 * max(Nw.y, 0.)), // what the air and the walls scatter falls on steps from above
          spe = mix(vec3(f0), alb, me) * (dot(pow(rl, vec2(e)), vec2(.016, .006)) * (e + 8.) + dot(pow(rl, vec2(4.)), vec2(.42, .14)) * me);
-    c += (dif + spe) * flood * uDim * 1.35 * dusk * vX.z * beam * (1. - .92 * deep) * mix(1., ao, .7);
+    c += (dif + spe) * flood * uDim * 1.35 * dusk * vX.z * beam * mix(1., uAloft.z, deep) * mix(1., ao, .7);
     // the lamps of the place, each a pool of light on what lies round it
     vec3 np = home * Nw;
     vec4 pool = textureLod(tPool, (spot.xz + np.xz * .6 - uPool.xy) * uPool.zw, 0.);
@@ -658,7 +671,7 @@ export function materials(name = '') {
     uEyeL: v(new THREE.Vector3(0, 1e6, 0)),
     uFlood: v(new THREE.Vector4(1.0, 0.72, 0.4, 14)),
     uHall: v(0),
-    uAloft: v(new THREE.Vector2(0, 0)),
+    uAloft: v(new THREE.Vector3(0, 0, 0.08)),
     tSign: v(blank.sign),
     tPool: v(blank.pool),
     tCap: v(blank.pool),
@@ -697,6 +710,7 @@ export function materials(name = '') {
     },
     dispose() {
       looks.delete(have);
+      parting();
       for (const m of have.values()) m.dispose();
       for (const [k, d] of [['tSign', 'sign'], ['tPool', 'pool'], ['tCap', 'pool'], ['tHead', 'head'], ['tList', 'head'], ['tCopy', 'head']]) if (u[k].value !== blank[d]) u[k].value.dispose(); // prettier-ignore
     },
