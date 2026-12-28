@@ -1,4 +1,4 @@
-// node tools/dev/eyes/minute.cjs FOLDER OUT.json [--phone] [--mbit 10] [--ms 60] [--slow 4] [--draw] [--list] [--profile] [--more URL] [--stay 0] [--pic FILE.png [--tap SELECTOR] [--wait 10]] [--then "javascript"]
+// node tools/dev/eyes/minute.cjs FOLDER OUT.json [--phone] [--mbit 10] [--ms 60] [--slow 4] [--draw] [--list] [--profile] [--more URL] [--step] [--stay 0] [--pic FILE.png [--tap SELECTOR] [--wait 10]] [--then "javascript"]
 // The first minute as a stranger has it: a packed page (or a copy of the live one) over a line of so many megabits, every file with when it is
 // asked for, when it is there and who asks. Without --draw the graphics card draws nothing: here it is a slow one made of software, and its time
 // would hide everything else. What is left is the line and the page's own work, which can be compared between two versions.
@@ -172,6 +172,32 @@ const pace = () => {
   while (!marks.shown && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
   if (has('profile'))
     fs.writeFileSync(out.replace(/json$/, 'cpuprofile'), JSON.stringify((await c.send('Profiler.stop')).profile));
+  // --step: with the first picture there somebody taps Walk and keeps the key for walking down. When have they gone a stride?
+  if (has('step')) {
+    await p.evaluate(() => {
+      const P = () => self.B?.mods?.play?.play;
+      let was = null,
+        gone = 0;
+      const look = () => {
+        const q = P();
+        if (q?.mode === 'foot') {
+          if (!was) fetch('/mark/foot');
+          const d = was ? Math.hypot(q.me.x - was[0], q.me.z - was[1]) : 0;
+          if (d < 1) gone += d; // more than that in one frame is being put down somewhere
+          was = [q.me.x, q.me.z];
+        }
+        if (gone > 0.7) return fetch('/mark/step');
+        setTimeout(look, 30);
+      };
+      look();
+    });
+    await p.locator('text="Walk"').first().click({ timeout: 60000 }).catch((e) => console.log(e.message.slice(0, 80))); // prettier-ignore
+    marks.tapped = now();
+    while (!marks.step && Date.now() < until) {
+      await p.keyboard.down('KeyW'); // a key that is held says so again and again
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
   // pictures of what is on show (with --draw): --pic FILE, at once; --tap SELECTOR, then again after --wait 10 seconds
   if (opt('pic')) {
     await p
@@ -199,7 +225,7 @@ const pace = () => {
     mb = (l) => +(l.reduce((n, q) => n + q.bytes, 0) / 1e6).toFixed(2),
     long = page.long.filter(([t]) => t / 1000 < shown);
   speed.push(pace());
-  const sum = { speed, shown, marks, came: came.length, MB: mb(came), asked: before.length, askedMB: mb(before), lastThere: Math.max(...came.map((l) => l.to)), long: long.length, longMs: long.reduce((n, q) => n + q[1], 0), load: page.load, gl: page.gl, paint: page.paint, lost, then }; // prettier-ignore
+  const sum = { speed, shown, marks, came: came.length, MB: mb(came), asked: before.length, askedMB: mb(before), lastThere: Math.max(...came.map((l) => l.to)), long: long.length, longMs: long.reduce((n, q) => n + q[1], 0), step: marks.step ? { files: L.filter((l) => l.to && l.to <= marks.step).length, MB: mb(L.filter((l) => l.to && l.to <= marks.step)) } : undefined, load: page.load, gl: page.gl, paint: page.paint, lost, then }; // prettier-ignore
   fs.writeFileSync(out, JSON.stringify({ args: a, sum, long: page.long, files: L }, null, 1));
   console.log(JSON.stringify(sum));
   if (has('list'))
