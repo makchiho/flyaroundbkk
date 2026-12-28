@@ -23,7 +23,7 @@ const ROWS = [
   ['ayutthaya', 'phanom-rung', 'khao-yai', 'kwai', 'lopburi', 'sam-phan-bok', 'pasak'],
   ['maeklong', 'sanctuary', 'amphawa', 'hua-hin', 'ko-chang', 'sam-roi-yot'],
   ['ko-tao', 'khao-sok', 'ko-samui', 'nang-yuan', 'ko-phangan'],
-  ['phi-phi', 'railay', 'samet-nangshe', 'promthep', 'ko-panyi', 'maya-bay', 'ko-lipe'],
+  ['phi-phi', 'railay', 'samet-nangshe', 'promthep', 'ko-panyi', 'maya-bay', 'ko-lipe', 'morakot'],
 ];
 export function ofTheDay(date) {
   const n = Math.floor(Date.parse(date) / 864e5);

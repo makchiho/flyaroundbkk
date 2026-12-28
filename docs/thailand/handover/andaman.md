@@ -180,6 +180,7 @@ Postcards still to aim for:
 - Ko Tapu: before each beach lies a sandbank pad (y -0.8, soft 20), or the sand ends in a step of six metres; a third pad buries the toe of the eastern hill. In the first seconds, while finer rock is still arriving, thin gaps with sky in them were seen once at the southern cleft; gone when all had loaded, not looked into.
 
 ## The pictures (docs/thailand/shots, all from the game with the software renderer)
+- `andaman-ko-tapu-arrival` (17:36): where a visitor of Ko Tapu arrives. The line from there to the foot of the rock stays free: no board, no crowd.
 - `andaman-morakot-mouth`, `-dark`, `-green` (12:30, swum there), `-night` (19:36): the Emerald Cave.
 Start: lon, lat where the page was opened; the eye is within about 100 m of it. Metres of a place: x east, z south of its middle, before any turn.
 
