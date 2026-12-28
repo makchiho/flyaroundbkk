@@ -666,6 +666,10 @@ export function thin(o, steps = [0.4, 1.2, 3.6], kept = false) {
     if (!thinned.has(o)) return;
     if (!r.levels) return kept || unsent.push(g);
     if (!kept) [...parts.map((q) => q[0]), index].forEach(scrap);
+    // they had to wait here for the worker: now what the card has can go, and the rest as soon as it has it
+    else for (const a of [g.index, ...names.map((k) => g.attributes[k])]) if (a?.array) a.onUploadCallback = handBack;
+    if (kept)
+      [...parts.map((q, i) => !g.attributes[names[i]].array && q[0]), !g.index?.array && index].forEach((a) => a && scrap(a));
     r.levels.forEach((l, i) => {
       if (!l) return;
       const q = new THREE.BufferGeometry();
@@ -2596,7 +2600,7 @@ export function water({ top, bank, quay }) {
       const g = plain(q, null);
       if (q.u) g.setAttribute('aU', new THREE.BufferAttribute(q.u, 1));
       g.computeBoundingSphere();
-      return frugal(g);
+      return frugal(g, true); // whoever read them above has copies
     },
     tops = top.map(geo);
   for (const g of tops) shores.push(put(g, mm, -20));
