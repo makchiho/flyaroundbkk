@@ -740,8 +740,9 @@ export class Kit {
     (this.washes ??= []).push({ p, q, h, high, ...o });
     return this;
   }
-  // ---- finishing: called by index.js when the block's work is through ----
-  finish() {
+  // ---- finishing: index.js runs it step by step when the block's work is through. The big lists are cut out one a step, for all of them at once
+  // held up the picture; the last step puts everything up together ----
+  *finish() {
     wood('hero ' + this.name, this.grove);
     wallM ??= mat(WALL_VS, COMMON + WALL_FS, {
       tStyle: this.sys.styles.u,
@@ -752,18 +753,23 @@ export class Kit {
     wallD ??= mat(WALL_VS, DEPTH, {}, { side: 2 });
     solidM ??= mat(SOLID_VS, COMMON + SOLID_FS, { ...lights }, { side: 2 });
     solidD ??= mat(SOLID_VS, DEPTH, {}, { side: 2 });
-    if (this.walls.n) this.wallMesh = add(frugal(this.walls.geo(), true), wallM, wallD, 0, 'hero walls');
+    const walls = this.walls.n && this.walls.geo();
+    yield;
     const { p, n, c, m, u } = this.solids;
+    let g = null;
     if (p.length) {
-      const g = new THREE.BufferGeometry();
+      g = new THREE.BufferGeometry();
       const rows = { position: [p, 3], normal: [n, 3], aC: [c, 3], aM: [m, 1], aW: [u, 2] };
       for (const [k, [row, w]] of Object.entries(rows)) {
         g.setAttribute(k, new THREE.BufferAttribute(row.copy(), w));
         scrap(row.a);
+        yield;
       }
       g.computeBoundingSphere();
-      this.solidMesh = thin(add(frugal(g), solidM, solidD, 0, 'hero solids'));
+      yield;
     }
+    if (walls) this.wallMesh = add(frugal(walls, true), wallM, wallD, 0, 'hero walls');
+    if (g) this.solidMesh = thin(add(frugal(g), solidM, solidD, 0, 'hero solids'));
     if (this.screens) this.screenMesh = this.screenGeo();
     if (this.washes) this.washMesh = washMesh(this.washes);
     for (const o of this.sites) this.site(o);
