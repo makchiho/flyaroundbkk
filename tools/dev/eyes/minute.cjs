@@ -1,4 +1,4 @@
-// node tools/dev/eyes/minute.cjs FOLDER OUT.json [--phone] [--mbit 10] [--ms 60] [--slow 4] [--draw] [--list] [--profile] [--more URL] [--step [--late: not before one stands]] [--stay 0] [--pic FILE.png [--tap SELECTOR] [--wait 10]] [--then "javascript"]
+// node tools/dev/eyes/minute.cjs FOLDER OUT.json [--phone] [--mbit 10] [--ms 60] [--slow 4] [--draw] [--list] [--profile] [--more URL] [--hang NAME: the first file with that in its name never comes] [--step [--late: not before one stands]] [--stay 0] [--pic FILE.png [--tap SELECTOR] [--wait 10]] [--then "javascript"]
 // The first minute as a stranger has it: a packed page (or a copy of the live one) over a line of so many megabits, every file with when it is
 // asked for, when it is there and who asks. Without --draw the graphics card draws nothing: here it is a slow one made of software, and its time
 // would hide everything else. What is left is the line and the page's own work, which can be compared between two versions.
@@ -65,6 +65,7 @@ async function body(name) {
   }
   return packed.get(file);
 }
+let hung = false;
 const server = require('http2').createSecureServer(pem, async (q, res) => {
   const name = path.normalize(decodeURIComponent(q.url.replace(/[?#].*/, '')));
   if (name.startsWith('/mark/')) return ((marks[name.slice(6)] ??= now()), res.end());
@@ -73,6 +74,7 @@ const server = require('http2').createSecureServer(pem, async (q, res) => {
   if (!b) return (lost.push([from, name]), res.writeHead(404).end());
   const l = { url: name.slice(1) || 'index.html', from, bytes: b.length };
   L.push(l);
+  if (opt('hang') && name.includes(opt('hang')) && !hung) return void (hung = true); // that file never comes
   setTimeout(() => {
     if (res.stream?.destroyed) return void (l.cut = true);
     const kind = (name === '/' ? 'html' : name).split('.').pop();

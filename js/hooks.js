@@ -159,6 +159,8 @@ export function runPlain() {
   }
 }
 // The streets round the eye and the nearest place take turns; places further off wait. Each place's own work stays in order.
+// But for work given with sooner(): while somebody hangs in the air it goes before all other, its own place's too. So never give one step with later()
+// and a step that needs it with sooner().
 export function runJobs(ms = 3, eye = null, streets = false) {
   apart.eye = eye;
   handing = apart.wait();
