@@ -30,7 +30,8 @@ const SECS = +opt('secs', 60),
   OUT = opt('out', ''),
   JS = opt('js', ''),
   WAYS = JSON.parse(fs.readFileSync(opt('ways', path.join(__dirname, 'ways.json')))), // others: { place: { ref: [lon, lat], car, foot } }
-  TASKS = +opt('tasks', 12), // so many of the longest are told one by one
+  TASKS = +opt('tasks', 12), // --high N: who flies does so N metres above 0, for example 12, along a street as fast as a car
+  // so many of the longest are told one by one
   NAMES = flag('names'),
   TRACE = flag('trace'), // (an environment variable of the same name prints where the traveller is)
   RUNG = opt('rung', ''),
@@ -348,7 +349,7 @@ function inTasks(events) {
       await cdp.send('Profiler.enable');
       await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
       for (const kind of names) {
-        const on = await p.evaluate(begin, { kind, line: kind === 'walk' ? W.foot : W.car, ref: (W.ref || REF[place]), geo: geo(...(W.ref || REF[place])), high: place === 'bangkok' ? 110 : 0 }); // prettier-ignore
+        const on = await p.evaluate(begin, { kind, line: kind === 'walk' ? W.foot : W.car, ref: (W.ref || REF[place]), geo: geo(...(W.ref || REF[place])), high: +opt('high', place === 'bangkok' ? 110 : 0) }); // prettier-ignore
         // the arrival itself is another table: until everything stands, 45 s at the most
         await p.evaluate(async () => {
           const { E } = window.B,

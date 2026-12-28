@@ -514,6 +514,12 @@ export const ACTS = {
     if (t < 0.02) m.squashV = max(m.squashV, 2.6);
     bow(p, 0.15 * k);
   } }, // prettier-ignore
+  // has run into somebody: thrown forward over the front foot, and caught again
+  stumble: { time: 0.65, do(m, p, t, T) {
+    const k = ss(0, 0.12, t) * ss(T, 0.2, t);
+    if (t < 0.02) m.squashV = max(m.squashV, 1.6);
+    bow(p, 0.42 * k);
+  } }, // prettier-ignore
   roll: { time: 0.75, whole: true, do: tumble },
   knock: { time: 9, whole: true, do: knocked }, // down and up again, see tumble.js
   sitfloor: { time: 1.2, loops: true, whole: true, do: floor },

@@ -298,8 +298,8 @@ export default [
         [['bunlai', 'เห็นไหม นำแล้ว ...ได้ยินกระดิ่งไหม', 'There. She’s leading. ...Do you hear the bell?', { at: 0.8 }]],
       ], oops: { seen: ['ชิดไป เขาขอที่หายใจหน่อย', 'Too close. She’d like some room.'] } }), // prettier-ignore
       scene(
-        { at: 'surin-river', hour: 16.4, you: [1.2, 2.2, 0], cast: { bunlai: [-0.7, 2.6, 0] }, shots: {
-          0: ['spot', [3.4, -4.6, 2.2], [-2.5, 24, 1], 46, 0.12], 1: ['two', 'bunlai', 'you'],
+        { at: 'surin-river', hour: 16.4, you: [4.4, 0.6, 62], cast: { bunlai: [4.2, 2.5, 66] }, bath: [13, 5, 205], shots: {
+          0: ['spot', [16.5, -9, -2.5], [10.5, 5, -2.9], 38, 0.1], 1: ['spot', [9.6, -0.6, -1.4], [4.2, 1.8, -1.9], 42, 0.1],
         } }, // prettier-ignore
         ['bunlai', '(เสียงน้ำ เสียงดังมาก)', '(a splash, a very large one)', { wait: 5.5, cue: 'splash' }],
         ['bunlai', '...เธอเปียกแล้ว แปลว่าเขาชอบ', '...You’re soaked. That means she likes you.'],

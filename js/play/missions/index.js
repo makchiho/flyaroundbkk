@@ -41,6 +41,11 @@ W.book = book;
 W.saved = () => run && !run.over && !run.guest && book.left(run.share());
 let calm = 0, // even pictures in a row, and how long they have been waited for
   late = 0;
+// what a step wants "use" for stands where the word for a door stands, with its key, and on a phone as a button. The step hears the key itself
+play.use('story', () => {
+  const p = run && !run.over && run.ui.press;
+  return p ? { id: 'story', th: p[0], en: p[1], d: -3, go() {} } : null;
+});
 let arrive = 0; // seconds of dark left at the least before a story begins that was called up from far away
 export const story = {
   book,
@@ -369,6 +374,8 @@ function step(dt) {
   }
   // whoever gets off in the middle of the opening flight goes for a walk: it waits, unseen, until they fly again
   if (run.mission.self && run.i < 4 && !bird && !run.over) {
+    // also in the middle of the dark before it began
+    if (arrive) ((arrive = 0), W.fade(0, 0.5));
     if (hud.story) {
       hud.story = null;
       lanterns?.clear();

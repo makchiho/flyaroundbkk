@@ -293,7 +293,26 @@ function out(s) {
   const [dx, dz] = spot(...S.door),
     front = spot(S.size[0] / 2 + 0.7, S.door[1] * 0.8),
     across = spot(S.size[0] / 2 + 0.7, -S.door[1] * 0.8);
-  folk.push({ s, seed, who: P.outfitOf(seed, 'walk'), idle: P.outfitOf(seed, 'stand'), x: dx, z: dz, y: s.y, a: s.a, v: 0, step: seed, path: S.two ? [[kx, kz]] : [front, across, [kx, kz]], wait: S.two ? 0.5 : 1 }); // prettier-ignore
+  folk.push({ s, seed, who: P.outfitOf(seed, 'walk'), idle: P.outfitOf(seed, 'stand'), x: dx, z: dz, y: s.y, a: s.a, v: 0, step: seed, path: S.two ? [[kx, kz]] : [front, across, [kx, kz]], wait: S.two ? 0.5 : 1, hurt: S.two && s.vx * s.vx + s.vz * s.vz > 4 ? { p: null, t: 0, down: false } : null }); // prettier-ignore
+}
+// Whoever was on a motorbike that is run into goes down with it: for so long one of the people in the street (js/th/folk), who can fall
+function thrown(f, dt) {
+  const h = f.hurt,
+    all = play.folk;
+  if (!h.p) {
+    if (!all?.put) return void (f.hurt = null);
+    const [E, N] = toCountry(f.x, f.z);
+    h.p = all.put({ id: 'rider ' + f.seed, E, N, y: f.y, yaw: PI / 2 - f.a, row: f.who });
+    h.push = [f.s.vx * 0.85, f.s.vz * 0.85];
+  }
+  const p = h.p.person;
+  h.t += dt;
+  if (p && !h.down) h.down = !!all.knock(p, h.push);
+  // up again, or it never came to that
+  if (h.down ? p?.fall && h.t < 14 : h.t < 0.4) return;
+  if (h.down && p) ((f.x = p.x), (f.y = p.y), (f.z = p.z), (f.a = PI / 2 - p.yaw));
+  h.p.remove();
+  f.hurt = null;
 }
 function people(dt) {
   const P = crowd;
@@ -301,9 +320,11 @@ function people(dt) {
     const f = folk[i],
       far = hypot(f.x - play.me.x, f.z - play.me.z);
     if (far > 160) {
+      f.hurt?.p?.remove();
       folk.splice(i, 1);
       continue;
     }
+    if (f.hurt && (thrown(f, dt), f.hurt)) continue;
     if ((f.wait -= dt) > 0) f.v = 0;
     else if (f.path.length) {
       const [tx, tz] = f.path[0],
@@ -355,7 +376,9 @@ export function shove(b, h) {
   if (!ride) return;
   const m0 = massOf(b);
   // one of the traffic that only gets a push stays in its lane; a real knock takes it out of the row, see js/play/shunt.js
-  if (ride.from === 'traffic' && (h.hard < 2 || hypot(h.jx, h.jz) < m0 * 0.7)) {
+  // (nor does one that is pushed on and on: after half a metre it gives in)
+  if (ride.from === 'traffic' && h.jx * h.jx + h.jz * h.jz > 0) b.id.heaved = (b.id.heaved || 0) * 0.995 + hypot(h.dx, h.dz);
+  if (ride.from === 'traffic' && !(b.id.heaved > 0.5) && (h.hard < 2 || hypot(h.jx, h.jz) < m0 * 0.7)) {
     const k = 0.6 / m0;
     Tr.sim.knock(b.id, h.dx + h.jx * k * 0.2, -(h.dz + h.jz * k * 0.2), h.hard);
     return;
@@ -446,7 +469,7 @@ const FIXED = { fixed: true };
 const W = {
   push: solid.push,
   // only what stands still: a bike that lies is so low that it would climb onto its own box, higher with every picture
-  ground: (x, z, y) => solid.ground(x, z, y, FIXED),
+  ground: (x, z, y) => solid.ground(x, z, y - 0.3, FIXED), // (a kerb it gets over)
   solids,
   // everybody, the player too
   all(x, z, r, out) {
@@ -495,7 +518,7 @@ function mend(s, dt) {
     }
     const [x, y] = [s.x + (c * v.wb) / 2, -(s.z - (n * v.wb) / 2)],
       [px, py] = Tr.sim.point(way, T.p, v.lane.o + v.j);
-    Object.assign(v, { p: T.p, x, y, h: s.y, ex: x - px, ey: y - py, el: 9, ed: 0, rx: x - c * v.wb, ry: y - n * v.wb, rh: s.y, an: s.a, off: 0, shy: 0, past: null, daze: 0, wait: 0, dents: s.dents }); // prettier-ignore
+    Object.assign(v, { p: T.p, x, y, h: s.y, ex: x - px, ey: y - py, el: 9, ed: 0, rx: x - c * v.wb, ry: y - n * v.wb, rh: s.y, an: s.a, off: 0, shy: 0, past: null, daze: 0, wait: 0, dents: s.dents, heaved: 0 }); // prettier-ignore
     gone(s);
     Tr.sim.join(v);
     v.v = max(0.5, s.go || 0);
