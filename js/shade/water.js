@@ -137,7 +137,7 @@ ${CITY.water ? '' : SEA}  float sA = mix(.012, .060, open) * (.62 + .75 * gust) 
       vec2 o = vec2(side * V.y * 1.6 + x * sg * .10, -(lean + sg * (x + .55))) * up;
       vec2 w = uv + o;
       float ok = step(.002, w.y) * step(abs(w.x - .5), .498);
-      vec4 m = textureLod(tRefl, vec2(clamp(w.x, .002, .998), clamp(w.y, .002, .998)), 0.);
+      vec4 m = textureLod(tRefl, vec2(1. - clamp(w.x, .002, .998), clamp(w.y, .002, .998)), 0.);
       m.rgb *= 5. / max(5., max(m.r, max(m.g, m.b)));  // a lamp is a streak here, not a spark
       a += vec4(m.rgb, 1.) * m.a * ok;
     }

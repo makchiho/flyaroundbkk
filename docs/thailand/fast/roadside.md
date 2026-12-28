@@ -55,5 +55,5 @@ Figures close by (`close #`, js/th/folk) 124; the solid parts of one hand-made q
 Yaowarat's solids 52; boxes of the cells some 200 in ten draws; near houses 97; far decks 39 (the largest); birds 23. The stalls are 61.
 
 Calls: the parts of the hand-made quarters (js/hero/pool.js) are some 80 of 320 to 340 on a computer at Siam, one a kind: the largest single owner now. They could go the way of js/pack.js on a phone;
-on a computer the list would be 20,000 copies long. Filling that list takes 1.3 ms every 6 m, and in every frame as long as blocks are still arriving.
+on a computer the list would be 20,000 copies long. Filling that list takes 1.3 ms every 6 m.
 The trees of Lumphini Park have other shades of green each time the page is opened: pairs of pictures there say nothing.

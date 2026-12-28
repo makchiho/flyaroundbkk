@@ -221,6 +221,8 @@ export function tick(dt) {
   from ??= [me.E, me.N];
   const gone = hypot(me.E - from[0], me.N - from[1]);
   if (first.step === 'walk' && gone > 2.5) show('ride');
+  // somebody who has asked for the way to a place of their own knows what they want
+  if (way.goal) return over();
   // nothing to ride here, or somebody who has other plans
   if (!tuk ? gone > 12 : hypot(tuk.E - me.E, tuk.N - me.N) > 90) return over();
   // now the button says it

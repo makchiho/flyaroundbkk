@@ -113,7 +113,7 @@ void main() {
     if (c.r > .99 && c.g < .01 && c.b > .99) c = C.rgb;
     age = clamp(age + C.a, 0., 1.);
     seed = fract(seed + B.w);
-    foot = foot * B.y + A.y;
+    foot = foot < -1000. ? foot + 1400. : foot * B.y + A.y; // the first: see grounded() in smith.js
     float d = distance(A.xyz, uEyeL) / max(B.x, max(B.y, B.z));
     s = clamp(smoothstep(reach.y, reach.x, d) + smoothstep(reach.w, reach.z, d), 0., 2.);
     if (level < .5) s = max(s, smoothstep(head.x * .85, head.x, d) * 1.001);
@@ -147,7 +147,6 @@ precision highp sampler2DArray;
 uniform sampler2DArray tRelief;
 uniform sampler2D tMat, tSign, tPool, tCap;
 uniform mat4 modelMatrix, uHome;  // uHome: from the scene to the metres of the place, for what moves is drawn round a zero of its own (vL). All 0: there is no place, vL it is
-uniform float uTurned;  // 1 in the picture that lies in water
 uniform vec4 uFlood;   // colour of the floodlights of this place, and how high they reach in metres
 uniform vec3 uAloft;  // more of them on the roofs, for what rises above: from what height on, how strong; how much of the light gets in under a roof
 uniform float uHall;    // how strongly the lamps deep in a hall burn by day: 0 not at all
@@ -173,7 +172,7 @@ void main() {
        D = texelFetch(tMat, ivec2(3, id), 0), J = texelFetch(tMat, ivec2(4, id), 0);
   float kind = C.z, age = vG.y, seed = vG.z, h = vL.y - vG.x;
   vec3 N = normalize(vN);
-  if (gl_FrontFacing == uTurned > .5) N = -N;
+  if (!gl_FrontFacing) N = -N;
   float up = N.y, dist = distance(uCam, vP), px = max(length(fwidth(vL)) * .6, 1e-5);
   // nothing made by hand ends in a line without width: the last millimetres of a box or beam bend over to its next side
   float rub = 0.;

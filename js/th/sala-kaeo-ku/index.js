@@ -65,7 +65,7 @@ export function build(P) {
       0.5 * hash(i, 5),
     ]);
   }
-  P.copies('dogs', { near: 90, close: 16 }, (g) => dog(g, 1.05, 1), pack);
+  P.copies('dogs', { near: 40, close: 16 }, (g) => dog(g, 1.05, 1), pack);
   // kneeling ones in rows before the great serpent, and small standing gods along the paths
   const pray = []; // prettier-ignore
   for (let i = 0; i < 7; i++) for (const s of [-1, 1]) pray.push([68 - (i >> 1) * 2.2, P.ground(68, -25), -25 + s * (3.4 + (i % 2) * 1.9), 90, 1]); // prettier-ignore

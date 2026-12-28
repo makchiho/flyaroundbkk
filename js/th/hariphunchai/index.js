@@ -153,7 +153,7 @@ function chedi(P) {
 function north(P) {
   const [X, Z] = STEPS;
   P.part('Suwanna chedi', { near: far(P, 260), close: 14 }, (g) => g.at(X, 0, Z, 0, 1, (g) => stepped(g)));
-  P.copies('niches of the Suwanna chedi', { near: 20, close: 4 }, (g) => image(g), images(X, Z));
+  P.copies('niches of the Suwanna chedi', { ground: 0, near: 20, close: 4 }, (g) => image(g), images(X, Z));
   P.part('candles of the Suwanna chedi', { near: 60 }, (g) => g.at(X, 0.03, Z + 9.4, 0, 1, (g) => incense(g)));
   P.lamp(X, 2.6, Z + 10.4, 0.5, 0xffb870, { spark: false });
 }

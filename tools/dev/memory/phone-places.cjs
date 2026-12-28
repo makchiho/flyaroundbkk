@@ -3,6 +3,7 @@
 // HOUR=19 DAY=0: the hour, and the weekday (0 = Sunday), for the markets; WITH=id: waits until that place stands as well; WALK=20: then walks
 // AT=x,z,yaw[,y]: stands there instead of at the gate; WHAT=30: the thirty dearest things of one frame, and scripts and arrays after a clean-up
 // ahead for so many seconds, says how far that went, and takes OUT-id-walk.png; TURN=90: turned so many degrees to the right first
+// WIDE=1: a computer, 1600 x 900, instead of the phone
 const fs = require("fs");
 const { chromium, devices } = require("playwright");
 const [url, out, ...ids] = process.argv.slice(2);
@@ -22,7 +23,7 @@ const want = ids.length ? ids : ["phumin", "si-sanphet", "phuket-old-town"];
   for (const id of want) {
     const place = list.find((p) => p.id === id);
     if (!place) throw new Error("no such place: " + id);
-    const c = await b.newContext({ ...devices["iPhone 14"], defaultBrowserType: undefined });
+    const c = await b.newContext(process.env.WIDE ? { viewport: { width: 1600, height: 900 } } : { ...devices["iPhone 14"], defaultBrowserType: undefined });
     const p = await c.newPage();
     p.setDefaultTimeout(200e3);
     const wrong = new Set();

@@ -118,6 +118,7 @@ export const WORDS = {
   find: ['Find a place', 'ค้นหาสถานที่'],
   go_there: ['Go there', 'ไปที่นั่นเลย'],
   starts_at: ['You start at {name}.', 'เริ่มที่{name}'],
+  next_boat: ['Nearest boat', 'เรือที่ใกล้ที่สุด'],
   take_me: ['Show the way', 'บอกทาง'],
   stop_way: ['Stop directions', 'เลิกนำทาง'],
   pin: ['Put a pin here', 'ปักหมุดตรงนี้'],

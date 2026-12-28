@@ -1,13 +1,14 @@
 // Houses that stand on a street with cars. The outlines of houses and the lines of streets come from different surveys, and one house in five hundred
 // reaches more than a metre into the carriageway of a main street. It is set back to the kerb; one that stands right in the road is left out (its length
-// is 0 then). A large one keeps the part beside the street if that is worth keeping: no passage leads through these. Works on a tile of js/data.js or js/land/mapfiles.js in its place; no three.js.
+// is 0 then); so is a shed on a lane. A large one keeps the part beside the street if that is worth keeping: no passage leads through these. Works on a tile of js/data.js or js/land/mapfiles.js in its place; no three.js.
 const S = 1250,
   Q = 40, // side of the squares in which streets are looked up
   WIDE = 16, // half the widest street, and a little
   OUT = 3, // squares beyond each edge of the tile, for houses that reach over it
   N = 126 + OUT * 2, // squares along a tile, one more, and those
   DEEP = 0.8, // so far a house may reach over the edge
-  MOST = 3.2; // and so far it is moved
+  MOST = 3.2, // and so far it is moved
+  SHED = 30; // square metres: what is smaller and has its middle on a lane is no house but a roof, a stall or a mistake, and bars the way
 const PS = new Map(), // places along a side, no more than 7 m apart: a lane must not slip between them
   P = (half) => {
     const n = Math.max(4, Math.ceil((half * 2) / 7));
@@ -22,13 +23,14 @@ export const ROOM = 6.4; // metres to drive through below one
 export function aside(T, more = []) {
   const seg = [],
     grid = new Array(N * N),
+    soi = new Array(N * N), // the same for lanes
     sq = (m) => Math.floor(m / Q) + OUT,
-    put = (s) => {
+    put = (s, to = grid) => {
       const x1 = Math.min(N - 1, sq(Math.max(s[0], s[2]) + WIDE)),
         y1 = Math.min(N - 1, sq(Math.max(s[1], s[3]) + WIDE));
-      seg.push(s);
+      if (to === grid) seg.push(s);
       for (let x = Math.max(0, sq(Math.min(s[0], s[2]) - WIDE)); x <= x1; x++)
-        for (let y = Math.max(0, sq(Math.min(s[1], s[3]) - WIDE)); y <= y1; y++) (grid[y * N + x] ??= []).push(s);
+        for (let y = Math.max(0, sq(Math.min(s[1], s[3]) - WIDE)); y <= y1; y++) (to[y * N + x] ??= []).push(s);
     };
   let r = 0,
     v = 0;
@@ -37,16 +39,22 @@ export function aside(T, more = []) {
       Y = ((k >> 2) + 0.5) * S;
     for (let i = 0; i < T.c[k][5]; i++, r++) {
       const n = T.rn[r],
-        ok = T.rc[r] < 4.5 && !(T.rf[r] & (4 | 32)); // neither on a bridge nor in a tunnel
+        ok = T.rc[r] < 7.5 && !(T.rf[r] & (4 | 32)); // neither on a bridge nor in a tunnel
       for (let j = 0; j < n; j++, v++) {
         if (!ok || !j) continue;
         const s = [X + T.rx[v - 1] / 10, Y + T.ry[v - 1] / 10, X + T.rx[v] / 10, Y + T.ry[v] / 10, T.rw[r] / 20];
-        put(s);
+        put(s, T.rc[r] < 4.5 ? grid : soi);
       }
     }
   }
   for (const q of more) put([q[0] / 10, q[1] / 10, q[2] / 10, q[3] / 10, q[4] / 20]);
-  if (!seg.length) return [0, 0];
+  const barred = (x, y) =>
+    soi[sq(y) * N + sq(x)]?.some((s) => {
+      const dx = s[2] - s[0],
+        dy = s[3] - s[1],
+        t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(s[0] + dx * t - x, s[1] + dy * t - y) < s[4];
+    });
   const at = [0, 0, 0]; // how deep in a street, and which way out
   let from = null; // the piece of street it is
   // is the point X, Y of a house with its middle at x, y deeper in a street than the deepest so far?
@@ -127,8 +135,14 @@ export function aside(T, more = []) {
       let x = x0 + (T.bx[b] / 65535) * S,
         y = y0 + (T.by[b] / 65535) * S;
       const l = T.bl[b] / 100,
-        w = T.bw[b] / 100,
-        // most houses have no street near them
+        w = T.bw[b] / 100;
+      if (l && l * w * 4 < SHED && barred(x, y)) {
+        T.bl[b] = 0;
+        gone++;
+        continue;
+      }
+      if (!seg.length) continue;
+      const // most houses have no street near them
         m = l + w,
         gx = sq(x - m),
         hx = sq(x + m),
@@ -174,7 +188,7 @@ export function aside(T, more = []) {
       moved++;
     }
   }
-  const [m, g] = T.pn?.length ? outlines(T, probe, at, () => from) : [0, 0];
+  const [m, g] = seg.length && T.pn?.length ? outlines(T, probe, at, () => from) : [0, 0];
   return [moved + m, gone + g];
 }
 const area = (P) => P.reduce((n, p, i) => n + p[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * p[1], 0) / 2;

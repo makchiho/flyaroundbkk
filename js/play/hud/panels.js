@@ -49,7 +49,8 @@ export function panels({ me, S, ctx, hud }) {
       if (open) return;
       map ||= atlas({
         me,
-        way,
+        // what is known of the way, and the two things the map does with it (js/play/hud/way.js gives them by themselves)
+        way: Object.assign(Object.create(way), { lead: hud.goal, stop }),
         jump: dive,
         shut: shutMap,
         marks: () => [...hud.marks, ...todo.marksOf()],
@@ -134,6 +135,9 @@ export function panels({ me, S, ctx, hud }) {
     spots ??= FAMOUS.map((f) => [f[0], ...geo(f[3], f[4])]);
     const spot = mode === 'foot' && how.yaw === undefined ? ctx.mods?.places?.arrival?.(E1, N1, spots) : null;
     if (spot) (([E1, N1] = [spot.E, spot.N]), (how = { ...how, yaw: spot.yaw, found: true }));
+    // to a pier: on to it, looking over the water, not on to the road behind it
+    const pier = mode === 'foot' && how.yaw === undefined && how.name ? play.transit?.pierAt?.(E1, N1, how.name.en) : null;
+    if (pier) (([E1, N1] = [pier.E, pier.N]), (how = { ...how, yaw: pier.yaw, found: true, roam: false, stood: pier.y }));
     if (mode !== 'fly' && !how.firm) play.hover?.(...toScene(E1, N1));
     if (mode !== 'fly' && !how.found) {
       // to the nearest street, not into a house or a river; found: whoever asks has looked already
@@ -181,6 +185,7 @@ export function panels({ me, S, ctx, hud }) {
       ({ garage: () => vehicles().length > 0, wardrobe: () => !!(play.hero?.PEOPLE || play.hero?.OUTFITS)?.length, together: () => !!play.online, stories: () => !!play.missions?.list, departures: () => !!play.transit?.board, radio: () => !!ctx.mods?.sound?.radio })[w]?.() ?? true, // prettier-ignore
     pages: { together, wardrobe, stories, departures, radio: (box) => hud.radio.pane(box) }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
     shut: back,
+    goal: hud.goal,
     resume() {},
     map: () => showMap(),
     photo: () => showPhoto(),
