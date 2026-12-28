@@ -7,6 +7,7 @@ const kindOf = (m) => (m === M.teak || m === M.bamboo || m === M.carving || m ==
 const LAYER = 0.4,
   CELL = 3,
   TALL = 2.4, // nobody bumps into what hangs higher than this over every floor
+  LENS = 3.7, // and the camera behind somebody goes no higher
   { floor, max, min, hypot, round, abs, PI, atan2, cos, sin, sign } = Math;
 /** where one can stand, by squares of 3 m: heights of floors. ground: height of the land */
 export class Stands {
@@ -24,9 +25,9 @@ export class Stands {
       }
   }
   // can somebody stand here so that this height is in the way?
-  near(x, z, lo, hi) {
+  near(x, z, lo, hi, tall = TALL) {
     const l = this.cells.get(floor(x / CELL) * 4096 + floor(z / CELL)),
-      hit = (y) => y > lo - TALL && y < hi;
+      hit = (y) => y > lo - tall && y < hi;
     if (!l) return hit(this.ground(x, z));
     for (const y of l) if (hit(y)) return true;
     return false;
@@ -49,6 +50,29 @@ function* hard(g, only) {
     const long = max(hypot(ux, uy, uz), hypot(vx, vy, vz), hypot(ux - vx, uy - vy, uz - vz));
     yield [a, b, c, nx / l, ny / l, nz / l, l / long, mat];
   }
+}
+/** what only the camera minds: thatch, which carries nobody and stops nobody; ceilings of which only the underside is drawn; and walls that begin
+ *  over everybody's head but not over the lens. What is loose (cloth, and all that is not solid) needs none: the shader leaves it out before the
+ *  lens, see v() in mesh.js. S: as in solids(), after it -> nine numbers a triangle */
+export function lids(g, S = new Stands()) {
+  const { P, I } = g, V = []; // prettier-ignore
+  for (let i = 0; i < g.i; i += 3) {
+    const mat = g.C[I[i] * 4 + 3], thatch = mat === M.thatch; // prettier-ignore
+    if (g.E[I[i] * 4 + 1] & 1 || (SOFT.has(mat) && !thatch)) continue;
+    const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2],
+      nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = hypot(nx, ny, nz); // prettier-ignore
+    if (l < 0.3 * max(hypot(ux, uy, uz), hypot(vx, vy, vz), hypot(ux - vx, uy - vy, uz - vz)) || ny > (thatch ? 1 : 0.62) * l)
+      continue;
+    const x = (P[a] + P[b] + P[c]) / 3, y = (P[a + 1] + P[b + 1] + P[c + 1]) / 3, z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3; // prettier-ignore
+    if (thatch || ny < -0.62 * l) {
+      if (abs(ny) < 0.3 * l || y < S.ground(x, z) + 1.5) continue;
+    } else {
+      const lo = min(P[a + 1], P[b + 1], P[c + 1]), hi = max(P[a + 1], P[b + 1], P[c + 1]); // prettier-ignore
+      if (S.near(x, z, lo, hi) || !S.near(x, z, lo, hi, LENS)) continue;
+    }
+    for (const p of [a, b, c]) V.push(P[p], P[p + 1], P[p + 2]);
+  }
+  return new Float32Array(V);
 }
 /** notes where a shape can be stood on */
 export function stands(g, S = new Stands()) {

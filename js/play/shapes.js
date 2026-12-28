@@ -694,6 +694,15 @@ export class Street {
     return Math.hypot(this.ax + dx * t - x, this.az + dz * t - z);
   }
 }
+// A roof of thatch, or a ceiling: in the way of the camera, not of feet and shoulders
+export class Lid extends Tri {
+  top() {
+    return NONE;
+  }
+  out() {
+    return false;
+  }
+}
 // Open water in the flat old area of Bangkok, where the land itself knows of none
 export class Water extends Tri {
   constructor(ax, az, bx, bz, cx, cz, y) {
