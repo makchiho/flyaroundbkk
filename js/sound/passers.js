@@ -153,7 +153,7 @@ const TRADE = {
   coffee: { do: ['bottles', 21, 0.4] }, porridge: { on: ['pot.simmer', 1], do: ['ladle.pot', 11, 0.8] }, dough: { on: ['fry', 0.9], do: ['wok.clank', 19, 0.3] }, oldcoffee: { on: ['radio.news', 1], do: ['glass.stir', 9, 0.9] }, trinkets: { do: ['talk.woman', 25, 0.6] },
 };
 // how a cart makes itself known to somebody who comes by on foot, from so many metres on: the noodle cook beats two pieces of bamboo
-const HAIL = { noodle: ['bamboo.clack', 32, 2.6] },
+const HAIL = { noodle: ['bamboo.clack', 32, 4.2] },
   AGAIN = 240; // seconds until the same cart does it once more
 const keyOf = (s) => s.id + s.sells; // a cart can have another trade in the morning
 export class Stands {
@@ -187,7 +187,7 @@ export class Stands {
       this.hailed.set(s.id, now);
       this.quiet = now + 25;
       // they look up first; and once more, for whoever has not noticed
-      for (const [k, delay] of [2.5, 6.2].entries())
+      for (const [k, delay] of [1.2, 4.6].entries())
         this.desk.shot(name, { x: s.x, y: s.y + 1.2, z: s.z, gain, k: k + (floor(abs(s.x)) & 1), delay, patience: 3 });
     }
   }
