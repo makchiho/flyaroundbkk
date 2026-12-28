@@ -396,6 +396,8 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       const low = Math.max(0, v.rx - most) * cl((0.45 - pitch) / 0.3, 0, 1);
       dip += (low - dip) * ease(fresh ? 1e9 : low > dip ? 14 : 6, dt);
       v.rx -= dip;
+      // with the back to a wall that would be the floor before one's feet: rather the room over the shoulder, and less of the head
+      if (!w.rise) v.rx = Math.max(v.rx, Math.min(pitch, 0) - 0.45);
     }
   }
   const fast = v.calm ? 0 : cl(((w.speed || 0) - (chase ? 10 : 4.5)) / (chase ? 30 : 3), 0, 1),
