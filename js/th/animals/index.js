@@ -874,7 +874,7 @@ export function update(dt, eye) {
   for (const s of spots ?? []) {
     if (s.kind === 'bats' && s.d < 5000 && flocks.leaving(c.hour) > 0) {
       if (s.to) wander(s, min(dt, 0.1));
-      smoke.put(s, c.T, flocks.leaving(c.hour), E.camera, E.renderer.domElement.height);
+      if (smoke.inView(s, show.seen)) smoke.put(s, c.T, flocks.leaving(c.hour), E.camera, E.renderer.domElement.height);
       if (s.d < 400) flocks.stream(s, c, swarm.fly, phone() ? 120 : 320);
     }
     if (s.kind === 'foxes' && s.d < 1500) {
