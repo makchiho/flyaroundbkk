@@ -1,0 +1,60 @@
+diff --git a/js/th/kit/place.js b/js/th/kit/place.js
+index 21f8d63a9..d54128590 100644
+--- a/js/th/kit/place.js
++++ b/js/th/kit/place.js
+@@ -840,8 +840,10 @@ export class Place {
+     c.box = new THREE.Box3();
+     const near = c.near * (this.small ? 0.6 : 1), close = c.close * (this.small ? 0.6 : 1); // prettier-ignore
+     c.r = [near, near * 1.12, close, close * 1.12];
++    // a phone gets the finest model only when somebody comes near: see closer()
++    if (this.small && close && !this.rough) ((c.fine = [near, near * 1.12, close, close * 1.12]), (c.finer = 0), (c.r = [near, near * 1.12, 0, 0])); // prettier-ignore
+     let left;
+-    const levels = this.rough ? [0] : c.close ? [0, 1, 2] : [0, 1];
++    const levels = this.rough ? [0] : c.close && !c.fine ? [0, 1, 2] : [0, 1];
+     left = levels.length;
+     for (const level of levels)
+       this.order('copy', [k, level], (o) => {
+@@ -858,6 +860,26 @@ export class Place {
+     c.lists[level] = { m: this.pool.copies(c, level, o), tris: o.tris };
+     this.unsorted = true;
+   }
++  // on a phone: the finest model of a row comes when the eye is near one of its copies, and goes when it is far from all of them
++  closer(c, x, y, z) {
++    if (c.finer === 1 || !c.done) return;
++    const d = this.level === 2 ? 0 : c.a.reduce((m, o) => min(m, hypot(o.p[0] - x, o.p[1] - y, o.p[2] - z) / o.big), 1e9); // prettier-ignore
++    if (!c.finer && d < c.fine[3] + 12) {
++      c.finer = 1;
++      this.order('copy', [c.k, 2], (o) => {
++        c.finer = 2;
++        c.at = null;
++        if (!o.any) return;
++        this.castOne(c, 2, o);
++        c.r = c.fine;
++      });
++    } else if (c.finer === 2 && d > c.fine[3] + 45) {
++      c.finer = 0;
++      c.r = [c.fine[0], c.fine[1], 0, 0];
++      if (c.lists[2]) this.pool.drop(c.lists[2].m);
++      c.lists[2] = null;
++    }
++  }
+   // the solids of all copies in one go
+   stamp(c, { walls, floors, kinds }) {
+     const W = [], F = [], K = []; // prettier-ignore
+@@ -965,6 +987,7 @@ export class Place {
+       if (c.at && hypot(c.at[0] - x, c.at[1] - y, c.at[2] - z) < 2.5 && c.was === this.level) continue;
+       c.at = [x, y, z];
+       c.was = this.level;
++      if (c.fine) this.closer(c, x, y, z);
+       if (this.level !== null)
+         c.reach = [[-2, -1, -2, -1], [1e5, 2e5, -2, -1], [1e5, 2e5, 1e5, 2e5]][this.level]; // prettier-ignore
+       else c.reach = c.r.map((r, i) => r || [-2, -1, -2, -1][i]);
+@@ -1029,7 +1052,7 @@ export class Place {
+       this.passed &&
+       !this.waits &&
+       (this.lived || this.hidden) &&
+-      this.sets.every((c) => c.done && c.at) &&
++      this.sets.every((c) => c.done && c.at && c.finer !== 1) &&
+       (this.rough || this.movers.every((m) => m.mesh)) &&
+       this.parts.every((p) => p.state[1] !== 1 && p.state[2] !== 1)
+     );

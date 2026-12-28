@@ -86,14 +86,14 @@ export const CAST = {
     hum: [['อย่าจับ', 'Don’t touch that.'], ['อย่าจับอันนั้นด้วย', 'Or that.']], // prettier-ignore
   },
   mek: {
-    name: ['คลื่น 77.7', '77.7'], // until one knows better
+    name: ['วิทยุ 77.7', 'Radio 77.7'], // until one knows better
     real: ['เมฆ', 'Mek'],
     age: 72,
     about: ['เสียงที่อ่านของหายทุกคืน จากคลื่นที่ไม่มีบนหน้าปัด', 'The voice that reads the lost list each night, on a frequency no dial has.'],
     voice: 'Low, unhurried, amused. Hears weather, engines and lies. Leaves pauses in.',
     look: L('woman', 72, 1.64, { skin: 'ac7f60', hair: ['cropped', 'c6c2be'], top: ['shirt', '33425c'], low: ['trousers', '5a5148'], shoes: ['boots', '3a2417'], wear: ['dark glasses', 'scarf:clouds', 'white cane'] }), // prettier-ignore
     side: 'c9b6ff',
-    days: [[0, 24, 'betong-hut', 'radio']],
+    days: [[0, 24, 'betong-hut', 'sit']],
     hum: [],
   },
 
@@ -281,7 +281,7 @@ export const CAST = {
     look: L('woman', 23, 1.6, { skin: 'a07355', hair: ['headscarf', '39504a'], top: ['long shirt', '8a3f5a'], low: ['trousers', '2a2d35'], shoes: ['sneakers', 'd8d6d2'], wear: ['paint on the hands', 'pencils'] }), // prettier-ignore
     side: '9be8b0',
     ride: 'kolae',
-    days: [[8, 17, 'saiburi-yard', 'paint']],
+    days: [[8, 17, 'saiburi-bow', 'paint']],
     hum: [['เส้นตรงใครก็ทำได้ เส้นคลื่นต้องฟังทะเล', 'Anyone can do a straight line. A wave you have to listen for.']],
   },
   han: {
@@ -390,6 +390,10 @@ export const GUESTS = {
   yiao: one('พี่เหยี่ยว', 'Yiao', 'woman', 35, { top: ['field shirt', '7d7058'], wear: ['binoculars'] }),
   timsam: one('เฮียติ่ม', 'Hia Tim', 'man', 55, { top: ['vest', 'f1efe9'] }),
   hua: one('น้าหัวกบ', 'Na Hua Kob', 'man', 52, { top: ['tee', '6fae5e'] }),
+  uncle1: one('แบเลาะ', 'Bae Loh', 'man', 54, { top: ['shirt', 'c8493a'], wear: ['kapiyoh cap'] }), // the kolae fleet
+  uncle2: one('แบมะ', 'Bae Ma', 'man', 47, { top: ['shirt', '3f7a8c'], wear: ['straw hat'] }),
+  uncle3: one('แบซู', 'Bae Su', 'man', 66, { top: ['long shirt', 'e0c070'], hair: ['short', 'c9c5bf'] }),
+  uncle4: one('แบยี', 'Bae Yi', 'man', 38, { top: ['polo', '4a6a3a'] }),
   wau: one('แบวาว', 'Bae Wau', 'man', 61, { top: ['long shirt', 'dfe6e0'], wear: ['kapiyoh cap'] }),
   nora: one('ครูโนรา', 'Kru Nora', 'woman', 68, { top: ['bead vest', 'c9a23a'] }),
   // small returns

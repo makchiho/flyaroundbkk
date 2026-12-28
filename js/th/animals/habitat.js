@@ -77,7 +77,7 @@ export const KIND = {
     day: [[(h) => 1 - 0.6 * night(h), 'bask'], [() => 0.4, 'look']], go: (h) => 0.4 * from(h, 7, 18), swim: true },
   frog: { p: (s, x) => 0.85 * s.paddy + 0.8 * s.marsh + 0.2 * s.fresh * s.town, n: [3, 7], r: 3.5, roam: 9, turn: 21, v: 1.4, sight: 26, where: [...OPEN, 'town', 'mangrove'], shore: true, day: [[() => 1, 'stand']], go: (h, x) => (0.15 + 0.4 * night(h)) * (0.5 + x.rain), seen: (h, x) => night(h) + x.rain > 0.2 },
   snake: { p: (s) => 0.10 * (s.paddy + s.forest + s.orchard + s.oilpalm + s.shrub + s.grass), n: [1, 1], r: 0, roam: 40, turn: 240, v: 0.55, sight: 45, where: [...LAND, 'marsh'], day: [[() => 1, 'still']], go: (h) => 0.6, cross: true },
-  crab: { p: (s, x) => (x.sea ? 0.95 : 0) * ss(0.02, 0.2, s.sand), n: [6, 14], r: 6, roam: 10, turn: 13, v: 0.75, sight: 22, where: ['sand'], day: [[() => 1, 'stand'], [() => 0.4, 'threat']], go: () => 0.5, sideways: true },
+  crab: { p: (s, x) => (x.site('crab') ? 1 : 0) + (x.sea ? 0.95 : 0) * ss(0.02, 0.2, s.sand), n: [6, 14], r: 6, roam: 10, turn: 13, v: 0.75, sight: 22, where: ['sand'], day: [[() => 1, 'stand'], [() => 0.4, 'threat']], go: () => 0.5, sideways: true },
   gecko: { p: (s) => 0.8 * ss(0.05, 0.4, s.town), n: [3, 8], r: 0, roam: 0, turn: 9, v: 0.5, sight: 14, where: LAND, wall: true, day: [[() => 1, 'flat'], [() => 0.2, 'bark']], go: () => 0.5, seen: (h) => night(h) > 0.4 },
   // ---- birds that spend their time on the ground, on roofs and wires, and fly from one to the other ----
   pigeon: { p: (s, x) => 0.4 * s.lawn + 0.4 * ss(0.5, 1, s.dense) + 0.1 * s.town, n: [8, 26], r: 3.2, roam: 46, turn: 100, v: 0.3, sight: 420, where: LAND, flies: 9, day: [[(h) => 1 - night(h), 'peck'], [() => 0.3, 'stand']], go: (h) => 0.5, seen: (h) => night(h) < 0.6 },
@@ -249,14 +249,16 @@ export function plan(h, w) {
     ground = new Set(K.where || []);
   // the map often counts a sanctuary to the village beside it; houses and walls are asked for anyway
   if (h.site && h.id === 'elephant' && !h.site.wild) ground.add('town');
-  const { mire } = h.site ?? {};
+  const { mire, spot } = h.site ?? {};
+  // some keep to one spot, whatever the ground is called there
+  if (spot) for (const k of spot) ground.add(k);
   if (h.host) return (h.host.way?.length || plan(h.host, w)) && ((h.way = h.host.way), (h.bath = null), true);
   const good = (E, N, r) => ground.has(w.kind(E, N)) && w.ok(E, N, r, K);
   h.way = [];
   h.bath = null;
   if (h.site?.perch?.length) return perches(h);
   // the dogs of a temple know where the shade is, beside the hall and under its roof, and look for it all over their square
-  const cool = h.site && h.id === 'dog' && w.shade ? 150 : 0;
+  const cool = h.site && !spot && h.id === 'dog' && w.shade ? 150 : 0;
   let last = null;
   for (let k = 0, t = 0; t < 40 + cool && k < WAYS; t++) {
     const a = dice(seed, 20, t) * 2 * PI,
@@ -264,7 +266,7 @@ export function plan(h, w) {
       d =
         !last && (cool || (K.shore && t < 30))
           ? (cool ? 45 : 70) * dice(seed, 22, t)
-          : K.roam * (last ? 0.35 + 0.65 * dice(seed, 21, t) : 0.02 * t * (1 + dice(seed, 22, t))),
+          : (spot ? h.site.r : K.roam) * (last ? 0.35 + 0.65 * dice(seed, 21, t) : 0.02 * t * (1 + dice(seed, 22, t))),
       E = (last ? h.way[0][0] : h.E) + cos(a) * d,
       N = (last ? h.way[0][1] : h.N) + sin(a) * d;
     if (t < cool && !w.shade(E, N)) continue;

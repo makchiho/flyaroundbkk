@@ -308,7 +308,7 @@ async function furnish(cell, D) {
   stats.cells = done.size;
 }
 // things that are set end to end, with half their length
-const LONG = KINDS.map((k) => ({ rail: 2, jersey: 1.5, kerb: 1, bridgeRail: 2 })[k.name] || 0);
+const LONG = KINDS.map((k) => ({ rail: 2, jersey: 1.5, kerb: 1, bridgeRail: 2, wallBlock: 1.5, wallIron: 1.5 })[k.name] || 0);
 const slope = (d) => Math.max(-0.5, Math.min(0.5, d / 0.7));
 // f(i) for every i below n, so many a frame
 const slices = (n, size, f) =>

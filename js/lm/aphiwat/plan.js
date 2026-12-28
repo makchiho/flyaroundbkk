@@ -67,6 +67,8 @@ export const FLIGHTS = [2, 3].map((i) => (PLATFORMS[i][0] + PLATFORMS[i][1]) / 2
 // The four doors of the main front: their middles; half of what stands open
 export const DOORS = [0, 1, 2, 3].map((i) => -48.4 + i * 11.3);
 export const AJAR = 1.5;
+// The way in from the west, at the end of one of the links: its middle and half its width along the hall, the front it goes through, its height, its doors
+export const WEST = { s: -46.5, half: 5.4, t: -97, up: 5.2, doors: [-49.3, -43.7] };
 // Bare decks of the upper level outside the hall: [half width, [s, t], ...]. Read from the photograph, whose picture leans 0.34 m a metre of height
 export const DECKS = [
   // north

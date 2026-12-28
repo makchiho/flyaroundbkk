@@ -20,6 +20,7 @@ import { site as siteOf } from '../site.js';
 import * as show from './show.js';
 import * as swarm from './swarm.js';
 import * as reef from './reef.js';
+import { grown } from './stones.js';
 import * as deep from './deep.js';
 import * as smoke from './smoke.js';
 import { trees } from './woods.js';
@@ -29,7 +30,7 @@ import * as spray from './spray.js';
 import { attend } from './keepers.js';
 import { FROM, TO } from './bath.js';
 import * as flocks from './flocks.js';
-import { dive } from './swimmers.js';
+import { dive, beside } from './swimmers.js';
 import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
 import { Beast, feetOf } from './life.js';
 import { newPose, posture, P } from './rig.js';
@@ -38,7 +39,7 @@ import { PETS } from './sites.js';
 import { geo } from '../../land/frame.js';
 import { w, country, wires, lamps, solid, land, toCountry, flat, known } from './world.js';
 const { hypot, floor, max, min, abs, sin, cos, PI, tan, atan2 } = Math,
-  phone = () => E.Q.near < 2000;
+  phone = () => E.Q.slim;
 export const stat = { squares: 0, herds: 0, live: 0, bodies: 0, small: 0, tris: 0, calls: 0, ms: 0, most: 0 };
 export const hold = { t: null, still: false }; // for pictures: the clock stands still at this second; still: nobody moves either
 const squares = new Map(); // 'i,j' -> { i, j, herds, firm }
@@ -197,10 +198,12 @@ function sites(eye) {
     show.uGlow.value.copy(f);
     show.uGlowAt.value.set(p.at[0], p.y0, p.at[1], min(p.spec.r ?? 40, 45));
   }
-  // places built by hand say where a macaque may sit
+  // places built by hand say where a macaque may sit, and what grows on their blocks in the sea
   for (const p of standing.values()) {
     if (p.perched === p.rows.points.length) continue;
     p.perched = p.rows.points.length;
+    const growth = p.rows.points.find((q) => q.kind === 'growth');
+    if (growth) grown(p.spec.id, growth.corals, siteOf(p.spec), p.y0);
     const L = p.rows.points.filter((q) => q.kind === 'perch');
     if (!L.length) continue;
     const at = siteOf(p.spec),
@@ -279,6 +282,7 @@ function meet(dt, eye) {
     // and nobody is run over by somebody on foot
     if (play.mode === 'foot' && me.v > 2)
       cars.push({ x: me.x, z: me.z, y0: me.y, y1: me.y + 1.7, yaw: PI / 2 - Math.atan2(play.me.vx, -play.me.vz), hl: 0.3, hw: 0.3, v: me.v, runner: true }); // prettier-ignore
+    c.fast = cars.filter((q) => !q.beast && abs(q.v || 0) >= 1.2);
   }
 }
 
@@ -417,7 +421,7 @@ function pilots(o, s, long) {
 }
 function sea(h) {
   for (let m = 0; m < h.n; m++) {
-    const o = dive(h, m, c, S);
+    const o = h.pod ? beside(h, m, c, S) : dive(h, m, c, S);
     if (!o) continue;
     const K = KINDS[h.id],
       s = h.seed + m * 7919,
@@ -608,9 +612,11 @@ function runners(h, dt) {
 // ---- a frame ----
 const cand = [];
 function live(h, dt) {
-  const slow = h.d > 60 + 30 * h.K.r ? 3 : 1;
+  const slow = h.d > 60 + 30 * h.K.r ? 3 : 1,
+    thrifty = phone();
   for (const b of h.beasts) {
-    if ((tick + b.m) % slow === 0 || !b.here) {
+    // on a phone those that are small on the screen, or out of it, think every other time
+    if ((tick + b.m) % (slow < 2 && thrifty && b.near < 90 ? 2 : slow) === 0 || !b.here) {
       c.dt = min(0.1, b.owed || dt);
       b.owed = 0;
       b.step(c, h.d > 25 + 14 * KINDS[b.kind].size);
@@ -689,7 +695,7 @@ function herd(h, eye, dt) {
   }
   wash(h.host ?? h, c.hour);
   if (h.host) h.wash = 0;
-  h.beasts ??= Array.from({ length: phone() ? Math.ceil(h.n * 0.6) : h.n }, (_, m) => new Beast(h, m));
+  h.beasts ??= Array.from({ length: phone() ? Math.ceil(h.n * 0.5) : h.n }, (_, m) => new Beast(h, m));
   live(h, dt);
 }
 let plans = 0;
@@ -807,6 +813,12 @@ export function update(dt, eye) {
   swarm.begin(E.camera);
   cand.length = 0;
   for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
+  if (escorts) {
+    const near = escorts.lead ? 1 : -1;
+    escorts.near = max(0, min(1, escorts.near + (near * min(dt, 0.1)) / 4));
+    if (escorts.near > 0 || escorts.lead) sea(escorts);
+    else escorts = null;
+  }
   for (const g of placed.values()) {
     const { h } = g.beast,
       [x, z] = g.goal ? w.scene(...g.goal()) : [g.beast.x, g.beast.z];
@@ -904,6 +916,12 @@ function keep(eye) {
     } else if (p.g && (d > 110 || (rain && d > 12))) (p.g.remove(), (p.g = null));
   }
 }
+/** Three dolphins beside the player's boat, as long as this is called with { yaw (from the east, against the clock), v }; null: they turn away */
+let escorts = null;
+export function escort(lead) {
+  if (lead) escorts ??= { id: 'dolphin', n: 3, seed: 5, K: KIND.dolphin, near: 0, pod: true };
+  if (escorts) ((escorts.lead = lead), (escorts.last = lead ?? escorts.last));
+}
 /** One animal placed by hand, see guests.js: a handle to walk it, to have it follow, sit, look, and to take it away again */
 export function put(o) {
   const g = guest(o, toCountry);
@@ -976,5 +994,5 @@ function offer(me, far) {
 }
 /** a story will need this kind: its body is made now, in the worker */
 const ready = (kind) => void show.want(kind);
-export const animals = { near, act, choir, bats, ponies, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
+export const animals = { near, act, choir, bats, ponies, crow, put, puppet, ready, stat, squares, hold, escort, names: NAMES };
 play.animals = animals;

@@ -286,6 +286,43 @@ for (const kind of ['dog', 'cat', 'hen']) {
   const far = hypot(L[0].x - L[1].x, L[0].z - L[1].z);
   ok(L.every((b) => b.den?.[3]) && far < 3, `hens wait at one wall in the rain, ${far.toFixed(1)} m apart`);
 }
+// what grows on blocks in the sea: on the stone, most of it in the shade, little on the tops, only crusts in a cleft that is kept free
+{
+  const { overgrow, grown, settled } = await import('../../js/th/animals/stones.js');
+  const site = { toCountry: (x, z) => [x + 1000, 2000 - z] }, said = [], P = { ground: () => -6, point: (o) => said.push(o) }; // prettier-ignore
+  const L = overgrow(P, [[0, -4.6, 0, 20, [4, 2, 3], () => 1], [9, -5, 2, 70, [3, 1.6, 2.4], () => 1]], { free: [[5, 1, 1.6]] }); // prettier-ignore
+  const away = L.map(([x, y, z], i) => Math.min(...[[0, -4.6, 0, 20, 4, 2, 3], [9, -5, 2, 70, 3, 1.6, 2.4]].map(([X, Y, Z, t, a, b, c]) => { const q = (t * PI) / 180, u = (x - X) * cos(q) - (z - Z) * sin(q), w = (x - X) * sin(q) + (z - Z) * cos(q); return abs(hypot(u / a, (y - Y) / b, w / c) - 1) * b; }))); // prettier-ignore
+  ok(L.length > 60 && L.length < 700, `${L.length} corals on two blocks`);
+  ok(
+    away.every((d) => d < 0.6),
+    `they sit on the stone, ${Math.max(...away).toFixed(2)} m off at most`,
+  );
+  ok(L.filter((c) => c[1] > -3.2).length < L.length * 0.12, 'the tops are half bare');
+  ok(
+    L.filter((c) => hypot(c[0] - 5, c[2] - 1) < 1.3).every((c) => c[4] < 0.13),
+    'the cleft is free',
+  );
+  ok(said.length === 1 && said[0].kind === 'growth', 'the page is told once');
+  grown('x', L, site, 0);
+  let n = 0;
+  for (let i = 58; i < 68; i++) for (let j = 120; j < 130; j++) n += settled(i, j, 16, { waterAt: () => 0 }).length;
+  ok(n === L.length, `all of them are planted, ${n}`);
+}
+// for a phone every body is a small one: three levels, none of them heavy, and all of its bones still there
+{
+  const { KINDS: Ks } = await import('../../js/th/animals/kinds/index.js');
+  let sum = 0, worst = [0]; // prettier-ignore
+  for (const [id, K] of Object.entries(Ks)) {
+    const A = grow(K, undefined, true), kb = A.levels.flatMap((l) => Object.values(l)).reduce((n, a) => n + (a.byteLength || 0), 0) / 1024; // prettier-ignore
+    ok(A.levels.length === 3 && A.levels.every((l) => l.ind.length > 300 && l.ind.reduce((m, i) => Math.max(m, i), 0) < l.pos.length / 3), `${id} for a phone has three whole bodies`); // prettier-ignore
+    sum += kb;
+    if (kb > worst[0]) worst = [kb, id];
+  }
+  ok(
+    worst[0] < 320 && sum < 6000,
+    `for a phone: the heaviest ${worst[1]} ${worst[0].toFixed(0)} kB, all kinds together ${(sum / 1000).toFixed(1)} MB`,
+  );
+}
 // every animal with legs on a steep meadow, near by and far off, at each level of detail: fore and hind end both touch the ground, whatever it
 // does and also while it lies down and gets up, and no part of it sticks out
 {

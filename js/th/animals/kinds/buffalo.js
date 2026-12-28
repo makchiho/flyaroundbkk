@@ -149,6 +149,7 @@ export const buffalo = {
     rough = .66;
     gloss = .35;`,
   horn: `{ float u = vX.y * 26. + .15 * sin(vX.x * 12.), k = smoothstep(.7, .2, fwidth(u)); a *= .95 + .22 * k * sin(u * 6.283) + .25 * smoothstep(.75, 1., vX.y); rough = .5; }`,
+  calf: [0.985, 1.2, 0.07, 1], // where the horns sit, and above which height nothing else is of horn
   extras(F) {
     F.pair(() => {
       F.eye('head', [1.148, 1.118, 0.0925], 0.0225, [0.35, 0.02, 0.93], [0.03, 0.014, 0.006]);
