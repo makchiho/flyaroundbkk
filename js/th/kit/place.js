@@ -22,7 +22,7 @@ import { ATTR } from './mesh.js';
 import { CHUNKS, COPY, LIST, materials } from './shade.js';
 import { basinAt } from '../../sky/mist.js';
 import { dampAt } from '../../sky/damp.js';
-import { Pool, Sheet, several, single } from './pool.js';
+import { ASIDE, Pool, Sheet, beyond, gaze, several, single } from './pool.js';
 import { shine } from '../lamplight.js';
 import { Lettering } from './lettering.js';
 import * as forge from './forge.js';
@@ -926,7 +926,7 @@ export class Place {
     this.later(() => this.solids());
   }
   fill(c) {
-    const [x, y, z] = this.eye, n = [0, 0, 0], L = c.lists, N = c.n, R = c.r, one = c.got[1] === 2, two = one && c.got[2] === 2, { list, head, copy: { a: C } } = this.sheets, a = list.a; // prettier-ignore
+    const [x, y, z] = this.eye, n = [0, 0, 0], L = c.lists, N = c.n, R = c.r, one = c.got[1] === 2, two = one && c.got[2] === 2, g = c.gaze, seen = [0, 0, 0], W = Math.tan(g.w + ASIDE), H = Math.tan(min(1.4, g.h + ASIDE)), { list, head, copy: { a: C } } = this.sheets, a = list.a; // prettier-ignore
     let nearest = 1e9;
     for (let i = 0; i < N; i++) {
       const q = (c.first + i) * WORDS, big = max(C[q + 4], C[q + 5], C[q + 6]); // prettier-ignore
@@ -935,8 +935,14 @@ export class Place {
       const put = (k) => {
         const l = L[k];
         if (!l) return;
-        a[c.first * 3 + k * N + n[k]++] = c.first + i;
+        const at = c.first * 3 + k * N, m = n[k]++; // prettier-ignore
+        // what the picture may show stands first in the list: see Page.pick()
+        if (inside) ((a[at + m] = a[at + seen[k]]), (a[at + seen[k]++] = c.first + i));
+        else a[at + m] = c.first + i;
       };
+      // what the picture may show, seen from anywhere the eye may go before this is asked again
+      const X = C[q] - x, Y = C[q + 1] - y, Z = C[q + 2] - z, along = (v) => X * v[0] + Y * v[1] + Z * v[2], r = c.span * big + 3, deep = along(g.z); // prettier-ignore
+      const inside = deep > -r && Math.abs(along(g.x)) < max(0, deep) * W + r * hypot(1, W) && Math.abs(along(g.y)) < max(0, deep) * H + r * hypot(1, H); // prettier-ignore
       const slack = 3 / big; // the eye may go 2.5 m before this is asked again
       nearest = min(nearest, d - slack);
       if (d < c.far + slack && (d > R[0] - slack || !one)) put(0);
@@ -947,6 +953,7 @@ export class Place {
       c.reach = [one && R[0] ? R[0] : -2, one && R[0] ? R[1] : -1, two && R[2] ? R[2] : -2, two && R[2] ? R[3] : -1];
     if (this.small && !this.rough) this.comeAndGo(c, this.level === null ? nearest : 0);
     c.count = n;
+    c.seen = seen;
     n.forEach((m, k) => m && list.touch(c.first * 3 + k * N, c.first * 3 + k * N + m));
     head.a.set([...c.reach, c.far, c.first * 3, N, 0], c.k * 8);
     head.touch(c.k * 8, c.k * 8 + 8);
@@ -1018,10 +1025,13 @@ export class Place {
       this.files();
       for (const f of this.ticks) f(dt, { x, y, z }, time, E.hour);
     }
+    const g = gaze(E.camera, this.node);
     for (const c of this.sets) {
       if (!c.r) continue;
-      if (c.at && hypot(c.at[0] - x, c.at[1] - y, c.at[2] - z) < 2.5 && c.was === this.level) continue;
+      if (c.at && hypot(c.at[0] - x, c.at[1] - y, c.at[2] - z) < 2.5 && c.was === this.level && beyond(g, c.gaze) < ASIDE / 2)
+        continue;
       c.at = [x, y, z];
+      c.gaze = g;
       c.was = this.level;
       if (this.level !== null)
         c.reach = [[-2, -1, -2, -1], [1e5, 2e5, -2, -1], [1e5, 2e5, 1e5, 2e5]][this.level]; // prettier-ignore
