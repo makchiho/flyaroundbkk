@@ -79,6 +79,8 @@ export function reliefOf(field, st) {
       trim = lin(s.trim),
       base = y0 + g.gnd,
       out = Math.max(s.slab[1], s.balcony),
+      // the lowest one may lie on the pavement itself: there it is a plinth that nobody's feet get into, as walls are solid and these are not
+      foot = g.gnd < 0.5 && y0 < 1 ? Math.min(out, 0.1) : out,
       own = g.blank ? null : trim,
       floorH = (j) => base + j * g.fh;
     if (s.slab[0] > 0 && out > 0.02 && !g.blank)
@@ -90,7 +92,7 @@ export function reliefOf(field, st) {
           Math.min(u1, s.balcony ? L - g.cor : L),
           floorH(j),
           s.slab[0],
-          out,
+          j ? out : foot,
           s.spandrel === 'trim' || s.mat === 'glass' ? trim : wall,
         );
     if (own && s.louvres[2] > 0) {

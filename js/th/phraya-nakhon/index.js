@@ -39,7 +39,7 @@ export function* build(P) {
     ways: [{ pts: [...STAIR.slice(2).map(([x, y, z]) => [x, y - 0.95, z]), [DECK[0], DECK[1] - 0.95, DECK[2]]], w: 4.4, up: 5, down: 14 }], cuts: CUTS, trees: 6.5, tall: [5, 11],
     // a bridge that was left when the roof came down
     hangs: [{ pts: [[-19, 128, -12, 4.2], [-6, 126.4, -15, 2.5], [6, 126.2, -16.5, 2.1], [15, 127.4, -15, 3], [24, 128, -12, 5]], rough: 1 }],
-    fine: [[16, 2, 14]],
+    fine: [[16, 2, 14]], seal: (x, y, z) => y > FLOOR && y < 142 && hypot(x - 22, z - 48) < 48, // the walls and the roof of the great chamber
     keep: (x, z, y) => hypot(x - DECK[0], z - DECK[2]) > 5 && !(y < 120 && STAIR.some((p) => hypot(p[0] - x, p[2] - z) < 4)),
   }); // prettier-ignore
   const ground = (x, z) => P.ground(x, z);
