@@ -5,7 +5,7 @@ export const place = {
   lon: 98.486567,
   lat: 18.588148,
   yaw: 0,
-  arrive: { of: 'doi-inthanon', x: 78.5, z: -46, yaw: 13 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'doi-inthanon', x: 72, z: -38, yaw: 17 }, // where a visitor stands first, and which way they look: on the steps out of the wood, the chedi and the sign ahead
   level: 2566.2, // the zero the game finds here by itself; a pool has to know it
   reach: 900,
   // the land of the game has the wood taken off its heights: a gentle back, not the 30 m down to the bog that a radar sees over the trees

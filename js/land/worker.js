@@ -1,6 +1,7 @@
 // Works out the pieces of the windows round the eye (js/land/windows.js): heights and water, what covers the ground, and its colours.
 import * as H from './height.js';
 import * as paint from './paint.js';
+import { work } from './spent.js';
 import { woods } from './woods.js';
 import { keep as tables } from './built.js';
 import { keepPacks } from './mapfiles.js';
@@ -59,7 +60,7 @@ setInterval(() => atWork || H.tidy(small ? 4000 : 30000), small ? 2000 : 5000);
 onmessage = async ({ data }) => {
   atWork++;
   try {
-    const o = await jobs[data.do](data);
+    const o = await work(() => jobs[data.do](data));
     postMessage(
       { id: data.id, ...o },
       Object.values(o)
