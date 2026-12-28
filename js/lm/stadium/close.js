@@ -1,5 +1,6 @@
 // The seats and the people within some eleven metres of the eye, modelled one by one. Who sits where, and in which shirt, comes from the same
 // sums as on the ribbons of the stand (skin.js), so that nobody changes when the eye comes nearer.
+import { geo } from '../shape.js';
 import * as THREE from 'three';
 import { stay as add, mat, moving } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
@@ -27,7 +28,7 @@ function seat() {
     3,
   );
   m.ink(0x5c6063).box(0, 0.22, 0, 0.24, 0.2, 0.06).box(-0.14, 0.3, 0, 0.1, 0.08, 0.3);
-  return m.geo();
+  return geo(m);
 }
 // someone sitting; the arms (panel 1 and 2) go up when there is something to cheer
 function sitter() {
@@ -47,7 +48,7 @@ function sitter() {
     m.panel(s < 0 ? 1 : 2, 0.9);
     m.ink(S).rod([-0.05, 0.9, s * 0.2], [0.02, 0.68, s * 0.25], 0.056, 0.05, 5).ink(K).rod([0.02, 0.68, s * 0.25], [0.26, 0.62, s * 0.13], 0.038, 0.03, 5); // prettier-ignore
   }
-  return m.geo();
+  return geo(m);
 }
 const HASH = `
 float h11(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }

@@ -94,11 +94,13 @@ export async function far() {
     nk: pcols,
   };
 }
+/** phone: the wide squares with half as fine a cover. Set before the first is asked for */
+export const thrift = { phone: false };
 export async function mid(a, b) {
   const i = await index();
   if (!i) return made.mid(a, b);
   if (!i.hasWide.has(key(a, b))) return null;
-  const T = await files.wide(a, b);
+  const T = await files.wide(a, b, i.half && thrift.phone ? 'phone' : i.slim ? 'slim' : 'full');
   if (!T) return null;
   const k = T.k ? files.cover(T) : null,
     h = files.heights(T, 513);

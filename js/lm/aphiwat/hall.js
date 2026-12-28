@@ -1,6 +1,6 @@
 // The hall itself: roof shells, the arch over the entrance, the folded roof beside it, walls and ends.
 // far(b): the whole of it, always drawn; lod(b): stand-ins that make way for near(b) close by.
-import { M } from './mat.js';
+import { M } from './kit.js';
 import { END, RIBS, STEP, shell, top, ARCH, arch, DOORS, WEST, AJAR } from './plan.js';
 import { floor, wall, block } from './shape.js';
 const WHITE = 0xf3f1ec,

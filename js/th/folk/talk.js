@@ -78,6 +78,7 @@ function fits(w, who, now) {
   }
   return k;
 }
+const MONK = new Set(['hello', 'chat', 'bye', 'way', 'wayfar', 'wayhere', 'rumour', 'noway']); // what a monk speaks about, in words nobody else uses
 const recent = []; // numbers of the last lines heard, by anybody: nobody parrots the one before
 /** All lines of a topic this person could say now, with their weights */
 export function could(topic, who, now) {
@@ -88,9 +89,10 @@ export function could(topic, who, now) {
 }
 export function say(topic, who, now, words = {}, chance = Math.random()) {
   // monks and children do not take part in everything
-  if (who.role === 'monk' && !['chat', 'way', 'wayfar', 'wayhere', 'rumour', 'noway'].includes(topic)) topic = 'chat';
+  const monk = who.role === 'monk';
+  if (monk && !MONK.has(topic)) topic = topic === 'wai' || topic === 'wave' ? 'hello' : 'chat';
   let all = could(topic, who, now);
-  if (who.role === 'monk') all = all.filter(([l]) => l.want.role || !/\{[kqi]\}/.test(l.th));
+  if (monk) all = all.filter(([l]) => l.want.role);
   const fresh = all.filter(([l]) => !recent.includes(l.n));
   if (fresh.length) all = fresh;
   let sum = all.reduce((s, q) => s + q[1], 0) * chance;

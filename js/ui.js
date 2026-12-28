@@ -1,6 +1,7 @@
 // Page controls: flying, landmarks, search, clock, weather, tour, name labels, and when all of it should get out of the way.
 import { Vector3 } from 'three';
 import * as E from './engine.js';
+import { quality } from './quality.js';
 import { mods } from './mods.js';
 import { hooks } from './hooks.js';
 import { Stick } from './controls.js';
@@ -107,18 +108,42 @@ export function ui(C, still = false) {
   // out in the country it is the hour it is, with the weather of the place, the same for all players, unless the visitor has chosen
   mods.play?.play?.on('mode', (mode, was) => {
     if (mode === 'map' || mode === 'fly' || (was !== 'map' && was !== 'fly')) return;
+    // (a story keeps its own hour and its own weather when one lands in it)
+    const told = mods.play.play.story?.run;
+    if (told && !told.over) return;
     if (!own) byClock();
     if (!ownSky) sky('live', 6);
   });
-  $('sky').addEventListener('keydown', (e) => {
+  // of a group of words of which one is on, the arrow keys pick the next
+  const arrows = (group) => (e) => {
     const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!d) return;
     e.preventDefault();
     e.stopPropagation();
-    const b = skies[(skies.indexOf(document.activeElement) + d + skies.length) % skies.length];
+    const b = group[(group.indexOf(document.activeElement) + d + group.length) % group.length];
     b.focus();
     b.click();
-  });
+  };
+  $('sky').addEventListener('keydown', arrows(skies));
+
+  // ---- how sharp the picture is: a line of its own, there when it is asked for ----
+  const sharp = [...$('quality').children],
+    picked = (v) => {
+      for (const b of sharp) {
+        b.setAttribute('aria-checked', String(b.dataset.k === v));
+        b.tabIndex = b.dataset.k === v ? 0 : -1;
+      }
+    };
+  for (const b of sharp) b.onclick = () => quality.pick(b.dataset.k);
+  picked(quality.now);
+  quality.on(picked);
+  $('quality').addEventListener('keydown', arrows(sharp));
+  $('more').onclick = () => {
+    const open = $('quality').hidden;
+    $('quality').hidden = !open;
+    $('more').setAttribute('aria-expanded', String(open));
+    if (open) $('quality').scrollIntoView({ block: 'nearest', inline: 'end', behavior: calm ? 'auto' : 'smooth' });
+  };
 
   // ---- film look, sound, names, nothing at all ----
   let film = lens?.current !== 'clean';
@@ -332,6 +357,7 @@ export function ui(C, still = false) {
       if (x) take('press');
     };
     b.addEventListener('pointerdown', set(1));
+    b.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false }); // no long press of the phone's own
     for (const q of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(q, set(0));
     b.addEventListener('contextmenu', (e) => e.preventDefault());
   }
@@ -443,6 +469,8 @@ export function ui(C, still = false) {
     } else if (!steering()) wake();
   });
 
+  // for a browser that marks words all the same (see user-select in style.css)
+  document.addEventListener('selectstart', (e) => (e.target.closest ? e.target : e.target.parentElement)?.closest('input, dialog') || e.preventDefault());
   $('credit').onclick = () => $('about').showModal();
   $('about').addEventListener('click', (e) => {
     if (e.target === $('about')) $('about').close();

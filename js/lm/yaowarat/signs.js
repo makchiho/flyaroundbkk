@@ -1,5 +1,6 @@
 // The signs of Yaowarat Road: some four hundred, no two alike, each put together from a panel, its lights and single letters.
 // They are two instanced meshes. Every sign also reports the light it throws, which glow.js paints on the houses, roofs and wet asphalt.
+import { pace } from '../steps.js';
 import * as THREE from 'three';
 import { here, scene, shadowScene, Q } from '../../engine.js';
 import { Afield } from '../../afield.js';
@@ -175,9 +176,11 @@ const lookFor = (style, r, trade) => (style === 'box' ? SHEET[Math.floor(r() * S
 
 // what every shop sells, unit by unit; street.js puts the right goods and stalls in front
 export const shops = [];
-function facades() {
+function* facades() {
+  const due = pace();
   for (const b of houses)
     for (const f of b.front) {
+      if (due()) yield;
       const n = Math.max(1, Math.round(f.l / 4.3)),
         w = f.l / n,
         r = dice(b.n * 31 + Math.round(f.p[0]));
@@ -191,6 +194,7 @@ function facades() {
     }
   // boards over the shops: one firm may own two or three doors in a row
   for (let i = 0; i < shops.length;) {
+    if (due()) yield;
     const s = shops[i],
       r = dice(i + 900);
     let n = 1;
@@ -215,10 +219,12 @@ function facades() {
 // upright signs and great boards hung out over the road; busy: what is taken along each side, as [from, to, foot, head]
 const busy = { 1: [], [-1]: [] };
 const free = (side, s0, s1, h0, h1) => !busy[side].some(([a, b, c, d]) => s1 > a && s0 < b && h1 > c && h0 < d);
-function hung() {
+function* hung() {
+  const due = pace();
   // great boards first: they reach out over the lanes on trusses, first from one side, then from the other
   let n = 0;
   for (let s = 58; s < LENGTH - 40; s += 27 + (n % 3) * 6) {
+    if (due()) yield;
     const side = n % 2 ? 1 : -1,
       r = dice(n++ + 4000);
     const q = facade(s, side) || facade(s + 7, side);
@@ -258,6 +264,7 @@ function hung() {
   // then upright ones, close together, their feet at different heights
   for (const side of [1, -1])
     for (let s = 42 + (side > 0 ? 58 : 0), i = 0; s < LENGTH - 16; i++) {
+      if (due()) yield;
       const r = dice(i * 2 + (side > 0 ? 7001 : 6000)),
         q = facade(s, side);
       s += r.in(3.2, 6.6);
@@ -280,6 +287,7 @@ function hung() {
     }
   // small plates at head height and a little above, one to every other shop
   for (const [i, p] of shops.entries()) {
+    if (due()) yield;
     const r = dice(i + 12000);
     if (r.is(0.42)) continue;
     const a = p.a - PI / 2,
@@ -297,9 +305,11 @@ function hung() {
   }
 }
 // letters on the roofs, turned along the road, and flat signs high on the walls
-function high() {
+function* high() {
+  const due = pace();
   let last = { 1: -99, [-1]: -99 };
   for (const b of houses) {
+    if (due()) yield;
     const f = b.front[0],
       r = dice(b.n + 15000);
     if (!f || f.l < 5) continue;
@@ -332,9 +342,11 @@ function high() {
   }
 }
 // great painted or lit walls where a side of a house stands free towards the road
-function gables() {
+function* gables() {
+  const due = pace();
   for (const b of houses)
     for (const w of b.wall) {
+      if (due()) yield;
       if (!'xs'.includes(w.k) || w.l < 6 || w.next > b.h - 6) continue;
       const x = (w.p[0] + w.q[0]) / 2,
         y = (w.p[1] + w.q[1]) / 2,
@@ -348,11 +360,11 @@ function gables() {
       sign({ x: x + Math.sin(w.a) * 0.3, y: y - Math.cos(w.a) * 0.3, h: foot + (b.h - foot - H) * 0.4, a: w.a, w: W, H, d: 0.24, style, shape: 'rect', look: lookFor(style, r, kind), seed: r(), art: ART.two(firm(r), TRADE[kind], r.is(0.5) ? 'kai' : 'song', r) }); // prettier-ignore
     }
 }
-export function plan() {
-  facades();
-  gables();
-  hung();
-  high();
+export function* plan() {
+  yield* facades();
+  yield* gables();
+  yield* hung();
+  yield* high();
 }
 // ---- the two meshes ----
 export let meshes = [];
@@ -378,7 +390,14 @@ export function build() {
   q.setIndex([0, 1, 2, 0, 2, 3]);
   lists = [
     new Afield(g, P12, 12, ['iA', 'iB', 'iC'], (a, i) => Math.max(a[i + 4], a[i + 5])),
-    new Afield(q, new Float32Array(texts), 16, ['iA', 'iB', 'iU', 'iC'], (a, i) => Math.max(a[i + 4], a[i + 5]), true),
+    new Afield(
+      q,
+      new Float32Array(texts),
+      16,
+      ['iA', 'iB', 'iU', 'iC'],
+      (a, i) => Math.max(a[i + 4], a[i + 5]),
+      () => 0,
+    ),
   ];
   for (const o of [g, q, all]) o.boundingSphere = round;
   const P = new THREE.Mesh(g, panelMat()),

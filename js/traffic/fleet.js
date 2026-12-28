@@ -2,7 +2,7 @@
 // body with the same painted detail, far ones a few faces. How far each reaches follows the crowd, so that a jam costs no more than a budget.
 import * as THREE from 'three';
 import { mat, scene, Q } from '../engine.js';
-import { later } from '../hooks.js';
+import { later, unseen } from '../hooks.js';
 import { MODELS } from './models.js';
 import { vehVS, vehFS } from './shade.js';
 import { sheet } from './ink.js';
@@ -31,9 +31,11 @@ export const inst = (geo, max, mats, order = 1) => {
   m.matrixAutoUpdate = false;
   m.renderOrder = order;
   scene.add(m);
-  return { g, b, m, max, n: 0, tris: (geo.index ? geo.index.count : geo.attributes.position.count) / 3 };
+  return { g, b, m, max, n: 0, sent: -1, round: 0, tris: (geo.index ? geo.index.count : geo.attributes.position.count) / 3 };
 };
 export const flush = (o) => {
+  if (!o.n && o.sent === 0) return; // none of them now, and none the last time either
+  o.sent = o.n;
   o.g.instanceCount = o.n;
   o.m.visible = o.n > 0;
   o.b.clearUpdateRanges();
@@ -66,6 +68,8 @@ const LOD = ['far', 'mid', 'near'],
   few = () => Q.slim || Q.near < 2000; // phones, and computers that have failed before
 let ms = 0; // spent on building the models
 export const cost = () => ms;
+// so few of them that nobody misses one in the first picture
+const RARE = new Set(['speedboat', 'kolae', 'jetski', 'rowboat', 'farmtruck', 'etan', 'peddler', 'soundtruck', 'bicycle', 'roadster']); // prettier-ignore
 function kind(k) {
   const T = MODELS[k],
     o = {},
@@ -86,26 +90,25 @@ function kind(k) {
       ms += performance.now() - t;
     }
   };
-  LOD.forEach((l, i) =>
-    later(() => {
-      // on a phone the better models are made when the first of their kind comes close enough: most never do
-      if (!i || !Q.slim) build(l, i);
-      if (i < 2) return;
-      o.id = lights.KIND[k];
-      o.big = T.big;
-      o.want = (l) => {
-        if (o.asked?.has(l)) return;
-        (o.asked ??= new Set()).add(l);
-        later(() => build(l, LOD.indexOf(l)));
-      };
-      kinds[k] = o;
-    }),
-  );
+  // from afar a street is made of these. The better ones a phone gets only when the first of their kind is close enough: most never are. (Computers
+  // build them all behind the loading screen: after it the first streets looked rougher)
+  (Q.slim && RARE.has(k) ? unseen : later)(() => {
+    build('far', 0);
+    o.id = lights.KIND[k];
+    o.big = T.big;
+    o.want = (l) => {
+      if (o.asked?.has(l)) return;
+      (o.asked ??= new Set()).add(l);
+      later(() => build(l, LOD.indexOf(l)));
+    };
+    kinds[k] = o;
+  });
+  if (!Q.slim) for (const i of [1, 2]) later(() => build(LOD[i], i));
 }
 // whether it could be drawn with that model; asks for it when it is not there yet
 const draw = (K, l, h) => (K[l] ? lay(K[l], h.a, h.col) : void K.want(l));
 // the same as emit(), out of a list like arg
-function lay(o, L, col) {
+export function lay(o, L, col) {
   if (o.n >= o.max) return false;
   const i = o.n++ * 12,
     A = o.b.array;
@@ -134,9 +137,14 @@ const REACH = 100,
   bin2 = new Float32Array(REACH);
 let nh = 0,
   base = 0,
-  rNear = 25,
-  rMid = 90;
+  round = 0;
 export const reach = { near: 25, mid: 90 };
+// is it more than the budget, with the near models as far as rn and the middle ones as far as rm?
+const over = (rn, rm, budget) => {
+  let t = base;
+  for (let i = 0; i < REACH; i++) t += i < rn ? bin2[i] : i < rm ? bin1[i] : bin[i];
+  return t > budget;
+};
 export function begin() {
   for (const k in kinds) for (const l of LOD) if (kinds[k][l]) kinds[k][l].n = 0;
   nh = base = 0;
@@ -187,21 +195,15 @@ export function end() {
   const small = few(),
     budget = small ? 160e3 : 480e3,
     n0 = small ? 14 : 25,
-    m0 = small ? 50 : 90,
-    total = (rn, rm) => {
-      let t = base;
-      for (let i = 0; i < REACH; i++) t += i < rn ? bin2[i] : i < rm ? bin1[i] : bin[i];
-      return t;
-    };
+    m0 = small ? 50 : 90;
   let n = n0,
     m = m0;
-  while (m > m0 * 0.55 && total(n, m) > budget) m -= 3;
-  while (n > 4 && total(n, m) > budget) n -= 1;
-  while (m > 12 && total(n, m) > budget) m -= 3;
+  while (m > m0 * 0.55 && over(n, m, budget)) m -= 3;
+  while (n > 4 && over(n, m, budget)) n -= 1;
+  while (m > 12 && over(n, m, budget)) m -= 3;
   // in and out by small steps, a cut excepted
-  const ease = (a, b) => (Math.abs(a - b) > 20 ? b : a + (b - a) * 0.12);
-  rNear = ease(rNear, n);
-  rMid = ease(rMid, m);
+  const rNear = Math.abs(reach.near - n) > 20 ? n : reach.near + (n - reach.near) * 0.12,
+    rMid = Math.abs(reach.mid - m) > 20 ? m : reach.mid + (m - reach.mid) * 0.12;
   reach.near = rNear;
   reach.mid = rMid;
   for (let i = 0; i < nh; i++) {
@@ -209,11 +211,12 @@ export function end() {
       K = h.K;
     (h.d < rNear && draw(K, 'near', h)) || (h.d < rMid && draw(K, 'mid', h)) || lay(K.far, h.a, h.col);
   }
-  const done = new Set();
+  round++; // (some kinds share a model: it is sent once)
   for (const k in kinds)
-    for (const l of LOD)
-      if (kinds[k][l] && !done.has(kinds[k][l])) {
-        done.add(kinds[k][l]);
-        flush(kinds[k][l]);
-      }
+    for (let i = 0; i < 3; i++) {
+      const o = kinds[k][LOD[i]];
+      if (!o || o.round === round) continue;
+      o.round = round;
+      flush(o);
+    }
 }

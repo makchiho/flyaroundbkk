@@ -191,7 +191,7 @@ export function morning(P, H, out, road) {
     let air = null, folk = null, solid = null, lit = null, there = []; // prettier-ignore
     const closed = new Set(); // groups of doors one cannot walk through now
     import('../market/smoke.js').then((m) => P.state !== 'gone' && (air = m.smoke(P, steam))).catch((e) => console.error('steam', e.message)); // prettier-ignore
-    import('../folk/index.js').then((m) => (folk = m.folk)).catch((e) => console.error('breakfast', e.message));
+    import('../folk/index.js').then((m) => m.folk.up.then(() => (folk = m.folk))).catch((e) => console.error('breakfast', e.message));
     import('../../play/solid.js').then((m) => (solid = m)).catch((e) => console.error('doors', e.message));
     const id = (i) => `${P.id}:doors ${i}`;
     // whoever is inside when it is time to shut is not locked in: that shop stays open to them

@@ -79,7 +79,80 @@ Of `ground` in solid.js (0.25 ms) three quarters are the animals asking (`under`
 makes objects of them in every call. Numbers kept in the file itself (`let NX`) are objects too; they lie in a Float64Array now. At the wheel the figure takes 39 us instead of 72
 (Node, three pairs). The same to the last bit: 17,360 poses (every vehicle, both bodies, all acts, swimming, climbing), 6,400 figures from files, 400,000 shapes with 23,576 hits.
 
+**What is solid in a place made by hand** (js/play/places.js, soup.js; reported by `houses` with 16 to 18 ms in one picture). Reading a shape, putting it together, and packing and
+handing it over were one job; now they are three, and the reading stops by the clock (2 ms) instead of after 3000 triangles. Lines are found by numbers, not by a text made for every
+triangle; packing no longer goes through `from` with a function per number. Computer, software drawing, 131 shapes, all jobs together, one run before, two after:
+
+| | before | after |
+|---|---|---|
+| the Grand Palace | 1096 ms | 558 ms |
+| Yaowarat | 955 ms | 387 ms |
+| packing alone, palace / Yaowarat | 326 / 218 ms | 37 and 57 / 30 and 38 ms |
+
+(The second run after held an empty loop of 2 ms before each slice as a control, so its sum of all jobs does not count.) Slices of 10 to 19 ms still turn up in the lists, but the empty loop
+shows them as well, up to 13 ms, a tenth of them over 4 ms: that is this machine, not the work. The longest slice on a real phone has not been measured.
+The same walls and floors to the last bit: 400 random shapes, 655,001 walls, 696,829 floors.
+
+**Shop windows at a distance** (`stock` in js/hero/facade.js): boards, gaps, figures and panels instead of flat colour, no more looks into textures. Whole picture in front of the glass tower at
+night, software drawing, old/new in turn: 593/592, 614/799, 581/588 ms. The 799 did not come back in the other pairs; a real phone has not been asked.
+
+**Who orders the 300 drawings of a picture on foot** (phone, Siam, straight on from the start, 600 pictures; `tools/dev/walk/calls.cjs URL`, new: counts and times every order by who put the
+thing there, by pass and by name; nothing is really drawn, so it is the page's own work):
+
+| who | orders | ms | thousand triangles |
+|---|---|---|---|
+| squares of the city, the far city, walls of the hero blocks (engine.js add) | 94 | 1.11 | 862 |
+| small things of the hero blocks (js/hero/parts, kit, furniture) | 70 | 0.48 | 124 |
+| ground, banks, water (engine.js) | 35 | 0.26 | 59 |
+| traffic | 21 | 0.27 | 90 |
+| railway (js/rail/shape.js) | 21 | 0.14 | 41 |
+| passes over the whole picture | 17 | 0.16 | 0 |
+| roofs (js/mod/rooftops.js) | 9 | 0.08 | 15 |
+| people, folk, the player | 9 | 0.35 | 95 |
+| ground and signs of the hero blocks | 8 | 0.22 | 163 |
+| trains, boats | 7 | 0.15 | 27 |
+| the rest | 17 | 0.38 | 117 |
+
+All of render() 5.7 ms, in the orders themselves 3.6. No single one is dear (some 12 us each). What could be one: the 79 of parts, kit, furniture and rooftops, 74 kinds of which have under
+2000 triangles in sight. Kinds of one shader differ in one number, `uRange`: as a value of each copy, with the shapes in one buffer, they could be drawn with one order a shader
+(WEBGL_multi_draw, as js/th/kit/pool.js does). At most 0.5 ms are in it. In 169 changes of material 119 stay within one shader.
+
+### The traffic's garbage (28 December; js/traffic.js, js/traffic/{sim,net,fleet,river,about}.js, two functions of js/hero/ground.js)
+
+By `tools/dev/drive/same-pictures.mjs` (new: Siam in Node, everything that goes to the card added up, then who makes how much), KB a picture:
+
+| | before | after |
+| --- | --- | --- |
+| on foot, 20 s, seed 7 (1300 cars) | 371 | 84 |
+| on foot, 10 s, seed 3 (still warming up) | 508 | 126 |
+| along Rama I at 50 km/h, 20 s, seed 5 (2000 cars) | 508 | 112 |
+| the simulation alone, KB a step (827 cars) | 116 | 3.6 |
+
+Of the 84, 27 are one job of js/traffic/express.js at the start. The slowest hundredth of the pictures there: between 4.2 and 7.6 ms before, 2.8 and 5.6 after; it wavers. In the browser at the
+wheel (`ms.cjs walk --go drive --garbage`), the traffic's files together: about 250 KB a picture before, about 90 after; the whole page 1123 before, 930 and 873 after. js/rail/folk.js was
+already done (fast/transit.md).
+
+The proof: the sum of same-pictures.mjs is equal for all three drives, that of ms-sim.mjs for six (on foot, at the wheel, a player's car in the jam: `car` is new) of three runs each; each() of about.js:
+80,000 questions, 4.4 million cars, the same ones in the same order.
+
+What made it, for whoever looks for the same elsewhere:
+
+- **A function that holds another one** makes an object at every call if the inner one uses anything of the outer's, even when it goes back in the first line. `tight(w)` had its answer ready and cost 16 KB a
+  step; a `.every((b) => .. v ..)` inside a loop costs one object for each v whether it runs or not. So did `cut` of the triangles in js/play/shapes.js, for each triangle a ray passes. The rare part goes
+  into a function of its own.
+- **Something written over that was handed in** (`dt = ...` in step(dt)) stays an object: a `let` of its own.
+- **A list emptied with `length = 0`** gives its memory back and grows again from nothing: count, and write over.
+- **Numbers with a fraction handed to a function that is not built into its caller**, and the answer: a kept Float64Array. Functions of a module asked for through its name (`hero.inArea`) are never built in: take them out once.
+- **A key of a Map worked out with Math.floor** is a decimal to the browser: `| 0`.
+- **The first time a field gets another sort of value** (a whole number so far, now one with a fraction) every compiled function that knows such things is thrown away. `mould()` in js/traffic/net.js puts every sort into
+  the first car, way, lane and street. At the wheel: 69 such throwings away before, 8 after.
+
 ## Tried and taken back
+
+- **Sending only what differs between two materials of one shader** (in the place of `WebGLUniforms.upload`; 28 December). A picture sends some 6000 values for 169 changes of material, nearly all the same
+  as before. Looking at each and leaving out the same ones: 4.3 -> 4.4 and 3.7 -> 3.6 ms, nothing. Knowing the differences of each pair beforehand: 4.2 -> 4.1 and 6.2 -> 5.7 ms (old and new in turn in
+  the same page). Sending nothing at all would save 1.0 to 1.8, of which some 0.4 are pictures. And it is dangerous: who uploads a picture in the middle of render(), as the passers-by do, would leave a wrong
+  one on the next wall. Two pages one after the other differ by more than this change; compare within one page.
 
 - Solids only to 180 m instead of 300: half the memory and 1.4 ms less, but the milliseconds were animals that were no longer there: in the old city they settle only where solid.js knows the ground.
 

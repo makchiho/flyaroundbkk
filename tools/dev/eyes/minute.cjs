@@ -1,4 +1,4 @@
-// node tools/dev/eyes/minute.cjs FOLDER OUT.json [--phone] [--mbit 10] [--ms 60] [--slow 4] [--draw] [--list] [--profile] [--more URL] [--hang NAME: the first file with that in its name never comes] [--step [--late: not before one stands]] [--stay 0] [--pic FILE.png [--tap SELECTOR] [--wait 10]] [--then "javascript"]
+// node tools/dev/eyes/minute.cjs FOLDER OUT.json [--phone] [--mbit 10] [--ms 60] [--slow 4] [--draw] [--list] [--profile] [--more URL] [--hang NAME: the first file with that in its name never comes] [--step [--late: not before one stands] [--drive] [--ten]] [--stay 0] [--pic FILE.png [--tap SELECTOR] [--wait 10]] [--then "javascript"]
 // The first minute as a stranger has it: a packed page (or a copy of the live one) over a line of so many megabits, every file with when it is
 // asked for, when it is there and who asks. Without --draw the graphics card draws nothing: here it is a slow one made of software, and its time
 // would hide everything else. What is left is the line and the page's own work, which can be compared between two versions.
@@ -171,6 +171,7 @@ const pace = () => {
       if (/^Opening/.test(w) && !self.__open) ((self.__open = true), fetch('/mark/opening'));
       if (!document.querySelector('#load')?.classList.contains('done')) return;
       o.disconnect();
+      self.__shown = performance.now();
       fetch('/mark/shown');
     });
     o.observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
@@ -180,29 +181,72 @@ const pace = () => {
   await p.goto(home + (opt('at') ? '?' + opt('at') : ''), { waitUntil: 'commit' });
   const until = Date.now() + 240000;
   while (!marks.shown && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
-  if (has('profile'))
+  const profiled = async () =>
     fs.writeFileSync(out.replace(/json$/, 'cpuprofile'), JSON.stringify((await c.send('Profiler.stop')).profile));
+  if (has('profile') && !has('ten')) await profiled();
+  // --drive: Drive instead. --ten: ten seconds more of it, and every task over 50 ms from the first picture on; with --profile that stretch is in the profile
   // --step: with the first picture there somebody taps Walk and keeps the key for walking down. When have they gone a stride?
   if (has('step')) {
     await p.evaluate(() => {
       let foot = false;
       const look = () => {
         const q = self.B?.mods?.play?.play;
-        if (q?.mode === 'foot') {
+        if (q?.mode === 'foot' || q?.mode === 'drive') {
           if (!foot) fetch('/mark/foot');
           foot = true;
-          if (q.body.speed > 0.7) return fetch('/mark/step'); // (by its own account: on a slow machine it goes a metre and more between two looks)
+          if ((q.mode === 'foot' ? q.body.speed : Math.hypot(q.me.vx, q.me.vz)) > 0.7)
+            return ((self.__step = performance.now()), fetch('/mark/step')); // (by its own account: on a slow machine it goes a metre and more between two looks)
         }
         setTimeout(look, 30);
       };
       look();
     });
-    await p.locator('text="Walk"').first().click({ timeout: 60000 }).catch((e) => console.log(e.message.slice(0, 80))); // prettier-ignore
+    // pressed as a finger does it: Playwright's own click() first waits for the page several times over, which cost a busy laptop five seconds
+    const at = await p.evaluate((name) => {
+      const b = [...document.querySelectorAll('button')].find((q) => q.textContent.trim() === name && q.offsetParent),
+        r = b?.getBoundingClientRect();
+      b?.addEventListener('click', () => fetch('/mark/heard'), { once: true, capture: true });
+      return r && [r.x + r.width / 2, r.y + r.height / 2];
+    }, has('drive') ? 'Drive' : 'Walk'); // prettier-ignore
     marks.tapped = now();
+    if (at) await p.mouse.click(...at);
+    else console.log('no such button');
     while (!marks.step && Date.now() < until) {
       if (!has('late') || marks.foot) await p.keyboard.down('KeyW'); // a key that is held says so again and again
       await new Promise((r) => setTimeout(r, 100));
     }
+  }
+  let ten;
+  if (has('ten') && marks.step)
+    await p.evaluate(() => {
+      const at = (self.__pictures = []);
+      requestAnimationFrame(function one(t) {
+        at.push(performance.now());
+        if (t < __step + 9e4) requestAnimationFrame(one);
+      });
+      // when nothing of the streets and of Siam's blocks was left to build, and nothing at all, milliseconds after the first step
+      self.__near = self.__all = 0;
+      const look = setInterval(() => {
+        const left = Object.keys(B.queue().left),
+          now = Math.round(performance.now() - __step);
+        if (left.some((k) => k === 'streets' || k.startsWith('siam '))) __near = 0;
+        else __near ||= now;
+        if (left.length) __all = 0;
+        else __all ||= now;
+        if (now > 9e4) clearInterval(look);
+      }, 250);
+    });
+  if (has('ten') && marks.step) {
+    // the key stays down, and says so again and again
+    for (let t = Date.now(); Date.now() - t < +(opt('for') || 10) * 1000 + 1000;)
+      (await p.keyboard.down('KeyW'), await new Promise((r) => setTimeout(r, 100)));
+    if (has('profile')) await profiled();
+    ten = await p.evaluate(() => {
+      const over = (a, b) => __long.filter(([t]) => t >= a && t < b),
+        say = (L) => ({ n: L.length, ms: L.reduce((n, [, d]) => n + d, 0), most: Math.max(0, ...L.map(([, d]) => d)) });
+      return { before: say(over(__shown, __step)), after: say(over(__step, __step + 10000)), first4: say(over(__step, __step + 4000)), at: [__shown, __step].map(Math.round), tens: [0, 1, 2, 3, 4, 5, 6].map((k) => say(over(__step + k * 10000, __step + k * 10000 + 10000))),
+        pictures: [0, 1, 2, 3, 4, 5, 6].map((k) => __pictures.filter((t) => t >= __step + k * 10000 && t < __step + k * 10000 + 10000).length), near: __near, all: __all, long: over(__shown, __step + 10000) }; // prettier-ignore
+    });
   }
   // pictures of what is on show (with --draw): --pic FILE, at once; --tap SELECTOR, then again after --wait 10 seconds
   if (opt('pic')) {
@@ -231,7 +275,7 @@ const pace = () => {
     mb = (l) => +(l.reduce((n, q) => n + q.bytes, 0) / 1e6).toFixed(2),
     long = page.long.filter(([t]) => t / 1000 < shown);
   speed.push(pace());
-  const sum = { speed, shown, marks, came: came.length, MB: mb(came), asked: before.length, askedMB: mb(before), lastThere: Math.max(...came.map((l) => l.to)), long: long.length, longMs: long.reduce((n, q) => n + q[1], 0), step: marks.step ? { files: L.filter((l) => l.to && l.to <= marks.step).length, MB: mb(L.filter((l) => l.to && l.to <= marks.step)) } : undefined, load: page.load, gl: page.gl, paint: page.paint, lost, then }; // prettier-ignore
+  const sum = { speed, shown, marks, came: came.length, MB: mb(came), asked: before.length, askedMB: mb(before), lastThere: Math.max(...came.map((l) => l.to)), long: long.length, longMs: long.reduce((n, q) => n + q[1], 0), step: marks.step ? { files: L.filter((l) => l.to && l.to <= marks.step).length, MB: mb(L.filter((l) => l.to && l.to <= marks.step)) } : undefined, load: page.load, gl: page.gl, paint: page.paint, lost, then, ten }; // prettier-ignore
   fs.writeFileSync(out, JSON.stringify({ args: a, sum, long: page.long, files: L }, null, 1));
   console.log(JSON.stringify(sum));
   if (has('list'))

@@ -85,8 +85,8 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
   Tha Rae among them): a field without a road there is the workshop's fault, and nothing seen or measured there counts.
 
 ## Known faults, worst first
-1. **About 48 of 88 watched from start to card** by the robot, the long drives only in part (it is lifted on where it gets stuck): `bkk/*` but `ledger`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole,seas}`, `isan/{doors,complete,rocket,morlam,ring,naga}`, `end/{tonight,fog,pass}` (the last two in pieces), `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon,nakhonphanom,ubon,sakon,songkhla,trang}`, `side/phetchabun` in pieces. Ending only: `side/nakhonsi`. First minutes only: `side/{phitsanulok,sukhothai}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`. **All others only pass the test in Node**
-   - `side/saensaep`: the race runs on the big road 150 m from the canal, so the rival's boat is not seen on the way; the bank itself would be the better track
+1. **About 67 of 88 watched from start to card** (the names that follow are the first 48; still unwatched: `side/{surin,tak,uthaithani,uttaradit}`, most of `small/`) by the robot, the long drives only in part (it is lifted on where it gets stuck): `bkk/*` but `ledger`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole,seas}`, `isan/{doors,complete,rocket,morlam,ring,naga}`, `end/{tonight,fog,pass}` (the last two in pieces), `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon,nakhonphanom,ubon,sakon,songkhla,trang}`, `side/phetchabun` in pieces. Ending only: `side/nakhonsi`. First minutes only: `side/{phitsanulok,sukhothai}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`. **All others only pass the test in Node**
+   - `side/saensaep`: the race runs on the big road 150 m from the canal, so the rival's boat is not seen on the way; the bank itself would be the better track. Name, words and picture say so now, and the race can be won (`stops`, `waits` in `engine.js` `moved()`; `tap.mjs --slow 19` shows it lost)
    - bad starts: `side/kret` (298 m to walk), `side/angthong` (a turn right at the start), `north/whistle` (242 m; its far end lies 240 m off the road)
    - `small/nakhonpathom`: the robot drove the samlor into the canal at Rotfai Road
 2. Long drives with a load have not been judged by a human hand; the robot, which still hits things, brings drum, dumplings and cabbages home with the new rule, though not at the first try every time
@@ -201,3 +201,12 @@ Three postcards: (1) late afternoon in the station, low sun through the great wi
 - `js/th/kit/pier.js` has `ramp` and `landing` (the stage for boats with its stairs) besides `deck` and `legs`; `prachuap-pier` and `banphe-pier` use them.
 - New hat `kapiyoh` in `js/traffic/figure.js` and `js/th/folk/worn.js`. With it all seven numbers for hats are taken.
 - `side/suphanburi` can be finished, but its old wooden market is a lawn, and the straight way to the landing leads through the river. It needs a place.
+
+## Lately: the first three stories as a phone has them
+
+- `tools/dev/missions/tap.mjs` taps a card of the start screen on the packed page and plays to the end; `cost.mjs` times the start of a story. Numbers: `docs/thailand/fast/missions.md`.
+  tap.mjs draws only what it photographs, but the beds of the roads (`js/cut.js`, 1024 x 1024) must always be drawn: without them the hill lies over the road, and that looks like a
+  fault of the game.
+- A lost race that ends with a journey in the dark no longer counts as won (`engine.js`, `m.tow`), and `tools/test/missions.mjs` asks for it: the slowest has not won, and it is light.
+- Whoever lands in a story keeps its hour and weather (`js/ui.js`).
+- The cast of a story is marked `told` (`js/th/folk/company.js`) and does not thin out before the lens in a scene.

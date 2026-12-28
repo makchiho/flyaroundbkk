@@ -1,5 +1,5 @@
 // Under the roof: two decks one above the other, six platforms on each, columns, lamps, departure boards, and the arches that carry the shells.
-import { M } from './mat.js';
+import { M } from './kit.js';
 import { letters } from './wings.js';
 import { END, RIBS, STEP, shell, top, LOW, HIGH, PLAT, RAILS, PLATFORMS, RUN, FLIGHTS } from './plan.js';
 import { floor, ceiling, wall, block, pierced } from './shape.js';

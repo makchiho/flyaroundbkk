@@ -18,7 +18,7 @@ import {
   WHITE,
   MARBLE,
 } from './parts.js';
-import { CLOISTER, GATES, PRANGS, SALAS } from './plan.js';
+import { CLOISTER, GATES, GIANTS, PRANGS, SALAS } from './plan.js';
 const W = 0xffffff,
   PI = Math.PI;
 const G0 = 0.3; // the paved court lies this much above the streets
@@ -613,13 +613,6 @@ export function cloister(m) {
   }
 }
 // giants beside the gates, facing the hall: gate, side, then skin, face and trousers of each
-const GIANTS = [
-  [2, 1, 0x1f5a33, 0x2a7a47, 0x7c2a20, 0xb8b2a4, 0xd8d3c6, 0x27497c],
-  [3, -1, 0x8c2a1e, 0xa83426, 0x27427c, 0x24407c, 0x2c4a94, 0x8c3024],
-  [4, -1, 0x3c7432, 0x4a8c3c, 0x7c2a20, 0x553070, 0x6a3a86, 0x27683f],
-  [1, 1, 0xa8862a, 0xc09a34, 0x26603c, 0x4c5058, 0x646a74, 0x8c2c24],
-  [6, -1, 0x1c5f74, 0x24788f, 0x883024, 0x9c4c28, 0xb0582e, 0x27507f],
-];
 export const giants = GIANTS.map(([g, side, a, a1, a2, b, b1, b2]) => (m) => {
   const [x, y, t] = GATES[g];
   for (const s of [1, -1]) {
@@ -628,10 +621,6 @@ export const giants = GIANTS.map(([g, side, a, a1, a2, b, b1, b2]) => (m) => {
     s > 0 ? giant(m, a, a1, a2) : giant(m, b, b1, b2);
   }
 });
-export const GIANTS_AT = GIANTS.map(([g, side]) => [
-  GATES[g][0] + side * 8.4 * Math.cos(GATES[g][2]),
-  GATES[g][1] + side * 8.4 * Math.sin(GATES[g][2]),
-]);
 // trees in pots and small lamps on the court are placed in garden.js
 export const TEMPLE = [ordination, terrace, terraceThings, bell, mondop, pantheon, twins, vihans, southside, towers, cloister];
 export function temple(m) {

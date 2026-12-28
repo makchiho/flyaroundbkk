@@ -273,7 +273,7 @@ float tower(vec3 p, vec4 a, vec4 b, bool fine) {
       float r = (k == 0 ? .98 : .82 - .05 * g) * (1.30 - .62 * z) * sqrt(max(1. - z3, 0.));
       m = max(m, z > 1.1 ? -1. : r - length(q / a.z - o));
     }
-    den = m + ((n - .52) * 1.7 + (lump - .52) * 1.3) * smoothstep(-.55, .1, m) - .55 * smoothstep(.20, .0, h);
+    den = max(m + ((n - .52) * 1.3 + (lump - .52) * .95) * smoothstep(-.55, .1, m), m * 1.3 - .24) - .55 * smoothstep(.20, .0, h);
     // the anvil: ice spread under the ceiling of the weather, its floor sloping up and away downwind
     if (b.x > .01) {
       vec2 w = q - vec2(.92, .37) * a.z * b.x * .75;
@@ -325,7 +325,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, inout float bare) {
           if (D > .004) {
             gap = 0;
             float h = sat(p.y / 11.);
-            vec3 li = glow(o * 1.9 / (1. + .22 * o * smoothstep(.3, .8, mu)), mu, mix(sun2[0], sun2[1], sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
+            vec3 li = glow(o * 1.9, mu, mix(sun2[0], sun2[1], sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
                       uCity * .35 * exp(-p.y * .4);
             float ac = 1. - exp(-D * df * 3.6);
             C += B * ac * li;
@@ -414,7 +414,8 @@ float tower(vec3 p, int i, bool fine) {
     float r = (k == 0 ? .98 : .82 - .05 * g) * (1.30 - .62 * z) * sqrt(max(1. - z * z * z, 0.));
     m = max(m, r - length(q / a.z - o));
   }
-  float den = m + ((n - .52) * 1.7 + (lump - .52) * 1.3) * smoothstep(-.55, .1, m) - .55 * smoothstep(.20, .0, h);
+  // (the lumps shape its rim. Its heart is closed: with holes in it a tower before the sun would be a pale one)
+  float den = max(m + ((n - .52) * 1.3 + (lump - .52) * .95) * smoothstep(-.55, .1, m), m * 1.3 - .24) - .55 * smoothstep(.20, .0, h);
   // the anvil: ice spread under the ceiling of the weather, its floor sloping up and away downwind
   if (b.x > .01) {
     vec2 w = q - vec2(.92, .37) * a.z * b.x * .75;
@@ -463,7 +464,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, inout float bare) {
         float o = tower(p + sd * .22, i, true) * .42 + tower(p + sd * .75, i, false) * .85 + tower(p + sd * 1.8, i, false) * 1.5 +
                   tower(p + sd * 4., i, false) * 2.6;
         float h = sat(p.y / 11.);
-        vec3 li = glow(o * 1.9 / (1. + .22 * o * smoothstep(.3, .8, mu)), mu, mix(sLo, sHi, sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
+        vec3 li = glow(o * 1.9, mu, mix(sLo, sHi, sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
                   uCity * .35 * exp(-p.y * .4);
         float ac = 1. - exp(-D * df * 3.6);
         C += B * ac * li;
@@ -851,11 +852,13 @@ uniform sampler2D tMist;  // fog in the valleys and cloud on the hills (mist.js)
 uniform float uMisty, uDamps;
 ${SKYUV}
 ${BEAM_GLSL}
-float Z(vec2 u) {
-  float z = textureLod(tD, u, 0.).r;
-  return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x));
+float far_(float z) { return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x)); }
+float Z(vec2 u) { return far_(textureLod(tD, u, 0.).r); }
+vec4 pan(vec2 u, float l) {
+  vec4 s = textureLod(tSky, u, l);
+  if (uMix < 1.) s = mix(textureLod(tSkyP, u, l), s, uMix);
+  return s;
 }
-vec4 pan(vec2 u, float l) { return mix(textureLod(tSkyP, u, l), textureLod(tSky, u, l), uMix); }
 // lightning: in the air it is a wide pale bloom; seen through cloud it is brightest at its heart and broken up by the
 // shape of the cloud in front
 vec3 flashAir(vec3 D) { return uBolt.w * uWide * vec3(.58, .68, 1.) * (.035 + .30 * pow(clamp(dot(D, uBolt.xyz), 0., 1.), 7. / uWide)); }
@@ -909,7 +912,8 @@ vec3 heavens(vec3 D) {
     r = mix(r, r * mix(1., .6, uNight) + uMoonC * vec3(1.06, 1., .90) * (.012 * uNight + 1.05 * pow(li, .6) * mix(.35, 1., uNight)) * (1.12 - .85 * smoothstep(.45, .68, seas)),
             (1. - smoothstep(.95, 1.03, r2)) * clear);
   }
-  return r + bolt(D, s, su);
+  if (uBolt.w > 0.) r += bolt(D, s, su);
+  return r;
 }
 // depth of haze along the view line for a layer that thins out with height
 float layer(float H, float y0, float y1, float d) {
@@ -1010,7 +1014,7 @@ vec3 between(vec3 c, vec3 D, float d, vec3 H, float vis) {
 }
 void main() {
   float zb = textureLod(tD, vUv, 0.).r;
-  vec3 v = (uF + uR * (vUv.x * 2. - 1.) + uU * (vUv.y * 2. - 1.)) * min(Z(vUv), uNF.y);
+  vec3 v = (uF + uR * (vUv.x * 2. - 1.) + uU * (vUv.y * 2. - 1.)) * min(far_(zb), uNF.y);
   vec3 P = uCam + v;
   float d = length(v);
   vec3 D = v / d;
@@ -1038,16 +1042,11 @@ void main() {
     gl_FragColor = vec4(max(c, 0.), 1.);
     return;
   }
-  float z = Z(vUv), ao = 0., w = 0.;
-#ifdef PHONE  // four looks between the dots of the half-size picture
+  float z = far_(zb), ao = 0., w = 0.;
+  // four looks between the dots of the half-size picture
   for (int y = 0; y < 2; y++)
     for (int x = 0; x < 2; x++) {
       vec4 a = textureLod(tA, vUv + (vec2(x, y) * 2. - 1.) * uPx * 1.5, 0.);
-#else
-  for (int y = -1; y <= 1; y++)
-    for (int x = -1; x <= 1; x++) {
-      vec4 a = textureLod(tA, vUv + vec2(x, y) * uPx * 2., 0.);
-#endif
       float k = exp(-abs(a.g - z) / (z * .02 + .2));
       ao += a.r * k;
       w += k;
@@ -1073,7 +1072,7 @@ void main() {
   c += uSunCol * uGlare.x * gl * sh.x * sh.x * (1. - exp(-I * 2.6)) * exp(-I * .9);
   // light from streets and signs hangs in the lowest air
   float g = layer(38., y0, y1, d) * (uHaz.x + uHaz.y) * 1.6;
-  c += uTown * (1. - exp(-g)) * (.45 + 1.1 * smoothstep(.40, .70, textureLod(tNoise, P.xz * .0021, 0.).g)) * exp(-I * .6);
+  if (uTown.r > 0.) c += uTown * (1. - exp(-g)) * (.45 + 1.1 * smoothstep(.40, .70, textureLod(tNoise, P.xz * .0021, 0.).g)) * exp(-I * .6);
   if (uDamps > .5) c = damp(c, sh.z, mu);
   else c += street;
   c += flashAir(D) * (1. - T);

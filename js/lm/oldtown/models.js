@@ -1,6 +1,6 @@
 // Small models that are drawn many times. Parts inked white (0xffffff) take the tint of the copy. Each entry: [draw, { reach in metres, shadow }].
 import { Mk, T } from './mk.js';
-import { SHEET } from './art.js';
+import { SHEET } from './sheet.js';
 import { redent, square, chedi } from './halls.js';
 const PI = Math.PI,
   W = 0xffffff,
@@ -666,5 +666,5 @@ for (const k in LOW) Object.assign(MODELS[k][1], { near: LOW[k][0], low: LOW[k][
 export const make = (draw) => {
   const b = new Mk();
   draw(b);
-  return b.geo();
+  return b.raw();
 };

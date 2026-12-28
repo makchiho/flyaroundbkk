@@ -5,7 +5,8 @@ import { t, own, dress, onTongue } from './say.js';
 import { kept } from './save.js';
 import { load } from '../missions/save.js';
 import { back } from '../../again.js';
-import { START } from '../spot.js';
+import { START, LANE } from '../spot.js';
+import { hurry } from '../solid.js';
 import { awaited } from '../../hooks.js';
 import { camera } from '../../engine.js';
 import { toCountry, toScene } from '../../land/frame.js';
@@ -20,9 +21,6 @@ const begun = () => {
   const s = load();
   return !!s.at || Object.keys(s.done).length > 0;
 };
-// a slow machine: whoever has waited four seconds reads under the word what is being done for them
-const PATIENCE = 4000;
-let slow = 0;
 // Where the first walk over Siam begins is known when it is asked for: what is to stand there is built from that moment on, not only once the rest
 // of the game has come. (Whoever goes on foot takes this over, js/play/index.js)
 let ahead = null;
@@ -30,20 +28,28 @@ function prepare(b) {
   const [E, N] = toCountry(camera.position.x, camera.position.z);
   if (ahead && awaited.at === ahead) awaited.at = null;
   ahead = null;
-  if (b?.dataset.go !== 'walk' || awaited.at || Math.hypot(E - START[0], N - START[1]) > 1500) return;
-  const [x, z] = toScene(START[0], START[1]);
-  awaited.at = ahead = { x, z };
+  const to = { walk: START, drive: LANE }[b?.dataset.go];
+  if (!to || awaited.at || Math.hypot(E - to[0], N - to[1]) > 1500) return;
+  const [x, z] = toScene(to[0], to[1]),
+    mine = (awaited.at = ahead = { x, z });
+  // the ground too, and all one could walk or drive into, while the game itself is still being set up
+  const firm = () => {
+    if (awaited.at !== mine) return;
+    hurry(x, z, 34, awaited.most / 2);
+    requestAnimationFrame(firm);
+  };
+  firm();
   // (whatever may have come of it: nothing is held back for longer than this)
   setTimeout(() => ahead && awaited.at === ahead && (awaited.at = null), 15000);
 }
 function press(b) {
   prepare(b);
-  clearTimeout(slow);
   for (const o of box.querySelectorAll('button')) {
     o.classList.toggle('chosen', o === b);
     delete o.dataset.says;
   }
-  if (b) slow = setTimeout(() => (b.dataset.says = t('wait_' + b.dataset.go)), PATIENCE);
+  // in the very next picture they read under the word that it was heard, and what is being done for them
+  if (b) b.dataset.says = t('wait_' + b.dataset.go);
   far();
 }
 /** How far it is with what was pressed: the bar in the picture. The rest of the game comes in two parts, the interface and the stories */

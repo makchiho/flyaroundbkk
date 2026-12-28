@@ -296,22 +296,26 @@ export function paddlers(P, name, pts, { n = 2, pace = 1.1, colours = [0xe8a020,
   });
 }
 
-/** Climbers on a wall: each [x, z] stands `out` of the rock, whose shape f(x, y, z) > 0 says; turn: the way they look at it */
-export function climbers(P, name, f, feet, { turn, ground, top = 15 }) {
+/** Climbers on a wall: each [x, z] stands `out` of the rock, whose shape f(x, y, z) > 0 says; turn: the way they look at it. Say `yield* climbers(...)` */
+export function* climbers(P, name, f, feet, { turn, ground, top = 15 }) {
   const u = from(turn, 1),
-    wall = (x, z, y) => {
-      let d = 0;
-      while (d < 16 && f(x + u[0] * d, y, z + u[1] * d) <= 0) d += 0.1;
-      return d;
-    };
-  const all = feet.map(([x, z, h = top], i) => {
-    const y0 = ground(x, z),
-      // the nearest rock a body meets there: beside it, over it and under it too
-      near = (y) => min(...[-0.4, 0, 0.4].flatMap((s) => [-0.8, 0, 0.8].map((v) => wall(x + u[1] * s, z - u[0] * s, y + v)))),
-      D = Array.from({ length: Math.ceil(h) + 2 }, (_, k) => near(y0 + k + 0.9)),
-      d = (y) => ((k, t) => mix(D[k], D[min(D.length - 1, k + 1)], t))(floor(max(0, y)), max(0, y) - floor(max(0, y)));
-    return { x, z, y0, h, d, turn, T: 170 + 13 * i, put: null };
-  });
+    // the nearest rock a body meets there: beside it, over it and under it too. All nine ways at once, so that the first to meet it ends the search
+    near = (x, z, y) => {
+      for (let d = 0; d < 16; d += 0.1)
+        for (let i = -1; i < 2; i++)
+          for (let k = -1; k < 2; k++) if (f(x + u[1] * i * 0.4 + u[0] * d, y + k * 0.8, z - u[0] * i * 0.4 + u[1] * d) > 0) return d; // prettier-ignore
+      return 16;
+    },
+    all = [];
+  for (const [i, [x, z, h = top]] of feet.entries()) {
+    const y0 = ground(x, z), D = []; // prettier-ignore
+    for (let k = 0; k < Math.ceil(h) + 2; k++) {
+      D.push(near(x, z, y0 + k + 0.9));
+      if (k % 4 === 3) yield;
+    }
+    const d = (y) => ((k, t) => mix(D[k], D[min(D.length - 1, k + 1)], t))(floor(max(0, y)), max(0, y) - floor(max(0, y)));
+    all.push({ x, z, y0, h, d, turn, T: 170 + 13 * i, put: null });
+  }
   const spot = (c, y, off) => ((d) => [c.x + u[0] * d, c.y0 + y, c.z + u[1] * d])(c.d(y) - off);
   const high = (c, time) => {
     const t = (time + c.T * 0.37) % c.T;

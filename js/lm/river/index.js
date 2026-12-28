@@ -1,6 +1,7 @@
 // The Chao Phraya riverside, Memorial Bridge to Asiatique: about 4 km of hotels, towers, warehouses, churches and piers.
 // The far view (landmarks) is always there; the stretches of bank in `zones` are built in detail, each when the eye first comes near,
 // and rest again while it is far away.
+import { inOrder } from '../steps.js';
 import { Q, shadowsDirty } from '../../engine.js';
 import { hero, raise } from '../../hero/index.js';
 import { Kit } from '../../hero/kit.js';
@@ -34,22 +35,27 @@ function trim() {
     const g = L.o?.a.geometry,
       [a, b] = L.halves.map((n) => zones[n].on);
     if (!g) continue;
-    const n = g.attributes.position.count,
+    const n = (g.index || g.attributes.position).count, // corners that are shared stand in the list more than once
       from = a ? L.cut : 0;
     g.setDrawRange(from, (b ? L.cut : n) - from);
     L.o.a.visible = !(a && b);
   }
   shadowsDirty();
 }
-const both = (...F) =>
-  function* (k) {
-    styles(k);
-    for (const f of F) {
-      const it = f(k);
-      if (it?.next) yield* it;
-      yield;
-    }
-  };
+const both =
+  (...F) =>
+  (k) =>
+    inOrder(
+      k,
+      (function* () {
+        styles(k);
+        for (const f of F) {
+          const it = f(k);
+          if (it?.next) yield* it;
+          yield;
+        }
+      })(),
+    );
 export const zones = {
   north: { at: [-3700, -720], range: 1900, f: both(churches) },
   south: { at: [-2250, -3650], range: 2500, f: both(south, piers('south')) },

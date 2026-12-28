@@ -1,14 +1,17 @@
 // Shop fronts, windows, rooms and signs of the market at Tha Tien, made with the building kit on the bodies in market.js.
+import { PAUSE, inOrder } from '../steps.js';
 import { SHOPS } from '../../hero/sign.js';
 import { BLOCK, H, FRONT, RIVER, mix, len } from './market.js';
-export default function (k) {
+export default (k) => inOrder(k, fine(k));
+function* fine(k) {
   k.style({
     name: 'tatien', from: 'sh-paint', wall: 0xe4d2a0, trim: 0xf2ecdc, bay: FRONT.bay, corner: FRONT.corner, ground: FRONT.ground, floor: 4.4, crown: 0.2,
     side: 0.55, sill: 1.0, head: 1.25, recess: 0.2, panes: [2, 2], glass: 0x2f3a36, slab: [0, 0], dirt: 0.4, street: 'mixed', streetBay: 4.2,
     relief: { ac: 0.04, awning: 0, plants: 0.3, lamps: 0.6, shade: 0, cage: 0, dish: 0, eave: 0, drain: 0.2, laundry: 0 },
   }); // prettier-ignore
   k.style({ name: 'tatien-back', from: 'sh-back', wall: 0xd8cba6, ground: 3.6, street: 'mixed', floor: 3 });
-  BLOCK.forEach(({ a, b, c, d, gate }, i) => {
+  yield PAUSE;
+  for (const [i, { a, b, c, d, gate }] of BLOCK.entries()) {
     const l = len(a, b),
       cut = gate ? 3.3 / l : 0;
     if (gate) {
@@ -37,8 +40,10 @@ export default function (k) {
       const t = (j + 0.5) / n;
       if (gate && Math.abs(t - 0.5) * l < 5) continue;
       k.sign({ shop: SHOPS[(i * 11 + j * 3) % SHOPS.length], wall: [a, b], t, h: 3.55, w: 3.4, high: 0.62, out: 0.16 });
+      yield PAUSE;
     }
-  });
+    yield PAUSE;
+  }
   k.sign({
     text: 'THA TIEN PIER',
     th: 'ท่าเตียน',

@@ -645,9 +645,11 @@ export const DO = {
       const ahead = m.mine - M.s / m.share;
       ui.more =
         ahead > 0 ? [`นำอยู่ ${ahead | 0} ม.`, `${ahead | 0} m ahead`] : [`ตามอยู่ ${-ahead | 0} ม.`, `${-ahead | 0} m behind`];
+      if (m.moors && ahead <= 0) ui.more = [ui.more[0] + ' เรือจอดรับคน', ui.more[1] + ', it has stopped'];
       m.p = m.mine / m.road.long;
       // a round course ends where it begins
-      if (gap(W.me, end) < reach(s, W.me) && m.mine > m.road.long * 0.8) return ((run.vars.won = true), true);
+      // (carried there in the dark after a lost race is not a finish)
+      if (!m.tow && gap(W.me, end) < reach(s, W.me) && m.mine > m.road.long * 0.8) return ((run.vars.won = true), true);
       if (m.end_) {
         m.late = (m.late ?? 0) + dt; // a second or two of grace: photo finishes go to the player
         if (m.late <= 1.5) return;
@@ -1012,8 +1014,19 @@ function moved(run, s, m, dt) {
     M = m.M;
   if (!M) return null;
   m.mine = m.road.along(W.me.E, W.me.N, m.mine).s;
-  if (run.t > (s.wait ?? 1.5)) m.end_ = M.step(dt, m.mine * m.share, 1 - 0.06 * min(run.tries, 4));
-  else M.path.pose(M.s, M.out);
+  // stops: [[share of its way, seconds, at most], ...]: there it puts in and takes people on; with a third number it lies there until one has caught up
+  const stop = s.stops?.[(m.calls ??= 0)];
+  m.moors = !!stop && M.s >= stop[0] * M.path.long;
+  if (m.moors) {
+    M.v *= Math.exp(-dt * 2.5);
+    M.s += M.v * dt;
+    M.path.pose(M.s, M.out);
+    if ((m.lain = (m.lain ?? 0) + dt) > (M.s - m.mine * m.share > 20 ? (stop[2] ?? stop[1]) : stop[1])) ((m.lain = 0), m.calls++);
+  } else if (run.t > (s.wait ?? 1.5)) {
+    // waits: so many metres ahead it dawdles, for whoever stands at a red light
+    const far = s.waits ? cl((M.s - m.mine * m.share - s.waits) / 60) : 0;
+    m.end_ = M.step(dt, m.mine * m.share, (1 - 0.06 * min(run.tries, 4)) * (1 - 0.85 * far));
+  } else M.path.pose(M.s, M.out);
   // the line lies in the middle of the road: they keep to their side of it
   const l = s.left ?? 0;
   M.out[0] -= cos(M.out[2]) * l;

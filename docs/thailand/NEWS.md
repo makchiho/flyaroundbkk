@@ -1,5 +1,8 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **js/lm/ is built in a worker and in small steps** (kit, docs/thailand/fast/kit.md): shapes that need no three.js go into js/lm/yard-worker.js and are asked for with `ask()` (js/lm/yard.js). A site of the
+  building kit is `export default (k) => inOrder(k, fine(k))` (js/lm/steps.js) and may `yield PAUSE` anywhere. Do not share a counter or dice between what a function does at once and what it hands to
+  `t.fine()`; put both into one `t.on()`. A large painted canvas: `board()` there, and `drawn()` after every step. After any change: `tools/dev/kit/samelm.cjs`, before against after.
 - **The first minute is measured** (`eyes`, docs/thailand/fast/eyes.md): `node tools/dev/eyes/minute.cjs FOLDER OUT.json --phone --slow 4 --list --step` serves a packed page over a slow line and says when the first picture and the first step are there, and what every file waited for. In js/hooks.js: `sooner(f)` for work somebody waits for in the air (`awaited.at`), `apart.after` for places not in the first picture. `data/water.png` new: `node tools/shore.mjs` as well.
 - **Every arrival has been seen again** (`eyes`, docs/thailand/arrivals.md): 40 more provinces have a first spot on a street with shops, six islands and beaches one on the sand (`FIRST`, `SPOTS` in js/play/hud/arrive.js). js/play/spot.js counts house fronts along the street and keeps to the street one was sent to; `node tools/dev/eyes/street.mjs` finds such streets for a town.
 - **Tests that open the page themselves (jump, arrive-late, landings, page) must be started without tools/dev/drive/hook-game.mjs**: with it they wait for ever.

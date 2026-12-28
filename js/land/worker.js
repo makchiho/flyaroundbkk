@@ -6,12 +6,14 @@ import { offer, points } from './hire.js';
 import { woods } from './woods.js';
 import { keep as tables } from './built.js';
 import { keepPacks } from './mapfiles.js';
+import { thrift } from './sources.js';
 // On a phone this one does everything, and has little to do it in
 const small = globalThis.name === 'land, all in one';
 if (small) {
   Object.assign(H.keep, { most: 4, wide: 5 });
   Object.assign(paint.keep, { most: 3, idle: 3000 });
   tables.most = 2;
+  thrift.phone = true;
   keepPacks(4);
 }
 const { WEST, SOUTH, sample, S } = H,
@@ -56,6 +58,16 @@ async function heights({ l, step, r: [i0, j0, w, h] }) {
 const light = async ({ A, B }) => ({ came: await H.loadLight(A, B) });
 const jobs = { heights, light, woods, ...paint.jobs };
 let atWork = 0;
+// The widest window with heights of its own reaches over four tiles, the ones close by over one or two: the others are asked for again only after a
+// kilometre or more, and there are two of us. A tile is 14 MB
+const IDLE = 45000;
+let tidied = Date.now();
+const tidy = () => {
+  if (atWork || Date.now() - tidied < 5000) return;
+  tidied = Date.now();
+  H.tidy(IDLE);
+};
+setInterval(tidy, 5000); // and after every piece of work, or one that has always something to do would never get to it
 // What other workers may ask of the one that holds the land alone. The ground under the eye goes first: a hired job waits until no piece of the windows
 // is asked for, two seconds at the most each time, or trains would never come; and there is one hired job at a time
 let line = Promise.resolve(),
@@ -70,6 +82,7 @@ const calm = async () => {
         return await work(() => f(data));
       } finally {
         atWork--;
+        tidy();
       }
     });
     line = p.catch(() => 0);
@@ -98,5 +111,6 @@ onmessage = async ({ data }) => {
   } finally {
     atWork--;
     urgent--;
+    tidy();
   }
 };

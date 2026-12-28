@@ -1,8 +1,8 @@
 // Round the sheds: the plaza with its four halls and the round tent, the fish market, No. 11, Or Tor Kor and the malls.
 // Every builder takes two meshes: F is always drawn, N holds what is only worth seeing from close by.
 import { frame, W } from './plan.js';
-import { S } from './skin.js';
-import { PLACE, wide } from './signs.js';
+import { S } from './surfaces.js';
+import { PLACE, wide } from './names.js';
 const P = frame(1968, 6224, 3), // plaza
   A = frame(2085, 6385, 60), // fish market
   E11 = frame(1950, 6465, -1),

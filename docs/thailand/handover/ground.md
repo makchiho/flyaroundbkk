@@ -14,6 +14,14 @@ at sunset), `-2` (Patong by night), `-3` (the surf at one's feet): full quality,
 - `js/land/windows.js`, `stream.js`, `worker.js`: the windows, what is asked for next, the answers (2 ms a frame), the uploads.
 - `js/land/cover.js`, `paint.js`, `fields.js`, `built.js`, `sources.js`: kinds and colours; fields with their stage; roads and houses that keep plants off.
 - `js/land/quadtree.js`, `show.js`: which squares, how fine (K); the ground, its three shadow casters, what is called once a frame.
+- `js/land/squares.js`, `coarse.js`: the meshes. A square is drawn whole with few corners in its middle, or by its quarters, each as fine as it needs;
+  every mesh keeps all corners of its rim, so any two fit and no crack can open. `coarse.js` measures what a coarser one would lose against the real
+  ground (shores, roads and yards each have their own limit) a few rows a frame; until then a square is fine. Under a road the ground is a hand lower,
+  but only on rims and in full meshes: in a coarse one such a corner would pull too much down. `iP.w` in LAND_VS and SEA_VS says which part is drawn.
+  The sea's skin goes by quarters too, only where there is water. `relief()` returns the same array until `changes` (js/land/index.js) counts on:
+  whoever changes heights or road beds must count there. Look with `tools/dev/ground/tris.cjs`; test: `tools/test/squares.mjs`.
+  `shades()` there says whether a square can throw a shadow at all: only then does it go into the shadow maps (caster() in show.js). Do not give those
+  maps coarser meshes: in the mountains that moves the shadows by metres (docs/thailand/fast/ground.md).
 - `js/land/plants.js`, `stones.js`, `ring.js`: grass, rice and crops in four rings to 260 m; stones in two. `boulders.js`: the big ones, set out on the
   processor for the picture and for js/play/solid.js alike; at most 900 are drawn, tools/test/boulders.mjs watches that.
 - `js/land/woods.js`, `forest.js`: single trees by kind of ground to about 1 km (rubber and oil palm in lines, coconuts leaning over beaches,
@@ -27,6 +35,8 @@ at sunset), `-2` (Patong by night), `-3` (the surf at one's feet): full quality,
 - `tools/dev/ground/open.sh`, then `tools/dev/ground/see.sh NAME "{E:-243071,N:-646545,up:1.7,yaw:20,pit:-4,h:16,n:3}" ...` -> `~/thai/shots/NAME.png`.
   The page stays open and takes changed texts of `js/shade/` before every job: 10 to 20 s a view after 40 to 80 s for the first. Everything else
   needs `see.sh -r`. `w:'rain'`, `'mist'`, `'haze'`; `fov:7` looks through a telescope. `LITE=0 W=1600 H=900 open.sh` for full quality.
+- `tools/dev/ground/step.js`: what fewer triangles change in the picture, to the dot (everything else stands still). Look at `eye` and `light` first: they prove
+  that it sees anything. `tools/dev/ground/peak.cjs`: the highest moment in memory while a phone arrives, several checkouts in turns.
 - **`GAME=lon,lat open.sh`** holds the whole game open there, with the same views: roads cut into the hills, houses, cars. **The land alone has no road
   cuttings**: hills bury mountain roads there, and only there.
 - **Before every push that touches land, sea or sand: `tools/dev/ground/favourites.sh`**, and look: surf, fields at sunset, road 1004, kept left, new right.
@@ -69,7 +79,7 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
    `F=1 P=2 fly.mjs`, paddies: ground 410 k, plants 569 k, crowns 254 k; `draw()` 1.9 ms, `follow()` 0.4 ms of processor time.
 3. In rain and mist the first metres of a stubble field look washed out.
 4. Bamboo far off shows its stems as a yellow stump under a green ball.
-5. Beside one another, squares of full and of quarter mesh may show hairline cracks (`flat` in quadtree.js). In theory below a pixel; none seen.
+5. (Done: hairline cracks between squares; every mesh now keeps its whole rim.)
 6. Grass still sways by its own formula, not by the shared wind of `js/shade/wind.js`.
 7. Mangroves: mud in the shade is still bluish. Their ground is pressed down to the tide (`tidal()` in height.js) tile by tile, so where a mangrove's
    edge meets the border of a tile there can be a step.
@@ -254,3 +264,9 @@ The satellite saw the shade of cliffs by the sea as ponds, up to 200 m high on a
 js/land/height.js sorts them out while a tile is made: ponds (kinds 3 and 5, up to 400 points of 39 m, near the sea) beside which the ground falls away, or
 in which it stands 8 m above the water at a quarter of the points. Touching the sea they become sea, else dry land (`dried()` sets the metres to the shore
 anew). 194 along all coasts. Larger ones and those far from the sea are left alone. Test: tools/test/edges.mjs.
+- What the land's worker holds is packed: js/land/tight.js (`tight`, `byte`, `sparse`). Read `t.k`, `t.town`, `whole.d` only through `byte()`; the water's level `t.w` is whole numbers, `surface()` makes metres of them.
+  Who holds what: `WHO=1 node --expose-gc tools/dev/ground/worker-memory.mjs LON,LAT`; who makes rubbish: tools/dev/ground/young.cjs; seconds until the land stands: tools/dev/ground/arrive.cjs.
+- js/th/pads.js is asked for every blade and every dot of the windows: nothing in it may make an object or a list. An outline knows distances only up to `soft`.
+- Wide squares: tools/wide.py makes th/land/ms and, with `--phones`, th/half/mg (cover at 78 m, for phones only, not before the post) from th/land/mg; index.json says `slim` and `half` when they are there (js/land/sources.js, `thrift`). In the workshop the server's own copy of
+  the index counts: .work/th/land/index.json.
+- `node tools/shore.mjs` whenever data/water.png, watercut.png or major.png is new (`--check`): js/land/shore.bin, cut.bin, mains.bin.

@@ -1,5 +1,7 @@
-// Instanced parts for the whole district. A Pool is one small model drawn thousands of times; a Site is a wall, a roof or a corner that owns
+// Small parts for the whole district. A Pool is one small model drawn thousands of times; a Site is a wall, a roof or a corner that owns
 // copies of several models. Sites make their rows the first time the eye comes near, and only those in reach and facing the eye are drawn.
+// All pools together are one draw call: models and rows lie in two textures, each written once, for nothing here ever moves, and what the eye's
+// walk changes is a short list of "these twelve triangles, for that row". The plain shapes that throw the shadows (*box, *drum) are a call each.
 import * as THREE from 'three';
 import { mat, here, scene, shadowScene, shadowsDirty } from '../engine.js';
 import { COMMON } from '../glsl.js';
@@ -9,40 +11,176 @@ import { stale, version, waits, within } from '../sector.js';
 import { doze, awake } from '../doze.js';
 export const lights = { uLP: v([]), uLC: v([]) };
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
+const RUN = 36, // corners of a model drawn at a time: a box is one run
+  WIDE = 1023, // texels across: three for a row, or for a corner
+  HIGH = 4,
+  EACH = (WIDE / 3) * HIGH; // rows in a layer
+// rows of twelve numbers in a texture. What is added goes to the card by itself, a layer at a time
+class Table {
+  constructor(layers) {
+    this.n = 0;
+    this.age = 0; // how often it has been emptied: what was put in before that is gone
+    this.t = v(null);
+    this.open(layers);
+  }
+  open(layers) {
+    const old = this.t.value,
+      a = new Float32Array(layers * EACH * 12);
+    if (old) a.set(old.image.data.subarray(0, this.n * 12));
+    old?.dispose();
+    const t = (this.t.value = new THREE.DataArrayTexture(a, WIDE, HIGH, layers));
+    t.type = THREE.FloatType;
+    for (let l = 0; l * EACH < this.n; l++) t.addLayerUpdate(l);
+    t.needsUpdate = true;
+    this.layers = layers;
+  }
+  /** -> the number of its first row, or -1: no room */
+  put(a) {
+    const n = a.length / 12,
+      at = this.n;
+    if (at + n > this.layers * EACH) return -1;
+    const t = this.t.value;
+    t.image.data.set(a, at * 12);
+    this.n += n;
+    if (n) for (let l = Math.floor(at / EACH); l * EACH < this.n; l++) t.addLayerUpdate(l);
+    t.needsUpdate = true;
+    return at;
+  }
+  empty() {
+    this.n = 0;
+    this.age++;
+  }
+}
+const PARTS_VS = SOLID_VS.replace(
+  /attribute vec3 aC;[^]*?#ifdef INST\n[^\n]*\n[^\n]*\n/,
+  `
+uniform highp sampler2DArray tModels, tRows;
+attribute vec4 iD; // its row, the first corner, reach, 1: grow out of the wall
+`,
+)
+  .replace(/uniform vec3 uEye;\n#endif/, 'uniform vec3 uEye;')
+  .replace(
+    'void main() {',
+    `
+vec4 texel(highp sampler2DArray t, int i, int k) { return texelFetch(t, ivec3(i % ${WIDE / 3} * 3 + k, i / ${WIDE / 3} % ${HIGH}, i / ${EACH}), 0); }
+void main() {
+  int c_ = int(iD.y) + int(position.x), r_ = int(iD.x);
+  vec4 a_ = texel(tModels, c_, 0), b_ = texel(tModels, c_, 1), d_ = texel(tModels, c_, 2),
+    iA = texel(tRows, r_, 0), iB = texel(tRows, r_, 1), iC = texel(tRows, r_, 2);
+  vec3 own_ = a_.xyz, out_ = vec3(a_.w, b_.xy), aC = vec3(b_.zw, d_.x);
+  float aM = d_.y;
+  vec2 aW = d_.zw, uRange = iD.zw;`,
+  )
+  .replace(/position \* iB/, 'own_ * iB')
+  .replace(/\bnormal\b/g, 'out_');
+// the one list of all of them
+class Parts {
+  constructor(small) {
+    this.models = new Table(24);
+    this.rows = new Table(small ? 32 : 96);
+    const g = (this.g = new THREE.InstancedBufferGeometry());
+    g.setAttribute(
+      'position',
+      new THREE.BufferAttribute(
+        Float32Array.from({ length: RUN * 3 }, (_, i) => (i % 3 ? 0 : i / 3)),
+        3,
+      ),
+    );
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
+    this.n = 0;
+    this.alloc(4096);
+    const u = { tModels: this.models.t, tRows: this.rows.t, ...lights };
+    this.mesh = new THREE.Mesh(g, mat(PARTS_VS, COMMON + SOLID_FS, u, { side: 2, defines: { INST: 1 } }));
+    this.mesh.renderOrder = -1; // not worth drawing again for the river's mirror
+    this.mesh.name = 'hero parts';
+    this.mesh.matrixAutoUpdate = this.mesh.visible = false;
+    scene.add(here(this.mesh));
+  }
+  alloc(n) {
+    const old = this.arr;
+    this.cap = n;
+    this.arr = new Float32Array(n * 4);
+    if (old) this.arr.set(old);
+    this.g.dispose();
+    this.buf = new THREE.InstancedInterleavedBuffer(this.arr, 4).setUsage(THREE.DynamicDrawUsage);
+    this.g.setAttribute('iD', new THREE.InterleavedBufferAttribute(this.buf, 4, 0));
+    delete this.g._maxInstanceCount; // three.js remembers the first length and would draw no more than that
+  }
+  // a model is wanted for the first time
+  model(p) {
+    const ix = p.g.index?.array,
+      { position: P, normal: N, aC, aM, aW } = p.g.attributes,
+      count = ix ? ix.length : P.count,
+      o = new Float32Array(Math.ceil(count / RUN) * RUN * 12);
+    for (let i = 0; i < count; i++) {
+      const k = ix ? ix[i] : i;
+      o.set([P.getX(k), P.getY(k), P.getZ(k), N.getX(k), N.getY(k), N.getZ(k), aC.getX(k), aC.getY(k), aC.getZ(k), aM.getX(k), aW.getX(k), aW.getY(k)], i * 12); // prettier-ignore
+    }
+    while ((p.first = this.models.put(o)) < 0) this.models.open(this.models.layers * 2);
+    p.runs = o.length / 12 / RUN;
+    p.g = null; // nobody else needs it
+  }
+  // copy: number of a row
+  put(p, row) {
+    if (this.n + p.runs > this.cap) this.alloc(this.cap * 2);
+    const o = this.arr;
+    for (let r = 0, k = this.n * 4; r < p.runs; r++) {
+      o[k++] = row;
+      o[k++] = p.first + r * RUN;
+      o[k++] = p.range;
+      o[k++] = p.grow;
+    }
+    this.n += p.runs;
+    p.n++;
+  }
+  flush(eye, reach) {
+    this.g.instanceCount = this.n;
+    this.g.boundingSphere.center.copy(eye);
+    this.g.boundingSphere.radius = reach + 40;
+    this.buf.clearUpdateRanges();
+    this.buf.addUpdateRange(0, this.n * 4);
+    this.buf.needsUpdate = true;
+    this.mesh.visible = this.n > 0;
+  }
+}
 export class Pool {
   // grow: 'out' for parts that sit on a wall (their z is away from it), 'up' for things that stand on something
   // far: a simpler model for copies more than `near` metres away; shade: the plain shape that casts its shadow, 'box' or 'drum',
   // from `lift` of its height up and `slim` of its width
-  constructor(
-    name,
-    geo,
-    { range = 300, max = 8000, shade = null, lift = 0, slim = 0.94, grow = 'up', far = null, near = 130 } = {},
-  ) {
-    Object.assign(this, { name, range, max, near, shape: shade, lift, slim, n: 0 });
-    const g = (this.g = new THREE.InstancedBufferGeometry());
-    if (geo.index) g.setIndex(geo.index);
-    for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
+  constructor(name, geo, { range = 300, shade = null, lift = 0, slim = 0.94, grow = 'up', far = null, near = 130 } = {}) {
+    Object.assign(this, { name, range, near, shape: shade, lift, slim, n: 0, grow: grow === 'out' ? 1 : 0 });
     this.tris = (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
     geo.computeBoundingBox();
     this.box = geo.boundingBox;
+    this.g = geo;
+    this.runs = 0; // of its model in the table; none yet
+    doze(geo); // until somebody comes within reach of it
+    if (far) this.far = new Pool(name + ' (far)', far, { range, grow });
+  }
+  /** Is its model there? It is opened when it is first asked for */
+  ready(parts) {
+    if (!this.runs && awake(this.g)) parts.model(this);
+    return this.runs > 0;
+  }
+}
+// a plain shape that throws shadows for others
+class Shade {
+  constructor(name, geo, { range, max }) {
+    Object.assign(this, { name, range, max, n: 0 });
+    const g = (this.g = new THREE.InstancedBufferGeometry());
+    g.setIndex(geo.index);
+    for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
+    this.tris = geo.index.count / 3;
     this.alloc(256);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), range + 40);
-    this.uR = v(new THREE.Vector2(range, grow === 'out' ? 1 : 0));
-    const u = { uRange: this.uR, ...lights };
-    if (name[0] !== '*') {
-      this.mesh = new THREE.Mesh(g, mat(SOLID_VS, COMMON + SOLID_FS, u, { side: 2, defines: { INST: 1 } }));
-      this.mesh.renderOrder = -1; // not worth drawing again for the river's mirror
-      scene.add(here(this.mesh));
-    } else {
-      this.mesh = new THREE.Mesh(g, mat(SOLID_VS, DEPTH, u, { side: 2, defines: { INST: 1 } }));
-      this.mesh.grain = 4; // small things: only for the finer shadow maps
-      shadowScene.add(here(this.mesh));
-    }
+    this.mesh = new THREE.Mesh(
+      g,
+      mat(SOLID_VS, DEPTH, { uRange: v(new THREE.Vector2(range, 0)) }, { side: 2, defines: { INST: 1 } }),
+    );
+    this.mesh.grain = 4; // small things: only for the finer shadow maps
     this.mesh.name = name;
-    this.mesh.matrixAutoUpdate = false;
-    this.mesh.visible = false;
-    doze(g); // until somebody comes within reach of it
-    if (far) this.far = new Pool(name + ' (far)', far, { range, max, grow });
+    this.mesh.matrixAutoUpdate = this.mesh.visible = false;
+    shadowScene.add(here(this.mesh));
   }
   alloc(n) {
     this.cap = n;
@@ -63,9 +201,7 @@ export class Pool {
     this.buf.clearUpdateRanges();
     this.buf.addUpdateRange(0, this.n * 12);
     this.buf.needsUpdate = true;
-    this.up ||= this.n > 0 && awake(this.g);
-    this.mesh.visible = this.n > 0 && this.up;
-    return this.n > 0 && !this.up; // it is being opened: ask again
+    this.mesh.visible = this.n > 0;
   }
 }
 const proxy = {
@@ -82,14 +218,15 @@ export class Field {
     this.reach = 0;
     this.todo = this.held = 0; // things left over, and for how many frames
     this.due = []; // sites in reach that are still to be made
-    this.shut = []; // pools in reach whose model still sleeps
+    this.shut = new Set(); // pools in reach whose model still sleeps
+    this.parts = new Parts(scale < 1);
     for (const k in proxy) {
       const g = proxy[k],
         n = g.attributes.position.count;
       g.setAttribute('aC', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
       g.setAttribute('aM', new THREE.BufferAttribute(new Float32Array(n), 1));
       g.setAttribute('aW', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
-      this.add('*' + k, g, { range: SHADE * 1.2, max: 5000 });
+      this.pools.set('*' + k, new Shade('*' + k, g, { range: SHADE * 1.2 * scale, max: 5000 }));
     }
   }
   add(name, geo, o = {}) {
@@ -155,7 +292,7 @@ export class Field {
         );
       }
     }
-    s.rows = [...L].map(([k, a]) => [this.pools.get(k), new Float32Array(a)]);
+    s.rows = [...L].map(([k, a]) => ({ p: this.pools.get(k), a: new Float32Array(a), at: 0, age: -1 })); // at: where in the table, while age is the table's
   }
   // refill after the eye has moved; ms limits how long new sites may take to make
   update(eye, ms = 2) {
@@ -164,11 +301,14 @@ export class Field {
     if (!moved && (!this.todo || !this.rest(eye, ms))) return;
     this.ver = version();
     this.at = (this.at || new THREE.Vector3()).copy(eye);
-    this.due.length = this.shut.length = this.held = 0;
+    this.due.length = this.held = 0;
+    this.shut.clear();
     const t0 = performance.now(),
       R = this.reach * 1.06;
-    const all = this.drawn;
-    for (const p of all) p.n = 0;
+    const { parts } = this,
+      { rows } = parts;
+    for (const p of this.drawn) p.n = 0;
+    parts.n = 0;
     for (const s of this.sites) {
       const dx = s.x - eye.x,
         dy = s.y - eye.y,
@@ -185,39 +325,80 @@ export class Field {
         this.fill(s);
       }
       const seen = within(dx, dz, s.r + Math.max(6, eye.y * 0.04) + 2);
-      for (const [p, a] of s.rows) {
-        const cast = p.name[0] === '*', // these throw the shadows, so they are needed behind the eye too
-          q = cast ? SHADE * this.scale : p.range * 1.06;
-        if (d > q || !(seen || cast)) continue;
-        const n = a.length / 12,
-          to = p.far && d > p.near ? p.far : p;
-        if (d + 2 * s.r < q && (to !== p || !p.far || d + 2 * s.r < p.near)) {
-          if (!to.room(n)) continue;
-          to.arr.set(a, to.n * 12);
-          to.n += n;
+      for (const own of s.rows) {
+        const { p, a } = own;
+        if (p instanceof Shade) {
+          this.shade(p, a, d, s.r, eye);
           continue;
         }
-        for (let i = 0; i < a.length; i += 12) {
-          const x = a[i] - eye.x,
-            y = a[i + 1] - eye.y,
-            z = a[i + 2] - eye.z,
-            e = x * x + y * y + z * z;
-          if (e > q * q) continue;
-          const t = p.far && e > p.near * p.near ? p.far : p;
-          if (!t.room(1)) continue;
-          const o = t.arr,
-            k = t.n++ * 12;
-          for (let j = 0; j < 12; j++) o[k + j] = a[i + j];
+        const q = p.range * 1.06;
+        if (d > q || !seen || p.off) continue;
+        if (own.age !== rows.age) {
+          // on to the card with it. No room: all that is there goes, and what is in reach now comes again
+          const at = rows.put(a);
+          if (at < 0) {
+            if (rows.n < rows.layers * EACH * 0.5 || this.again) rows.open(Math.ceil(rows.layers * 1.5));
+            rows.empty();
+            this.again = true;
+            this.at = null;
+            this.update(eye, ms);
+            this.again = false;
+            return;
+          }
+          own.at = at;
+          own.age = rows.age;
+        }
+        // whole sites are in or out, as a rule; at the edge of the reach, or of the finer model, each copy is looked at
+        const whole = d + 2 * s.r < q,
+          one = !p.far || d > p.near || d + 2 * s.r < p.near;
+        for (let i = 0, k = own.at; i < a.length; i += 12, k++) {
+          let t = p.far && d > p.near ? p.far : p;
+          if (!whole || !one) {
+            const x = a[i] - eye.x,
+              y = a[i + 1] - eye.y,
+              z = a[i + 2] - eye.z,
+              e = x * x + y * y + z * z;
+            if (e > q * q) continue;
+            t = p.far && e > p.near * p.near ? p.far : p;
+          }
+          if (t.runs || t.ready(parts)) parts.put(t, k);
+          else this.shut.add(t);
         }
       }
     }
     this.due.sort((a, b) => b.d - a.d); // the nearest is taken first, from the end
-    for (const p of all) if (p.flush(eye)) this.shut.push(p);
+    for (const p of this.pools.values()) if (p instanceof Shade) p.flush(eye);
+    parts.flush(eye, this.reach);
     this.settled();
+  }
+  // these throw the shadows, so they are needed behind the eye too
+  shade(p, a, d, r, eye) {
+    const q = SHADE * this.scale;
+    if (d > q) return;
+    if (d + 2 * r < q) {
+      const n = a.length / 12;
+      if (!p.room(n)) return;
+      p.arr.set(a, p.n * 12);
+      p.n += n;
+      return;
+    }
+    for (let i = 0; i < a.length; i += 12) {
+      const x = a[i] - eye.x,
+        y = a[i + 1] - eye.y,
+        z = a[i + 2] - eye.z;
+      if (x * x + y * y + z * z > q * q || !p.room(1)) continue;
+      for (let j = 0, k = p.n++ * 12; j < 12; j++) p.arr[k + j] = a[i + j];
+    }
+  }
+  /** a kind that is put away for a while, umbrellas in the dry */
+  hide(p, off) {
+    if (p.off === off) return;
+    p.off = off;
+    this.at = null;
   }
   settled() {
     const was = this.todo;
-    this.todo = this.due.length + this.shut.length;
+    this.todo = this.due.length + this.shut.size;
     if (was && !this.todo) shadowsDirty();
   }
   // What the last filling left over, while the eye stays where it is: sites to be made and sleeping models that are being opened.
@@ -229,7 +410,9 @@ export class Field {
       const s = this.due.pop();
       if (s.make) this.fill(s);
     }
-    this.shut = this.shut.filter((p) => p.flush(eye));
+    const slept = this.shut.size;
+    for (const p of this.shut) if (p.ready(this.parts)) this.shut.delete(p);
+    if (slept && !this.shut.size) return true;
     if (had && (!this.due.length || ++this.held >= 10)) return true;
     this.settled();
     return false;

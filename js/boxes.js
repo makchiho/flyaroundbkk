@@ -2,6 +2,7 @@
 // their one buffer only what lies in view goes to the card. A street shows a tenth of the cell one stands in, on a phone held upright less.
 // The sizes stay apart, the tall ones first (n: how many up to each size), for the small ones are not drawn from far away.
 import * as THREE from 'three';
+import { covers } from './behind.js';
 const T = 8, // tiles along a side
   GAP = 300, // houses out of sight that are drawn along rather than ask for another call
   GROUPS = 3,
@@ -28,7 +29,8 @@ export function tiles({ a, b, ag }, n, S) {
     at = new Uint32Array(GROUPS * T * T + 1), // where each tile of each size begins
     turn = new Uint16Array(all),
     // of every tile, metres from the middle of the cell: west, north, east, south
-    room = new Float32Array(T * T * 4).map((_, i) => (i % 4 < 2 ? 1e9 : -1e9));
+    room = new Float32Array(T * T * 4).map((_, i) => (i % 4 < 2 ? 1e9 : -1e9)),
+    tall = new Float32Array(T * T).fill(-1e9); // and how high its houses reach, with their roofs
   for (let i = 0, g = 0; i < all; i++) {
     while (i >= n[g]) g++;
     const x = a[i * 4] / 65535,
@@ -38,6 +40,7 @@ export function tiles({ a, b, ag }, n, S) {
       X = (x - 0.5) * S,
       Z = (0.5 - y) * S;
     turn[i] = g * T * T + t;
+    tall[t] = Math.max(tall[t], b[i * 4 + 1] / 20 + (ag ? ag[i * 2] : 0) + Math.min(a[i * 4 + 2], a[i * 4 + 3]) / 50 + 4);
     at[turn[i] + 1]++;
     room[t * 4] = Math.min(room[t * 4], X - r);
     room[t * 4 + 1] = Math.min(room[t * 4 + 1], Z - r);
@@ -54,7 +57,7 @@ export function tiles({ a, b, ag }, n, S) {
     d[j * 10 + 9] = 4 * ((turn[i] / (T * T)) | 0);
     if (h) ((h[j * 2] = ag[i * 2]), (h[j * 2 + 1] = ag[i * 2 + 1]));
   }
-  return { at, room, d, h };
+  return { at, room, tall, d, h };
 }
 /** Stretches [from, to] of the sizes up to `most` whose tiles sees(tile, size) lets through; no more of them than `calls` */
 export function stretches(at, sees, most, out, calls = 8, gap = GAP) {
@@ -83,6 +86,7 @@ export class Boxes {
     const q = tiles(D, D.n, S);
     this.at = q.at;
     this.room = q.room;
+    this.tall = q.tall;
     this.data = new THREE.InstancedInterleavedBuffer(q.d, 10);
     this.lie = q.h && new THREE.InstancedInterleavedBuffer(q.h, 2);
     this.form = form;
@@ -105,7 +109,7 @@ export class Boxes {
   }
   // which tiles are in view. mid: the middle of the cell, y0, y1: its lowest and highest point
   look(cone, mid, y0, y1, eye) {
-    const { room, seen, far } = this;
+    const { room, tall, seen, far } = this;
     box.min.y = y0;
     box.max.y = y1;
     for (let t = 0; t < T * T; t++) {
@@ -115,6 +119,11 @@ export class Boxes {
         x1 = (box.max.x = mid.x + room[t * 4 + 2]),
         z1 = (box.max.z = mid.z + room[t * 4 + 3]);
       seen[t] = +cone.intersectsBox(box);
+      if (eye && seen[t]) {
+        box.max.y = Math.min(y1, tall[t]);
+        if (covers(box)) seen[t] = 0;
+        box.max.y = y1;
+      }
       if (eye) far[t] = Math.hypot(Math.max(x0 - eye.x, 0, eye.x - x1), Math.max(z0 - eye.z, 0, eye.z - z1));
     }
   }

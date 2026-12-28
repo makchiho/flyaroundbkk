@@ -1,5 +1,5 @@
 // The ground floor behind the main doors: the entrance hall under the great arch and what goes on under the tracks, as far as the moving stairs.
-import { M } from './mat.js';
+import { M } from './kit.js';
 import { letters } from './wings.js';
 import { LOW, PLATFORMS, RUN, FLIGHTS, WEST } from './plan.js';
 import { floor, ceiling, wall, block, pierced } from './shape.js';

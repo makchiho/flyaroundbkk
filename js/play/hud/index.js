@@ -71,7 +71,7 @@ export async function init(c) {
   S.root.dataset.hand = hands.kind;
   onHand('kind', (k) => ((S.root.dataset.hand = k), hint(), hand()));
   play.on('mode', (m, was) => mode(m, was));
-  play.on('hint', (w, sec) => (first.on && !first.placed ? 0 : S.line(own(w), sec))); // on the first way down one sees that one is landing
+  play.on('hint', (w, sec) => S.line(own(w), sec));
   play.on('place', () => (falling = 0));
   play.on('brought', brought);
   // others first: what lies at hand is nearer than something that has yet to come
@@ -122,7 +122,8 @@ function mode(m, was) {
   if (out) hint(m, was);
 }
 // how it is done, said once for each way of getting about and each kind of hand
-let hintDue = 0,
+let coming = false,
+  hintDue = 0,
   falling = 0; // until when one may still be on the way down: nobody reads how to walk in mid-air
 const landing = (now) => covered() || (now < falling && !(play.ride?.way >= 1));
 // and the first picture of a place is looked at for a moment before anything is offered in it
@@ -498,4 +499,7 @@ function words(now) {
   // standing about, nothing asked: the picture alone
   const idle = hands.at > 14 && me.speed < 0.4 && !way.goal && !task && !mine && !first.on;
   if (idle !== quiet) S.root.classList.toggle('quiet', (quiet = idle));
+  // on the way down there is nothing to steer yet
+  const down = landing(now);
+  if (down !== coming) S.root.classList.toggle('coming', (coming = down));
 }

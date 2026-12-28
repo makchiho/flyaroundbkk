@@ -1,8 +1,8 @@
 // Modelling kit of the old town. Used like Build (js/build.js: at, push, pop, move, turn, ink, box, loft, rod), but every vertex also carries a second
 // colour, the size of the panel it lies on and baked floodlight, and everything is indexed and packed into 40 bytes.
 // Local axes: x along, y up, z to the right of x (south when the angle is 0). Outlines for prism() and flat() are plan points (east, north).
-import * as THREE from 'three';
 import earcut from '../../../lib/earcut.js';
+import { ballOf } from '../ready.js';
 export const T = {
   plaster: 0, // limewashed wall
   gilt: 1, // gold leaf
@@ -466,23 +466,22 @@ export class Mk {
   get tris() {
     return this.i / 3;
   }
-  geo() {
-    const g = new THREE.BufferGeometry(),
-      n = this.n,
-      f = (a, k, norm) => new THREE.BufferAttribute(a.slice(0, n * k), k, norm),
-      I = new THREE.InterleavedBuffer(this.u.slice(0, n * 4), 4);
-    g.setAttribute('position', f(this.p, 3));
-    g.setAttribute('aN', f(this.nr, 4, false));
-    g.setAttribute('aC', f(this.c, 4, true));
-    g.setAttribute('aD', f(this.d, 4, true));
-    g.setAttribute('aW', new THREE.InterleavedBufferAttribute(I, 4, 0));
-    g.setIndex(new THREE.BufferAttribute(this.ix.slice(0, this.i), 1));
-    g.computeBoundingSphere();
-    return g;
+  /** what ../shape.js makes a shape of */
+  raw() {
+    const { n } = this,
+      p = this.p.slice(0, n * 3);
+    return {
+      a: {
+        position: [p, 3],
+        aN: [this.nr.slice(0, n * 4), 4],
+        aC: [this.c.slice(0, n * 4), 4, true],
+        aD: [this.d.slice(0, n * 4), 4, true],
+        aW: [this.u.slice(0, n * 4), 4],
+      },
+      loose: 'aW',
+      i: this.ix.slice(0, this.i),
+      ball: ballOf(p),
+      tris: this.tris,
+    };
   }
 }
-export const model = (f) => {
-  const b = new Mk();
-  f(b);
-  return b.geo();
-};

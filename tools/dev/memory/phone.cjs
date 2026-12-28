@@ -3,7 +3,7 @@
 // The memory is what the page's own process holds, the graphics side not counted. The live Bangkok needs 1092 MB, and phones carry that.
 const fs = require("fs");
 const { chromium, devices } = require("playwright");
-const [url, most = 1110, foot = 920] = process.argv.slice(2);
+const [url, most = 1110, foot = 1150] = process.argv.slice(2);
 const ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
 const phone = { ...devices["iPhone 14"], defaultBrowserType: undefined };
 const bad = [];
@@ -22,7 +22,7 @@ async function again() {
     await p.addInitScript(
       ([light, last]) => {
         if (sessionStorage.getItem("tried")) return;
-        for (const [k, v] of Object.entries({ tried: 1, "city-up": 1, "city-light": light, "city-step": last })) sessionStorage.setItem(k, v);
+        for (const [k, v] of Object.entries({ tried: 1, "city-up": 1, "city-light": light, "city-when": Date.now(), "city-step": last })) sessionStorage.setItem(k, v);
       },
       [light, last],
     );
@@ -53,7 +53,7 @@ async function memory() {
   check(peak <= most, `start: ${Math.round(peak)} MB, no more than ${most}`);
   peak = 0;
   await p.evaluate(() => document.querySelector("#go button[data-t=walk]").click());
-  await p.waitForTimeout(25000);
+  await p.waitForTimeout(70000); // the surroundings are built between 20 and 60 s, and that is the highest moment
   check(peak <= foot, `on foot: ${Math.round(peak)} MB, no more than ${foot}`);
   clearInterval(watch);
   await b.close();

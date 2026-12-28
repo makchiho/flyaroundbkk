@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { rest, MAN, WOMAN, BONE, PARENT, BODY } from '../../js/play/hero/rig.js';
 import { ACTS, FIXED } from '../../js/th/folk/acts.js';
+import { held } from '../../js/th/folk/hold.js';
 import { Poser, gait, fresh, set, strideOf } from '../../js/th/folk/pose.js';
 let n = 0;
 const test = (name, f) => (f(), n++, process.argv.includes('-v') && console.log('ok', name));
@@ -119,5 +120,45 @@ test('standing at ease no bone is far from where the clothes were cut: no leg on
         assert.ok(a < 1.25, `${n} is turned by ${((a * 180) / Math.PI).toFixed(0)} degrees`);
       }
     }
+});
+test('who drums or strums to a song keeps its time', () => {
+  for (const [act, side, own] of [
+    ['drum', 'handL', 1.9],
+    ['strum', 'handR', 2.1],
+  ])
+    // prettier-ignore
+    for (const rate of [undefined, 2.1, 1 / 0.62]) {
+      const p = new Poser(rest(MAN), 1.72);
+      let up = 0,
+        last = [0, 0];
+      for (let t = 0; t < 20; t += 0.01) {
+        const w = { t, seed: 0.3, go: 0, phase: 0, stride: 1.3, rate },
+          P = gait(fresh(), { ...w, t: 0 });
+        ACTS[act](P, 1, t, w);
+        p.set(P, 0, 0, 0, 0);
+        const y = P3(p, side)[1];
+        if (last[1] > last[0] + 1e-6 && last[1] >= y + 1e-6 && last[1] > 0.02) up++; // the top of a stroke
+        last = [last[1], y];
+      }
+      near(up / 20, rate ?? own, 0.12, act);
+    }
+});
+test('a carrier bag hangs down, whichever way its bearer goes', () => {
+  for (const b of [MAN, WOMAN])
+    for (const yaw of [0, 1, 2.5, 4])
+      for (let f = 0; f < 1; f += 0.09) {
+        const p = new Poser(rest(b), b.tall),
+          w = { t: f * 5, seed: 0.37, go: 1, phase: f, stride: 1.25, fem: b.fem },
+          P = gait(fresh(), w);
+        ACTS.bag(P, 1, w.t, w);
+        p.set(P, 0, 0, 0, yaw);
+        const [x, y, z, at] = held('bag', p, 'R');
+        near(y[1], 1, 1e-6, 'its handles up');
+        near(x[1] ** 2 + z[1] ** 2, 0, 1e-6, 'level');
+        near(x[0] * (y[1] * z[2] - y[2] * z[1]) - x[1] * (y[0] * z[2] - y[2] * z[0]) + x[2] * (y[0] * z[1] - y[1] * z[0]), 1, 1e-6, 'neither squashed nor inside out'); // prettier-ignore
+        const wrist = p.point(BONE.handR, ...[0, 1, 2].map((i) => p.rest[BONE.handR * 3 + i]));
+        near(dist(at, wrist), 0.09, 0.02, 'in the hand');
+        assert.ok(at[1] > 0.45, 'clear of the ground: ' + at[1]);
+      }
 });
 console.log(n, 'groups of checks passed');

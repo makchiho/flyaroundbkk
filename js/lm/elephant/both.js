@@ -9,13 +9,13 @@ export { frame, mid };
 export class Near extends Fine {
   // one side of a building, p to q with the outside on the right
   wall(P, y0, y1, style, o) {
-    this.k.wall(P, y0, y1, style, o);
-    return this;
+    return this.on(() => this.k.wall(P, y0, y1, style, o));
   }
   // what only the close view has; every piece is a step of its own, so that the page never waits long
   fine(...pieces) {
-    for (const f of pieces) this.k.step(() => f(this.k));
-    return this;
+    return this.on(() => {
+      for (const f of pieces) this.k.step(() => f(this.k));
+    });
   }
 }
 export class Far extends Prisms {

@@ -99,3 +99,108 @@ first picture on foot on the computer, for with drawing in software neither page
 On the line, phone: code 2.2 MB, squares 3.8 MB, shores, main roads and what is cut out 1.7 MB (the last two still as numbers of 32 bits, js/shore.js shows how to
 halve them), leaves 0.55 MB, bark 0.27 MB. After the first picture the laptop fetches 40 MB more before the first step: photographs, `th/soil.webp` 2.2 MB,
 `th/land/far.png` 2.3 MB, the large leaves 1.9 MB.
+
+## Straight on without thinking, four ways (28 December, 11:20 UTC)
+
+Phone, Walk, thumb held up, from the start at (520.5, 30), x and z of the scene. Unpacked page; the game told thirty pictures a second, so this says nothing about speed.
+
+| way | what happens |
+| --- | --- |
+| ahead (yaw 10, three minutes) | 130 m to the crossing and over Rama I, then the railing before the temple at (543, -103) for good. A fair end: one sees it. The cabinet at (538, -71) no longer holds anybody |
+| right (100) | house front after 45 m |
+| left (280) | shop window after 30 m |
+| back (190) | caught for about 15 s on a cabinet in the middle of the pavement at (511, 87), then free, 80 m further without a stop |
+
+Ahead, after 20 s at (532, -37), a no-parking sign hangs right before the camera and fills up to the upper third of the picture: four walks of four
+(`shots/walk-four-ways.jpg`, left; right the cabinet).
+
+## Later on 28 December
+
+**From the first picture to the first step** (`hud`, "one is set down when the street at the feet is there"), measured in turns, seconds, three runs each. Counted from the
+first picture on, for the tap is taken up only when the page has time:
+
+| | before | after |
+| --- | --- | --- |
+| laptop | 22.2 20.8 22.2 | **14.7 14.3 14.3** |
+| phone | 7.5 7.7 8.7 | **4.9 4.6 5.0** |
+
+It is not paid for with a barer street: at the first step about 90 % of the triangles are there on the phone and 60 to 70 % on the laptop, before and after.
+
+**The ground's photographs wait for the first picture of the opening flight** (js/engine.js `photoStream`). How many had come by then was a matter of luck, none to six; the
+picture is the same with none (phone 0.12 % of points differ by more than 24, laptop 0.15 %, as much as between two pictures of the same page). Not for links to
+places, which look from other heights. MB asked for before the first picture:
+
+| | before | after |
+| --- | --- | --- |
+| slow phone | 11.0 - 13.3 (limit 12) | **10.7** |
+| phone | 10.7 | 10.7 |
+| laptop | 14.5 - 15.8 | **10.7 - 11.6** |
+
+No gain in seconds: slow phone, nine runs each in turns, 25.1 on average before and 25.8 after, with 23.5 to 29.5 between single runs.
+
+**The first ten seconds in the street** (`minute.cjs --step --ten`, `--drive` for the car; packed page, in turns, nothing drawn by the card). After the first step a laptop showed
+some 10 pictures a second, and 58 a minute later: no single part is slow, the city goes on being built for 30 to 60 seconds and all of it presses into the same
+pictures. Building had a fifth of the time since the last picture, so long pictures made the next ones longer. Now, for 20 s after the eye has come down into
+the street, it has 6 ms of each; the streets go before places more than 1.5 km off (js/engine.js `stream`, js/hooks.js `runJobs`). (In the "after" of this table the signs of
+Siam's blocks were painted one by one as well; alone that was no proven gain, and js/hero/sign.js now has its owner's own way for it.)
+
+| | pictures in 10 s, before | after | tasks over 100 ms, before | after |
+| --- | --- | --- | --- | --- |
+| laptop, on foot | 92 110 96 | **152 136 129** | 33 25 30 | **12 20 16** |
+| laptop, by car | 107 87 | **130 124** | 34 43 | **18 21** |
+| phone, on foot | 268 280 | 282 276 | 4 4 | 1 2 |
+
+Not paid for with a street that is finished later: laptop on foot 44 31 45 s before, 40 44 45 s after. Tasks over 50 ms are about as many as before (89 and 83 on average), only shorter.
+What did not help: the 6 ms for good instead of for 20 s. The slow phone then had its last streets later (68 s and more than 70, against 63 and 48).
+
+Once more with everybody's work merged, js/engine.js and js/hooks.js alone exchanged, laptop on foot, three runs each. **It has a price:** the work is put off, not
+saved, and the third ten seconds have fewer pictures than before.
+
+| | before | after |
+| --- | --- | --- |
+| pictures, 0 to 10 s | 97 110 66 | **151 109 163** |
+| 10 to 20 s | 154 157 110 | 168 178 167 |
+| 20 to 30 s | **415 434 163** | 227 165 230 |
+| tasks over 100 ms, 0 to 10 s | 28 24 45 | **14 26 9** |
+| streets and Siam's blocks finished after, s | 29 28 41 | 27 30 39 |
+
+**Corrected:** I wrote that a laptop does not hear the tap on Walk for 6 to 9 seconds. That was the tool: Playwright's click() waits for the page before it presses. Pressed as a
+finger does it, the page hears it within 0.01 to 0.24 s. The wait itself is real, it only lies after the tap. When Walk or Drive is tapped as soon as the first
+picture is there, seconds from the tap to the first step: laptop on foot 12.5 to 16.3, by car 20 to 24, phone on foot 3.6 to 4.5. This change does not alter that.
+
+## From the tap to the first metre
+
+Tapped as soon as the first picture is there, packed page, nothing drawn by the card, `minute.cjs --step --ten` (and `--drive`), before and after in turns. Seconds from the tap
+to the first step or metre:
+
+| | before | after |
+| --- | --- | --- |
+| laptop, on foot | 19.0 19.5 19.6 | **4.6 3.6 4.0** |
+| laptop, by car | 28.2 25.6 31.1 | **9.0 9.3 9.5** (aim 8) |
+| phone, on foot | 3.8 3.4 3.8 | **2.1 2.0 2.1** |
+| phone, by car (one run) | 10.2 | **3.5** |
+| slow phone, on foot (one run) | 12.7 | **2.7** |
+
+The first picture comes no later. What the seconds were, laptop by car, one run with marks, from the tap on (it came 1.3 s after the first picture):
+
+| s | what | needed for the first metre? |
+| --- | --- | --- |
+| 0 - 9 | the game is set up. All its files are there after 1 to 2 s; the rest is waiting: a timer of 30 ms took 4.2 s, one `await` 3.2 s | the interface and the car, a second of work |
+| 9 - 21.5 | the loop in panels.js, until its limit. It waited for "no work left anywhere in the city", and the ground there was made firm and cleared again in turns | ground and solid things within 34 m |
+| 21.5 - 23 | a blink of dark, the car | yes |
+
+On foot the same setting up took 9 to 15 s, and coming down 3 to 10 s: for ground 50 m round, trees, poles and the last of Siam's blocks near by.
+
+The cuts, one commit each. Laptop on foot, two runs each: before 15.3 18.1, with the first 10.5 9.7, with the second 5.1 5.5, with all 3.7 5.7.
+
+1. js/main.js: where long pictures follow upon each other the browser lets timers, files and answers of workers wait. After a picture of more than 40 ms they have their turn first.
+2. js/play/index.js, on foot over Siam: down one second after the ground carries 30 m round, whatever trees, poles or blocks are still missing. Jumps to other places wait as before.
+3. js/play/hud/panels.js, js/play/solid.js, by car: a second for work elsewhere, no more; what has been made firm for somebody about to come down is not cleared. 17 -> 12 s.
+4. js/play/hud/start.js: ground and street there are made from the tap on, by car too, while the game is still being set up.
+
+**What it costs.** One comes down into a street that is still filling in: at the first step the laptop has about 70 % of its triangles on foot (2.4 of 3.4 million), by car 3.0 of 4.2, and the
+rest within 13 to 20 s. By the clock that is as early as before. And it does all this while one walks: 57 to 71 pictures in the first ten seconds on foot instead of 129 to 147, by
+car 79 to 112 instead of 97 to 131. The gain of the chapter above is used up by it on a laptop. A phone has as many as before.
+
+Pictures (left before, right after, a minute after the first step): eyes-landing.jpg. With everything drawn this machine takes the tap two minutes late, when nearly all stands. So they show that one arrives
+rightly, not how bare the street is at the first step; for that there are only the numbers above.

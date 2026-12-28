@@ -81,13 +81,14 @@ export const guard = (kind, f) => {
 // Work spread over frames: queue small jobs instead of doing a whole cell at once.
 // Work queued inside from(place, f) belongs to that place, and so does whatever its jobs queue in turn.
 export const jobs = [];
-export const places = new Map(); // name -> [[E, N], ...], where the work of a place shows, country metres
+export const places = new Map(); // name -> [[E, N], ...], where the work of a place shows, country metres (wide: how far it reaches beyond them)
 let owner = null,
   turn = 0;
 export const later = (f) => jobs.push({ f, of: owner });
 // Where somebody waits to be set down, { x, z } in the scene, or null. What they wait for is queued with sooner() and goes before everything else as
 // long as they do: work in many little steps lined up behind all the others again after each of them, and took ten seconds instead of one
-export const awaited = { at: null };
+// most: ms of it in one picture, as js/engine.js has set it for this machine
+export const awaited = { at: null, most: 8 };
 export const sooner = (f) => jobs.push({ f, of: owner, soon: true });
 // Work nobody sees, such as what one bumps into: it waits for as long as the loading screen is up. -> the job
 let held = null;
@@ -124,12 +125,14 @@ const away = (name, eye) => {
 // no other place made by hand is worked on.
 export const apart = { reach: Infinity, eye: null, first: null, after: null, wait: () => null };
 // (but not the rough shape of a place, '~', which is little and there to be seen from afar: a great Buddha on its hill)
+/** Is a place so far off that a phone leaves its work undone? */
+export const beyond = (of) => apart.reach < Infinity && !of.endsWith('~') && away(of, apart.eye) > apart.reach;
 let handing = null; // what wait() said when the jobs were last looked at
 const rests = (of) =>
   of &&
   (apart.after?.has(of) ||
     (!home() && !of.startsWith('th:')) ||
-    (apart.reach < Infinity && !of.endsWith('~') && !(apart.first?.(of) ?? away(of, apart.eye) <= apart.reach)) ||
+    (apart.reach < Infinity && !of.endsWith('~') && !(apart.first?.(of) ?? !beyond(of))) ||
     (handing && handing !== of && !of.startsWith('th:')));
 /** Does the work of a place rest just now? Then nobody should wait for it */
 export const resting = rests;
@@ -161,13 +164,21 @@ export function runPlain() {
 // The streets round the eye and the nearest place take turns; places further off wait. Each place's own work stays in order.
 // But for work given with sooner(): while somebody hangs in the air it goes before all other, its own place's too. So never give one step with later()
 // and a step that needs it with sooner().
-export function runJobs(ms = 3, eye = null, streets = false) {
+// reach: metres; a place further off than that does not take turns with the streets, it comes when they are done
+export function runJobs(ms = 3, eye = null, streets = false, reach = Infinity) {
   apart.eye = eye;
   handing = apart.wait();
   const t = performance.now(),
     far = new Map();
   for (const n of places.keys()) far.set(n, away(n, eye));
-  while (atWork() && performance.now() - t < ms) {
+  // asked once for every place: at the start there are thousands of jobs, and each was gone through again after every single one
+  const known = new Map(),
+    rest = (of) => {
+      if (!of) return false;
+      if (!known.has(of)) known.set(of, rests(of));
+      return known.get(of);
+    };
+  while (jobs.some((j) => !rest(j.of)) && performance.now() - t < ms) {
     let plain = -1,
       near = -1,
       best = Infinity;
@@ -175,11 +186,18 @@ export function runJobs(ms = 3, eye = null, streets = false) {
       const { of } = jobs[i];
       if (!of) {
         if (plain < 0) plain = i;
-      } else if ((far.get(of) ?? 0) < best && !rests(of)) [near, best] = [i, far.get(of) ?? 0];
+      } else if ((far.get(of) ?? 0) < best && !rest(of)) [near, best] = [i, far.get(of) ?? 0];
     }
-    const now = awaited.at ? jobs.findIndex((j) => j.soon && !rests(j.of)) : -1,
+    const now = awaited.at ? jobs.findIndex((j) => j.soon && !rest(j.of)) : -1,
       // (what was made by hand right there too: it does not take turns with the streets of the whole city)
-      first = now >= 0 ? [now] : awaited.at && best < 400 ? [near] : streets || ++turn & 1 ? [plain, near] : [near, plain],
+      first =
+        now >= 0
+          ? [now]
+          : awaited.at && best < 400
+            ? [near]
+            : streets || best > reach || ++turn & 1
+              ? [plain, near]
+              : [near, plain],
       [j] = jobs.splice(first[0] < 0 ? first[1] : first[0], 1);
     const s = performance.now();
     try {

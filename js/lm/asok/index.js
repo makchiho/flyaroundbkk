@@ -12,6 +12,7 @@ import * as towers from './towers.js';
 import station from './station.js';
 import lane, { korea } from './cowboy.js';
 import junction, { around, rows } from './street.js';
+import { inOrder, slowly } from '../steps.js';
 import { G, Q, shadowsDirty } from '../../engine.js';
 import { hero } from '../../hero/index.js';
 
@@ -63,12 +64,17 @@ export const landmarks = [
     },
   },
 ];
-export default function* fine(k) {
+export default (k) => inOrder(k, fine(k));
+function* fine(k) {
   afresh();
   styles(k);
   const t = new Near(k);
   for (const f of ALL) {
-    attempt(f, t, 'near:');
+    try {
+      yield* slowly(t, f);
+    } catch (e) {
+      console.error('asok, near:', f.name, e.stack || e);
+    }
     yield;
   }
   attempt(junction, k, 'street:');
@@ -86,7 +92,7 @@ export function update(dt, eye) {
   if (!k?.stat) return void (close = false);
   // umbrellas come out with the rain
   const brolly = hero.sys.field.pools.get('aq-brolly');
-  if (brolly && G.uWet.value < 0.2 !== dry) brolly.mesh.layers.mask = (dry = G.uWet.value < 0.2) ? 0 : 1;
+  if (brolly && G.uWet.value < 0.2 !== dry) hero.sys.field.hide(brolly, (dry = G.uWet.value < 0.2));
   const d = Math.hypot(at[0] - eye.x, at[1] + eye.z),
     now = d < range + (close ? 600 : 100);
   if (now === close && !landmarks.some((l) => l.o && l.o.a.visible === close)) return;

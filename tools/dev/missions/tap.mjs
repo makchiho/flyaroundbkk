@@ -1,5 +1,6 @@
 // One of the three stories of the start screen, from the finger on its picture to the card at the end, as a phone has it, on the packed page too:
-//   NODE_PATH=$(npm root -g) node tools/dev/missions/tap.mjs URL bkk/sit /abs/prefix [--every 8] [--most 1500] [--pick 0]
+//   NODE_PATH=$(npm root -g) node tools/dev/missions/tap.mjs URL bkk/sit /abs/prefix [--every 8] [--most 1500] [--pick 0] [--slow 20]
+// slow: no faster than this in a race, km/h, to see it lost
 // The robot of auto.js plays. The page is told thirty pictures a second and goes at most twice as fast as the clock; only what is photographed is drawn,
 // so this says what one sees and whether it can be finished, not how smoothly it goes. Pictures PREFIX-NN.png: at every step, every line of a scene, and
 // every so many seconds of the game.
@@ -11,6 +12,7 @@ const { chromium, devices } = createRequire(process.env.NODE_PATH + '/x.js')('pl
   EVERY = +opt('every', 8),
   MOST = +opt('most', 1500),
   PICK = +opt('pick', 0),
+  SLOW = +opt('slow', 40),
   [url, id, pre] = args,
   t0 = Date.now(),
   sec = () => ((Date.now() - t0) / 1000).toFixed(0) + 's';
@@ -31,8 +33,9 @@ await p.addInitScript(() => {
     veil = (o, n) => {
       const was = o[n];
       o[n] = function (...a) {
-        // small pictures are made at any time: the sky is baked piece by piece into some of them
-        if (!window.BLIND || large * tall < 270000) return was.apply(this, a);
+        // small pictures are made at any time: the sky is baked piece by piece into some of them. And the beds of the roads, js/cut.js: without them
+        // the hill lies over the road and whoever drives there
+        if (!window.BLIND || large * tall < 270000 || (large === 1024 && tall === 1024)) return was.apply(this, a);
       };
     };
   G.viewport = function (x, y, w, h) {
@@ -101,13 +104,13 @@ const robot = readFileSync(new URL('./auto.js', import.meta.url), 'utf8')
   .replace('let guide = null,\n  toScene = (E, N) => [E, -N];', 'const { toScene } = B.mods.play; let guide = play.way ?? null;')
   .replace('export function auto', 'function auto');
 await p.evaluate(
-  async ([robot, pick]) => {
+  async ([robot, pick, slow]) => {
     const m = B.mods.play;
     Object.assign(window, { play: m.play, solid: m.solid, camera: m.camera, T: { t: 0, hand: { move: [0, 0], look: [0, 0] }, step: (dt) => (T.t += dt) } }); // prettier-ignore
     for (const o of Object.values(B.mods)) if (o?.hud?.way) play.way = o.hud.way;
     B.mods.missions ??= { story: play.story };
     (0, eval)(robot);
-    auto(null, { pick });
+    auto(null, { pick, slow });
     play.read = () => {
       const { hand } = T,
         i = play.input;
@@ -122,7 +125,7 @@ await p.evaluate(
     window.PLAY = 0;
     window.TIMED = true;
   },
-  [robot, PICK],
+  [robot, PICK, SLOW],
 );
 const say = () => p.evaluate(() => { const r = play.story.run, u = r?.ui; return r ? { i: r.i, do: r.step_?.do, over: r.over, goal: u.goal?.[1], line: u.line && `${u.line.who}: ${u.line.en}`, n: u.line?.n, ask: !!u.ask, wide: !!u.wide, mode: play.mode, t: +T.t.toFixed(1) } : null; }), // prettier-ignore
   key = (s) => s && [s.i, s.wide ? s.n : 0, s.over, s.ask].join();

@@ -30,7 +30,7 @@ export class World {
   clock = (h) => (this.hour = h);
   weather = (k) => (this.sky = k);
   cue = (n) => this.log.push(n);
-  fade = () => {};
+  fade = (k) => (this.dark = k);
   move = (to, o) => {
     const p = this.at(to);
     Object.assign(this.me, {
@@ -65,7 +65,7 @@ export class World {
   settled = () => true;
   done = () => {};
 }
-/** Plays it. o: { pick: which answer to give, legs: metres between places, skip: impatient, lose: dawdles in races, fail(run) called every frame, book } */
+/** Plays it. o: { pick: which answer to give, legs: metres between places, skip: impatient, lose: dawdles in races, speed(t): metres a second in races, fail(run) called every frame, book } */
 export function play(mission, o = {}) {
   const W = new World(o),
     start = W.at(mission.at);
@@ -133,9 +133,15 @@ export function play(mission, o = {}) {
                 : 1.15
             : pace;
       const M = run.m.M && { ...run.m.M, path: run.m.road };
-      if (['race', 'chase', 'follow'].includes(s.do) && M && run.m.mine !== undefined) {
+      // (whoever is carried to the finish keeps still)
+      if (['race', 'chase', 'follow'].includes(s.do) && M && run.m.mine !== undefined && !run.m.gone) {
         const want = s.do === 'follow' ? M.s - max(28, (s.shy ?? 0) + 8) : run.m.mine + 1e9,
-          q = M.path.pose(min(want, run.m.mine + (s.do === 'chase' ? 1.28 : o.lose ? 0.4 : 1.12) * (s.pace ?? pace) * dt + 0.01));
+          q = M.path.pose(
+            min(
+              want,
+              run.m.mine + (o.speed?.(run.t) ?? (s.do === 'chase' ? 1.28 : o.lose ? 0.4 : 1.12) * (s.pace ?? pace)) * dt + 0.01,
+            ),
+          );
         if (s.do !== 'follow' || want > run.m.mine)
           Object.assign(me, { E: q[0], N: q[1], yaw: q[2], v: s.do === 'race' ? pace : v });
       } else {

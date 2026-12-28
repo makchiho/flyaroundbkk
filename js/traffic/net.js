@@ -45,6 +45,29 @@ hooks.shift.push((dx, dz) => {
     }
   for (const J of junctions) ((J.x += dx), (J.y -= dz));
 });
+// who shares the ground with whom is reckoned anew for those that begin or end where this one does, see tight(), and so is what follows on those that
+// lead here, see options()
+const anew = (w) => {
+  for (const u of w.from.in) u.next = null;
+  for (const u of w.from.out) u.tight = null;
+  for (const u of w.to.in) u.tight = null;
+};
+/** The browser compiles the whole step for things of one make, and notes for every field what has lain in it so far: a whole number, one with a fraction,
+ *  this sort of object or that. The first time a field gets something else, minutes later perhaps, all that is thrown away, and the next second
+ *  runs at a crawl. So the very first car, way and lane has everything in every field once. whole: fields that only ever hold whole numbers */
+const cast = new Set();
+export function mould(o, kind, whole = '') {
+  if (cast.has(kind)) return;
+  cast.add(kind);
+  const ints = whole.split(' ');
+  for (const k in o) {
+    const was = o[k];
+    if (typeof was === 'number') o[k] = ints.includes(k) ? was + 1 : 0.5;
+    else if (typeof was === 'boolean') o[k] = !was;
+    else ((o[k] = {}), (o[k] = []));
+    o[k] = was;
+  }
+}
 export class Way {
   constructor(e, dir) {
     this.e = e;
@@ -52,6 +75,7 @@ export class Way {
     this.len = e.len;
     this.c = e.c;
     this.lanes = [];
+    this.cars = 0; // so many of them for cars
     this.sig = null;
     this.stop = 1.5; // how far short of the end to stop at a red light
     this.ahead = 0; // how far past that line motorbikes creep
@@ -64,17 +88,18 @@ export class Way {
     this.to = dir > 0 ? e.b : e.a;
     this.from.out.push(this);
     this.to.in.push(this);
+    anew(this);
     this.next = null;
     this.t = 0;
     // Everything a way ever gets stands here (js/traffic/sim.js fills it in). A field that only some of them have gives them another shape, and
-    // the browser throws away what it has compiled of the whole step: a tenth of a second at a crawl. One half first: a number with a fraction
-    this.owe = this.had = 0.5;
+    // the browser throws away what it has compiled of the whole step: a tenth of a second at a crawl. See mould()
     this.owe = this.had = 0;
     this.grp = this.far = this.gate = 0;
     this.on = this.dead = this.slim = this.inner = false;
     this.mix = this.thick = undefined;
     this.tight = this.halt = null;
     this.halts = -1;
+    this.plan = { sig: null, grp: 0, inner: false, stop: 1.5, ahead: 0.5, zebra: [] }; // what linking() is working out for it
   }
   // ways that can follow this one, with the turn each asks for
   options() {
@@ -99,8 +124,7 @@ class Lane {
     this.o = o; // metres to the left of the centre line, along the street's own direction
     this.moto = moto;
     this.q = []; // vehicles, the leader first
-    this.turn = 0.5; // by how much the last one turned to come into it
-    this.turn = 0;
+    this.turn = 0; // by how much the last one turned to come into it
     this.wall = null; // who stands on it that is not of the traffic
   }
 }
@@ -177,6 +201,9 @@ function edge(x, y, h, w, c, f, cell, g, room) {
       }
     }
   }
+  mould(e, 'street', 'f');
+  mould(e.ways[0], 'way', 'dir cars grp far halts gate');
+  if (e.ways[0].lanes[0]) mould(e.ways[0].lanes[0], 'lane');
   return e;
 }
 const SLIM = 2.2, // the width of a car and 0.2 m on either side
@@ -199,13 +226,21 @@ function eased(room, len) {
   return { lo, hi, step, narrow };
 }
 // a lane keeps clear of the houses, and takes the middle where there is no room for that
+const C = new Float64Array(2);
 export function clear(F, s, o) {
-  const u = Math.max(0, Math.min(F.lo.length - 1.001, s / F.step)),
+  C[0] = s;
+  C[1] = o;
+  beside(F);
+  return C[1];
+}
+function beside(F) {
+  const o = C[1],
+    u = Math.max(0, Math.min(F.lo.length - 1.001, C[0] / F.step)),
     i = Math.floor(u),
     t = u - i,
     lo = F.lo[i] + (F.lo[i + 1] - F.lo[i]) * t + BESIDE,
     hi = F.hi[i] + (F.hi[i + 1] - F.hi[i]) * t - BESIDE;
-  return lo > hi ? (lo + hi) / 2 : o < lo ? lo : o > hi ? hi : o;
+  C[1] = lo > hi ? (lo + hi) / 2 : o < lo ? lo : o > hi ? hi : o;
 }
 // The map draws some main streets of the measured district as one line both ways, along the median: everybody drove on the grass there and
 // through the columns of the Skytrain. Such a street has a measured carriageway on either side of it, each in its own direction.
@@ -340,6 +375,7 @@ export function dropCell(k) {
     for (const w of e.ways) {
       w.from.out.splice(w.from.out.indexOf(w), 1);
       w.to.in.splice(w.to.in.indexOf(w), 1);
+      anew(w);
       w.dead = true;
       for (const n of [w.from, w.to])
         if (!n.out.length && !n.in.length) {
@@ -358,8 +394,19 @@ export const forget = () => {
   for (const l of edges.values()) for (const e of l) for (const w of e.ways) w.next = null;
 };
 export function link() {
-  if (!stale) return false;
+  for (const _ of linking());
+}
+let tied = 0; // how often it has been begun
+/** what linking() was at is dropped; relink() then does it all */
+export const untie = () => ((stale = true), tied++);
+/** the same a few streets at a time. All of it is worked out beside what holds until now and only then takes its place, street by street: lights
+ * keep time by where they stand, so that a junction half old, half new is the same one unless streets have come to it. If streets come or go
+ * meanwhile and are tied together at once, the older attempt gives up */
+export function* linking() {
+  if (!stale) return;
   stale = false;
+  const mine = ++tied;
+  let n = 0;
   const all = [];
   for (const l of edges.values()) for (const e of l) all.push(e);
   const up = new Map(),
@@ -369,11 +416,18 @@ export function link() {
       return r;
     };
   for (const e of all) {
+    if (!(++n & 255)) {
+      yield;
+      if (mine !== tied) return;
+    }
     for (const w of e.ways) {
-      w.next = w.tight = null;
-      w.sig = null;
-      w.inner = false;
-      w.zebra = [];
+      const p = w.plan;
+      p.sig = null;
+      p.inner = false;
+      p.grp = w.grp;
+      p.stop = w.stop;
+      p.ahead = w.ahead;
+      p.zebra = [];
     }
     if (e.c > 4.5 || (e.over && Math.max(...e.over) > 2.5)) continue;
     for (const n of [e.a, e.b]) if (!up.has(n)) up.set(n, n);
@@ -384,8 +438,12 @@ export function link() {
     const r = find(n);
     groups.has(r) ? groups.get(r).push(n) : groups.set(r, [n]);
   }
-  junctions = [];
+  const found = [];
   for (const [, g] of groups) {
+    if (!(++n & 127)) {
+      yield;
+      if (mine !== tied) return;
+    }
     const inside = new Set(g),
       app = [];
     for (const n of g)
@@ -408,11 +466,12 @@ export function link() {
       app: [],
       hero: junctionAt(x, y),
     };
-    for (const n of g) for (const w of n.in) if (w.len < 30 && inside.has(w.from)) w.inner = true;
+    for (const n of g) for (const w of n.in) if (w.len < 30 && inside.has(w.from)) w.plan.inner = true;
     for (const w of app) {
       const k = side.includes(w) ? 1 : 0;
-      w.sig = J;
-      w.grp = k;
+      const p = w.plan;
+      p.sig = J;
+      p.grp = k;
       const cross = Math.max(
         4,
         ...w.to.out
@@ -420,12 +479,12 @@ export function link() {
           .filter((q) => Math.abs(Math.sin(q.a0 - w.a1)) > 0.6)
           .map((q) => q.e.w),
       );
-      w.stop = Math.min(w.len * 0.45, cross * 0.5 + 6.5);
-      w.ahead = 1.5;
+      p.stop = Math.min(w.len * 0.45, cross * 0.5 + 6.5);
+      p.ahead = 1.5;
       J.app.push(w);
       if (J.hero >= 0) continue;
       // people cross here two seconds after this approach has gone red
-      const back = Math.max(1.5, w.stop - 3.9),
+      const back = Math.max(1.5, p.stop - 3.9),
         z = {
           s: w.len - back,
           half: 1.6,
@@ -433,14 +492,35 @@ export function link() {
           cycle: J.cycle,
           secs: 3 + (w.e.w + 5) / 1.15,
         };
-      w.zebra.push(z);
-      w.e.ways.find((q) => q !== w)?.zebra.push({ ...z, s: back });
+      p.zebra.push(z);
+      w.e.ways.find((q) => q !== w)?.plan.zebra.push({ ...z, s: back });
     }
-    junctions.push(J);
+    found.push(J);
   }
-  if (hero && home()) painted(all);
-  for (const J of junctions) for (const w of J.app) for (const q of w.e.ways) q.zebra.sort((a, b) => a.s - b.s);
-  return true;
+  if (hero && home())
+    for (const _ of painted(all)) {
+      yield;
+      if (mine !== tied) return;
+    }
+  for (const J of found) for (const w of J.app) for (const q of w.e.ways) q.plan.zebra.sort((a, b) => a.s - b.s);
+  yield;
+  if (mine !== tied) return;
+  for (const e of all) {
+    if (!(++n & 255)) {
+      yield;
+      if (mine !== tied) return;
+    }
+    for (const w of e.ways) {
+      const p = w.plan;
+      w.sig = p.sig;
+      w.grp = p.grp;
+      w.inner = p.inner;
+      w.stop = p.stop;
+      w.ahead = p.ahead;
+      w.zebra = p.zebra;
+    }
+  }
+  junctions = found;
 }
 // where a point lies on a street: metres along it and to its left, or null when it is off either end
 export function on(e, x, y) {
@@ -460,10 +540,12 @@ export function on(e, x, y) {
   return r;
 }
 // the stop lines and crossings really painted in the hero district take the place of the reckoned ones
-function painted(all) {
+function* painted(all) {
   const Z = zebras(),
     L = stopLines();
+  let n = 0;
   for (const e of all) {
+    if (!(++n & 63)) yield;
     if (e.c > 4.5 || e.over?.[0] > 2.5) continue;
     const m = e.X.length >> 1,
       near = (q) => Math.hypot(q.x - e.X[m], q.y - e.Y[m]) < e.len + 12;
@@ -471,7 +553,7 @@ function painted(all) {
       if (!near(z)) continue;
       const q = on(e, z.x, z.y);
       if (!q || Math.abs(q.o) > z.w / 2 + 2 || Math.abs(Math.cos(q.a - z.a)) < 0.85) continue;
-      for (const w of e.ways) w.zebra.push({ ...z, of: z, s: w.dir > 0 ? q.s : e.len - q.s });
+      for (const w of e.ways) w.plan.zebra.push({ ...z, of: z, s: w.dir > 0 ? q.s : e.len - q.s });
     }
     for (const l of L) {
       if (!near(l)) continue;
@@ -479,13 +561,14 @@ function painted(all) {
       if (!q || Math.abs(q.o) > 6) continue;
       for (const w of e.ways) {
         const s = w.dir > 0 ? q.s : e.len - q.s;
-        if (Math.cos(q.a + (w.dir > 0 ? 0 : Math.PI) - l.a) > 0.85 && w.len - s < 70) w.stop = w.len - s;
+        if (Math.cos(q.a + (w.dir > 0 ? 0 : Math.PI) - l.a) > 0.85 && w.len - s < 70) w.plan.stop = w.len - s;
       }
     }
     for (const w of e.ways) {
-      w.zebra.sort((a, b) => a.s - b.s);
-      const z = w.zebra.find((q) => q.s > w.len - w.stop);
-      if (z) w.ahead = Math.max(0, Math.min(3.4, z.s - z.half - 0.7 - (w.len - w.stop)));
+      const p = w.plan;
+      p.zebra.sort((a, b) => a.s - b.s);
+      const z = p.zebra.find((q) => q.s > w.len - p.stop);
+      if (z) p.ahead = Math.max(0, Math.min(3.4, z.s - z.half - 0.7 - (w.len - p.stop)));
     }
   }
 }
@@ -506,8 +589,9 @@ export function light(w, t) {
 // how far a lane of this way lies in one of another that begins or ends with it.
 const Pa = [0, 0, 0, 0],
   Pb = [0, 0, 0, 0];
-export function tight(w) {
-  if (w.tight) return w.tight;
+// (measured in a function of its own: one that holds another inside makes an object at every call, even if it goes back at once)
+export const tight = (w) => w.tight || narrows(w);
+function narrows(w) {
   const far = (end) => {
     let most = 0;
     for (const u of end ? w.to.in : w.from.out) {
@@ -546,11 +630,25 @@ export function redFor(w, t) {
   return (u - end + J.cycle) % J.cycle;
 }
 const P = [0, 0, 0, 0];
+const Q = new Float64Array(4);
 // point on a way p metres from its start, o metres to the left of the street's own direction: x, north, height, heading of travel
 export function at(w, p, o, out = P) {
+  Q[0] = p;
+  Q[1] = o;
+  onWay(w, Q);
+  out[0] = Q[0];
+  out[1] = Q[1];
+  out[2] = Q[2];
+  out[3] = Q[3];
+  return out;
+}
+/** The same with p and o in q[0] and q[1], and the answer in q (a Float64Array). A decimal handed to a function that the browser does not build into
+ *  its caller becomes an object, two for every vehicle in every step */
+export function onWay(w, q) {
   const e = w.e,
     D = e.D,
-    s = w.dir > 0 ? p : e.len - p;
+    s = w.dir > 0 ? q[0] : e.len - q[0];
+  let o = q[1];
   let a = 0,
     b = D.length - 1;
   while (b - a > 1) {
@@ -562,11 +660,15 @@ export function at(w, p, o, out = P) {
     tx = (e.X[b] - e.X[a]) / l,
     ty = (e.Y[b] - e.Y[a]) / l,
     c = t < 0 ? 0 : t > 1 ? 1 : t;
-  if (e.free) o = clear(e.free, s, o);
-  out[0] = e.X[a] + tx * t * l - ty * o;
-  out[1] = e.Y[a] + ty * t * l + tx * o;
-  out[2] = e.h ? e.h[a] + (e.h[b] - e.h[a]) * c : 0;
-  out[3] = w.dir > 0 ? Math.atan2(ty, tx) : Math.atan2(-ty, -tx);
-  return out;
+  if (e.free) {
+    C[0] = s;
+    C[1] = o;
+    beside(e.free);
+    o = C[1];
+  }
+  q[0] = e.X[a] + tx * t * l - ty * o;
+  q[1] = e.Y[a] + ty * t * l + tx * o;
+  q[2] = e.h ? e.h[a] + (e.h[b] - e.h[a]) * c : 0;
+  q[3] = w.dir > 0 ? Math.atan2(ty, tx) : Math.atan2(-ty, -tx);
 }
 export { wrap };

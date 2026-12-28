@@ -155,7 +155,8 @@ for (const [name, point] of Object.entries(POINTS)) {
   const [place, id] = point.split('/');
   if (!P[name]) bad('points.js', 'no place', name);
   const f = new URL(`../../js/th/${place}/index.js`, import.meta.url);
-  if (id[0] !== '@' && existsSync(f) && !readFileSync(f, 'utf8').includes(`id: '${id}'`)) bad('points.js', place, 'has no point', id);
+  if (id[0] !== '@' && existsSync(f) && !readFileSync(f, 'utf8').includes(`id: '${id}'`))
+    bad('points.js', place, 'has no point', id);
 }
 
 // ---- played ----
@@ -191,7 +192,11 @@ for (const m of ALL) {
   // and once as the slowest of all, where somebody else can win
   if (steps.some((s) => s.do === 'race' && s.lost))
     try {
-      for (const i of play(m, { legs, lose: true }).seen) seen.add(i);
+      const r = play(m, { legs, lose: true });
+      for (const i of r.seen) seen.add(i);
+      // carried to the finish in the dark one has not won, and the light comes on again
+      if (r.run.vars.won) bad(m.id, 'the slowest of all has won');
+      if (r.run.W.dark) bad(m.id, 'lost, and it stays dark');
     } catch (e) {
       bad(m.id, 'losing', e.stack.split('\n').slice(0, 3).join(' '));
     }
@@ -281,6 +286,11 @@ if (!only) {
   if (b.returned() !== 77 || Object.keys(ITEMS).length !== 77) bad('the book', 'gives back', b.returned());
 }
 // the start screen promises what the book keeps
+// the race on the start screen: decent driving and a minute at a red light still win it, dawdling does not
+for (const [v, won] of [[9.5, true], [7, false]]) {
+  const r = play(mission['side/saensaep'], { speed: (t) => (t > 40 && t < 100 ? 0 : v) });
+  if (!!r.run.vars.won !== won) bad('side/saensaep', v, 'm/s and a minute of standing: won', !!r.run.vars.won);
+} // prettier-ignore
 for (const o of OPENINGS) {
   const m = mission[o.id];
   if (!m || m.after?.length || String(m.name) !== String(o.name))

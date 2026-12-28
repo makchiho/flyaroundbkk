@@ -28,6 +28,7 @@ const casts = new Map(),
   asked = new Set();
 let worker = null,
   owed = 0; // kinds the worker still has to grow
+export const growing = () => owed > 0;
 export const local = { grow: null }; // tests may grow on the page itself
 export function want(id) {
   const c = casts.get(id);
@@ -37,8 +38,8 @@ export function want(id) {
   worker ??= new Worker(new URL('js/th/animals/worker.js', document.baseURI), { type: 'module' });
   worker.onmessage = ({ data }) => {
     casts.set(data.id, new Cast(KINDS[data.id], data.A));
-    // a phone gets back what the worker took while it grew them
-    if (!--owed && phone()) worker = void worker.terminate();
+    // what the worker took while it grew them comes back, eighty megabytes on a computer. The next kind that is asked for wakes a new one
+    if (!--owed) worker = void worker.terminate();
   };
   worker.onerror = (e) => console.error('animals: worker', e.message);
   const t = performance.now();
