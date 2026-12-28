@@ -118,6 +118,7 @@ function* park(cell, small) {
             rider: undefined,
             taken: false,
           });
+          net.mould(out[out.length - 1], 'parked', 'vr tone');
           const v = out[out.length - 1]; // where it stands counts too, not only the middle of its road: else it sticks in the wall of a temple
           if (closed.on(x + O.x, y - O.z) || !kept(x + O.x, y - O.z, 'parked') || !kept(v.x + O.x, -v.z - O.z, 'parked'))
             out.pop(); // only now: the dice of all the others must not change
