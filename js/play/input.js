@@ -10,7 +10,7 @@ export const hands = {
   held: false, // a panel is open: the hands do nothing in the world
   at: 0, // seconds since anything was asked for
   // written by js/play/hud/touch.js
-  touch: { x: 0, y: 0, on: false, lx: 0, ly: 0, gas: 0, back: 0, run: false, dash: false, brake: false, horn: false },
+  touch: { x: 0, y: 0, on: false, lx: 0, ly: 0, gas: 0, back: 0, pedals: false, run: false, dash: false, brake: false, horn: false },
   tilt: null, // -1..1 while the phone steers
   locked: false, // the mouse belongs to the picture
   choose: null, // while somebody waits for an answer: f(1..9 | 'up' | 'down' | 'ok') -> true if it was meant for them (js/play/hud/talk.js)
@@ -255,6 +255,14 @@ export function read(dt) {
   I.steer = hands.tilt !== null && hands.kind === 'touch' ? hands.tilt : T.on ? T.x : P && P.x ? P.x : kx;
   I.gas = max(ky > 0 ? 1 : 0, P ? P.v(7) : 0, T.gas);
   I.back = max(ky < 0 ? 1 : 0, P ? P.v(6) : 0, T.back);
+  // Until somebody has found the pedals the stick drives as well: who pushes it forward wants to go forward. (Pulled back it only brakes and reverses once it is
+  // pulled far, so that a thumb that steers and slips does nothing.) From the first pedal on it steers and nothing else
+  if (T.gas || T.back) T.pedals = true;
+  const lone = S.pedals !== 'stick' && !T.pedals;
+  if (T.on && lone) {
+    I.gas = max(I.gas, cl((T.y - 0.45) / 0.4, 0, 1));
+    I.back = max(I.back, cl((-T.y - 0.6) / 0.35, 0, 1));
+  }
   if (T.on && S.pedals === 'stick') {
     I.gas = max(I.gas, cl((T.y - 0.12) / 0.75, 0, 1));
     I.back = max(I.back, cl((-T.y - 0.2) / 0.7, 0, 1));

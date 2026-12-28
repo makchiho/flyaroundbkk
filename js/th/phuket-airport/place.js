@@ -2,6 +2,7 @@ const rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]; // pr
 export const place = {
   id: 'phuket-airport',
   name: 'Phuket International Airport',
+  names: ['Phuket Airport', 'HKT'],
   local: 'ท่าอากาศยานภูเก็ต',
   lon: 98.3064247,
   lat: 8.1079215,

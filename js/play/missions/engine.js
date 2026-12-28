@@ -324,6 +324,8 @@ export class Run {
       if (this.down > ui.again.of) this.retry();
       return;
     }
+    // the day turns to that of the feast behind closed eyes: the step begins when they open
+    if (W.turning?.()) return;
     this.t += dt;
     const s = this.step_,
       m = this.m;
@@ -905,6 +907,21 @@ export const DO = {
   meet: {
     start(run, s, m) {
       if (s.at) run.W.actor(s.who, s.at, { pose: s.pose, wait: true });
+      // who is with them from the first moment, not only once they speak: { who: [right, ahead, turn, pose] } of the place
+      for (const [id, [right, ahead, to = 0, pose]] of Object.entries(s.beside ?? {})) {
+        const p = run.W.at(s.at),
+          yaw = p.yaw ?? 0;
+        run.W.actor(
+          id,
+          {
+            ...p,
+            E: p.E + cos(yaw) * right + sin(yaw) * ahead,
+            N: p.N - sin(yaw) * right + cos(yaw) * ahead,
+            yaw: yaw + (to * Math.PI) / 180,
+          },
+          { pose, wait: true },
+        );
+      }
     },
     step(run, s, m, dt) {
       const { W } = run;

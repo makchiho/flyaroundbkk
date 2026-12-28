@@ -239,7 +239,7 @@ export async function init(c) {
   play.story = story;
   play.hands = (input) => {
     const s = run?.step_;
-    world.hands(input, !!run && !run.over && (run.ui.wide || s?.do === 'cook' || !!run.ui.card));
+    world.hands(input, !!run && !run.over && (run.ui.wide || W.turning() || s?.do === 'cook' || !!run.ui.card));
   };
 }
 // whom one has met: they and their places are in the stories that are done
