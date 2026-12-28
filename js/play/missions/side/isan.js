@@ -118,9 +118,12 @@ export default [
         ['khon', '...ใช่เลย', '...That’s it. That’s the one.', { mood: 'soft', wait: 2 }],
         ['khwan', 'ใส่สิ วันนี้พ่อเดินกับเรา', 'Put it on. Dad walks with us today.', { look: 'khon' }],
       ), // prettier-ignore
-      go('dansai-ring', { feast: 'dan-sai', by: 'foot', r: 5, with: ['khon', 'khwan'], goal: ['เดินกับขบวนผีไปหน้าวัด', 'Walk with the ghosts to the front of the temple'], music: 'ghosts', talk: [
-        [['crowd', '(กระดิ่งควายดังทั้งถนน)', '(cowbells ring the whole length of the lane)', { at: 0.15 }]],
-        [['khwan', 'พ่อเดินเร็วกว่านี้นะ', 'Dad was faster than this.', { at: 0.5 }], ['khon', 'พ่อเดินชนเสานะ', 'Dad walked into a post.']],
+      // up the lane and back again: straight to the ring it is sixteen metres, and nobody has said a word by then
+      go('dansai-ghost-2', { feast: 'dan-sai', by: 'foot', r: 5, with: ['khon', 'khwan'], goal: ['เดินไปกับขบวนผี', 'Walk with the ghosts'], music: 'ghosts', talk: [
+        [['crowd', '(กระดิ่งควายดังทั้งถนน)', '(cowbells ring the whole length of the lane)', { at: 0.05 }]],
+      ] }), // prettier-ignore
+      go('dansai-ring', { feast: 'dan-sai', by: 'foot', r: 5, with: ['khon', 'khwan'], goal: ['เดินกับขบวนผีกลับไปหน้าวัด', 'Walk with the ghosts to the front of the temple'], music: 'ghosts', talk: [
+        [['khwan', 'พ่อเดินเร็วกว่านี้นะ', 'Dad was faster than this.', { at: 0.02 }], ['khon', 'พ่อเดินชนเสานะ', 'Dad walked into a post.']],
       ] }), // prettier-ignore
       scene(
         { at: 'dansai-ring', feast: 'dan-sai', without: ['khon', 'khwan'], cast: { khon: [0.9, 2.6, 190, 'ghost'], khwan: [-1.2, 2.9, 165, 'ghost 2'] }, you: [-0.1, 0, 10], music: 'ghosts', shots: {
@@ -223,7 +226,7 @@ export default [
           'fai',
           'สี่สิบปี จุดให้คนอื่นเบิ่ง ...คืนนี้ได้นั่งเบิ่งเอง',
           'Forty years I’ve lit it for others. Tonight I get to sit and look.',
-          { mood: 'soft' },
+          { mood: 'soft', act: 'sit' },
         ],
         ['fai', 'บ่ต้องเว้าอีหยัง ...เบิ่งซื่อ ๆ', 'No need to say anything. ...Just look.', { wait: 5 }],
       ),

@@ -112,6 +112,15 @@ test('people come and go with the player, and nobody is left behind', () => {
   p.remove();
   assert.equal(minds.get('aunt'), null);
 });
+test('at a feast that is full the cast of a story still comes, on their own feet', () => {
+  const { C, minds, now } = stage();
+  for (let i = 0; i < 60; i++) C.put({ id: 'guest' + i, E: i % 10, N: 5 + i / 10, role: 'walker' });
+  C.step(0.1, now);
+  assert.equal(minds.guests.size, 40);
+  C.put({ id: 'story/sister', E: 3, N: 3, role: 'walker' });
+  C.step(0.1, now);
+  assert.ok(minds.get('story/sister'));
+});
 test('they walk where they are sent, at their pace, and look that way', () => {
   const { me, C, minds, now } = stage();
   me.x = -20; // out of their way
