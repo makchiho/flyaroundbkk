@@ -39,6 +39,7 @@ function common() {
   shared = { tMat: v(t), tRelief: v(r), ready: false };
   shared.done = new Promise((ok) => {
     const W = new Worker(new URL('./reliefs-worker.js', import.meta.url), { type: 'module' });
+    shared.end = () => (W.terminate(), r.dispose(), t.dispose(), ok(false));
     let left = LAYERS.length;
     W.onmessage = ({ data: { i, a } }) => {
       d.set(a, i * n * n * 4);
@@ -55,6 +56,17 @@ function common() {
   return shared;
 }
 export const patterns = () => common().done;
+// Once no place has stood for a while they go too: 11 MB on the card of a phone, 46 on others. The next place has them made anew
+let bye = 0;
+const parting = () => {
+  clearTimeout(bye);
+  if (looks.size || !shared) return;
+  bye = setTimeout(() => {
+    if (looks.size) return;
+    shared.end();
+    shared = null;
+  }, E.Q.slim ? 20e3 : 120e3); // prettier-ignore
+};
 export const LIST = 1024,
   COPY = 512; // how many go in a row of tList and of tCopy
 const VS = `
@@ -697,6 +709,7 @@ export function materials(name = '') {
     },
     dispose() {
       looks.delete(have);
+      parting();
       for (const m of have.values()) m.dispose();
       for (const [k, d] of [['tSign', 'sign'], ['tPool', 'pool'], ['tCap', 'pool'], ['tHead', 'head'], ['tList', 'head'], ['tCopy', 'head']]) if (u[k].value !== blank[d]) u[k].value.dispose(); // prettier-ignore
     },
