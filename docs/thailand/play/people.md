@@ -9,7 +9,7 @@ Kind 1: breaks the game or the picture. 2: one sees at once that something is wr
 | the same | another car drove over somebody who lay in the road | 1 | mended: the traffic waits (js/th/folk/company.js). Tested in Node, not seen in the page again |
 | the same | somebody put there by a place vanished at 55 m while still on the ground | 2 | mended: they stay to 160 m |
 | the crowd of a street, walking and driving | people came and went before one's eyes | 2 | mended to 150 m (tools/test/staying.mjs) |
-| people whom places and small scenes put there (`folk.put`) | they appear at 42 m, or 92 m where `far` is given, also in the picture | 2 | open, mine, next |
+| people whom places and small scenes put there (`folk.put`) | they appeared at 42 m, in the picture | 2 | mended: 150 m where the place asks in time; the small scenes of the country 102 m at worst. The alms, tables and kerbs of `roadside` ask at 26 to 34 m, its stalls at 70 m, js/th/beach/life.js at 70 m: theirs, told |
 | 28 of the 112 people of the stories, standing | patches of old paint on the trousers and cardigans of all old ladies | 2 | mended (js/th/folk/drawn.js) |
 | the same | children had blank faces and pointed shoes | 2 | mended: head and shoes here, the living face is from `heads` |
 | 24 of the 65 things they do | a child does not show: map, count, close, point | 2 | open |

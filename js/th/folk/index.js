@@ -839,7 +839,7 @@ export function start() {
   (play.bodies ??= []).push((x, z, r, out) => bodies(minds, x, z, r, out));
   play.on('knock', (e) => SAT.has(e.what) && minds.unseat(e.x, e.z, 1.4));
   things = new Things(phone() ? 90 : 170);
-  company = new Company(Object.assign(outdoors, { minds, now }));
+  company = new Company(Object.assign(outdoors, { minds, now, most: phone() ? 40 : 90 }));
   risen();
   aboard = new Aboard(outdoors, traffic.sim.cars, phone() ? 1 : 3);
   import('./close.js').then((m) => (Bodies = m.Close)).catch((e) => console.error('folk, close up:', e.stack || e));
