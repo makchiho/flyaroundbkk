@@ -46,9 +46,22 @@ Until it is whole the crowd's figure stands there, as it does while the tailor i
 | computer | 0.566 | 0.288 | 1.091 | 0.313 |
 | phone | 0.013 | 0.155 | 12.079 * | 0.307 |
 
-\* the buffer itself, made in one go when somebody is near for the first time (12 MB on the phone, 25 on the computer). That is still so: in the other run it was before the 48 s began. On the phone the slowest
+\* the buffer itself, made in one go when somebody is near for the first time (12 MB on the phone, 25 on the computer). In the other run it was before the 48 s began. It is gone since, see the next part. On the phone the slowest
 hundredth is higher because a body now takes several pictures, and because 15 came instead of 10. Making bodies ready at twice the distance was not tried: the pieces were enough.
 `card.cjs` again: 1211 rows and 1170 of the picture before, none wrong; `tools/test/folkclose.mjs` compares every corner and triangle written with the shape.
+
+## The empty buffer
+
+When somebody came near for the first time the whole buffer went to the card, nearly all of it zeros. Now the card is told only how large it is (`room()`, as in js/th/kit/pool.js), and the pieces of the bodies go
+straight there. The page keeps no copy of its own any more; it does not need one, for it loads again when the card is lost (js/main.js). `tools/dev/heads/first.cjs`, small stage, three runs each:
+
+| | MB in the heaviest picture before | after | ms in the calls to the card before | after | MB kept in the page before | after |
+|---|---|---|---|---|---|---|
+| phone | 12.08 | 0.29 | 6.8, 3.9, 4.8 | 0.3, 0.1, 0 | 12.1 | 0.1 |
+| computer | 25.74 | 0.36 | 11.6, 17.5, 25.4 | 0.1, 0.1, 0.1 | 25.7 | 0.3 |
+
+These are the milliseconds of the page, not of the card or the browser's own process behind it. The picture in which the buffer is made (a little before) took 4 to 5 ms with both versions. `card.cjs`: 955 rows and 923 of the
+picture before, none wrong. `pair.cjs`: 191 to 565 dots differ by more than 8, no more than the old version from itself. `folkclose.mjs` now looks at what was written to the card, all ten lists and the triangles.
 
 ## The same looks
 
@@ -92,4 +105,5 @@ each, whenever the eye has gone 4 or 6 m or turned a little. The middle and reac
     node tools/dev/heads/crowd.cjs CHECKOUT [phone|desk] [--names] [--slow 4]
     node tools/dev/heads/sent.cjs CHECKOUT,CHECKOUT phone|desk [--from lon,lat --to lon,lat] [--kmh 60] [--hour 10]
     node tools/dev/heads/card.cjs CHECKOUT
+    node tools/dev/heads/first.cjs CHECKOUT[,CHECKOUT] [--runs 3]
     node tools/dev/heads/pair.cjs OUT CHECKOUT CHECKOUT
