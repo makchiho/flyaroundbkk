@@ -56,8 +56,10 @@ One step of the traffic in Node (`tools/dev/drive/ms-sim.mjs`): 2.4-2.7 -> 0.6 i
 
 ## Triangles and calls (`tools/dev/drive/tris.cjs`, Siam 18:00, one view)
 
-Computer: vehicles 25 calls of 645, 0.20 M of 7.2 M triangles. Phone settings: 17 of 456, 0.05 M of 4.2 M. The lights' and shadows' own calls are not in this
-count. The models were left as they are: the picture is over its limits by other things.
+Vehicles: computer 25 calls, 0.20 M triangles; phone settings 17 calls, 0.05 M. The lights' and shadows' own calls are not in this count. The tool's totals for
+the whole picture (7.2 and 4.2 M) are too high: they count whole shapes also where only stretches of them are drawn. Counted at the card's door (`frames`' bench,
+while driving, so another view) a picture has 2.9 M on the computer and 1.4 to 1.7 M on the phone: vehicles are some 7 and 3 to 4 % of that. The models were
+left as they are.
 
 ## Did not help, or not done
 
