@@ -362,7 +362,7 @@ export function file(key, a, b, n, { who, gap = 1.8, pace = 0.75, at = 0 } = {})
   }
   put(key, o);
 }
-const SEATS = [-1.62, 1.52, -0.28, 0.2];
+const ALONG = [-1.62, 1.52, -0.28, 0.2]; // where the stools of a pavement table stand along it, m from its middle
 // people on stools: rows of [x, y, height of the ground, facing]
 /** hall: they kneel in rows before an image; dry: they sit under a roof and open no umbrella when it rains */
 // pose: what they do there (SEATS in js/th/folk/seats.js: 'recline', 'salo', ...), who: a kind of people (cast.js); one for all, or one for each row
@@ -681,7 +681,7 @@ function district(o, r, line, used, cell) {
     if (mine(s.x, s.y))
       for (let k = 0, n = 1 + r() * 3; k < n; k++) {
         // on one of the stools at the ends of the tables, looking over it: js/hero/streetmodels.js
-        const u = SEATS[(k + (s.v || 0)) % 4],
+        const u = ALONG[(k + (s.v || 0)) % 4],
           c = Math.cos(s.a),
           q = Math.sin(s.a);
         stander(
