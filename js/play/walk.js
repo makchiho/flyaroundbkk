@@ -337,20 +337,32 @@ function past(way) {
   }
   return 0;
 }
+// along a wall, and a pot, a pillar or a bench stands at its foot: how far off `way` to that side it is free for a step or two, 0: nowhere. Who
+// walks straight at a wall finds nothing here, for even 60 degrees off it one comes up against it
+const OFF = [0.26, 0.52, 0.79, 1.05];
+const slant = (way, k) => OFF.find((a) => ahead(body.x, body.z, way + k * a, 1.2)) ?? 0;
+let tilt = 0;
 // where the legs really go, for somebody who wants to go `way`
 function round(dt, way, push) {
   if (way === null || push < 0.6 || body.mode !== 'foot' || (side && Math.abs(wrap(way - meant)) > 0.5)) {
-    hang = side = 0;
+    hang = side = tilt = 0;
     return way;
   }
   if (!side) {
     if (hang < 0.33) return way;
     side = past(way);
+    tilt = 0;
+    if (!side) {
+      const l = slant(way, -1),
+        q = slant(way, 1);
+      if ((tilt = l && q ? Math.min(l, q) : l || q)) side = tilt === q ? 1 : -1;
+    }
     hang = side ? 0 : -1.5;
     aside = 0;
     meant = way;
   } else if ((aside += dt) > 1.6 || ahead(body.x, body.z, way, 1)) side = 0;
-  return way + side * PAST;
+  else if (tilt && !(tilt = slant(way, side))) ((side = 0), (hang = -0.5));
+  return way + side * (tilt || PAST);
 }
 // One step. i: { move: [right, forward], run, jump }, yaw and pitch: where the camera looks. Tells what happened as a list of names.
 export function step(dt, i, yaw, pitch = 0) {

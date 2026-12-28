@@ -325,4 +325,13 @@ thing(500, [...block(3, 0, 0.75, 0.4, 1.5), ...block(3, -1.2, 0.75, 0.4, 1.5), .
 at(0, 500);
 go(6, { move: [0, 1] });
 assert(b.x < X + 3 && Math.abs(b.z - Z - 500) < 0.05, 'three side by side are a wall');
+// along a wall at a slant, and a pot stands at its foot: round it, and on; straight at the wall one stands
+solid.add('pots', { x: X, y: 0, z: Z, boxes: [...block(210, 0.5, 10, 0.5, 3), ...block(208, -0.25, 0.25, 0.25, 1.2)] });
+solid.load(X + 210, Z, 90);
+walk.put(X + 203, Z - 0.4, 1.85, 0);
+go(4, run, 1.85);
+assert(b.x > X + 210, 'hangs on a pot beside a wall at ' + (b.x - X));
+walk.put(X + 212, Z - 2, Math.PI, 0);
+go(5, run, Math.PI);
+near(b.x, X + 212, 0.3, 'straight at a wall one stands');
 console.log('walk ok');
