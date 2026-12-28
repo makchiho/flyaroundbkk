@@ -1,7 +1,7 @@
 # Fast: Ayutthaya and Lopburi
 
 What each place costs an emulated iPhone 14 on the packed page with `th/half`, 28 December, one run each: `tools/dev/ayutthaya/table.cjs`. The page opens in Bangkok,
-then jumps to the gate at 10 o'clock or whatever hour it was. Triangles and calls: the middle of nine frames, shadow maps and mirrors counted in. The seconds are
+then jumps to the gate. Triangles and calls: the middle of nine frames, shadow maps and mirrors counted in. The seconds are
 those of a machine without a graphics card. Card: as the page hands it to WebGL (buffers and textures, an estimate). The start menu was still open over the picture.
 Limits: 700k triangles, 200 calls, 250 MB on the card, 1000 MB at the highest moment, 8 s until all stands.
 
@@ -54,3 +54,13 @@ Between Chaiwatthanaram and Phutthaisawan (`AT=1700,66700`), four runs each, wit
 | 2 | 1234 1211 1205 1313, mean 1241 | 783 796 875 816, mean 818 |
 
 12 and 21 MB more, less than single runs differ. The 47 MB measured before were taken without `th/half`. So two stay.
+
+## Done
+
+**Phanan Choeng, two things in one part.** Both gates, both long halls, both small halls and both runs of the wall were one part each, so the far one was drawn in
+its finest form with the near one. Each is a part of its own now. At the gate on a phone, everything loaded (`copies.cjs`): 238k before (one run; it is the state with
+the finest halls), 180k after (four runs). Dearest spot on the grounds (`worst.mjs --phone`): 345k before, 313k after. Pairs by day and at night
+(`tools/dev/ayutthaya/pair.cjs`): people, clouds and light move, nothing else to be seen. One picture: shots/phanan-choeng-pair.jpg.
+
+The halls before one at the gate stood just where a phone changes from the coarse to the finest form, so it was chance which one an arriving visitor got (coarse:
+128k to 186k drawn, and shutters without gaps). `close` is 17 instead of 14 for them: always the finest now. Whoever compares counts there: wait until it is loaded.
