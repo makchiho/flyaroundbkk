@@ -257,9 +257,9 @@ export default {
   'ubon-shade-1': [464937.2, 172705.6, 'road', 183],
   'ubon-shade-2': [465184.9, 172228, 'road', 258],
   'ubon-parade': [464558.9, 172095.6, 'road', 87],
-  'surin-village': [317472.1, 174602.6, 'path', 353],
-  'surin-path-1': [317215.7, 174898.7, 'path', 185],
-  'surin-river': [317119, 174882.2, 'path', 303],
+  'surin-village': [317312, 175374, 'path', 300],
+  'surin-path-1': [317229, 175417, 'path', 309],
+  'surin-river': [317058, 175556, 'path', 278],
   'wind-gate': [90974.5, 210119, 'field', 340], // js/th/wind-ridge: under its second tower
   'wind-bike': [90977, 210133, 'road', 338],
   'wind-1': [90662.7, 210676.6, 'road', 327],

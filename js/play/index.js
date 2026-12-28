@@ -728,7 +728,7 @@ function pose(dt) {
       s.ledge = [b.ledge.x, b.ledge.y, b.ledge.z];
       s.high = b.ledge.high;
     }
-    if (b.knock) s.knock = b.knock;
+    if (b.fall) s.fall = b.fall;
     if (b.seat) s.seat = b.seat.high;
     if (play.lens) ((s.camera = play.lens), (s.holy = solid.isHoly(b.x, b.z)));
     // a picture with friends (js/play/online/): all make the same gesture, with their eyes on the camera

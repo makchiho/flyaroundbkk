@@ -48,6 +48,13 @@ for (const [id, { E, N, yaw }] of Object.entries(SIGHTS)) {
   n++;
 }
 assert.equal(arrival(0, 0, spots), null);
+// found by its name in the lists of the country, whose point for it lies elsewhere: E, N as those lists have them
+for (const [id, name, off] of [['phuket-airport', 'Phuket International Airport', 290], ['karon', 'Karon Beach', 1000], ['karon', 'Karon', 600], ['rawai', 'Rawai Beach', 300], ['si-chum', 'Wat Si Chum', 60], ['koh-kret', 'Ko Kret', 1276]]) {
+  const p = places.find((q) => q.id === id), [E, N] = site(p).toCountry(p.arrive.x, p.arrive.z); // prettier-ignore
+  assert.equal(arrival(E + off, N, spots, name)?.id, id, `${name} leads elsewhere`);
+  assert.notEqual(arrival(E + 100, N, spots, 'Some Other Hotel')?.id, id);
+  assert.notEqual(arrival(E + 3000, N, spots, name)?.id, id);
+}
 // a province sends whoever walks to a famous place or a point of its own (js/play/hud/arrive.js), never far out of it
 const { FIRST, SPOTS, arriveAt } = await import(root + 'js/play/hud/arrive.js'),
   { PROVINCES } = await import(root + 'js/play/hud/thailand.js');

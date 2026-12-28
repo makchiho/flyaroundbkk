@@ -378,6 +378,7 @@ const lit = () => on.lamp ?? (E.G.uNight.value > 0.25 || weather.rain > 0.3 || w
 
 // ---- the last good places, for when it ends in a canal ----
 const good = [];
+let land = null; // the last of them of all, kept when the others are used up: for one that sinks far from any bank
 function safety(dt, i, v, fast) {
   const { rig, S } = on,
     b = rig.body,
@@ -388,6 +389,7 @@ function safety(dt, i, v, fast) {
     on.since = 0;
     const [E1, N1] = toCountry(x, z);
     good.push({ E: E1, N: N1, y: y - S.cg[1] + 0.1, a: b.heading, id: on.id });
+    land = S.water ? land : good.at(-1);
     if (good.length > 8) good.shift();
   }
   // the pedal down for four seconds and not a metre further (a wall is worked round by itself after one, see swing() in wheels-thing.js): on an island, against a wall, over a kerb. Behind another car one waits
@@ -434,21 +436,33 @@ function ashore(x, z) {
     }
   return null;
 }
+// (not where it drove before a jump to another end of the country)
+const close_ = (g, far = 400) => {
+  const [x, z] = toScene(g.E, g.N);
+  return hypot(x - play.me.x, z - play.me.z) < far;
+};
+// where it can stand near by; null: there is only water, and it has been on dry land
+function place() {
+  const { rig, id, S } = on,
+    [x, y, z] = Number.isFinite(rig.body.p[0]) ? rig.body.p : [play.me.x, play.me.y, play.me.z],
+    to = rig.body.heading || 0,
+    dry = S.water ? null : ashore(x, z),
+    p = vehicles.room(id, ...(dry || [x, z]), PI / 2 - to, on.stand) || { x, y, z, a: to };
+  return !S.water && land && close_(land, 3000) && (solid.wet(p.x, p.z) ?? -1e9) - p.y > 1 ? null : p;
+}
 function back() {
   const { rig, id, S } = on;
   let g = null;
   // a little way back, not just before the edge
-  for (let k = max(0, good.length - 3); k >= 0 && !g; k--) if (good[k]?.id === id) g = good[k];
+  for (let k = max(0, good.length - 3); k >= 0 && !g; k--) if (good[k]?.id === id && close_(good[k])) g = good[k];
   good.length = 0;
   on.sunk = 0;
+  const p = g ? null : place();
+  if (!g && !p) g = land;
   if (g) {
     const [x, z] = toScene(g.E, g.N);
     rig.place(x, g.y, z, g.a);
   } else {
-    const [x, y, z] = Number.isFinite(rig.body.p[0]) ? rig.body.p : [play.me.x, play.me.y, play.me.z],
-      to = rig.body.heading || 0,
-      dry = S.water ? null : ashore(x, z),
-      p = vehicles.room(id, ...(dry || [x, z]), PI / 2 - to, on.stand) || { x, y, z, a: to };
     rig.place(p.x, p.y + 0.05, p.z, p.a);
   }
   cut(PI / 2 - rig.body.heading);
