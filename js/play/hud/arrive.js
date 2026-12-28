@@ -55,6 +55,7 @@ export const FIRST = {
   70: { E: -77214, N: -23234 },
   71: 'kwai',
   73: 'pathom-chedi',
+  24: 'saman-ganesha',
   74: 'mahachai',
   75: 'maeklong',
   76: { E: -62932, N: -71063 },
