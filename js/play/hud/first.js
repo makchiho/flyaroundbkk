@@ -142,7 +142,7 @@ export const settling = () => first.on && driven < 30;
 export const allowed = (o) =>
   !first.on ||
   !!play.ride ||
-  ['ride', 'wait'].includes(o?.id) ||
+  ['ride', 'wait', 'metro'].includes(o?.id) ||
   (o?.id === 'in' && !!tuk && hypot(tuk.E - H.me.E, tuk.N - H.me.N) < 6);
 
 // ---- which of the three is shown ----

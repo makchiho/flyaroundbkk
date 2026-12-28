@@ -24,6 +24,7 @@ import { show } from './clouds.js';
 import { giveWay, look } from './aloft.js';
 import { NAME as LAKE } from './lake.js';
 import { emit } from './many.js';
+import { below, buried, dig } from './under.js';
 import { transit, flights, placeCar, poolFor, passing, hold, railTop, rise, houseAt } from './index.js';
 const { cos, sin, abs, max, min, PI } = Math,
   UP = 1.6, // eyes of who stands, and of who sits, above the floor and the seat
@@ -409,9 +410,23 @@ export function aboard(trip, how = {}) {
 }
 export const off = (to) => leave(to);
 let left = null; // { t, x, z }: where one has just got off
-function leave(to = outOf()) {
+function leave(to) {
+  if (me.deep) {
+    // up the stairs, in a blink of dark
+    const q = me.trip.here(now) ?? me.trip.to;
+    left = { t: transit.time() + 2, x: q.E, z: -q.N };
+    return doze(() => surface(q), { en: q.en, th: q.th });
+  }
+  to ??= outOf();
   left = { t: transit.time(), x: to?.x + O.x, z: to?.z + O.z };
   play.enter('foot', { ...to, from: 'drive' });
+}
+/** on to the pavement over a station of the underground */
+function surface(q) {
+  const x = q.E - O.x,
+    z = -q.N - O.z;
+  Object.assign(play.me, { x, z, y: 0 });
+  play.enter('foot', { x, z, firm: true });
 }
 function tellRide() {
   const T = me.trip;
@@ -522,6 +537,7 @@ function atDoor(l, q, way) {
 }
 /** on foot to the platform or pier of a station; way: to the trains that go that way */
 export function put(q, way = 1) {
+  if (buried(q)) return surface(q);
   let E = q.E,
     N = q.N,
     yaw = 0,
@@ -573,6 +589,8 @@ play.mode_('aboard', {
     play.hero?.stand?.();
     play.hero?.hide?.();
     me.trip = null;
+    me.deep = false;
+    dig(null);
   },
   step(dt) {
     const T = me.trip,
@@ -585,7 +603,16 @@ play.mode_('aboard', {
       const q = T.to;
       return put(q, T.way);
     }
-    if (play.input.view) outside = !outside;
+    if (T.kind === 'train' && T.line.city) {
+      // it goes under the street, or comes up again: that is in the dark
+      const v = now.v,
+        soon = below(T.line, now.s + v * 0.9, T.way);
+      me.deep = below(T.line, now.s, T.way);
+      if (soon !== me.deep && !asleep) doze(null, null);
+      dig(me.deep ? T.line : null, now.s, T.way, abs(T.parts[0].at) * 2 + 22);
+      if (me.deep) outside = false;
+    }
+    if (play.input.view && !me.deep) outside = !outside;
     if (play.input.jump && me.seat && T.kind !== 'road' && T.kind !== 'plane') up();
     if (me.want) {
       const L = seats();
@@ -825,8 +852,25 @@ function platform({ x, y, z }) {
 }
 let due = null; // { q, way, d, until }: what comes next there, asked anew every second
 const heard = { q: null, no: -1 };
+// over a station of the underground: down to the trains, the side of the street says which way
+play.use('metro', (m) => {
+  if (!transit.ready || asleep || play.mode !== 'foot' || (left && transit.time() - left.t < 3)) return null;
+  const E = m.x + O.x,
+    N = -(m.z + O.z);
+  for (const l of transit.lines)
+    for (const q of l.stations) {
+      if (!l.rails || abs(q.E - E) > 28 || abs(q.N - N) > 28 || !buried(q) || abs(m.y) > 5) continue; // not from the bridges over the street
+      const c = l.course.project(E, N, 40),
+        way = !c || abs(l.track(c[0], 1)[0] - c[1]) < abs(l.track(c[0], -1)[0] - c[1]) ? 1 : -1,
+        w = under(q, way) ? way : -way,
+        r = under(q, w);
+      if (!r) continue;
+      return { id: 'metro', d: 2.4, en: 'Take the underground', th: 'ลงรถไฟใต้ดิน', say: { en: `Underground: ${l.en} to ${r.to.en}`, th: `รถไฟใต้ดิน ${l.th} ไป${r.to.th}` }, go: () => straight(q, w) }; // prettier-ignore
+    }
+  return null;
+});
 play.use('platform', (m) => {
-  if (!transit.ready || asleep || play.mode !== 'foot') return null;
+  if (!transit.ready || asleep || play.mode !== 'foot' || (left && transit.time() - left.t < 6)) return null;
   const p = platform(m);
   if (!p) return null;
   const t = transit.time();
@@ -835,10 +879,12 @@ play.use('platform', (m) => {
   const { d } = due;
   if (!d) return null;
   const { to } = d.train,
-    left = d.at - t,
-    soon = left < 75;
-  if (soon) {
-    if (left > 25 && !(heard.q === p.q && heard.no === d.no)) {
+    more = d.at - t,
+    w = more < 400 ? train(p.l, d.no, d.way).when(t) : null,
+    off = w ? (p.q.s - w.s) * d.way : 1e9; // metres it still has to go
+  if (off < 1000 || more < 75) {
+    // told while it can be seen coming, not of one that stands there or rolls out
+    if (off > 40 && off < 1000 && abs(w.v) > 1 && !(heard.q === p.q && heard.no === d.no)) {
       ((heard.q = p.q), (heard.no = d.no));
       play.tell('hint', { en: `The train to ${to.en} is coming`, th: `ขบวนไป${to.th} กำลังเข้าสถานี` }, 5);
     }
@@ -846,7 +892,7 @@ play.use('platform', (m) => {
   }
   if (feet.bench()) return null; // one can wait sitting down
   if (!under(p.q, d.way)) return null;
-  const n = Math.round(left / 60);
+  const n = Math.round(more / 60);
   return { id: 'wait', d: 2.3, en: 'Skip the wait', th: 'ไม่ต้องรอ', say: { en: `Train to ${to.en} in ${n} min: skip the wait`, th: `ขบวนไป${to.th} อีก ${n} นาที ไม่ต้องรอ` }, go: () => straight(p.q, d.way) }; // prettier-ignore
 });
 
@@ -936,12 +982,23 @@ function straight(p, way) {
   if (r) doze(() => aboard(l.water ? boat(l, r.no, way) : train(l, r.no, way), { seat: true }), { en: l.water ? l.en : `To ${r.to.en}`, th: l.water ? l.th : `ไป${r.to.th}` }); // prettier-ignore
 }
 /** the one that has left p that way and is not there yet, for a boat else the next that is on its way to p: { no, to }, or null */
+const lately = new Map(); // station and way -> { until, r }: it is asked ten times a second
 function under(p, way) {
+  const id = `${p.line.id} ${p.i} ${way}`,
+    t = transit.time(),
+    k = lately.get(id);
+  if (k && t < k.until && t > k.until - 5) return k.r;
+  if (lately.size > 60) lately.clear();
+  const r = last(p, way);
+  lately.set(id, { until: t + 2, r });
+  return r;
+}
+function last(p, way) {
   const l = p.line,
     t = transit.time();
   if (!l.water) {
     const d = l
-      .departures(p, t - 5400, 40)
+      .departures(p, t - (l.city ? 1200 : 5400), 40) // a city line has twenty in as many minutes: 40 from longer ago would all have arrived
       .filter((d) => d.way === way && d.at < t - 20 && d.train.kind !== 'freight')
       .reverse()
       .find((d) => l.where(d.no, way, t));
