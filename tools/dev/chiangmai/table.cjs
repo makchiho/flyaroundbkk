@@ -1,4 +1,4 @@
-// NODE_PATH=$(npm root -g) node tools/dev/chiangmai/table.cjs URL OUT.json [id[@hour[/weekday]] ...] : a table of places as a phone meets them. Each
+// NODE_PATH=$(npm root -g) node tools/dev/chiangmai/table.cjs URL OUT.json [id[#x,z,yaw,y][@hour[/weekday]] ...] : a table of places as a phone meets them. Each
 // place gets a page of its own that begins at its gate. Seconds until the page is up, until the place stands, triangles and draw calls of one picture
 // once all is there, the page's process at its highest and at rest, and which part drew the triangles. URL with ?stats. Pictures: OUT-id.png
 // Needs th/half (tools/half.py), else the MB are too high. TOP=20: so many rows of parts.
@@ -20,11 +20,11 @@ const fs = require('fs'),
     return m;
   };
   for (const q of ids) {
-    const [id, when = ''] = q.split('@'), [hour, day] = when.split('/'), place = list.find((o) => o.id === id); // prettier-ignore
+    const [name, when = ''] = q.split('@'), [id, spot] = name.split('#'), [hour, day] = when.split('/'), place = list.find((o) => o.id === id); // prettier-ignore
     const c = await b.newContext({ ...devices['iPhone 14'], defaultBrowserType: undefined }), p = await c.newPage(), wrong = new Set(); // prettier-ignore
     p.setDefaultTimeout(240e3);
     p.on('pageerror', (e) => wrong.add(e.message.slice(0, 160)));
-    const go = place.arrive || { x: 0, z: 40, yaw: 0 }, [E, N] = site(place).toCountry(go.x, go.z), yaw = (((place.yaw || 0) + (go.yaw || 0)) * Math.PI) / 180; // prettier-ignore
+    const at = spot?.split(',').map(Number), go = at ? { x: at[0], z: at[1], yaw: at[2], y: at[3] || 0 } : place.arrive || { x: 0, z: 40, yaw: 0 }, [E, N] = site(place).toCountry(go.x, go.z), yaw = (((place.yaw || 0) + (go.yaw || 0)) * Math.PI) / 180; // prettier-ignore
     await p.addInitScript((n) => sessionStorage.setItem('city-back', n), JSON.stringify({ mode: 'foot', E, N, up: 0, yaw, pit: 0.1, d: 100, v: 0, hour: +(hour || 16.5), tries: 0 })); // prettier-ignore
     if (day) await p.addInitScript((day) => { const was = Date.prototype.getUTCDay, more = day - was.call(new Date(Date.now() + 7 * 3600e3)) + 7; Date.prototype.getUTCDay = function () { return (was.call(this) + more) % 7; }; }, +day); // prettier-ignore
     let peak = 0;
@@ -51,7 +51,7 @@ const fs = require('fs'),
         return { frames: R.frames, R, calls: S.calls, tris: S.tris };
       }, +(process.env.TOP || 14));
       const now = await rss();
-      await p.screenshot({ path: `${out.replace(/\.json$/, '')}-${id}.png`, timeout: 200e3 });
+      await p.screenshot({ path: `${out.replace(/\.json$/, '')}-${name.replace(/[#,]/g, '_')}.png`, timeout: 200e3 });
       all[q] = { up, stood, peak: Math.round(peak), now: Math.round(now), calls: r.calls, tris: r.tris, report: r.R, wrong: [...wrong] };
       fs.writeFileSync(out, JSON.stringify(all));
       console.log(q, `up ${up} s, stands ${stood || '?'} s, ${r.calls} calls, ${(r.tris / 1e6).toFixed(2)} M, ${Math.round(peak)} MB at most, ${Math.round(now)} now`, [...wrong].join(' | ')); // prettier-ignore
