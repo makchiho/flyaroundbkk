@@ -29,6 +29,7 @@ registerHooks({
 });
 globalThis.matchMedia = () => ({ matches: false });
 globalThis.Worker = class {
+  terminate() {}
   postMessage() {}
 };
 globalThis.FORCE_WIN = process.argv.includes('--win');

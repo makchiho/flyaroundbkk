@@ -3,8 +3,10 @@
 // image.js holds the bodies of the images of the Buddha that are made with it.
 import { curve } from './mesh.js';
 import { M } from './mats.js';
+import { keep } from './keep.js';
 import { thin } from '../karst-thin.js';
 const { min, max, abs, hypot, ceil, sqrt, round, log } = Math;
+const woven = keep(() => new WeakMap()); // body -> size of the cells -> its net
 const SPARE = 0.08; // of a cell: how far the skin may move when corners are taken out of a net
 /** a limb along points [x, y, z, radius], bent smoothly: a list of straight pieces that narrow */
 export const limb = (pts, fine = 5) => {
@@ -72,7 +74,6 @@ export class Flesh {
     const out = 0.3 * max(0, ...groups.map(({ join = 0.03, k = 0 }) => max(k, ...[join].flat().slice(-2))));
     this.box = this.box.map((q, e) => q + (e < 3 ? -out : out));
     if (floor !== null) this.box[1] = max(this.box[1], floor);
-    this.nets = new Map();
   }
   at(x, y, z) {
     const { G } = this;
@@ -105,8 +106,11 @@ export class Flesh {
   /** the net over cells of size s: { P, N corners and normals, A how open to the sky, I three to a triangle } */
   net(s) {
     s = 1.2 ** round(log(s) / log(1.2)); // few sizes, so that nets are used again
-    if (!this.nets.has(s)) this.nets.set(s, this.weave(s));
-    return this.nets.get(s);
+    const all = woven();
+    if (!all.has(this)) all.set(this, new Map());
+    const nets = all.get(this);
+    if (!nets.has(s)) nets.set(s, this.weave(s));
+    return nets.get(s);
   }
   weave(s) {
     const B = this.box, o = [0, 1, 2].map((e) => B[e] - 1.5 * s), n = [0, 1, 2].map((e) => ceil((B[e + 3] - B[e]) / s) + 4), X = n[0], XY = n[0] * n[1], F = new Float32Array(XY * n[2]).fill(9), K = 6; // prettier-ignore

@@ -4,7 +4,7 @@ export default [
   {
     id: 'isan/complete',
     line: 'isan',
-    name: ['ครบ', 'Complete'],
+    name: ['ย่องเข้าโกดัง', 'Sneak Into a Warehouse'],
     about: [
       'คุณครบเชิญกินข้าวเย็น โกดังของเขาใหญ่กว่าหมู่บ้าน',
       'Khun Khrop invites you to dinner. His warehouse is bigger than a village.',
@@ -107,7 +107,7 @@ export default [
   {
     id: 'isan/doors',
     line: 'isan',
-    name: ['สิบห้าประตู', 'Fifteen Doors'],
+    name: ['ดูพระอาทิตย์ขึ้นที่พนมรุ้ง', 'Sunrise at Phanom Rung Temple'],
     about: ['นาฬิกาที่เดินเร็วไปสิบห้านาที กับพระอาทิตย์ที่ไม่เคยรอใคร', 'A watch fifteen minutes fast, and a sun that waits for no one.'],
     after: ['isan/complete'],
     at: 'nangrong-market',
@@ -206,7 +206,7 @@ export default [
   {
     id: 'isan/rocket',
     line: 'isan',
-    name: ['หัวบั้งไฟ', 'Nose Cone'],
+    name: ['ตามหาบั้งไฟกลางทุ่งนา', 'Find a Rocket in the Rice Fields'],
     about: [
       'ส่วนหัวของจรวดบุญบั้งไฟ ขึ้นไปแล้วไม่ได้ลงพร้อมกัน',
       'The nose of a festival rocket. It went up with the rest; it came down later.',
@@ -335,7 +335,7 @@ export default [
   {
     id: 'isan/morlam',
     line: 'isan',
-    name: ['ห้ามหยุดหมอลำ', 'Don’t Stop the Mor Lam'],
+    name: ['ขับรถแห่หมอลำ', 'Drive the Concert Truck'],
     about: ['ไมโครโฟนหนึ่งตัว กับรถแห่ที่หยุดเมื่อไหร่ ไฟดับเมื่อนั้น', 'A microphone, and a sound truck that dies the moment it stops.'],
     after: ['isan/rocket'],
     at: 'roiet-lake',
@@ -449,7 +449,7 @@ export default [
   {
     id: 'isan/ring',
     line: 'isan',
-    name: ['แหวนในบัวแดง', 'The Ring in the Red Lotus'],
+    name: ['พายเรือในทะเลบัวแดง', 'Row Across the Red Lotus Lake'],
     about: ['แหวนแต่งงานหนึ่งวง กับสามีภรรยาที่ไม่พูดกันมาสี่สิบปี', 'A wedding ring, and a couple who haven’t spoken for forty years.'],
     after: ['isan/morlam'],
     at: 'lotus-pier',
@@ -549,7 +549,7 @@ export default [
   {
     id: 'isan/naga',
     line: 'isan',
-    name: ['เจ้าของ: พญานาค', 'Owner: the Naga'],
+    name: ['แข่งเรือในแม่น้ำโขง', 'Boat Race on the Mekong'],
     about: ['เกล็ดใหญ่เท่าจานข้าว ป้ายเขียนว่า "กรุณาส่งคืนเจ้าของ"', 'A scale as big as a plate. The label says: please return to owner.'],
     after: ['isan/ring'],
     at: 'phonphisai-pier',

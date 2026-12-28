@@ -85,6 +85,7 @@ export const MODELS = {
   peddler: open(peddler, [2.5, 1.12, 1.78], 0.34, [0.95, 0.9, 0, -1.15, 0.65, 0.33], { max: [6, 24, 60], axles: [1, -0.75, 0.47], low: [0.3, -1.1, 0.45, 0.9], high: [-0.1, -1.15, 0.48, 1.75] }), // prettier-ignore
   etan: open(etan, [4.3, 1.66, 1.75], 0.35, [2.04, 0.86, 0, -2.17, 0.66, 0.5], { max: [6, 20, 60], axles: [1.32, -1.22, 0.74], low: [2.0, -2.15, 0.62, 1.1], high: [0.1, -0.5, 0.25, 1.7] }), // prettier-ignore
   longtail: boat('longtail', [11.2, 1.7, 1.9]),
+  kolae: boat('kolae', [11.4, 1.9, 2.9]),
   speedboat: boat('speedboat', [7.6, 2.4, 2.2]),
   jetski: boat('jetski', [3.25, 1.2, 1.1]),
   rowboat: { ...boat('jetski', [5.6, 1.0, 0.75]), make: make(rowboat) },

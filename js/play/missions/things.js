@@ -120,6 +120,12 @@ export function wear(id, p, soon) {
     g.quaternion.setFromRotationMatrix(T4.multiply(T5.makeRotationY(-(p.twist ?? 0) * RAD)));
   } else g.rotation.set(...p.turn, 'YXZ');
   g.scale.setScalar(0.1 * p.size);
+  // painted before our eyes: only so much of it is there yet
+  if (p.share !== undefined) {
+    const m = g.children[0];
+    m.all ??= m.geometry.index.count;
+    m.geometry.setDrawRange(0, 3 * Math.round((m.all / 3) * p.share));
+  }
   g.position.set(p.x, p.y, p.z);
   // hold is given in metres as it stands straight, before the twist is taken out
   if (p.hold) g.position.sub(V.set(...p.hold).multiplyScalar(p.size).applyAxisAngle(UP, (p.twist ?? 0) * RAD).applyQuaternion(g.quaternion)); // prettier-ignore
