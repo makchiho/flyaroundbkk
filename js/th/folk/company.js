@@ -15,7 +15,7 @@ import { nameOf } from './names.js';
 import { PROP, toss } from './acts.js';
 import { held } from './hold.js';
 
-const { sin, cos, hypot, floor, PI, min, max } = Math,
+const { sin, cos, hypot, floor, PI, min, max, abs } = Math,
   COME = 150, // metres at which they are there: nearer than that nobody appears before one's eyes
   GO = 165,
   CLOSE = 42, // whoever stops the traffic
@@ -23,7 +23,9 @@ const { sin, cos, hypot, floor, PI, min, max } = Math,
   SQUARE = 70, // one scene at most in each square of this size,
   LOTS = 3, // and in open country, where nobody else is about, up to so many,
   ALONG = [0, 1.5, -1.5, 3, -3, 4.5, -4.5, 6.5, -6.5, 9, -9], // metres to either side in search of room
-  APART = 24; // that far from each other
+  APART = 24, // that far from each other
+  // the squares round the player, the nearest first
+  ROUND = Array.from({ length: 25 }, (_, k) => [(k % 5) - 2, floor(k / 5) - 2]).sort((a, b) => hypot(...a) - hypot(...b));
 /** one of a story's cast (js/play/missions/world.js puts them) */
 export const ofStory = (id) => String(id).startsWith('story');
 /** whether somebody may be left out of the picture where they cover the player: not in a scene of the story they play in, whatever they stand on */
@@ -241,7 +243,7 @@ export class Company {
       for (const z of [0.55, 1.4]) {
         const [px, pz] = toScene(...at(side * d, z)),
           h = y ?? this.w.height(px, pz);
-        if ((old !== null && Math.abs(h - old) > 0.3) || !this.w.clear(px, pz, 0.35)) return max(0, d - 0.75);
+        if ((old !== null && abs(h - old) > 0.3) || !this.w.clear(px, pz, 0.35)) return max(0, d - 0.75);
         old = h;
       }
     return 9;
@@ -263,63 +265,71 @@ export class Company {
       seen = new Set(),
       day = Math.floor((clock.time() + 7 * 3600) / 86400);
     let done = 0;
-    for (let i = a - 2; i <= a + 2; i++)
-      for (let j = b - 2; j <= b + 2; j++) {
-        const taken = [];
-        for (let lot = 0; lot < LOTS; lot++) {
-          const key = `@${i},${j}` + (lot ? ';' + lot : ''),
-            cell = [i + lot * 1e6, j];
-          seen.add(key);
-          let q = this.squares.get(key);
-          if (!q) {
-            if (done) break; // one a time
-            done++;
-            const place = this.place(i, j, roller(cell[0], j, 77), taken);
-            if (place === undefined) break; // the ground has not arrived
-            this.squares.set(key, (q = { place, name: null, i, j }));
-          }
-          if (!q.place) {
-            if (lot) continue;
-            break;
-          }
-          const others = taken.map((o) => o.want);
-          taken.push(q);
-          const not = new Set([...(q.not ?? []), ...others]);
-          // nobody walks a round for alms inside a hall; the hall itself may arrive later than they
-          const next = () => {
-            const s = sceneOf(q.place.spot, now, cell, day, not),
-              here = toScene(q.place.E, q.place.N);
-            // monks do not sit down or stop in the middle of a crowd
-            if (s === 'alms' && this.w.crowded?.(...here)) return null;
-            return s === 'alms' && this.w.roofed?.(...here) ? 'blessing' : s;
-          };
-          let at = q.place,
-            want = next();
-          // what has no room there never has: then the next that would like to come
-          while (want && want !== q.name) {
-            const size = SCENES[want](roller(1));
-            if ((!size.field || q.place.spot.at === 'field') && (at = this.room(q.place, size, want === 'blessing'))) break;
-            (q.not ??= new Set()).add(want);
-            not.add(want);
-            if (want === 'blessing') not.add('alms'); // it came in their place
-            want = next();
-          }
-          q.want = want;
-          if (!lot && want && !(this.w.open?.(q.place.E, q.place.N) ?? false)) lot = LOTS; // among houses and streets the first is enough
-          if (want === q.name) continue;
-          // never in front of somebody's eyes
-          if (q.name && want !== 'blessing' && hypot(q.place.E - E, q.place.N - N) < 30) continue;
-          this.drop(key);
-          q.name = want;
-          if (!want) continue;
-          this.scene(want, { ...at, seed: day, key });
+    this.short = null;
+    for (const [di, dj] of ROUND) {
+      const [i, j] = [a + di, b + dj];
+      const taken = [];
+      for (let lot = 0; lot < LOTS; lot++) {
+        const key = `@${i},${j}` + (lot ? ';' + lot : ''),
+          cell = [i + lot * 1e6, j];
+        seen.add(key);
+        let q = this.squares.get(key);
+        if (!q) {
+          if (max(abs(di), abs(dj)) < 2) this.short = true;
+          if (done) break; // one a time
+          done++;
+          const place = this.place(i, j, roller(cell[0], j, 77), taken);
+          if (place === undefined) break; // the ground has not arrived
+          this.squares.set(key, (q = { place, name: null, i, j }));
         }
+        if (!q.place) {
+          if (lot) continue;
+          break;
+        }
+        const others = taken.map((o) => o.want);
+        taken.push(q);
+        const not = new Set([...(q.not ?? []), ...others]);
+        // nobody walks a round for alms inside a hall; the hall itself may arrive later than they
+        const next = () => {
+          const s = sceneOf(q.place.spot, now, cell, day, not),
+            here = toScene(q.place.E, q.place.N);
+          // monks do not sit down or stop in the middle of a crowd
+          if (s === 'alms' && this.w.crowded?.(...here)) return null;
+          return s === 'alms' && this.w.roofed?.(...here) ? 'blessing' : s;
+        };
+        let at = q.place,
+          want = next();
+        // what has no room there never has: then the next that would like to come
+        while (want && want !== q.name) {
+          const size = SCENES[want](roller(1));
+          if ((!size.field || q.place.spot.at === 'field') && (at = this.room(q.place, size, want === 'blessing'))) break;
+          (q.not ??= new Set()).add(want);
+          not.add(want);
+          if (want === 'blessing') not.add('alms'); // it came in their place
+          want = next();
+        }
+        q.want = want;
+        if (!lot && want && !(this.w.open?.(q.place.E, q.place.N) ?? false)) lot = LOTS; // among houses and streets the first is enough
+        if (want === q.name) continue;
+        // never in front of somebody's eyes
+        if (q.name && want !== 'blessing' && hypot(q.place.E - E, q.place.N - N) < 30) continue;
+        this.drop(key);
+        q.name = want;
+        if (!want) continue;
+        this.scene(want, { ...at, seed: day, key });
       }
+    }
+    this.known = this.short ? '' : a + ',' + b;
     for (const [key, q] of this.squares)
       if (!seen.has(key) && hypot((q.i + 0.5) * SQUARE - E, (q.j + 0.5) * SQUARE - N) > SQUARE * 3.7) {
         if (q.name) this.drop(key);
         this.squares.delete(key);
       } // prettier-ignore
+  }
+  /** whether all who belong right round the player are there: a curtain waits for them (js/play/missions/world.js) */
+  get gathered() {
+    const [E, N] = toCountry(this.w.me.x, this.w.me.z);
+    return this.known === floor(E / SQUARE) + ',' + floor(N / SQUARE);
   }
   /** a good place in a square: beside the street, facing it; undefined: not known yet, null: none */
   place(i, j, r, taken = []) {
@@ -365,8 +375,10 @@ export class Company {
     const { me, minds } = this.w,
       [E, N] = toCountry(me.x, me.z);
     if ((this.due -= dt) < 0) {
-      this.due = 0.4;
       this.settle(now);
+      // whoever has just arrived shall not see them come one after the other
+      this.haste = this.short ? (this.haste ?? 0) + 1 : 0;
+      this.due = this.short && this.haste < 100 ? 0.05 : 0.4;
     }
     const t = (this.w.when ?? clock.time()) % 100000,
       stop = [];

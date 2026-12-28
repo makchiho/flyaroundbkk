@@ -266,4 +266,23 @@ test('walking on, nobody of the small scenes appears close ahead, and nobody goe
   assert.ok(first > 95, 'appears at ' + first);
   assert.ok(last > 140, 'goes at ' + last);
 });
+test('whoever arrives from afar finds the small scenes there: they gather within two seconds and none comes near by afterwards', () => {
+  const { C, now } = stage(),
+    { me, minds } = C.w;
+  for (const [x, z] of [
+    [0, 0],
+    [5030, -7010],
+    [-9111, 402],
+  ]) {
+    Object.assign(me, { x, z });
+    assert.ok(!C.gathered, 'said to be there before anybody has looked');
+    let t = 0;
+    for (; t < 5 && !C.gathered; t += 1 / 30) C.step(1 / 30, now);
+    assert.ok(t < 2.5, 'gathered only after ' + t.toFixed(1) + ' s');
+    const there = new Set(minds.guests.keys());
+    for (let i = 0; i < 300; i++) C.step(0.1, now);
+    for (const [id, p] of minds.guests)
+      if (!there.has(id)) assert.ok(Math.hypot(p.place[0] - x, p.place[2] - z) > 45, id + ' came late and near');
+  }
+});
 console.log(n, 'groups of checks passed');

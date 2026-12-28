@@ -231,6 +231,8 @@ function there() {
     deck(goal);
     if (goal.deck !== undefined) return false;
   }
+  // those who play, eat or pray near by stand there already, and do not appear before one's eyes
+  if (folk?.company?.gathered === false && play.mode === 'foot' && Date.now() - began < 4e3) return false;
   // work comes in waves with nothing to do in between: it has to be quiet for a while
   quiet =
     (all() || Date.now() - began > 6e3) && solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z)

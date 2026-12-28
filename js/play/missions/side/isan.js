@@ -36,14 +36,14 @@ export default [
   side({
     id: 'side/mahasarakham',
     name: ['ช่วยนักดนตรีขี้อาย', 'Help a Shy Musician'],
-    about: ['โน้ตเพลงหนึ่งแผ่น คนเขียนซ่อนอยู่หลังเวที', 'A sheet of music. Its composer is hiding behind the stage.'],
+    about: ['โน้ตเพลงหนึ่งแผ่น คนเขียนซ่อนอยู่หลังม่าน', 'A sheet of music. Its composer is hiding behind the curtain.'],
     at: 'mahasarakham-yard',
     who: 'boem',
     minutes: 3,
     items: ['mahasarakham'],
     gives: { baht: 500, stamp: 'khaen', radio: 'khaen' },
     steps: [
-      meet('boem', 'mahasarakham-hall', ['หาเบิ้มหลังเวที', 'Find Boem behind the stage'], [
+      meet('boem', 'mahasarakham-hall', ['ขึ้นไปหาเบิ้มบนเวที', 'Go up to Boem on the stage'], [
         ['boem', '...ครับ', '...Yes?'],
         ['you', 'เพลงนี้ของเธอเหรอ "ลมพัดทุ่ง ยังไม่จบ"', 'Is this yours? “Wind on the Field, unfinished”.', { act: 'give' }],
         ['boem', '...ครับ', '...Yes.', { mood: 'soft' }],
