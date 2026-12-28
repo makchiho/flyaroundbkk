@@ -117,7 +117,7 @@ export const LOADS = {
     g.ink('bamboo', 0xb09a5a).tube([[-1.75, FLOOR, 0, 0.03], [-1.75, FLOOR + 1.0, 0, 0.026]], 7); // prettier-ignore
     for (const s of [-1, 1]) g.tube([[-1.75, FLOOR + 0.75, 0, 0.016], [-1.75 + 0.3 * s, FLOOR, 0.5 * s, 0.018]], 6); // prettier-ignore
     const P = Array.from({ length: 10 }, (_, k) => { const a = (k * PI) / 5, r = k % 2 ? 0.34 : 0.84; return [0, FLOOR + 1.75 + r * cos(a), r * sin(a)]; }); // prettier-ignore
-    for (const s of [-1, 1]) for (let k = 0; k < 10; k++) { const a = P[k], b = P[(k + 1) % 10], c = [-1.75 + 0.2 * s, FLOOR + 1.75, 0]; g.ink('lamp', k % 2 ? 0xff7a4a : 0xffd070); g.tri([-1.75, a[1], a[2]], [-1.75, b[1], b[2]], c, { two: true }); } // prettier-ignore
+    for (const s of [-1, 1]) for (let k = 0; k < 10; k++) { const a = P[k], b = P[(k + 1) % 10], c = [-1.75 + 0.2 * s, FLOOR + 1.75, 0]; g.ink('lamp', k % 2 ? 0xff7a4a : 0xffd070, { p: 1 }); g.tri([-1.75, a[1], a[2]], [-1.75, b[1], b[2]], c, { two: true }); } // prettier-ignore
     g.ink('bamboo', 0x8a5a2c);
     for (let k = 0; k < 10; k++) g.tube([[-1.75, P[k][1], P[k][2], 0.014], [-1.75, P[(k + 1) % 10][1], P[(k + 1) % 10][2], 0.014]], 5); // prettier-ignore
     for (const s of [-1, 1]) for (let k = 0; k < 8; k++) g.ink('cloth', k % 2 ? 0xd8442e : 0xf0e8d0).quad([-1.75, FLOOR + 1.38 + 0.01 * k, s * 0.5], [-1.75, FLOOR + 1.36 + 0.01 * k, s * 0.56], [-1.8 - 0.05 * k, FLOOR + 0.8, s * (0.42 + 0.05 * k)], [-1.8 - 0.05 * k, FLOOR + 0.8, s * (0.38 + 0.05 * k)], { two: true }); // prettier-ignore

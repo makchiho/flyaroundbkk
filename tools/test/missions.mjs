@@ -312,6 +312,12 @@ for (const m of ALL) {
     console.log(m.id.padEnd(22), min.toFixed(1).padStart(5), 'min', r.run.steps.map((s, i) => (r.spent[i] > 25 ? `${s.do}:${s.to ?? s.whom ?? s.rival ?? s.at ?? ''} ${r.spent[i] | 0}` : null)).filter(Boolean).join(' ')); // prettier-ignore
 }
 
+// phones and Windows have one shader for each sort of material: a thing that asks for the first alone has its lamps, gold and cloth as dull clay
+{
+  const text = readFileSync(new URL('../../js/play/missions/things.js', import.meta.url), 'utf8');
+  for (const [, how] of text.matchAll(/look\.mat\(([^)]*)\)/g))
+    if (how.split(',').length < 5) bad('things', `look.mat(${how}) names no sort of material`);
+}
 // ---- the whole story in order ----
 if (!only) {
   const b = new Book();
