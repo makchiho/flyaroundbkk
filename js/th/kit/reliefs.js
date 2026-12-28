@@ -261,10 +261,11 @@ const LIST = {
         x = x0 - i - 0.5,
         c = 0.52 - 0.5 * sqrt(max(0, 1 - 4 * x * x * 0.98)); // y from the lowest point of the tail
       if (y > c && y < 2) {
-        const d = min(y - c, 0.5 - abs(x) + (y > 0.55 ? 0 : 0.5)), id = hash((((i % w) + w) % w) + 3, ((j % r) + r) % r, 161), e = ss(0, 0.1, d); // prettier-ignore
-        h = 0.01 * (2 - y) * 0.6 * e + 0.004 * e;
-        t = 0.5 + (id - 0.5) * 0.4 - 0.25 * ss(0.75, 1.1, y);
-        m = 1 - e;
+        // how far inside its outline and from the joint at its side, as a share of the picture. The outline is three dots wide, or it is a comb
+        const f = (y - c) / hypot(r, (1.96 * x * w) / sqrt(max(0.02, 1 - 3.92 * x * x))), side = y > 0.52 ? ((0.5 - abs(x)) * 1.7) / w : 1, d = min(f, side), id = hash((((i % w) + w) % w) + 3, ((j % r) + r) % r, 161), e = ss(0, 0.009, d), on = ss(0, 0.006, f); // prettier-ignore
+        h += (0.01 * (2 - y) * 0.6 * e + 0.004 * e - h) * on;
+        t += (0.5 + (id - 0.5) * 0.4 - 0.25 * ss(0.75, 1.1, y) - t) * on;
+        m += (1 - ss(0.003, 0.01, d) - m) * on;
       }
     }
     return [h, t, m];
@@ -311,14 +312,14 @@ const LIST = {
       return w - abs(f);
     };
     const x = fr(u * 2) - 0.5, d = one(x, v / 0.96), b = one(fr(u * 2 + 0.5) - 0.5, (v + 0.02) / 0.98), rib = ss(0.02, 0, abs(x)) * ss(0.9, 0.3, v), in_ = ss(0.05, 0.075, d); // prettier-ignore
-    if (d > 0)
-      return [
+    const front = [
         0.1 * sqrt(clamp(d * 3)) * (0.5 + 0.5 * v) + 0.012 * in_ - 0.01 * rib,
         0.42 + 0.22 * ss(0, 0.12, d) - 0.12 * ss(0.05, 0.03, abs(d - 0.06)) + 0.08 * v,
         1,
-      ];
-    if (b > 0) return [0.02 + 0.03 * sqrt(clamp(b * 3)) - 0.03, 0.2 + 0.16 * ss(0, 0.1, b), 0.6];
-    return [-0.04, 0.08, 0];
+      ],
+      back = [0.03 * sqrt(clamp(b * 3)) - 0.01, 0.2 + 0.16 * ss(0, 0.1, b), 0.6],
+      p = ss(0, 0.012, d), q = ss(0, 0.012, b); // prettier-ignore
+    return [-0.04, 0.08, 0].map((z, i) => (z + (back[i] - z) * q) * (1 - p) + front[i] * p); // soft outlines, as in `scallop`
   },
   scales: (u, v) => {
     const w = 8, r = 12; // prettier-ignore
@@ -326,10 +327,12 @@ const LIST = {
     for (let k = 0; k < 2; k++) {
       const j = floor(v * r) + k, y = v * r - j + 1, x = fr(u * w + (((j % 2) + 2) % 2 ? 0.5 : 0)) - 0.5, c = abs(x) ** 1.5 * 2.2; // prettier-ignore
       if (y > c && y < 2) {
-        const e = ss(0, 0.16, y - c);
-        h = 0.03 * e * (1 - y * 0.4) + 0.012 * (1 - abs(x) * 2);
-        t = 0.4 + 0.25 * e - 0.15 * ss(0.6, 1.2, y);
-        m = 1 - ss(0.06, 0.14, y - c);
+        const f = (y - c) / hypot(r, 3.3 * sqrt(abs(x)) * w),
+          on = ss(0, 0.006, f),
+          e = ss(0.003, 0.013, f); // soft as in `scallop`
+        h += (0.03 * e * (1 - y * 0.4) + 0.012 * (1 - abs(x) * 2) - h) * on;
+        t += (0.4 + 0.25 * e - 0.15 * ss(0.6, 1.2, y) - t) * on;
+        m += (1 - ss(0.006, 0.011, f) - m) * on;
       }
     }
     return [h, t, m];
