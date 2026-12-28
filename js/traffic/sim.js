@@ -545,7 +545,8 @@ export function knock(v, dx, dy, hard) {
   v.ey = v.ey * k + dy;
   v.ed = 0;
   v.el = 16;
-  v.v *= Math.max(0, 1 - hard * 0.3);
+  // a light shove from behind does not brake it: whoever kept the gas down against the tail of a queue held the car there for ever
+  if (hard > 1 || dx * Math.cos(v.an ?? 0) + dy * Math.sin(v.an ?? 0) <= 0) v.v *= Math.max(0, 1 - hard * 0.3);
   if (hard > 1) {
     v.daze = Math.max(v.daze || 0, 1.2 + v.sd * 2);
     if (!v.said || clock - v.said > 2) ((v.said = clock), told.hoot?.(v));
@@ -630,8 +631,9 @@ function giveWay() {
         v.give = Math.min(v.give, Math.max(a, 0.05));
       let comes = meets(v, u, far);
       // where they will be by the time it gets there, for whoever is about to step off the kerb
-      if (Math.hypot(u.vx || 0, u.vy || 0) > 0.4) comes = Math.min(comes, meets(v, u, far, true));
+      if (u.vx * u.vx + u.vy * u.vy > 0.16) comes = Math.min(comes, meets(v, u, far, true));
       v.give = Math.min(v.give, comes);
+      // in somebody's first minutes even the hardest braking is right
       if (u.care) v.v = Math.min(v.v, Math.sqrt(22 * Math.max(0, comes - v.nose - 0.1)));
     }
   }

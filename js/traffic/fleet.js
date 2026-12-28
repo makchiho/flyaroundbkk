@@ -80,7 +80,7 @@ function kind(k) {
       if (own) o[l] = kinds[own]?.[l] || o[l];
       else {
         const m = mat(vehVS(T.shader), vehFS(T.shader), { ...u, uLod: { value: i } }, { side: 2 });
-        o[l] = inst(cardOnly(T.make(i).geo()), Math.ceil(T.max[2 - i] * half), m);
+        o[l] = inst(cardOnly(T.make(i).geo(true)), Math.ceil(T.max[2 - i] * half), m);
         ashore(o[l].m).name = `${k} ${l}`;
       }
       ms += performance.now() - t;

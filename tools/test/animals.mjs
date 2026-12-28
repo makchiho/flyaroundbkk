@@ -895,5 +895,27 @@ for (const kind of ['dog', 'cat', 'hen']) {
     'somebody turns his back on the elephants',
   );
 }
+// buffalo in their mud hole through the hot hours, side by side, and on the grass round it at other times; with them their egrets
+{
+  const M = { ...w, at: () => 2, water: () => null, waterAt: () => null, free: () => true, sea: () => false, kind: () => 'paddy', cover: () => 'paddy', sites: [{ kind: 'buffalo', E: 700, N: 700, r: 20, n: 6, one: true, mire: 3.4 }] }; // prettier-ignore
+  const L = [];
+  for (let i = 3; i < 9; i++) for (let j = 3; j < 9; j++) L.push(...settle(i, j, M).filter((h) => h.site?.mire));
+  const [h] = L.filter((h) => h.id === 'buffalo'), e = L.find((h) => h.id === 'egret'); // prettier-ignore
+  ok(L.length === 2 && h?.n === 6 && e?.host === h && e.n === 5, L.length + ' herds at the mud hole');
+  ok(plan(h, M) && plan(e, M), 'no way round the mud hole');
+  const o = {}, at = (g, hour) => { wash(h, hour); g === h || (g.wash = 0); return Array.from({ length: g.n }, (_, m) => ({ ...where(g, m, 5000 + hour * 900, hour, { rain: 0, wet: 0 }, o) })); }; // prettier-ignore
+  const noon = at(h, 12.5), eve = at(h, 17.5); // prettier-ignore
+  let near = 99;
+  noon.forEach((a, i) => noon.forEach((b, j) => i < j && (near = Math.min(near, hypot(a.E - b.E, a.N - b.N)))));
+  ok(noon.every((q) => q.act === 'soak' && hypot(q.E - 700, q.N - 700) < 3.5) && near > 1.9, 'in the mud at noon, ' + near.toFixed(1) + ' m apart'); // prettier-ignore
+  ok(
+    eve.every((q) => q.act !== 'soak' && hypot(q.E - 700, q.N - 700) > 7),
+    'nobody lies in the mud in the evening',
+  );
+  ok(
+    at(e, 12.5).every((q) => q.act !== 'soak' && hypot(q.E - 700, q.N - 700) > 6),
+    'an egret bathes in the mud',
+  );
+}
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);
 process.exit(bad ? 1 : 0);

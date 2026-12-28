@@ -49,11 +49,18 @@ export function house(
       const y0 = base === 'wood' ? 0.18 : h0;
       if (floors === 2 || base === 'wood')
         g.both((g) => {
-          for (let z = 0; z > -d + 0.1;) {
-            const l = Math.min(d + z, 2.6 + 2.2 * r()), rest = d + z - l < 1.2 ? d + z : l, z0 = z; // prettier-ignore
-            wood({ age: 0.4 });
-            boards(g, (a, b) => [w / 2 + 0.022 - 0.014 * ((a * 5) % 1), y0 + a, z0 - rest + b], H - 0.04 - y0, rest, r, 0.2);
-            z -= rest;
+          // row by row, each with its joints somewhere else: ending together, the boards made upright panels
+          wood({ age: 0.4 });
+          for (let a = 0, W = H - 0.04 - y0; a < W - 0.02;) {
+            const e = W - a < 0.34 ? W - a : 0.17 + 0.09 * r();
+            for (let z = 0; z < d - 0.02;) {
+              let l = (2.6 + 2.2 * r()) * (z ? 1 : 0.3 + 0.7 * r());
+              if (d - z - l < 0.9) l = d - z;
+              const z0 = -z - l, at = a; // prettier-ignore
+              boards(g, (p, b) => [w / 2 + 0.022 - (0.014 * p) / e, y0 + at + p, z0 + b], e, l, r, 1);
+              z += l;
+            }
+            a += e;
           }
           for (const k of floors === 2 ? [0.24, 0.5, 0.76] : [0.3, 0.7]) {
             const z = -d * k, y = floors === 2 ? h0 + 0.85 : 1.3, open = r() < 0.5; // prettier-ignore

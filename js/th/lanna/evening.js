@@ -1,5 +1,5 @@
 // The evening of the full moon of November, on any day: Yi Peng in Chiang Mai, Loy Krathong in Sukhothai; and the afternoon on which the ghosts of
-// Dan Sai go round (an entry may have its own `hour`, `line` and `next`). It is a night or two in the year, and
+// Dan Sai go round, and the candles of Ubon (an entry may have its own `hour`, `line` and `next`). It is a night or two in the year, and
 // nobody should have to wait for it. Whoever goes there has half past seven of that evening, with the date and the moon it really has, for
 // themselves alone; until they leave the town, sleep, begin a story, or go back at the same spot.
 //
@@ -19,6 +19,7 @@ import { dayOf } from '../../sky/almanac.js';
 import { here } from '../../sky/index.js';
 import { fullMoon } from './yipeng.js';
 import { next as ghosts } from '../dan-sai/feast.js';
+import { next as candles } from '../ubon-candles/day.js';
 const { hypot, max, min } = Math;
 export const HOUR = 19.5;
 const add = (o) => (([o.E, o.N] = geo(o.lon, o.lat)), o);
@@ -27,6 +28,7 @@ export const evenings = {
   ping: add({ lon: 99.004123, lat: 18.787238, town: 9000, name: { en: 'Yi Peng', th: 'ยี่เป็ง' }, say: { en: 'Go to the evening of Yi Peng', th: 'ไปคืนยี่เป็ง' } }), // prettier-ignore
   'sa-si': add({ lon: 99.701338, lat: 17.019723, town: 5000, name: { en: 'Loy Krathong', th: 'ลอยกระทง' }, say: { en: 'Go to the evening of Loy Krathong', th: 'ไปคืนลอยกระทง' } }), // prettier-ignore
   'dan-sai': add({ lon: 101.1490774, lat: 17.2745174, town: 2500, hour: 16, name: { en: 'Phi Ta Khon', th: 'ผีตาโขน' }, say: { en: 'Go to the day of the ghosts', th: 'ไปวันงานผีตาโขน' }, line: { en: 'The feast of the masked ghosts', th: 'งานบุญหลวง' }, next: () => dated(ghosts()) }), // prettier-ignore
+  ubon: add({ lon: 104.861209, lat: 15.229938, town: 2500, hour: 18.6, name: { en: 'The candles of Ubon', th: 'แห่เทียนพรรษา' }, say: { en: 'Go to the evening of the candles', th: 'ไปคืนแห่เทียนพรรษา' }, line: { en: 'The full moon of July', th: 'คืนเพ็ญเดือนแปด' }, next: () => dated(candles()) }), // prettier-ignore
 };
 const line = { en: 'The full moon of November', th: 'คืนเพ็ญเดือนสิบสอง' };
 for (const e of Object.values(evenings)) e.line ??= line;

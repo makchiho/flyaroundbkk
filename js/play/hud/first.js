@@ -1,5 +1,5 @@
 // The first minute of somebody who has never been here. Three things, each shown until it is done and then gone: to walk, to go to the tuk-tuk
-// that stands at the kerb ahead, to drive it to the nearest sight. Until that ride is over nothing else is written: no stamp, no names of
+// that stands at the kerb ahead, to drive it to the nearest sight. One line says each of them in plain words. Until that ride is over nothing else is written: no stamp, no names of
 // streets and districts, no weather, no button that is not needed yet (play.css, #hud.first). Whoever begins a story learns it there instead.
 //
 //   first.on       it is under way: the others keep quiet      first.step   'walk' | 'ride' | 'go'
@@ -14,7 +14,7 @@ import { KEEP } from '../../place.js';
 import { FAMOUS } from './thailand.js';
 import { way, lead, stop } from './way.js';
 import { kept, once } from './save.js';
-import { t } from './say.js';
+import { t, own } from './say.js';
 const { sin, cos, hypot, atan2, sign, min, PI } = Math;
 export const first = {
   on: !kept.told.first && !kept.last && !Object.keys(kept.stamps).length && !Object.keys(kept.told).length,
@@ -29,6 +29,7 @@ let H = null, // { me, S, hud }
   driven = 0, // metres
   waits = 0, // seconds at a red light
   sat = 0, // seconds at the wheel
+  near = false, // it could be got into once
   aim = null;
 // what is worth a first ride and is not in the list of famous places: English, Thai, longitude, latitude
 // (to the shrine it is two long lights and a turn across the traffic, two minutes and more; to the square one light and to the left)
@@ -36,6 +37,7 @@ const NEAR = [
   ['Siam Square', 'สยามสแควร์', 100.5325, 13.7455],
   ['Erawan Shrine', 'ศาลท้าวมหาพรหม เอราวัณ', 100.5404, 13.7444],
 ];
+const TUK = { en: 'Tuk-tuk', th: 'ตุ๊กตุ๊ก' };
 const SIGHTS = [...NEAR, ...FAMOUS.map((p) => [p[1], p[2], p[3], p[4]])].map(([en, th, lon, lat]) => {
   const [E, N] = geo(lon, lat);
   return { en, th, E, N };
@@ -53,13 +55,13 @@ export function begin(h) {
     from = null;
     show('walk');
   });
-  // only its mark, and no word
+  // one mark at a time, with its name
   h.hud.over.add('first', () => {
     if (h.hud.story) return [];
     // the aim keeps its name until one is there, also when all the rest has come
     if (play.ride && aim && way.goal?.E === aim.E) return [{ E: aim.E, N: aim.N, h: 9, kind: 'go', words: aim }];
     if (!first.on || play.ride) return [];
-    return tuk ? [{ E: tuk.E, N: tuk.N, h: 2.5, kind: 'go', words: '', note: '' }] : [];
+    return tuk ? [{ E: tuk.E, N: tuk.N, h: 2.5, kind: 'go', words: TUK }] : [];
   });
 }
 
@@ -132,26 +134,26 @@ function driver(s, kx, kz, hx, hz) {
 /** Nobody who has just got in is told how to get out */
 export const settling = () => first.on && driven < 30;
 /** Until the first ride is over only the tuk-tuk is offered, not whatever else stands or passes there */
-export const allowed = (o) =>
-  !first.on || !!play.ride || (o?.id === 'in' && !!tuk && hypot(tuk.E - H.me.E, tuk.N - H.me.N) < 4.5);
+export const allowed = (o) => !first.on || !!play.ride || (o?.id === 'in' && !!tuk && hypot(tuk.E - H.me.E, tuk.N - H.me.N) < 6);
 
 // ---- which of the three is shown ----
 function show(step) {
   first.step = step;
   const { S } = H,
-    how = hands.kind;
+    how = hands.kind,
+    LONG = 3600; // gone when it is done, see S.moving()
   S.root.classList.toggle('show-walk', step === 'walk');
   S.root.classList.toggle('show-gas', step === 'go');
-  S.line('', 0);
+  // it stays until the tuk-tuk can be got into, and until it drives
+  if (step === 'go')
+    S.line(t(how === 'touch' ? 'first_hold' : aim ? 'first_ride' : 'first_drive', { name: aim ? own(aim) : '' }), LONG);
+  else S.line(step === 'walk' && how === 'pad' ? t('p_foot') : tuk ? t('first_walk') : '', LONG);
   S.keys(null);
-  const W = ['W', 'A', 'S', 'D'],
-    LONG = 3600; // gone when it is done, see S.moving()
+  const W = ['W', 'A', 'S', 'D'];
   if (step === 'walk') {
-    if (how === 'pad') S.line(t('p_foot'), LONG);
-    else if (how !== 'touch') S.keys([[W, t('h_walk')], [[t('mouse')], t('h_look')]], LONG); // prettier-ignore
+    if (how === 'keys') S.keys([[W, t('h_walk')], [[t('mouse')], t('h_look')]], LONG); // prettier-ignore
   }
   if (step === 'go') {
-    S.line(t('first_ride'), 6);
     if (how === 'pad') S.keys([[['RT'], t('gas')]], LONG);
     else if (how !== 'touch') S.keys([[W, t('h_drive')]], LONG);
   }
@@ -194,7 +196,7 @@ export function tick(dt) {
     if (first.step !== 'go') ride();
     if (play.mode !== 'drive' || play.ride.way < 1) return;
     driven += me.speed * min(dt, 0.2);
-    if (driven > 4) S.root.classList.remove('show-gas');
+    if (driven > 4 && S.root.classList.contains('show-gas')) (S.root.classList.remove('show-gas'), S.line('', 0));
     // There, or a good stretch driven, or a minute gone, or at the first red light: that is half a minute with nothing to do, just the time for a stamp, a name
     // and the radio. The way to the sight goes on being shown
     sat += min(dt, 0.2);
@@ -214,6 +216,10 @@ export function tick(dt) {
   if (first.step === 'walk' && gone > 2.5) show('ride');
   // nothing to ride here, or somebody who has other plans
   if (!tuk ? gone > 12 : hypot(tuk.E - me.E, tuk.N - me.N) > 90) return over();
+  // now the button says it
+  if (first.step === 'ride' && !near && allowed(play.offer)) ((near = true), S.line('', 0));
+  // past it: said again, before one is lost
+  if (first.step === 'ride' && near && hypot(tuk.E - me.E, tuk.N - me.N) > 12) ((near = false), show('ride'));
   // the driver looks up when one comes
   if (tuk?.driver && !tuk.seen && hypot(tuk.E - me.E, tuk.N - me.N) < 5) {
     tuk.seen = true;
