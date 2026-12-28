@@ -219,7 +219,10 @@ export default [
         [16, 'right', 'คลุก', 'Toss'],
         [17, 'right', 'หมูแดง', 'Red pork'],
         [18, 'use', 'เสิร์ฟ!', 'Serve!'],
-      ], { bpm: 92, pass: 0.5, goal: ['ทำบะหมี่แทนลุงเส็ง', 'Cook for Uncle Seng'], oops: { missed: ['ลูกค้ายังไม่ไปไหน ลองอีกชาม', 'Nobody has left yet. Try another bowl.'] } }), // prettier-ignore
+      ], { bpm: 92, pass: 0.5, scene: { at: 'seng-stall', cast: { seng: [-0.9, 1.4, 160, 'sit'], tonkhao: [-1.8, 0.5, 120, 'stand'] }, you: [0, 0, 5] },
+        shots: { 0: ['two', 'you', 'seng'], 4: ['close', 'you'], 9: ['two', 'you', 'seng'], 14: ['close', 'you'], 18: ['two', 'you', 'seng'] },
+        acts: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i, ['you', 'open']])),
+        goal: ['ทำบะหมี่แทนลุงเส็ง', 'Cook for Uncle Seng'], oops: { missed: ['ลูกค้ายังไม่ไปไหน ลองอีกชาม', 'Nobody has left yet. Try another bowl.'] } }), // prettier-ignore
       scene(
         {
           at: 'seng-stall',

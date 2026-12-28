@@ -293,7 +293,7 @@ export default [
       cook('nora', [
         [0, 'left', 'ซ้าย', 'Left'], [1, 'right', 'ขวา', 'Right'], [2, 'up', 'ปีกขึ้น', 'Wings'], [4, 'left', 'ซ้าย', 'Left'], [5, 'right', 'ขวา', 'Right'], [6, 'up', 'ปีกขึ้น', 'Wings'],
         [8, 'right', 'หมุน', 'Turn'], [9, 'right', 'หมุน', 'Turn'], [10, 'left', 'ซ้าย', 'Left'], [11, 'right', 'ขวา', 'Right'], [12, 'left', 'ซ้าย', 'Left'], [13, 'use', 'นิ่ง', 'Freeze'],
-      ], { rounds: 3, bpm: 88, pass: 0.5, tune: 'nora', goal: ['รำตามครูโนรา', 'Dance after Kru Nora'], oops: { missed: ['นกตกต้นไม้ เอาใหม่', 'The bird fell out of the tree. Again.'] } }), // prettier-ignore
+      ], { rounds: 3, bpm: 88, pass: 0.5, tune: 'nora', scene: { cast: { nora: null } }, shots: { 0: ['two', 'you', 'nora'] }, acts: { 0: ['you', 'dance'], 1: ['nora', 'dance'], 6: ['you', 'dance'], 7: ['nora', 'dance'] }, goal: ['รำตามครูโนรา', 'Dance after Kru Nora'], oops: { missed: ['นกตกต้นไม้ เอาใหม่', 'The bird fell out of the tree. Again.'] } }), // prettier-ignore
       say(
         ['nora', '...ไม่สวยเลย', '...That wasn’t pretty at all.'],
         ['nora', 'แต่มันบิน ฉันเห็น', 'But it flew. I saw it.', { mood: 'soft' }],

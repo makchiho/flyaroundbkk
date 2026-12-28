@@ -167,6 +167,11 @@ for (const [m, screen] of [1.78, 0.46].flatMap((a) => MISSIONS.map((m) => [m, a]
     const f = S.frame(0.1);
     if (f.eye[1] < 0.3) wrong.push(`a close shot shows the back of the head ${JSON.stringify(o)}`);
   }
+  // a question is asked by somebody who is in the picture, with the player beside them
+  const Q = new Stage(w, { cast: { a: 1, b: 1 } });
+  Q.line(0, ['a', '', 'First.', { shot: ['close', 'a'] }]);
+  Q.asks('b');
+  if (Q.shot.join() !== 'two,b,you') wrong.push(`b asks and one sees ${Q.shot}`);
   // three of them, no picture asked for: whoever speaks is seen from beside the one spoken to
   const T = new Stage(w, { cast: { a: 1, b: 1 } });
   T.line(0, ['a', '', 'I lent it to somebody with a standing ticket, all the way to the end.']);

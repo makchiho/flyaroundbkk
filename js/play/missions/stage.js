@@ -58,6 +58,11 @@ export class Stage {
     if (!this.shot || (n % 7 === 6 && this.cast.length > 1)) return this.cut(['two', who, to], n);
     this.cut(long < 2.6 || n % 3 === 2 ? ['close', who, to] : ['over', to, who], n);
   }
+  /** a question: whoever asks at one side, the player at the other, and the answers between the two and on nobody's face */
+  asks(who) {
+    if (who !== 'you' && this.w.who(who)) this.cut(['two', who, 'you'], this.n + 1);
+    this.says = who;
+  }
   other(who) {
     if (this.last && this.last !== who && this.w.who(this.last)) return this.last;
     return this.cast.find((c) => c !== who && this.w.who(c)) ?? 'you';

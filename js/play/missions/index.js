@@ -297,6 +297,9 @@ const drop = (m) => {
 };
 export function update(dt) {
   if (!ctx || fault > 5) return;
+  // the menu or the map lies over it: nobody talks on behind them and no clock runs. (The camera of the interface stops the world as well, but
+  // the step that wants a picture has to see what it sees; and a story of somebody else's goes on with them)
+  if (play.paused && run && !run.guest && !(play.lens && run.step_?.do === 'photo')) return void world.forget();
   try {
     step(Math.min(dt, 0.1));
     fault = 0;

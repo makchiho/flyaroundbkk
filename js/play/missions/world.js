@@ -439,6 +439,7 @@ function actor(id, place, o = {}) {
     a.inside = false;
     a.api?.move(a.E, a.N, a.y, a.yaw);
     a.api?.act(does(a.pose));
+    if (a.api?.person) a.api.person.act = null; // what they were busy with is over
     a.api?.be?.({ sit: a.sits || undefined, mud: a.pose === 'mud' ? 0.85 : 0 }); // they may be far off still: it is kept until they come
   } else {
     actors.set(id, a);
@@ -1297,7 +1298,8 @@ function beat(s, k, u, now, t, notes) {
   if (now) {
     if (s.shots?.[k]) st.cut(s.shots[k], k);
     const [who, what] = s.acts?.[k] ?? [];
-    if (who) person(who)?.do(does(what));
+    if (who === 'you') play.act(what, 0.7);
+    else if (who) person(who)?.do(does(what));
   }
   if (s.throws) {
     const n = notes.find((q) => q.at > t),
@@ -1433,6 +1435,23 @@ function besides({ who, cast: them = {} }) {
 // how high over their place somebody's eyes are, also of who sits
 const gazeOf = (t) => t.eyes ?? t.tall * 0.92 * (t.sits ? (t.sits < 0.2 ? 0.52 : 0.76) : 1);
 // somebody says something: a new picture, a gesture, heads turn
+/** who sits down in the middle of a talk stays down, and who gets up is up */
+function settles(who, act) {
+  const a = actors.get(who),
+    p = person(who),
+    seat = act && act !== 'eat' ? sits(act) : 0;
+  if (!a || !p) return;
+  if (seat) ((a.sits = p.seat = seat), (a.pose = act), a.api.act(does(act)));
+  if (act === 'stand' && a.pose) ((a.sits = p.seat = 0), (a.pose = 'stand'), a.api.act('stand'));
+}
+/** lines nobody waited for: what would have stayed of them */
+W.skipped = (lines) => {
+  for (const [who, , , o = {}] of lines) {
+    settles(who, o.act);
+    if (o.wears && actors.has(who)) actors.get(who).wears = o.wears;
+    if (o.walk && o.walk[0] !== 'hat') sends(o.walk); // off they go all the same
+  }
+};
 function spoken(line, how, n) {
   const [who, th, en, o = {}] = line;
   if (how === 'scene' && W.stage)
@@ -1446,11 +1465,7 @@ function spoken(line, how, n) {
     const act = o.act && does(o.act);
     if (act) p.do(act);
     if (o.wears && actors.has(who)) actors.get(who).wears = o.wears; // spectacles, put on while they speak
-    const seat = o.act && o.act !== 'eat' ? sits(o.act) : 0,
-      a = actors.get(who);
-    // who sits down in the middle of a talk stays down
-    if (seat && a) ((a.sits = p.seat = seat), (a.pose = o.act), a.api.act(act));
-    if (o.act === 'stand' && a?.pose) ((a.sits = p.seat = 0), (a.pose = 'stand'), a.api.act('stand'));
+    settles(who, o.act);
   }
   if (o.walk && how === 'scene') sends(o.walk);
   const to = spokenTo(who, o, heard),
@@ -1671,6 +1686,8 @@ export function read(dt) {
     else if ((l[1] -= dt) < 0 && hypot(a.E - me.E, a.N - me.N) > 25) (actor(l[0], null), leaving.splice(i, 1));
   }
 }
+/** What was pressed in the menu was not meant for the story */
+export const forget = () => void (pressed.use = pressed.left = pressed.up = pressed.right = false);
 /** Hands off while a scene is on or something is cooked; keys are read before they are taken away. Called by js/play/index.js */
 export function hands(input, still) {
   input.still = !!still;

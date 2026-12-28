@@ -303,9 +303,11 @@ export class Run {
   skip() {
     if (this.step_?.do === 'title') this.t = 99;
     else if (this.talk && this.step_ && ['scene', 'meet', 'say', 'choose'].includes(this.step_.do)) {
-      // as if one had watched: the weather that would have come with a line is there, and no time is served out
-      const sky = this.talk.lines.slice(this.talk.said + 1).findLast((l) => l[3]?.sky)?.[3].sky;
+      // as if one had watched: the weather that would have come with a line is there, who would sit by now sits, and no time is served out
+      const rest = this.talk.lines.slice(this.talk.said + 1),
+        sky = rest.findLast((l) => l[3]?.sky)?.[3].sky;
       if (sky) this.W.weather(sky, 1);
+      this.W.skipped?.(rest);
       this.talk.n = this.talk.lines.length;
       this.t = Math.max(this.t, (this.step_.spec?.least ?? 0) + 0.01);
     }
@@ -1072,6 +1074,7 @@ export const DO = {
   choose: {
     start(run, s, m) {
       m.of = s.of.map(([th, en, o = {}], i) => ({ th, en, o, i })).filter((c) => holds(c.o.if, run));
+      run.W.stage?.asks?.(s.ask[0]);
     },
     step(run, s, m) {
       const [who, th, en, on = {}] = s.ask;
