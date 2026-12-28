@@ -17,13 +17,13 @@ export default [
     gives: { baht: 900, stamp: 'korat' },
     steps: [
       meet('khrop', 'korat-warehouse', ['ไปตามคำเชิญของคุณครบ', 'Accept Khun Khrop’s invitation'], [
-        ['khrop', 'เชิญครับ เก้าอี้ตัวนั้นปี 2498 นั่งได้ แต่นั่งเบา ๆ', 'Do sit. That chair is from 1955. You may. Gently.'],
-        ['khrop', 'ผมชื่อครบ แปลว่าไม่ขาดอะไร พ่อแม่มองโลกในแง่ดี', 'My name means complete. My parents were optimists.', { act: 'pour' }],
-        ['khrop', 'นี่ห้องเด็กผู้ชายปี 2510 ครบทุกชิ้น ลูกข่าง ว่าว รองเท้า', 'A boy’s room, 1967. Entire. Spinning tops, kites, shoes.', { act: 'point', shot: ['wide', 'khrop'] }],
-        ['you', 'ห้องของคุณครบเหรอ', 'Is it yours?', { look: 'khrop' }],
+        ['khrop', 'ยินดีต้อนรับครับ กระเบื้องที่คุณเหยียบอยู่ปี 2498 เหยียบได้ แต่เบา ๆ', 'Welcome. The slab you’re standing on is from 1955. You may. Gently.'],
+        ['khrop', 'ผมชื่อครบ แปลว่าไม่ขาดอะไร พ่อแม่มองโลกในแง่ดี', 'My name means complete. My parents were optimists.'],
+        ['khrop', 'หลังผนังนี้คือห้องเด็กผู้ชายปี 2510 ครบทุกชิ้น ลูกข่าง ว่าว รองเท้า', 'Behind this wall: a boy’s room, 1967. Entire. Tops, kites, shoes.', { act: 'point', shot: ['wide', 'khrop'] }],
+        ['you', 'ห้องของคุณครบเหรอ', 'Is it yours?', { look: 'khrop', shot: ['two', 'you', 'khrop'] }],
         ['khrop', 'ไม่ใช่ครับ ...ผมซื้อมา', 'No. ...I bought it.', { mood: 'soft', wait: 2.6, shot: ['close', 'khrop'] }],
         ['khrop', 'ของผมหายบนรถไฟ ไม่มีใครเชื่อว่าหาย', 'Mine was lost on a train. Nobody believed me.'],
-        ['khrop', 'ตั้งแต่นั้นผมเก็บทุกอย่าง มีใบเสร็จทุกใบ ทานข้าวครับ', 'Since then I keep everything. With receipts. Shall we eat?', { act: 'smile' }],
+        ['khrop', 'ตั้งแต่นั้นผมเก็บทุกอย่าง มีใบเสร็จทุกใบ เข้าไปทานข้าวกันครับ', 'Since then I keep everything. With receipts. Shall we go in and eat?', { act: 'smile' }],
       ], { scene: { hour: 18.8 } }), // prettier-ignore
       leap('korat-yard', { by: 'foot', hour: 21.4, title: ['หลังข้าวเย็น', 'After dinner', 'ลานหลังโกดัง / The yard behind'] }),
       say(
@@ -63,7 +63,7 @@ export default [
         at: 'korat-crate',
         still: true,
         lies: ['crate', 'korat-nine'],
-        goal: ['ยกลังขึ้นช้า ๆ', 'Lift the crate. Slowly.'],
+        goal: ['ยืนนิ่ง ๆ แล้วยกลังขึ้นช้า ๆ', 'Stand still and lift the crate. Slowly.'],
         bar: ['ยก', 'Lifting'],
       }),
       sneak('korat-gate', {
@@ -71,7 +71,7 @@ export default [
         ear: 13,
         dogs: true,
         load: 'crate',
-        goal: ['ออกทางประตูหลัง', 'Out by the back gate'],
+        goal: ['ย่องออกไปที่ถนน', 'Now out to the street, just as softly'],
       }),
       scene(
         {
@@ -97,11 +97,14 @@ export default [
         ['ploy', 'หนึ่ง', 'One.', { wait: 1.3 }],
       ),
       go('korat-road', { load: 'crate', by: 'foot', r: 4, time: 12, goal: ['วิ่ง!', 'Run!'], music: 'chase' }),
-      say(
-        ['tonkhao', 'ในลังมีอะไร', 'What’s in it?'],
-        ['you', 'นาฬิกา หัวจรวด ไมโครโฟน แหวน แล้วก็...', 'A watch. A rocket’s nose. A microphone. A ring. And...'],
-        ['you', 'อะไรไม่รู้ แวววาว ใหญ่เท่าจาน', '...I don’t know. Something shiny. As big as a plate.'],
-      ),
+      {
+        load: 'crate',
+        ...say(
+          ['tonkhao', 'ในลังมีอะไร', 'What’s in it?'],
+          ['you', 'นาฬิกา หัวจรวด ไมโครโฟน แหวน แล้วก็...', 'A watch. A rocket’s nose. A microphone. A ring. And...'],
+          ['you', 'อะไรไม่รู้ แวววาว ใหญ่เท่าจาน', '...I don’t know. Something shiny. As big as a plate.'],
+        ),
+      },
     ],
   },
   {
