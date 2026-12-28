@@ -7,6 +7,7 @@ import * as people from '../../mod/people.js';
 import { play } from '../../play/index.js';
 import { clock, dice } from '../../play/online/clock.js';
 import * as solid from '../../play/solid.js';
+import * as walk from '../../play/walk.js';
 import { hides, view } from '../../play/camera.js';
 import { hooks } from '../../hooks.js';
 import { land, KIND } from '../../land/index.js';
@@ -135,13 +136,28 @@ const world = {
   push: solid.push,
   height,
   who: (a, i) => whoIs(a, i + 12, a[i + 8], a.roles?.[i / 24] ?? null, spot(me.x, me.z).region),
-  heard: (p, topic) => remark(p, topic),
+  heard: (p, topic) => {
+    remark(p, topic);
+    if (topic === 'bump' && me.on === 'foot') trip();
+  },
+  // somebody jumps out of the way: js/sound/crash.js has a yelp for it
+  dodges: (p) =>
+    play.tell('dodge', { x: p.x, y: p.y + 1.55 * (p.who.size ?? 1), z: p.z, who: p.who.sex === 'f' ? 'woman' : 'man' }),
   // before the camera or behind it
   seen: (x, z) => {
     const e = E.camera.matrixWorld.elements;
     return (x - e[12]) * -e[8] + (z - e[14]) * -e[10] > 0;
   },
 };
+// what was sat on or at when a vehicle threw it over: js/th/roadside/loose.js tells of it
+const SAT = new Set(['stool', 'stools', 'tables', 'tableBare', 'bench', 'umbrella']);
+// the player has run into somebody: half of the speed is gone and the body lurches, but nobody is a wall
+function trip() {
+  const b = walk.body;
+  if (b.mode !== 'foot' || b.speed < 2.4) return;
+  b.speed *= 0.45;
+  if (!b.act) play.act('stumble', 0.65);
+}
 function sense(dt) {
   const m = play.mode,
     p = play.me;
@@ -229,7 +245,7 @@ const outdoors = {
   hold: (list) => {
     const { guests } = traffic.sim;
     for (let i = guests.length - 1; i >= 0; i--) if (guests[i].folk) guests.splice(i, 1);
-    for (const q of list) guests.push({ x: q.x, y: -q.z, h: q.y, r: q.r, folk: true });
+    for (const q of list) guests.push({ x: q.x, y: -q.z, h: q.y, r: q.r, care: q.care, folk: true });
   },
   skirt: people.skirt,
   forget: (p) => close?.forget(p),
@@ -272,7 +288,7 @@ function step(dt) {
   for (const p of minds) {
     if (!p.stir || (!p.drawn && painted?.takes(p))) ready(p);
     p.far = hypot(p.x - eye.x, p.y + 1 - eye.y, p.z - eye.z);
-    if (p.far < 30) list.push(p);
+    if (p.far < (p.fell ? 150 : 30)) list.push(p);
   }
   // whoever has the finer body keeps it until somebody is clearly nearer: in a full carriage they would change places with every sway, each
   // time fading through dots (close.js has four of them)
@@ -300,6 +316,9 @@ function step(dt) {
       (Math.hypot(p.x - eye.x, p.z - eye.z) < lens ||
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
+    // where a scene is made nobody else stands about: gone with the cut, and back when the player is far (whoever keeps a shop stays in it)
+    p.off_stage = !p.with && !/^(story|shop)/.test(p.id) && people.spares(p.x, p.z) && (filmed || !!p.off_stage);
+    if (p.off_stage) p.thin = 1;
   }
   // their buffers are made when somebody is near for the first time: who only flies never needs them. Whoever is painted (drawn.js), or will be
   // as soon as the figure has come, needs none; the few others (monks, dancers, scarves) take fewer places, on a phone 6 MB instead of 12.
@@ -318,7 +337,7 @@ function step(dt) {
   things.begin();
   const bodies = list.filter((p) => (p.fit || p.drawn) && p.shown > 0.5 && !(p.thin > 0.5));
   for (const p of bodies) {
-    if (company.held.has(p.id)) continue; // told by whoever put them there
+    if (company.held.has(p.id) || p.fall) continue; // told by whoever put them there
     const wet = minds.wx === 'rain' || minds.wx === 'storm',
       has = PROP[wet && p.brolly && !p.dry ? 'brolly' : (p.act ?? p.base)] ?? PROP[p.base] ?? [];
     for (let i = 0; i < has.length; i += 2) things.hold(has[i], p.body, has[i + 1] || 'belly', p.fit?.tone);
@@ -384,7 +403,7 @@ function living(p) {
 /** those awake whom drawn.js has a figure for */
 function drawAwake(D, dt) {
   for (const p of minds) {
-    const posed = p.far < 30 && !p.leaving;
+    const posed = p.far < (p.fell ? 150 : 30) && !p.leaving;
     if (!p.drawn || (!posed && LIES.has(p.base))) continue;
     p.alone = !p.a;
     D.person(p, when % 5000, dt, posed);
@@ -485,13 +504,14 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x),
   nameFor = (p) => ({ th: p.who.name[0], en: p.who.name[1] }),
   roll = (p, ...n) => dice(p.dice, floor(clock.time() / 20), ...n);
 let quiet = 0;
+const LOUD = new Set(['miss', 'wai', 'bump', 'knocked']);
 // something has happened that people have a word for; not everybody says it, and never all at once
 function remark(p, topic) {
   if (p.with) return;
   const often =
-    { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 1, shock: 1, knocked: 1, stare: 0.3, gather: 0.35 }[topic] ??
+    { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 1, shock: 1, knocked: 0.85, stare: 0.3, gather: 0.35 }[topic] ??
     0.4;
-  if ((quiet > 0 && topic !== 'miss' && topic !== 'wai' && topic !== 'bump') || roll(p, 3) > often) return;
+  if ((quiet > 0 && !LOUD.has(topic)) || roll(p, 3) > often) return;
   quiet = 2.2;
   const l = talk.say(topic, p.who, now(), {}, roll(p, 4));
   if (l) lines.push({ at: 0.35, p, l });
@@ -820,6 +840,7 @@ export function start() {
   minds = new Minds(world, phone() ? 16 : 30);
   // whoever drives into them: js/play/wheels-thing.js
   (play.bodies ??= []).push((x, z, r, out) => bodies(minds, x, z, r, out));
+  play.on('knock', (e) => SAT.has(e.what) && minds.unseat(e.x, e.z, 1.4));
   things = new Things(phone() ? 90 : 170);
   company = new Company(Object.assign(outdoors, { minds, now }));
   risen();
