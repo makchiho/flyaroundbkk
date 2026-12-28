@@ -14,7 +14,7 @@ export function* hallRuin(
 ) {
   const r = dice(seed * 7 + 3), iw = w - 1.4 - thick, il = l - 1.6 - thick; // prettier-ignore
   old(g, 0.08, 0.6);
-  yield* worn(g, square(w - 0.4, l - 0.4), [[0.2, 0], [0.2, floor * 0.34], [0, floor * 0.42], [0, floor * 0.8], [0.14, floor * 0.86], [0.14, floor]], { seed, lid: false, wear: 0.14, cell: 1 }); // prettier-ignore
+  yield* worn(g, square(w - 0.4, l - 0.4), [[0.2, 0], [0.2, floor * 0.34], [0, floor * 0.42], [0, floor * 0.8], [0.14, floor * 0.86], [0.14, floor]], { seed, lid: 'kerb', wear: 0.14, cell: 1 }); // prettier-ignore
   // turf has grown over half of the floor
   const turf = r() < 0.5;
   turf ? g.ink('lawn', 0x6b7a38, { p: 0.4, age: 0.4 }) : g.ink('brick', 0x95583c, { p: 0.05, q: 0.75, age: 0.85 });
@@ -67,7 +67,7 @@ export function* hallRuin(
 export function* chapelRuin(g, w, l, { seed = 1, wall = 2.4, floor = 0.7, ink = [0.3, 0.5] } = {}) {
   const r = dice(seed * 5 + 1), X = w / 2 - 1, Z = l / 2 - 1, h = () => wall * lerp(0.25, 1.2, r()), o = { low: 0.15, cell: g.level ? 1.1 : 1.9, wear: 0.09 }; // prettier-ignore
   old(g, 0.08, 0.6);
-  yield* worn(g, square(w - 0.3, l - 0.3), [[0.15, 0], [0.15, floor * 0.4], [0, floor * 0.5], [0, floor]], { seed, wear: 0.14, cell: 1.3, lid: false }); // prettier-ignore
+  yield* worn(g, square(w - 0.3, l - 0.3), [[0.15, 0], [0.15, floor * 0.4], [0, floor * 0.5], [0, floor]], { seed, wear: 0.14, cell: 1.3, lid: 'kerb' }); // prettier-ignore
   g.ink('lawn', 0x6b7a38, { p: 0.4, age: 0.4 }).flat(square(w - 0.3, l - 0.3), floor - 0.05);
   old(g, 0.04, 0.5);
   if (g.level)

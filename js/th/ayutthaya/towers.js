@@ -250,7 +250,8 @@ export function* ruin(
   { kind = 'bell', r, h = r * 4.4, seed = 1, left = 1, lean = 0, to = 0, ragged = h * 0.09, cell = 1.25, ink, ...o },
 ) {
   const cut = left < 1 ? h * left : undefined;
-  g.push().turn(to).tilt(lean).turn(-to);
+  // it has sunk in where it leans to: otherwise the other side of its foot would hang in the air
+  g.push().move(0, -r * 1.2 * Math.sin((Math.abs(lean) * Math.PI) / 180) - 0.02, 0).turn(to).tilt(lean).turn(-to);
   if (kind === 'prang')
     yield* prangTower(g, h, r * 2, { seed, cut, n: 3, deep: 0.12, base: [0.13, 0.11, 0.09], cell: 0.17, tiers: 6, stairs: [0, 0, 0, 0], porch: 0.09, wear: 0.1, leaves: 0.6, ink, ...o }); // prettier-ignore
   else if (kind === 'redent')

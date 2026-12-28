@@ -23,9 +23,11 @@ export function each(x, z, r, f, s = sim) {
       Z = z;
       list.length = 0;
       const far = R + MORE;
-      for (const v of cars) if (Math.abs(v.x - x) < far && Math.abs(v.y + z) < far) list.push(v);
+      // forEach: for..of over a Set makes an object for every one of them
+      cars.forEach((v) => void (Math.abs(v.x - x) < far && Math.abs(v.y + z) < far && list.push(v)));
     }
     from = list;
   }
-  for (const v of from) if (Math.abs(v.x - x) <= r && Math.abs(v.y + z) <= r && (from === cars || cars.has(v))) f(v);
+  if (from === cars) cars.forEach((v) => void (Math.abs(v.x - x) <= r && Math.abs(v.y + z) <= r && f(v)));
+  else for (const v of from) if (Math.abs(v.x - x) <= r && Math.abs(v.y + z) <= r && cars.has(v)) f(v);
 }

@@ -24,7 +24,7 @@ import * as brink from './brink.js';
 import * as below from './below.js';
 import * as lanes from './lanes.js';
 import * as whistle from './whistle.js';
-import { hooks, waiting as busy } from '../hooks.js';
+import { hooks, awaited, unmade, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
 import { land } from '../land/index.js';
 import { old } from '../border.js';
@@ -182,7 +182,7 @@ function arrive({ x, z, how }) {
     }
   }
   camera.cut(how.from === 'drive' ? null : body.yaw, how.spot?.pitch);
-  waiting = null;
+  waiting = awaited.at = null;
   landed = { x: body.x, z: body.z };
   late = early && (how.spot || Number.isFinite(how.stood)) ? { x, z, how, from: [s.x, s.z] } : null;
   stand();
@@ -252,7 +252,7 @@ play.mode_('foot', {
     }
   },
   stop() {
-    waiting = going = struck = null;
+    waiting = going = struck = awaited.at = null;
     hush();
     brink.forget();
     descent.end();
@@ -260,6 +260,7 @@ play.mode_('foot', {
   },
   step(dt) {
     const i = play.input;
+    awaited.at = waiting;
     if (waiting) {
       const d = passed(dt);
       solid.hurry(waiting.x, waiting.z, 60, Math.min(60, Math.max(2, d * 60)));
@@ -275,7 +276,14 @@ play.mode_('foot', {
           play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
         }
       }
-      const made = !busy(waiting, 60) && laid(waiting.x, waiting.z) && spot.furnished(waiting.x, waiting.z);
+      // The street itself. Work for the streets does not say where it is, and over a city there are hundreds of such jobs far off, all the time:
+      // once this street stands they hold nobody up for more than a second
+      const here = come && laid(waiting.x, waiting.z) && spot.furnished(waiting.x, waiting.z);
+      if (here) waiting.here = (waiting.here || 0) + d;
+      const made =
+        here &&
+        (!busy(waiting, 60) || (waiting.here > 1 && !unmade(waiting.x, waiting.z, 60))) &&
+        (hooks.roadside?.(waiting.x, waiting.z) !== false || waiting.here > 4);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
       // the woods round the spot too, but nobody waits longer than 6 seconds for a tree
       const grown = waiting.since > 6 || land.planted(waiting.x, waiting.z);
