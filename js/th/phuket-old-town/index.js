@@ -165,9 +165,12 @@ export function build(P) {
       P.part(`${name} ${i / n + 1}`, { near: 62, close: 6.5 }, function* (g) {
         const draw = (g, h) =>
           g.at(h.x, h.y, h.z, h.turn, 1, (g) => {
-            house(g, h);
-            g.at(0, h.h1 - 0.34, -1.25, 0, 1, (g) => wayLamp(g, h.shop.live ? 0xffc070 : 0xffd8a0));
-            if (g.fine) (before(P, g, h, out), worn(g, h));
+            // each house fine for itself: see Shape.nook()
+            g.nook((g) => {
+              house(g, h);
+              g.at(0, h.h1 - 0.34, -1.25, 0, 1, (g) => wayLamp(g, h.shop.live ? 0xffc070 : 0xffd8a0));
+              if (g.fine) (before(P, g, h, out), worn(g, h));
+            }, 6.5);
           });
         // on a phone two and two come in full when one stands before them, not the whole row (one and one: more parts than a place may have).
         // On a large screen the plain floors and shelves of the medium model would show

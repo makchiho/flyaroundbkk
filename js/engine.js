@@ -33,6 +33,7 @@ import { turns } from './turns.js';
 import { sparing } from './upload.js';
 import { follow as horizon, leave, off as frameOff, KEEP as FARKEEP } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
+import { Boxes } from './boxes.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
 export const S = 1250; // cell size
 // Where cell 0, 0 begins, metres east and north of the scene's own 0, 0: they move when the scene is measured from another frame
@@ -742,6 +743,17 @@ function thinOut(eye, mirror) {
 }
 
 // ---- one 1250 m cell ----
+const reach = (size) => LOD.value.getComponent(size), // see uLod in js/shade/box.js
+  piece = (g, m, shade) => {
+    const o = add(g, shade ? null : m, null, 0, 'cell box').a;
+    o.frustumCulled = false;
+    if (!shade) return o;
+    scene.remove(o);
+    shadowScene.add(o);
+    o.material = m;
+    o.cast = () => false; // comes with the box.b of its cell
+    return o;
+  };
 export const cells = new Map();
 const ROAD_F = COMMON + X.ROAD_FS, // joined once: every new string of this length would be kept by the renderer
   DECK_F = COMMON + X.DECK_FS,
@@ -774,18 +786,25 @@ class Cell {
     );
     this.ball = sp;
     if (D.a) {
-      const uCnt = v(new V3(...D.n)),
-        u = { ...this.u, uCnt, uLod: LOD };
-      this.box = add(
-        frugal(inst(boxG, D.ag ? { aA: D.a, aB: D.b, aG: D.ag } : { aA: D.a, aB: D.b }, D.n[2], sp)),
-        mat(BOX_VS, FS, u, { side: 2 }), // eaves are seen from below
-        mat(BOX_VS, DEPTH, u),
-        0,
-        'cell box',
-      );
+      const u = { ...this.u, uCnt: TALL, uLod: LOD },
+        m = mat(BOX_VS, FS, u, { side: 2 }), // eaves are seen from below
+        dark = mat(BOX_VS, DEPTH, u),
+        q = (this.tiles = new Boxes(
+          D,
+          S,
+          () => inst(boxG, {}, 0, sp),
+          (g, shade) => piece(g, shade ? dark : m, shade),
+        ));
+      this.box = add(frugal(q.whole, true), m, dark, 0, 'cell box');
+      this.box.all = () => q.all();
+      this.box.a.frustumCulled = false; // q knows better
+      q.sets[0][0] = this.box.a;
       this.o.push(this.box);
       // the smallest houses, about 7 m across, and then the ordinary ones, about 13 m, are lost in a coarse map
-      this.box.b.cast = (tx) => (this.d > 9000 ? false : this.n[tx > 8 ? 0 : Math.min(tx > 3 ? 1 : 2, this.rank)] || false);
+      this.box.b.cast = (tx, i, m, cone) =>
+        this.d < 9000 &&
+        cone.intersectsBox(this.space) &&
+        q.cast(tx > 8 ? 0 : Math.min(tx > 3 ? 1 : 2, this.rank), i > 0, cone, this.mid, this.foot - 6, this.space.max.y);
     }
     if (D.poly) {
       const g = plain(D.poly, sp),
@@ -851,8 +870,8 @@ class Cell {
       const r = inland ? 0 : mirror ? Math.min(this.rank, d > 2500 ? 0 : d > 700 ? 1 : 2) : this.rank;
       // what neither has a photograph for its roofs nor real houses among its own is drawn together with its neighbours
       this.boxes = !on || low ? -1 : this.plain && r < (Q.slim ? 1 : 2) ? r : null;
-      this.box.a.visible = this.boxes === null;
-      this.box.g.instanceCount = this.n[r];
+      if (this.boxes === null) this.tiles.lay(r, cone, this.mid, this.foot - 6, this.space.max.y, camera.position, reach);
+      else this.tiles.hide();
     }
     if (this.poly) {
       this.outlines = !on ? -1 : inland ? 0 : +this.plain;
@@ -888,6 +907,7 @@ class Cell {
   free() {
     for (const f of hooks.drop) f(this);
     this.o.forEach(kill);
+    this.tiles?.free();
     this.o = [];
     fell(this.cx + '_' + this.cy);
   }
@@ -981,7 +1001,7 @@ class Runs {
 // The outlines lie in one buffer, of which a cell near by draws its own part. The boxes are laid out once more: a row of the tall ones, which
 // is all that is seen of a cell far out, and a row of the ordinary houses as well. The smallest are gone where this begins to pay
 const PATH = [0, 1, 5, 4, 8, 12, 13, 9, 10, 14, 15, 11, 7, 6, 2, 3], // the cells one after the other, each beside the one before
-  TALL = v(new V3(1e6, 1e9, 1e9)); // which of them are the tall ones, see aK in js/shade/box.js
+  TALL = v(new V3(1e6, 2e6, 1e9)); // which of them are the tall ones, see aK in js/shade/box.js
 class Blocks {
   constructor(cells) {
     const { cx, cy } = cells[0],

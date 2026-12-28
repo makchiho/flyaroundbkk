@@ -36,7 +36,7 @@ let small = false,
   walls = null, // whether solid.js knows anything yet
   worklet = false;
 export const ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0, fx: 0, fy: 0, fz: -1, me: null };
-export const count = { shots: 0, loops: 0, engines: 0, beds: 0, dropped: 0, bytes: 0, room: null }; // and tell(name, loud), if a test puts it there
+export const count = { shots: 0, loops: 0, engines: 0, beds: 0, dropped: 0, bytes: 0, room: null }; // and tell(name, loud, its description), if a test puts it there
 // p glides to x, nearly there after 3 k seconds. Told the same again it does nothing: every order costs the sound's own thread more than the
 // sound itself, and most things stay as they are from one frame to the next. Whoever sets p by hand forgets p.goal.
 const to = (p, x, k = 0.1) => {
@@ -488,7 +488,12 @@ const describe = (name, how, m = meta[name] || {}) => ({
 });
 // what the player does or sits in has no wall before it, not even on a river that lies lower than the land the map knows there
 const blocked = (v) =>
-  v.bus === 'own' || v.d < 1.5 || v.d > 260 || ray(ear.x, ear.y, ear.z, v.x, v.y + 0.3, v.z, 0.35, true) >= 0.97 ? 0 : 1;
+  v.bus === 'own' ||
+  v.d < 1.5 ||
+  v.d > 260 ||
+  ray(ear.x, ear.y, ear.z, v.x, v.y + 0.3, v.z, 0.35, true) >= 0.97
+    ? 0
+    : 1;
 
 // ---- once ----
 const shots = [];
@@ -544,7 +549,7 @@ export function shot(name, how = {}) {
         s.e.gain.linearRampToValueAtTime(0, at + last + 0.03);
         src.connect(s.e);
       } else src.connect(s.line.g);
-      count.tell?.(name, v.loud);
+      count.tell?.(name, v.loud, v);
       src.start(at);
       if (m.loop) src.stop(at + last + 0.05);
       src.onended = () => drop(s, 0);
