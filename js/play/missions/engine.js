@@ -87,6 +87,7 @@ export const blank = () => ({
   mission: null, // { id, name, line }
   goal: null, // ['ไทย', 'English']: the one thing to do now
   more: null, // a smaller line below it
+  press: null, // what "use" does here, in two languages: the key's name, or the button on the glass, comes with it
   marks: [], // [{ E, N, h, r, kind: go | who | ride | find | gate | rival | photo, at: a place's id, name: words, or whose it is }]
   route: null, // { E, N, by }: draw the way there
   clock: null, // { left, of }: seconds
@@ -764,6 +765,7 @@ export const DO = {
       const off = W.sees(o);
       ui.more = off < 0.35 ? ['ได้มุมแล้ว กดถ่าย', 'That’s the one. Take it.'] : ['หันกล้องหาให้เจอ', 'Turn until you see it'];
       run.mark(o, 'photo', 0, s.of);
+      if (off < 0.35) ui.press = ['ถ่ายรูป', 'Take the picture'];
       if (!(W.shot || W.use)) return;
       if (off < 0.35) return (W.cue('shutter'), true);
       ui.more = ['ยังไม่เข้าเฟรม', 'Not in the picture yet'];
