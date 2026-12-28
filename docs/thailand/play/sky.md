@@ -17,7 +17,7 @@ as in play, looked at one by one (`film=` in `tools/dev/play.js`, `tools/dev/fil
 | Chiang Mai, 17:36, turning right round, phone | exposure steady, faces to be seen | | |
 | Korat, 21 h, dry and in rain, tuk-tuk, phone | the road is to be seen, the wet one beautiful | | |
 | Khun Tan, by day, off the road, phone | plants before the lens; light steady | | |
-| Samut Sakhon, salt barn in the storm ("no rain either") | it rained indoors in the first pictures after every cut: the map of roofs waited for the shadows | 1 | mended (`lookUp` in `js/shade/rain.js`), seen in the film |
+| Samut Sakhon, salt barn in the storm ("no rain either") | it rained indoors in the first pictures after every cut: the map of roofs waited for the shadows | 1 | mended (`lookUp` in `js/shade/rain.js`), seen in the film; before and after: `sky-barn.jpg` |
 | the same, and other scenes under roofs or against the light | faces nearly black by day | 2 | mended: by day the crew's lamp is a white board that gives back some of the sky |
 | 25 scenes of dusk, night, rain and noon, computer | faces to be seen; hour and light hold from shot to shot | | |
 | Kret, `side/kret` 3; the Mekong, `isan/naga` 4 (both begun at that step) | nobody in the picture, or people standing in the water | ? | perhaps only because the way there was skipped: for `missions` to look at |
