@@ -55,6 +55,7 @@ export const WORDS = {
   h_off: ['get off', 'ลงจากรถ'],
   h_walk: ['walk', 'เดิน'],
   h_run: ['run', 'วิ่ง'],
+  h_duck: ['crouch', 'ย่อตัว'],
   h_jump: ['jump', 'กระโดด'],
   h_in: ['get in and out', 'ขึ้นและลงรถ'],
   h_map: ['map', 'แผนที่'],

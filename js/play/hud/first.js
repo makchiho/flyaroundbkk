@@ -134,8 +134,7 @@ function driver(s, kx, kz, hx, hz) {
 /** Nobody who has just got in is told how to get out */
 export const settling = () => first.on && driven < 30;
 /** Until the first ride is over only the tuk-tuk is offered, not whatever else stands or passes there */
-export const allowed = (o) =>
-  !first.on || !!play.ride || (o?.id === 'in' && !!tuk && hypot(tuk.E - H.me.E, tuk.N - H.me.N) < 6);
+export const allowed = (o) => !first.on || !!play.ride || (o?.id === 'in' && !!tuk && hypot(tuk.E - H.me.E, tuk.N - H.me.N) < 6);
 
 // ---- which of the three is shown ----
 function show(step) {
@@ -219,6 +218,8 @@ export function tick(dt) {
   if (!tuk ? gone > 12 : hypot(tuk.E - me.E, tuk.N - me.N) > 90) return over();
   // now the button says it
   if (first.step === 'ride' && !near && allowed(play.offer)) ((near = true), S.line('', 0));
+  // past it: said again, before one is lost
+  if (first.step === 'ride' && near && hypot(tuk.E - me.E, tuk.N - me.N) > 12) ((near = false), show('ride'));
   // the driver looks up when one comes
   if (tuk?.driver && !tuk.seen && hypot(tuk.E - me.E, tuk.N - me.N) < 5) {
     tuk.seen = true;
