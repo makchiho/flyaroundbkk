@@ -375,7 +375,7 @@ export const GUESTS = {
   tan: one('ตาตาล', 'Ta Tan', 'man', 69, { top: ['bare', ''], low: ['shorts', '4a5a6e'], muscle: 0.7 }),
   khiao: one('ไต๋เขียว', 'Skipper Khiao', 'man', 46, { top: ['tee', '27553f'] }),
   khang: one('ป้าค้าง', 'Pa Khang', 'woman', 59, { top: ['raincoat', 'f0b93a'] }), // bats
-  pi: one('น้าปี่', 'Na Pi', 'man', 50, { top: ['shirt', '3c7f86'] }),
+  pi: one('น้าปี่', 'Na Pi', 'man', 50, { hair: ['short', '2a2422'], top: ['shirt', '3c7f86'] }),
   digger: one('นักขุด', 'The digger', 'man', 47, { top: ['shirt', 'b8a270'], hat: 'straw' }),
   mimi: one('มะมิ', 'Mami', 'girl', 5, { top: ['Mon blouse', 'e8b84a'] }), // her daughter
   dino: one('น้องได', 'Dai', 'boy', 8, { top: ['tee', '6fae5e'] }),
@@ -397,11 +397,12 @@ export const GUESTS = {
   yiao: one('พี่เหยี่ยว', 'Yiao', 'woman', 35, { top: ['field shirt', '7d7058'], wear: ['binoculars'] }),
   timsam: one('เฮียติ่ม', 'Hia Tim', 'man', 55, { top: ['vest', 'f1efe9'] }),
   hua: one('น้าหัวกบ', 'Na Hua Kob', 'man', 52, { top: ['tee', '6fae5e'] }),
-  uncle1: one('แบเลาะ', 'Bae Loh', 'man', 54, { top: ['shirt', 'c8493a'], wear: ['kapiyoh cap'] }), // the kolae fleet
+  uncle1: one('แบเลาะ', 'Bae Loh', 'man', 54, { top: ['shirt', 'c8493a'], wear: ['kapiyoh cap:f2efe6'] }), // the kolae fleet
   uncle2: one('แบมะ', 'Bae Ma', 'man', 47, { top: ['shirt', '3f7a8c'], wear: ['straw hat'] }),
   uncle3: one('แบซู', 'Bae Su', 'man', 66, { top: ['long shirt', 'e0c070'], hair: ['short', 'c9c5bf'] }),
   uncle4: one('แบยี', 'Bae Yi', 'man', 38, { top: ['polo', '4a6a3a'] }),
-  wau: one('แบวาว', 'Bae Wau', 'man', 61, { top: ['long shirt', 'dfe6e0'], wear: ['kapiyoh cap'] }),
+  wauson: one('น้องอาดัม', 'Adam', 'boy', 9, { tall: 1.3, top: ['tee', 'e0ac34'], low: ['shorts', '2c4a6e'], shoes: ['none', '3a2c22'] }), // his grandson
+  wau: one('แบวาว', 'Bae Wau', 'man', 61, { top: ['long shirt', 'dfe6e0'], wear: ['kapiyoh cap:f2efe6'] }),
   nora: one('ครูโนรา', 'Kru Nora', 'woman', 68, { top: ['bead vest', 'c9a23a'] }),
   // small returns
   local1: one('คุณยาย', 'A grandmother', 'woman', 74),

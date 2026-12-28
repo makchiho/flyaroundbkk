@@ -1,5 +1,6 @@
 // Level crossings on the page: puts the posts, boards and huts there, lowers the booms, rings the bell, and makes the cars wait.
 // The shapes: gates.js; when they close: barrier.js; where they are: data/cross.json.
+import { len, len3 } from '../../play/len.js';
 import { O } from '../../land/frame.js';
 import { land } from '../../land/index.js';
 import { play } from '../../play/index.js';
@@ -28,7 +29,7 @@ export function things(E0, N0, r) {
       for (let q = 0; q < S.length; q += 2) on ||= s > S[q] && s < S[q + 1];
       if (!on || !M.owns(l, s)) continue;
       l.course.at(s, P);
-      const d = Math.hypot(P[0] - E0, P[1] - N0);
+      const d = len(P[0] - E0, P[1] - N0);
       if (d > r) continue;
       const key = `${l.id} x ${i}`;
       out.push([d, key, M.graded(l, s - 60, s + 60) ? () => make(key, l, i) : null]);
@@ -120,7 +121,7 @@ export function draw(eye, t) {
     if (!X.masts.length) continue;
     const x = X.e - O.x,
       z = -X.n - O.z,
-      d = Math.hypot(x - eye.x, z - eye.z, X.h - eye.y);
+      d = len3(x - eye.x, z - eye.z, X.h - eye.y);
     X.d = d;
     const st = shut(X.lines, X.s, t);
     X.down = st.down;
@@ -196,7 +197,7 @@ export function mind(eye) {
   X.ways = [];
   for (const list of net.edges.values())
     for (const e of list) {
-      if (seen.has(e) || Math.hypot(e.X[0] - x, e.Y[0] - y) > e.len + 6) continue;
+      if (seen.has(e) || len(e.X[0] - x, e.Y[0] - y) > e.len + 6) continue;
       seen.add(e);
       const q = net.on(e, x, y);
       if (!q || Math.abs(q.o) > Math.max(5, X.w)) continue;

@@ -1,4 +1,5 @@
 // Draws the airports and their airliners. Who is where: air.js; what lies on the ground: field.js; what they look like: planes.js.
+import { len, len3 } from '../../play/len.js';
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
 import { O } from '../../land/frame.js';
@@ -67,13 +68,13 @@ function close(f) {
 export function things(E0, N0, r) {
   const out = [];
   for (const f of fields) {
-    const d = Math.hypot(E0 - f.E, N0 - f.N) - half(f);
+    const d = len(E0 - f.E, N0 - f.N) - half(f);
     if (d > r + 1500 && f.pieces) close(f);
     if (d > r) continue;
     // not before the land under it has come in
     if (!f.pieces && (!f.unsure || land.ready(E0 - O.x, -N0 - O.z))) open(f);
     f.pieces?.forEach((p, n) => {
-      const q = Math.hypot(p.E - E0, p.N - N0);
+      const q = len(p.E - E0, p.N - N0);
       if (q < r) out.push([q + 200, p.key, () => build(f, p, n)]);
     });
   }
@@ -101,9 +102,9 @@ export const look = (kind, no) => {
 /** the aeroplanes within r metres of a point: f(airport, number, place), h above the sea; those that sleep at their gates are left out */
 export function passing(E0, N0, r, t, f) {
   for (const a of fields) {
-    if (!a.ready || Math.hypot(E0 - a.E, N0 - a.N) > NEAR) continue;
+    if (!a.ready || len(E0 - a.E, N0 - a.N) > NEAR) continue;
     for (let no = a.first(t); no >= a.last(t); no--)
-      if (a.where(no, t, w) && (w.stage !== 'stand' || w.run > 0.05) && Math.hypot(w.E - E0, w.N - N0) < r)
+      if (a.where(no, t, w) && (w.stage !== 'stand' || w.run > 0.05) && len(w.E - E0, w.N - N0) < r)
         f(a, no, { ...w, h: a.top(w.E, w.N) + w.h });
   }
 }
@@ -112,7 +113,7 @@ export function update(eye, t) {
     N0 = -(eye.z + O.z);
   let count = 0;
   for (const f of fields) {
-    const d = Math.hypot(E0 - f.E, N0 - f.N);
+    const d = len(E0 - f.E, N0 - f.N);
     if (d > NEAR) {
       f.near = false;
       continue;
@@ -122,9 +123,9 @@ export function update(eye, t) {
     for (let no = f.first(t); no >= f.last(t); no--) {
       if (!f.where(no, t, w)) continue;
       const h = f.top(w.E, w.N) + w.h,
-        far = Math.hypot(w.E - E0, w.N - N0, h - eye.y);
+        far = len3(w.E - E0, w.N - N0, h - eye.y);
       if (far > SEEN * kit.share || (w.stage === 'stand' && far > 7000 * kit.share)) continue;
-      if (mine && w.stage !== 'stand' && w.stage !== 'back' && Math.hypot(w.E - mine.E, w.N - mine.N, h - mine.h) < (w.v > 12 ? 1300 : 80)) continue; // prettier-ignore
+      if (mine && w.stage !== 'stand' && w.stage !== 'back' && len3(w.E - mine.E, w.N - mine.N, h - mine.h) < (w.v > 12 ? 1300 : 80)) continue; // prettier-ignore
       const P = PLANES[w.kind],
         lod = far < 130 * kit.share ? 0 : far < 800 * kit.share ? 1 : 2,
         p = kit.poolFor(P.model, lod);

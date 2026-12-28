@@ -3,6 +3,8 @@
 //   node tools/dev/transit/live.cjs do [--port 8811] [out.png] "js" ["js" ...]     runs each piece (await allowed), prints what it returns; with out.png a
 //                                                                      picture after each, side by side
 //   node tools/dev/transit/live.cjs profile "js"                                      where the time goes while it runs (own time, by function)
+//   node tools/dev/transit/live.cjs hitch "js"                                        the longest pieces of work without a pause while it runs, and
+//                                                                      which functions of js/th/transit took how much of each, with what they call
 //   node tools/dev/transit/live.cjs reload [--port 8811]                       after a change to the code
 // In the page: B, play, walk, solid, camera, tr (transit), and T: T.clock (the second trains and boats live in; it stands still unless T.step or
 // T.run moves it), await T.go(lon, lat, yaw), await T.run(seconds, 'w run'), T.hour(h), T.shoot is called for you.
@@ -162,6 +164,56 @@ const post = (path, body) =>
     q.on('error', bad);
     q.end(JSON.stringify(body));
   });
+const hitch = async (p, js) => {
+  const c = await p.context().newCDPSession(p);
+  await c.send('Profiler.enable');
+  await c.send('Profiler.setSamplingInterval', { interval: 400 });
+  await c.send('Profiler.start');
+  const e = await p.evaluate((js) => (0, eval)(`(async()=>{${js}})()`), js).catch((e) => e.message.slice(0, 300)),
+    { profile: f } = await c.send('Profiler.stop'),
+    by = new Map(f.nodes.map((n) => [n.id, n])),
+    ours = new Map(); // node -> the outermost function of ours it was called from, or ''
+  for (const n of f.nodes) for (const k of n.children ?? []) by.get(k).up = n;
+  const from = (n) => {
+    if (ours.has(n)) return ours.get(n);
+    const u = n.up ? from(n.up) : '',
+      q = n.callFrame,
+      // (what is called every frame is measured by pace.mjs: here it is named by what it calls)
+      own = /js\/th\/transit\//.test(q.url) && !/^(update|safely)$/.test(q.functionName),
+      v = u || (own ? `${q.functionName || '?'} ${q.url.split('/').pop()}:${q.lineNumber + 1}` : '');
+    ours.set(n, v);
+    return v;
+  };
+  const runs = [],
+    total = new Map();
+  let run = null;
+  f.samples.forEach((id, i) => {
+    const n = by.get(id),
+      d = (f.timeDeltas[i + 1] ?? 0) / 1000;
+    if (/^\((idle|program)\)$/.test(n.callFrame.functionName)) return void (d > 0.3 && (run = null));
+    if (!run) runs.push((run = { ms: 0, by: new Map(), rest: new Map() }));
+    run.ms += d;
+    const k = from(n),
+      to = k ? run.by : run.rest,
+      name = k || `${n.callFrame.functionName || '?'} ${n.callFrame.url.split('/').slice(-2).join('/')}`;
+    to.set(name, (to.get(name) || 0) + d);
+    if (k) total.set(k, (total.get(k) || 0) + d);
+  });
+  const sum = (m) => [...m.values()].reduce((a, b) => a + b, 0),
+    list = (m, n) =>
+      [...m]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, n)
+        .map(([k, v]) => `${v.toFixed(1)} ${k}`)
+        .join(', ');
+  runs.sort((a, b) => sum(b.by) - sum(a.by));
+  return [
+    JSON.stringify(e),
+    `ours over 4 ms: ${runs.filter((r) => sum(r.by) > 4).length} of ${runs.length} pieces`,
+    ...runs.slice(0, 14).map((r) => `${sum(r.by).toFixed(1).padStart(7)} of ${r.ms.toFixed(0)} ms: ${list(r.by, 4)}`),
+    'altogether ' + list(total, 14),
+  ];
+};
 // the files as they are now: the usual server lets the browser keep old ones
 const TYPE = {
     js: 'text/javascript',
@@ -208,6 +260,7 @@ const files = () =>
     return console.log(await post('/do', { out, js: rest, n: +o.n }));
   }
   if (what === 'profile') return console.log(await post('/profile', { js: rest }));
+  if (what === 'hitch') return console.log(await post('/hitch', { js: rest }));
   if (what === 'reload') return console.log(await post('/reload', { at: o.at }));
   files();
   const b = await chromium.launch({
@@ -268,6 +321,7 @@ const files = () =>
           try {
             const m = JSON.parse(s || '{}');
             if (q.url === '/reload') out.push(await open(m.at));
+            else if (q.url === '/hitch') out.push(...(await hitch(p, m.js[0])));
             else if (q.url === '/profile') {
               const c = await p.context().newCDPSession(p);
               await c.send('Profiler.enable');

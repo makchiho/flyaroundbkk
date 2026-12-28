@@ -66,7 +66,7 @@ On a computer (1280 x 720), 10:00 and 18:00, all three: again nothing but clouds
 at 18:00, so one picture had them and the other not; the old state taken again has them too, and at 18:30 both are the same.)
 
 - All places (js/th/kit/place.js, `true_`'s `pull`): while every worker was busy, a place asked for its heights again at once, thousands of times, and took the time all other
-  work has in a picture. Now it asks once a picture. Pieces of work until the place stands: Erawan 135, 176, 26870 before, 37, 43, 38 after; Thi Lo Su 100, 126, 9031 before,
+  work has in a picture. Now it asks again a little later (`kit` found and mended the same thing at the same time; that version stands). Measured with mine: pieces of work until the place stands: Erawan 135, 176, 26870 before, 37, 43, 38 after; Thi Lo Su 100, 126, 9031 before,
   48, 46, 46 after. Memory stays the same.
 
 ## What did not help, or is not mine

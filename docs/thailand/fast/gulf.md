@@ -66,3 +66,23 @@ One change at a time in the models, none to what is seen. Triangles of all parts
 
 Pairs on the phone at the arrival (Maeklong, Nakhon Si Thammarat, Pattaya at 20:00, Hua Hin, Plai Laem, Hin Ta, Songkhla, floating market): alike but for who and what
 happens to pass. Still to come: the same on a computer and at the other time of day, and the whole frame in three runs each.
+
+### The whole frame at the arrival: three runs each
+
+Two packed pages that differ by commit ee4c70f35 alone; `phone-table.cjs`, the middle of the three runs, in brackets all three. Triangles: the middle of 40 frames.
+
+| place | triangles before | after | calls | card MB |
+| --- | --- | --- | --- | --- |
+| maeklong | 966k (1005, 966, 945) | 968k (919, 1017, 968) | 146 -> 152 | 436 -> 434 |
+| songkhla-old-town | 804k (819, 800, 804) | 797k (797, 790, 801) | 119 -> 117 | 385 -> 383 |
+| mahathat-nakhon | 758k (746, 758, 778) | 678k (718, 672, 678) | 126 -> 124 | 390 -> 381 |
+| floating-market | 736k (757, 736, 715) | 711k (711, 742, 707) | 115 -> 113 | 419 -> 418 |
+| pattaya@20 | 681k (777, 681, 654) | 683k (743, 683, 603) | 112 -> 113 | 396 -> 395 |
+| hua-hin | 662k (646, 738, 662) | 719k (719, 674, 722) | 116 -> 120 | 384 -> 373 |
+| plai-laem | 520k (517, 557, 520) | 489k (483, 550, 489) | 91 -> 87 | 376 -> 369 |
+| hin-ta | 434k (434, 434, 434) | 444k (445, 444, 434) | 36 -> 36 | 325 -> 326 |
+
+So at the arrival only Nakhon Si Thammarat is proven to be lighter, by 80k. Elsewhere the change is smaller than what traffic and passers-by do from run to run (up to 140k),
+and at Hua Hin and Hin Ta the middle is even a little higher. What the grouping saves, it saves at the dearest spots within the grounds (table above), not at the gate.
+Calls are within the 200 in the middle frame everywhere; the card is over its 250 MB everywhere, of it 280 to 294 MB are textures of the page itself. After the jump the place
+stood after 2 to 26 s, all was done after 8 to 34 s: on this machine without a graphics card, so not to be read against the 3 and 8 s.

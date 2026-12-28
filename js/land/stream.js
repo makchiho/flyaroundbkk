@@ -136,6 +136,8 @@ function takeHeights(w, q, o) {
             if (s > hi) hi = s;
             if (s > h - 0.3) wet |= 1;
             if (s > -400) wet |= 4; // its level is known, as far as sand and mud ask for it
+            if (!(Math.abs(s) < 0.05)) wet |= 8; // not the open sea everywhere
+            if (s > -400 && Math.abs(s) < 0.8) wet |= 16; // the sea, whose waves may lift it
             if (s < h + 25.1) wet |= 2; // nothing shows from 25 m down (js/shade/land-water.js)
           }
         w.low[v * 32 + u] = lo;

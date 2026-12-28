@@ -29,11 +29,12 @@ const hook = () => {
   for (const k of ['bufferData', 'bufferSubData']) {
     const was = P[k];
     P[k] = function (...a) {
-      const d = a.find((x) => x?.byteLength);
+      const d = a.find((x) => x?.byteLength),
+        bytes = a[4] ? a[4] * d.BYTES_PER_ELEMENT : d?.byteLength; // three.js hands over the whole array, and how much of it is meant
       if (d) {
-        window.__sent += d.byteLength;
+        window.__sent += bytes;
         const key = d.buffer;
-        window.__by.set(key, (window.__by.get(key) || 0) + d.byteLength);
+        window.__by.set(key, (window.__by.get(key) || 0) + bytes);
       }
       return was.apply(this, a);
     };
@@ -122,7 +123,13 @@ const hook = () => {
         let there = 0, n = 0; // prettier-ignore
         E.scene.traverse((o) => { if (o.name === 'near houses' && o.visible) ((there += (o.geometry.index?.count || 0) / 3), n++); }); // prettier-ignore
         const by = Object.entries(frames.at(-1).by).sort((x, y) => y[1][0] - x[1][0]).slice(0, 26).map(([w, [t, c]]) => `${w} ${(t / 1e3).toFixed(0)}k/${c.toFixed(0)}`).join(', '); // prettier-ignore
+        const cells = [];
+        for (const c of E.cells.values()) {
+          const v = c.tiles?.sets?.[0].filter((m) => m.visible) || [];
+          if (v.length) cells.push(`${Math.round(c.d)} m of ${c.n[c.rank]}: ${v.map((m) => m.houses).join('+')}`);
+        }
         return {
+          cells: cells.join(', '),
           by,
           all: [most((q) => q.all[0]), most((q) => q.all[1])],
           near: [most((q) => q.near[0]) / 2, most((q) => q.near[1]) / 2],
@@ -211,6 +218,7 @@ const hook = () => {
       console.log(
         `| ${name} ${phone ? 'phone' : 'computer'} | ${k(cost.all[0])}, ${cost.all[1]} | ${k(cost.near[0])}, ${cost.near[1]} | ${k(cost.shade[0])}, ${cost.shade[1]} | ${k(cost.there[0])}, ${cost.there[1]} | ${q(0.5).toFixed(1)} | ${q(0.99).toFixed(1)} | ${q(1).toFixed(0)} | ${long.length}: ${long.slice(0, 5).join(' ')} | ${(run.sent / 1e6).toFixed(0)} MB |  (${ms.length} frames, ${run.end.toFixed(0)} m, rest after ${(calm / 1000).toFixed(0)} s)`,
       );
+      console.log(`   painted houses: ${cost.cells}`);
       console.log(`   a frame: ${cost.by}`);
       console.log(
         `   shadow maps on the way: ${k(run.shade[0] / ms.length)} triangles and ${(run.shade[1] / ms.length).toFixed(1)} calls of near houses a frame`,

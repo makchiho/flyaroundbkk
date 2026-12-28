@@ -62,7 +62,7 @@ export function build(P) {
   P.part('lotus spire', { near: 480, close: 34 }, G(spire));
   P.part('porch', { near: 240, close: 16 }, c(porch));
   const at = (x, z, t) => { const a = (CH[3] * PI) / 180; return [CH[0] + x * cos(a) + z * sin(a), CH[1] + 5.5, CH[2] - x * sin(a) + z * cos(a), CH[3] + t, 1]; }; // prettier-ignore
-  P.copies('pavilions', { near: 130, close: 16, far: 2500, solid: true }, pavilion, [at(20.4, 0, 0), at(-20.4, 0, 0), at(13.4, -11.6, 0), at(-13.4, -11.6, 0)]); // prettier-ignore
+  P.copies('pavilions', { ground: 0, near: 130, close: 16, far: 2500, solid: true }, pavilion, [at(20.4, 0, 0), at(-20.4, 0, 0), at(13.4, -11.6, 0), at(-13.4, -11.6, 0)]); // prettier-ignore
   life(P, at);
 }
 // ------------------------------------------------------ the five images ----

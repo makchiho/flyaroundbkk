@@ -6,7 +6,9 @@ const HOME = 'flyaroundbkk.vercel.app',
 let far = globalThis.location?.hostname === HOME ? FAR : '',
   misses = 0;
 export async function grab(url, how) {
-  const file = far && /(?:^|\/)data\/([\w.-]+)$/.exec(url)?.[1];
+  // (what index.html has asked for beforehand is on its way from the page's own host)
+  const name = far && /(?:^|\/)data\/([\w.-]+)$/.exec(url)?.[1],
+    file = name && !globalThis.document?.querySelector(`link[rel=preload][href="data/${name}"]`) ? name : '';
   if (file) {
     const stop = new AbortController(),
       late = setTimeout(() => stop.abort(), 8000);
