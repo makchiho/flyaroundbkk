@@ -152,7 +152,7 @@ export function* build(P) {
   taxi(P, 'taxi 2', { ...row, seed: 2, off: 250, at: [-44, -33], turn: 90, sea: [-900, -120], colour: 0xd8452f, up: [[2, -44], [4, -100], [10, -158]] }); // prettier-ignore
   taxi(P, 'taxi 3', { ...row, seed: 3, off: 120, at: [18, 532], turn: 152, sea: [-90, 1290], colour: 0x2f9a62, back: 24, up: [[62, 490], [130, 522], [190, 560]] }); // prettier-ignore
   paddlers(P, 'paddlers', [[-20, 560], [40, 590], [110, 625], [140, 680], [90, 730], [10, 730], [-60, 690], [-80, 620], [-60, 570]], { n: 2 }); // prettier-ignore
-  climbers(P, 'thaiwand', wand.f, [[-141, 298, 15], [-134, 314, 17], [-127, 331, 14]], { turn: 114, ground: south, top: 15 }); // prettier-ignore
+  yield* climbers(P, 'thaiwand', wand.f, [[-141, 298, 15], [-134, 314, 17], [-127, 331, 14]], { turn: 114, ground: south, top: 15 }); // prettier-ignore
   kitchens(P, land);
   P.copies('kayaks', { near: 60, far: 500, close: 0 }, kayak, Array.from({ length: 14 }, (_, i) => [2 + (i % 2) * 0.4, 2.05, 6 + i * 1.1, 92 + 4 * Math.sin(i * 3), 1, [0xe8a020, 0xd8452f, 0x2f9a62][i % 3]])); // prettier-ignore
   // ---- green, life, light ----

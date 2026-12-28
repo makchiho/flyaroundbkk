@@ -411,8 +411,10 @@ export class Close {
         send(a, (place.v + W.v) * w, mesh[k], W.v * w, (v - W.v) * w);
       }
     if (i > W.i) {
-      const I = Uint32Array.from(mesh.index.subarray(W.i, i), (k) => k + place.v);
-      send(this.g.index, place.i + W.i, I, 0, I.length);
+      const m = i - W.i,
+        I = m > PART.length ? new Uint32Array(m) : PART;
+      for (let k = 0; k < m; k++) I[k] = mesh.index[W.i + k] + place.v;
+      send(this.g.index, place.i + W.i, I, 0, m);
     }
     gl.bindBuffer(COPY_WRITE, null);
     W.v = v;
@@ -605,5 +607,6 @@ export function lengths(soft = []) {
     return { bone, k: [0.12, 0.55, 0.75, 0.85][Math.min(n, 3)] };
   });
 }
-const NONE = [0, 0, 0, 0],
+const PART = new Uint32Array(PIECE * 3), // the triangles of a piece on their way to the card
+  NONE = [0, 0, 0, 0],
   shift = new THREE.Matrix4();
