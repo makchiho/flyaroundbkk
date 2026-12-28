@@ -28,7 +28,8 @@ function leaves(g, ink, w, h, ajar, slats = true, near = true) {
       g.box(c, 0, 0, l, h, 0.035);
       if (!g.close || !near) return;
       const n = slats ? max(4, round(h / 0.15)) : 3;
-      for (const q of [-1, 1]) for (let i = 0; i < n; i++) g.box(c, 0.05 + (i * (h - 0.1)) / n, q * 0.024, l - 0.12, slats ? 0.05 : (h - 0.34) / n, 0.02, { no: slats ? 'zxX' : 'z' }); // prettier-ignore
+      // shut, only the outside is seen; thrown open against the wall, only the inside
+      for (const q of ajar < 10 ? [1] : ajar >= 140 ? [-1] : [-1, 1]) for (let i = 0; i < n; i++) g.box(c, 0.05 + (i * (h - 0.1)) / n, q * 0.024, l - 0.12, slats ? 0.05 : (h - 0.34) / n, 0.02, { no: (q > 0 ? 'z' : 'Z') + (slats ? 'xX' : '') }); // prettier-ignore
     });
 }
 /** the dark behind a window, and a lamp in some */
@@ -224,7 +225,7 @@ function timber(g, { kind, w, d, y1, H, kindOf, teak, edge, doors, skin, wall, r
     const m = max(2, round(w / 3)), c = (w - 0.2) / m, top = H - 0.42; // prettier-ignore
     teak('teak', { age: 0.5 }).box(0, y1 - 0.12, out / 2, w, 0.12, out, { under: true });
     edge().box(0, y1 - 0.2, out, w + 0.06, 0.24, 0.07);
-    if (g.fine) g.at(0, y1 - 0.2, out + 0.01, 0, 1, (g) => lace(g, edge, w, 0.27, (kindOf + 1) % 3));
+    if (g.fine) g.at(0, y1 - 0.2, out + 0.01, 0, 1, (g) => lace(g, edge, w, 0.27, (kindOf + 1) % 3, true));
     for (let i = 0; i <= m; i++) {
       const x = -w / 2 + 0.1 + i * c;
       edge().box(x, y1, out - 0.08, 0.13, top - y1, 0.13);
@@ -352,7 +353,7 @@ function villa(g, { w, d, y1, H, kindOf, wall, edge, doors, skin, r }) {
     g.ink('concrete', 0xb8ae9c, { age: 0.5 }).box(0, -0.4, out / 2 + 0.2, pw + 0.1, 0.4 + F * 0.5, out);
     g.at(0, y1 + 0.09, out - 0.08, 0, 1, (g) => rail(g, edge, pw, 0.85, 0));
     g.both((g) => g.at(pw / 2 - 0.05, y1 + 0.09, out / 2, 90, 1, (g) => rail(g, edge, out - 0.2, 0.85, 0)));
-    if (g.fine) g.at(0, y1 - 0.45, out + 0.01, 0, 1, (g) => lace(g, edge, pw, 0.3, kindOf % 3));
+    if (g.fine) g.at(0, y1 - 0.45, out + 0.01, 0, 1, (g) => lace(g, edge, pw, 0.3, kindOf % 3, true));
   }
   saddle(g, skin, w + 1.7, 0.85, -d - 0.85, H, w * 0.24, (d + 1.7) * 0.42);
   if (g.level) { edge().box(0, H - 0.12, 0.83, w + 1.66, 0.15, 0.05); g.at(0, H - 0.1, 0.84, 0, 1, (g) => lace(g, edge, w + 1.6, 0.3, 1)); g.ink('paint', 0xf0ead8, { age: 0.4 }).quad([w / 2 + 0.8, H - 0.02, 0.8], [-w / 2 - 0.8, H - 0.02, 0.8], [-w / 2 - 0.8, H - 0.02, 0], [w / 2 + 0.8, H - 0.02, 0]); } // prettier-ignore
