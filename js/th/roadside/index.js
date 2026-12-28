@@ -48,7 +48,7 @@ const weigh = (o) =>
   ArrayBuffer.isView(o) ? o.byteLength : o && typeof o === 'object' ? Object.values(o).reduce((n, v) => n + weigh(v), 0) : 0;
 
 export function init() {
-  hooks.roadside = true;
+  hooks.roadside = pile.stands; // (x, z) -> is all there that stands along the road at x, z?
   hooks.cell.push((cell, D) => (cell.wild || D.g) && waiting.set(cell.key, [cell, D]));
   hooks.drop.push((cell) => {
     waiting.delete(cell.key);

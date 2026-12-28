@@ -5,7 +5,7 @@ import { geo } from '../../land/frame.js';
 export const KINDS = {
   t: ['Temple', 'วัด'], r: ['Ruins', 'โบราณสถาน'], m: ['Mountain', 'ภูเขา'], b: ['Beach', 'ชายหาด'], i: ['Island', 'เกาะ'], w: ['Water', 'แหล่งน้ำ'],
   p: ['Park', 'อุทยาน'], d: ['Quarter', 'ย่าน'], k: ['Market', 'ตลาด'], g: ['Bridge', 'สะพาน'], s: ['Station', 'สถานี'], a: ['Airport', 'สนามบิน'],
-  l: ['Sight', 'สถานที่'], c: ['Town', 'เมือง'], P: ['Province', 'จังหวัด'], h: ['Building', 'อาคาร'], '.': ['Here', 'จุดนี้'], v: ['Village', 'หมู่บ้าน'], D: ['District', 'อำเภอ'],
+  l: ['Sight', 'สถานที่'], c: ['Town', 'เมือง'], P: ['Province', 'จังหวัด'], h: ['Building', 'อาคาร'], '.': ['Here', 'จุดนี้'], v: ['Village', 'หมู่บ้าน'], z: ['On the street', 'ริมถนน'], D: ['District', 'อำเภอ'],
 };
 /** Places with an evening of their own that one can go to on any day, see js/th/lanna/evening.js: a lantern marks them */
 export const EVENINGS = new Set(['ping', 'sa-si']);

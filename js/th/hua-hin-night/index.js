@@ -64,13 +64,14 @@ export function build(P) {
   const closed = [0.001, 0.001, 0.001], goods = [], fires = []; // prettier-ignore
   KINDS.forEach((k, i) => {
     const mine = STALLS.filter((s) => s.kind === i), at = (s) => [...place(s, 0, 0.83)]; // prettier-ignore
-    const c = P.copies('goods ' + k.is, { near: 14, close: 3, far: 130 }, (g) => board(P, g, k, i), mine.map(at));
+    // under the canvas, and only there from dusk on: a shadow of each prawn would cost a third of the market and be seen by nobody
+    const c = P.copies('goods ' + k.is, { near: 14, close: 3, far: 130, cast: false }, (g) => board(P, g, k, i), mine.map(at));
     goods.push(...mine.map((s, j) => (open) => c.set(j, [...at(s), open ? 1 : closed])));
   });
   // charcoal beside the cooks
   const cooks = STALLS.filter((s) => s.kind < 2),
     hearth = (s) => [s.x + 0.95, 0.03, s.side * (ROW - 0.98), s.side < 0 ? 0 : 180];
-  const grills = P.copies('grills', { near: 30, close: 5, far: 60 }, (g) => g.fine && barbecue(g), cooks.map(hearth));
+  const grills = P.copies('grills', { near: 30, close: 5, far: 60, cast: false }, (g) => g.fine && barbecue(g), cooks.map(hearth));
   cooks.forEach((s, i) => i % 2 || fires.push([s.x + 0.95, 0.95, s.side * (ROW - 0.98), 0.9, 1]));
   // sheets over the boards by day, laced down at the corners
   const sheet = (s) => [...place(s, 0, 0.8)];

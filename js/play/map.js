@@ -3,6 +3,9 @@
 import { lay, want, fresh, large } from './hud/squares.js';
 import { INK } from './hud/ink.js';
 import { desk } from './hud/desk.js';
+import { daily, nearest } from './hud/daily.js';
+import { hooks } from '../hooks.js';
+import { toCountry } from '../land/frame.js';
 import { firstOf } from './hud/arrive.js';
 import { PROVINCES } from './hud/thailand.js';
 import { known, KINDS, EVENINGS, HOURS } from './hud/known.js';
@@ -375,7 +378,12 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
         l.role = 'option';
         l.setAttribute('aria-selected', String(i === sel));
         l.textContent = own(n);
-        m.textContent = [other(n), own(KINDS[p.kind] || KINDS.l), metres(hypot(p.E - me.E, p.N - me.N))]
+        m.textContent = [
+          other(n),
+          own(KINDS[p.kind] || KINDS.l),
+          metres(hypot(p.E - me.E, p.N - me.N)),
+          p.closed && t('shut_now'),
+        ]
           .filter(Boolean)
           .join(', ');
         l.append(m);
@@ -385,18 +393,45 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
       }),
     );
     if (!found.length && input.value.trim())
-      hits.append(Object.assign(document.createElement('li'), { textContent: t('nothing') }));
+      hits.append(
+        Object.assign(document.createElement('li'), {
+          textContent: daily(input.value) ? t('none_near') + ' ' + input.value.trim() : t('nothing'),
+        }),
+      );
     if (found.length) input.setAttribute('aria-activedescendant', 'a-hit' + sel);
     else input.removeAttribute('aria-activedescendant');
+  };
+  // the nearest of what there really is: stands along the streets that are loaded, beds, places of that kind
+  const everyday = async (what) => {
+    const S = hooks.stalls,
+      [pile, sleep] = await Promise.all([
+        what.things ? import('../th/roadside/pile.js') : null,
+        what.beds ? import('./sleep.js').catch(() => null) : null,
+      ]);
+    return nearest(what, me, {
+      stalls: S
+        ? [...S.all()].map((s) => {
+            const [E, N] = toCountry(s.x, s.z);
+            return { E, N, sells: s.sells, name: s.name, goods: s.goods, s };
+          })
+        : [],
+      open: (o) => S.isOpen(o.s),
+      things: (name) => pile.places(name).map(([x, z]) => toCountry(x, z)),
+      beds: (sleep?.beds || []).map((b) => known.find((p) => p.id === b.id)).filter(Boolean),
+      sort: desk.sort,
+    });
   };
   const search = async () => {
     const q = input.value.trim(),
       n = ++turn;
     sel = 0;
     if (!q) return ((found = []), list());
-    const r = await desk.find(q, me.E, me.N, 8).catch(() => []);
+    const what = daily(q),
+      [near, r] = await Promise.all([what ? everyday(what) : [], desk.find(q, me.E, me.N, 8).catch(() => [])]);
     if (n !== turn) return;
-    found = r;
+    // an everyday word: what is there of that kind, then what has the word itself in its name
+    const named = what ? r.filter((p) => (' ' + p.name.toLowerCase() + ' ').includes(' ' + q.toLowerCase() + ' ')) : r;
+    found = [...near, ...named.filter((p) => !near.some((o) => o.name === p.name))].slice(0, 8);
     list();
   };
   const choose = (i) => {

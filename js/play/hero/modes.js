@@ -1,5 +1,25 @@
 // What the whole body does: on foot, in the air, in the water, climbing, sitting, lying. Each fills the pose and says how the legs go on.
-import { PI, TAU, abs, atan2, clamp, cos, ease, hypot, max, min, mix, qmul, sin, slerp, spin, ss, mad, unit } from './maths.js';
+import {
+  PI,
+  TAU,
+  abs,
+  atan2,
+  clamp,
+  cos,
+  dist,
+  ease,
+  hypot,
+  max,
+  min,
+  mix,
+  qmul,
+  sin,
+  slerp,
+  spin,
+  ss,
+  mad,
+  unit,
+} from './maths.js';
 import { SIDES, BONE } from './rig.js';
 import { set, get } from './pose.js';
 import { clasp, clasped, grip } from './limbs.js';
@@ -10,6 +30,7 @@ const X = [1, 0, 0],
   Z = [0, 0, 1],
   euler = (x, y, z) => qmul(spin(Y, y), qmul(spin(X, x), spin(Z, z)));
 const ARM = ['clav', 'arm', 'armT', 'fore', 'foreT', 'hand'];
+const AT = [0.5, 0.5, 0.5]; // a shoulder or an elbow, written anew each time it is asked for
 export { euler, X, Y, Z };
 /** the bend of the back spread over its three joints */
 export const back = (p, x, y, z, w = [0.3, 0.34, 0.36]) =>
@@ -395,7 +416,7 @@ const ride = (m, p, S) => {
   if (driver && V.grips) {
     const far = (d) => {
       set(p, 'hips', euler(pitch + d, 0.05 * over, side * 0.4));
-      return Math.max(...SIDES.map((s, i) => (i || over < 0.5 ? hypot(...to(V.grips[i]).map((o, j) => o - m.c.of(p, 'arm' + s).p[j])) : 0))) - m.c.up - m.c.low - 0.075; // prettier-ignore
+      return Math.max(...SIDES.map((s, i) => (i || over < 0.5 ? dist(to(V.grips[i]), m.c.place(p, 'arm' + s, AT)) : 0))) - m.c.up - m.c.low - 0.075; // prettier-ignore
     };
     let d = 0;
     if (!door) {
@@ -478,21 +499,20 @@ const ride = (m, p, S) => {
         pole = w1(0.75 * e, two ? -0.45 : -1, -0.25),
         lets = V.free?.[i] || 0, // on the way to another place on the wheel
         was = takes < 1 && ARM.map((b) => [...get(p, b + s)]);
-      let q = m.c.of(p, 'arm' + s).p,
+      let q = m.c.place(p, 'arm' + s, AT),
         ahead = [G[0] - q[0], G[1] - q[1] - 0.08, G[2] - q[2]],
         push = 0,
         slip = 0;
       // hand and forearm decide about each other: a few rounds, each half way; where the arm is too short the shoulder comes forward
       for (let k = 0; k < 8; k++) {
         const h = clasped(s, slip ? G.map((v, o) => v + B[o] * slip) : G, B, ahead, V.roll),
-          o_ = m.c.of(p, 'arm' + s).p,
-          short = hypot(...h.wrist.map((v, o) => v - o_[o])) - (m.c.up + m.c.low) * 0.985;
+          short = dist(h.wrist, m.c.place(p, 'arm' + s, AT)) - (m.c.up + m.c.low) * 0.985;
         push = clamp(push + short / 0.17, 0, 0.6);
         // a small driver at full lock: the hand slides along the bar towards its middle
         if (V.S?.bars?.w && push > 0.59) slip = clamp(slip + short * 0.8, 0, 0.1);
         if (!door) set(p, 'clav' + s, spin([0, 1, 0], -push * e));
         m.c.reach(p, s, h.wrist, { pole, palm: h.palm, along: h.along });
-        q = m.c.of(p, 'fore' + s).p;
+        q = m.c.place(p, 'fore' + s, AT);
         ahead = [0, 1, 2].map((o) => mix(k ? ahead[o] : h.wrist[o] - q[o], h.wrist[o] - q[o], 0.5));
       }
       clasp(p, s, max(takes, 0.35));
