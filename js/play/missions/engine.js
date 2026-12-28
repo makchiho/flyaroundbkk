@@ -331,7 +331,7 @@ export class Run {
     const s = this.step_,
       m = this.m;
     // whoever plays in the next scene stands there before one comes, and what is held up in it is made
-    if ((this.ahead = (this.ahead ?? 0) - dt) < 0) ((this.ahead = 0.4), W.soon?.(this.coming()));
+    if ((this.ahead = (this.ahead ?? 0) - dt) < 0) ((this.ahead = 0.4), W.soon?.(this.coming(), s.do === 'meet'));
     ui.marks.length = ui.meters.length = 0;
     ui.goal = s.goal ?? null;
     ui.more = null;
