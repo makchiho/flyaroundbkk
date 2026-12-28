@@ -1102,6 +1102,7 @@ function spoken(line, how, n) {
       a = actors.get(who);
     // who sits down in the middle of a talk stays down
     if (seat && a) ((a.sits = p.seat = seat), (a.pose = o.act), a.api.act(act));
+    if (o.act === 'stand' && a?.sits) ((a.sits = p.seat = 0), (a.pose = 'stand'), a.api.act('stand'));
   }
   if (o.walk && how === 'scene') sends(o.walk);
   // who is looked at: the one named, else whoever spoke before, else the player
@@ -1110,7 +1111,13 @@ function spoken(line, how, n) {
       const q = person(from),
         t = eyeOf.who(at);
       if (!q || !t) return;
-      const [x, z] = toScene(t.E, t.N);
+      let [x, z] = toScene(t.E, t.N);
+      // who does not see turns an ear to a voice, and looks past whoever it belongs to
+      if (from === 'mek') {
+        const a = actors.get('mek'),
+          [ax, az] = toScene(a.E, a.N);
+        [x, z] = [x - (z - az) * 0.55, z + (x - ax) * 0.55];
+      }
       q.see(x, t.y + t.tall * 0.92, z, 9);
     };
   look(who, to);
