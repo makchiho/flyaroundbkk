@@ -19,6 +19,9 @@ import { O, home } from '../land/frame.js';
 // The first picture on foot for whoever presses "Walk" over Siam: the pavement of Henri Dunant Road to the north, open sky, the Skytrain
 // across the street ahead, people, free kerb 9 to 12 m on; on a phone held upright too, by day and by night
 export const START = [520.5, -30, 0.175];
+// And for whoever presses "Drive" there: the nearest lane lies in the shade under the skytrain. Chosen by hand instead: open sky, the sun of the afternoon
+// on the houses ahead and a free road, past the last side street that keeps the traffic waiting: 250 m to the first corner
+export const LANE = [505.2, -170, 0.148];
 // Seen with one's own eyes, for whoever comes before the kerbs or where nothing else is any good: east, north, the way to look
 const KNOWN = [
   START,
