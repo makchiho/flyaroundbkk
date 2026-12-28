@@ -19,8 +19,9 @@ const NEW = { age: 0.08, glow: 1 };
 /** the hall of silver: on every field of its walls and gables a disc that was beaten by hand */
 function silver(g) {
   const W = ['steel', SILVER, { age: 0.12, glow: 0.9 }];
-  hall(g, { style: 'lanna', w: 9, l: 17.6, floor: 0.9, wall: 3.6, bays: 5, porch: [1, 0], aisles: 0, front: 1, steps: 2.2, cheeks: false, base: ['wash', 0xc6cad0], stepMat: 'granite', walls: ['kanok', SILVER, { p: 1, age: 0.12, glow: 1 }], inner: ['steel', 0xa4a8ae, { age: 0.2 }], columns: { r: 0.24, mat: 'steel', colour: 0xdcd2c2, lotus: false, o: { glow: 1 } }, windows: { w: 0.8, h: 1.7, y: 0.8 }, frame: { skin: 'steel', colour: PALE, door: 'steel', doorColour: 0x8c9299 }, roof: { mat: 'steel', field: 0xb4b9c0, board: 'steel', frame: 'steel', gable: 'steel', ground: 0xb8bcc2, age: 0.12, soffit: 'steel', soffitColour: 0x8c9198 }, beam: ['steel', 0x9a9fa6], brackets: false }); // prettier-ignore
+  hall(g, { style: 'lanna', w: 9, l: 17.6, floor: 0.9, wall: 3.6, bays: 5, porch: [1, 0], aisles: 0, front: 1, steps: 2.2, cheeks: false, base: ['wash', 0xc6cad0], stepMat: 'granite', walls: ['kanok', SILVER, { p: 1, age: 0.12, glow: 1 }], inner: ['kanok', SILVER, { p: 0.8, age: 0.15, glow: 0.5 }], altar: true, columns: { r: 0.24, mat: 'steel', colour: 0xdcd2c2, lotus: false, o: { glow: 1 } }, windows: { w: 0.8, h: 1.7, y: 0.8 }, frame: { skin: 'steel', colour: PALE, door: 'steel', doorColour: 0x8c9299 }, roof: { mat: 'steel', field: 0xb4b9c0, board: 'steel', frame: 'steel', gable: 'steel', ground: 0xb8bcc2, age: 0.12, soffit: 'steel', soffitColour: 0x8c9198 }, beam: ['steel', 0x9a9fa6], brackets: false }); // prettier-ignore
   if (!g.fine) return;
+  for (const z of [3.6, -0.4]) g.at(0, 0.9, z, 0, 1, (g) => g.ink('carpet', undefined, { age: 0.4 }).box(0, 0, 0, 3.4, 0.018, 3.6)); // prettier-ignore
   g.ink('steel', PALE, NEW).at(0, 6.0, 9.45, 0, 1, (g) => {
     disc(g, 0.7);
     for (const [x, y, q] of [[1.3, -1.15, 0.42], [1.9, -2.15, 0.3], [0.45, -1.3, 0.3]]) for (const s of [-1, 1]) g.at(s * x, y, 0, 0, 1, (g) => disc(g, q)); // prettier-ignore
@@ -31,6 +32,8 @@ function silver(g) {
       g.ink(...W)
         .box(0, 0.1, 4.22, 13.4, 0.16, 0.1)
         .box(0, 3.1, 4.22, 13.4, 0.16, 0.1);
+      // and inside, between the windows
+      for (let i = 0; i < 4; i++) g.ink(...W).at((i - 1.5) * 3.5 + 1.75, 1.7, 3.68, 180, 1, (g) => disc(g, 0.5));
     });
 }
 export function build(P) {
@@ -57,7 +60,7 @@ export function build(P) {
     // the coloured light is meant for the silver: this one has the warm lamps at its door and windows alone
     const ink = g.ink;
     g.ink = (m, c, o) => ink.call(g, m, c, { ...o, glow: 0 });
-    g.at(10.2, P.ground(10.2, 5.6) + 0.02, 5.6, 0, 1, (g) => hall(g, { style: 'lanna', w: 7.2, l: 16, floor: 0.6, wall: 3.0, bays: 5, porch: [1, 0], aisles: 0, front: 1, steps: 2 })); // prettier-ignore
+    g.at(10.2, P.ground(10.2, 5.6) + 0.02, 5.6, 0, 1, (g) => hall(g, { style: 'lanna', w: 7.2, l: 16, floor: 0.6, wall: 3.0, bays: 5, porch: [1, 0], aisles: 0, front: 1, steps: 2, altar: true })); // prettier-ignore
     delete g.ink;
   });
   P.part('court', { near: 120, close: 40, solid: false }, (g) => {
@@ -90,6 +93,8 @@ function lights(P, Y) {
   P.tick((dt, eye, time) => P.look.u.uFlood.value.set(...mix(time).map((v) => v * 4.5), 11));
 }
 function life(P) {
+  P.crowd(0, -0.6, 5, 1.6, { y: 0.92, turn: 180, hall: true });
+  P.crowd(10.2, 5, 3, 1.2, { y: 0.62, turn: 180, hall: true });
   P.crowd(4.6, 17.5, 4, 1.4, { turn: 205, hours: [8, 21], snap: { share: 0.5 } });
   P.crowd(-8, 6, 2, 0.8, { turn: 100, hours: [8, 20] });
   P.walk([[-9.5, 25], [-9, 12], [-8.6, -12]], { width: 1.4, perMetre: 0.06, hours: [7, 21] }); // prettier-ignore

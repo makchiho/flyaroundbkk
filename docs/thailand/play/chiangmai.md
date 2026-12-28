@@ -34,7 +34,10 @@ not played. How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | side/sukhothai, first word to card | computer | an outside stair of a stilt house stands in the lane, one hangs there three times (pictures/chiangmai-stair.jpg) | 2 | `houses` |
 | the same, the pond | computer | the robot walked into the water and was carried on to the kiln: that ride was not seen | - | the tool; the scenes were all good |
 | side/phetchabun, mountain road | phone | both lanes stood still round the truck | - | the robot overtook a queue. Looked at twice without that: 58 cars at 33 km/h, nobody stands |
-| north/brick, across the river | phone | the boat started between the stilt houses, the goal behind them: a long journey set every vehicle down by the nearest street, boats too | 2 | mended (`missions/world.js`), seen: open water, goal ahead. The same went for every story that sails after a long jump; those not looked at |
+| north/brick, across the river | phone | the boat started between the stilt houses, the goal behind them: a long journey set every vehicle down by the nearest street, boats too | 2 | mended (`missions/world.js`), seen: open water, goal ahead. The same went for every story that sails after a long jump; those not looked at. Its start lies further out now, and Nid is seen in the third picture of the end; played again from there to the card |
+| the Silver Temple, both halls | computer | empty rooms with bare walls | 2 | mended (altars, silver between the windows, carpets, people at prayer), seen |
+| Chedi Luang, Hariphunchai (great hall), Lampang Luang, Tha Phae | computer | - | - | good; every hall one can enter was entered, but not the scripture hall and the west hall of Hariphunchai |
+| side/phitsanulok, the way back to the card | phone | - | - | good, 34 s left on the clock with four red lights |
 | a story begun on the very first ride | phone | "Hold the pink button" stayed over the story when the button was no longer pink, and only "Get out" was | 2 | mended (`hud/first.js`), seen |
 | north/spectacles, first word to card | phone | in one picture the head of Yai Yao is cut off | 3 | left |
 | north/brick, up to the river | phone | - | - | good; the robot was carried between the three walls |
@@ -52,5 +55,4 @@ not played. How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | the mark's label | both | lies over the words of the task at the top right | 3 | `hud` |
 | words of the task | phone | pale over a bright sky | 3 | `hud` |
 
-Not played: north/brick on the phone from the far bank on, side/phetchabun on the phone beyond the first kilometre, the new kerb of the greens
-in side/phitsanulok, the other places of my own on foot, all of the difficult tour.
+Not played: side/phetchabun on the phone beyond the first kilometre, the other places of my own on foot, all of the difficult tour.
