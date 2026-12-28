@@ -95,6 +95,9 @@ class Walls {
     return g;
   }
 }
+// Detail left out further off, metres (thin() in js/engine.js): about as much as a dot of the picture is wide there. A wall loses hardly anything below 1.2
+const WALL_STEPS = [1.2, 2.4, 3.6, 6],
+  SOLID_STEPS = [0.4, 1.2, 2.4, 3.6];
 // distances along plan points
 const measure = (P) => {
   const cum = [0];
@@ -742,7 +745,7 @@ export class Kit {
     return this;
   }
   // ---- finishing: index.js runs it step by step when the block's work is through. The big lists are cut out one a step, for all of them at once
-  // held up the picture; the last step puts everything up together ----
+  // held up the picture; then everything goes up together, and its signs are drawn ----
   *finish() {
     wood('hero ' + this.name, this.grove);
     wallM ??= mat(WALL_VS, COMMON + WALL_FS, {
@@ -771,10 +774,10 @@ export class Kit {
     }
     if (walls) {
       const o = (this.wallMesh = add(walls, wallM, wallD, 0, 'hero walls'));
-      fronts(walls, o.a);
-      thin(((o.g = frugal(walls)), o), []); // no lighter ones: a wall is two triangles already. But put in order
+      fronts(walls, o.a); // (while the arrays are there)
+      thin(((o.g = frugal(walls)), o), WALL_STEPS); // not kept as they are: the near ones too have to lie in the order of their place
     }
-    if (g) this.solidMesh = thin(add(frugal(g), solidM, solidD, 0, 'hero solids'));
+    if (g) this.solidMesh = thin(add(frugal(g), solidM, solidD, 0, 'hero solids'), SOLID_STEPS);
     if (this.screens) this.screenMesh = this.screenGeo();
     if (this.washes) this.washMesh = washMesh(this.washes);
     for (const o of this.sites) this.site(o);
@@ -793,6 +796,7 @@ export class Kit {
     }
     this.lit.stale = true;
     this.lit.upload();
+    yield* this.lit.paint();
     this.stat = {
       ms: Math.round(this.ms),
       longest: Math.round(this.longest),

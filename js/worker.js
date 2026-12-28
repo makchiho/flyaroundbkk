@@ -553,14 +553,32 @@ async function photo({ id, url, crop, size, format }) {
 
 // the attribute that begins with the kind of material, and the kinds that glow (js/hero/solid.js, js/rail/shade.js)
 const KIND = { aM: [10, 13, 28], aK: [14, 18], aG: [] };
+// Walls of the hand-made blocks (js/hero/kit.js): what is painted on one hangs on its record, the same at every corner. So each corner gets the number of
+// its record for a kind: corners of one wall become one, those of two walls never
+const RECORD = ['aG', 'aS', 'aT'];
+function records(parts, names) {
+  const own = RECORD.map((k) => parts[names.indexOf(k)][0]),
+    n = own[0].length / 4,
+    out = new Int32Array(n),
+    known = new Map();
+  for (let i = 0; i < n; i++) {
+    let k = '';
+    for (const a of own) for (let q = i * 4; q < i * 4 + 4; q++) k += a[q] + ' ';
+    known.has(k) || known.set(k, known.size);
+    out[i] = known.get(k);
+  }
+  return out;
+}
 function lighter({ coarse: steps, parts, index, names, kept }) {
-  const what = names.findIndex((k) => KIND[k]),
-    glow = KIND[names[what]];
-  const levels = [!kept && tight(parts, index), ...steps.map((s) => coarse(parts, index, s, what, glow))].map(
+  const walls = RECORD.every((k) => names.includes(k)) && records(parts, names),
+    all = walls ? [...parts, [walls, 1]] : parts, // (left out again below)
+    what = walls ? parts.length : names.findIndex((k) => KIND[k]),
+    glow = walls ? [] : KIND[names[what]];
+  const levels = [!kept && tight(parts, index), ...steps.map((s) => coarse(all, index, s, what, glow))].map(
       (l) =>
         l && {
           index: inPlace(l.index, l.parts[0][0], l.parts[0][1]),
-          parts: l.parts.map(([a, k], i) => {
+          parts: l.parts.slice(0, parts.length).map(([a, k], i) => {
             const q = pack([a, k, parts[i][2]], names[i]);
             if (q[0] !== a) scrap(a);
             return q;

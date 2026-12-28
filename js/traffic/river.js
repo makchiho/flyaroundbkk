@@ -515,11 +515,11 @@ const MODELS = {
 };
 const TYPES = { long: 70, express: 20, ferry: 12, tug: 10, barge: 36, dinner: 16 };
 const kinds = {};
-let emit, flush;
+let lay, flush;
 let path = null;
 export const boats = [];
-export function init(inst, emit_, flush_) {
-  emit = emit_;
+export function init(inst, lay_, flush_) {
+  lay = lay_;
   flush = flush_;
   const bm = mat(VS, COMMON + FS, {}, { side: 2 }),
     lm = mat(
@@ -643,10 +643,13 @@ export function quiet() {
     }
   for (const w of G.uWake.value) w.set(0, 0, 0, 0);
 }
+const N = new Float64Array(9 * 5), // the eight nearest: how far, x, z, heading, speed, one after the other (and one row to spare)
+  own = new Float64Array(9), // see arg in fleet.js
+  smooth = (t) => t * t * (3 - 2 * t);
 export function update(dt, eye, lights) {
   if (!path) return;
-  const T = G.uTime.value,
-    near = [];
+  const T = G.uTime.value;
+  let nears = 0;
   count = 0;
   for (const k in kinds) for (const o of kinds[k]) o.n = 0;
   camera.updateMatrixWorld();
@@ -664,8 +667,7 @@ export function update(dt, eye, lights) {
         u = b.t % (2 * T1 + 50),
         f = Math.min(1, Math.max(0, u / T1)),
         g = Math.min(1, Math.max(0, (u - T1 - 25) / T1)),
-        e = (t) => t * t * (3 - 2 * t),
-        o = -w + 2 * w * (e(f) - e(g));
+        o = -w + 2 * w * (smooth(f) - smooth(g));
       x = q[0] - Math.sin(q[3]) * o;
       y = q[1] + Math.cos(q[3]) * o;
       a = q[3] + Math.PI / 2;
@@ -684,31 +686,42 @@ export function update(dt, eye, lights) {
       const e = along((b.s + b.dir * 30 + path.len) % path.len),
         ex = e[0] + Math.sin(e[3]) * e[2] * b.o * b.dir,
         ey = e[1] - Math.cos(e[3]) * e[2] * b.o * b.dir;
-      const an = Math.hypot(ex - x, ey - y) < 90 ? Math.atan2(ey - y, ex - x) : h + (b.dir < 0 ? Math.PI : 0);
+      const an = (ex - x) * (ex - x) + (ey - y) * (ey - y) < 8100 ? Math.atan2(ey - y, ex - x) : h + (b.dir < 0 ? Math.PI : 0);
       b.a = b.a === undefined ? an : b.a + Math.atan2(Math.sin(an - b.a), Math.cos(an - b.a)) * Math.min(1, dt * 1.5);
       a = b.a;
     }
-    const d = Math.hypot(x - eye.x, -y - eye.z),
+    const dx = x - eye.x,
+      dz = -y - eye.z,
+      d = Math.sqrt(dx * dx + dz * dz), // (Math.hypot makes a list of its numbers)
       big = b.k === 'barge' || b.k === 'dinner';
-    b.at = [x, y, a];
+    const p = (b.at ??= [0.5, 0.5, 0.5]); // written over, not made anew
+    p[0] = x;
+    p[1] = y;
+    p[2] = a;
     if (d < (big ? 7000 : 4200) && within(x, -y, 60)) {
       const bob = big ? 0.02 : 0.06;
-      emit(
-        kinds[b.k][d > FAR ? 1 : 0],
-        x,
-        -1.6 + Math.sin(T * 1.3 + b.ph) * bob,
-        -y,
-        a,
-        b.c,
-        0,
-        (b.k === 'long' ? 0.03 : 0) + Math.sin(T * 1.1 + b.ph * 2) * bob * 0.12,
-        Math.sin(T * 0.9 + b.ph * 3) * bob * 0.35,
-        0,
-        0,
-      );
+      own[0] = x;
+      own[1] = -1.6 + Math.sin(T * 1.3 + b.ph) * bob;
+      own[2] = -y;
+      own[3] = a;
+      own[5] = (b.k === 'long' ? 0.03 : 0) + Math.sin(T * 1.1 + b.ph * 2) * bob * 0.12;
+      own[6] = Math.sin(T * 0.9 + b.ph * 3) * bob * 0.35;
+      lay(kinds[b.k][d > FAR ? 1 : 0], own, b.c);
       count++;
     }
-    if (d < 2500) near.push([d, x, -y, a, v]);
+    if (d < 2500) {
+      // into its place among them; of two as far off the first stays first
+      let i = nears;
+      for (; i > 0 && N[(i - 1) * 5] > d; i--) if (i < 9) for (let k = 0; k < 5; k++) N[i * 5 + k] = N[(i - 1) * 5 + k];
+      if (i < 8) {
+        N[i * 5] = d;
+        N[i * 5 + 1] = x;
+        N[i * 5 + 2] = -y;
+        N[i * 5 + 3] = a;
+        N[i * 5 + 4] = v;
+      }
+      if (nears < 8) nears++;
+    }
   }
   for (const k in kinds)
     for (const o of kinds[k]) {
@@ -717,7 +730,13 @@ export function update(dt, eye, lights) {
       o.l.visible = lights > 0.02 && o.n > 0;
     }
   // wakes for the nearest boats, read by the water shader
-  near.sort((a, b) => a[0] - b[0]);
   const W = G.uWake.value;
-  for (let i = 0; i < 8; i++) near[i] ? W[i].set(near[i][1], near[i][2], near[i][3], near[i][4]) : W[i].set(0, 0, 0, 0);
+  for (let i = 0; i < 8; i++) {
+    const w = W[i],
+      on = i < nears;
+    w.x = on ? N[i * 5 + 1] : 0;
+    w.y = on ? N[i * 5 + 2] : 0;
+    w.z = on ? N[i * 5 + 3] : 0;
+    w.w = on ? N[i * 5 + 4] : 0;
+  }
 }

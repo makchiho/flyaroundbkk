@@ -1,5 +1,5 @@
 // Building blocks of the station, in its own measure (s along the hall, y up, t to the right; see plan.js) for a kit placed with here().
-import { M } from './mat.js';
+import { M } from './kit.js';
 import { O, ANG, RUN, FLIGHTS } from './plan.js';
 export const here = (b) => b.at(O[0], O[1], ANG);
 // level rectangle; along: true if the first texture coordinate runs across the hall

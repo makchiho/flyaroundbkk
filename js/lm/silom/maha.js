@@ -1,5 +1,6 @@
 // MahaNakhon. The tower is a grid of 22 by 22 cells on every storey; a ribbon of cells is left out that winds up round it. The bitmap of
 // every storey is in plan.js. Walls, terraces and soffits are found by comparing cells with their neighbours at the side, below and above.
+import { PAUSE, pace, slowly } from '../steps.js';
 import { MAHA, TALL } from './plan.js';
 import { dec, frame, grow } from './both.js';
 import { along, plate } from './masonry.js';
@@ -104,8 +105,10 @@ export function far(t) {
 // ---- close by ----
 export function* near(t) {
   const k = t.k,
-    r = rnd(3.7);
+    r = rnd(3.7),
+    due = pace();
   for (const f of faces(tower)) {
+    if (due()) yield PAUSE;
     const S = SIDES[f.side],
       out = outer(f),
       tall = f.y1 - f.y0 > f.n * 4.2;
@@ -120,11 +123,13 @@ export function* near(t) {
     if (n) terrace(k, low, s, h, r);
     if (n) soffit(k, low, s, h);
     if (n % 6 === 5) yield;
+    else if (due()) yield PAUSE;
   }
-  head(t);
+  yield* slowly(t, head);
+  yield PAUSE;
   roofTop(k, r);
   yield;
-  foot(t);
+  yield* slowly(t, foot);
 }
 // open cells that have a floor: decks with a glass balustrade, planters, chairs
 function terrace(k, low, s, h, r) {

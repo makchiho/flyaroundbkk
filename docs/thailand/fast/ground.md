@@ -36,10 +36,39 @@ fewer stand beside the picture: Phu Kradueng 101.7996,16.8705 109k -> 59k, Paton
 
 ## Does one see the ground change its fineness?
 
-`tools/dev/ground/step.js`, eye and clock still, 1200x675, 150 m up over Samila and Doi Suthep (six places each) and from a car there (four each): dots in a
-million that differ by more than 24 of 255 between the coarse meshes and all full ones, against the same coarse picture taken again a little later (leaves and
-waves still move a little). Samila air 19 to 74 against 26 to 136, Samila car 602 to 2527 against 906 to 3149, Doi Suthep air 264 to 601 against 519 to 781, car 843 to
-7642 against 1115 to 9354. In 19 of the 20 the same picture again differs more: what the meshes change is hidden in that, not proved to be nothing. No film was made.
+`tools/dev/ground/step.js`, whole game, full quality, 800x450, with eye, clock and chance standing still, sixteen pictures from an empty memory each. The same picture
+again differs in 0 dots; an eye 2 cm higher is seen (75 to 560,000 dots in a million). All squares changed at once from coarse to full, far more than ever change in one
+picture (dots in a million that differ by more than 8 of 255; by more than 24: none anywhere):
+
+| | places | dots in a million | greatest | triangles saved |
+|---|---|---|---|---|
+| Samila, 150 m up | 4 | 22 to 139 | 20 | 249 to 308k |
+| Samila, from a car | 1 | 0 | 7 | 292k |
+| Doi Suthep, 150 m up | 4 | 19 to 28 | 23 | 181 to 198k |
+| Doi Suthep, from a car | 2 | 0 | 0 | 296 to 312k |
+| Doi Suthep, 600 m up, evening | 1 | 6 | 13 | 126k |
+
+So a single step is not to be seen in these places, at the shore or on a ridge. No moving film was made. (An earlier version of this table, with leaves and waves
+moving, could not tell and is gone.)
+
+## The hills' own shadows
+
+A ray on its way to the sun enters a hill only where the ground rises towards the sun more steeply than the ray. A square without such a place throws no shadow and is
+left out of the three maps (`shades()` in js/land/coarse.js). Doi Suthep, triangles of the hills in the three maps together, before and after; the picture is the same but
+for what the meshes above change (`step.js`, maps drawn anew each time):
+
+| | before | after |
+|---|---|---|
+| 150 m up, 9 h | 136k | 11k |
+| 300 m up, 8 h | 125k | 38k |
+| 600 m up, 16 h | 72k | 37k |
+| from a car, 16.30 h | 184k | 137k |
+
+Moving at 80 km/h 60 m above the ground there, 9 h, 240 pictures: 137k before, 10k after; choosing them .05 ms a picture (before .02 and .11 in two runs), drawing the land
+3.3 ms in the middle both times (on this machine without a graphics card, with the measuring of squares in it).
+
+In the last hour before the sun sets it saves next to nothing: then nearly every slope is steeper than the light. Tried and taken back: fewer corners in the maps. With
+every fourth one a mountain square loses .3 to 10 m, and the shadows would change.
 
 ## Memory while a phone arrives: it is not the satellite pictures
 
@@ -50,3 +79,32 @@ At the peak (`account.cjs`, 65 s, 986 MB): arrays 376, scripts' heaps 263 with 8
 
 Garbage while driving in Bangkok (`tools/dev/drive/ms.cjs ground --go drive --garbage`): js/land/boulders.js 31 KB in every picture before, below the 25 largest and
 out of the list after: it looks round again only when the eye has moved six metres or something is missing. Ko Nang Yuan: 246 boulders before and after, same places.
+
+## The land's worker on a phone: what it holds, and what it throws away
+
+The worker gives the same land byte for byte (checksum of all 146 pieces round Phi Phi, Patong, Chiang Mai: `tools/dev/ground/worker-memory.mjs`; new there: `WHO=1` says which line holds what).
+
+- **Held.** What covers the ground is kept as blocks of 4 x 4 dots, each pattern once (js/land/tight.js), a tile 0.7 to 0.9 MB for 4.2; the towns behind beaches only where there are any;
+  the water's surface as whole numbers. Tables known by name, without the 10.5 MB that only the test adds: Phi Phi 103 -> 60 MB, Patong 105 -> 65, Chiang Mai 69 -> 53 (with up to 25 of
+  unpacked pictures in them, which go after three seconds). What is left: heights of four tiles 17, two tables of what is built 8.4, the wide cover 6.7 (would be some 2 with 78 m).
+- **Thrown away** (`tools/dev/ground/young.cjs`: small things only, first 80 s of an arrival at Phi Phi, sampled): the land's worker **21.3 GB before, 2.2 to 2.5 after**; the page 1.7 to 1.8; the smith of the
+  rocks 0.8 to 1.2; nobody else above 0.2. Nearly all of the 21 came from js/th/pads.js: for every point of the ground the whole outline of every place about was walked, each corner taken as a
+  list of two. Now flat numbers in strips. 338,160 points of 175 places answer as before but for three, which lie at exactly `soft` metres from the box of an outline and further from the outline itself:
+  there the old one said "within", wrongly.
+- **In the browser** at Phi Phi, `account.cjs` at the highest moment, one run each: arrays 325 -> 247 MB, scripts' heaps 354 -> 230, of that room for young things in the workers 120 -> 30, the process 1017 -> 935.
+  The page itself still takes 64 MB of such room and has no single culprit: the largest, `next` (lists taken apart), is 5 % of it.
+- **Until the land stands** (`tools/dev/ground/arrive.cjs`, a quarter / half / all of the windows, s, in turns): Phi Phi middle of three 9.0 / 10.9 / 70.0 before, 9.5 / 10.4 / 55.0 after (all: 62 to 75 against 54 to 64);
+  Doi Suthep, one pair, 8.7 / 9.8 / 59.5 and 9.5 / 10.3 / 15.5. The first quarter waits for the page, not for the worker.
+
+## The wide squares (th/land/mg): lighter files, tools/wide.py
+
+`python3 tools/wide.py [land folder]` writes, from th/land/mg, `th/land/ms/` for computers (without the two tables of water, which nobody reads) and `th/half/mg/` for phones (also: cover with a dot for
+every 78 m, the kind most of the four have), and says `"slim": true` in th/land/index.json; `--check` compares every number. Without that word, or where a file is missing, the game reads mg/ as before:
+run it again after the pipeline has written the index. mg/ itself is not touched, but no longer needed online.
+
+- 157 squares here: 88.5 MB -> 80.2 for computers, 43.8 for phones; an arrival reads four of them. 90 s for all, the check 11 s. The land's worker on a phone 3 MB less (packed cover, five squares).
+- Computers: heights and cover the same number for number. Phones: pictures at 844 x 390 (three times as many dots) from 300 m up at Phu Kradueng, Khao Yai and Chiang Mai, two ways each, in the dry
+  season and in September. Dots that differ by more than 8 of 255, a million: Phu Kradueng 1661 and 650 dry, 4037 and 6443 in September (fields seen past the edge of the plateau); Khao Yai as many as between two
+  runs of the same; Chiang Mai 464 and 130 dry (none between two runs), in September fewer than between two runs. Side by side at six times the size I cannot tell which is which, so phones have 78 m at every distance.
+- A first round of these pictures was worth nothing: the server of the workshop gives out its own copy of the index (.work/th), and both rounds read mg/. The numbers above are from runs whose files were
+  counted in the server's log.

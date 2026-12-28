@@ -155,7 +155,8 @@ export function build(P) {
     const bays = BAYS.map(([x, to, how]) => ({ x, z: 34.2, to: TO[to], how }));
     import('../airport/rank.js').then((m) => m.rank(P, { cars: BAYS.map(([x, , , id]) => ({ id, x: x + 0.6, z: 37.1, y: 0.04, turn: 90 })), bays })).catch((e) => console.error('rank', e.message)); // prettier-ignore
     import('../folk/index.js')
-      .then(({ folk }) => {
+      .then(async ({ folk }) => {
+        await folk.up;
         if (P.state === 'gone') return;
         const [A, B] = [P.site.toCountry(0, 0), P.site.toCountry(0, -1)], yaw = Math.atan2(B[0] - A[0], B[1] - A[1]); // prettier-ignore
         const there = FETCH.map(({ x, z }, i) => { const [E, N] = P.site.toCountry(x, z); return folk.put({ id: `${P.id} fetch ${i}`, E, N, y: P.y0 + KERB, yaw, role: i % 3 === 2 ? 'staff' : 'office', act: 'bowl' }); }); // prettier-ignore

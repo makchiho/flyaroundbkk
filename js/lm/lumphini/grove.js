@@ -1,9 +1,10 @@
 // Everything that grows: the trees of the plan and, on the mound between the avenues, palms on a slope.
+import { pace } from '../steps.js';
 import { plant } from '../../trees.js';
 import * as PLAN from './plan.js';
 import { mound, lights } from './lay.js';
 const KINDS = PLAN.KINDS.split(' ');
-export function grove(trees, small) {
+export function* grove(trees, small) {
   const flat = [],
     hill = [];
   // after dark a crown shows as far as a lamp stands under it: bright over the paths, black in the thickets
@@ -21,10 +22,14 @@ export function grove(trees, small) {
           s += (low ? 0.35 : 1) * Math.exp(-((x - u) ** 2 + (y - v) ** 2) / 70);
     return Math.max(1, Math.min(15, Math.round(15 * (1 - Math.exp(-1.5 * s)))));
   };
-  trees.forEach(([x, y, h, k, wide], i) => {
-    if (small && h < 6 && i % 2) return;
+  const due = pace();
+  for (const [i, [x, y, h, k, wide]] of trees.entries()) {
+    if (due()) yield;
+    if (small && h < 6 && i % 2) continue;
     (mound(x, y) > 0.05 ? hill : flat).push([x, -y, h, KINDS[k], (i * 2.399) % 6.283, lamp(x, y), wide]);
-  });
+  }
+  yield;
   plant('lumphini', flat);
+  yield;
   plant('lumphini mound', hill, { ground: (x, z) => mound(x, -z) - 0.05 });
 }

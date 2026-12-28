@@ -11,7 +11,8 @@
 // --trace: a trace of the browser instead of a profile, and what lay in every task over 50 ms: collections, waits for the graphics process, pictures.
 // GLES2::ReadPixels in it is the browser itself, which without a graphics card reads the finished canvas back: no fault of the page.
 // The version that is online (branch main) knows no feet and no car: there --only bangkok,fly. Over Bangkok both fly 110 m high.
-// This machine has no graphics card, so nothing is drawn once the page is open: every order to draw is counted and dropped. What is left is the page's own
+// This machine has no graphics card, so nothing is drawn once the page is open: every order to draw is counted and dropped. So are copies,
+// clears and mipmaps, or the page would wait for a card of software that cannot keep up (numbers from before 28 December, 14:00 are with those waits). What is left is the page's own
 // work, scripts and what they hand to the card. Triangles, calls and stretches (pieces of one call, WEBGL_multi_draw) are counted at the card's door:
 // E.stat.tris counts whole shapes also where only the stretches in sight are drawn (js/stretch.js). frame: milliseconds of all that runs in a frame's callbacks, middle, slowest hundredth, slowest;
 // Whether water is in sight is asked of the card, which says no here: reflections are not in these numbers (none of the ways runs along water).
@@ -81,6 +82,22 @@ const before = () => {
       [c, i] = DRAW[n];
     G[n] = function (...a) {
       count(a[c], a[0], i ? a[i] : 1);
+      if (!R.still) was.apply(this, a);
+    };
+  }
+  // Work of the card alone: a real one does it beside the page. The one made of software here needs 12 to 20 ms for the copy of the flying tuk-tuk's
+  // smoothed picture, falls behind a little with every frame, and at some moment the page stood still for seconds until its queue was empty
+  for (const n of [
+    'blitFramebuffer',
+    'generateMipmap',
+    'clear',
+    'clearBufferfv',
+    'clearBufferiv',
+    'clearBufferuiv',
+    'clearBufferfi',
+  ]) {
+    const was = G[n];
+    G[n] = function (...a) {
       if (!R.still) was.apply(this, a);
     };
   }
@@ -452,7 +469,7 @@ function inTasks(events) {
           K = up(r.frames.map((f) => f.calls || 0)),
           B = up(r.frames.map((f) => f.bits || 0)),
           L = r.long.filter((q) => q[1] >= 50);
-        Object.assign(row, { frames: ms.length, mid: +at(ms, 0.5).toFixed(1), slow: +at(ms, 0.99).toFixed(1), worst: +at(ms, 1).toFixed(0), long: L.length, longest: Math.round(Math.max(0, ...L.map((q) => q[1]))), tris: [at(T, 0.5), at(T, 1)].map((v) => +(v / 1e6).toFixed(2)), calls: [at(K, 0.5), at(K, 1)], bits: [at(B, 0.5), at(B, 1)], wrong: [...new Set(wrong.splice(0))].slice(0, 5) }); // prettier-ignore
+        Object.assign(row, { frames: ms.length, mid: +at(ms, 0.5).toFixed(1), slow: +at(ms, 0.99).toFixed(1), worst: +at(ms, 1).toFixed(0), long: L.length, longest: Math.round(Math.max(0, ...L.map((q) => q[1]))), tris: [at(T, 0.5), at(T, 1)].map((v) => +(v / 1e6).toFixed(2)), calls: [at(K, 0.5), at(K, 1)], bits: [at(B, 0.5), at(B, 1)], wrong: [...new Set(wrong.splice(0))].slice(0, 40) }); // prettier-ignore
         rows.push(row);
         console.log(`${kindOf.padEnd(6)}${place.padEnd(11)}${kind.padEnd(6)} frame ${row.mid} / ${row.slow} / ${row.worst} ms, over 50: ${row.long} (longest ${row.longest}), ${row.tris.join(' / ')} M, ${row.calls.join(' / ')} calls, ${row.bits.join(' / ')} stretches, ${row.mb} MB, rung ${row.rungs.join(' > ')}; ${row.way} m in ${row.frames} frames, set down again ${row.back}${row.mode === { walk: 'foot', drive: 'drive', fly: 'fly' }[kind] ? '' : ', NOT ' + kind + ' but ' + row.mode}${row.wrong.length ? '\n   ' + row.wrong.join('\n   ') : ''}`); // prettier-ignore
         if (NAMES) {

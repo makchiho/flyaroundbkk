@@ -27,7 +27,8 @@ export function crew(P, { sellers, buyers, near, scooters, porters, on, long, wa
       console.error('scooters', e.message),
     );
     import('../folk/index.js')
-      .then(({ folk }) => {
+      .then(async ({ folk }) => {
+        await folk.up;
         if (P.state === 'gone') return;
         const there = near.map(({ x, z, turn, ...o }, i) => {
           const [E, N] = P.site.toCountry(x, z),

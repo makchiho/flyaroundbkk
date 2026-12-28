@@ -1,6 +1,6 @@
 // Thai halls: tiered roofs that telescope along their ridge, gilded gables, colonnades, terraces; and the bell-shaped chedi.
 import { T, Mk } from './mk.js';
-import { SHEET } from './art.js';
+import { SHEET } from './sheet.js';
 export { T, SHEET };
 export const square = [[1, 1], [1, -1], [-1, -1], [-1, 1]]; // prettier-ignore
 // square with its corners folded in k steps of width d

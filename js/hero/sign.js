@@ -156,7 +156,7 @@ class Atlas {
   print([x, y, w, h], f, now = false) {
     const q = { what: [x, y, w, h, f], on: false };
     this.prints.push(q);
-    // behind the loading screen only what the first picture shows is drawn (Signs.upload), and after a return one keeps to the order
+    // behind the loading screen only what the first picture shows is drawn (Signs.paint), and after a return one keeps to the order
     if (now || (!Q.early && this.next === this.prints.length - 1)) this.ask(q);
     return q;
   }
@@ -888,11 +888,22 @@ export class Signs {
     }
     return list;
   }
+  // behind the loading screen: what the first picture shows is drawn, a few milliseconds at a time
+  *paint() {
+    if (!Q.early) return;
+    let t = performance.now();
+    for (const q of this.wanted()) {
+      this.atlas.ask(q);
+      if (performance.now() - t < 5) continue;
+      yield;
+      if (!Q.early) return; // (update() goes on with the rest)
+      t = performance.now();
+    }
+  }
   // after a block has added its signs
   upload() {
     if (!this.stale) return;
     this.stale = false;
-    if (Q.early) for (const q of this.wanted()) this.atlas.ask(q);
     // (dispose: else the card keeps the lists of before as well)
     const inst = (g, rows, names, step) => {
       g.dispose();

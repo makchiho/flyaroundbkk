@@ -99,7 +99,7 @@ export function lives(P, inBig, F) {
     if (!globalThis.document?.body) return; // nobody lives in a test without a page
     let folk = null, there = []; // prettier-ignore
     const leave = () => { for (const p of there) p?.remove(); there = []; }; // prettier-ignore
-    import('../folk/index.js').then((m) => (folk = m.folk)).catch((e) => console.error('people of the temple', e.message));
+    import('../folk/index.js').then((m) => m.folk.up.then(() => (folk = m.folk))).catch((e) => console.error('people of the temple', e.message));
     const watch = setInterval(() => {
       if (P.state !== 'gone') return;
       clearInterval(watch);

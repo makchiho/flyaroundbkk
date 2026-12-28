@@ -54,7 +54,7 @@ export function anglers(P, on, ang, deck, roof) {
     if (typeof document === 'undefined' || !document.baseURI) return; // a test without a page
     import('./acts.js');
     import('../../engine.js').then((m) => (G = m.G));
-    import('../folk/index.js').then((m) => (folk = m.folk));
+    import('../folk/index.js').then((m) => m.folk.up.then(() => (folk = m.folk)));
   });
   const here = new Set(),
     held = new Float32Array(RODS.length); // the rods in somebody's hands; how far each is taken up, 0 to 1

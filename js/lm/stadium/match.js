@@ -1,5 +1,6 @@
 // What moves on the field: two sides, the referees and a ball in the evening, runners on the track early and late, a mower in the forenoon.
 // Every player throws four faint shadows, one from each mast. Also the glare of the floodlights and the bright air over the bowl.
+import { geo } from '../shape.js';
 import * as THREE from 'three';
 import { mat, moving, stay as add } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
@@ -57,7 +58,7 @@ function figure() {
   m.ink(0x3d6fa8).loft([[0.15, 0.62], [0.17, 0.9], [0.18, 1.1], [0.06, 1.2]], 9, -0.36, 0, 0); // prettier-ignore
   for (const s of [-1, 1]) m.rod([-0.36, 1.12, s * 0.2], [-0.16, 0.92, s * 0.24], 0.05, 0.045, 6).ink(skin).rod([-0.16, 0.92, s * 0.24], [0.1, 0.99, s * 0.14], 0.036, 0.03, 6).ink(0x3d6fa8); // prettier-ignore
   m.ink(skin).ball(-0.33, 1.34, 0, 0.1, 8, 1.2).ink(0xcdb98a).loft([[0.24, 1.38], [0.12, 1.41], [0.1, 1.5], [0.0005, 1.53]], 12, -0.34, 0, 0); // prettier-ignore
-  return m.geo();
+  return geo(m);
 }
 const VS = `
 attribute vec4 aN, aC, aW, iA, iB, iC;  // iA: place and turn; iB: phase of the stride, its width, height, lean; iC: shirt, tone of the shorts

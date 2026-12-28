@@ -1,7 +1,8 @@
 // Modelling clay for this site: like the Build kit, but every facet also knows its own width and height, so that the
 // porcelain patterns of skin.js can be laid out inside it, how far it stands above the floodlights, and how shaded it is.
 // Local frame: x along the temple's long axis (away from the river is negative), y up, z towards the south.
-import * as THREE from 'three';
+import earcut from '../../../lib/earcut.js';
+import { ballOf } from '../ready.js';
 const { cos, sin, hypot, PI, max, min, round, floor, abs } = Math;
 export const lin = (c) => (typeof c === 'number' ? [(c >> 16) & 255, (c >> 8) & 255, c & 255] : c); // sRGB bytes; squared in the shader
 export class Clay {
@@ -410,31 +411,32 @@ export class Clay {
   }
   // level polygon, plan points in the local frame [x, z]
   floor(P, y, ao = 1) {
-    const I = THREE.ShapeUtils.triangulateShape(
-        P.map((q) => new THREE.Vector2(q[0], q[1])),
-        [],
-      ),
+    const I = earcut(P.flatMap((q) => [q[0], q[1]])),
       N = this.dir(0, 1, 0),
       b = this.n;
     for (const q of P) this.v(this.at(q[0], y, q[1]), N, q[0], q[1], 1e3, 1e3, ao);
-    for (const t of I) this.f3(b + t[0], b + t[1], b + t[2]);
+    for (let t = 0; t < I.length; t += 3) this.f3(b + I[t], b + I[t + 1], b + I[t + 2]);
     return this;
   }
   tris() {
     return this.k / 3;
   }
-  geo() {
-    const g = new THREE.BufferGeometry(),
-      n = this.n,
-      f = (a, k, norm = false) => new THREE.BufferAttribute(a.slice(0, n * k), k, norm);
-    g.setAttribute('position', f(this.p, 3));
-    g.setAttribute('aN', f(this.nr, 4, true));
-    g.setAttribute('aC', f(this.c, 4, true));
-    g.setAttribute('aW', f(this.w, 2));
-    g.setAttribute('aS', f(this.s, 4));
-    g.setIndex(new THREE.BufferAttribute(this.ix.slice(0, this.k), 1));
-    g.computeBoundingSphere();
-    return g;
+  /** what ../shape.js makes a shape of */
+  raw() {
+    const { n } = this,
+      p = this.p.slice(0, n * 3);
+    return {
+      a: {
+        position: [p, 3],
+        aN: [this.nr.slice(0, n * 4), 4, true],
+        aC: [this.c.slice(0, n * 4), 4, true],
+        aW: [this.w.slice(0, n * 2), 2],
+        aS: [this.s.slice(0, n * 4), 4],
+      },
+      i: this.ix.slice(0, this.k),
+      ball: ballOf(p),
+      tris: this.tris(),
+    };
   }
 }
 // ---- Thai plan shapes ----

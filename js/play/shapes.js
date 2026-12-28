@@ -685,12 +685,19 @@ export class Tri {
       q = Math.abs(N[1]),
       s = Math.abs(N[2]);
     if (q >= p && q >= s) return this.holds(x, z) ? t : 1;
-    const side = (ax, ay, az, bx, by, bz) =>
-        p >= s ? (by - ay) * (z - az) - (bz - az) * (y - ay) : (bx - ax) * (y - ay) - (by - ay) * (x - ax),
-      a = side(this.ax, this.ay, this.az, this.bx, this.by, this.bz),
-      b = side(this.bx, this.by, this.bz, this.cx, this.cy, this.cz),
-      c = side(this.cx, this.cy, this.cz, this.ax, this.ay, this.az),
+    // (written out: a function in here would make an object at every call, for every triangle that a ray passes)
+    const { ax, ay, az, bx, by, bz, cx, cy, cz } = this,
       e = 1e-6;
+    let a, b, c;
+    if (p >= s) {
+      a = (by - ay) * (z - az) - (bz - az) * (y - ay);
+      b = (cy - by) * (z - bz) - (cz - bz) * (y - by);
+      c = (ay - cy) * (z - cz) - (az - cz) * (y - cy);
+    } else {
+      a = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+      b = (cx - bx) * (y - by) - (cy - by) * (x - bx);
+      c = (ax - cx) * (y - cy) - (ay - cy) * (x - cx);
+    }
     return (a >= -e && b >= -e && c >= -e) || (a <= e && b <= e && c <= e) ? t : 1;
   }
 }

@@ -6,12 +6,14 @@ import { offer, points } from './hire.js';
 import { woods } from './woods.js';
 import { keep as tables } from './built.js';
 import { keepPacks } from './mapfiles.js';
+import { thrift } from './sources.js';
 // On a phone this one does everything, and has little to do it in
 const small = globalThis.name === 'land, all in one';
 if (small) {
   Object.assign(H.keep, { most: 4, wide: 5 });
   Object.assign(paint.keep, { most: 3, idle: 3000 });
   tables.most = 2;
+  thrift.phone = true;
   keepPacks(4);
 }
 const { WEST, SOUTH, sample, S } = H,

@@ -21,8 +21,8 @@ const root = new URL('../../', import.meta.url),
 // PLACE or PLACE/FAMOUS -> why something may stand that close there
 const MEANT = {
   'tiger-cave': 'the dragons and the first steps of the stair are what one came to see',
-  // seen on a phone: the lane is open. This test looks through the camera as if it stood behind the cloth, which it keeps clear of (solid.veiled)
-  maeklong: 'the lane under its awnings is what one came to see',
+  // seen on a phone: the lane is open. This test looks from 1.75 m, below the cloth
+  maeklong: 'the lane under its awnings is what one came to see; the camera behind the player looks along the cloth',
 };
 if (!isMainThread) {
   globalThis.fetch = (u) =>

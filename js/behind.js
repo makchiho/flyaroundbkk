@@ -20,8 +20,16 @@ let eye = null, // the camera it was made for, while its picture is drawn
   X = 0,
   Y = 0,
   Z = 0,
-  left = 0, // the directions the picture shows, from here so many
-  wide = N;
+  left = 0, // the directions the picture shows, from here so many: only these are worked out
+  wide = N,
+  row = N, // the same, whole lumps: so many numbers a ring
+  sa = 0, // sine and cosine of the picture's left and right edge
+  ca = 0,
+  sb = 0,
+  cb = 0;
+// Two points, and all between them, to one side of the picture? (seen from the eye; a picture of less than half the way round)
+const aside = (ax, az, bx, bz) =>
+  wide < N && ((ax * ca < az * sa && bx * ca < bz * sa) || (ax * cb > az * sb && bx * cb > bz * sb));
 /** g: walls as js/hero/kit.js builds them, their arrays still there; mesh: draws them, and says by `visible` whether they are there */
 export function fronts(g, mesh) {
   const P = g.attributes.position.array,
@@ -95,6 +103,7 @@ function draw(s) {
       ez = bz - az,
       D = ax * ez - az * ex; // times the length: how far the eye stands before it
     if (D <= 0 || D * D > FAR * FAR * (ex * ex + ez * ez)) continue; // from inside it is not drawn
+    if (aside(ax, az, bx, bz)) continue;
     let a = (Math.atan2(ax, az) + Math.PI) * TURN - 0.5,
       b = (Math.atan2(bx, bz) + Math.PI) * TURN - 0.5;
     if (b - a > N / 2) a += N;
@@ -111,6 +120,8 @@ function draw(s) {
       return m >= 0 && faces(q, m, x, z) ? Math.min(q[k + 4], q[m + 4]) - h0 : NONE;
     };
     for (let i = first; i <= to; i++) {
+      const slot = (i - left) & (N - 1);
+      if (slot >= wide) continue;
       let h = q[k + 4] - h0;
       if (i - 0.5 < lo) h = Math.min(h, at(+turn));
       if (i + 0.5 > hi) h = Math.min(h, at(+!turn));
@@ -121,7 +132,7 @@ function draw(s) {
       let r = 0;
       while (RINGS[r] < d) r++;
       const v = h / d;
-      if (v > top[r * N + j]) top[r * N + j] = v;
+      if (v > top[r * row + slot]) top[r * row + slot] = v;
     }
     behind.walls++;
   }
@@ -143,6 +154,7 @@ export function look(camera) {
   let a = 0,
     b = 0;
   wide = N;
+  left = 0;
   if (Math.abs(m[9]) < 0.75) {
     for (let i = 0; i < 4; i++) {
       const u = (i & 1 ? 1 : -1) * e[0] + e[12],
@@ -158,8 +170,13 @@ export function look(camera) {
     if (b - a < 3) {
       left = Math.floor((ahead + a + Math.PI) * TURN) - 3;
       wide = Math.ceil((b - a) * TURN) + 6;
+      // a little wider than those directions, as the test need not be sharp
+      const p = ahead + a - 6 / TURN,
+        q = ahead + b + 6 / TURN;
+      [sa, ca, sb, cb] = [Math.sin(p), Math.cos(p), Math.sin(q), Math.cos(q)];
     }
   }
+  row = Math.ceil(wide / LUMP) * LUMP;
   close.length = 0;
   for (const s of sets) {
     const o = s.mesh.matrixWorld.elements,
@@ -168,11 +185,11 @@ export function look(camera) {
     if (s.mesh.visible && Math.max(s.x0 - x, x - s.x1, s.z0 - z, z - s.z1) < FAR) close.push(s);
   }
   if (!close.length) return;
-  top.fill(NONE);
+  top.fill(NONE, 0, row * R);
   for (const s of close) draw(s);
   if (!behind.walls) return;
-  for (let k = N; k < N * R; k++) if (top[k - N] > top[k]) top[k] = top[k - N];
-  for (let k = 0; k < low.length; k++) {
+  for (let k = row; k < row * R; k++) if (top[k - row] > top[k]) top[k] = top[k - row];
+  for (let k = 0; k < (row * R) / LUMP; k++) {
     let v = Infinity;
     for (let i = k * LUMP; i < (k + 1) * LUMP; i++) if (top[i] < v) v = top[i];
     low[k] = v;
@@ -199,7 +216,9 @@ export function hides(x, y, z, a, b, c) {
   while (r + 1 < R && RINGS[r + 1] <= near) r++;
   const h = y + b - Y,
     v = h > 0 ? h / near : h / Math.hypot(Math.abs(x) + a, Math.abs(z) + c), // as steeply as one has to look to see its highest corner
-    mid = Math.atan2(x, z);
+    mid = Math.atan2(x, z),
+    m = (Math.round((mid + Math.PI) * TURN - 0.5) - left) & (N - 1);
+  if (m < wide && top[r * row + m] < v) return false; // most of what is seen is seen in its middle
   // the widest angle of its four corners to either side
   let lo = 0,
     hi = 0;
@@ -210,23 +229,23 @@ export function hides(x, y, z, a, b, c) {
     if (w < lo) lo = w;
     if (w > hi) hi = w;
   }
-  let from = Math.floor((mid + lo + Math.PI) * TURN) - 1,
-    to = Math.ceil((mid + hi + Math.PI) * TURN) + 1;
+  let from = Math.floor((mid + lo + Math.PI) * TURN) - 1 - left,
+    to = Math.ceil((mid + hi + Math.PI) * TURN) + 1 - left;
   if (wide < N) {
-    // the same directions, counted from the left edge of the picture
-    const k = (((from - left) % N) + N) % N,
-      end = k + to - from;
-    if (end >= N)
-      ((from = left), (to = left + wide)); // it reaches round behind the eye
-    else ((from = left + k), (to = left + Math.min(end, wide)));
+    // of these the ones inside the picture
+    to -= from;
+    from &= N - 1;
+    to += from;
+    if (to >= N) from = 0; // it reaches round behind the eye
+    if (to >= wide) to = wide - 1;
   }
   for (let i = from; i <= to;) {
-    const j = i & (N - 1);
+    const j = i & (N - 1); // (row is N where they go all the way round)
     if (!(j & (LUMP - 1)) && i + LUMP - 1 <= to) {
-      if (low[(r * N + j) / LUMP] < v) return false;
+      if (low[(r * row + j) / LUMP] < v) return false;
       i += LUMP;
     } else {
-      if (top[r * N + j] < v) return false;
+      if (top[r * row + j] < v) return false;
       i++;
     }
   }
