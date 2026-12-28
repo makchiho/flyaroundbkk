@@ -175,17 +175,22 @@ export default [
       scene(
         {
           at: 'lop-prang',
-          cast: { yao: [0.4, 1.9, 195, 'sit'] },
+          cast: { yao: [0.4, 1.9, 195, 'sit'], monkey: null },
           you: [-0.5, 0, 15],
           shots: {
             0: ['close', 'yao'],
-            2: ['over', 'yao', 'you'],
+            2: ['spot', [2.5, 0.35, 1.2], [0, 1.0, 0.95], 44],
             4: ['spot', [1.9, -1.5, 0.85], [0.85, 1.9, 0.4], 42],
             5: ['close', 'you'],
-            6: ['spot', [1.6, -0.7, 0.8], [0.85, 1.9, 0.48], 38],
+            6: ['spot', [1.9, -1.1, 0.85], [0.95, 1.85, 0.45], 42],
           },
         },
-        ['yao', '(ใส่แว่น) โอ้โฮ เธอหน้าตาแบบนี้เอง', '(puts them on) Well now. So that’s what you look like.', { act: 'wear' }],
+        [
+          'yao',
+          '(ใส่แว่น) โอ้โฮ เธอหน้าตาแบบนี้เอง',
+          '(puts them on) Well now. So that’s what you look like.',
+          { act: 'wear', wears: 'glasses' },
+        ],
         ['yao', 'ดีแล้ว เสียงไม่ตรงเลย', 'Good. The voice didn’t match at all.'],
         ['yao', 'มานี่ จะแนะนำแมวฉันให้รู้จัก เลี้ยงมาหกปี', 'Come and meet my cat. Six years I’ve had her.', { act: 'beckon' }],
         ['yao', 'เหมียว เหมียว', 'Puss, puss.'],

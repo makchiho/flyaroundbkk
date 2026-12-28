@@ -447,6 +447,7 @@ function walkers(dt) {
   for (const [id, a] of actors) {
     a.api?.step?.();
     if (a.wears && a.api?.beast) onNose(a.wears, a.api.beast());
+    else if (a.wears && a.api?.person) onFace(a.wears, a.api.person);
     // an animal's head is higher when it sits and near the ground when it sleeps or grazes: the camera has to know
     const b = a.api?.beast?.()?.beast,
       r = b?.here && b.body?.rig;
@@ -739,7 +740,7 @@ function mover(key, o) {
     return;
   }
   // the one that took it is the one that runs
-  if (LOOSE[o.kind] && actors.get(key)?.extra) actor(key, null);
+  if (LOOSE[o.kind] && actors.has(key)) actor(key, null);
   if (!m && LOOSE[o.kind]) return void movers.set(key, { kind: o.kind, stand: null, loose: LOOSE[o.kind], away: () => (things.wear(o.kind, null), things.wear('glasses', null), off(m_(key))) }); // prettier-ignore
   if (!m) movers.set(key, { id: RIDES[o.kind].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]), kind: o.kind, who: o.who, n: o.n, stand: null }); // prettier-ignore
 }
@@ -870,6 +871,15 @@ function onNose(id, g) {
   const q = [0.294 - r.at[h * 3], 0.403 - r.at[h * 3 + 1], 0],
     p = [0, 1, 2].map((k) => r.X[h * 3 + k] + r.R[h * 9 + k * 3] * q[0] + r.R[h * 9 + k * 3 + 1] * q[1]);
   things.wear(id, { x: b.x + p[0] * b.scale, y: b.y + p[1] * b.scale, z: b.z + p[2] * b.scale, R: r.R, o: h * 9, size: 0.72 * b.scale, hold: [0, 0.029, 0.03], twist: 20 }); // prettier-ignore
+}
+// the same before the eyes of a person
+function onFace(id, { body: b, fresh }) {
+  if (fresh || !b?.p || !isFinite(b.p[BONE.head * 3])) return things.wear(id, null);
+  const [o, front, top] = [[0, 1.6, 0.1], [0, 1.6, 1.1], [0, 2.6, 0.1]].map((v) => b.point(BONE.head, ...v)),
+    size = b.scale || 1,
+    [f, u] = [front, top].map((q) => q.map((v, i) => (v - o[i]) / size)),
+    R = [0, 1, 2].flatMap((i) => { const [j, k] = [(i + 1) % 3, (i + 2) % 3]; return [f[i], u[i], f[j] * u[k] - f[k] * u[j]]; }); // prettier-ignore
+  things.wear(id, { x: o[0], y: o[1], z: o[2], R, o: 0, size, hold: [0, 0.029, 0.03], twist: 20 });
 }
 // what is known by its colour
 const PAINT = {
@@ -1023,7 +1033,7 @@ function scene(spec, run) {
     W.stage = framed = null;
     globalThis.B?.gov?.still(false);
     KEY.uKeyCol.value.set(0, 0, 0);
-    crowd?.spare([]);
+    home = [me.E, me.N];
     things.show(null);
     if (ctx.C.pilot === shoot) {
       ctx.C.pilot = before_;
@@ -1220,6 +1230,7 @@ function spoken(line, how, n) {
     p.mood = o.mood ?? 'plain';
     const act = o.act && does(o.act);
     if (act) p.do(act);
+    if (o.wears && actors.has(who)) actors.get(who).wears = o.wears; // spectacles, put on while they speak
     const seat = o.act && o.act !== 'eat' ? sits(o.act) : 0,
       a = actors.get(who);
     // who sits down in the middle of a talk stays down
@@ -1292,7 +1303,9 @@ function sends([id, way, { v = 1.6, then = 'sit', takes, to } = {}]) {
 // Nobody of the crowd stands among those who talk, or between them and the camera: seen to at every cut
 let cooking = false,
   framed = null,
-  crowd = null;
+  crowd = null,
+  // where the last scene was: whoever was sent off for it comes back once one is too far away to see them do so
+  home = null;
 import('../../mod/people.js').then((m) => (crowd = m), () => {}); // prettier-ignore
 function clear_(s, f) {
   const line = (a, b, r) => [...toScene(a[0], a[1]), ...toScene(b[0], b[1]), r],
@@ -1301,6 +1314,7 @@ function clear_(s, f) {
     past = [0, 1].map((k) => f.at[k] + ((f.at[k] - f.eye[k]) / (hypot(f.at[0] - f.eye[0], f.at[1] - f.eye[1]) || 1)) * 2.2),
     L = [line(f.eye, past, 0.9)];
   for (const p of all) if (hypot(p.E - me.E, p.N - me.N) < 12) L.push(line([p.E, p.N], [me.E, me.N], 1.9));
+  home = null;
   crowd?.spare(L);
 }
 // moves the picture while a scene is on; the city goes on behind it
@@ -1396,6 +1410,7 @@ export function read(dt) {
   walkers(dt);
   amble(dt);
   beastly(dt);
+  if (home && hypot(home[0] - me.E, home[1] - me.N) > 150) ((home = null), crowd?.spare([]));
   if (blown) {
     const b = blown,
       long = hypot(b.to[0] - b.from[0], b.to[1] - b.from[1]),
@@ -1599,7 +1614,8 @@ export function ease(run, dt) {
     cooking = s.do === 'cook';
     const [x, z] = toScene(me.E, me.N),
       c = E.camera.position;
-    crowd?.spare(cooking ? [[x, z, x, z, 2.4], [c.x, c.z, x, z, 1.2]] : []); // prettier-ignore
+    home = cooking ? null : [me.E, me.N];
+    if (cooking) crowd?.spare([[x, z, x, z, 2.4], [c.x, c.z, x, z, 1.2]]); // prettier-ignore
   }
   const fly = play.mode === 'fly',
     ground = s.do === 'off' || s.by === 'foot' || (s.do === 'meet' && !s.sit) || s.do === 'cook' || s.do === 'sneak';
