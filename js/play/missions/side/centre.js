@@ -79,8 +79,8 @@ export default [
   side({
     id: 'side/saensaep',
     after: [], // one of the three that are open from the beginning
-    name: ['แข่งกับเรือคลอง', 'Canal Race'],
-    about: ['เรือคลองแสนแสบกับมอเตอร์ไซค์ ใครถึงก่อน', 'A motorbike against a canal boat, across Bangkok. Who gets there first?'],
+    name: ['แข่งกับเรือคลอง', 'Race the Canal Boat'],
+    about: ['ขี่สกู๊ตเตอร์บนถนนเพชรบุรี แข่งกับเรือในคลองแสนแสบ', 'Ride a scooter down Phetchaburi Road and beat the boat on the canal.'],
     at: 'saensaep-win',
     who: 'jit',
     minutes: 5,
@@ -113,7 +113,13 @@ export default [
         kind: 'longtail',
         other: ['saensaep-boat', 'saensaep-moor'],
         by: 'scooter',
-        pace: 10,
+        // whoever drives decently and stands at a red light still wins
+        pace: 9,
+        waits: 70,
+        stops: [
+          [0.36, 12],
+          [0.88, 12, 90],
+        ],
         lost: 'lost',
         r: 14,
         goal: ['ไปถึงสะพานอโศกก่อนเรือ', 'Beat the boat to the Asok bridge'],
