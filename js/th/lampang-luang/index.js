@@ -160,6 +160,8 @@ function chedi(P) {
     g.pop();
   });
   // round it the fence of bronze lances, and small shrines for the offerings
+  // (the lances are too thin to hold anybody by themselves)
+  P.bump({ walls: [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]].map(([a, b, c, d]) => [-0.3 + a * 11.25, -17.7 + b * 11.25, -0.3 + c * 11.25, -17.7 + d * 11.25, 0, 1.8]) }); // prettier-ignore
   P.part('fence of lances', { near: far(P, 90) }, (g) => {
     g.push().move(-0.3, 0, -17.7);
     for (let i = 0; i < 4; i++)

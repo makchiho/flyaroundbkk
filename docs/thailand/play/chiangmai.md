@@ -34,6 +34,13 @@ not played. How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | side/sukhothai, first word to card | computer | an outside stair of a stilt house stands in the lane, one hangs there three times (pictures/chiangmai-stair.jpg) | 2 | `houses` |
 | the same, the pond | computer | the robot walked into the water and was carried on to the kiln: that ride was not seen | - | the tool; the scenes were all good |
 | side/phetchabun, mountain road | phone | both lanes stood still round the truck | - | the robot overtook a queue. Looked at twice without that: 58 cars at 33 km/h, nobody stands |
+| north/brick, across the river | phone | the boat started between the stilt houses, the goal behind them: a long journey set every vehicle down by the nearest street, boats too | 2 | mended (`missions/world.js`), seen: open water, goal ahead. The same went for every story that sails after a long jump; those not looked at |
+| a story begun on the very first ride | phone | "Hold the pink button" stayed over the story when the button was no longer pink, and only "Get out" was | 2 | mended (`hud/first.js`), seen |
+| north/spectacles, first word to card | phone | in one picture the head of Yai Yao is cut off | 3 | left |
+| north/brick, up to the river | phone | - | - | good; the robot was carried between the three walls |
+| Doi Suthep, 306 steps, gates, cloister, terrace | computer | through the thin lances one came on to the chedi itself | 2 | mended there, at Hariphunchai and at Lampang Luang; tried again at Doi Suthep only |
+| the same | computer | two monks walking side by side stand partly in each other | 2 | `people` |
+| Phra Singh: great hall, ordination hall, reclining image | computer | - | - | good; Viharn Lai Kham not entered yet |
 | north/shoe, up Doi Suthep at night | computer | the bend the guide line used to lead off the road at | 1 | mended (`clear.js`), driven again by the line with keys: 1.8 km through every bend, kept to the road |
 | side/phetchabun, start | computer | Jai stood hidden behind the player | 3 | mended, not seen again yet |
 | side/phetchabun, "Survivor" | computer | a cabbage of hedge leaves with square cards for its outer ones | 2 | mended: leaf over leaf with ribs |
@@ -45,5 +52,5 @@ not played. How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | the mark's label | both | lies over the words of the task at the top right | 3 | `hud` |
 | words of the task | phone | pale over a bright sky | 3 | `hud` |
 
-Not played: north/spectacles on the phone since it was mended, north/brick on the phone since the new ending, side/phetchabun on the phone
-beyond the first kilometre, the new kerb of the greens in side/phitsanulok, all of the difficult tour.
+Not played: north/brick on the phone from the far bank on, side/phetchabun on the phone beyond the first kilometre, the new kerb of the greens
+in side/phitsanulok, the other places of my own on foot, all of the difficult tour.

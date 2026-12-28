@@ -207,6 +207,45 @@ async function open() {
       await (o.phone ? thumbs({}) : keys([]));
       return r + '\n' + (await js('const l = AUTO.log.slice(T.shown ?? 0); T.shown = AUTO.log.length; return l.join("\\n")'));
     },
+    /** walk PLACE "x,z x,z ..." prefix [--run]: stands at the first point of the place (metres from its middle), walks to the others as a person
+        does, by looking there and holding W, and tells where that failed. A point "x,z,use" presses E there */
+    async walk([id, way, pre], q) {
+      const P = way.split(' ').map((s) => s.split(',')),
+        out = [];
+      await js(
+        `const at = (f) => import(new URL(f, document.baseURI).href), { list } = await at('js/th/list.js'), F = await at('js/land/frame.js'), { standing } = await at('js/th/index.js'), q = list.find((q) => q.id === ${JSON.stringify(id)}), [E, N] = F.geo(q.lon, q.lat);
+        T.to = (x, z) => F.toCountry(...standing.get(q.id).toScene(x, z)); T.of = () => standing.get(q.id).toLocal(...F.toScene(W.me.E, W.me.N)); T.zero = () => standing.get(q.id).y0;
+        if (!standing.get(q.id) || standing.get(q.id).rough) { W.move({ E, N, yaw: 0, kind: 'foot' }, {}); await T.run(60, '!!0'); for (let i = 0; i < 40 && (!standing.get(q.id) || standing.get(q.id).rough); i++) await T.run(1); }
+        const a = T.to(${+P[0][0]}, ${+P[0][1]}), b = T.to(${+P[1][0]}, ${+P[1][1]});
+        W.move({ E: a[0], N: a[1], yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), kind: 'foot', exact: true${P[0][2] ? `, y: T.zero() + ${+P[0][2]}, floor: true` : ''} }, {}); await T.run(${+(q.wait ?? 8)})`,
+      );
+      for (const [i, [x, z, act]] of P.entries()) {
+        let t = 0,
+          still = 0,
+          was = null,
+          v = null;
+        for (; t < 60; t += 0.25) {
+          v = await p.evaluate(([x, z]) => { const m = W.me, [E, N] = T.to(x, z), dE = E - m.E, dN = N - m.N, [lx, lz] = T.of(); camera.view.yaw = Math.atan2(dE, dN); return { d: Math.hypot(dE, dN), x: lx, z: lz, y: m.y - T.zero() }; }, [+x, +z]); // prettier-ignore
+          if (v.d < 0.6) break;
+          still = was && Math.hypot(v.x - was.x, v.z - was.z) < 0.06 ? still + 0.25 : 0;
+          was = v;
+          if (still > 1.5) break;
+          await keys(q.run ? ['KeyW', 'ShiftLeft'] : ['KeyW']);
+          await plain(0.25);
+        }
+        await keys([]);
+        if (act === 'use') {
+          await keys(['KeyE']);
+          await plain(0.2);
+          await keys([]);
+          await plain(2.5);
+        }
+        const f = `${pre}-${String(i).padStart(3, '0')}.jpg`;
+        await shot(f);
+        out.push(`${path.basename(f)} to ${x},${z}: ${v.d < 0.6 ? 'there' : 'STUCK ' + v.d.toFixed(1) + ' m before'} at ${v.x.toFixed(1)},${v.z.toFixed(1)} height ${v.y.toFixed(2)} after ${t.toFixed(0)} s ${JSON.stringify((await say()).offer)}`); // prettier-ignore
+      }
+      return out.join('\n');
+    },
     async story([id, pre], q) {
       await js(
         `T.shown = 0; if (T.plain) T.step = T.plain; const from = ${+(q.from ?? 0)}; if (${JSON.stringify(id)} !== '-') { auto(from ? null : ${JSON.stringify(id)}, { pick: ${+(q.pick ?? 0)} }); if (from) { story.quit(); story.book.open = () => true; story.book.s.at = { id: ${JSON.stringify(id)}, i: from, v: {}, a: [], t: 0, r: 0 }; story.start(${JSON.stringify(id)}); } }`,

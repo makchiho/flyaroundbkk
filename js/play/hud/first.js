@@ -196,7 +196,7 @@ export function over() {
   for (const k of ['first', 'could', 'how-foot-touch', 'how-drive-touch', 'how-foot-keys', 'how-drive-keys', 'how-foot-pad', 'how-drive-pad']) once(k); // prettier-ignore
   H.S.root.classList.remove('first', 'show-walk', 'show-gas');
   // the hint for the walk or the ride has had its time; what others have said since stays
-  if (said && !H.hud.story && H.S.root.querySelector('.h-line')?.textContent === said) H.S.line('', 0);
+  if (said && H.S.root.querySelector('.h-line')?.textContent === said) H.S.line('', 0);
   // what it had hidden comes one after the other, so that each is seen to come
   const { classList } = H.S.root;
   for (const [k, s] of LATER) (classList.add('no-' + k), setTimeout(() => classList.remove('no-' + k), s * 1000));

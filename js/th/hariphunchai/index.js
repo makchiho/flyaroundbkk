@@ -136,6 +136,8 @@ function chedi(P) {
       });
     for (const [x, z, a] of [[0, 15.8, 0], [15.8, 0, 90], [0, -15.8, 180], [-15.8, 0, -90]]) g.at(x, 0.06, z, a, 1, (g) => incense(g)); // prettier-ignore
   });
+  // (the lances are too thin to hold anybody by themselves)
+  P.bump({ walls: [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]].map(([a, b, c, d]) => [a * 14.3, b * 14.3, c * 14.3, d * 14.3, 0, 1.9]) }); // prettier-ignore
   // small golden shrines at the corners, each with an image that looks to the chedi's side
   P.part('corner shrines', { near: 60, close: 9 }, (g) => {
     for (let i = 0; i < 4; i++)

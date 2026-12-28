@@ -401,7 +401,13 @@ function move(to, o = {}) {
     const mine = (under = Date.now()),
       there = () => under === mine && (under = 0);
     Promise.resolve(
-      play.jump(p.E, p.N, { mode: id ? 'drive' : 'foot', yaw, ride: id, look: how.look, found: !id && p.kind === 'field' }),
+      play.jump(p.E, p.N, {
+        mode: id ? 'drive' : 'foot',
+        yaw,
+        ride: id,
+        look: how.look,
+        found: p.kind === 'water' || (!id && p.kind === 'field'),
+      }),
     ).then(there, there);
   } else play.enter(id ? 'drive' : 'foot', how);
   [me.E, me.N] = [p.E, p.N];

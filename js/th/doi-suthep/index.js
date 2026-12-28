@@ -157,6 +157,8 @@ function court(P) {
       });
     g.pop();
   });
+  // the lances are too thin to hold anybody by themselves, and nobody climbs on to the chedi
+  P.bump({ walls: [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]].map(([a, b, c, d]) => [CX + a * 7.2, CZ + b * 7.2, CX + c * 7.2, CZ + d * 7.2, 0, 1.8]) }); // prettier-ignore
   P.part('offerings', { near: 26 }, (g) => {
     for (const [x, z, a] of [[CX, CZ - 8.05, 180], [CX, CZ + 8.05, 0], [CX - 8.05, CZ, -90], [CX + 8.05, CZ, 90]]) g.at(x, 0.05, z, a, 1, (g) => incense(g)); // prettier-ignore
   });
