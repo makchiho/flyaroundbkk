@@ -4,6 +4,7 @@ import { kept, keep } from './save.js';
 export const WORDS = {
   // the beginning
   story: ['Story', 'เรื่องราว'],
+  wait_dark: ['Loading', 'กำลังโหลด'],
   wait_story: ['Loading the story', 'กำลังโหลดเรื่อง'],
   wait_friend: ['One moment', 'สักครู่'],
   wait_walk: ['Loading the street', 'กำลังโหลดถนน'],
@@ -38,6 +39,7 @@ export const WORDS = {
   gas: ['Go', 'เร่ง'],
   back: ['Brake', 'เบรก'],
   horn: ['Horn', 'แตร'],
+  hand: ['Handbrake', 'เบรกมือ'],
   view: ['View', 'มุมมอง'],
   lights: ['Lights', 'ไฟ'],
   steer: ['Steer', 'เลี้ยว'],
@@ -189,6 +191,8 @@ export const WORDS = {
   sound: ['Sound', 'เสียง'],
   radio: ['Radio', 'วิทยุ'],
   radio_off: ['Radio off', 'ปิดวิทยุ'],
+  radio_start: ['Turn it on', 'เปิดวิทยุ'],
+  radio_stop: ['Turn it off', 'ปิดวิทยุ'],
   loud: ['Volume', 'ความดัง'],
   h_radio: ['radio', 'วิทยุ'],
   language: ['Language', 'ภาษา'],

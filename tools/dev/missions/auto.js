@@ -118,6 +118,7 @@ export function auto(id, o = {}) {
               }
               most = Math.min(most, slow(room.d - 3 - v * 0.7, Math.max(0, room.v)));
               if (room.d < 2.5) most = 0;
+              if (s.do === 'hold' && s.still && d < (s.r ?? 5) * 0.8) most = stuck = still = 0; // there one stops, on the road
               const end = Math.hypot((m?.E ?? K.E) - me.E, (m?.N ?? K.N) - me.N);
               most = Math.min(most, slow(end - 10, 2.6));
             }
