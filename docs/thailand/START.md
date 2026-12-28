@@ -1,5 +1,7 @@
 # Your first ten minutes, and the rhythm after that
 
+> **28 December, evening: [PLAY.md](PLAY.md) is the order now.** Play everything, mend what is wrong, cars and crashes as in GTA.
+
 1. Read `docs/thailand/BRIEF.md`, then `docs/thailand/handover/NAME.md` (the state of your part, written by whoever had it before you), then your own files.
 2. `tools/dev/setup.sh NAME`, once. It lays out the workshop in `$HOME/thai` and prints the address of the page.
 3. **Take a picture before you change anything.** Nearly every part was built on a machine too crowded to draw, so most of it has never been seen in the real renderer. Expect to be shocked: shaders that do not compile, things that float, colours that are wrong. That is what your own machine is for.
