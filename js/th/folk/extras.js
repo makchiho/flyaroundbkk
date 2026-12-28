@@ -8,7 +8,7 @@ const { abs, cos, hypot, max, min, sin, PI } = Math,
   BAND = [92, 62, 38, 0],
   SKULL = [0.1, 0.097, 0.13]; // what the hair is pressed into under a hat, half its size; drawn.js does it
 /** where a hat sits on each figure (model.js): height of its band and how far before the axis, in a body of 1.72 m */
-export const HEADS = { shirt: [1.622, -0.022], blossom: [1.622, -0.022], office: [1.63, 0.018], uncle: [1.622, 0], blouse: [1.622, -0.006], athlete: [1.618, -0.014], granny: [1.61, -0.026] }; // prettier-ignore
+export const HEADS = { shirt: [1.622, -0.022], blossom: [1.622, -0.022], office: [1.63, 0.018], uncle: [1.643, -0.006], blouse: [1.622, -0.006], athlete: [1.618, -0.014], granny: [1.61, -0.026] }; // prettier-ignore
 export const PRESS = `const vec3 SKULL = vec3(${SKULL.join(', ')});
 vec3 pressed(vec3 p, vec2 at) { vec3 c = vec3(0., at.x, at.y), q = (p - c) / SKULL; float l = length(q); return p.y > at.x && l > 1. ? c + q / l * SKULL : p; }`;
 // rows from the crown down: [how wide (1 = the skull), height over the band, brim: metres outward]; peak: how far it stands out in front

@@ -13,16 +13,81 @@ import { grown, read } from './cast.js';
 const { floor, min, max } = Math,
   part = (x, from, size) => floor(x / from) % size;
 
-/** the figures there are. Whoever is in FIGURES (js/play/hero/figures.js) has eyes that look about; the others keep their painted ones */
+/** the figures there are; eyes, iris, lid, brows, mouth: see FIGURES in js/play/hero/figures.js. raw: drawn as the file has them, nothing about them is mended. where the painted face looks
+ *  grim: mien: a smile and brows (-1..1) over and above what one feels, calm: by how many metres the brows are raised for good, and their inner ends besides */
 export const MODELS = [
   { name: 'shirt', ...FIGURES.shirt, open: true },
   { name: 'blossom', ...FIGURES.blossom, open: true },
   { name: 'office', ...FIGURES.office, oneCloth: true },
-  { name: 'uncle', file: 'st-uncle', fem: 0, nape: 1.47 },
+  {
+    name: 'uncle',
+    file: 'st-uncle',
+    fem: 0,
+    nape: 1.47,
+    raw: true,
+    eyes: [0.0305, 1.6075, 0.013, 0.006, 0, 0.09],
+    iris: {
+      open: [-0.013, -0.0006, 0.0132, -0.0003],
+      rim: [0.0054, 0.0042, 0.0012],
+      at: [0, 0.0003, 0.0053],
+      tone: 0x3f2a1c,
+      ball: 0.0105,
+    },
+    lid: 0x9a6850,
+    brows: 0.0165,
+    mien: [0.7, 0],
+    calm: [0.004, 0.009],
+    face: { mouth: [1.54, 0.019, -0.002, 0] },
+  },
   { name: 'blouse', ...FIGURES.blouse, open: true },
-  { name: 'athlete', file: 'st-athlete', fem: 1 },
-  { name: 'granny', file: 'st-granny', fem: 1 },
+  {
+    name: 'athlete',
+    file: 'st-athlete',
+    fem: 1,
+    raw: true,
+    eyes: [0.037, 1.5485, 0.016, 0.009, 0.2, 0.115],
+    iris: {
+      open: [-0.0158, -0.0052, 0.0165, 0.0035],
+      rim: [0.0086, 0.0066, 0.0018],
+      at: [-0.001, 0.0006, 0.0082],
+      tone: 0x452a1e,
+      ball: 0.014,
+    },
+    lid: 0x914d28,
+    brows: 0.0265,
+    calm: [0, 0.0055],
+    face: { mouth: [1.4865, 0.03, 0.0115, 0.6] },
+  },
+  {
+    name: 'granny',
+    file: 'st-granny',
+    fem: 1,
+    raw: true,
+    eyes: [0.0345, 1.49, 0.0145, 0.006, 0.1, 0.115],
+    iris: {
+      open: [-0.0135, -0.0022, 0.0135, 0.0003],
+      rim: [0.0062, 0.0046, 0.0013],
+      at: [-0.0004, 0.0004, 0.006],
+      tone: 0x4a3222,
+      ball: 0.0115,
+    },
+    lid: 0xe6a07f,
+    brows: 0.025,
+    face: { mouth: [1.4208, 0.028, 0.005, 0] },
+  },
 ];
+const ss = (a, b, x) => ((x = max(0, min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
+/** brows that frown, raised; pos: corners in a body of 1.72 m */
+export function calmed(pos, { eyes, brows, calm }) {
+  if (!calm) return;
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = Math.abs(pos[i]),
+      e = pos[i + 1] - eyes[1] - brows;
+    if (pos[i + 2] < 0.03 || x > 0.085 || e < -0.012 || e > 0.035) continue;
+    const on = ss(-0.012, -0.004, e) * (1 - ss(0.008, 0.035, e)) * (1 - ss(0.06, 0.085, x)) * ss(0.03, 0.06, pos[i + 2]);
+    pos[i + 1] += on * (calm[0] + calm[1] * (1 - ss(0.012, 0.042, x)));
+  }
+}
 const FOOT = 262144; // where the foot stands in the second number of the wardrobe
 const AT = Object.fromEntries(MODELS.map((m, i) => [m.name, i]));
 // these are told by what they wear, and no figure wears it yet: they stay as they were

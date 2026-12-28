@@ -44,7 +44,7 @@ let calm = 0, // even pictures in a row, and how long they have been waited for
 // what a step wants "use" for stands where the word for a door stands, with its key, and on a phone as a button. The step hears the key itself
 play.use('story', () => {
   const p = run && !run.over && run.ui.press;
-  return p ? { id: 'story', th: p[0], en: p[1], d: -3, go() {} } : null;
+  return p ? { id: 'story use', th: p[0], en: p[1], d: -3, go() {} } : null;
 });
 let arrive = 0; // seconds of dark left at the least before a story begins that was called up from far away
 export const story = {
@@ -242,9 +242,11 @@ export async function init(c) {
   await world.init(c);
   play.missions = { list, start: (id, o) => story.start(id, o) };
   play.story = story;
+  // the interface's own camera counts as well for a picture that somebody asks for
+  play.on('snapped', () => run?.snapped());
   play.hands = (input) => {
     const s = run?.step_;
-    world.hands(input, !!run && !run.over && (run.ui.wide || s?.do === 'cook' || !!run.ui.card));
+    world.hands(input, !!run && !run.over && (run.ui.wide || W.turning() || s?.do === 'cook' || !!run.ui.card));
   };
 }
 // whom one has met: they and their places are in the stories that are done
@@ -374,6 +376,8 @@ function step(dt) {
   }
   // whoever gets off in the middle of the opening flight goes for a walk: it waits, unseen, until they fly again
   if (run.mission.self && run.i < 4 && !bird && !run.over) {
+    // also in the middle of the dark before it began
+    if (arrive) ((arrive = 0), W.fade(0, 0.5));
     if (hud.story) {
       hud.story = null;
       lanterns?.clear();

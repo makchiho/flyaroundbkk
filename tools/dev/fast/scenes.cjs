@@ -47,8 +47,11 @@ const card = () => {
         r = was.apply(this, a),
         ms = performance.now() - t,
         bytes = size ? size(a) : 0;
-      if (kind !== 'wait' ? kind === 'link' || ms > 1 || bytes > 2e5 : ms > 0.3) N.all.push({ t, kind, ms, bytes, by: whose() });
-      else N.all.push({ t, kind, ms, bytes });
+      if (kind !== 'wait' ? kind === 'link' || ms > 1 || bytes > 2e5 : ms > 0.3) {
+        // of a picture: how large, and which of the drawing's uniforms it is, as far as one can tell
+        const n = a.filter((v) => typeof v === 'number' && v > 7 && v < 9000 && v !== 0x0de1).slice(0, 3);
+        N.all.push({ t, kind, ms, bytes, by: (kind === 'texture' ? n.join('x') + ' ' : '') + whose() });
+      } else N.all.push({ t, kind, ms, bytes });
       return r;
     };
   };
@@ -87,11 +90,16 @@ const scene = async ({ id, i, line }) => {
     for (const w of [s.with ?? []].flat()) along.add(w);
     for (const w of [s.without ?? []].flat()) along.delete(w);
   }
-  book.s.at = { id, i, v: {}, a: [...along], t: 0, r: 0 };
+  book.s.at = i ? { id, i, v: {}, a: [...along], t: 0, r: 0 } : null; // the first step begins as from the list
   const t0 = now();
   if (!story.start(id)) return { wrong: 'does not begin' };
   const run = story.run;
   if (run.i !== i) return { wrong: `is at step ${run.i} instead` };
+  // to whom one has to go: there
+  if (S[i].do === 'meet' && S[i].at) {
+    run.W.move(S[i].at, { ride: null, leap: true });
+    for (let k = 0; k < 400 && !run.W.settled(); k++) await nap(50);
+  }
   // the curtain: up when the scene stands and nothing is dark
   while (now() - t0 < 90e3 && (run.t === 0 || curtain() || !run.W.stage)) await nap(20);
   if (!run.W.stage) return { wrong: 'no stage after 90 s' };
@@ -139,7 +147,7 @@ const scene = async ({ id, i, line }) => {
     all = [];
   for (const m of MISSIONS) {
     const S = flatten(m.steps).steps;
-    steps[m.id] = S.map((s) => ({ do: s.do, with: s.with, without: s.without }));
+    steps[m.id] = S.map((s) => ({ do: s.do, at: s.at, with: s.with, without: s.without }));
     S.forEach(
       (s, i) =>
         (s.do === 'scene' || s.do === 'meet') && all.push({ id: m.id, i, do: s.do, at: s.spec?.at ?? s.scene?.at ?? s.at }),

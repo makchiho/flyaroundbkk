@@ -65,6 +65,7 @@ import { Radio } from '../play/radio/index.js';
 import { Under } from '../play/radio/under.js';
 import { Rota } from '../sound/rota.js';
 import { Crash, READY } from '../sound/crash.js';
+import { Tongue } from '../sound/tongue.js';
 import { BIN, came, houses, spot, trees, ways } from '../sound/around.js';
 const { sin, cos, exp, max, min, hypot, random, PI, pow, abs, floor } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
@@ -138,7 +139,13 @@ const wood = (e) => {
 
 // ---- what happens in the game and makes a noise ----
 const HOOT = { bus: 'bus', truck: 'truck', tuk: 'tuktuk', moto: 'scooter' };
-let crash = null;
+let crash = null,
+  ready = 0;
+const knocks = () => (crash ??= new Crash((name, how) => desk.shot(name, how), desk.limits().hrtf === 0));
+// where somebody speaks from, and what the player's own voice is like
+const mouth = (who) =>
+    who === 'you' ? (game.mode === 'map' ? null : [game.me.x, game.me.y + 1.55, game.me.z]) : (game.folk?.head?.(who) ?? null),
+  self = () => ({ sex: game.hero?.self?.()?.body?.fem ? 'f' : 'm', age: 28, seed: 0.5 });
 function listen() {
   game.on('hoot', (x, y, z, car) => hoots(car) && play('horn.' + (HOOT[car?.k] || 'car'), { x, y, z, gain: 0.8 }));
   const body =
@@ -147,12 +154,13 @@ function listen() {
       play(name, { ...feet(0.4), gain, bus: 'own' });
   game.on('splash', body('splash'));
   game.on('bubbles', () => play('breath.under', { gain: 0.9, bus: 'own', vary: 0.15 }));
-  for (const event of ['knock', 'clatter'])
-    game.on(
-      event,
-      (e) => playing && (crash ??= new Crash(play, desk.limits().hrtf === 0)).hear(event, e, performance.now() / 1000),
-    );
-  game.on('mode', (mode) => mode === 'drive' && playing && READY.forEach((name) => desk.fetch(name)));
+  for (const event of ['knock', 'clatter', 'crash', 'struck', 'dodge'])
+    game.on(event, (e) => playing && knocks().hear(event, e, performance.now() / 1000));
+  // whoever was knocked over is up again and says what they think of it: one at a time
+  game.on('grumble', ({ x, y, z, who, mood, secs = 1.6 }) => {
+    if (!playing || (cross.now && !cross.now.dead)) return;
+    cross.speak({ x, y, z }, { sex: who, seed: random() }, secs, { gain: mood === 'funny' ? 1 : 1.35 });
+  });
   game.on('climb', body('body.climb'));
   game.on('jump', body('body.jump', 0.8));
   game.on('fall', body('body.fall'));
@@ -165,11 +173,18 @@ function listen() {
     else if (what === 'quit' || what === 'failed') cue('failed');
   });
   game.on('story', (what) => {
-    if (what === 'end') score.mood(null);
-    else if (what === 'done') cue('won');
+    if (what === 'end') {
+      score.mood(null);
+      for (const n of noises.splice(0)) n.stop?.(0.6);
+    } else if (what === 'done') cue('won');
   });
   // somebody has a word for the player: the words are on the screen, the voice is here
-  game.on('say', (l) => !l.you && playing && crowd.say(l.at ?? game.folk?.head?.(l.who), l.whose, l.secs, l.mood));
+  // (0.75, 0.7: so much of the time the lips move, js/th/folk/index.js and js/play/hero/index.js)
+  game.on('say', (l) => {
+    if (!playing) return;
+    if (l.you) street.say(mouth('you'), self(), l.secs * 0.7, l.mood);
+    else street.say(l.at ?? mouth(l.who), l.whose, l.secs * 0.75, l.mood);
+  });
   game.on('paddle', (x, y, z) => play('paddle.pull', { x, y, z, vary: 0.1, bus: 'own' }));
   game.on('stall', (what) => {
     if (what === 'buy') play('coin', { ...feet(1), bus: 'own' });
@@ -253,6 +268,12 @@ function again(how) {
   knock = { t, gain: max(gain, left) };
   return false;
 }
+/** the player's own vehicle against something: { x, y, z, speed, mass, into } */
+export function hits(e) {
+  const gain = e.speed / 8;
+  if (playing && !again({ gain })) knocks().hear('crash', e, performance.now() / 1000);
+  return true;
+}
 export const loop = (name, how) => new desk.Loop(name, how);
 export const engine = (kind, how) => new desk.Motor(kind, how);
 export const place = (node, how = {}) => (desk.ctx ? new desk.Place(node, how) : nothing);
@@ -265,7 +286,11 @@ export const cue = (name, how) => {
   if (how === 'music' || !(name in SIGNS || name in NOISES)) return score.mood(name);
   if (!playing) return;
   if (NOISES[name])
-    for (const [w, q] of NOISES[name]) play(w, { patience: 2.5, ...(q.far ? ahead(q.far) : { bus: 'own' }), ...q });
+    for (const [w, q] of NOISES[name]) {
+      const n = play(w, { patience: 2.5, ...(q.far ? ahead(q.far) : { bus: 'own' }), ...q });
+      if (q.last) noises.push(n); // it ends with the story if that is left before
+    }
+  if (noises.length > 12) noises.splice(0, 6);
   if (!SIGNS[name]) return;
   const sign = { cue: SIGNS[name], region: name === 'khaen' ? 'isan' : how };
   desk.duck(0.45, 2.5);
@@ -279,6 +304,7 @@ export const cue = (name, how) => {
     s.onended = () => g.disconnect();
   }, true); // prettier-ignore
 };
+const noises = [];
 const SIGNS = { province: 'province', mission: 'mission', title: 'mission', won: 'won', failed: 'failed', oops: 'failed', stamp: 'stamp', khaen: 'province' }; // prettier-ignore
 // what a story lets one hear in passing: sounds of the bank, `far`: so many metres in front of the player
 /* prettier-ignore */
@@ -577,6 +603,9 @@ const metro = new Metro(desk, () => (desk.limits().loops > 5 ? 2 : 1)),
   passers = new Passers(desk, toCountry, toScene),
   stands = new Stands(desk),
   crowd = new Crowd(desk),
+  tongue = new Tongue(desk), // the people of the stories
+  street = new Tongue(desk), // and those one meets
+  cross = new Tongue(desk),
   hall = new Hall(desk),
   shadow = new Shadow({ ...desk, clock: () => clock.time() }),
   lake = new Lake(desk),
@@ -830,6 +859,15 @@ export function update(dt, eye) {
   if (!isFinite(ear.x + ear.y + ear.z + ear.fx)) return; // whoever lost the camera: better a moment's silence than a dead desk
   ear.me = there ? { x: me.x, z: me.z, riding: !!game.ride } : null;
   walk(dt);
+  // the blow of a crash must not wait until it is made
+  if (game.mode === 'drive' && (ready -= dt) < 0) {
+    ready = 8;
+    for (const name of READY) for (const k of name === 'scrape' ? [0] : [0, 1]) desk.hold(name, k);
+  }
+  tongue.you = game.story?.run && self();
+  const { ui, talk } = game.story?.run ?? {},
+    head = (who) => mouth(who === 'you' ? who : 'story/' + who);
+  tongue.follow(ui?.line, performance.now() / 1000, head, talk?.lines?.[ui.line ? ui.line.n + 1 : 0]);
   mixed = false;
   rota.tick(dt);
   if (!mixed) desk.quick();
@@ -1130,7 +1168,7 @@ function struck(ear, under) {
   struckTo = t;
   if (abs(t - from) > 3 || under) return;
   stands.call(from, t);
-  crowd.call(from, t);
+  crowd.call(from, t, !!game.story?.run?.ui?.line);
   soles(ear);
   school();
   brooms();

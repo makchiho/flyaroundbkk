@@ -230,13 +230,14 @@ function put(key, o) {
   s.room.set(o, n);
   if (o.roles) o.roles.forEach((role, i) => ((s.roles ??= [])[n / W + i] = role));
   if (o.poses) o.poses.forEach((pose, i) => ((s.poses ??= [])[n / W + i] = pose));
-  const up = s.a?.up;
+  const { up, is, asked } = s.a ?? {};
   s.a = s.room.subarray(0, n + o.length);
   const [fx, fz] = frameFor(key);
   s.a.key = key;
   s.a.roles = s.roles ?? null;
   s.a.poses = s.poses ?? null;
   s.a.up = up ?? null; // the indices of those who are awake
+  if (is) ((s.a.is = new Uint8Array(s.a.length / W)).set(is), (s.a.asked = asked));
   for (let i = n; i < s.a.length; i += W)
     for (const k of [0, 4]) {
       s.a[i + k] += fx - O.x;
@@ -297,7 +298,8 @@ export function walkway(key, pts, { width = 3, perMetre = 0.3, who } = {}) {
 // snap: { share, hours: [from, to] }: between these hours that share of them now and then holds up a phone for a picture of what they look at
 function snapping(o, snap) {
   if (!snap) return;
-  const code = Math.max(1, Math.round(snap.hours[0] * 10)) * 1000 + Math.round(snap.hours[1] * 10);
+  const [from, to] = snap.hours ?? [0, 24], // (without hours: whenever they are there)
+    code = Math.max(1, Math.round(from * 10)) * 1000 + Math.round(to * 10);
   for (let i = 0; i < o.length; i += W)
     if (o[i + 10] > 1.5 && !o[i + 11] && h1(F(o[i + 8] * 53)) < (snap.share ?? 0.5)) o[i + 11] = code;
 }
@@ -945,7 +947,8 @@ const GUESTS = 1000,
 // x, h, z: where; walk: share of a walk, 0 stands; step: how many double steps so far; pace in m/s; li: light of the hall; who: from outfitOf();
 // pose: 0 walks or stands, 1 runs, 2 cycles, 3 sits on the ground, 4 aerobics, 5 tai chi, 6 pedals a boat, 7 sits on a bench, 8 bent over stalks, 9 digs (see gait.js)
 // gone: 0..1, how much of them somebody else draws already (js/th/folk/close.js); their soft shade on the ground stays
-export function lead(x, h, z, yaw, walk, step, pace, li, seed, who, pose = 0, gone = 0) {
+// head, face: where they turn the head and what the face does, see js/traffic/child.js
+export function lead(x, h, z, yaw, walk, step, pace, li, seed, who, pose = 0, gone = 0, head = 0, face = 0) {
   if (led.n >= GUESTS) return;
   const i = led.n++ * W,
     a = led.a;
@@ -958,8 +961,8 @@ export function lead(x, h, z, yaw, walk, step, pace, li, seed, who, pose = 0, go
   a[i + 5] = pace;
   a[i + 7] = yaw;
   a[i + 8] = seed;
-  a[i + 9] = li;
-  a[i + 10] = 4;
+  a[i + 9] = face ? face + Math.min(li, 1) : li;
+  a[i + 10] = 4 + head;
   a[i + 11] = pose;
   a.set(who, i + 12);
 }
@@ -1167,6 +1170,8 @@ export function spare(lines) {
   spared = lines;
   dirty();
 }
+/** whether a scene wants the ground at x, z for itself: whoever else is put by hand (js/th/folk) keeps off it as well */
+export const spares = (x, z) => spared.length > 0 && near_(x, z, x, z);
 /** a spot the crowd walks round (skirt) that somebody awake comes near: [x, z, r] or null; monks go there */
 export const skirted = (a, i, x, z) => (a.roles?.[i / W] === 'monk' ? null : spotNear(x, z, 3));
 /** whether somebody is sent home just now */
@@ -1205,11 +1210,23 @@ function apart(ax, az, bx, bz, cx, cz, dx, dz) {
     off(dx, dz, ax, az, bx, bz),
   );
 }
-const out = (a, i) =>
-  a.up?.has(i) || (spared.length && a !== led.a && away(a, i))
-    ? false
-    : a[i + 10] > 3.5 ||
-      rank(a[i + 8]) < uni.uCrowd.value * (1 - 0.45 * (engine.G?.uRain?.value ?? 0) * (a[i + 10] < 0.5 ? 1 : 0)) + 0.002;
+// is somebody out at this hour and in this weather? Whoever is in the picture and nearer than SURE stays as they are until one looks elsewhere:
+// nobody goes up in smoke because it is ten past nine or begins to rain
+const SURE = 150;
+let round = 0, // another number: everybody is asked anew (the clock has jumped)
+  crowdWas = -1;
+const sees = (p) => dist(p, camera.position) < SURE && inView(p, 1.3);
+const out = (a, i) => {
+  if (a.up?.has(i) || (spared.length && a !== led.a && away(a, i))) return false;
+  if (a[i + 10] > 3.5) return true;
+  const want = rank(a[i + 8]) < uni.uCrowd.value * (1 - 0.45 * (engine.G?.uRain?.value ?? 0) * (a[i + 10] < 0.5 ? 1 : 0)) + 0.002;
+  if (a.asked !== round || !(a.is?.length >= a.length / W)) ((a.asked = round), (a.is = new Uint8Array(a.length / W)));
+  const k = i / W,
+    is = a.is[k]; // 0: not asked yet, 1: at home, 2: out
+  if (is && (is === 2) !== want && sees(where(a, i, uni.uClock.value))) return !want;
+  a.is[k] = want ? 2 : 1;
+  return want;
+};
 const BINS = 96,
   bins = new Float32Array(BINS);
 // the radius up to which no more than `cap` are found, from `from` on; distances are counted in bins up to `span`
@@ -1245,9 +1262,11 @@ export function update(dt, eye) {
   uni.uLane.value.set(lane.a[0], lane.a[1], lane.b[0], lane.b[1]);
   uni.uLaneBy.value.set(lane.wide, lane.k);
   uni.uCrowd.value = HOURS[i] * (1 - f) + HOURS[(i + 1) % 24] * f;
+  if (Math.abs(uni.uCrowd.value - crowdWas) > 0.04) round++;
+  crowdWas = uni.uCrowd.value;
   uni.uSunny.value = G && G.uSun.value.y > 0.55 && G.uSunCol.value.y > 2 && G.uRain.value < 0.05 ? 1 : 0;
   kick();
-  if (engine.alt() < 60 && tidy(store, eye, dt, epoch, whereNow, hour)) dirty();
+  if (engine.alt() < 60 && tidy(store, eye, dt, epoch, whereNow, hour, 0.6, sees)) dirty();
   if (mind.update && ready3) mind.update(dt, eye);
   const on = ready3 && engine.alt() < RANGE,
     guests = led.n;

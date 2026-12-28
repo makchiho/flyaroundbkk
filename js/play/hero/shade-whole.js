@@ -38,6 +38,8 @@ vec3 eyed(vec3 a, vec2 q, float side, float px, vec3 skin) {
   float r = length(d) / uIris.z, e = m / uIris.z + .04, shade = 1. - .55 * smoothstep(uRim.x * .55, 0., edge - q.y);
   vec3 white = vec3(.60, .53, .50) * (.45 + .55 * smoothstep(0., .5, in_));
   white = mix(white, vec3(.45, .16, .12), .55 * smoothstep(.1, .02, t));
+  // in a dark face, or in the shade of one, bright white stares
+  white *= .72 + .28 * smoothstep(.05, .45, dot(skin, vec3(.2126, .7152, .0722)));
   // the iris: dark at its edge, lighter below, where the light falls through it
   float a_ = atan(d.y, d.x), rays = .5 + .5 * sin(a_ * 23. + 3. * sin(a_ * 5.));
   vec3 iris = uTone * (.55 + .75 * smoothstep(.55, -.75, d.y / uIris.z)) * (.86 + .28 * rays * smoothstep(1., .45, r));
@@ -64,6 +66,33 @@ vec3 eyed(vec3 a, vec2 q, float side, float px, vec3 skin) {
   float line = smoothstep(lash + m, lash * .35, abs(over_ - lash * .4)) * smoothstep(-.06, .03, t) * smoothstep(1.1, .98, t);
   a = mix(a, skin * .07, line);
   return mix(a, skin * .5, .45 * smoothstep(.0006 + m, 0., abs(under)) * smoothstep(0., .25, in_));
+}
+`;
+/**
+ * A face that says something. Told by three numbers: how far the mouth is open (0..1), a smile more or less than the painted one (-1..1), the
+ * brows down or up (-1..1). The jaw, the corners of the mouth and the brows move with their corners, by a few millimetres; what one sees between
+ * the lips is drawn. uMouth, uEyes: see FACE and OVER; uEyes.z: how high over the eye the brow is
+ */
+export const SAYS = `
+uniform vec4 uMouth, uEyes;
+vec3 says(vec3 p, vec3 s) {
+  if (p.z < .03) return p;
+  float t = p.x / max(uMouth.y, .001), y = p.y - uMouth.x - uMouth.z * t * t, a = abs(t), e = p.y - uEyes.y - uEyes.z, front = smoothstep(.03, .06, p.z);
+  p.y -= front * s.x * .0055 * (1. - smoothstep(-.02, .002, y)) * smoothstep(-.075, -.045, y);
+  p.y += front * s.y * .0035 * smoothstep(.35, 1., a) * (1. - smoothstep(1.15, 1.9, a)) * (1. - smoothstep(0., .022, abs(y)));
+  p.y += front * s.z * .0032 * smoothstep(-.012, -.004, e) * (1. - smoothstep(.006, .024, e)) * (1. - smoothstep(.06, .085, abs(p.x)));
+  return p;
+}
+`;
+const SPOKEN = `
+vec3 spoken(vec3 a, float open, float px) {
+  float u = vB.x / max(uMouth.y * (.8 - .16 * open), .001), t = vB.x / max(uMouth.y, .001), y = vB.y - uMouth.x - uMouth.z * t * t, bow = sqrt(max(1. - u * u, 0.));
+  float on = step(.04, vB.z) * smoothstep(.02, .10, open), h = .0056 * open * bow, e = px + .0002;
+  // the lower lip goes down with the jaw
+  a = mix(a, a * vec3(.92, .68, .66), on * smoothstep(-h - .0050 * bow - .0008, -h - .0018 * bow, y) * step(y, 0.) * step(.01, bow));
+  vec3 in_ = mix(vec3(.040, .011, .010), vec3(.17, .045, .04), smoothstep(-h * .35, -h, y) * .7);  // dark, the tongue below
+  in_ = mix(in_, vec3(.40, .36, .32), smoothstep(.35, .7, open) * smoothstep(-.0017 - e, -.0017 + e, y) * (1. - smoothstep(.45, .8, abs(u))));  // a little of the upper teeth
+  return mix(a, in_, on * smoothstep(-e, e, min(.0005 * bow - y, y + h)) * step(.01, bow));
 }
 `;
 /** What the painting left on a face: hair on the forehead under a loose strand, a mouth without a line. vB: the place in the pose of the corners */
@@ -128,7 +157,8 @@ uniform vec4 uSuit;           // swimming clothes (swim.js): on (2: with short h
 uniform vec3 uRash, uShorts;
 uniform vec4 uRuff;           // where the swimming shirt ends round a neck that has an old collar on it: height, lower by y * z and, in front, z * z * z more; 0: at its edge
 float gLeg = 0.;              // skin where the picture has trousers
-${FACE}
+uniform vec3 uSay;            // see SAYS
+${FACE}${SPOKEN}
 /** the picture's colours under them; plain: how much of its folds is gone */
 vec3 suited(vec3 a, vec3 mask, inout float plain) {
   float e = .0015 + fwidth(vB.y), hair = step(.4, mask.r - min(mask.r, mask.b)) * (1. - mask.g) * step(uSuit.y, vB.y);
@@ -167,11 +197,22 @@ vec3 over(vec3 a, vec3 mask, float far, out float plain) {
   a = mix(a, uSocks.rgb, plain);
   a = suited(a, mask, plain);
   a = faced(a, mask, dressed(uFore, vec3(0., 1., 0.), uHair, uSkin, uTop, uLegs), fwidth(vB.y), plain);
+  a = spoken(a, uSay.x, fwidth(vB.y) * .7);
   float side = vB.x < 0. ? -1. : 1.;
   vec2 q = vec2(vB.x * side - uEyes.x, vB.y - uEyes.y);
   float on = step(.03, vB.z) * step(vB.z, uRim.w) * smoothstep(8., 6., far);
   vec3 skin = dressed(uLid, vec3(0., 1., 0.), uHair, uSkin, uTop, uLegs), b = eyed(a, q, side, fwidth(vB.y) * .7, skin);
   return mix(a, b, on);
+}
+`;
+/** eyes and mouth alone, for a figure from some metres away and on phones: alive(colour, how far the eyes are shut and where they look, how far the mouth is open) */
+export const ALIVE = `${EYES.replace('uniform vec3 uLook;', '//')}
+uniform vec4 uEyes, uMouth; uniform vec3 uLid;
+${SPOKEN}
+vec3 alive(vec3 a, vec3 skin, float open, float px) {
+  float side = vB.x < 0. ? -1. : 1.;
+  a = spoken(a, open, px * .7);
+  return mix(a, eyed(a, vec2(vB.x * side - uEyes.x, vB.y - uEyes.y), side, px * .7, skin), step(.03, vB.z) * step(vB.z, uRim.w));
 }
 `;
 const PLAIN = 'vec2 g = R.rg * 2. - 1.;';
@@ -226,6 +267,8 @@ export const WHOLE_VS = `
 precision highp float;
 ${BONES}
 ${HELM}
+${SAYS}
+uniform vec3 uSay;
 ${WAS}
 attribute vec4 aN, aT;
 attribute vec2 aSuit;
@@ -240,7 +283,7 @@ varying vec2 vUv;
 varying float vGone;
 void main() {
   float head = headed();
-  vec3 q = pressed(position, head);
+  vec3 q = pressed(says(position, uSay), head);
   // without its head the neck is drawn together at its root: a lid on the clothes, or one would look down into them
   bool closes = uBare > .5 && position.y > uNeck.y;
   if (closes) q = uNeck;

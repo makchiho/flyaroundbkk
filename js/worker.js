@@ -17,6 +17,7 @@ import { aside, rim, ROOM } from './aside.js';
 import { DOOR } from './next/aside.js';
 import { S, rough, next } from './next/index.js';
 import { mend } from './seam.js';
+import { meets } from './meets.js';
 import { trodden } from './traffic/isles.js';
 import { Mouths } from './traffic/mouth.js';
 import { broaden } from './broad.js';
@@ -734,7 +735,7 @@ function together(cell) {
   }
 }
 // The roads of a whole tile at once, for they are laid through all its sixteen cells: [lines of cell 0, of cell 1, ...]
-function lanes(T, tx, ty, W, pins) {
+function lanes(T, tx, ty, W, pins, around) {
   const cells = [],
     towns = crowd(T),
     houses = standing(T);
@@ -766,7 +767,14 @@ function lanes(T, tx, ty, W, pins) {
   }
   const west = GX + tx * 5000,
     south = GY + ty * 5000;
-  beds(cells.flat(), { at: W.even || W.at, raw: W.at, water: W.water, box: [west, south, west + 5000, south + 5000], pins });
+  beds(cells.flat(), {
+    at: W.even || W.at,
+    raw: W.at,
+    water: W.water,
+    box: [west, south, west + 5000, south + 5000],
+    pins,
+    ...meets(T, tx, ty, around),
+  });
   return cells.map((L) =>
     L.flatMap((l) => (l.h || l.c > 6.5 ? [l] : lit(l, towns, west, south))).map((l) => ({
       ...l,
@@ -975,13 +983,14 @@ if (self.name !== 'static')
       if (!W) await fold(T, id); // the elevated stations of js/th/transit take the place of the map's
       if (!W) (mend(T, tx, ty), broaden(T, tx, ty));
       let round = new Map(); // the streets of the tiles next door
-      const door = [];
+      const door = [],
+        around = []; // and their tables
       if (W)
         await Promise.all(
           [...Array(9).keys()].map(async (i) => {
             const [u, v] = [(i % 3) - 1, Math.floor(i / 3) - 1],
               t = i !== 4 && (await W.mapTile(tx + u, ty + v).catch(() => null)); // without it the houses at this edge see no street there
-            if (t) (round.set(u + '_' + v, mapped(t)), door.push(...rim(t, u, v)));
+            if (t) (round.set(u + '_' + v, mapped(t)), door.push(...rim(t, u, v)), around.push([u, v, t]));
           }),
         );
       aside(T, W ? door : DOOR[id]);
@@ -1014,7 +1023,7 @@ if (self.name !== 'static')
         const pins = await W.pins(west, south, west + 5000, south + 5000, W).catch((e) => void console.warn('crossings', e));
         raise(T);
         strip(T, west, south, W);
-        roads = lanes(T, tx, ty, W, pins);
+        roads = lanes(T, tx, ty, W, pins, around);
       } else {
         hero = await replaced(); // buildings modelled one by one take the place of the generated ones
         clearStations(T, id);
@@ -1287,7 +1296,8 @@ if (self.name !== 'static')
             draw.push([L]);
             if (L.c < 7 && !L.h && !(L.f & UNLIT)) street(L, midX, midY, lit);
             if (L.c < 5 || L.c === 9 || L.c === 10 || (L.c === 8 && L.h)) cell.cars.push(L);
-            else if (L.c < 8 && !L.h) (cell.lanes ??= []).push(L);
+            // the bridge of a lane or a path has no traffic and no shops, but one goes over it: js/play/cells.js
+            else if (L.c < 8) (cell[L.h ? 'decks' : 'lanes'] ??= []).push(L);
           }
           for (let i = 0; i < nr && !W; i++, ri++) {
             const m = T.rn[ri],

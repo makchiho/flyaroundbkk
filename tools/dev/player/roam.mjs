@@ -5,6 +5,7 @@
 //   run S                  so many seconds of the game, nothing drawn     look DX DY   the mouse, in pixels      click x,y | css | text=...
 //   shot [WORDS]           $THAI/shots/roam-n.jpg       film N S [WORDS]   N pictures, S seconds of the game apart, on one sheet
 //   log S [EVERY]          runs and prints mode, place, speed every EVERY seconds           js CODE   what it returns (play, B in reach)
+//   finger N X Y           with --phone (an iPhone 14 on its side): finger N goes down there or moves there; lift N, or lift: all
 //   real S                 so many seconds by the clock on the wall, for what goes by timers         quit
 //   watch                  what came or went in the picture nearer than 150 m since the last watch (cars, walkers)
 // The game stands still between two calls and is told sixty pictures a second; so nothing here says how smoothly it goes.
@@ -12,7 +13,7 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 const require = createRequire((process.env.NODE_PATH || execSync('npm root -g').toString().trim()) + '/x.js'),
-  { chromium } = require('playwright'),
+  { chromium, devices } = require('playwright'),
   S = process.env.THAI || process.env.HOME + '/thai',
   a = process.argv.slice(2),
   opt = (k, d) => (a.includes('--' + k) ? a[a.indexOf('--' + k) + 1] : d),
@@ -26,8 +27,12 @@ const require = createRequire((process.env.NODE_PATH || execSync('npm root -g').
 const b = await chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   }),
-  x = await b.newContext({ viewport: { width: W, height: H } }),
-  p = await x.newPage();
+  phone = a.includes('--phone'),
+  x = await b.newContext(phone ? { ...devices['iPhone 14 landscape'], deviceScaleFactor: 1.5 } : { viewport: { width: W, height: H } }),
+  p = await x.newPage(),
+  cdp = await x.newCDPSession(p),
+  fingers = new Map(),
+  touch = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...fingers].map(([id, [x, y]]) => ({ id: +id, x, y })) });
 p.setDefaultTimeout(120000);
 p.on('pageerror', (e) => console.log('PAGEERROR ' + e.message) ?? said.push('PAGEERROR ' + (e.stack || e.message).slice(0, 600)));
 p.on('console', (m) => m.type() === 'error' && said.push('CONSOLE ' + m.text().slice(0, 300)));
@@ -100,6 +105,20 @@ async function one(cmd) {
     for (const k of rest ? [rest] : [...held]) (held.delete(k), await p.keyboard.up(k));
     return 'up';
   }
+  if (what === 'finger' || what === 'lift') {
+    let type = fingers.size ? 'touchMove' : 'touchStart';
+    if (what === 'finger') {
+      if (!fingers.has(r[0])) type = 'touchStart';
+      fingers.set(r[0], [+r[1], +r[2]]);
+    } else {
+      for (const k of r[0] ? [r[0]] : [...fingers.keys()]) fingers.delete(k);
+      type = fingers.size ? 'touchMove' : 'touchEnd'; // (an end lifts them all)
+    }
+    await p.evaluate(() => ((window.BLIND = true), (window.PLAY = 1e9))); // the browser hands touches over with its frames
+    await touch(type);
+    await p.evaluate(() => (window.PLAY = 0));
+    return type;
+  }
   if (what === 'tap') return (await p.keyboard.down(rest), await go(2 / HZ), await p.keyboard.up(rest), await go(2 / HZ), state());
   if (what === 'run') return (await go(+rest), state());
   if (what === 'log') {
@@ -143,16 +162,19 @@ async function one(cmd) {
     require('fs').writeFileSync(f, await pic(4));
     return f + ' ' + rest + ' ' + (await state());
   }
-  if (what === 'film') {
-    const [n, s] = r.map(Number),
+  // race N S KMH: a film while the hands drive along the way that is shown
+  if (what === 'film' || what === 'race') {
+    const [n, s, kmh] = r.map(Number),
       f = file(),
       L = [],
       says = [];
+    if (what === 'race') await p.evaluate((v) => window.HANDS('pilot', 0, v), kmh);
     for (let i = 0; i < n; i++) {
       L.push((await pic(2)).toString('base64'));
       says.push(await state());
       await go(Math.max(1 / HZ, s - 2 / HZ));
     }
+    if (what === 'race') await p.evaluate(() => window.HANDS(null));
     const q = await x.newPage(),
       cols = n > 4 ? 3 : 2,
       w = Math.round(1560 / cols);

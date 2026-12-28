@@ -49,7 +49,15 @@ void main() {
   n = normalize(n / max(z, vec3(1e-4)));
   if (iB.x < 0.) p.x = -p.x, n.x = -n.x;     // the other way round, as in a mirror
   float q = cos(iA.w), r = sin(iA.w);
-  if (iD.x > 50.) {
+  bool thrown = iD.x > 150.;
+  if (thrown) {
+    // knocked over by a car (loose.js): turned every way, about the axis iA.w, iD.x - 200, iD.y
+    vec3 a = vec3(iA.w, iD.x - 200., iD.y);
+    float w = sqrt(max(0., 1. - dot(a, a)));
+    p += 2. * cross(a, cross(a, p) + w * p);
+    n += 2. * cross(a, cross(a, n) + w * n);
+    q = 1.; r = 0.;
+  } else if (iD.x > 50.) {
     // afloat: it rides on the swell, rolls (x is its length) and swings at its anchor
     float t = uTime * .9 + iC.w * 40.;
     p.y += .055 * sin(t) + .03 * sin(t * 1.9 + 1.) + p.z * .045 * sin(t * 1.27 + 2.) + p.x * .008 * sin(t * .83);

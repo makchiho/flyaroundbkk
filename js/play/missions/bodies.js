@@ -40,7 +40,10 @@ export function body(id, look = {}) {
     shoes = look.shoes ?? ['sandals', '3a2c22'],
     wear = (look.wear ?? []).map((w) => w.split(':')),
     has = (w) => wear.find((x) => x[0] === w),
-    [trunk, arm, collar, pat] = TOP[top[0]] ?? TOP.tee,
+    scarf = hair[0] === 'headscarf', // covered arms and legs go with it
+    [cut, sleeve, collar, pat] = TOP[top[0]] ?? TOP.tee,
+    trunk = scarf && (cut === 'singlet' || cut === 'bodice') ? 'tee' : cut,
+    arm = scarf ? 'long' : sleeve,
     [leg, skirt] = LOW[low[0]] ?? LOW.trousers,
     hat = wear.find((w) => HATS[w[0]]),
     monk = top[0] === 'robe',
@@ -58,8 +61,8 @@ export function body(id, look = {}) {
     num('head', child ? 'child' : old ? 'elder' : she ? 'lady' : fat > 0.4 ? 'broad' : 'man') + 16 * num('hair', monk ? 'shaved' : HAIR[hair[0]], 'crop') + 256 * num('trunk', waist, 'tee') + 4096 * (collar ? num('collar', collar) : monk ? num('collar', 'sash') : NO) + 32768 * (hat ? num('hat', HATS[hat[0]]) : NO),
     num('arm', arm, 'tee') + 8 * num('arm', monk ? 'robe' : arm, 'tee') + 64 * num('hand', 'easy') + 256 * num('hand', 'easy') + 1024 * num('leg', leg, 'straight') + 16384 * num('skirt', skirt, 'seat') + 262144 * num('foot', FOOT[shoes[0]], 'sandal'),
     (gear ? num('gear', gear) : NO) + 8 * NO + 1024 * (PAT[pat] ?? 0) + 16384 * (low[0] === 'jeans' ? PAT.denim : low[0] === 'sarong' ? PAT.hem : 0) + (has('dark glasses') ? 2 * 2097152 : 0),
-    pack(hex(trim)), pack(hex(top[1])), pack(hex(low[1])), pack(hex(apron?.[1] ?? bag?.[1] ?? '3a3f4a')), pack(hex(hat?.[1] ?? '22242a')),
-    pack(hex(look.skin ?? 'b68b6c')), pack(hex(hair[1])), pack(hex(shoes[1] ?? '26272b')),
+    pack(hex(trim)), pack(hex(top[1])), pack(hex(low[1])), pack(hex(apron?.[1] ?? bag?.[1] ?? '3a3f4a')), pack(hex(hat?.[1] ?? (scarf ? hair[1] : hat?.[0] === 'straw hat' ? 'd3bb84' : '22242a'))),
+    pack(hex(look.skin ?? 'b68b6c')), pack(hex(scarf ? '1c1614' : hair[1])), pack(hex(shoes[1] ?? '26272b')),
     q(((tall - 0.55) / 0.65) * 255, 255) + 256 * q((fat + 1) * 127.5, 255) + 65536 * (q((child ? 0.35 : she ? 0.9 : 0.1) * 15, 15) + 16 * years),
   ]; // prettier-ignore
   return { row, role: child ? 'school' : monk ? 'monk' : apron ? 'cook' : 'keeper', tall: tall * 1.7 };
@@ -70,7 +73,7 @@ const DOES = {
   stir: 'stir', // a pan of sugar, a vat of blue
   ghost: 'ghost hop 4', 'ghost 2': 'ghost hop 1', // in a mask, js/th/dan-sai/dance.js
   umbrella: 'brolly', lean: 'lean', map: 'phone', sit: 'sit', row: 'sit', floor: 'sit', write: 'write', eat: 'eat', mend: 'tinker', kneel: 'squat', mud: 'squat', sing: 'talk', khaen: 'khaen', listen: 'listen', loupe: 'peruse', watch: 'watch', radio: 'phone', carry: 'tray', puppets: 'talk',
-  pose: 'photo', cup: 'drink', doze: 'drowse', cook: 'cook', weave: 'mend', 'dry coffee': 'sweep', teach: 'tell', nets: 'mend', boat: 'squat', pour: 'pour', football: 'kick', paint: 'tinker', count: 'count', give: 'offer', pick: 'pick', point: 'point',
+  pose: 'strike', cup: 'drink', doze: 'drowse', cook: 'cook', weave: 'mend', 'dry coffee': 'sweep', teach: 'tell', nets: 'mend', boat: 'squat', pour: 'pour', football: 'kick', paint: 'tinker', count: 'count', give: 'offer', pick: 'pick', point: 'point',
   search: 'tinker', open: 'open', read: 'peruse', beckon: 'beckon', salute: 'salute', phone: 'call', whistle: 'whistle', wink: 'wink', smile: 'smile', take: 'take', hug: 'hold', shout: 'shout', press: 'press', rope: 'tinker', fan: 'fan', awning: 'pull',
   ring: 'pull', key: 'key', catch: 'hold', laugh: 'laugh', bow: 'wai', wai: 'wai', wave: 'wave', close: 'close', touch: 'touch', stamp: 'stamp', drum: 'drum', raise: 'raise', cheer: 'cheer', wear: 'wear', dance: 'dance',
 }; // prettier-ignore

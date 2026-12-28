@@ -25,7 +25,9 @@ const HIM = {
     ball: 0.0115,
   },
   lid: 0xd79476,
+  brows: 0.0175,
   face: {
+    mouth: [1.525, 0.026, 0.0025, 0],
     jaw: true,
     fore: 0xe5a787,
     fleck: [-0.048, -0.012, 1.612, 1.64],
@@ -52,7 +54,9 @@ const HER = {
     ball: 0.017,
   },
   lid: 0xe0a080,
+  brows: 0.0305,
   face: {
+    mouth: [1.5035, 0.028, 0.006, 0],
     fore: 0xefb48e,
     fleck: [-0.06, -0.0155, 1.6135, 1.649],
     brow: [0.8745, -6.5, -0.479],
@@ -75,8 +79,9 @@ const HER = {
  * iris: how they are drawn close by, metres from their middle, x away from the nose; see EYES in shade-whole.js: open: the corners; rim: how high
  *   and how deep they open, how thick the lashes are; at: the iris and its radius; ball: the radius it turns on
  * face: what is mended on it, see FACE in shade-whole.js: fore: the colour of the forehead; fleck: where hair is painted on it, brow: how the skin lies there;
- *   mouth: the line between the lips; chin: height, z and radius of where one that ends in an edge gets a round outline; collar: its colour where it stands open round the neck;
+ *   mouth: the line between the lips: its height, half as wide, how much higher its corners are, 1: it has to be drawn; chin: height, z and radius of where one that ends in an edge gets a round outline; collar: its colour where it stands open round the neck;
  *   lapel: the edge of a jacket on a shirt, bare: on skin; jaw: cheeks and jaw have flat pieces, see smoothed() in mend.js; speck: a spot of paint; neck: how high a swimming shirt stands there
+ * brows: how high over the middle of the eyes they are
  * shoe: up to where the shoes are painted, and how much higher a metre further forward: the hem of the trousers; socks: what is seen of them without
  * suit: swimming clothes: the shirt, the shorts
  * wrist: of a bare arm: how far before the hand it still has steps in it, see wrists() in mend.js
@@ -101,7 +106,9 @@ export const FIGURES = {
       ball: 0.011,
     },
     lid: 0xcd8d71,
+    brows: 0.0145,
     face: {
+      mouth: [1.5268, 0.027, 0.003, 0],
       fore: 0xe0a381,
       fleck: [-0.047, -0.03, 1.612, 1.65],
       brow: [0.5986, -10, -0.3],
@@ -177,7 +184,7 @@ export function body(...a) {
   }
 }
 /** the same in pieces: a fifth of a second on a phone, for which the picture would stand still */
-function* making(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face, lid, shoe, socks, suit, wrist } = {}) {
+function* making(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face, lid, shoe, socks, suit, wrist, brows } = {}) {
   const c = H.corners(h);
   yield;
   const K = new Skeleton(bones(h), h.tall),
@@ -216,6 +223,7 @@ function* making(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face, li
       eyes,
       face: face && { ...face, fore: light(face.fore), collar: face.collar && light(face.collar) },
       iris: iris && { ...iris, tone: light(iris.tone) },
+      brows,
       lid: lid && light(lid),
       shoe,
       socks: socks && light(socks),
