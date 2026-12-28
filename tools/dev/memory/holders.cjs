@@ -1,5 +1,6 @@
 // node tools/dev/memory/holders.cjs URL NAME [walk] : which arrays hold the page's memory. Takes a heap snapshot and prints, for every array over 200 KB, the way to it, summed by way.
 // BACK=1 in front: first from Siam to Mae Hong Son by the map and home again.
+// DESK=1 in front: the computer's page instead of the phone's.
 // PLACE=id in front: on foot at that place's gate from the beginning, 60 s after it is up.
 const { chromium, devices } = require("playwright");
 const fs = require("fs");
@@ -13,10 +14,9 @@ const [url, name, walk] = process.argv.slice(2);
       "--ignore-gpu-blocklist",
     ],
   });
-  const c = await b.newContext({
-    ...devices["iPhone 15"],
-    deviceScaleFactor: 1,
-  });
+  const c = await b.newContext(
+    process.env.DESK ? { viewport: { width: 1600, height: 900 } } : { ...devices["iPhone 15"], deviceScaleFactor: 1 },
+  );
   const p = await c.newPage();
   if (process.env.PLACE) {
     const root = new URL("../../../", require("url").pathToFileURL(__filename)).href;

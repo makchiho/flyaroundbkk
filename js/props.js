@@ -11,7 +11,7 @@ import { G, mat, scene, shadowScene, S, GX, GY, alt } from './engine.js';
 import { COMMON } from './glsl.js';
 import { LM_FS } from './lmshade.js';
 import { Build } from './build.js';
-import { ahead, stale, version, waits } from './sector.js';
+import { ahead, stale, version, waits, within } from './sector.js';
 import { hooks } from './hooks.js';
 import { O, frameFor } from './land/frame.js';
 import { read } from './th/houses/rules.js';
@@ -45,7 +45,8 @@ export const model = (f) => {
   f(b);
   return b.geo();
 };
-const all = new Set();
+const all = new Set(),
+  packs = new Set();
 export class Props {
   constructor({
     geo,
@@ -60,6 +61,8 @@ export class Props {
     order = 0,
     material = {},
     name = '', // for whoever counts what is drawn: tools/test/tris.mjs
+    pack = null, // drawn together with other kinds of the same look (pack.js); vs, fs, uniforms and side are the pack's
+    tag = 0,
   }) {
     this.stands = vs === PROP_VS && stands;
     this.range = range;
@@ -70,9 +73,11 @@ export class Props {
     const g = (this.g = new THREE.InstancedBufferGeometry());
     if (geo.index) g.index = geo.index;
     for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
+    this.n = this.m = 0; // copies in the lists: of the picture, of the shadows
+    g.instanceCount = 0;
+    if (pack) return this.join(pack, tag, shadow);
     this.buf = new THREE.InstancedInterleavedBuffer(new Float32Array(max * 12), 12).setUsage(THREE.DynamicDrawUsage);
     ['iA', 'iB', 'iC'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
-    g.instanceCount = 0;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), range + 60);
     const u = { uRange: { value: range }, ...uniforms };
     this.u = u;
@@ -110,6 +115,19 @@ export class Props {
     this.number = all.size;
     all.add(this);
   }
+  join(pack, tag, shadow) {
+    const room = () => ({ array: new Float32Array(this.max * 12) }),
+      size = (g) => (g.boundingBox || (g.computeBoundingBox(), g.boundingBox)).getSize(new THREE.Vector3());
+    Object.assign(this, { pack, tag, buf: room(), mesh: { across: 0 }, whole: size(this.g) });
+    if (shadow) {
+      const g = shadow.attributes ? shadow : this.g;
+      Object.assign(this, { all: room(), shade: { grain: 0 }, size: size(g) });
+    }
+    pack.add(this, shadow);
+    packs.add(pack);
+    this.number = pack.number ??= all.size; // all its lists at once
+    all.add(this);
+  }
   // frame: what the rows are measured from, if it is not the frame in use
   set(key, rows, frame = frameFor(key)) {
     this.cells.set(key, rows);
@@ -144,6 +162,7 @@ export class Props {
     let n = 0,
       m = 0;
     const near = [],
+      slack = this.range * 0.1 + this.mesh.across * 1.5 + 2, // the way until the next filling, and the largest of them
       low = alt() < R + 400;
     if (low)
       for (const [k, a] of this.cells) {
@@ -166,14 +185,16 @@ export class Props {
           q[at] += dx;
           q[at + 2] += dz;
         }
-        if (!ahead(x, z)) continue;
+        if (!(slack < 60 ? within(x, z, slack) : ahead(x, z))) continue;
         const at = n++ * 12;
         for (let j = 0; j < 12; j++) o[at + j] = a[i + j];
         o[at] += dx;
         o[at + 2] += dz;
       }
     }
-    this.g.instanceCount = n;
+    this.g.instanceCount = this.n = n;
+    this.m = m;
+    if (this.pack) return void (this.pack.changed = true);
     this.g.boundingSphere.center.copy(eye);
     this.mesh.visible = n > 0;
     this.send(this.buf, n);
@@ -191,6 +212,7 @@ export class Props {
 hooks.shift.push(() => all.forEach((p) => (p.at = null)));
 export const updateProps = (eye) => {
   for (const p of all) p.update(eye);
+  for (const p of packs) p.write();
 };
 hooks.cut.push(updateProps);
 // The ordinary buildings of a cell, decoded from D: centre x,z, length L (along ang), width W, height H, base, kind, seed (as in shade/box.js), detail rank.

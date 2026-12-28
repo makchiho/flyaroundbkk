@@ -19,6 +19,8 @@ const V = {
   hatyaiair: [100.4705, 7.005, 1500, 200, 16, 8],
   isan: [103.237, 17.407, 35, 0, 5, 8],
   isanair: [103.237, 17.407, 900, 150, 20, 17],
+  soi: [-6693, 343, 24, 175, 10, 10], // a shed stood on this lane of Bangkok (js/aside.js)
+  fork: [11591, -23736, 26, 20, 12, 10], // and one where two lanes meet
 };
 (async () => {
   fs.mkdirSync(out, { recursive: true });

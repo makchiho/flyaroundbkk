@@ -34,6 +34,8 @@ export function auto(id, o = {}) {
         still = 0;
       }
       still += dt;
+      // a machine that flew itself takes over again when no hand moves
+      if (play.mode === 'fly' && r.i > 1 && B.mods.bird.state.auto) B.mods.bird.steer();
       if (r.ui.goal?.[1] === 'Go on foot' && me.ride && me.v < 1) H.use = still % 1 < 0.2;
       else if (r.ui.ask) {
         if (still > 1.5) r.choose(r.ui.ask.of[(o.pick ?? 0) % r.ui.ask.of.length].i);

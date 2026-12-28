@@ -47,6 +47,7 @@ for (const [q, want] of [
   // prettier-ignore
   assert.equal(F.find(q)[0]?.name, want, `${q} (${sound(q)}) -> ${F.find(q).map((r) => r.name)}`);
 assert.equal(F.find('zzzz qqq').length, 0);
+assert.equal(F.find('xyzzy').length, 0);
 const f = new URL('../../data/places.json', import.meta.url);
 if (fs.existsSync(f)) {
   const B = new Finder(JSON.parse(fs.readFileSync(f))),
@@ -55,3 +56,24 @@ if (fs.existsSync(f)) {
   console.log(`${B.P.length} places, ${((performance.now() - t) / 5).toFixed(1)} ms each`);
 }
 console.log('find ok');
+// ---- everyday words ----
+const { daily, nearest } = await import('../../js/play/hud/daily.js');
+for (const q of ['coffee', 'Food', 'shops', 'clothes', 'market', 'a toilet', '7-eleven', '7 Eleven', 'hotel', 'beaches', 'temple', 'train', 'boat', 'airport', 'กาแฟ', 'ห้องน้ำ'])
+  assert(daily(q), q + ' is an everyday word'); // prettier-ignore
+for (const q of ['Siam', 'Foodland', 'Hotel Muse', 'Phuket']) assert(!daily(q), q + ' is a name');
+{
+  const stall = (sells, E, name = sells, goods = []) => ({ E, N: 0, sells, name: { en: name, th: name }, goods }),
+    stalls = [stall('clothes', 500), stall('noodle', 90), stall('drinks', 60, 'Iced drinks', [{ en: 'Old-style iced coffee', th: 'กาแฟโบราณ' }]), stall('clothes', 200)],
+    G = new Finder([...P, ['Beach', 'หาด', 3000, 0, 240, 'b'],
+        ['Wrong Beach', 'หาดผิด', 900, 0, 144, 'b'], ['Coffin Cave', 'ถ้ำ', 0, 685000, 100, 'l'], ['Bang Bus', 'ขนส่ง', 100, 0, 100, 's'], ['Siam station', 'สถานีสยาม', 900, 0, 100, 's']]),
+    ask = (q, more = {}) => nearest(daily(q), { E: 0, N: 0 }, { stalls, sort: async (...a) => G.sort(...a), ...more });
+  assert.deepEqual((await ask('clothes')).map((p) => p.far), [200, 500], 'the nearest first');
+  assert.equal((await ask('coffee'))[0].name, 'Old-style iced coffee');
+  assert.equal((await ask('clothes', { open: (s) => s.E > 300 }))[0].E, 500, 'what is open before what is shut');
+  assert.equal((await ask('train'))[0].name, 'Siam station', 'a bus is no train');
+  assert.equal((await ask('beach'))[0].name, 'Beach');
+  assert.equal((await ask('airport'))[0].name, 'Suvarnabhumi Airport');
+  assert.deepEqual(await ask('toilet'), [], 'none is said to be there');
+  assert.equal(G.find('coffee').length, 0, 'no coffin for coffee');
+} // prettier-ignore
+console.log('everyday words ok');

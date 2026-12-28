@@ -49,7 +49,8 @@ export function panels({ me, S, ctx, hud }) {
       if (open) return;
       map ||= atlas({
         me,
-        way,
+        // what is known of the way, and the two things the map does with it (js/play/hud/way.js gives them by themselves)
+        way: Object.assign(Object.create(way), { lead: hud.goal, stop }),
         jump: dive,
         shut: shutMap,
         marks: () => [...hud.marks, ...todo.marksOf()],
@@ -134,6 +135,9 @@ export function panels({ me, S, ctx, hud }) {
     spots ??= FAMOUS.map((f) => [f[0], ...geo(f[3], f[4])]);
     const spot = mode === 'foot' && how.yaw === undefined ? ctx.mods?.places?.arrival?.(E1, N1, spots) : null;
     if (spot) (([E1, N1] = [spot.E, spot.N]), (how = { ...how, yaw: spot.yaw, found: true }));
+    // to a pier: on to it, looking over the water, not on to the road behind it
+    const pier = mode === 'foot' && how.yaw === undefined && how.name ? play.transit?.pierAt?.(E1, N1, how.name.en) : null;
+    if (pier) (([E1, N1] = [pier.E, pier.N]), (how = { ...how, yaw: pier.yaw, found: true, roam: false, stood: pier.y }));
     if (mode !== 'fly' && !how.firm) play.hover?.(...toScene(E1, N1));
     if (mode !== 'fly' && !how.found) {
       // to the nearest street, not into a house or a river; found: whoever asks has looked already
@@ -181,6 +185,7 @@ export function panels({ me, S, ctx, hud }) {
       ({ garage: () => vehicles().length > 0, wardrobe: () => !!(play.hero?.PEOPLE || play.hero?.OUTFITS)?.length, together: () => !!play.online, stories: () => !!play.missions?.list, departures: () => !!play.transit?.board, radio: () => !!ctx.mods?.sound?.radio })[w]?.() ?? true, // prettier-ignore
     pages: { together, wardrobe, stories, departures, radio: (box) => hud.radio.pane(box) }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
     shut: back,
+    goal: hud.goal,
     resume() {},
     map: () => showMap(),
     photo: () => showPhoto(),
@@ -287,18 +292,18 @@ export function panels({ me, S, ctx, hud }) {
       // the flight goes on until the street is found, and the way down begins where it was: leaving it would first go up over the roofs
       chosen = mode;
       let [E1, N1] = from();
-      want(E1 - 200, N1 - 200, E1 + 200, N1 + 200, 1.15); // so that the small map is there when they are
+      // the first time over Siam: where the first picture is a good one. That street is known, nobody waits until the worker has read the map
       const above = [E1, N1],
-        q = await desk.snap(E1, N1, 'car').catch(() => null),
+        start = first && Math.hypot(START[0] - E1, START[1] - N1) < 500;
+      if (start) [E1, N1] = START;
+      want(E1 - 200, N1 - 200, E1 + 200, N1 + 200, 1.15); // so that the small map is there when they are
+      const q = start ? null : await desk.snap(E1, N1, 'car').catch(() => null),
         then = chosen;
       chosen = null;
       if (then !== mode) return away(then)();
       if (me.out || open || body.contains('fly')) return; // they have gone elsewhere
-      // the first time over Siam: where the first picture is a good one
-      const start = first && Math.hypot(START[0] - E1, START[1] - N1) < 500;
       first = false;
-      if (start) [E1, N1] = START;
-      else if (q && q.d < 400) [E1, N1] = [q.E, q.N];
+      if (q && q.d < 400) [E1, N1] = [q.E, q.N];
       if (ctx.mods?.bird?.flying?.()) {
         play.hover?.(...toScene(E1, N1));
         ctx.mods.bird.leave();

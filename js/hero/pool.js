@@ -5,7 +5,7 @@ import { mat, here, scene, shadowScene, shadowsDirty } from '../engine.js';
 import { COMMON } from '../glsl.js';
 import { SOLID_VS, SOLID_FS } from './solid.js';
 import { v } from './util.js';
-import { ahead, stale, version, waits } from '../sector.js';
+import { stale, version, waits, within } from '../sector.js';
 import { doze, awake } from '../doze.js';
 export const lights = { uLP: v([]), uLC: v([]) };
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
@@ -80,6 +80,9 @@ export class Field {
     this.sites = [];
     this.at = null;
     this.reach = 0;
+    this.todo = this.held = 0; // things left over, and for how many frames
+    this.due = []; // sites in reach that are still to be made
+    this.shut = []; // pools in reach whose model still sleeps
     for (const k in proxy) {
       const g = proxy[k],
         n = g.attributes.position.count;
@@ -157,10 +160,11 @@ export class Field {
   // refill after the eye has moved; ms limits how long new sites may take to make
   update(eye, ms = 2) {
     if (this.at && waits(2)) return;
-    if (this.at && !this.todo && !stale(this.ver, 2) && this.at.distanceTo(eye) < Math.max(6, eye.y * 0.04)) return;
+    const moved = !this.at || stale(this.ver, 2) || this.at.distanceTo(eye) >= Math.max(6, eye.y * 0.04);
+    if (!moved && (!this.todo || !this.rest(eye, ms))) return;
     this.ver = version();
     this.at = (this.at || new THREE.Vector3()).copy(eye);
-    this.todo = 0;
+    this.due.length = this.shut.length = this.held = 0;
     const t0 = performance.now(),
       R = this.reach * 1.06;
     const all = this.drawn;
@@ -174,12 +178,13 @@ export class Field {
       if (s.n && -dx * s.n[0] + dz * s.n[1] < -s.slack) continue;
       if (!s.rows) {
         if (performance.now() - t0 > ms) {
-          this.todo++;
+          s.d = d;
+          this.due.push(s);
           continue;
         }
         this.fill(s);
       }
-      const seen = ahead(dx, dz, s.r);
+      const seen = within(dx, dz, s.r + Math.max(6, eye.y * 0.04) + 2);
       for (const [p, a] of s.rows) {
         const cast = p.name[0] === '*', // these throw the shadows, so they are needed behind the eye too
           q = cast ? SHADE * this.scale : p.range * 1.06;
@@ -206,9 +211,28 @@ export class Field {
         }
       }
     }
-    for (const p of all) if (p.flush(eye)) this.todo++;
-    if (!this.todo && this.owed) shadowsDirty();
-    this.owed = this.todo > 0;
+    this.due.sort((a, b) => b.d - a.d); // the nearest is taken first, from the end
+    for (const p of all) if (p.flush(eye)) this.shut.push(p);
+    this.settled();
+  }
+  settled() {
+    const was = this.todo;
+    this.todo = this.due.length + this.shut.length;
+    if (was && !this.todo) shadowsDirty();
+  }
+  // What the last filling left over, while the eye stays where it is: sites to be made and sleeping models that are being opened.
+  // True when everything is to be filled again. Not in every frame: it takes as long as making the sites does
+  rest(eye, ms) {
+    const t0 = performance.now(),
+      had = this.due.length;
+    while (this.due.length && performance.now() - t0 < ms) {
+      const s = this.due.pop();
+      if (s.make) this.fill(s);
+    }
+    this.shut = this.shut.filter((p) => p.flush(eye));
+    if (had && (!this.due.length || ++this.held >= 10)) return true;
+    this.settled();
+    return false;
   }
   get stat() {
     let n = 0,

@@ -6,13 +6,16 @@ const { sin, cos, PI, max, min } = Math;
 export const GREY = [0x85817a, 0x7a766e, 0x908b80, 0x827a6e];
 /** the ink of all of it: what: 'skin' | 'robe' | 'hair' | 'eye' as the kit's figures ask for it */
 export const cement = (k = 0, age = 0.75) => (g, what) => g.ink('concrete', what === 'eye' ? 0x4c4842 : what === 'hair' ? 0x6c675e : GREY[k % 4], { age: what === 'hair' ? min(1, age + 0.15) : age, glow: 0.5 }); // prettier-ignore
-const cells = (g, h) => (g.close ? max(0.0135, 0.075 / h) : g.fine ? max(0.022, 0.12 / h) : max(0.045, 0.17 / h)); // never finer from afar than from near by
+// cells over a body h metres high, in shares of its height: large on small bodies, but never so large that a trunk or an arm falls through between them
+const cells = (g, h) => (g.close ? min(0.035, max(0.0135, 0.075 / h)) : g.fine ? min(0.05, max(0.022, 0.12 / h)) : h < 1.5 ? 0.075 : 0.045); // prettier-ignore
 const kept = new Map(), once = (key, make) => (kept.has(key) || kept.set(key, make()), kept.get(key)); // prettier-ignore
 export const skin = (g, body, h, k = 0, age) => lay(g, body, cells(g, h), [[() => cement(k, age)(g, 'skin')]]);
 /** a crown of rings that ends in a spire, r wide, h high */
 export function crown(g, r, h, k = 0) {
   cement(k, 0.9)(g, 'hair');
   const P = [[1.08, 0], [1.16, 0.05], [1.02, 0.09], [0.98, 0.13], [1.06, 0.16], [0.82, 0.21], [0.76, 0.27], [0.84, 0.3], [0.58, 0.36], [0.54, 0.42], [0.6, 0.45], [0.36, 0.52], [0.3, 0.6], [0.34, 0.63], [0.16, 0.74], [0.05, 0.94], [0, 1]]; // prettier-ignore
+  // from afar a broad foot, a step and the spire: the same outline as near by
+  if (!g.level) return void g.round([[1.16, 0], [0.8, 0.3], [0.38, 0.42]].map(([a, b]) => [a * r, b * h]), 7).round([[0.38, 0.42], [0.2, 0.68], [0, 1]].map(([a, b]) => [a * r, b * h]), 7); // prettier-ignore
   g.round(
     (g.fine ? P : P.filter((_, i) => i % 3 === 0 || i > 14)).map(([a, b]) => [a * r, b * h]),
     g.sides(18, 7),

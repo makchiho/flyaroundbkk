@@ -106,7 +106,8 @@ function spareRows(G, A, K, e) {
  *  wear: metres the weather has taken off faces, twice that off edges; band: how far single courses lie in or out
  *  holes: share of the face from which the outer bricks have gone, bite: how deep
  *  top: height at which it broke off: a number or (x, z) => height; heart: height of the middle of the broken top, a number or (x, z) => height, core: (x, z) => the point the
- *  broken top runs up to (the middle; for a wall its centre line); lid: false leaves it open
+ *  broken top runs up to (the middle; for a wall its centre line); lid: false leaves it open, 'kerb': open, but its rim slopes
+ *  down inwards to a floor that is laid a few centimetres below it: else whoever stands on that floor sees the unlit back of the rim as a dark line
  *  even: the top keeps the height of its rim (walls), small: too narrow for rubble in the middle (columns)
  *  spare: how far, in metres, a phone's model may leave the full one to save corners; cell: metres between corners at 20 m; plaster: 0..1 or (x, y, z) => 0..1 for the share of stucco left */
 export function* worn(g, plan, prof, o = {}) {
@@ -132,6 +133,9 @@ export function* worn(g, plan, prof, o = {}) {
     } else c.out = c.n;
   // ---- rows of corners from below upwards, up to where it broke off ----
   let R = prof.map((p) => [p[0], p[1], p[2] ?? 1]);
+  const kerb = lid === "kerb" && lv ? 1 : 0,
+    rim = R[R.length - 1];
+  if (kerb) R.push([rim[0] - 0.34, rim[1] - 0.1, 1]);
   if (lv < 2)
     R = thin(
       R,
@@ -172,13 +176,15 @@ export function* worn(g, plan, prof, o = {}) {
           0,
         ]);
     }
-    const s = R[k + 1], lip = (q && q[0] < r[0] - 0.02) || (s && s[0] < r[0] - 0.02); // prettier-ignore
+    const s = R[k + 1], lip = (q && q[0] < r[0] - 0.02) || (s && s[0] < r[0] - 0.02 && !(kerb && k >= R.length - 2)); // prettier-ignore
     rows.push([...r, lip && k ? 1 : 0]);
   });
   const K = rows.length - 1; // the last row that is a face; above it the broken top
   const mid = core || (() => [0, 0]),
     capRows =
-      lid && (cut || rows[K][0] * (size ? 1 : 0) + (size ? 0 : 1) > 1e-3)
+      lid &&
+      lid !== "kerb" &&
+      (cut || rows[K][0] * (size ? 1 : 0) + (size ? 0 : 1) > 1e-3)
         ? cut && lv && !even && !small
           ? 4
           : 1
@@ -198,7 +204,7 @@ export function* worn(g, plan, prof, o = {}) {
     for (let i = r - 1; i >= 0 && h - rows[i][1] < 0.7 && r - i < 7; i--)
       q = min(q, rows[i][0]);
     let w = d;
-    for (let i = r + 1; i <= K && rows[i][1] - h < 0.7 && i - r < 7; i++)
+    for (let i = r + 1; i <= K - kerb && rows[i][1] - h < 0.7 && i - r < 7; i++)
       w = min(w, rows[i][0]);
     return max(q, w);
   });

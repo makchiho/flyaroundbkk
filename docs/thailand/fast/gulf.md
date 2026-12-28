@@ -66,3 +66,47 @@ One change at a time in the models, none to what is seen. Triangles of all parts
 
 Pairs on the phone at the arrival (Maeklong, Nakhon Si Thammarat, Pattaya at 20:00, Hua Hin, Plai Laem, Hin Ta, Songkhla, floating market): alike but for who and what
 happens to pass. Still to come: the same on a computer and at the other time of day, and the whole frame in three runs each.
+
+### The whole frame at the arrival: three runs each
+
+Two packed pages that differ by commit ee4c70f35 alone; `phone-table.cjs`, the middle of the three runs, in brackets all three. Triangles: the middle of 40 frames.
+
+| place | triangles before | after | calls | card MB |
+| --- | --- | --- | --- | --- |
+| maeklong | 966k (1005, 966, 945) | 968k (919, 1017, 968) | 146 -> 152 | 436 -> 434 |
+| songkhla-old-town | 804k (819, 800, 804) | 797k (797, 790, 801) | 119 -> 117 | 385 -> 383 |
+| mahathat-nakhon | 758k (746, 758, 778) | 678k (718, 672, 678) | 126 -> 124 | 390 -> 381 |
+| floating-market | 736k (757, 736, 715) | 711k (711, 742, 707) | 115 -> 113 | 419 -> 418 |
+| pattaya@20 | 681k (777, 681, 654) | 683k (743, 683, 603) | 112 -> 113 | 396 -> 395 |
+| hua-hin | 662k (646, 738, 662) | 719k (719, 674, 722) | 116 -> 120 | 384 -> 373 |
+| plai-laem | 520k (517, 557, 520) | 489k (483, 550, 489) | 91 -> 87 | 376 -> 369 |
+| hin-ta | 434k (434, 434, 434) | 444k (445, 444, 434) | 36 -> 36 | 325 -> 326 |
+
+So at the arrival only Nakhon Si Thammarat is proven to be lighter, by 80k. Elsewhere the change is smaller than what traffic and passers-by do from run to run (up to 140k),
+and at Hua Hin and Hin Ta the middle is even a little higher. What the grouping saves, it saves at the dearest spots within the grounds (table above), not at the gate.
+Calls are within the 200 in the middle frame everywhere; the card is over its 250 MB everywhere, of it 280 to 294 MB are textures of the page itself. After the jump the place
+stood after 2 to 26 s, all was done after 8 to 34 s: on this machine without a graphics card, so not to be read against the 3 and 8 s.
+
+### 28 December, 11:00: merged with th/next (copies behind the camera are no longer drawn: work of kit), the ten dearest
+
+Phone, packed page, arrival, the middle of three runs. Triangles: middle frame / dearest frame. The gain over the table before is mostly kit's; other people's work is in it too.
+
+| place | triangles | calls | card MB, of it models |
+| --- | --- | --- | --- |
+| hua-hin-night@20 | 699k / 1011k | 128 | 378, 93 |
+| maeklong | 676k / 1079k | 151 | 428, 131 |
+| amphawa@19 | 634k / 706k | 126 | 421, 135 |
+| floating-market | 621k / 855k | 115 | 417, 129 |
+| songkhla-old-town | 615k / 660k | 119 | 379, 84 |
+| mahathat-nakhon | 587k / 779k | 111 | 376, 86 |
+| sanctuary | 567k / 721k | 81 | 372, 91 |
+| pattaya@20 | 512k / 670k | 112 | 391, 100 |
+| hua-hin | 462k / 636k | 107 | 378, 82 |
+| samui | 441k / 581k | 74 | 355, 79 |
+
+So every one is within 0.7 M in the middle frame; the night market only just. The dearest frame, in which shadow maps are drawn anew, is still over in six.
+
+- Night market of Hua Hin: goods and grills under the canvas throw no shadow any more (`cast: false`). On this same state, three runs each: middle 700, 710, 707k -> 701, 697, 699k,
+  dearest 1108, 1115, 1118k -> 1019, 1010, 1011k. Pairs at 17:24 and 20:00, along the street and before a stall: alike but for who passes.
+
+Still to do: pairs on a computer and at the other time of day for the eight places of the grouping; the card, whose 277 to 295 MB of textures belong to the page.

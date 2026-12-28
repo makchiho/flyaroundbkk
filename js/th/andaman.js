@@ -235,13 +235,22 @@ export function walkway(
       }
     }
   }
+  // the stretches of rail that are to be drawn: from which point to which
+  const runs = only ? [] : [[0, Q.length - 1]];
+  if (only)
+    for (let i = 0; i + 1 < Q.length; i++) {
+      if (!only((Q[i][0] + Q[i + 1][0]) / 2, (Q[i][2] + Q[i + 1][2]) / 2)) continue;
+      if (runs.at(-1)?.[1] === i) runs.at(-1)[1] = i + 1;
+      else runs.push([i, i + 1]);
+    }
   if (rail && g.shows(0.05))
     for (const s of sides) {
       const o = s * (w / 2 - 0.06);
       g.ink(rail === 'rope' ? 'teak' : 'metal', rail === 'rope' ? 0x7a5a3a : 0xd8d8d2, { age: 0.45 });
-      for (let i = 0; i < Q.length; i++) if (g.fine) g.tube([[...at(i, o), 0.03], [...at(i, o, 1.05), 0.03]], 5); // prettier-ignore
+      for (let i = 0; i < Q.length; i++) if (g.fine && (!only || only(Q[i][0], Q[i][2]))) g.tube([[...at(i, o), 0.03], [...at(i, o, 1.05), 0.03]], 5); // prettier-ignore
       g.ink(rail === 'rope' ? 'rope' : 'metal', rail === 'rope' ? undefined : 0xd8d8d2, { age: 0.45 });
-      for (const y of rail === 'rope' ? [1.02, 0.6] : [1.05, 0.55]) g.tube(Q.map((_, i) => [...at(i, o, y - (rail === 'rope' ? 0.05 : 0)), rail === 'rope' ? 0.022 : 0.028]), 5); // prettier-ignore
+      for (const y of rail === 'rope' ? [1.02, 0.6] : [1.05, 0.55])
+        for (const [i0, i1] of runs) g.tube(Q.slice(i0, i1 + 1).map((_, i) => [...at(i0 + i, o, y - (rail === 'rope' ? 0.05 : 0)), rail === 'rope' ? 0.022 : 0.028]), 5); // prettier-ignore
     }
   return g.pop();
 }

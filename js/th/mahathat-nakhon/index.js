@@ -47,7 +47,7 @@ export function* build(P) {
       const u = -BASE + 0.65 + i * 1.28, c = cos((a * PI) / 2), s = sin((a * PI) / 2), z = BASE - 0.35; // prettier-ignore
       merlons.push([u * c + z * s, UP + 0.55, z * c - u * s, a * 90]);
     }
-  P.copies('merlon', { near: 60, far: 420, close: 0 }, (g) => {
+  P.copies('merlon', { ground: 0, near: 60, far: 420, close: 0 }, (g) => {
     lime(g, 0.55);
     if (g.fine) g.plate([[-0.36, 0], [0.36, 0], [0.4, 0.55], [0.26, 0.85], [0, 1.15], [-0.26, 0.85], [-0.4, 0.55]], 0, 0.26); // prettier-ignore
     else g.quad([-0.38, 0, 0.1], [0.38, 0, 0.1], [0.2, 1, 0.1], [-0.2, 1, 0.1]);

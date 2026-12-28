@@ -53,6 +53,19 @@ export function lead(E, N, name, me, by, { near = 22, quiet = false, hold = fals
   }
   return ask(me, by, false);
 }
+/** Does the way go on behind somebody who looks along yaw? was: what it was a moment ago, so that it does not go back and forth */
+export function behind(E, N, yaw, was = false) {
+  const { route, now } = way;
+  if (!route || !now || now.left < 25 || now.off > BESIDE) return false;
+  const L = route.line;
+  // where it is 12 metres further on
+  let i = now.i,
+    x = E,
+    y = N;
+  for (; i < L.length / 2; i++) if (((x = L[i * 2]), (y = L[i * 2 + 1]), Math.hypot(x - E, y - N) > 12)) break;
+  const a = Math.atan2(x - E, y - N) - yaw;
+  return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > (was ? 1.6 : 2.2);
+}
 export function stop(there = false) {
   if (!way.goal) return;
   asked++;

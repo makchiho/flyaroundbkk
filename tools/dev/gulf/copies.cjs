@@ -28,7 +28,7 @@ const [, , url, ...ids] = process.argv;
     const out = await p.evaluate(async (id) => {
       const { E, THREE } = window.B, T = await import(new URL('js/th/index.js', document.baseURI).href), P = T.standing.get(id), show = P.look.u.uShow.value;
       const cam = E.camera, F = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(P.node));
-      const W = P.sheets.copy.a, w = 8 * 0 + (P.sheets.words || 0), L = P.sheets.list.a, rows = [];
+      const W = P.sheets?.copy.a, w = 8 * 0 + (P.sheets?.words || 0), L = P.sheets?.list.a, rows = [];
       const N = 12, sp = new THREE.Sphere();
       for (const g of P.pool.pages) {
         for (const e of [...g.near, ...g.far.map((f) => Object.assign(Object.create(f), { isFar: 1 }))]) {

@@ -1,4 +1,5 @@
 // Draws the boats that run to a timetable, and their piers. Where they are: water.js; what they look like: boats.js.
+import { len } from '../../play/len.js';
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
 import { O } from '../../land/frame.js';
@@ -45,7 +46,7 @@ export function passing(E0, N0, r, t, f) {
     if (inReach(v, E0, N0, r))
       for (let no = 0; no < v.boats; no++) {
         placeBoat(v, no, t, here);
-        if (Math.hypot(here.E - E0, here.N - N0) < r) f(v, no, here);
+        if (len(here.E - E0, here.N - N0) < r) f(v, no, here);
       }
 }
 const here = {};
@@ -59,7 +60,7 @@ export function update(eye, t) {
     if (POSTS[v.trade.model]) iron(v, E0, N0);
     for (let no = 0; no < v.boats; no++) {
       placeBoat(v, no, t, at);
-      const d = Math.hypot(at.E - E0, at.N - N0) - v.boat.half;
+      const d = len(at.E - E0, at.N - N0) - v.boat.half;
       if (d > far) continue;
       const lod = d < 70 * kit.share ? 0 : d < 420 * kit.share ? 1 : 2,
         p = kit.poolFor(v.trade.model, lod);
@@ -77,7 +78,7 @@ export function update(eye, t) {
 // bollards on the piers of others
 function iron(v, E0, N0) {
   for (const q of v.stations) {
-    if (q.own || Math.hypot(q.E - E0, q.N - N0) > 90) continue;
+    if (q.own || len(q.E - E0, q.N - N0) > 90) continue;
     const p = kit.poolFor('bollard', 0);
     if (p) for (const [e, n, up] of bollards(q)) emit(p, e - O.x, level(e, n) + up, -n - O.z, q.out, 0, 0, 0, 1, 0, 0, 0);
   }
@@ -86,10 +87,10 @@ function iron(v, E0, N0) {
 function ripple(eye, x, z, a, v) {
   const W = E.G.uWake?.value;
   if (!W) return;
-  const far = (q) => (q.w ? Math.hypot(q.x - eye.x, q.y - eye.z) : 1e9);
+  const far = (q) => (q.w ? len(q.x - eye.x, q.y - eye.z) : 1e9);
   let worst = W[0];
   for (const q of W) if (far(q) > far(worst)) worst = q;
-  if (Math.hypot(x - eye.x, z - eye.z) < far(worst)) worst.set(x, z, a, v);
+  if (len(x - eye.x, z - eye.z) < far(worst)) worst.set(x, z, a, v);
 }
 /** the piers within r metres: [distance, key, make] */
 export function piers(E0, N0, r) {
@@ -97,7 +98,7 @@ export function piers(E0, N0, r) {
   for (const v of routes) {
     if (!inReach(v, E0, N0, r)) continue;
     for (const q of v.stations) {
-      const d = Math.hypot(q.E - E0, q.N - N0);
+      const d = len(q.E - E0, q.N - N0);
       if (d > r || !q.own) continue;
       const key = `${v.id} pier ${q.i}`;
       // inland one has to know the lake first: a pier built before its land has come would lie at the height of the sea

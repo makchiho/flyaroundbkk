@@ -1,5 +1,6 @@
 // Railways, boats, buses and aircraft that run by themselves, and riding in them. Where everything is follows from the clock alone
 // (timetable.js), so all players see the same train at the same place.
+import { len, len3 } from '../../play/len.js';
 import { helper } from '../../turns.js';
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
@@ -174,7 +175,7 @@ async function rails(l) {
     for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) taken.add(cell(p[0] + a * 14, p[1] + b * 14));
   }
   T.skipTrains((x, z) => home() && taken.has(cell(x + O.x, -(z + O.z))));
-  lend({ line: (id) => transit.lines.find((l) => l.id === id && l.rails), time: () => transit.time(), cars: (f) => cars.forEach((c) => f(...c)), rows }); // prettier-ignore
+  lend({ line: (id) => transit.lines.find((l) => l.id === id && l.rails), time: () => (clockAt[0] ||= transit.time()), cars: (f) => cars.forEach((c) => f(...c)), rows }); // prettier-ignore
 }
 // what is heard of the city's trains, for js/sound/metro.js: see list() in js/rail/train.js
 function rows() {
@@ -222,19 +223,21 @@ function heights(line, a, b) {
   return { from, step, top, land: L };
 }
 // the rails on the viaducts of the city, which the map has as bare slabs
+const bare = new Set(); // stretches without any: tunnels
 function irons(l, S, E0, N0, high, list, keep) {
   const Q = [0, 0, 0, 0, 0],
     r = small() ? 320 : 640;
   for (let q = 0; q < S.length; q += 2)
     for (let i = Math.max(0, Math.floor(S[q] / PIECE)); i * PIECE < Math.min(S[q + 1], l.len); i++) {
       l.course.at((i + 0.5) * PIECE, Q);
-      const d = Math.hypot(Q[0] - E0, Q[1] - N0, high * 0.7),
+      const d = len3(Q[0] - E0, Q[1] - N0, high * 0.7),
         key = `${l.id} iron ${i}`;
       if (d > r * 1.2) continue;
       keep.add(key);
-      if (d > r || wanted.has(key)) continue;
+      if (d > r || wanted.has(key) || bare.has(key)) continue;
       const b = bedOf(l, i * PIECE, Math.min((i + 1) * PIECE, l.len));
       if (b) list.push([d + 200, key, () => stand(key, 'iron', b.how, b.E, b.N, 0, 0, way)]);
+      else bare.add(key);
     }
 }
 let flying = 0;
@@ -253,7 +256,7 @@ function lay(E0, N0, high = 0) {
         const s = (i + 0.5) * PIECE;
         if (s > l.len) break;
         l.course.at(s, Q);
-        const d = Math.hypot(Q[0] - E0, Q[1] - N0);
+        const d = len(Q[0] - E0, Q[1] - N0);
         if (d > r * 1.2) continue;
         const key = l.id + ' ' + i,
           a = i * PIECE,
@@ -277,7 +280,7 @@ function lay(E0, N0, high = 0) {
       }
     for (const q of l.stations) {
       if (q.E === undefined) continue;
-      const d = Math.hypot(q.E - E0, q.N - N0),
+      const d = len(q.E - E0, q.N - N0),
         key = `${l.id} st ${q.i}`;
       if (d > r * 1.1 || l.hand.gone?.includes(q.en)) continue;
       keep.add(key);
@@ -518,7 +521,7 @@ function shaftsUp() {
 }
 /** builds a model of the worker's PLACES at country metres E, N and height h, its x axis in direction a (radians, east to north) */
 export async function stand(key, name, how, e, n, h, a, into = houses) {
-  const d = await ask('place', { name, how, table: table() });
+  const d = await ask('place', { name, how, table: await table() });
   if (wanted.get(key) !== 'asked') return;
   if (d.solid) solid.add('transit ' + key, { x: e - O.x, y: h, z: -n - O.z, yaw: a, ...d.solid });
   // turned here once, for the mesh they all share knows no turns
@@ -557,7 +560,8 @@ export function pool(name, lod) {
   if (p === undefined) {
     pools.set(k, null);
     p = null;
-    ask('car', { name, lod, table: table() })
+    table()
+      .then((t) => ask('car', { name, lod, table: t }))
       .then((d) =>
         later(() =>
           pools.set(
@@ -632,7 +636,7 @@ export function passing(E0, N0, r, t, f, city = true) {
     for (let q = 0; q < S.length; q += 2)
       l.each(t, S[q] - (l.city ? 400 : 150), S[q + 1] + 150, (no, way_, kind, s, v) => {
         l.course.at(s, A);
-        if (Math.hypot(A[0] - E0, A[1] - N0) < r)
+        if (len(A[0] - E0, A[1] - N0) < r)
           f('train', l, no, way_, {
             s,
             v,
@@ -673,10 +677,11 @@ function trains(eye, t) {
           side = q ? l.doors(q, way_) : 0,
           full = l.city ? crowded(l, no, way_, s) : 0;
         transit.stat.trains++;
+        // (its name is only made when somebody is on board of one)
+        const mine = !!transit.mine && transit.mine === `${l.id}:${no}:${way_}`;
         if (l.city) {
           l.course.at(s, A);
-          const id = `${l.id}:${no}:${way_}`;
-          if (Math.hypot(A[0] - E0, A[1] - N0) < 700 && (transit.mine === id || l.lie(s, way_)[1] > 1))
+          if (len(A[0] - E0, A[1] - N0) < 700 && (mine || l.lie(s, way_)[1] > 1))
             heard.push([l, no, way_, s, v, Math.abs(con.cars[0].at) + 11]);
         }
         for (let i = 0; i < con.cars.length; i++) {
@@ -684,7 +689,7 @@ function trains(eye, t) {
             M = MODELS[c.name],
             x = s + way_ * c.at;
           l.course.at(x, A);
-          const d = Math.hypot(A[0] - E0, A[1] - N0);
+          const d = len(A[0] - E0, A[1] - N0);
           if (d > far) continue;
           placeCar(l, way_, s, c.at, M.bogies, at);
           if (l.city && at.h < 1) continue; // in the tunnel
@@ -694,7 +699,7 @@ function trains(eye, t) {
           const first = i === 0,
             last = i === con.cars.length - 1,
             a = c.turned ? at.a + Math.PI : at.a;
-          let flags = transit.mine === `${l.id}:${no}:${way_}` ? 5 : 1; // 4: it carries the player
+          let flags = mine ? 5 : 1; // 4: it carries the player
           // lamps are on by day as well, the red ones at the end
           if (first || (last && c.turned)) flags |= c.turned ? 8 : 2;
           if (l.city ? open > 0 : stop) flags |= 16;
@@ -755,6 +760,7 @@ export async function init() {
   });
   parts.push(bloom({ line: () => transit.lines.find((l) => l.id === 'buayai'), slim: small() }));
   transit.ready = true;
+  table().catch(tell); // its words are laid out now, before the first signal or train wants them
   // for whoever plays: getting on, and flying oneself
   if (transit.play !== false)
     Promise.all([import('./ride.js'), import('./wings.js'), import('../../play/index.js')]).then(([r, a, { play, walk }]) => {
@@ -767,7 +773,7 @@ export async function init() {
       let stairs = [],
         from = [1e9, 0];
       parts.push(carrier({ play, walk, O, list: () => {
-        if (Math.hypot(near.E - from[0], near.N - from[1]) > 1 || !stairs.length) ((from = [near.E, near.N]), (stairs = home() ? strips(near.E, near.N, city.list()) : []));
+        if (len(near.E - from[0], near.N - from[1]) > 1 || !stairs.length) ((from = [near.E, near.N]), (stairs = home() ? strips(near.E, near.N, city.list()) : []));
         return stairs;
       } })); // prettier-ignore
       import('../../lm/aphiwat/mat.js').then((m) => {
@@ -813,6 +819,8 @@ export const life = {
   init: (c) => void setTimeout(() => init().catch(tell), c?.still ? 0 : 1500),
   update: (dt, eye) => update(dt, eye),
 };
+// the time of the frame: everybody on a platform asks for it. (In a list of numbers: a new one leaves no garbage)
+const clockAt = new Float64Array(1);
 let turnOf = 0,
   held = null;
 /** the time of this frame, for who moves before the picture does; anew: a frame begins, where nothing is drawn (tests) */
@@ -833,11 +841,11 @@ let lap = null; // f(name) after each part of a frame, for tools/dev/transit/pac
 export const timed = (f) => (lap = f);
 export function update(dt, eye) {
   if (!transit.ready) return;
-  const t = held ?? transit.time(),
+  const t = (clockAt[0] = held ?? transit.time()),
     E0 = eye.x + O.x,
     N0 = -(eye.z + O.z);
   lap?.('');
-  if (Math.hypot(E0 - near.E, N0 - near.N) > 120) survey(E0, N0);
+  if (len(E0 - near.E, N0 - near.N) > 120) survey(E0, N0);
   if (turnOf % 200 === 0) tidy();
   if (turnOf++ % 6 === 0) {
     lay(E0, N0, eye.y);

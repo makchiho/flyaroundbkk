@@ -89,7 +89,8 @@ export function init(canvas) {
     // a button that has the focus keeps its own two keys
     if ((c === 'Space' || c === 'Enter') && e.target.closest?.('button, a, [role=button]')) return;
     e.preventDefault();
-    if (e.repeat) return;
+    // (held since before there was anybody to walk: that counts from now on)
+    if (e.repeat) return void (/^(Key[WASD]|Arrow\w+)$/.test(c) && down.add(c));
     used('keys');
     down.add(c);
     if (ONCE[c]) taps.add(ONCE[c]);

@@ -46,9 +46,22 @@ Until it is whole the crowd's figure stands there, as it does while the tailor i
 | computer | 0.566 | 0.288 | 1.091 | 0.313 |
 | phone | 0.013 | 0.155 | 12.079 * | 0.307 |
 
-\* the buffer itself, made in one go when somebody is near for the first time (12 MB on the phone, 25 on the computer). That is still so: in the other run it was before the 48 s began. On the phone the slowest
+\* the buffer itself, made in one go when somebody is near for the first time (12 MB on the phone, 25 on the computer). In the other run it was before the 48 s began. It is gone since, see the next part. On the phone the slowest
 hundredth is higher because a body now takes several pictures, and because 15 came instead of 10. Making bodies ready at twice the distance was not tried: the pieces were enough.
 `card.cjs` again: 1211 rows and 1170 of the picture before, none wrong; `tools/test/folkclose.mjs` compares every corner and triangle written with the shape.
+
+## The empty buffer
+
+When somebody came near for the first time the whole buffer went to the card, nearly all of it zeros. Now the card is told only how large it is (`room()`, as in js/th/kit/pool.js), and the pieces of the bodies go
+straight there. The page keeps no copy of its own any more; it does not need one, for it loads again when the card is lost (js/main.js). `tools/dev/heads/first.cjs`, small stage, three runs each:
+
+| | MB in the heaviest picture before | after | ms in the calls to the card before | after | MB kept in the page before | after |
+|---|---|---|---|---|---|---|
+| phone | 12.08 | 0.29 | 6.8, 3.9, 4.8 | 0.3, 0.1, 0 | 12.1 | 0.1 |
+| computer | 25.74 | 0.36 | 11.6, 17.5, 25.4 | 0.1, 0.1, 0.1 | 25.7 | 0.3 |
+
+These are the milliseconds of the page, not of the card or the browser's own process behind it. The picture in which the buffer is made (a little before) took 4 to 5 ms with both versions. `card.cjs`: 955 rows and 923 of the
+picture before, none wrong. `pair.cjs`: 191 to 565 dots differ by more than 8, no more than the old version from itself. `folkclose.mjs` now looks at what was written to the card, all ten lists and the triangles.
 
 ## The same looks
 
@@ -87,9 +100,40 @@ Where it goes (runs with `--names`, which cost time themselves; mean ms a pictur
 The phone is well within the 4 ms for the whole page, but its worst pictures (10 to 40 ms) are not explained. On the computer `around` is the first to look at: it goes through every row of every street within reach, with a square root
 each, whenever the eye has gone 4 or 6 m or turned a little. The middle and reach of a row do not change until its round does and could be kept. Not done: js/mod/people.js has changes of `people` that are not pushed.
 
+## Garbage
+
+`node tools/dev/drive/ms.cjs CHECKOUT --go drive --garbage --top 500`, computer, driving in Bangkok, KB thrown away or kept a picture, three runs each, old and new in turn.
+
+| | before | after |
+|---|---|---|
+| the whole page | 2064, 2097, 1818 | 1683, 1787, 1594 |
+| js/mod/people.js, all functions | 131, 149, 136 | 34, 40, 32 |
+| js/th/folk/pose.js, all functions | 186, 199, 159 | 50, 52, 31 |
+| of that `fingers` | 41, 43, 33 | 2.3, 2.0, 1.1 |
+| js/th/folk/close.js | 58, 58, 48 | 33, 31, 26 |
+
+What did it:
+- `Math.hypot` leaves garbage with every call. js/play/len.js now also has `exact`, `exact3`, `exact4`: the sum of Chromium's own written out, the same to the last digit (five million random numbers each, none different).
+  The plain root of js/play/len.js differs in the last digit in four of ten: good for the eye, not for proving that nothing changed.
+- Numbers with a fraction handed to a function that is not inlined become objects: in `fingers` the turn is written out in the loop.
+- Lists made anew: `[a, b, c][j]`, `const [a, b] = m9`, `set(P, name, ...numbers)`, `for (const [k, v] of map)`, triples pushed onto a plain list (now `Found` in people.js: kept, whole numbers and distances in typed arrays).
+- Triangles of a piece on their way to the card (close.js) go through one kept array.
+
+That nothing changed: `same-pose.mjs`, 80,000 poses, every bone the same to the last bit; `same-crowd.cjs`, old and new people.js in one page with the same people, clock, eye, guests, lane and sleepers, 1500 steps on
+the phone (4034 people) and 1500 on the computer (12,438): every number meant for the card the same. With a last digit spoiled on purpose (`--spoil`) it reports 1045 of 1500 steps, so it does notice.
+
+Tried and taken out again: `rank()` written out inside `out()`, the distance left in a kept Float64Array instead of returned, and the awake told through `leadFrom()`. js/mod/people.js 34, 34, 31 before and 34, 33, 32 after
+(`update` fell by 9 KB, `dist` rose by 10); js/th/folk/index.js 17, 16, 16 before and 16, 17, 12 after. The same crowd to the last bit, but nothing won.
+
+Left: some 28 KB in `update` of people.js itself; where in it is not known. Milliseconds on foot in Yaowarat (`crowd.cjs`, phone, one run each): middle 1.2 before, 1.0 after, but the walker got stuck
+after 11 m in the second run (117 m in the first), so that is no proof of a gain. No real computer has been measured.
+
 ## Tools
 
     node tools/dev/heads/crowd.cjs CHECKOUT [phone|desk] [--names] [--slow 4]
     node tools/dev/heads/sent.cjs CHECKOUT,CHECKOUT phone|desk [--from lon,lat --to lon,lat] [--kmh 60] [--hour 10]
     node tools/dev/heads/card.cjs CHECKOUT
+    node tools/dev/heads/first.cjs CHECKOUT[,CHECKOUT] [--runs 3]
     node tools/dev/heads/pair.cjs OUT CHECKOUT CHECKOUT
+    node tools/dev/heads/same-pose.mjs FOLDER_OF_THE_OTHER_CHECKOUT
+    node tools/dev/heads/same-crowd.cjs CHECKOUT OTHER [phone|desk] [--spoil]
