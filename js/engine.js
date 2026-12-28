@@ -2623,7 +2623,9 @@ class Quarter {
   move(dx, dz) {
     this.u.uCell.value.x += dx;
     this.u.uCell.value.y += dz;
-    for (const { box } of [...this.sets, { box: this.room }]) for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
+    // (without a room as long as it has not been built: a shift may come between a file's arrival and that)
+    for (const { box } of [...this.sets, ...(this.room ? [{ box: this.room }] : [])])
+      for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
     const c = this.o?.g.boundingSphere.center;
     if (c) ((c.x += dx), (c.z += dz));
   }
@@ -3020,7 +3022,8 @@ export function frame(dt, focus, dist) {
   for (const f of hooks.under) f(e);
   land.draw?.({ renderer, camera, focus, dist });
   for (const q of quarters.values()) if (q.o) behind.drop(q.o.a, q.room);
-  for (const o of shores.concat(banks)) behind.drop(o, o.geometry.boundingBox, o.matrixWorld.elements[12], o.matrixWorld.elements[14]);
+  for (const o of shores.concat(banks))
+    behind.drop(o, o.geometry.boundingBox, o.matrixWorld.elements[12], o.matrixWorld.elements[14]);
   renderer.setRenderTarget(T.main);
   renderer.setClearColor(0, 1);
   renderer.clear();
