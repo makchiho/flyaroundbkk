@@ -1,6 +1,6 @@
 // Somebody of the street who has been knocked over: carried along, down on the ground, up again, the dust brushed off, and on their way.
 // What the body does meanwhile is js/play/hero/tumble.js, the same as for the player. No drawing and no browser here.
-//   begin(p, [vx, vz], how)     p.fall = { f, t, phase, ... } from now on, until it is over
+//   begin(p, [vx, vz], how)     how: { kind, over, carry } as below; p.fall = { f, t, phase, ... } from now on, until it is over
 //   move(p, dt, world)          instead of walking: where they are carried, round walls, not over an edge -> false when they are up again
 //   Fallen                      puts the poser of pose.js into the figure
 import { Chain } from '../../play/hero/limbs.js';
@@ -14,9 +14,17 @@ const { sin, cos, abs, hypot, max, min, sqrt, atan2, PI } = Math,
   turnTo = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
   DROP = 0.45; // nobody is thrown off a quay or a platform: a step that high stops them like a wall
 
-export function begin(p, push, { kind = null } = {}) {
-  const f = fall(push, p.yaw, { kind, dice: ((p.seed ?? 0.5) * 7919 + (p.falls = (p.falls ?? 0) + 1) * 0.618) % 1 });
-  p.fall = { f, t: 0, phase: f.keys ? 'air' : 'brush', yaw: p.yaw, turned: 0, slowed: 1, tilt: [0, 0] };
+export function begin(p, push, { kind = null, over = 0, carry = null } = {}) {
+  const f = fall(push, p.yaw, { kind, over, dice: ((p.seed ?? 0.5) * 7919 + (p.falls = (p.falls ?? 0) + 1) * 0.618) % 1 });
+  p.fall = {
+    f,
+    t: 0,
+    phase: f.keys ? 'air' : 'brush',
+    yaw: p.yaw,
+    slowed: 1,
+    tilt: [0, 0],
+    carry: f.keys && carry?.secs ? carry : null,
+  };
   p.act = f.keys ? null : 'stumble';
   p.t = 0;
   p.eyes = null;
@@ -24,6 +32,13 @@ export function begin(p, push, { kind = null } = {}) {
   p.ring = p.roof = null;
   p.held = f.time + 0.6;
   return f;
+}
+// a vehicle that hits somebody takes them along for a moment (carry: { v: [vx, vz], secs }), and they are out of its way when it lets go
+function pace({ f, carry }, t) {
+  const v = go(f, t);
+  if (!carry || t > carry.secs + 0.25) return v;
+  const k = 1 - max(0, t - carry.secs) / 0.25;
+  return [v[0] + (carry.v[0] - v[0]) * k, v[1] + (carry.v[1] - v[1]) * k];
 }
 /** bx, bz: where their round has them. Moves p.off, p.x, p.y, p.z, p.yaw */
 export function move(p, dt, bx, by, bz, world) {
@@ -33,9 +48,9 @@ export function move(p, dt, bx, by, bz, world) {
   const was = s.phase,
     now = at(f, s.t),
     // several small steps for a slow machine: nobody goes through a thin wall
-    n = max(1, Math.ceil((f.speed * dt) / 0.2));
+    n = max(1, Math.ceil((max(f.speed, s.carry ? hypot(...s.carry.v) : 0) * dt) / 0.2));
   for (let i = 0; i < n; i++) {
-    const v = go(f, s.t - dt + ((i + 0.5) * dt) / n).map((q) => (q * s.slowed * dt) / n);
+    const v = pace(s, s.t - dt + ((i + 0.5) * dt) / n).map((q) => (q * s.slowed * dt) / n);
     if (abs(v[0]) + abs(v[1]) < 1e-5) break;
     const x = p.x + v[0],
       z = p.z + v[1],
@@ -52,12 +67,22 @@ export function move(p, dt, bx, by, bz, world) {
     if (d > 0.02) s.slowed *= 1 - 0.7 * min(1, d / (hypot(v[0], v[1]) + 1e-6));
     p.y = world.height ? world.height(p.x, p.z, p.y, p.y) : p.y;
   }
+  // somebody who lies there is longer than wide: neither head nor feet in a wall
+  if (f.keys && s.t > 0.3 && now.phase !== 'up' && now.phase !== 'brush') {
+    const a = f.yaw + f.turn;
+    for (const l of [0.75, -0.75]) {
+      const out = world.push(p.x + sin(a) * l, p.z - cos(a) * l, 0.16, p.y + 0.14, 0.4, PUSH),
+        d = hypot(out[0], out[1]),
+        k = d > 0.005 ? min(1, (2.6 * dt) / d) : 0;
+      ((p.x += out[0] * k), (p.z += out[1] * k));
+    }
+  }
   p.off[0] = p.x - bx;
   p.off[1] = p.z - bz;
   p.offV[0] = p.offV[1] = 0;
   s.phase = now.phase;
   if (f.keys) {
-    p.yaw = turnTo(s.yaw + now.turned);
+    if (s.t >= f.land) p.yaw = turnTo(now.facing);
     p.go = p.speed = 0;
     // the ground they lie on is not always level: from head to foot, and across
     if (world.height && s.t >= f.land && was === 'air') {
@@ -102,7 +127,7 @@ export class Fallen {
   }
   /** after poser.set(): P is the pose it was given */
   pose(P, s) {
-    const now = at(s.f, s.t);
+    const now = at(s.f, s.t, this.poser.yaw);
     if (!now.fig || now.share <= 0) return;
     const { poser } = this,
       { q, p } = poser,

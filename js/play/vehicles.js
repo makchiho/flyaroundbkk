@@ -14,6 +14,7 @@ import { SPECS, LIST } from './vehicles-specs.js';
 import { MODELS, modelOf } from '../traffic/models.js';
 import { paintOf } from './garage/index.js';
 import { play } from './index.js';
+import { bank } from './bank.js';
 import * as solid from './solid.js';
 import { among } from './lanes.js';
 import { each } from '../traffic/about.js';
@@ -354,7 +355,9 @@ export function shove(b, h) {
   if (!ride) return;
   const m0 = massOf(b);
   // one of the traffic that only gets a push stays in its lane; a real knock takes it out of the row, see js/play/shunt.js
-  if (ride.from === 'traffic' && (h.hard < 2 || hypot(h.jx, h.jz) < m0 * 0.7)) {
+  // (nor does one that is pushed on and on: after half a metre it gives in)
+  if (ride.from === 'traffic' && h.jx * h.jx + h.jz * h.jz > 0) b.id.heaved = (b.id.heaved || 0) * 0.995 + hypot(h.dx, h.dz);
+  if (ride.from === 'traffic' && !(b.id.heaved > 0.5) && (h.hard < 2 || hypot(h.jx, h.jz) < m0 * 0.7)) {
     const k = 0.6 / m0;
     Tr.sim.knock(b.id, h.dx + h.jx * k * 0.2, -(h.dz + h.jz * k * 0.2), h.hard);
     return;
@@ -445,7 +448,7 @@ const FIXED = { fixed: true };
 const W = {
   push: solid.push,
   // only what stands still: a bike that lies is so low that it would climb onto its own box, higher with every picture
-  ground: (x, z, y) => solid.ground(x, z, y, FIXED),
+  ground: (x, z, y) => solid.ground(x, z, y - 0.3, FIXED), // (a kerb it gets over)
   solids,
   // everybody, the player too
   all(x, z, r, out) {
@@ -494,7 +497,7 @@ function mend(s, dt) {
     }
     const [x, y] = [s.x + (c * v.wb) / 2, -(s.z - (n * v.wb) / 2)],
       [px, py] = Tr.sim.point(way, T.p, v.lane.o + v.j);
-    Object.assign(v, { p: T.p, x, y, h: s.y, ex: x - px, ey: y - py, el: 9, ed: 0, rx: x - c * v.wb, ry: y - n * v.wb, rh: s.y, an: s.a, off: 0, shy: 0, past: null, daze: 0, wait: 0, dents: s.dents }); // prettier-ignore
+    Object.assign(v, { p: T.p, x, y, h: s.y, ex: x - px, ey: y - py, el: 9, ed: 0, rx: x - c * v.wb, ry: y - n * v.wb, rh: s.y, an: s.a, off: 0, shy: 0, past: null, daze: 0, wait: 0, dents: s.dents, heaved: 0 }); // prettier-ignore
     gone(s);
     Tr.sim.join(v);
     v.v = max(0.5, s.go || 0);
@@ -691,6 +694,11 @@ export function room(id, x, z, yaw = null, me = null) {
         a = atan2(-uz, ux);
       if (free(px, pz, a, g.y)) return { x: px, z: pz, y: g.y, a };
     }
+  }
+  // no street, and only water here: on the bank then, not at the bottom
+  if (solid.wet(x, z) !== null) {
+    const dry = bank(x, z, S, me);
+    if (dry) return dry;
   }
   const g = solid.ground(x, z, level(x, z));
   return { x, z, y: g.y, a: yaw === null ? 0 : PI / 2 - yaw };

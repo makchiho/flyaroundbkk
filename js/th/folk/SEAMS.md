@@ -28,7 +28,7 @@ where `play.ride.matrix` goes. `folk.alight(who, x, y, z)` lets them out beside 
 `folk.knock(person or id, [vx, vz], { kind })`: somebody awake is knocked over by what comes with that speed (metres a second in the scene). They
 fly, slide, stop at walls and edges, lie, sit up, get up, brush the dust off and go back to what they did. Without `kind` it is chosen by the speed:
 `stumble` `sit` `back` `roll` `bonnet`. Meanwhile `person.fall.phase` is `air`, `lie`, `sit`, `up`, `brush`: the moments to say something. Whom one
-does not hit (children, monks) is for the caller to know. Comes back null for somebody who lies there already or sits in a vehicle.
+does not hit is for the caller to know: `spared(person)` in js/th/folk/crash.js, which does all this for whatever the player drives (`play.bodies`). Comes back null for somebody who lies there already or sits in a vehicle.
 
 `const p = folk.put({ id, E, N, y, yaw, role, name, look, act, with, lines, ask, reach })` puts somebody in the country who is there whenever
 you come near; y only where it is not the ground. `role`, `look`, `act` are names from js/th/folk/cast.js, all optional. `sit` (metres, height of the

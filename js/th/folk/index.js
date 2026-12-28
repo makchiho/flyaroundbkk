@@ -12,6 +12,7 @@ import { hooks } from '../../hooks.js';
 import { land, KIND } from '../../land/index.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { Minds, Person, REACH } from './mind.js';
+import { bodies } from './crash.js';
 import { whoIs, dressFor } from './cast.js';
 import { KNEELS } from './temple.js';
 import { fit } from './fit.js';
@@ -154,6 +155,7 @@ function sense(dt) {
     const s = play.ride.size; // [width, height, length]
     me.size[0] = s ? s[0] / 2 : 0.8;
     me.size[1] = s ? s[2] / 2 : 1.7;
+    me.high = s ? s[1] : 1.6;
     if (play.input.horn) minds.sign !== 'horn' && minds.gesture('horn', true);
     else if (minds.sign === 'horn') minds.gesture('horn', false);
   }
@@ -471,7 +473,9 @@ let quiet = 0;
 // something has happened that people have a word for; not everybody says it, and never all at once
 function remark(p, topic) {
   if (p.with) return;
-  const often = { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 1, stare: 0.3, gather: 0.35 }[topic] ?? 0.4;
+  const often =
+    { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 1, shock: 1, knocked: 1, stare: 0.3, gather: 0.35 }[topic] ??
+    0.4;
   if ((quiet > 0 && topic !== 'miss' && topic !== 'wai' && topic !== 'bump') || roll(p, 3) > often) return;
   quiet = 2.2;
   const l = talk.say(topic, p.who, now(), {}, roll(p, 4));
@@ -799,6 +803,8 @@ const word = (p, topic) => {
 export function start() {
   if (minds) return folk;
   minds = new Minds(world, phone() ? 16 : 30);
+  // whoever drives into them: js/play/wheels-thing.js
+  (play.bodies ??= []).push((x, z, r, out) => bodies(minds, x, z, r, out));
   things = new Things(phone() ? 90 : 170);
   company = new Company(Object.assign(outdoors, { minds, now }));
   risen();

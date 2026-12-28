@@ -2,11 +2,13 @@
 // lands, slides, lies there for a moment, sits up, gets up and brushes the dust off. Only numbers in here, no drawing and no browser.
 //
 //   const f = fall([vx, vz], yaw, { kind?, dice })    the push, metres a second in the scene; yaw: which way they looked
-//   const a = at(f, t)   -> { fig, turned, phase, over }   t: seconds since; fig for figure() below
-//   turned: how far the body has to be turned for it (add it to yaw, clockwise); it changes in one step, and the figure takes that back
+//   const a = at(f, t, yaw)  -> { fig, facing, phase, over }   t: seconds since; fig for figure() below, share: how much of it counts
+//   facing: which way they look in the end, as yaw; whoever moves the body turns it that way as soon as it lies. yaw: how the body is turned
+//   just then. The figure looks the same whatever that is: a turn from one picture to the next is not seen
 //   go(f, t)             -> [vx, vz] how fast they are carried along just then
 //   figure(m, p, fig, w) puts body m = { rest, c: Chain } into it, or w of the way there; p is a pose of pose.js
 //   slope(m, p, q)       ... on ground that is turned by q
+//   quick: the player, who wants to go on: hardly lies there, and gets up in one go
 //   KINDS                back, roll, bonnet, sit, stumble; f.kind says which one it has become, f.time how long all of it takes
 import { clamp, mix, qmul, spin, ss, turn } from './maths.js';
 import { BONE, SIDES, handFrame } from './rig.js';
@@ -55,7 +57,7 @@ const tween = (a, b, k) => {
 const but = (f, more) => ({ ...f, ...more });
 
 /** how it goes on for somebody who is hit; dice: 0..1, the same for everybody who watches */
-export function fall([vx, vz], yaw, { kind = null, dice = 0.5 } = {}) {
+export function fall([vx, vz], yaw, { kind = null, dice = 0.5, quick = false, over = 0 } = {}) {
   const v = hypot(vx, vz),
     way = v > 0.05 ? atan2(vx, -vz) : yaw + PI, // the way they are carried, as yaw counts
     from = wrap(way - yaw), // 0: hit from behind, PI: from in front, plus: carried to their right
@@ -72,7 +74,7 @@ export function fall([vx, vz], yaw, { kind = null, dice = 0.5 } = {}) {
   const side = from > 0 ? 1 : -1,
     lies = kind === 'roll' ? way + side * (PI / 2) : behind && kind !== 'sit' ? way : way + PI;
   f.turn = wrap(lies - yaw);
-  const up = kind === 'bonnet' ? clamp(0.75 + v * 0.05, 0.9, 1.45) : 0,
+  const up = kind === 'bonnet' ? max(clamp(0.75 + v * 0.05, 0.9, 1.45), over && (over + 0.3 - 0.75) / 0.5) : 0, // over: how high the car is
     land = (f.land = kind === 'sit' ? 0.42 : kind === 'bonnet' ? 0.95 + 0.12 * (up - 0.9) : 0.62);
   f.speed = kind === 'sit' ? clamp(v * 0.5, 0.8, 2) : kind === 'bonnet' ? clamp(v * 0.42, 2, 6) : clamp(v * 0.62, 1.8, 6.5);
   const front = behind && kind !== 'roll' && kind !== 'sit',
@@ -81,7 +83,11 @@ export function fall([vx, vz], yaw, { kind = null, dice = 0.5 } = {}) {
     more = (fig) => but(fig, { pose: [fig.pose[0] + round[0], fig.pose[1], fig.pose[2] + round[1]] }),
     hit = behind ? FIGURES.hitBehind : FIGURES.hit;
   if (kind === 'sit')
-    K.push([0.14, but(FIGURES.hit, { at: [0, 0.8, -0.1] })], [land, FIGURES.plump], [land + 1.1 + r(2) * 0.9, FIGURES.plump]);
+    K.push(
+      [0.14, but(FIGURES.hit, { at: [0, 0.8, -0.1] })],
+      [land, FIGURES.plump],
+      [land + (quick ? 0.35 : 1.1 + r(2) * 0.9), FIGURES.plump],
+    );
   else {
     let down = front ? FIGURES.front : FIGURES.back,
       t = land;
@@ -110,28 +116,29 @@ export function fall([vx, vz], yaw, { kind = null, dice = 0.5 } = {}) {
       );
     }
     f.slid = t;
-    K.push([t + 0.5 + r(2) * 1.3 + min(v, 10) * 0.06, down]);
+    K.push([t + 0.5 + (quick ? -0.2 : r(2) * 1.3 + min(v, 10) * 0.06), down]);
   }
   // ---- and up again ----
   const lay = K[K.length - 1][0];
   f.lies = lay;
   const past = (dt, fig) => K.push([K[K.length - 1][0] + dt, more(fig)]);
-  if (front) (past(0.75, FIGURES.fours), past(0.35, FIGURES.fours));
-  else if (kind === 'sit') (past(0.45, FIGURES.sat), past(0.8, FIGURES.sat));
-  else (past(0.5, FIGURES.prop), past(0.45, FIGURES.sat), past(0.75 + r(3) * 0.8, FIGURES.sat));
+  const k = quick ? 0.72 : 1;
+  if (front) (past(0.75 * k, FIGURES.fours), quick || past(0.35, FIGURES.fours));
+  else if (kind === 'sit') quick || (past(0.45, FIGURES.sat), past(0.8, FIGURES.sat));
+  else (past(0.5 * k, FIGURES.prop), past(0.45 * k, FIGURES.sat), quick || past(0.75 + r(3) * 0.8, FIGURES.sat));
   f.rises = K[K.length - 1][0];
-  if (!front) past(0.5, FIGURES.turnUp);
-  (past(0.45, FIGURES.knee), past(0.35, FIGURES.halfUp), past(0.45, FIGURES.stand));
+  if (!front) past(0.5 * k, FIGURES.turnUp);
+  (past(0.45 * k, FIGURES.knee), past(0.35 * k, FIGURES.halfUp), past(0.45 * k, FIGURES.stand));
   f.stands = K[K.length - 1][0];
   f.time = f.stands + 2.2; // brushes the dust off
   f.keys = K;
   return f;
 }
 /** what the body does t seconds after the blow */
-export function at(f, t) {
+export function at(f, t, yaw = f.yaw) {
   const phase = t < f.land ? 'air' : !f.keys || t >= f.stands ? 'brush' : t < f.lies ? 'lie' : t < f.rises ? 'sit' : 'up',
-    out = { phase, over: t >= f.time, fig: null, turned: 0, share: 0 };
-  if (!f.keys || t >= f.stands) return ((out.turned = f.turn), out);
+    out = { phase, over: t >= f.time, fig: null, facing: f.yaw + f.turn, share: 0, shut: 0 };
+  if (!f.keys || t >= f.stands) return out;
   const K = f.keys;
   let i = 0;
   while (i < K.length - 2 && t > K[i + 1][0]) i++;
@@ -153,11 +160,8 @@ export function at(f, t) {
   if (t > f.land + 0.8) fig.back[0] += 0.012 * sin(t * 1.9);
   if (t > f.lies + 0.6 && t < f.rises + 0.2)
     fig.neck[1] += 0.28 * sin((t - f.lies) * 7) * ss(0.6, 0.9, t - f.lies) * ss(1.7, 1.2, t - f.lies);
-  // turned the way they will lie: at first by the figure, from the ground on by the body itself
-  const share = f.land > 0 ? ss(0.05, f.land * 0.95, t) : 1,
-    there = t >= f.land;
-  out.turned = there ? f.turn : 0;
-  const w = there ? 0 : -f.turn * share;
+  // while they fly they turn the way they will lie
+  const w = yaw - f.yaw - f.turn * ss(0.05, f.land * 0.95, t);
   fig.hips = qmul(spin(Y, w), qmul(euler(fig.pose[0], 0, fig.pose[1]), spin(Y, fig.pose[2])));
   const [x, , z] = fig.at;
   ((fig.at[0] = x * cos(w) + z * sin(w)), (fig.at[2] = z * cos(w) - x * sin(w)));

@@ -1,9 +1,9 @@
 // What people do while they talk to somebody: small things, each once, and then the hands are at rest again. They last as long as LAST in acts.js
 // says and come and go by themselves. Written like the acts there; heights in the space of the chest: the chin 0.12, the belt -0.35.
 import { clamp, mix, slow, ss, h1 } from './pose.js';
-import { face, glance, hand, plus, to } from './reach.js';
+import { GRIP, face, glance, hand, plus, to } from './reach.js';
 
-const { sin, max, abs } = Math;
+const { sin, abs } = Math;
 // there by `a` seconds, gone again by `end`: hands need more than half a second for the way up, or they whip
 const once = (k, t, a, end, off = 0.6) => k * ss(0, a, t) * (1 - ss(end - off, end, t));
 // 1 for a moment about `at`
@@ -15,6 +15,8 @@ export const TIMES = {
   open: 3, close: 2.6, touch: 3, press: 2.4, key: 2.8, wear: 2.6, hold: 3.4, pour: 3.4, pull: 3, fan: 3.4, tell: 3, laugh: 3, point: 3, wave: 2.8,
 }; // prettier-ignore
 
+/** how far a mouth is open that says something, t seconds from the first word: some four syllables a second, no two alike; between words the lips meet */
+export const syllables = (t) => (0.12 + (0.5 + 0.25 * sin(t * 9.1)) * (0.5 + 0.5 * sin(t * 25 - 1.2 + 1.6 * sin(t * 7.3)))) * ss(-0.95, -0.7, sin(t * 3.4 + 0.3)); // prettier-ignore
 /** somebody who talks. Most of what is said is said without the hands; now and then one of them says it too, low, before the belly */
 export function speak(P, k, t, sd) {
   const p = t * 0.3 + sd * 31,
@@ -28,8 +30,8 @@ export function speak(P, k, t, sd) {
   else if (kind < 0.36)
     for (const q of ['L', 'R']) hand(P, q, on * k, [0.15, -0.29 + b, 0.27], [-0.22, 0.1, 0.96], [-0.85, 0.5, 0], 'loose', 0.2);
   else if (kind < 0.46) hand(P, s, on * k, [0.13, -0.2 + b, 0.26], [-0.25, 0.55, 0.75], [-0.75, 0.1, -0.5], 'pinch', 0.22);
-  const syll = max(0, sin(t * 11.3 + sin(t * 2.1) * 2)) * (0.5 + 0.5 * slow(t * 1.3 + sd * 5));
-  face(P, k, null, 0.12 + 0.5 * max(0, syll), 0.25 * slow(t * 0.9 + sd));
+  // half of the time it is the other one's turn
+  face(P, k, null, syllables(t + sd * 60) * ss(-0.35, -0.1, slow(t * 0.35 + sd * 20)), 0.25 * slow(t * 0.9 + sd));
   plus(P, 'head', k, 0.035 * sin(t * 2.3 + sd * 7), 0.03 * slow(t * 0.8), 0.04 * slow(t * 1.1));
 }
 
@@ -43,7 +45,11 @@ export const GESTURES = {
     hand(P, 'R', k, [0.065, -0.415 + b, 0.2 + z], [-0.8, -0.45, 0.2], [-0.2, 0.1, -0.95], 'easy', 0.25);
   },
   behind(P, k) {
-    for (const s of ['L', 'R']) to(P, 'arm' + s, k, -0.42, 0.1, -0.5, 0.75, 0.4);
+    // one hand holds the other behind the back, at the height of the belt
+    to(P, 'armL', k, -0.37, 0.22, 1.71, 0.78, -1.53);
+    to(P, 'armR', k, -0.4, 0.22, 1.71, 0.86, -1.47);
+    to(P, 'gripL', k, ...GRIP.easy);
+    to(P, 'gripR', k, ...GRIP.easy);
     plus(P, 'chest', k, 0.02);
   },
   drowse(P, k, t, w) {
