@@ -100,7 +100,7 @@ export async function mid(a, b) {
   const i = await index();
   if (!i) return made.mid(a, b);
   if (!i.hasWide.has(key(a, b))) return null;
-  const T = await files.wide(a, b, !i.slim ? 'full' : thrift.phone ? 'phone' : 'slim');
+  const T = await files.wide(a, b, i.half && thrift.phone ? 'phone' : i.slim ? 'slim' : 'full');
   if (!T) return null;
   const k = T.k ? files.cover(T) : null,
     h = files.heights(T, 513);

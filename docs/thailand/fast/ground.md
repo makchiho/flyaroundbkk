@@ -98,13 +98,22 @@ The worker gives the same land byte for byte (checksum of all 146 pieces round P
 
 ## The wide squares (th/land/mg): lighter files, tools/wide.py
 
-`python3 tools/wide.py [land folder]` writes, from th/land/mg, `th/land/ms/` for computers (without the two tables of water, which nobody reads) and `th/half/mg/` for phones (also: cover with a dot for
-every 78 m, the kind most of the four have), and says `"slim": true` in th/land/index.json; `--check` compares every number. Without that word, or where a file is missing, the game reads mg/ as before:
+`python3 tools/wide.py [land folder]` writes, from th/land/mg, `th/land/ms/` for everybody (without the two tables of water, which nobody reads) and says `"slim": true` in th/land/index.json. Only with
+`--phones` it also writes `th/half/mg/` for phones (cover with a dot for every 78 m, the kind most of the four have) and says `"half": true`: that waits until after the post; `--check` compares every number. Without these words, or where a file is missing, the game reads mg/ as before:
 run it again after the pipeline has written the index. mg/ itself is not touched, but no longer needed online.
 
-- 157 squares here: 88.5 MB -> 80.2 for computers, 43.8 for phones; an arrival reads four of them. 90 s for all, the check 11 s. The land's worker on a phone 3 MB less (packed cover, five squares).
+- 157 squares here: 88.5 MB -> 80.2 without the water, 43.8 with 78 m; an arrival reads four of them. 90 s for all, the check 11 s. With 78 m the land's worker on a phone holds 3 MB less.
 - Computers: heights and cover the same number for number. Phones: pictures at 844 x 390 (three times as many dots) from 300 m up at Phu Kradueng, Khao Yai and Chiang Mai, two ways each, in the dry
   season and in September. Dots that differ by more than 8 of 255, a million: Phu Kradueng 1661 and 650 dry, 4037 and 6443 in September (fields seen past the edge of the plateau); Khao Yai as many as between two
-  runs of the same; Chiang Mai 464 and 130 dry (none between two runs), in September fewer than between two runs. Side by side at six times the size I cannot tell which is which, so phones have 78 m at every distance.
+  runs of the same; Chiang Mai 464 and 130 dry (none between two runs), in September fewer than between two runs. Side by side at six times the size I cannot tell which is which, so 78 m will do at every distance.
 - A first round of these pictures was worth nothing: the server of the workshop gives out its own copy of the index (.work/th), and both rounds read mg/. The numbers above are from runs whose files were
   counted in the server's log.
+
+## Before the first picture: triangles of the water and main roads of Bangkok (tools/shore.mjs)
+
+js/static.js reads js/land/cut.bin (141 kB) for data/watercut.png (480 kB) and js/land/mains.bin (203 kB) for data/major.png (330 kB): **811 -> 344 kB**. Files in data/ are unchanged, and where a new one is missing
+the old one is read (looked at: phone and computer start, nothing but two warnings).
+
+- The triangles were whole numbers, three to a triangle; now one, the corner over a side that is known (js/triangles.js). The same 282,068, each the same way round: the tool checks it whenever it writes.
+- Main roads in steps of 5 cm (they were 32-bit floats). Of 54,109 points none moves by more than 3 cm on either axis; of 151,286 street lamps along them there are 4 fewer.
+- The worker is no slower: water after 0.7 to 0.8 s, 0.8 to 1.2 before, one run each way, twice. `node tools/shore.mjs --check` says whether the three files go with the data.

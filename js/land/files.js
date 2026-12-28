@@ -51,7 +51,7 @@ async function sheet(name, only) {
 // only: ['h'] for its 513 x 513 heights alone, a small part of the file
 export const tile = (A, B, only) => sheet('g/' + whole(A, B), only);
 // A wide square, 80 km. tools/wide.py makes lighter files of them, without their water, which nobody reads, and for a phone with a dot of cover for
-// every 78 m; index.json says `slim` when they are there, and one that is missing all the same is taken from the full ones
+// every 78 m; index.json says `slim` and `half` when they are there, and one that is missing all the same is taken from the full ones
 export const wide = async (a, b, kind = 'full') => {
   const name = whole(a, b);
   return (kind !== 'full' && (await sheet((kind === 'phone' ? '../half/mg/' : 'ms/') + name))) || sheet('mg/' + name);

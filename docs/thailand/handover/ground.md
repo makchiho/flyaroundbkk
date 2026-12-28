@@ -267,5 +267,6 @@ anew). 194 along all coasts. Larger ones and those far from the sea are left alo
 - What the land's worker holds is packed: js/land/tight.js (`tight`, `byte`, `sparse`). Read `t.k`, `t.town`, `whole.d` only through `byte()`; the water's level `t.w` is whole numbers, `surface()` makes metres of them.
   Who holds what: `WHO=1 node --expose-gc tools/dev/ground/worker-memory.mjs LON,LAT`; who makes rubbish: tools/dev/ground/young.cjs; seconds until the land stands: tools/dev/ground/arrive.cjs.
 - js/th/pads.js is asked for every blade and every dot of the windows: nothing in it may make an object or a list. An outline knows distances only up to `soft`.
-- Wide squares: tools/wide.py makes th/land/ms (computers) and th/half/mg (phones) from th/land/mg; index.json says `slim` when they are there (js/land/sources.js, `thrift`). In the workshop the server's own copy of
+- Wide squares: tools/wide.py makes th/land/ms and, with `--phones`, th/half/mg (cover at 78 m, for phones only, not before the post) from th/land/mg; index.json says `slim` and `half` when they are there (js/land/sources.js, `thrift`). In the workshop the server's own copy of
   the index counts: .work/th/land/index.json.
+- `node tools/shore.mjs` whenever data/water.png, watercut.png or major.png is new (`--check`): js/land/shore.bin, cut.bin, mains.bin.
