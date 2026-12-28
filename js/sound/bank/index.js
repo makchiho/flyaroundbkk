@@ -9,7 +9,8 @@ import { dances } from './dances.js';
 import { street } from './street.js';
 import { south } from './south.js';
 import { feast } from './feast.js';
-export const BANK = { ...wild, ...air, ...town, ...hand, ...north, ...dances, ...street, ...south, ...feast };
+import { knocks } from './knocks.js';
+export const BANK = { ...wild, ...air, ...town, ...hand, ...north, ...dances, ...street, ...south, ...feast, ...knocks };
 // -> { ch: [Float32Array, ...], sr, gain }: with that gain it is as loud as its `level` says, heard from `ref` metres
 // small: for a phone. One channel instead of two; `wide` says that there were two and that the desk may make them again out of the one.
 // Not so with `beat: true`: what has a beat must not be heard twice.

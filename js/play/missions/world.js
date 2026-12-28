@@ -1017,7 +1017,17 @@ function scene(spec, run) {
       if (a) ((a.extra = true), (a.on = at.point || at.deck !== undefined ? at : null));
     }
   }
-  if (!at && play.mode === 'foot') apart(Object.keys(spec.cast ?? {}));
+  if (!at && play.mode === 'foot') {
+    apart(Object.keys(spec.cast ?? {}));
+    // who stands turns all of themselves to whoever has come, not only the head: the camera counts on their face
+    for (const id in spec.cast ?? {}) {
+      const a = actors.get(id);
+      if (!a || a.sits || a.with || cast(id)?.animal) continue;
+      const to = atan2(me.E - a.E, me.N - a.N),
+        off = turn(to - (a.yaw ?? to));
+      if (abs(off) > 0.4) a.turns = to - Math.sign(off) * 0.15;
+    }
+  }
   const s = new Stage(eyeOf, { ...spec, cast: spec.cast ?? {} }, lines);
   W.stage = s;
   if (spec.pass) railway();
