@@ -201,8 +201,16 @@ const pace = () => {
       };
       look();
     });
-    await p.locator(has('drive') ? 'text="Drive"' : 'text="Walk"').first().click({ timeout: 60000 }).catch((e) => console.log(e.message.slice(0, 80))); // prettier-ignore
+    // pressed as a finger does it: Playwright's own click() first waits for the page several times over, which cost a busy laptop five seconds
+    const at = await p.evaluate((name) => {
+      const b = [...document.querySelectorAll('button')].find((q) => q.textContent.trim() === name && q.offsetParent),
+        r = b?.getBoundingClientRect();
+      b?.addEventListener('click', () => fetch('/mark/heard'), { once: true, capture: true });
+      return r && [r.x + r.width / 2, r.y + r.height / 2];
+    }, has('drive') ? 'Drive' : 'Walk'); // prettier-ignore
     marks.tapped = now();
+    if (at) await p.mouse.click(...at);
+    else console.log('no such button');
     while (!marks.step && Date.now() < until) {
       if (!has('late') || marks.foot) await p.keyboard.down('KeyW'); // a key that is held says so again and again
       await new Promise((r) => setTimeout(r, 100));

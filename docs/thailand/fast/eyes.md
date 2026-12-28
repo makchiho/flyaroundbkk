@@ -137,3 +137,22 @@ places, which look from other heights. MB asked for before the first picture:
 | laptop | 14.5 - 15.8 | **10.7 - 11.6** |
 
 No gain in seconds: slow phone, nine runs each in turns, 25.1 on average before and 25.8 after, with 23.5 to 29.5 between single runs.
+
+**The first ten seconds in the street** (`minute.cjs --step --ten`, `--drive` for the car; packed page, in turns, nothing drawn by the card). After the first step a laptop showed
+some 10 pictures a second, and 58 a minute later: no single part is slow, the city goes on being built for 30 to 60 seconds and all of it presses into the same
+pictures. Building had a fifth of the time since the last picture, so long pictures made the next ones longer. Now, for 20 s after the eye has come down into
+the street, it has 6 ms of each; the streets go before places more than 1.5 km off (js/engine.js `stream`, js/hooks.js `runJobs`); and the signs of Siam's blocks are
+painted one by one, each a job of its own (js/hero/sign.js; alone that was no proven gain).
+
+| | pictures in 10 s, before | after | tasks over 100 ms, before | after |
+| --- | --- | --- | --- | --- |
+| laptop, on foot | 92 110 96 | **152 136 129** | 33 25 30 | **12 20 16** |
+| laptop, by car | 107 87 | **130 124** | 34 43 | **18 21** |
+| phone, on foot | 268 280 | 282 276 | 4 4 | 1 2 |
+
+Not paid for with a street that is finished later: laptop on foot 44 31 45 s before, 40 44 45 s after. Tasks over 50 ms are about as many as before (89 and 83 on average), only shorter.
+What did not help: the 6 ms for good instead of for 20 s. The slow phone then had its last streets later (68 s and more than 70, against 63 and 48).
+
+**Corrected:** I wrote that a laptop does not hear the tap on Walk for 6 to 9 seconds. That was the tool: Playwright's click() waits for the page before it presses. Pressed as a
+finger does it, the page hears it within 0.01 to 0.24 s. The wait itself is real, it only lies after the tap. When Walk or Drive is tapped as soon as the first
+picture is there, seconds from the tap to the first step: laptop on foot 12.5 to 16.3, by car 20 to 24, phone on foot 3.6 to 4.5. This change does not alter that.
