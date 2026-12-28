@@ -62,6 +62,18 @@ for (const [day, early] of Object.entries(EARLY)) {
     });
   }
   assert(found > 10, 'no walls round empty plots');
+  // a bridge that crosses this street without any height is a roadway: no wall on it (one stood across the motorway to Pattaya). High up it may
+  const over = (h) => ({ x: [-30, -30], y: [-300, 300], w: 24, c: 0, f: 22, g: [0, 0], h: [h, h], name: null }),
+    onIt = [0, 6].map((high) => {
+      let n = 0;
+      for (let i = 0; i < 6; i++) {
+        const o = furnish({ mid: [30000 + i * 1250, 90000], half: N / 2, old: false, month: 1, roads: [road, over(high)], next: [], boxes, cover: new Uint8Array(64).fill(6), points: [], trees: [], floors: null, sea: null, homes: 2000, schools: [], bars: [], walls: [], beach: [], fronts: new Int32Array(18).fill(-1) }); // prettier-ignore;
+        o.K.forEach((k, q) => (n += /^(wall(Block|Iron)|fencePost)$/.test(KINDS[k].name) && Math.abs(o.rows[q * 16] + 30) < 11));
+      }
+      return n;
+    });
+  assert(onIt[0] === 0, `${onIt[0]} pieces of wall on a roadway`);
+  assert(onIt[1] > 0, 'nor below a high bridge: then this test sees nothing');
   assert(!kinds.guide, 'guide posts on a pavement');
   assert(kinds.telBox || kinds.bench, 'nothing on the bare stretches of a pavement');
 }

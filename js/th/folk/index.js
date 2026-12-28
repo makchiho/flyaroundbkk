@@ -441,6 +441,7 @@ function carry() {
     [p.x, p.z] = [at(0), at(2)];
     p.y = at(1) - 0.445 * p.who.size;
     p.yaw = p.home = Math.atan2(m[0], -m[2]);
+    p.lean = Math.asin(Math.max(-0.7, Math.min(0.7, m[9]))); // on two wheels everybody lies into the bend
     p.along = true;
     p.place = [p.x, p.y, p.z];
   }

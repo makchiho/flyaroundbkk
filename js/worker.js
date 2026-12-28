@@ -785,6 +785,8 @@ function lanes(T, tx, ty, W, pins, around) {
   join(parts.flat());
   return parts.map((L) => L.map((l) => ({ ...l, ...worth(l, 0.08, 0.06), f: l.h ? l.f | 4 : l.f })));
 }
+/** [[line, ...], ...] with the unpaved ones first, else in the order they had */
+export const beneath = (draw) => [...draw.filter(([L]) => L.f & 8), ...draw.filter(([L]) => !(L.f & 8))];
 // Where a road simply goes on under another name, or without lamps, its two pieces meet edge to edge: each gets the same way across
 // for that end (`meet`, for its first point and its last). Everywhere else a piece runs on a little, level, so that crossings close; up a
 // hill that would let the one end sink into the ground and the other stand out like a step
@@ -1371,7 +1373,8 @@ if (self.name !== 'static')
           o.X = ((k % 4) + 0.5) * S;
           o.Y = ((k >> 2) + 0.5) * S;
           if (roads) o.mouths = new Mouths([...draw.map(([L]) => L), ...beside(roads, k, S, round)]);
-          for (const [L, x, y] of draw) ribbons(L, o, x, y);
+          // what is drawn later lies on top: a track of earth ends at the asphalt and does not run across it
+          for (const [L, x, y] of beneath(draw)) ribbons(L, o, x, y);
           for (const j of T.up ? J : [])
             if (T.up[j]) {
               const L = hall(T, j);
