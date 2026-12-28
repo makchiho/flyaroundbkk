@@ -56,7 +56,7 @@ export function build(P) {
   for (const ring of [LAKE, POOL]) kerb(P, ring, -0.04, 2.2);
   P.skin(morning);
   // the footbridge from the south bank, and the short one to the islet
-  P.part('bridges', { near: 140 }, (g) => {
+  P.part('bridges', { near: 140, close: 0 }, (g) => {
     jetty(g, [[-86, 2.8], [-64.5, 2.8], [-43, 2.8]], 0.3, 2.5, { down: 2.4, rail: 0.95, every: 2.7, colour: 0x8f7a60 }); // prettier-ignore
     jetty(g, [[1.9, 54.6], [2.1, 72]], 0.3, 2, { down: 2.4, rail: 0.95, every: 2.7, colour: 0x8f7a60 }); // prettier-ignore
   });

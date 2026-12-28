@@ -61,6 +61,7 @@ globalThis.document = {
 let inner = null,
   made = null;
 globalThis.Worker = class {
+  terminate() {}
   constructor(url) {
     if (!/transit/.test(String(url))) return;
     made = this;

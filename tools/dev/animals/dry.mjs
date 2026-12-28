@@ -47,6 +47,7 @@ globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { grow } = await import(process.cwd() + '/js/th/animals/flesh.js');
 const { KINDS } = await import(process.cwd() + '/js/th/animals/kinds/index.js');
 globalThis.Worker = class {
+  terminate() {}
   postMessage(id) {
     setTimeout(() => this.onmessage({ data: { id, A: grow(KINDS[id], [0, 1, 2]) } }), 0);
   }
