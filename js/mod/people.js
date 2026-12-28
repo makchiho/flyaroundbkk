@@ -859,6 +859,31 @@ export function lead(x, h, z, yaw, walk, step, pace, li, seed, who, pose = 0, go
   a[i + 11] = pose;
   a.set(who, i + 12);
 }
+// the same out of a kept list of numbers [x, h, z, yaw, walk, step, pace, li, seed, pose], for whoever moves hundreds in every picture: a number handed
+// to a function is an object thrown away
+export function leadFrom(q, who) {
+  if (led.n >= GUESTS) return;
+  const i = led.n++ * W,
+    a = led.a;
+  a[i] = q[0];
+  a[i + 1] = q[1];
+  a[i + 2] = q[2];
+  a[i + 3] = q[5];
+  a[i + 4] = q[4];
+  a[i + 5] = q[6];
+  a[i + 6] = 0;
+  a[i + 7] = q[3];
+  a[i + 8] = q[8];
+  a[i + 9] = q[7];
+  a[i + 10] = 4;
+  a[i + 11] = q[9];
+  a.set(who, i + 12);
+}
+/** what in strideOf() belongs to the person: strideOf = (0.6 + (0.58 * pace) / root) * size * sway */
+export const strideParts = (seed, who) => {
+  const size = 0.55 + (0.65 * (who[11] % 256)) / 255;
+  return { size, root: Math.sqrt(size), sway: 0.95 + 0.1 * h1(F(F(seed) * 7)) };
+};
 // the way that person goes in one double step
 export const strideOf = (pace, seed, who) => {
   const size = 0.55 + (0.65 * (who[11] % 256)) / 255;
