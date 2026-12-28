@@ -1,6 +1,6 @@
-// Worker: draws the squares of the map (ink.js) from the files (atlas.js) and hands them over as pictures.
+// In the helper: draws the squares of the map (ink.js) from the files (atlas.js) and hands them over as pictures.
 import { paint } from './ink.js';
-import { gather } from './atlas.js';
+import { gather, SMALL } from './atlas.js';
 /** done(canvas, more) is called once with what is there at once, and again if hills and borders come later. -> that second part, to be begun when there is time */
 export async function square({ E, N, k, size, s }, canvas, done) {
   const D = await gather(E, N - size * k, E + size * k, N, k),
@@ -25,7 +25,7 @@ const wait = [],
 let busy = 0,
   climbing = 0;
 async function next() {
-  if (busy > 2 || !wait.length) return;
+  if (busy > (SMALL ? 0 : 2) || !wait.length) return;
   const m = wait.pop();
   busy++;
   try {
@@ -45,21 +45,21 @@ async function next() {
   next();
 }
 async function climb() {
-  if (climbing > 1 || !hills.length) return;
+  if (climbing > (SMALL ? 0 : 1) || !hills.length) return;
   climbing++;
   await hills.pop().later();
   climbing--;
   climb();
 }
-if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope)
-  self.onmessage = (e) => {
-    if (e.data.drop) {
-      for (const L of [wait, hills]) {
-        const i = L.findIndex((m) => m.id === e.data.drop);
-        if (i >= 0) (L.splice(i, 1), self.postMessage({ id: e.data.drop, err: 'dropped' }));
-      }
-      return;
+/** A square to draw, or { drop: its number } */
+export function order(e) {
+  if (e.data.drop) {
+    for (const L of [wait, hills]) {
+      const i = L.findIndex((m) => m.id === e.data.drop);
+      if (i >= 0) (L.splice(i, 1), self.postMessage({ id: e.data.drop, err: 'dropped' }));
     }
-    wait.push(e.data);
-    next();
-  };
+    return;
+  }
+  wait.push(e.data);
+  next();
+}

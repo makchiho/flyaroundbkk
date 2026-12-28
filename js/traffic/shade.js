@@ -37,6 +37,7 @@ attribute vec4 iA;  // x, y, z, heading
 attribute vec4 iB;  // paint, variant + 8 * tone
 attribute vec4 iC;  // pitch, roll, wheel angle, flags + seed (flags: 1 brake, 2 left, 4 right, 8 lights on, 16 parked, nobody inside, 32 times 0 to 15 how far it has faded)
 uniform vec3 uCam;
+uniform float uRain;
 #ifdef BIGS
 uniform vec4 uB[36], uT[16];
 #endif
@@ -51,7 +52,8 @@ ${WORN}const vec3 TONE[8] = vec3[8](vec3(1.), vec3(.78, .44, .02), vec3(.72, .72
 void main() {
   float part = floor(aM / 32. + .001), var = mod(iB.w, 8.), tone = floor(iB.w / 8. + .001), sd = fract(iC.w), fl = floor(iC.w);
   vec3 p = position, n = normal;
-  // parts: 1..6 by variant, 7 a rider, absent when parked, 8 and 9 one half of the vehicles each, 10 not on parked ones, 11 to 13 by thirds
+  // parts: 1..6 by variant, 7 a rider, absent when parked, 8 and 9 one half of the vehicles each, 10 not on parked ones, 11 to 13 by thirds,
+  // 14 only while it is dry
 #ifdef BIGS
   // four buses from one: taller above the first metre, the nose leaning back
   if (var < .5) var = 4.;
@@ -61,7 +63,7 @@ void main() {
   p.y += up_ * (Z.x - 1.);
 #endif
   bool gone = part > .5 && (part < 6.5 ? abs(part - var) > .5 : part < 7.5 ? var > 4.5 : part < 8.5 ? sd >= .5 : part < 9.5 ? sd < .5
-            : part < 10.5 ? mod(fl, 32.) > 15.5 : abs(floor(fract(sd * 7.13) * 3.) - (part - 11.)) > .5);
+            : part < 10.5 ? mod(fl, 32.) > 15.5 : part > 13.5 ? uRain > .03 && mod(fl, 32.) < 15.5 : abs(floor(fract(sd * 7.13) * 3.) - (part - 11.)) > .5);
   if (gone) p = vec3(0., .3, 0.);
   vL = p;
   vO = n;

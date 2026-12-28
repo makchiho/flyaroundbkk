@@ -99,7 +99,7 @@ export function things(E, N, high, small, wanted, keep) {
   const out = [];
   if (!L) return (known(), out);
   const fine = small ? 220 : 420,
-    far = Math.min(14000, (small ? 3500 : 7000) + high * 5);
+    far = Math.min(14000, (small ? 3000 : 5000) + high * 5);
   L.forEach((o, i) => {
     const d = Math.hypot(o.E - E, o.N - N, high * 0.7),
       a = 'hall ' + i,

@@ -15,6 +15,7 @@ import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
 import { atWork, given, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
+import { scrap } from './row.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
 import { initLights, updateLights } from './lights.js';
@@ -107,13 +108,17 @@ export const Q = {
   photo: 2048,
   wide: 16000, // how far the overview photographs reach
   landing: false, // the same behind the screen of a jump, js/play/hud/panels.js
+  blind: false, // something opaque covers the whole picture: nothing is drawn, and that time goes into building
   early: false, // behind the loading screen: only what lies round the eye, the rest follows once the city is on show
   slim: false, // phones: nothing is kept ready that is not in sight
   tier: 2, // lens effects, see mod/lens.js
   keen: false, // stills: nothing left out that takes a few frames to find out
 }; // quality; the governor moves these
+const NONE = { color: [1, 1, 1], uv: [0, 0], uv1: [0, 0], aK: [0, 0] }; // what a shape has that says nothing about it
 const mat = (vs, fs, u = {}, o = {}) =>
-  new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { ...G, ...u }, ...o });
+  Object.assign(new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { ...G, ...u }, ...o }), {
+    defaultAttributeValues: NONE,
+  });
 export { mat, shadowsDirty, temples };
 // Marks a material whose objects move by themselves: opaque alpha of .98 instead of 1 tells the antialiasing (TAA_FS) to
 // forget them quickly, so they leave no trail. Works on any fragment shader that ends with main().
@@ -297,13 +302,48 @@ function warm(most = 1) {
   }
   let shown = 0; // the first drawing with a program costs time once more: two a frame, except behind the loading screen
   for (const [m, w] of wanting) {
-    if (shown >= 2 && !Q.early && !Q.keen) break;
+    if (shown >= 2 && !Q.early && !Q.blind && !Q.keen) break;
     if (renderer.properties.get(m).currentProgram?.isReady() === false) continue;
     for (const [o, mask] of w) o.layers.mask = mask;
+    if (Q.blind) unused.push(w[0][0]);
     wanting.delete(m);
     shown++;
   }
   return n;
+}
+// The first drawing with a program costs time, and so does handing over what it draws with. While something covers the picture (Q.blind) the new
+// ones are drawn a few at a time into a single dot, instead of all of them in the first picture after it, which would stand still for that long
+const unused = [],
+  ONLY = 1 << 30;
+function prime(ms) {
+  const t = performance.now(),
+    eye = camera.layers.mask,
+    to = T.main;
+  while (unused.length && performance.now() - t < ms) {
+    const o = unused.shift(),
+      S = [scene, shadowScene].find((S) => {
+        let q = o;
+        while (q.parent) q = q.parent;
+        return q === S;
+      });
+    if (S !== scene || !o.layers.mask) continue;
+    const { mask } = o.layers,
+      { frustumCulled, visible } = o;
+    o.layers.mask = camera.layers.mask = ONLY;
+    o.frustumCulled = false;
+    o.visible = true;
+    to.scissor.set(0, 0, 1, 1);
+    to.scissorTest = true;
+    renderer.setRenderTarget(to);
+    renderer.render(scene, camera);
+    renderer.getContext().flush();
+    to.scissorTest = false;
+    renderer.setRenderTarget(null);
+    o.layers.mask = mask;
+    o.frustumCulled = frustumCulled;
+    o.visible = visible;
+  }
+  camera.layers.mask = eye;
 }
 // Before the first picture everything is handed over, a few a frame, and nothing is drawn until the driver has finished: asking for a
 // program that is not ready stops the graphics process until it is, and on Windows, where that can take half a minute, the browser
@@ -489,7 +529,6 @@ function handBack() {
   scrap(this.array);
   this.array = null;
 }
-const scrap = (a) => a?.buffer.byteLength && a.buffer.transfer?.(0);
 const unsent = [],
   sent = (g) => !(g.isInstancedBufferGeometry ? g.attributes.aA || g.attributes.iA : g.attributes.position).array;
 // alone: nobody else reads its arrays
@@ -713,9 +752,11 @@ class Cell {
       g.setAttribute('aQ0', new THREE.InterleavedBufferAttribute(ib, 3, 0));
       g.setAttribute('aQ1', new THREE.InterleavedBufferAttribute(ib, 2, 3));
       if (D.poly.ag) g.setAttribute('aG', new THREE.BufferAttribute(D.poly.ag, 2));
-      this.poly = add(frugal(g), mat(POLY_VS, FS, this.u), mat(POLY_VS, DEPTH, this.u), 0, 'cell poly');
+      const u = { ...this.u, uCell: (this.from = v(uCell.value.clone())) };
+      this.poly = add(frugal(g), mat(POLY_VS, FS, u), mat(POLY_VS, DEPTH, u), 0, 'cell poly');
       this.o.push(this.poly);
     }
+    this.raw = { a: D.a, b: D.b, ag: D.ag, n: D.n, poly: D.poly }; // until they are joined with those of the rest (Blocks)
     if (D.g) this.g = { ...D.g, n: null, x: x + S / 2, z: z - S / 2 }; // drawn together with the rest of the file (Streets)
     if (D.d) {
       const g = plain(D.d, sp);
@@ -754,6 +795,9 @@ class Cell {
     this.rank = dd > L.y ? 0 : dd > L.z ? 1 : 2;
     if (this.tree) this.tree.b.visible = dd < TFAR.value;
   }
+  get plain() {
+    return !!this.blocks && this.tone === this.blocks.tone && this.u.uNear.value < 0.5;
+  }
   // before the picture or the river's mirror is drawn: only what can be seen in it
   pose(mirror) {
     const on = cone.intersectsBox(this.space),
@@ -763,10 +807,16 @@ class Cell {
       low = mirror && mirror !== true && d > 600 && this.crest - mirror.y < d * 0.02,
       inland = mirror && (low || !(this.bank ??= byRiver(this)));
     if (this.box) {
-      this.box.a.visible = on && !low;
-      this.box.g.instanceCount = this.n[inland ? 0 : mirror ? Math.min(this.rank, d > 2500 ? 0 : d > 700 ? 1 : 2) : this.rank];
+      const r = inland ? 0 : mirror ? Math.min(this.rank, d > 2500 ? 0 : d > 700 ? 1 : 2) : this.rank;
+      // what neither has a photograph for its roofs nor real houses among its own is drawn together with its neighbours
+      this.boxes = !on || low ? -1 : this.plain && r < (Q.slim ? 1 : 2) ? r : null;
+      this.box.a.visible = this.boxes === null;
+      this.box.g.instanceCount = this.n[r];
     }
-    if (this.poly) this.poly.a.visible = on && !inland;
+    if (this.poly) {
+      this.outlines = !on ? -1 : inland ? 0 : +this.plain;
+      this.poly.a.visible = on && !inland && !this.plain;
+    }
     // where the ground is a photograph, streets fade into it at 420 m, all but their lamplight
     const bare = this.u.uPh.value.w > 0.5 && d > 420 && G.uNight.value <= 0;
     this.street = on && !mirror && d < 9000 && !bare ? 1 : -1;
@@ -777,18 +827,20 @@ class Cell {
     }
     if (this.tree) this.tree.a.visible = on && (mirror ? d < 900 : thinTrees(this.cx + '_' + this.cy, d));
   }
-  photo(t, rect) {
+  // wide: the one of the whole square
+  photo(t, rect, wide) {
     this.u.tPhoto.value = t;
+    this.tone = t && (wide ? t : this); // what its roofs are coloured by: nothing, that of the square or one of its own
     const p = this.u.uPh.value;
     if (t) p.set(rect[0], rect[1], 1 / rect[2], 1);
     else p.w = 0;
+    this.blocks?.dress();
   }
   // the scene is measured from another point
   move(dx, dz) {
     const { uCell, uPh } = this.u;
     for (const p of [this.mid, this.ball.center, this.space.min, this.space.max]) ((p.x += dx), (p.z += dz));
-    uCell.value.x += dx;
-    uCell.value.y += dz;
+    for (const u of [uCell, this.from]) if (u) ((u.value.x += dx), (u.value.y += dz));
     uPh.value.x += dx;
     uPh.value.y += dz;
   }
@@ -847,8 +899,9 @@ function slide(o, dx, dz, like) {
 const settled = (o) => (home() ? o : slide(o, -O.x, -O.z));
 // Draws only some of the shapes that were joined: neighbours in one go
 class Runs {
-  constructor({ g, ends }, m, ro, name) {
-    Object.assign(this, { ends, m, ro, name });
+  // gap: how much of what is out of sight may be drawn to spare a call
+  constructor({ g, ends }, m, ro, name, gap = 1 / 0) {
+    Object.assign(this, { ends, m, ro, name, gap });
     this.list = [add(frugal(g, true), m, null, ro, name).a];
   }
   move(dx, dz) {
@@ -865,7 +918,7 @@ class Runs {
         continue;
       }
       let to = r + 1;
-      for (let q = to; q < n && want[q]; q++) if (want[q] === 1) to = q + 1;
+      for (let q = to; q < n && want[q] && ends[q] - ends[to] <= this.gap; q++) if (want[q] === 1) to = q + 1;
       if (ends[to] > ends[r]) {
         const o = (list[k] ??= slide(add(again(list[0].geometry), this.m, null, this.ro, this.name).a, 0, 0, list[0]));
         o.visible = true;
@@ -880,6 +933,148 @@ class Runs {
     for (const o of this.list) {
       scene.remove(o);
       o.geometry.dispose();
+    }
+  }
+}
+// The houses of the cells of a file, drawn together wherever nothing sets one cell apart from the next: most of the city beyond the next streets.
+// The outlines lie in one buffer, of which a cell near by draws its own part. The boxes are laid out once more: a row of the tall ones, which
+// is all that is seen of a cell far out, and a row of the ordinary houses as well. The smallest are gone where this begins to pay
+const PATH = [0, 1, 5, 4, 8, 12, 13, 9, 10, 14, 15, 11, 7, 6, 2, 3], // the cells one after the other, each beside the one before
+  TALL = v(new V3(1e6, 1e9, 1e9)); // which of them are the tall ones, see aK in js/shade/box.js
+class Blocks {
+  constructor(cells) {
+    const { cx, cy } = cells[0],
+      place = (c) => (c.cx & 3) + (c.cy & 3) * 4;
+    this.cells = cells = [...cells].sort((a, b) => PATH.indexOf(place(a)) - PATH.indexOf(place(b)));
+    this.at = v(new V3(GX + (cx & ~3) * S, -(GY + (cy & ~3) * S), S)); // the corner of the square
+    this.u = { uCell: this.at, tPhoto: v(null), uPh: v(new V4()), tNear: noTex, uNear: v(0), uAway: away };
+    this.ball = new THREE.Sphere(this.at.value.clone().set(this.at.value.x + S * 2, 0, this.at.value.y - S * 2), S * 4); // asked for when things are put in order
+    this.want = new Int8Array(cells.length);
+    if (cells.some((c) => c.raw.poly)) this.outlines();
+    this.rows = (Q.slim ? [0] : [0, 1]).map((r) => this.row(r)).filter(Boolean); // on phones memory is dearer than calls
+    for (const c of cells) ((c.raw = null), (c.blocks = this));
+    this.dress();
+  }
+  // those that wear the photograph of the square go together, or else those that wear none
+  dress() {
+    const c = this.cells.find((c) => c.tone && c.tone !== c);
+    this.tone = this.u.tPhoto.value = c?.tone || null;
+    if (c) this.u.uPh.value.copy(c.u.uPh.value);
+    else this.u.uPh.value.w = 0;
+  }
+  outlines() {
+    const { cells } = this,
+      L = cells.map((c) => c.raw.poly),
+      sum = (k) => L.reduce((n, q) => n + (q?.[k].length || 0), 0),
+      p = new Float32Array(sum('p')),
+      n = new Float32Array(p.length),
+      a = new Float32Array(sum('a')),
+      i = new Uint32Array(sum('i')),
+      ag = L.some((q) => q?.ag) && new Float32Array((p.length / 3) * 2),
+      ends = [0];
+    let at = 0,
+      to = 0;
+    L.forEach((q, k) => {
+      if (q) {
+        const x = (cells[k].cx & 3) * S,
+          z = -(cells[k].cy & 3) * S;
+        p.set(q.p, at * 3);
+        for (let j = at * 3; j < at * 3 + q.p.length; j += 3) ((p[j] += x), (p[j + 2] += z));
+        n.set(q.n, at * 3);
+        a.set(q.a, at * 5);
+        if (q.ag) ag.set(q.ag, at * 2);
+        for (let j = 0; j < q.i.length; j++) i[to + j] = q.i[j] + at;
+        at += q.p.length / 3;
+        to += q.i.length;
+      }
+      ends.push(to);
+    });
+    const g = plain({ p, n, i }, this.ball),
+      ib = new THREE.InterleavedBuffer(a, 5);
+    g.setAttribute('aQ0', new THREE.InterleavedBufferAttribute(ib, 3, 0));
+    g.setAttribute('aQ1', new THREE.InterleavedBufferAttribute(ib, 2, 3));
+    if (ag) g.setAttribute('aG', new THREE.BufferAttribute(ag, 2));
+    this.runs = new Runs({ g, ends }, mat(POLY_VS, FS, this.u), 0, 'cell poly', 6000);
+    this.runs.list[0].frustumCulled = false; // Blocks.pose() knows better
+    cells.forEach((c, k) => {
+      if (!c.poly) return;
+      const part = again(g);
+      part.boundingSphere = c.ball;
+      part.setDrawRange(ends[k], ends[k + 1] - ends[k]);
+      c.poly.g.dispose();
+      c.poly.g = c.poly.a.geometry = c.poly.b.geometry = part;
+      c.from.value.copy(this.at.value);
+    });
+  }
+  row(r) {
+    const { cells } = this,
+      ends = [0];
+    for (const c of cells) ends.push(ends.at(-1) + (c.raw.a ? c.raw.n[r] : 0));
+    const n = ends.at(-1);
+    if (!n) return null;
+    const a = new Uint16Array(n * 10), // aA, aB, aK
+      ag = cells.some((c) => c.raw.ag) && new Float32Array(n * 2);
+    cells.forEach((c, k) => {
+      const q = c.raw;
+      for (let j = ends[k], i = 0; j < ends[k + 1]; j++, i++) {
+        for (let e = 0; e < 4; e++) ((a[j * 10 + e] = q.a[i * 4 + e]), (a[j * 10 + 4 + e] = q.b[i * 4 + e]));
+        a[j * 10 + 8] = c.cx & 3;
+        a[j * 10 + 9] = (c.cy & 3) + (i < q.n[0] ? 0 : 4);
+        if (q.ag) ((ag[j * 2] = q.ag[i * 2]), (ag[j * 2 + 1] = q.ag[i * 2 + 1]));
+      }
+    });
+    const all = [new THREE.InstancedInterleavedBuffer(a, 10), ag && new THREE.InstancedInterleavedBuffer(ag, 2)],
+      // the same buffers read from the first house of a cell on
+      from = cells.map((_, k) => {
+        const g = inst(boxG, {}, 0, this.ball),
+          at = ends[k];
+        for (const [name, size, o] of [['aA', 4, 0], ['aB', 4, 4], ['aK', 2, 8]]) g.setAttribute(name, new THREE.InterleavedBufferAttribute(all[0], size, at * 10 + o, false)); // prettier-ignore
+        if (ag) g.setAttribute('aG', new THREE.InterleavedBufferAttribute(all[1], 2, at * 2, false));
+        return g;
+      });
+    frugal(from[0], true);
+    return { r, ends, from, list: [], m: mat(BOX_VS, FS, { ...this.u, uCnt: TALL, uLod: LOD }, { side: 2 }) };
+  }
+  pose() {
+    const { cells, want } = this,
+      n = cells.length;
+    if (this.runs) {
+      cells.forEach((c, k) => (want[k] = c.outlines ?? -1));
+      this.runs.lay(want);
+    }
+    for (const { r, ends, from, list, m } of this.rows) {
+      let used = 0;
+      for (let k = 0; k < n; k++) {
+        if (cells[k].boxes !== r || ends[k + 1] === ends[k]) continue;
+        let to = k + 1;
+        for (let q = to; q < n && (cells[q].boxes === r || cells[q].boxes === -1) && ends[q] - ends[to] < 200; q++)
+          if (cells[q].boxes === r) to = q + 1;
+        const o = (list[used] ??= add(from[k], m, null, 0, 'cell box').a);
+        o.frustumCulled = false;
+        o.visible = true;
+        o.geometry = from[k];
+        o.geometry.instanceCount = ends[to] - ends[k];
+        used++;
+        k = to - 1;
+      }
+      for (; used < list.length; used++) list[used].visible = false;
+    }
+  }
+  move(dx, dz) {
+    this.at.value.x += dx;
+    this.at.value.y += dz;
+    this.ball.center.x += dx;
+    this.ball.center.z += dz;
+    this.u.uPh.value.x += dx;
+    this.u.uPh.value.y += dz;
+  }
+  free() {
+    this.runs?.free();
+    this.runs?.m.dispose();
+    for (const { from, list, m } of this.rows) {
+      for (const o of list) scene.remove(o);
+      for (const g of from) g.dispose();
+      m.dispose();
     }
   }
 }
@@ -1051,7 +1246,7 @@ function unpack(w, k, raw, among) {
   const f = {};
   files.set(k, f);
   (w.tiles ??= new Map()).set(k, f); // what it has begun and not finished
-  w.postMessage({ id: k, url: tileURL(k), raw, soon: tileURL(k) ? soon(k) : null, among }, raw ? [raw] : []);
+  w.postMessage({ id: k, url: tileURL(k), raw, soon: soon(k), among }, raw ? [raw] : []);
 }
 // Which of the sixteen cells of a square the first picture needs: those in sight and those near by, which throw shadows into it. The others
 // come while it is being drawn, for they are half of the work and more; what stands further off than DEEP is a skyline over the roofs, as it is
@@ -1059,7 +1254,14 @@ function unpack(w, k, raw, among) {
 const DEEP = 3300;
 let opening = null;
 const facing = new V3();
+// Where a jump ends it is those within CLOSE of the feet: there everything else follows at once
+const CLOSE = 600;
+let landing = null; // the place in the scene, as long as the screen of a jump stands
 function soon(k) {
+  if (landing) {
+    const list = close(k);
+    return list.length && list.length < 16 ? list : null;
+  }
   const o = Q.early && home() && opening;
   if (!o) return null;
   const [a, b] = k.split('_').map(Number),
@@ -1077,12 +1279,23 @@ function soon(k) {
   }
   return list.length && list.length < 16 ? list : null;
 }
+// the cells of a square within CLOSE of where a jump ends
+function close(k) {
+  const [a, b] = k.split('_').map(Number);
+  return [...Array(16).keys()].filter((i) => {
+    const x = GX + (a * 4 + (i % 4)) * S - landing.x,
+      z = -(GY + (b * 4 + (i >> 2)) * S) - landing.z;
+    return Math.hypot(Math.max(x, -x - S, 0), Math.max(-z, z - S, 0)) < CLOSE;
+  });
+}
 /** The first picture is on its way: now for what it does not show */
 export function rest() {
   opening = null;
   for (const w of workers) if (w.tiles?.size) w.postMessage({ rest: true });
 }
-let streamed = 0,
+let held = false, // the squares about the feet of whoever has jumped are still on their way: everything else waits
+  streamed = 0,
+  dark = 0, // when Q.blind began
   high = 0; // of the eye above the ground
 /** How high the eye is above the ground under it, in metres: what decides how much detail is worth drawing */
 export const alt = () => high;
@@ -1117,8 +1330,16 @@ export function stream(eye, focus) {
     if (!Q.early || Math.hypot(eye.x - opening.x, eye.z - opening.z) > 200 || x * opening.dx + z * opening.dz < 0.95 * l) rest();
   }
   want.sort((a, b) => a[0] - b[0]);
+  landing = Q.landing ? { x: px, z: pz } : null;
+  hooks.landing = !!landing;
   stat.want = want.length;
   stat.first = Math.max(stat.first, want.length + files.size); // some may be under way since before the first turn (fetchAhead)
+  if (landing) {
+    // where a jump ends the squares about the feet have the processor to themselves until their first cells are there
+    const first = want.filter(([, k]) => close(k).length);
+    held = !!first.length || [...files].some(([k, f]) => !f.cells && !f.err && close(k).length);
+    if (held) want.splice(0, Infinity, ...first);
+  } else held = false;
   while (want.length) {
     const w = hand();
     if (!w) break;
@@ -1147,6 +1368,7 @@ export function stream(eye, focus) {
       const { cells: L, second } = j.part;
       for (const q of L) q.early = false;
       j.f.sheets ??= [];
+      if (L.some((c) => c.raw.a || c.raw.poly)) j.f.sheets.push(new Blocks(L));
       if (L.some((c) => c.e)) j.f.sheets.push(new Slabs(L));
       if (L.some((c) => c.g)) j.f.sheets.push(new Streets(L, hilly(j.k)));
       far(j.k, false);
@@ -1159,7 +1381,9 @@ export function stream(eye, focus) {
   const now = performance.now(),
     share = Math.min(80, (now - streamed) * (waiting(eye, 3000) ? 0.2 : 0.1));
   streamed = now;
-  runJobs(Math.max(Q.jobs, share), eye, Q.jobs >= 30); // behind the loading screen the streets come first
+  // beneath a map that covers everything building gets nearly all of it, once the flight on that map is over
+  if (!Q.blind) dark = now;
+  runJobs(Math.max(Q.jobs, share, now - dark > 1800 ? 50 : 0), eye, Q.jobs >= 30); // behind the loading screen the streets come first
   sendAhead(Q.jobs > 5 ? 8e6 : 2e6);
   warm(Q.jobs > 5 ? 6 : 3);
   for (const c of cells.values()) c.lod(eye);
@@ -1172,7 +1396,7 @@ export function stream(eye, focus) {
   if (!inside() && !town(eye) && !(Q.landing && street(eye)) && !(Q.early && home() && (stat.want || busy || !stat.files)))
     land.stream?.(eye, focus);
   // (the far view of the country needs seven megabytes of heights, and the hands that unpack the city)
-  if (!inside() && !town(eye)) horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
+  if (!inside() && !town(eye) && !held) horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
 // for them further out, and those of all loaded cells are near a hundred megabytes: they are dropped there and unpacked again in time.
@@ -1305,6 +1529,7 @@ function onTile(e) {
   else if (!opening) w.postMessage({ rest: true });
   if (e.data.err) {
     console.error('tile', k, e.data.err);
+    f.err = true;
     return;
   }
   stat.bytes += e.data.bytes || 0;
@@ -1524,7 +1749,7 @@ function bindCell(c) {
   const a = ptex.get(c.cx + '_' + c.cy),
     b = ptex.get('o' + (c.cx >> 2) + '_' + (c.cy >> 2)),
     h = a && a.t ? a : b && b.t ? b : null;
-  c.photo(h && photos.has(c.cx + '_' + c.cy) ? h.t : null, h && h.rect);
+  c.photo(h && photos.has(c.cx + '_' + c.cy) ? h.t : null, h && h.rect, h === b);
 }
 export const rebind = bind;
 // Phones draw Bangkok's grounds from the uppermost to the lowest, and each marks where it lies (64), so that no dot is painted that another
@@ -2432,6 +2657,7 @@ const HAL = (i, b) => {
 export let moved = 0;
 // What stands between the finished scene and the screen. js/mod/lens.js fits the film camera here.
 export const camlens = { finish: null };
+let unseen = false; // the last one was not drawn (Q.blind)
 export function frame(dt, focus, dist) {
   const e = camera.position,
     U = G;
@@ -2467,11 +2693,20 @@ export function frame(dt, focus, dist) {
   moved = mv;
   // the view has jumped rather than travelled: nothing remembered from the last frame is of use
   camera.getWorldDirection(look);
-  const cut = first || e.distanceTo(was.eye) > Math.max(40, dist * 0.5) || look.dot(was.look) < 0.8;
+  const cut = first || unseen || e.distanceTo(was.eye) > Math.max(40, dist * 0.5) || look.dot(was.look) < 0.8;
   was.eye.copy(e);
   was.look.copy(look);
   if (cut) for (const f of hooks.cut) f(e);
   for (const f of hooks.draw) f(dt);
+  if ((unseen = Q.blind)) {
+    // the land chooses its squares, and the shaders of what has come are made ready, so that the first picture after this has them all
+    posed(camera, false);
+    land.draw?.({ renderer, camera, focus, dist });
+    prepare();
+    prime(12);
+    return 0;
+  }
+  stat.drawn = (stat.drawn || 0) + 1;
   const nsh = shadows(focus, dist, dt, (cut && !first) || dt < 0.002);
   for (const m of lampSet) m.visible = G.uNight.value > 0.02;
   drawMirror(focus, cut || Q.keen);

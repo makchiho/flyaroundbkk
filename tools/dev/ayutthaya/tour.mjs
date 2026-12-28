@@ -1,10 +1,10 @@
-// node tools/dev/ayutthaya/tour.mjs : the timetabled boat round Ayutthaya by the numbers: its depth, its stops, and how near it comes to other boats
+// node tools/dev/ayutthaya/tour.mjs [ayutthaya-round] : the timetabled boat round Ayutthaya by the numbers: its depth, its stops, and how near it comes to other boats
 import { readFile } from 'node:fs/promises';
 import { tile, shore, setRoot, TILE, WEST, SOUTH } from '../../../js/land/files.js';
 import { Voyage } from '../../../js/th/transit/water.js';
 setRoot(new URL('../../../th/land/', import.meta.url).href);
 globalThis.fetch = async (u) => { const b = await readFile(new URL(u)).catch(() => null); return new Response(b, { status: b ? 200 : 404 }); };
-const W=JSON.parse(await readFile(new URL('../../../js/th/transit/data/water.json', import.meta.url),'utf8'));const r=W.routes.find(r=>r.id==='ayutthaya');
+const W=JSON.parse(await readFile(new URL('../../../js/th/transit/data/water.json', import.meta.url),'utf8'));const r=W.routes.find(r=>r.id===(process.argv[2]||'ayutthaya'));
 const v=new Voyage(r);
 const E0=400,N0=65000,SZ=5000,n=1251,A=Math.floor((E0-WEST)/TILE),B=Math.floor((N0-SOUTH)/TILE),T=await tile(A,B),D=shore(T,{n,x:E0-WEST-A*TILE,y:N0-SOUTH-B*TILE,size:SZ,nodes:true});
 const deep=(E,N)=>D[Math.round((N-N0)/4)*n+Math.round((E-E0)/4)]/10;

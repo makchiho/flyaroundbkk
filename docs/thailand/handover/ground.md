@@ -81,7 +81,7 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 
 12. Terraces: only the finest table (1.2 m, some 300 m round the eye) has the steps in its heights. The next one keeps the smooth slope and land.js draws treads,
     walls and level water by the pixel from the height (`terr`), with the same line for `stair()` as height.js: change both. Seen above Mae Chaem from 60 m.
-14. Limestone hills are missing or cut down all over the country: docs/thailand/lost-hills.md and .csv.
+14. Limestone hills that the height filter had cut down (docs/thailand/lost-hills.md) are given back by a patch: see "Hills given back". They come back as wooded cones; bare rock faces show only where the ground gets steep enough, mostly by the sea.
 13. The high bank behind the beach at Khao Lak is 16 m in the survey; whether tree tops are in it is not known.
 
 14. From far off a thin greenish line still crosses the Gulf at Bangkok's border (country metres 7586, -13730, 900 m up, looking 180, fov 15; or 9000, -27370, 532 m up). From near it is gone.
@@ -201,3 +201,30 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 1. The list "Never seen", and a drive of 20 km without a hole or a jolt.
 2. What is left of the list of `eyes` (fault 8). 3. The shared wind in the grass. 4. A graphics card: milliseconds; then `?phone` and Windows.
 5. `karstWall()` beside this part's own rock, and the better of the two. 6. Every region to be known at a glance: southern hills, central plain.
+
+## Hills given back
+
+- `js/land/hills.js` adds to the heights of a tile what the filter took from small hills: `raise()` for fine and coarse tiles, `raiseWide()` for the
+  squares of 80 km. Called in `js/land/sources.js`, so everybody who asks js/land/height.js has them. The sheet of the whole country does not know them.
+- Data: `js/land/hills/A_B.png`, one small file for a square of 80 km, asked for with the first tile in it. Bangkok's own ground has none.
+- Made by `tools/dev/ground/hills/`: `survey.mjs` (heights, cover, houses, roads of a tile), `around.mjs` (places, main roads), `hills.py` (the rule, at
+  its head). RAW is the surface model on our points, by `DEM.on()` of pipeline/country/land_sources.py. When the country is computed again with a better
+  filter, the patch has to go or be made anew, or the hills stand twice.
+- Near houses and roads the ground stays low and rises away from them at 1.1 at most. `feet.mjs` counts what is wrong there. What stands on the very top
+  is lifted with the hill. Places keep 900 m free of it, those with rocks of their own up to 8 km (`ROCKS` in around.mjs).
+- Tall forest may pass for a hill; among hills the rule asks for 46 m instead of 28 for that reason.
+- Test: `node tools/test/lost-hills.mjs`.
+
+## Memory of the worker
+
+`node --expose-gc tools/dev/ground/worker-memory.mjs [lon,lat]` counts what js/land/worker.js holds on a phone, where one worker does all (its name is
+'land, all in one'; its shelves are smaller, js/land/worker.js). Pictures are unpacked by quarters, 4 MB each, and thrown away after 6 s; that of
+the whole country, 28 MB, only where a square of 80 km is lacking. A tile keeps its metres to the shore in full only within 250 m of water
+(`squared()` in height.js); its raw heights are gone as soon as it is made.
+
+## Ponds that are shade
+
+The satellite saw the shade of cliffs by the sea as ponds, up to 200 m high on a slope, and the sea at their foot climbed towards them. `shades()` in
+js/land/height.js sorts them out while a tile is made: ponds (kinds 3 and 5, up to 400 points of 39 m, near the sea) beside which the ground falls away, or
+in which it stands 8 m above the water at a quarter of the points. Touching the sea they become sea, else dry land (`dried()` sets the metres to the shore
+anew). 194 along all coasts. Larger ones and those far from the sea are left alone. Test: tools/test/edges.mjs.

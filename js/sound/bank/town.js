@@ -250,13 +250,13 @@ export const town = {
     return add(d, modes(0.12, sr, [[f * 0.7, 0.03, 1], [f * 1.8, 0.015, 0.5]], 0.001), (long + 0.1) * sr, 0.7);
   } },
   // a city bus comes to a stand: the drum brakes groan low, then the air goes out with a sigh
-  'bus.sigh': { n: 4, level: -25, ref: 5, reach: 120, make(sr, r) {
+  'bus.sigh': { n: 4, level: -21, ref: 5, reach: 120, make(sr, r) {
     const d = secs(1.7, sr), f = r.to(210, 260);
     add(d, harmonics(0.45, sr, (t) => f * (1 - 0.22 * t), [1, 0.6, 0.5, 0.25, 0.15], (t) => ss(0, 0.12, t) * ss(0.45, 0.3, t) * (0.7 + 0.3 * sin(TAU * 31 * t))), 0, 0.16);
     return add(d, shape(sweep(white(1.2 * sr, r), sr, 'band', (i) => 3400 * 0.35 ** (i / (1.2 * sr)), 0.6), (t) => ss(0, 0.012, t) * exp(-t * 3.4) * ss(1.2, 0.9, t), sr), 0.42 * sr);
   } },
   // two leaves of its door fold by compressed air: a puff, the rubber edges, the stop
-  'bus.doors': { n: 4, level: -28, ref: 4, reach: 80, make(sr, r) {
+  'bus.doors': { n: 4, level: -25, ref: 4, reach: 80, make(sr, r) {
     const d = secs(1.5, sr);
     add(d, shape(filter(white(0.5 * sr, r), sr, 'band', 2300, 0.7), (t) => ss(0, 0.01, t) * exp(-t * 7) * ss(0.5, 0.4, t), sr), 0, 0.8);
     add(d, shape(filter(pink(0.8 * sr, r), sr, 'band', 520, 0.8), (t) => ss(0, 0.2, t) * ss(0.8, 0.6, t), sr), 0.12 * sr, 0.5);
@@ -344,7 +344,7 @@ export const town = {
     return d;
   } },
   // the same from inside, windows open: the joints come up through the floor, everything that is loose answers them
-  'rail.aboard': { loop: true, level: -26, make(sr, r) {
+  'rail.aboard': { loop: true, beat: true, level: -26, make(sr, r) {
     const sec = 9.6, o = both(() => { const d = noiseLoop(sr, r, sec, brown, ['low', 300, 0.5], ['high', 45]); return add(gain(d, 0.38), noiseLoop(sr, r, sec, pink, ['band', 1100, 0.5]), 0, 0.17); });
     for (let i = 0; i < 8; i++) for (const [q, a, c] of [[0, 1, 0], [0.09, 0.85, 0], [0.62, 0.5, 1], [0.71, 0.42, 1]]) {
       const t = (i + q) * 1.2, w = r.to(0.6, 0.8) * a;

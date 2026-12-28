@@ -28,6 +28,7 @@ import { Lettering } from './lettering.js';
 import * as forge from './forge.js';
 import * as grounds from './grounds.js';
 import { NOTED, alive, gridded } from './paper.js';
+import { chairs } from './chairs.js';
 import { level as shaped } from '../pads.js';
 const RAD = Math.PI / 180,
   { min, max, hypot, abs, floor, ceil, sin, cos } = Math;
@@ -138,7 +139,7 @@ export class Place {
     this.y0 = this.zero();
     this.node.makeRotationY(this.site.turn).setPosition(x, this.y0, z);
     this.look.u.uHome.value.copy(this.node).invert();
-    jobsOf.set(this.id, [[x, -z]]);
+    jobsOf.set(this.id, [[this.site.E, this.site.N]]); // country metres, whatever the frame: on phones work far from the eye waits
   }
   toScene(x, z) {
     const { c, s } = this.site;
@@ -279,6 +280,10 @@ export class Place {
   /** people sitting: rows of [x, y, z, turn], y is the height of the seat, not of the feet; snap and hours as for a crowd */
   seat(rows, { hours, ...how } = {}) {
     this.rows.people.push({ is: 'seat', rows, hours, how });
+  }
+  /** chairs for the visitor, rows as for seat(), a fifth number: how high the seat is over its floor (0.45). Name all of a table; when(): are they there now? See chairs.js */
+  chairs(rows, when) {
+    chairs(this, rows, when);
   }
   /** people walking to and fro along points [x, z] or [x, y, z]; hours and who as for a crowd */
   walk(points, { width = 2.5, perMetre = 0.15, hours, who } = {}) {

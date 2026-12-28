@@ -18,3 +18,5 @@ place nearby. Few have a name. Patches over 150 ha are left out: wide woods or t
 
 **Not certain**: tall forest (dipterocarps of 40 m) can pass for a hill, most of all in the wooded uplands; the list was not looked at one by one, nor against
 photographs.
+
+What became of it: handover/ground.md, "Hills given back".

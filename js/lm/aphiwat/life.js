@@ -44,12 +44,11 @@ export function standing(stock) {
 }
 // ---- where trains run: those of js/th/transit, by the timetable; here only their wires ----
 const inside = (t, s0) => [...world(s0, t), LOW]; // start of a run, at the buffers under the roof
-const north = [inside(-19, -120), inside(-19, END), ...decode(RUNS.north, 3)],
-  west = [inside(42, -60), inside(42, END), ...decode(RUNS.west, 3)],
+// (the line to the north is that of js/th/transit, for diesel trains)
+const west = [inside(42, -60), inside(42, END), ...decode(RUNS.west, 3)],
   main = decode(RUNS.main, 3);
 // lines with wires over them: [points, side of the masts, from, to in metres]
 export const WIRED = [
-  [north, -1, 0, 2000],
   [west, 1, 0, 1700],
   [main, -1, 700, 3700],
 ];

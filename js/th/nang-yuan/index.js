@@ -291,29 +291,23 @@ export function* build(P) {
     { seed: 9 },
   );
   // ---- boats ----
+  const SPEED = [[146, 224, 110], [130, 212, 100], [204, 140, 20]], TOURS = [[250, 90, 20, 0x2f6fae], [330, 170, 60, 0xf2f0e8], [-190, 210, 340, 0x2f9a62]]; // prettier-ignore
+  // each on its rope: from the bow down to an anchor in the sand
+  P.part('anchors', { near: 90, close: 0, solid: false }, (g) => {
+    if (!g.level) return;
+    for (const [rows, bow, h, out] of [
+      [SPEED, 4.9, 1.2, 8],
+      [TOURS, 8.4, 2, 13],
+    ])
+      for (const [x, z, a] of rows) {
+        const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180), at = (d) => [x + s * d, z + c * d], [ex, ez] = at(bow + out), bed = P.ground(ex, ez); // prettier-ignore
+        g.ink('plain', 0xc8bc98, { age: 0.6 }).tube(Array.from({ length: 9 }, (_, i) => { const t = i / 8, [px, pz] = at(bow + out * t); return [px, h + (bed + 0.1 - h) * (1 - (1 - t) ** 1.7), pz, 0.018]; }), 4, { caps: false }); // prettier-ignore
+        g.ink('iron', 0x3a3430, { age: 0.9 }).at(ex, bed, ez, a, 1, (g) => { g.tube([[0, 0.12, -0.5, 0.03], [0, 0.05, 0.4, 0.035]], 5); for (const m of [-1, 1]) g.tube([[0, 0.05, 0.4, 0.03], [m * 0.28, 0.1, 0.28, 0.028], [m * 0.42, 0.26, 0.05, 0.02]], 5); }); // prettier-ignore
+      }
+  });
   fleet(P, 'longtails', 'longtail', [[26, 186, 20, 0x2f7fb8], [40, 192, 14, 0xd8452f], [54, 188, 25, 0x2f9a62], [118, 214, 60, 0xe8b02c], [-74, 150, 200, 0xd8452f], [-84, 172, 190, 0x2f7fb8]], { near: 90 }); // prettier-ignore
-  fleet(
-    P,
-    'speedboats',
-    'speedboat',
-    [
-      [146, 224, 110],
-      [130, 212, 100],
-      [204, 140, 20],
-    ],
-    { near: 110 },
-  );
-  fleet(
-    P,
-    'tour boats',
-    'tourboat',
-    [
-      [250, 90, 20, 0x2f6fae],
-      [330, 170, 60, 0xf2f0e8],
-      [-190, 210, 340, 0x2f9a62],
-    ],
-    { near: 130 },
-  );
+  fleet(P, 'speedboats', 'speedboat', SPEED, { near: 110 });
+  fleet(P, 'tour boats', 'tourboat', TOURS, { near: 130 });
   buoys(
     P,
     'swimming, east',

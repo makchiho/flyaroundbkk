@@ -1,3 +1,4 @@
+import { scrap } from './row.js';
 // A lighter copy of a modelled shape for the distance: corners that share a cube of a given size become one, and the triangles that
 // have shrunk to nothing go. What is left differs by less than that size, so the size is chosen to stay near a pixel. Runs in the tile worker.
 // parts: [[array, numbers per corner], ...], the position first; index may be null -> the same with an index, or null if it is not worth it
@@ -41,7 +42,7 @@ export function coarse(parts, index, size, what = -1, fine = []) {
     for (let q = 0; q < 3; q++) sum[c * 4 + q] += pos[i * 3 + q];
     sum[c * 4 + 3]++;
   }
-  slot.fill(-1);
+  scrap(slot);
   // triangles, each trio of cubes once: of a thin slab only the upper side stays
   const N = parts[1][0],
     n3 = parts[1][1],
@@ -65,7 +66,10 @@ export function coarse(parts, index, size, what = -1, fine = []) {
       keep.push(i, j, k);
     } else if (N[i * n3 + 1] > N[keep[was] * n3 + 1]) keep.splice(was, 3, i, j, k);
   }
-  if (keep.length > count * 0.75) return null;
+  if (keep.length > count * 0.75) {
+    scrap(cube);
+    return null;
+  }
   // corners alike in everything are stored once
   const at = [],
     ix = new Uint32Array(keep.length);
@@ -100,7 +104,9 @@ export function coarse(parts, index, size, what = -1, fine = []) {
       }
     return [o, k];
   });
-  return { parts: out, index: at.length > 65535 ? ix : new Uint16Array(ix) };
+  scrap(cube);
+  scrap(tab);
+  return { parts: out, index: short(ix, at.length) };
 }
 // The shape itself, each corner stored once however many triangles share it: a third less to keep and to work out
 export function tight(parts, index) {
@@ -126,14 +132,21 @@ export function tight(parts, index) {
     }
     ix[t] = v;
   }
+  scrap(tab);
   return {
     parts: parts.map(([a, k]) => {
       const o = new a.constructor(at.length * k);
       for (let v = 0; v < at.length; v++) for (let q = 0; q < k; q++) o[v * k + q] = a[at[v] * k + q];
       return [o, k];
     }),
-    index: at.length > 65535 ? ix : new Uint16Array(ix),
+    index: short(ix, at.length),
   };
+}
+function short(ix, n) {
+  if (n > 65535) return ix;
+  const o = new Uint16Array(ix);
+  scrap(ix);
+  return o;
 }
 // Directions in bytes, colours in 16 bits: [array, numbers per corner, whether the card scales them to 0..1]
 export function pack([a, k, scaled], name) {

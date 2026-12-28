@@ -201,12 +201,16 @@ let whereDue = 0,
   told = '',
   toldRoad = '',
   roadAt = 0;
+let whereAt = null; // where that was asked last: whoever stands still need not ask again, and the helper can go
 async function look(now) {
   whereDue = now + 900;
+  if (whereAt && Math.hypot(me.E - whereAt[0], me.N - whereAt[1]) < 12) return;
+  whereAt = [me.E, me.N];
   let w;
   try {
     w = await desk.where(me.E, me.N);
   } catch {
+    whereAt = null;
     whereDue = now + 8000;
     return;
   }
@@ -299,7 +303,7 @@ export function update(dt) {
   follow(me, me.by, dt, now);
   if (me.out && !hud.story && !first.on) (todo.jobs.tick(dt), todo.finds.tick(me, dt));
   const marks = hud.story ? board.marks(hud.story) : null;
-  line?.draw(way, me, dt, marks?.[0] ?? todo.ring(), me.out);
+  line?.draw(way, me, dt, marks?.find((m) => !m.peak) ?? todo.ring(), me.out);
   side = board.draw(hud.story);
   shown(hud.story?.ui?.route);
   if (!hud.story?.ui.line && !hud.story?.ui.ask) {
@@ -422,8 +426,18 @@ function words(now) {
     leave = o || now < cloudy ? '' : out;
   const key = hands.kind === 'pad' ? 'X' : 'E';
   S.tukKey(o?.id === 'fetch' && hands.kind !== 'touch' ? key : '');
-  S.ask(key, o && o.id !== 'out' ? verb : S.$('keys').classList.contains('on') ? '' : leave); // the row of keys says it already
-  pads.show(play.mode === 'foot' && play.body?.mode === 'swim' ? 'swim' : play.mode, verb || leave);
+  const also = verb && o?.also ? own(o.also) : '';
+  S.ask(
+    key,
+    o && o.id !== 'out' ? verb : S.$('keys').classList.contains('on') ? '' : leave,
+    hands.kind === 'pad' ? 'A' : t('space'),
+    also,
+  ); // the row of keys says it already
+  pads.show(
+    play.mode === 'foot' && play.body?.mode === 'swim' ? 'swim' : play.mode,
+    verb || leave,
+    also && { words: also, wish: o.also.by },
+  );
   S.root.classList.toggle('facing', !!hud.facing);
   if (hud.facing) S.root.classList.toggle('mirror', inner().hand < 0); // over the left shoulder: the player stands on the right
   S.hush = climbing(now);

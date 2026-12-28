@@ -116,7 +116,7 @@ export class Radio {
       biquad = (type, f, q, g = 0) => {
         const b = ctx.createBiquadFilter();
         b.type = type;
-        b.frequency.value = f;
+        b.frequency.value = min(f, ctx.sampleRate / 2);
         b.Q.value = q;
         b.gain.value = g;
         return b;
@@ -265,7 +265,7 @@ export class Radio {
     this.strong += (want - this.strong) * 0.35;
     const c = this.chain,
       q = this.strong;
-    glide(c.far.frequency, 1400 + 14600 * q ** 1.6, 0.25);
+    glide(c.far.frequency, min(1400 + 14600 * q ** 1.6, ctx.sampleRate / 2), 0.25);
     glide(c.input.gain, 0.45 + 0.55 * q, 0.25);
     if (ctx.currentTime > (c.fade || 0) + 1.2) glide(c.noise.gain, this.hum(), 0.25);
   }

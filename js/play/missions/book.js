@@ -14,14 +14,14 @@ import { NEW } from './save.js';
 export const MISSIONS = [...bangkok, ...north, ...isan, ...east, ...south, ...end, ...centreSide, ...northSide, ...isanSide, ...coastSide, ...small]; // prettier-ignore
 export const mission = Object.fromEntries(MISSIONS.map((m) => [m.id, m]));
 export const LINES = {
-  bkk: { th: 'ชานชาลาศูนย์', en: 'Platform Zero' },
-  north: { th: 'สายเหนือ', en: 'The Northern Line' },
-  isan: { th: 'สายอีสาน', en: 'The North-Eastern Line' },
-  east: { th: 'สายตะวันออก', en: 'The Eastern Line' },
-  south: { th: 'สายใต้', en: 'The Southern Line' },
-  end: { th: 'คืนนี้คืนใคร', en: 'Many Happy Returns' },
-  side: { th: 'นอกสาย', en: 'Off the Lines' },
-  small: { th: 'ของชิ้นเล็ก', en: 'Small Things' },
+  bkk: { th: 'กรุงเทพฯ', en: 'Bangkok' },
+  north: { th: 'ภาคเหนือ', en: 'North' },
+  isan: { th: 'ภาคอีสาน', en: 'Northeast' },
+  east: { th: 'ภาคตะวันออก', en: 'East' },
+  south: { th: 'ภาคใต้', en: 'South' },
+  end: { th: 'ตอนจบ', en: 'The End of the Story' },
+  side: { th: 'เรื่องสั้น', en: 'Short Stories' },
+  small: { th: 'คืนของหาย', en: 'Lost Things to Return' },
 };
 const RAILS = ['north', 'isan', 'east', 'south'];
 export class Book {

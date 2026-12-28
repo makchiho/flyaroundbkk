@@ -142,18 +142,20 @@ export function build(P) {
       P.tree(kind, x, w, (kind === 'bamboo' ? 10 : 15) + r() * (kind === 'bamboo' ? 4 : 9));
     }
   });
-  P.part('stones', { near: 90 }, (g) => {
-    // blocks of old rock along the banks
-    if (!g.fine) return;
-    STEPS.forEach((q, n) => {
-      const r = dice(n + 7);
-      for (let i = 0; i < 7; i++) {
-        const s = i & 1 ? 1 : -1, z = 2 + r() * outlet(q), R = 0.35 + r() ** 2 * 1.1; // prettier-ignore
-        const [x, y, w] = spot(q, s * (q.pool[0] * 1.18 + 1 + r() * 2.5), z, 0.3 + R * 0.2);
-        g.at(x, y, w, 0, 1, (g) => boulder(g, 0, 0, 0, R, i + n * 3, i % 3 ? GREY : LIME));
-      }
+  // blocks of old rock along the banks, a part for each level: whoever stands at one does not need the others
+  for (let level = 1; level <= 7; level++)
+    P.part('stones ' + level, { near: 90, close: 18 }, (g) => {
+      if (!g.fine) return;
+      STEPS.forEach((q, n) => {
+        if (q.level !== level) return;
+        const r = dice(n + 7);
+        for (let i = 0; i < 7; i++) {
+          const s = i & 1 ? 1 : -1, z = 2 + r() * outlet(q), R = 0.35 + r() ** 2 * 1.1; // prettier-ignore
+          const [x, y, w] = spot(q, s * (q.pool[0] * 1.18 + 1 + r() * 2.5), z, 0.3 + R * 0.2);
+          g.at(x, y, w, 0, 1, (g) => boulder(g, 0, 0, 0, R, i + n * 3, i % 3 ? GREY : LIME));
+        }
+      });
     });
-  });
   P.part('seats of stone', { near: 60 }, (g) => {
     for (const level of [1, 2, 3, 4, 5, 7]) {
       const q = STEPS.find((q) => q.level === level);

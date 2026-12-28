@@ -23,13 +23,14 @@ const $ = (q) => document.querySelector(q),
   still = P.has('still'),
   cv = $('#c');
 // Blocks of the hand-made district whose middle is within so many metres of the eye stand before the first picture
-const FIRST = 900;
+// (phones: fewer, and the others only after it: they would go up while the squares unpack, which is the highest moment of the memory)
+let FIRST = 900;
 let C;
 async function boot() {
   const parts = handmade().catch((e) => (console.error('extras', e.stack || e), [])); // on its way while the engine starts
   const coarse = matchMedia('(pointer:coarse)').matches;
   // each of them holds some three hundred megabytes while it unpacks a square: two at once and a phone throws the page away
-  if (coarse) (E.hands(1), (apart.reach = LIGHT ? 1500 : 2600));
+  if (coarse) (E.hands(1), (FIRST = 500), (apart.reach = FIRST + 20));
   if (!still) E.wake(coarse ? 1 : LIGHT ? 2 : 4);
   await surveyed;
   if (coarse) {
@@ -246,7 +247,7 @@ async function boot() {
   E.Q.jobs = 60; // nothing is drawn yet, so nearly all the time can go into building
   E.Q.early = true; // and the line is kept free for what the first picture needs
   let best = 0,
-    high = 0,
+    high = window.sofar || 0, // how far index.html has brought the bar
     gain = 0, // when the bar last moved
     stood = 0, // when everything the first picture needs was in place
     since = {}; // and each part of it
@@ -342,7 +343,9 @@ async function boot() {
       dt = Math.max(0, Math.min(0.1, raw / 1000)); // never backwards, or the flight turns itself inside out
     last = t;
     if (shown && E.Q.jobs > pace && (raised() === 1 || performance.now() - t0 > 240000)) E.Q.jobs = pace;
-    if (shown && !document.hidden && E.Q.jobs === pace) gov.frame(raw); // before drawing: a new size wipes the canvas
+    if (E.Q.blind)
+      gov.pause(1500); // these say nothing about the pace of the machine
+    else if (shown && !document.hidden && E.Q.jobs === pace) gov.frame(raw); // before drawing: a new size wipes the canvas
     if (shown) {
       page.step(dt);
       tick(dt);
@@ -408,6 +411,7 @@ async function boot() {
         $('#load').classList.add('done');
         gov.pause(2000);
         hold(false);
+        if (coarse) apart.reach = LIGHT ? 1500 : 2600; // now the rest of them
         initMods(about, true);
         again.watch({ E, C, mods });
         if (P.has('bench'))
@@ -451,7 +455,7 @@ if (!still) {
   if (LIGHT && last) $('#loadWhy').textContent = `Last time it ${last}. Starting ${LIGHT > 1 ? 'the lightest' : 'a lighter'} city.`;
   const step = (how = 'was closed') => {
     const { play } = window.B?.mods?.play || {},
-      at = $('#load').classList.contains('done') ? play?.mode || 'map' : 'loading ' + (/\d+%/.exec($('#loadText').textContent)?.[0] || '');
+      at = $('#load').classList.contains('done') ? { foot: 'walking', drive: 'driving', fly: 'flying' }[play?.mode] || 'on the map' : 'while loading ' + (/\d+%/.exec($('#loadText').textContent)?.[0] || '');
     note('city-step', `${how} after ${Math.round((performance.now() - t0) / 1000)} s (${at.trim()})`);
   };
   setInterval(() => gone || document.hidden || step(), 2000);

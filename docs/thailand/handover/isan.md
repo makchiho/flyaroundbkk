@@ -194,10 +194,50 @@ back, `flank(k, t, y)` one of the side; stone, plants, trees and people all ask 
 - From the open map: where the rock, the temple and the road lie. From descriptions of travellers: seven levels, which of them are planks, the hall and the bridge on the fifth.
 - **Guessed:** the form of the rock and of every ledge, all heights, where each stair stands, the chapel's roof, the huts, the gate and its words, when somebody sweeps. The land has only one height in 30 m, so pads make the foot and the slope before it.
 - Left out: the levels 1 to 3 (one walks through wood there), the museum by the lake.
-- **Weak:** the planks neither move nor creak; the sixth level is not so low that one bows; the ledges are smoother than sandstone is.
+- Steps on the planks creak (`old planks`, with `th/sound`). **Weak:** the planks do not move; the sixth level is not so low that one bows; the ledges are smoother than sandstone is.
 
 ![Level 5 towards evening](../shots/isan-17.jpg)
+
+### Ubon: Wat Thung Si Mueang, the library in its pond
+`js/th/thung-si-mueang`: a library of wood on stilts, a footbridge to it, a room of books inside with a gallery round it, two halls, and the temple's candle on a wagon under a roof.
+- `library.js` is the house (stilts, panels, brackets, three steps of roof, chests, bundles of palm leaf), `wagon.js` the candle, `index.js` pond, bridge, halls, people.
+- **From the open map:** outlines of pond, library (the eaves), bridge and both halls, the lane.
+- **Guessed:** every height, panels, windows, carving, the gable, that the gable looks to the bridge, the inside, which hall is which and how they look, the whole wagon. No picture could be fetched, so nobody has compared the library with a photograph. Do that first.
+- The water lies 62 cm below the bank, because a swimmer climbs out over 85 cm at most. The long strips in `clear` keep the poles away: a wire spans up to 60 m.
+- 270 m to the west stands `candle-float` of the missions, 900 m to the north their `candle-yard`; the wagon here is another one.
+- **Weak:** the two halls are the kit's; the third building with a map outline in the north is the city's own. The procession itself does not exist.
+
+![The library after sunset](../shots/isan-18.jpg)
 
 ## Triangles
 
 `node tools/dev/worst.mjs PLACE`, dearest spot, before and after: phanom-rung 701k to 453k, phimai 617k to 399k, that-phanom 622k to 496k, nong-wang 588k to 433k. Images are parts of their own now with a `close` of 3 to 5 m; carving has cells of 2.8 cm instead of 2.2; level ground in it takes one face for four.
+
+## The candles of Ubon (js/th/ubon-candles)
+
+Three evenings a year, 17:36 to 22:12: the eve of the full moon of July, that day and the day after (day.js; reckoned, and right to a day for 2018 to 2025). On any other day the board by the footbridge of Wat Thung Si Mueang leads there. Picture: shots/isan-19.jpg.
+
+- road.js: the way, 110 m of Luang Road down one side and back along the other, 250 m round; 38 s they go, 16 s they stand and dance. Everything follows from the shared clock.
+- wagons.js: serpent, elephant with three heads, swan, king of toads, lions. They are copies that move, no `P.moves`; the cart is that of the temple's own wagon (thung-si-mueang/wagon.js).
+- index.js: 18 people with every wagon; the nearest 20 (9 on phones) within 20 m (14) are people of js/th/folk (more get no place at the fine figure there, and stand without their pose), the others doubles.
+- dance.js: steps, hands on the rope, clothes. tug.js: the free place on each rope for the player, and the push that moves whoever stands before a wagon out of its way. Only one player sees himself on the rope.
+- `tools/dev/isan/candles.mjs` puts a wagon where one wants it for a picture.
+
+Made up: all five wagons, the order, the numbers, the ring (the real procession goes once through the town, by day as well), the strings of bulbs. No photograph was compared. Weak: no music of its own yet, only the voices of a night market; at the two ends the wagons turn on the spot more sharply than such a wagon could; somebody whose figure is still being sewn stands without the pose until it is there. A troupe shares few bodies (`seed` in js/th/folk/company.js), so that this is short.
+
+## Phones
+
+Measured on 27 December on the emulated page of a phone (393 x 660, touch), 14 s after arriving at the dearest spots, with `tools/dev/isan/held.mjs`; no real phone. Buffers on the card in MB:
+
+| | the places | everything else |
+| --- | --- | --- |
+| Pha Sorn Kaew, in the hall | 28 | 157 |
+| That Phanom, before the tower | 26 (32 before its small halls became parts of their own) | 156 |
+| Sala Kaeo Ku | 24 | 155 |
+| Phanom Rung, at the tower | 21 | 152 |
+| Phu Thok, at the foot | 16 | 137 |
+| Thung Si Mueang | 9 | 168 |
+| Lotus lake, among the flowers | 3 | 140 |
+
+The kit already draws half as fine there and lets the finest go sooner; nothing else was taken away, for it would be seen. Several things that stand far apart must not share one part: all of them are made at their finest for whoever stands at one. `held.mjs` has `parts()`: which part lies on the card with how many triangles; `stuck.mjs`: why a place does not get on.
+`phone-places.cjs` on ten places of Isan, unpacked page: all are made; the page's highest moment lies between 1378 MB (Hin Sam Wan) and 1609 MB (Sala Kaeo Ku). The lotus lake, with 3 MB on the card, needs 1397: nearly all of it is the page itself, not the place.

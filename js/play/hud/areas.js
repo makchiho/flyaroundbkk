@@ -5,16 +5,23 @@ import { unpack } from '../../land/mapfiles.js';
 import { ints, sum } from '../../land/netfiles.js';
 import { PROVINCES } from './thailand.js';
 
-/** from: an address, or the bytes themselves -> { provinces, districts, at(E, N) }; each { id, en, th, E, N, box, rings: [[E, N, ...], ...] } */
-export async function areas(from) {
-  const t = unpack(typeof from === 'string' ? await bytes(from) : from),
-    // both lists are in the order of the numbers every province has
-    ids = [...PROVINCES].sort((a, b) => a[0] - b[0]),
-    provinces = shapes(t, 'p').map((q, i) => ({ id: ids[i][0], en: ids[i][1], th: ids[i][2], ...q })),
-    districts = shapes(t, 'd').map((q, i) => {
-      const [en, th, p, E, N] = t.districts[i];
-      return { id: i, en, th: th === 'เมือง' ? th + ids[p][2] : th, of: provinces[p], E, N, ...q };
-    });
+/**
+ * from: an address, the bytes themselves or what unpack() made of them -> { provinces, districts, at(E, N) }; each { id, en, th, E, N, box, rings: [[E, N, ...], ...] }.
+ * near: [E0, N0, E1, N1]: only those that touch this box have rings, and only such districts are in the list. what: 'p' provinces only, 'd' districts only
+ */
+export async function areas(from, near = null, what = 'pd') {
+  const t = from.step ? from : unpack(typeof from === 'string' ? await bytes(from) : from),
+    ids = numbered(),
+    none = { box: [1e12, 1e12, -1e12, -1e12], rings: [] },
+    P = what.includes('p') ? shapes(t, 'p', near) : null,
+    provinces = ids.map((q, i) => ({ id: q[0], en: q[1], th: q[2], ...(P?.[i] ?? none) })),
+    districts = !what.includes('d')
+      ? []
+      : shapes(t, 'd', near).flatMap((q, i) => {
+          if (!q) return [];
+          const [en, th, p, E, N] = t.districts[i];
+          return [{ id: i, en, th: called(th, ids[p]), of: provinces[p], E, N, ...q }];
+        });
   let last = null;
   return {
     provinces,
@@ -27,7 +34,16 @@ export async function areas(from) {
     },
   };
 }
-function shapes(t, k) {
+// both lists are in the order of the numbers every province has
+const numbered = () => [...PROVINCES].sort((a, b) => a[0] - b[0]),
+  called = (th, p) => (th === 'เมือง' ? th + p[2] : th);
+/** The districts by name only: [English, Thai, E, N, number of the province] */
+export function districtNames(t) {
+  const ids = numbered();
+  return t.districts.map(([en, th, p, E, N]) => [en, called(th, ids[p]), E, N, ids[p][0]]);
+}
+// near: null for what does not touch it
+function shapes(t, k, near) {
   const R = ints(t[k + 'r'], count(t[k + 'r']), false),
     n = ints(t[k + 'n'], count(t[k + 'n']), false),
     m = n.reduce((a, b) => a + b, 0),
@@ -38,6 +54,17 @@ function shapes(t, k) {
     p = 0;
   for (const rings of R) {
     const o = { box: [1e12, 1e12, -1e12, -1e12], rings: [] };
+    if (near) {
+      let q = p,
+        [a, b, c, d] = o.box;
+      for (let i = 0; i < rings; i++)
+        for (let j = 0; j < n[r + i]; j++, q++) ((a = Math.min(a, x[q])), (b = Math.min(b, y[q])), (c = Math.max(c, x[q])), (d = Math.max(d, y[q]))); // prettier-ignore
+      if (a * t.step > near[2] || c * t.step < near[0] || b * t.step > near[3] || d * t.step < near[1]) {
+        ((r += rings), (p = q));
+        out.push(null);
+        continue;
+      }
+    }
     for (let i = 0; i < rings; i++, r++) {
       const L = new Float32Array(n[r] * 2);
       for (let j = 0; j < n[r]; j++, p++) {
