@@ -45,10 +45,15 @@ export class Smith {
       while (g.st.length) g.pop();
       boxes.push(g.n === n ? await this.extent(p) : g.bounds(n));
     }
-    const lamps = this.P.notes.filter(([k]) => k === 'lamp').map(([, a]) => a), glow = glowOf(lamps, this.P.ground, g.flames); // prettier-ignore
+    const lamps = this.P.notes.filter(([k]) => k === 'lamp').map(([, a]) => a), glow = glowOf(lamps, this.P.ground, g.flames, this.P.small); // prettier-ignore
     const asked = this.P.ground.asked && [...this.P.ground.asked];
     this.stands = stands(g, new Stands(this.P.ground));
-    const cover = g.i ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground, { bare: g.bare }) : null;
+    const cover = g.i
+      ? coverOf(g.P.subarray(0, g.n * 3), g.I.subarray(0, g.i), this.P.ground, {
+          bare: g.bare,
+          ...(this.P.small && { most: 192, fine: 1 }),
+        })
+      : null;
     // glow.js and lamplight.js: in a hall lamps hang on every side of whoever stands there
     if (glow) for (const l of glow.spots) l.in = roofed(cover, l.x, l.lamp, l.z);
     const roofs = await this.roofs(g);
