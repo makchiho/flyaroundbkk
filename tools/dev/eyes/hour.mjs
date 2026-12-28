@@ -115,6 +115,7 @@ await p.evaluate(async () => {
     lastRide = null,
     quiet = 0,
     covered = false,
+    by = '',
     put = null;
   const f3 = (v) => +v.toFixed(1),
     place = () => toCountry(play.me.x, play.me.z).map(Math.round);
@@ -125,10 +126,13 @@ await p.evaluate(async () => {
         put = (id, x, z, y0, from) =>
           Math.hypot(x - c.x, z - c.z) < 170 &&
           l.push({ id, x, z, y0, from, hl: /mot|scoot|bike|cycle/.test(id.k ?? id.id) ? 1 : 2.3 });
-      for (const v of Tr.sim.cars) if (v.rx !== undefined && Math.max(v.fade || 0, v.quit || 0, v.thin || 0) < 0.5) put(v, (v.x + v.rx) / 2, -(v.y + v.ry) / 2, v.h, 'traffic'); // prettier-ignore
+      for (const v of Tr.sim.cars) if (v.rx !== undefined) put(v, (v.x + v.rx) / 2, -(v.y + v.ry) / 2, v.h, 'traffic'); // prettier-ignore
       for (const cell of Tr.parked.values()) if (cell[0] && Math.abs(cell[0].x - c.x) < 1900 && Math.abs(cell[0].z - c.z) < 1900) for (const v of cell) if (!v.taken) put(v, v.x, v.z, v.y || 0, 'parked'); // prettier-ignore
       for (const v of play.vehicles.stands) if (!v.driven) put(v, v.x, v.z, v.y, 'stand');
-      return l.filter((q) => Math.hypot(q.x - me.x, q.z - me.z) > 7);
+      // one that is drawn thin, or stands right here, is known all the same, but is not missed
+      for (const q of l)
+        q.dim = Math.max(q.id.fade || 0, q.id.quit || 0, q.id.thin || 0) >= 0.5 || Math.hypot(q.x - me.x, q.z - me.z) < 7;
+      return l;
     };
   // who put it on the road or took it off: the places in the code
   const why = new WeakMap(),
@@ -164,10 +168,21 @@ await p.evaluate(async () => {
       return say('nowhere', `player ${me.x},${me.y},${me.z} eye ${c.x},${c.y},${c.z}`);
     // set somewhere else in one step, by the game itself
     const leap = put && put.mode === mode && mode !== 'map' ? Math.hypot(me.x - put.x, me.z - put.z) : 0;
-    if (leap > 5) say('moved', `${leap.toFixed(0)} m in one step of ${ms.toFixed(0)} ms, ${mode}`, { key: mode, leap });
+    if (leap > 5)
+      say('moved', `${leap.toFixed(0)} m in one step of ${ms.toFixed(0)} ms, ${mode}${by ? '; there stood ' + by : ''}`, {
+        key: mode,
+        leap,
+      });
     if (ms > 500)
       say('slow', `${ms.toFixed(0)} ms in one step, ${mode}`, { key: 'over 500 ' + mode + (leap > 5 ? ' moved' : '') });
     if (ms > 50) MS.push([STEP, Math.round(ms), mode]);
+    // what stands within a hand's breadth of the car, for the step after which it is somewhere else
+    if (mode === 'drive' && STEP % 10 === 0) {
+      const l = [],
+        a = play.ride ?? {};
+      play.vehicles.solids(me.x, me.z, 9, l);
+      by = l.map((q) => `${q.from ?? '?'} ${q.k ?? q.id ?? ''} ${Math.hypot(q.x - me.x, q.z - me.z).toFixed(1)} m`).slice(0, 4).join(', ') + ` | ${f3(me.x)},${f3(me.y)},${f3(me.z)} head ${f3(me.yaw ?? a.heading ?? 0)}, ${a.speed === undefined ? '' : f3(a.speed) + ' m/s'} box ${solid.inside(me.x, me.z, 2.2, me.y + 0.3, 1).map((q) => q.what ?? q.kind ?? q.id ?? 'box').slice(0, 3)}`; // prettier-ignore
+    }
     put = { x: me.x, z: me.z, mode };
     // a jump, a cut or another mode: everything is new, for a second
     if (leap > 5 || !cam || Math.hypot(c.x - cam.x, c.z - cam.z) > 6 || cam.mode !== mode || E.camera.fov < 8) ((quiet = 30), (was = null), (high = null), (push = null)); // prettier-ignore
@@ -182,17 +197,17 @@ await p.evaluate(async () => {
       const known = new Set(was.map((q) => q.o)),
         still = new Set(live.map((q) => q.id));
       for (const q of live)
-        if (!known.has(q.id) && !near(was, q, 7)) {
+        if (!q.dim && !known.has(q.id) && !near(was, q, 7)) {
           const d = seen(q, c, m);
-          if (d) say('popped', `${q.id.id ?? q.id.k ?? '?'} ${(2 * q.hl).toFixed(1)} m long, ${d.toFixed(0)} m off, ${q.from ?? ''}`, { key: `${q.from}${d < 60 ? ' near' : ''} ${mode}`, d, where: [f3(q.x), f3(q.z)], why: why.get(q.id ?? q.o) }); // prettier-ignore
+          if (d) say('popped', `${q.id.id ?? q.id.k ?? '?'} ${(2 * q.hl).toFixed(1)} m long, ${d.toFixed(0)} m off, ${q.from ?? ''}`, { key: `${q.from}${d < 60 ? ' near' : ''} ${mode}`, d, where: [f3(q.x), f3(q.z)], why: why.get(q.id) }); // prettier-ignore
         }
       for (const q of was)
-        if (!still.has(q.o) && !near(live, q, 7) && Math.hypot(q.x - me.x, q.z - me.z) > 9) {
+        if (!q.dim && !still.has(q.o) && !near(live, q, 7) && Math.hypot(q.x - me.x, q.z - me.z) > 9) {
           const d = seen(q, c, m);
-          if (d) say('vanished', `${q.name} ${(2 * q.hl).toFixed(1)} m long, ${d.toFixed(0)} m off, ${q.from ?? ''}`, { key: `${q.from}${d < 60 ? ' near' : ''} ${mode}`, d, where: [f3(q.x), f3(q.z)], why: why.get(q.id ?? q.o) }); // prettier-ignore
+          if (d) say('vanished', `${q.name} ${(2 * q.hl).toFixed(1)} m long, ${d.toFixed(0)} m off, ${q.from ?? ''}`, { key: `${q.from}${d < 60 ? ' near' : ''} ${mode}`, d, where: [f3(q.x), f3(q.z)], why: why.get(q.o) }); // prettier-ignore
         }
     }
-    was = live.map((q) => ({ o: q.id, x: q.x, z: q.z, y0: q.y0, hl: q.hl, from: q.from, name: q.id.id ?? q.id.k }));
+    was = live.map((q) => ({ o: q.id, x: q.x, z: q.z, y0: q.y0, hl: q.hl, dim: q.dim, from: q.from, name: q.id.id ?? q.id.k }));
     // the vehicle one has left
     if (lastRide && !play.ride && mode === 'foot') left = { s: play.vehicles.stands.at(-1), name: lastRide };
     lastRide = mode === 'drive' ? (play.ride?.id ?? 'ride') : null;
@@ -214,7 +229,8 @@ await p.evaluate(async () => {
     if (window.WANT && (mode === 'foot' || mode === 'drive') && !play.paused && !play.missions?.story?.run?.ui?.wide) {
       push ??= { x: me.x, z: me.z, n: 0 };
       if (Math.hypot(me.x - push.x, me.z - push.z) > 1) push = { x: me.x, z: me.z, n: 0 };
-      else if (++push.n === 240)
+      else if (++push.n === (mode === 'foot' ? 900 : 240))
+        // against a wall one turns round, sooner or later
         say('stuck', `${mode} ${play.ride?.id ?? ''}`, { key: mode + place().map((v) => Math.round(v / 30)) });
     } else push = null;
     if (STEP % 30 === 0) words();
