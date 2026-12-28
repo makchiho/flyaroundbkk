@@ -24,6 +24,9 @@ Kind 1: breaks the game or the picture. 2: one sees at once that something is wr
 | Pa Jaem writing | the hands lie at the thighs, no pen or pad | 3 | open, mine |
 | from `hud`: the network cut while people load | whoever was half loaded stayed black for good | 2 | mended: simple figures stand in, the paint is asked for until it comes (`patient` in js/data.js, `sheet` in js/th/folk/drawn.js); seen before and after; tools/test/again.mjs |
 | the same, the stand-ins | the simple figure of Bandit, a man, has long hair and a blouse | 3 | open, mine |
+| Yaowarat at night, a tuk-tuk into a table with guests | whoever sat in the way slid 1.3 m aside in the sitting pose | 1 | mended: they stand up to jump and sit down again afterwards (`rises`, `sits` in js/th/folk/mind.js); tools/test/crash.mjs |
+| the same (from `player-desk`: Henri Dunant Road) | people who jumped aside stood inside each other | 2 | mended (`room` in mind.js): in the test 755 pictures before, none after |
+| the same, some seconds later | walkers who squeeze past the standing tuk-tuk overlap, 3 to 6 pairs of 37 | 3 | open, mine |
 | a full market street for a film | somebody close before the lens dissolves in dots | 3 | as it is meant: they would cover the player |
 
 Not played yet: the other 84 of the cast close by, the real scenes with tools/dev/missions/live.cjs, any of this on a
