@@ -87,7 +87,8 @@ export function auto(id, o = {}) {
             H.steer = Math.max(-1, Math.min(1, off * 1.6));
             // the speed a careful driver allows: bends seen 80 m ahead, whoever is on that road, the end of the way, what the story asks for
             let most = s.keep ? (0.35 * s.keep[0] + 0.65 * s.keep[1]) / 3.6 : s.lane ? 4.5 : s.hush ? s.hush * 0.9 : 15;
-            if (s.do === 'race') most = Math.abs(off) > 0.5 ? 4 : 11;
+            if (s.do === 'race')
+              most = Math.min(Math.abs(off) > 0.5 ? 4 : 11, 2 + (AUTO.room ?? 26) * 0.45, (o.slow ?? 40) / 3.6);
             else {
               const slow = (d, end) => Math.sqrt(end * end + 2 * 1.9 * Math.max(0, d));
               most = Math.min(most, Math.abs(off) > 0.7 ? 4 : Math.abs(off) > 0.35 ? 7 : 99);
@@ -212,13 +213,38 @@ function along(r, me) {
   if (race) {
     // in a street some metres to the left of its middle, as everybody drives
     const s = r.m.road.along(me.E, me.N, r.m.mine).s,
-      q = r.m.road.pose(s + 6 + me.v * 0.9);
-    return { E: q[0] - Math.cos(q[2]) * 2.2, N: q[1] + Math.sin(q[2]) * 2.2, h: 0, r: 1, kind: 'go' };
+      q = r.m.road.pose(s + 6 + me.v * 0.9),
+      two = ['scooter', 'motorbike'].includes(me.ride?.name),
+      l = two ? gap(r, me, s) : 2.2;
+    return { E: q[0] - Math.cos(q[2]) * l, N: q[1] + Math.sin(q[2]) * l, h: 0, r: 1, kind: 'go' };
   }
   const j = Math.min(w.length - 1.001, at + 0.85),
     i = Math.floor(j),
     t = j - i;
   return { E: w[i][0] + (w[i + 1][0] - w[i][0]) * t, N: w[i][1] + (w[i + 1][1] - w[i][1]) * t, h: 0, r: 1, kind: 'go' };
+}
+// on two wheels one rides past those who stand: how far to the left of the middle there is the most room, and not far from where one is
+let side = 2.2;
+function gap(r, me, s) {
+  const [x, z] = toScene(me.E, me.N),
+    all = (play.vehicles?.solids?.(x, z, 40, []) ?? []).filter((b) => Math.hypot(b.x - x, b.z - z) > 1.2);
+  let best = -1e9;
+  const was = side;
+  for (let l = -3.2; l <= 2.9; l += 0.6) {
+    let room = 26;
+    for (let d = 3; d < 26 && room === 26; d += 1.5) {
+      const q = r.m.road.pose(s + d),
+        [X, Z] = toScene(q[0] - Math.cos(q[2]) * l, q[1] + Math.sin(q[2]) * l);
+      for (const b of all) {
+        const [dx, dz] = [X - b.x, Z - b.z],
+          [ux, uz] = [Math.sin(b.yaw), -Math.cos(b.yaw)];
+        if (Math.abs(dx * ux + dz * uz) < b.hl + 0.7 && Math.abs(dx * uz - dz * ux) < b.hw + 0.62) room = Math.min(room, d);
+      }
+    }
+    const worth = room - Math.abs(l - was) * 1.5 - Math.abs(l - 2.2) * 0.4;
+    if (worth > best) ((best = worth), (side = l), (AUTO.room = room));
+  }
+  return side;
 }
 // the next 84 m of the way: [{ E, N, s, v }], v: how fast one takes the bend there, 2.3 m/s² to the side
 function path(r, me) {

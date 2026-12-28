@@ -344,10 +344,11 @@ function targets(iw, ih, rt, w = iw, h = ih) {
   for (const k in T) if (k[0] !== 'm') T[k].dispose();
   const f = (a, b) => E.rt(Math.max(2, Math.ceil(w / a)), Math.max(2, Math.ceil(h / b)));
   T.move = tier() ? f(1, 1) : f(w, h);
-  T.coc = f(2, 2);
+  const soft = tier() ? 2 : Math.max(w, h); // no lens blur on phones, and no room for it either
+  T.coc = f(soft, soft);
   T.reach = f(32, 32);
-  T.gather = f(2, 2);
-  T.fill = f(2, 2);
+  T.gather = f(soft, soft);
+  T.fill = f(soft, soft);
   for (let i = 0; i < LEVELS; i++) {
     T['d' + i] = f(2 << i, 2 << i);
     if (i < LEVELS - 1) T['u' + i] = f(2 << i, 2 << i);

@@ -35,7 +35,7 @@ function trim() {
     const g = L.o?.a.geometry,
       [a, b] = L.halves.map((n) => zones[n].on);
     if (!g) continue;
-    const n = g.attributes.position.count,
+    const n = (g.index || g.attributes.position).count, // corners that are shared stand in the list more than once
       from = a ? L.cut : 0;
     g.setDrawRange(from, (b ? L.cut : n) - from);
     L.o.a.visible = !(a && b);

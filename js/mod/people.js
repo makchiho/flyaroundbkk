@@ -362,6 +362,7 @@ export function file(key, a, b, n, { who, gap = 1.8, pace = 0.75, at = 0 } = {})
   }
   put(key, o);
 }
+const ALONG = [-1.62, 1.52, -0.28, 0.2]; // where the stools of a pavement table stand along it, m from its middle
 // people on stools: rows of [x, y, height of the ground, facing]
 /** hall: they kneel in rows before an image; dry: they sit under a roof and open no umbrella when it rains */
 // pose: what they do there (SEATS in js/th/folk/seats.js: 'recline', 'salo', ...), who: a kind of people (cast.js); one for all, or one for each row
@@ -513,8 +514,12 @@ export function* plan(cell, D, roads) {
       for (let i = 0; i < L.x.length; i++) c[i ? 'lineTo' : 'moveTo'](L.x[i], L.y[i]);
       c.stroke();
     }
-    const px = c.getImageData(0, 0, N, STRIP).data;
-    for (let i = 0, o = top * N; i < px.length; i += 4) is[o++] = (px[i] > 90 ? 1 : 0) + (px[i + 1] > 90 ? 2 : 0);
+    const px = new Uint32Array(c.getImageData(0, 0, N, STRIP).data.buffer);
+    // most of it is black (alpha alone): neither house nor road
+    for (let i = 0, o = top * N; i < px.length; i++) {
+      const v = px[i];
+      if (v !== 0xff000000) is[o + i] = ((v & 255) > 90 ? 1 : 0) + (((v >> 8) & 255) > 90 ? 2 : 0);
+    }
     yield;
   }
   return (x, y) => {
@@ -679,8 +684,20 @@ function district(o, r, line, used, cell) {
   for (const s of D.props?.stools || [])
     if (mine(s.x, s.y))
       for (let k = 0, n = 1 + r() * 3; k < n; k++) {
-        const a = s.a + (k * PI) / 2 + 0.4;
-        stander(o, r, s.x + Math.cos(a) * 0.75, s.y + Math.sin(a) * 0.75, h(s.x, s.y), a + PI, 'sit', true);
+        // on one of the stools at the ends of the tables, looking over it: js/hero/streetmodels.js
+        const u = ALONG[(k + (s.v || 0)) % 4],
+          c = Math.cos(s.a),
+          q = Math.sin(s.a);
+        stander(
+          o,
+          r,
+          s.x + u * c + 0.45 * q,
+          s.y + u * q - 0.45 * c,
+          h(s.x, s.y),
+          s.a + (u === -1.62 || u === 0.2 ? 0 : PI),
+          'sit',
+          true,
+        );
       }
   for (const s of D.props?.rank || [])
     if (mine(s.x, s.y))
@@ -836,12 +853,14 @@ function settleIn(what, k) {
   if (!cell.full) return;
   const dx = Math.max(0, Math.abs(cell.mid.x - eye.x) - S / 2),
     dz = Math.max(0, Math.abs(cell.mid.z - eye.z) - S / 2);
-  if (exact(dx, dz) > RANGE + 150) return;
+  const d = exact(dx, dz);
+  if (d > RANGE + 150) return;
   pending.delete(k);
-  people(k, cell, what[1]);
+  // beyond where the crowd ends nobody is seen: such squares do not hold up the first picture
+  people(k, cell, what[1], d > RANGE ? unseen : later);
 }
-function people(k, cell, D) {
-  later(() => {
+function people(k, cell, D, queue) {
+  queue(() => {
     if (cells.get(k) !== cell) return;
     const roads = [...(cell.cars ?? []).filter((L) => L.c > 0.5 && L.c < 4.5 && !(L.f & 4)), ...minor(D)],
       it = (function* () {

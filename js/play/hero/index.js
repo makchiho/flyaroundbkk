@@ -21,7 +21,7 @@ import { Mover } from './motion.js';
 import { Frame } from './pose.js';
 import { Soft } from './soft.js';
 import { BONE, rest, MAN } from './rig.js';
-import { FIGURES, PEOPLE, figure } from './figures.js';
+import { FIGURES, PEOPLE, figure, painted } from './figures.js';
 import { painting } from './draw.js';
 import { CHOICES, OUTFITS, cut, pack, paint, random, shape, unpack, whole } from './wardrobe.js';
 
@@ -61,10 +61,12 @@ function next() {
 function made(outfit, detail, first = false) {
   const { figure: name } = whole(outfit);
   // out of a file, with its colours: a figure without them would stand there black. The relief comes later, see paint() in draw.js
-  if (name)
-    return figure(name)
-      .then(async (A) => (await Promise.all([A.whole.pictures.colours, A.whole.pictures.masks].map((q) => painting(q).ready)), A))
+  if (name) {
+    const { colours, masks } = painted(name);
+    return Promise.all([figure(name), painting(colours).ready, painting(masks).ready])
+      .then(([A]) => A)
       .catch((e) => (console.error('hero', name, e), null));
+  }
   const look = shape(outfit),
     key = detail + look;
   if (kept.has(key)) return Promise.resolve(kept.get(key));

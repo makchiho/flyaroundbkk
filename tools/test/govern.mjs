@@ -3,17 +3,19 @@
 // The model: a frame costs cpu ms, and card ms at sharpness 1, half of which goes by the dots drawn and half by the dots shown (measured: a third
 // to a half of a phone's looks into textures are spent at the size that is shown). The display shows a frame only on a beat of its own.
 import { Governor } from '../../js/govern.js';
-const S = [1.5, 1.25, 1, 0.85, 0.8, 0.75, 0.66, 0.58], // the phone's rungs in js/main.js
-  O = [2, 2, 2, 1.75, 1.6, 1.5, 1.33, 1.16],
-  F = [1, 1, 1, 1, 0.8, 0.65, 0.5, 0.42];
+const S = [2, 1.75, 1.5, 1.25, 1, 0.9, 0.8, 0.66], // the phone's rungs in js/main.js
+  O = [3, 2.75, 2.5, 2.25, 2, 1.8, 1.6, 1.4],
+  F = [1, 1, 1, 1, 1, 0.8, 0.65, 0.5];
 let bad = 0;
 //    name, cpu, card, slowest pace allowed, share of frames that may miss it, softest mean rung
+// (weak: one beat of a 120 Hz display late, 42 ms, now and then: not seen at that pace)
+// (from the middling one down an even thirty is what is wanted, at the sharpness that allows: people mind a foggy city more than thirty pictures a second)
 for (const [name, cpu, card, pace, share, soft] of [
   ['strong', 3, 3, 17, 0.02, 0.5],
-  ['good', 5, 9, 17, 0.08, 3],
-  ['middling', 6, 13, 17, 0.08, 4.5],
-  ['weak', 8, 17, 17, 0.08, 7],
-  ['very weak', 12, 25, 34, 0.1, 5],
+  ['good', 5, 9, 17, 0.08, 5],
+  ['middling', 6, 13, 34, 0.05, 5],
+  ['weak', 8, 17, 34, 0.13, 4.5],
+  ['very weak', 12, 25, 34, 0.1, 6.5],
 ])
   for (const rate of [60, 120]) {
     let seed = 1,
@@ -23,7 +25,7 @@ for (const [name, cpu, card, pace, share, soft] of [
       sum = 0,
       moves = 0;
     const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
-      g = new Governor({ rungs: S.length, start: 2, apply: () => moves++ });
+      g = new Governor({ rungs: S.length, start: 4, eager: true, hold: S.length - 2, apply: () => moves++ });
     while (at < 180000) {
       const l = g.level,
         cost = cpu * (0.7 + 0.3 * F[l]) + card * (0.5 * S[l] ** 2 * (0.85 + 0.15 * F[l]) + (0.5 * O[l] ** 2) / 4),
@@ -41,5 +43,26 @@ for (const [name, cpu, card, pace, share, soft] of [
       `${ok ? 'ok ' : 'BAD'} ${name} at ${rate} Hz: ${((100 * late) / n).toFixed(1)} % over ${pace} ms, mean rung ${(sum / n).toFixed(1)}, ${moves} changes in three minutes`,
     );
   }
+// a rung the visitor has picked is kept, however slow it is, also after the page has gone lower for a moment; left to itself again, it moves again
+{
+  const g = new Governor({ rungs: S.length, start: 4, eager: true, hold: S.length - 2, apply: () => {} }),
+    run = (ms, n) => {
+      while (n--) g.frame(ms * (1 + 0.1 * Math.random()));
+      return g.level;
+    };
+  g.fix(0);
+  const slow = run(70, 600);
+  g.go(4);
+  const back = run(20, 200);
+  g.fix(null);
+  const down = run(45, 600);
+  g.fix(6);
+  const quick = run(8, 2000);
+  g.fix(null);
+  const up = run(8, 2000),
+    ok = slow === 0 && back === 0 && down > 1 && quick === 6 && up === 0;
+  bad += !ok;
+  console.log(`${ok ? 'ok ' : 'BAD'} picked: ${slow} ${back}, left to itself ${down}; picked low: ${quick}, left to itself ${up}`);
+}
 console.log(bad ? 'govern: ' + bad + ' BAD' : 'govern ok');
 process.exit(bad ? 1 : 0);

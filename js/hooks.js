@@ -164,7 +164,8 @@ export function runPlain() {
 // The streets round the eye and the nearest place take turns; places further off wait. Each place's own work stays in order.
 // But for work given with sooner(): while somebody hangs in the air it goes before all other, its own place's too. So never give one step with later()
 // and a step that needs it with sooner().
-export function runJobs(ms = 3, eye = null, streets = false) {
+// reach: metres; a place further off than that does not take turns with the streets, it comes when they are done
+export function runJobs(ms = 3, eye = null, streets = false, reach = Infinity) {
   apart.eye = eye;
   handing = apart.wait();
   const t = performance.now(),
@@ -189,7 +190,14 @@ export function runJobs(ms = 3, eye = null, streets = false) {
     }
     const now = awaited.at ? jobs.findIndex((j) => j.soon && !rest(j.of)) : -1,
       // (what was made by hand right there too: it does not take turns with the streets of the whole city)
-      first = now >= 0 ? [now] : awaited.at && best < 400 ? [near] : streets || ++turn & 1 ? [plain, near] : [near, plain],
+      first =
+        now >= 0
+          ? [now]
+          : awaited.at && best < 400
+            ? [near]
+            : streets || best > reach || ++turn & 1
+              ? [plain, near]
+              : [near, plain],
       [j] = jobs.splice(first[0] < 0 ? first[1] : first[0], 1);
     const s = performance.now();
     try {

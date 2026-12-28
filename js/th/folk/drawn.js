@@ -628,7 +628,12 @@ export class Drawn {
     // in a dense crowd the finer levels reach less far
     for (let l = 0; l < 3; l++) {
       // on a phone everybody near by gets the 700 of the third level, and what is left goes to the nearest: 3000 more for each, their other pair of feet too
-      const most = l === 1 && few() ? max(3, floor((NEAR_BY * 0.92 - min(this.sewn, SEWN) - this.nigh * 700) / 3000)) : WANT[l],
+      const most =
+          l === 1 && few()
+            ? max(3, floor((NEAR_BY * 0.92 - min(this.sewn, SEWN) - this.nigh * 700) / 3000))
+            : l === 2 && few()
+              ? 40
+              : WANT[l],
         want = this.count[l] > most ? this.R[l] * 0.9 : this.count[l] < most * 0.85 ? this.R[l] * 1.03 : this.R[l];
       this.R[l] += (min(FAR[l], max(want, FAR[l] * (few() ? 0.15 : 0.3))) - this.R[l]) * (dt ? min(1, dt * 6) : 1);
     }
