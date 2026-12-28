@@ -317,22 +317,38 @@ export class Thing {
       }
       return;
     }
-    const n = Math.ceil(hypot(p[0] - F[0], p[2] - F[2]) / 0.06),
-      y = min(foot, F[1]) + 0.35;
-    for (let i = 1; i <= n; i++) {
-      const x = mix(F[0], p[0], i / n),
-        z = mix(F[2], p[2], i / n);
-      world.push(x, z, 0.08, y, 0.2, OUT);
-      if (hypot(OUT[0], OUT[1]) < 1e-4) continue;
-      const k = (i - 1) / n;
-      p[0] = mix(F[0], p[0], k);
-      p[2] = mix(F[2], p[2], k);
-      // what drives it into the wall is spent there, what runs along it stays
-      const d = hypot(OUT[0], OUT[1]),
-        a = (v[0] * OUT[0] + v[2] * OUT[1]) / d;
-      if (a < 0) ((v[0] -= (OUT[0] / d) * a), (v[2] -= (OUT[1] / d) * a));
-      break;
+    const y = min(foot, F[1]) + 0.35;
+    let [x0, , z0] = F,
+      [x1, , z1] = p;
+    // three goes: straight on, then along what is in the way there, then along the next. It was held where it touched a thin post, at any speed
+    for (let go = 0; go < 3; go++) {
+      const n = Math.ceil(hypot(x1 - x0, z1 - z0) / 0.06);
+      let hit = false;
+      for (let i = 1; i <= n && !hit; i++) {
+        world.push(mix(x0, x1, i / n), mix(z0, z1, i / n), 0.08, y, 0.2, OUT);
+        const d = hypot(OUT[0], OUT[1]);
+        if (d < 1e-4) continue;
+        hit = true;
+        const nx = OUT[0] / d,
+          nz = OUT[1] / d,
+          k = (i - 1) / n,
+          // what drives it into the wall is spent there, what runs along it stays: of the speed as of the way
+          a = min(0, v[0] * nx + v[2] * nz),
+          sx = mix(x0, x1, k),
+          sz = mix(z0, z1, k),
+          c = min(0, (x1 - sx) * nx + (z1 - sz) * nz);
+        v[0] -= nx * a;
+        v[2] -= nz * a;
+        x1 += nx * (0.02 - c);
+        z1 += nz * (0.02 - c);
+        if (go === 2) ((x1 = sx), (z1 = sz));
+        x0 = sx;
+        z0 = sz;
+      }
+      if (!hit) break;
     }
+    p[0] = x1;
+    p[2] = z1;
     F[0] = p[0];
     F[2] = p[2];
     // the ground may fall or climb, but nobody gets over a wall by lying on it

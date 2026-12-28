@@ -17,6 +17,8 @@ import { whoIs, dressFor } from './cast.js';
 import { KNEELS } from './temple.js';
 import { fit } from './fit.js';
 import { Stir } from './stir.js';
+import { AT } from './pose.js';
+import { faceCode, headCode } from '../../traffic/child.js';
 import { lamps } from './lamps.js';
 import { Company, covers } from './company.js';
 import { Things } from './things.js';
@@ -298,6 +300,9 @@ function step(dt) {
       (Math.hypot(p.x - eye.x, p.z - eye.z) < lens ||
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
+    // where a scene is made nobody else stands about: gone with the cut, and back when the player is far (whoever keeps a shop stays in it)
+    p.off_stage = !p.with && !/^(story|shop)/.test(p.id) && people.spares(p.x, p.z) && (filmed || !!p.off_stage);
+    if (p.off_stage) p.thin = 1;
   }
   // their buffers are made when somebody is near for the first time: who only flies never needs them. Whoever is painted (drawn.js), or will be
   // as soon as the figure has come, needs none; the few others (monks, dancers, scarves) take fewer places, on a phone 6 MB instead of 12.
@@ -363,8 +368,21 @@ function step(dt) {
               ? (WORK[p.act ?? p.base] ?? 0)
               : 0,
       p.drawn ? 1 : p.shown || 0, // of the painted ones only the shade on the ground
+      ...living(p),
     );
   }
+}
+const STILL = [0, 0];
+/** head and face of a child near by, for js/traffic/child.js: they look at whoever they talk to, blink and speak as the others do */
+function living(p) {
+  if (p.who.close || !p.stir || p.far > 20 || p.drawn) return STILL;
+  const P = p.stir.P,
+    [shut, open] = p.stir.face,
+    f = AT.face,
+    out = (p.face ??= [0, 0]);
+  out[0] = headCode(P[AT.head + 2], P[AT.head]);
+  out[1] = faceCode(P[f + 4] * 0.45, P[f + 5] * 0.8, shut, open);
+  return out;
 }
 /** those awake whom drawn.js has a figure for */
 function drawAwake(D, dt) {

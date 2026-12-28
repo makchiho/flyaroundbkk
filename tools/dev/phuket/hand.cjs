@@ -100,13 +100,23 @@ async function open() {
         r = await desk.route(toCountry(play.me.x, play.me.z), toCountry(X, Z), { by: 'car', heading: play.me.yaw }),
         out = [];
       if (!r) return null;
-      const L = r.line;
+      const L = [];
+      for (let i = 0; i < r.line.length - 2; i += 2) {
+        const [a, b, c, d] = r.line.slice(i, i + 4), n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / 5)); // prettier-ignore
+        for (let k = 0; k < n; k++) L.push(a + ((c - a) * k) / n, b + ((d - b) * k) / n);
+      }
+      L.push(...r.line.slice(-2));
       for (let i = 0; i < L.length; i += 2) {
         // on the left of the middle, as one drives here
         const j = Math.min(i, L.length - 4), l = Math.hypot(L[j + 2] - L[j], L[j + 3] - L[j + 1]) || 1, off = r.left ?? 1.8; // prettier-ignore
         out.push(S(L[i] - ((L[j + 3] - L[j + 1]) / l) * off, L[i + 1] + ((L[j + 2] - L[j]) / l) * off));
       }
       return out;
+    };
+    // somebody in front, nearer than one could stop
+    T.full = () => {
+      const m = play.me, v = Math.hypot(m.vx, m.vz), l = 4 + v * 0.9, s = Math.sin(m.yaw), c = -Math.cos(m.yaw); // prettier-ignore
+      return play.mode === 'drive' && [-0.7, 0, 0.7].some((w) => solid.ray(m.x + s * 2.6 - c * w, m.y + 0.9, m.z + c * 2.6 + s * w, m.x + s * l - c * w, m.y + 0.9, m.z + c * l + s * w, 0) < 1); // prettier-ignore
     };
     T.pedals = () => {
       const at = (k) => { const b = document.querySelectorAll('.pads > *')[k]?.getBoundingClientRect(); return b?.width ? [b.x + b.width / 2, b.y + b.height / 2] : null; }; // prettier-ignore
@@ -248,7 +258,7 @@ async function open() {
         t0 = await p.evaluate(() => T.t),
         on = new Set(),
         log = [];
-      let next = 0, i = 0, was = null, still = 0, end = 'time is up'; // prettier-ignore
+      let next = 0, i = 0, was = null, still = 0, end = 'time is up', back = 0, slow = 0, swerve = 0, over = 0; // prettier-ignore
       const keys = async (want) => {
         for (const k of [...on]) if (!want.includes(k)) (on.delete(k), await p.keyboard.up(k));
         for (const k of want) if (!on.has(k)) (on.add(k), await p.keyboard.down(k));
@@ -256,7 +266,7 @@ async function open() {
       let down = false,
         pedal = null;
       for (;;) {
-        const s = await p.evaluate(() => ({ t: T.t, mode: play.mode, x: play.me.x, z: play.me.z, yaw: play.me.yaw, v: Math.hypot(play.me.vx, play.me.vz) })), // prettier-ignore
+        const s = await p.evaluate(() => ({ t: T.t, mode: play.mode, x: play.me.x, z: play.me.z, yaw: play.me.yaw, v: Math.hypot(play.me.vx, play.me.vz), full: T.full() })), // prettier-ignore
           t = s.t - t0;
         if (q.film && t >= next) {
           const f = `/tmp/hand-${o.port}-p${F.length}.png`;
@@ -268,8 +278,8 @@ async function open() {
         const d = Math.hypot(pts[i][0] - s.x, pts[i][1] - s.z);
         if (i === pts.length - 1 && d < (wheel ? 12 : 0.9)) { end = 'there'; break; } // prettier-ignore
         if (t > +(q.max ?? 40)) break;
-        const to = Math.atan2(pts[i][0] - s.x, -(pts[i][1] - s.z)),
-          off = Math.atan2(Math.sin(to - s.yaw), Math.cos(to - s.yaw));
+        const to = Math.atan2(pts[i][0] - s.x + swerve * Math.cos(s.yaw), -(pts[i][1] - s.z + swerve * Math.sin(s.yaw)));
+        let off = Math.atan2(Math.sin(to - s.yaw), Math.cos(to - s.yaw));
         // how sharp it bends within the next few seconds: whoever drives sees that
         let bend = 0;
         for (let k = i, l = 0; wheel && k < pts.length - 2 && l < s.v * 2.4; k++) {
@@ -277,11 +287,20 @@ async function open() {
           ((bend += Math.abs(Math.atan2(Math.sin(w - u), Math.cos(w - u)))), (l += Math.hypot(b[0] - a[0], b[1] - a[1])));
         }
         const most = Math.min(+(q.kmh ?? 60) / 3.6, q.wild ? 99 : Math.max(5, 26 / (1 + bend * 1.6))),
-          gas = s.v < most ? 1 : s.v > most * 1.25 ? -1 : 0;
+          free = s.v < most ? 1 : s.v > most * 1.25 ? -1 : 0;
         if (wheel) still = s.v < 0.7 ? still + 0.1 : 0;
         else still = was && Math.hypot(was[0] - s.x, was[1] - s.z) < 0.03 ? still + 0.1 : 0;
         was = [s.x, s.z];
-        if (still > 4) { end = 'stuck'; break; } // prettier-ignore
+        if (still > (wheel ? 12 : 4)) { end = 'stuck'; break; } // prettier-ignore
+        // caught: back a little with the wheel the other way, as anybody would; behind a slow one: past it on the right
+        if (wheel && still > 1.6 && !back) back = 1.6;
+        if (back) back = Math.max(0, back - 0.1);
+        slow = wheel && s.v < 2 ? slow + 0.1 : 0;
+        if (slow > 6) ((swerve = 3.2), (over = 3));
+        if ((over -= 0.1) < 0) swerve = 0;
+        const gas = back ? -1 : s.full && !swerve && !q.wild ? (s.v > 1 ? -1 : 0) : free;
+        if (s.full && !swerve) still = 0;
+        if (back) off = -off;
         if (o.phone) {
           if (!wheel) await p.evaluate((y) => (camera.view.yaw = y), to);
           const g = wheel ? await p.evaluate(() => T.pedals()) : {},
