@@ -187,6 +187,12 @@ async function prepare(PHONE) {
     L.n++;
     L.worst = Math.max(L.worst, ms);
   };
+  // Nothing is ever shown here, so nothing makes the page wait for the card: the shadows of the animals, drawn anew at every step, piled up in
+  // the software driver until the page stood still for minutes. They are left out
+  const draw = E.renderer.render;
+  E.renderer.render = function (...a) {
+    if (!new Error().stack.includes('animals/show.js')) return draw.apply(this, a);
+  };
   setInterval(step, 25);
   // the tape
   // the page is a light one, for a phone; the desk shall be that of a laptop all the same, unless PHONE=1 says otherwise

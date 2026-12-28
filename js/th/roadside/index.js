@@ -33,6 +33,7 @@ const { ROW } = pile,
   gone = [0, 0], // how far the scene has been moved, metres
   REACH = () => (Q.slim ? 420 : 900), // metres from the edge of a cell at which it is furnished
   waiting = new Map(), // key -> [cell, D], cells that have come and are still far away
+  around = new Map(), // key -> { cars }, the streets of Bangkok's cells
   done = new Map(); // key -> { ends: the last poles of its lines }, cells that are furnished or being so
 let ready = false,
   wanted = true, // a cell near the eye still waits
@@ -51,8 +52,12 @@ const weigh = (o) =>
 
 export function init() {
   hooks.roadside = pile.stands; // (x, z) -> is all there that stands along the road at x, z?
-  hooks.cell.push((cell, D) => (cell.wild || D.g) && waiting.set(cell.key, [cell, D]));
+  hooks.cell.push((cell, D) => {
+    if (cell.wild || D.g) waiting.set(cell.key, [cell, D]);
+    if (!cell.wild) around.set(cell.key, { cars: D.cars });
+  });
   hooks.drop.push((cell) => {
+    around.delete(cell.key);
     waiting.delete(cell.key);
     if (done.has(cell.key)) clear(cell.key);
   });
@@ -189,7 +194,7 @@ async function furnish(cell, D) {
     from = performance.now();
     return there(cell);
   };
-  const known = await collect(cell, D, rest);
+  const known = await collect(cell, D, rest, around);
   if (!known) return;
   const { cell: what, move } = known,
     t = performance.now(),

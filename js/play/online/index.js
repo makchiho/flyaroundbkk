@@ -17,8 +17,8 @@ import { Knocks, Answer, turn } from './crash.js';
 import { beds } from '../sleep.js';
 
 // ---- where the server is ----
-// Empty: there is none, everybody plays alone and the menu does not mention it. Once server/ is deployed: 'wss://...workers.dev'
-export const SERVER = '';
+// Empty: there is none, everybody plays alone and the menu does not mention it. No line is opened before somebody presses "Play together"
+export const SERVER = 'wss://flyaroundbkk-online.pk-code-pk.workers.dev';
 const query = new URLSearchParams(globalThis.location?.search ?? '').get('online'),
   here = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname ?? ''),
   url = query === 'no' ? '' : here && /^\d+$/.test(query ?? '') ? `ws://127.0.0.1:${query}` : SERVER;

@@ -11,6 +11,8 @@
 //   jump | use | lights | view | reset     pressed for one frame (may stand in front of a time: "jump 1 w")
 //   look=90,-10              turn the camera so many degrees right and up during this step        yaw=90 pitch=-5   set it at once
 //   shot  or  shot=name      a picture                                      strip=6,0.1  six pictures, 0.1 s of the game apart
+//   film=60 w                sixty pictures, each a 30th of a second after the other, drawn as in play and not smoothed: film.py says what jumps or flickers
+//                            and lays twelve of them on a sheet beside the output; look=90,0 is degrees a second here
 //   map=20,1                 prints a plan of the 20 m round the player in steps of 1 m: # in the way, ~ water, letters the kind of ground,
 //                            capitals where it is more than 1 m higher, @ the player, + somebody or something that moves
 //   js=code                  run it now (no ';' in it); what it returns is printed
@@ -205,7 +207,11 @@ process.on('SIGINT', () => process.exit(1));
       f = out.replace(/\.png$/, '') + `.p${files.length}.png`;
     await p.screenshot({ path: f });
     files.push(f);
-    console.log(`shot ${files.length} ${name || ''}`, JSON.stringify(await p.evaluate(() => T.state())), JSON.stringify(cost) + (o.count ? '' : ' (mirror drawn, seen or not: --count for what a player has)'));
+    console.log(
+      `shot ${files.length} ${name || ''}`,
+      JSON.stringify(await p.evaluate(() => T.state())),
+      JSON.stringify(cost) + (o.count ? '' : ' (mirror drawn, seen or not: --count for what a player has)'),
+    );
   };
   for (const raw of steps) {
     const s = raw.trim();
@@ -227,6 +233,71 @@ process.on('SIGINT', () => process.exit(1));
     }
     if (/^shot(=|$)/.test(s)) {
       await shoot(s.slice(5));
+      continue;
+    }
+    // film=60 words: that many pictures one after the other, as a player sees them
+    const film = /^film=(\d+)\s*(.*)$/.exec(s);
+    if (film) {
+      const fs = require('fs'),
+        f = out.replace(/\.png$/, '') + `.film${(o.reel = (o.reel ?? -1) + 1)}.rgb`,
+        fd = fs.openSync(f, 'w');
+      const t1 = Date.now();
+      let size;
+      for (let k = 0; k < +film[1]; k++) {
+        const r = await p.evaluate(
+          ([words, first]) => {
+            const h = T.hand;
+            if (first) {
+              Object.assign(h, {
+                move: [0, 0],
+                look: [0, 0],
+                run: false,
+                brake: false,
+                horn: false,
+                steer: undefined,
+                gas: undefined,
+                back: undefined,
+              });
+              for (const w of words) {
+                const [k, v] = w.split('='),
+                  n = v?.split(',').map(Number);
+                if (k === 'w') h.move[1] = 1;
+                else if (k === 'look')
+                  h.look = n.map((q) => (q * Math.PI) / 180 / 30); // degrees a second
+                else if (k === 'steer' || k === 'gas' || k === 'back') h[k] = n ? n[0] : 1;
+                else if (/^(run|brake)$/.test(k)) h[k] = true;
+              }
+            }
+            T.step(1 / 30);
+            T.each?.();
+            B.E.frame(1 / 30, B.C.t, B.C.d);
+            const gl = B.E.renderer.getContext(),
+              w = gl.drawingBufferWidth,
+              H = gl.drawingBufferHeight,
+              a = new Uint8Array(w * H * 4);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); // somebody may be reading the last picture
+            gl.readPixels(0, 0, w, H, gl.RGBA, gl.UNSIGNED_BYTE, a);
+            const q = new Uint8Array(w * H * 3);
+            for (let y = 0; y < H; y++)
+              for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) q[((H - 1 - y) * w + x) * 3 + c] = a[(y * w + x) * 4 + c];
+            let t = '';
+            for (let i = 0; i < q.length; i += 30000) t += String.fromCharCode(...q.subarray(i, i + 30000));
+            return [w, H, btoa(t)];
+          },
+          [film[2].split(/\s+/).filter(Boolean), k === 0],
+        );
+        size = r;
+        fs.writeSync(fd, Buffer.from(r[2], 'base64'));
+      }
+      fs.closeSync(fd);
+      console.log(
+        `film ${f} ${size[0]}x${size[1]} ${film[1]} ${((Date.now() - t1) / 1000 / film[1]).toFixed(2)} s a picture`,
+        JSON.stringify(await p.evaluate(() => T.state())),
+      );
+      execFileSync('python3', [require('path').join(__dirname, 'film.py'), f, String(size[0]), String(size[1])], {
+        stdio: 'inherit',
+      });
       continue;
     }
     const strip = /^strip=(\d+),([\d.]+)\s*(.*)$/.exec(s),

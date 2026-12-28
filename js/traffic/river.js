@@ -587,6 +587,7 @@ function launch(P) {
       boats.push({
         k,
         dir,
+        side: dir,
         lo,
         hi,
         s: lo + ((i + rnd() * 0.8) / n) * (hi - lo),
@@ -610,9 +611,9 @@ function launch(P) {
       s = ((i + rnd() * 0.7) / tugs) * d,
       v = 1.7 + rnd() * 0.5,
       o = 0.1;
-    boats.push({ k: 'tug', dir, lo: 0, hi: d, s, v, o, c: one(HULLS), ph: rnd() * 9 });
+    boats.push({ k: 'tug', dir, side: dir, lo: 0, hi: d, s, v, o, c: one(HULLS), ph: rnd() * 9 });
     for (let k = 0; k < 3 + (i % 2); k++)
-      boats.push({ k: 'barge', dir, lo: 0, hi: d, s: s - dir * (44 + k * 53), v, o, c: one(TARP), ph: rnd() * 9 });
+      boats.push({ k: 'barge', dir, side: dir, lo: 0, hi: d, s: s - dir * (44 + k * 53), v, o, c: one(TARP), ph: rnd() * 9 });
   }
 }
 const q = [0, 0, 0, 0];
@@ -629,9 +630,27 @@ function along(s) {
   q[0] = A[0] + (B[0] - A[0]) * t;
   q[1] = A[1] + (B[1] - A[1]) * t;
   q[2] = A[2] + (B[2] - A[2]) * t;
-  q[3] = Math.atan2(B[1] - A[1], B[0] - A[0]);
+  // from the middle of one stretch to the middle of the next the river turns bit by bit: at its corners the boats leapt sideways
+  const l = Math.max(B[3] - A[3], 0.1),
+    C = path[t < 0.5 ? a - 1 : z + 1];
+  let ux = (B[0] - A[0]) / l,
+    uy = (B[1] - A[1]) / l;
+  if (C) {
+    const P = t < 0.5 ? C : B,
+      R = t < 0.5 ? A : C,
+      m = Math.max(R[3] - P[3], 0.1),
+      k = t < 0.5 ? 0.5 - t : t - 0.5;
+    ux += ((R[0] - P[0]) / m - ux) * k;
+    uy += ((R[1] - P[1]) / m - uy) * k;
+  }
+  q[3] = Math.atan2(uy, ux);
   return q;
 }
+// is that place on the river too far off for anybody to see a boat come or go?
+const distant = (s, eye) => {
+  along(s);
+  return (q[0] - eye.x) ** 2 + (q[1] + eye.z) ** 2 > 2500 ** 2;
+};
 // none of them while the scene is measured from another part of the country
 export function quiet() {
   count = 0;
@@ -674,20 +693,30 @@ export function update(dt, eye, lights) {
       v = f < 1 || (g > 0 && g < 1) ? b.v : 0.05;
       if (u > T1 + 25) a += Math.PI;
     } else {
-      b.s += b.v * b.dir * dt;
-      if (b.s < b.lo) b.s += b.hi - b.lo;
-      if (b.s > b.hi) b.s -= b.hi - b.lo;
-      const c = along(b.s),
-        o = -c[2] * b.o * b.dir; // keep to the right bank, as river traffic does
+      // at the end of its reach it begins again at the other one; whoever might be seen there turns round. side: 1 .. -1, how far it has turned
+      const side = (b.side += Math.max(-dt / 5, Math.min(dt / 5, b.dir - b.side)));
+      b.s += b.v * side * dt;
+      if (b.s < b.lo || b.s > b.hi) {
+        const low = b.s < b.lo,
+          far = b.k === 'tug' || b.k === 'barge' || (distant(low ? b.lo : b.hi, eye) && distant(low ? b.hi : b.lo, eye));
+        if (far) b.s += low ? b.hi - b.lo : b.lo - b.hi;
+        else ((b.s = low ? b.lo : b.hi), (b.dir = low ? 1 : -1));
+      }
+      const to = side < 0 ? -1 : 1,
+        c = along(b.s),
+        o = -c[2] * b.o * side; // keep to the right bank, as river traffic does
       // turn with a chord as long as the boat, not at each kink of the path
       const h = c[3];
       x = c[0] - Math.sin(h) * o;
       y = c[1] + Math.cos(h) * o;
-      const e = along((b.s + b.dir * 30 + path.len) % path.len),
-        ex = e[0] + Math.sin(e[3]) * e[2] * b.o * b.dir,
-        ey = e[1] - Math.cos(e[3]) * e[2] * b.o * b.dir;
-      const an = (ex - x) * (ex - x) + (ey - y) * (ey - y) < 8100 ? Math.atan2(ey - y, ex - x) : h + (b.dir < 0 ? Math.PI : 0);
-      b.a = b.a === undefined ? an : b.a + Math.atan2(Math.sin(an - b.a), Math.cos(an - b.a)) * Math.min(1, dt * 1.5);
+      const e = along((b.s + to * 30 + path.len) % path.len),
+        ex = e[0] + Math.sin(e[3]) * e[2] * b.o * side,
+        ey = e[1] - Math.cos(e[3]) * e[2] * b.o * side;
+      const an = (ex - x) * (ex - x) + (ey - y) * (ey - y) < 8100 ? Math.atan2(ey - y, ex - x) : h + (to < 0 ? Math.PI : 0);
+      b.a =
+        b.a === undefined
+          ? an
+          : b.a + Math.atan2(Math.sin(an - b.a), Math.cos(an - b.a)) * Math.min(1, dt * (side === b.dir ? 1.5 : 0.7));
       a = b.a;
     }
     const dx = x - eye.x,

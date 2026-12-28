@@ -144,7 +144,7 @@ export function early() {
   const pictures = !begun(),
     words = [...(pictures ? OPENINGS : ['story']), 'walk', 'drive', 'fly', 'anywhere'];
   box.classList.toggle('pictures', pictures);
-  if (kept.last && Math.hypot(kept.last[0], kept.last[1]) > 30000) words.push('go_on');
+  if (kept.last && Math.hypot(kept.last[0], kept.last[1]) > 1000) words.push('go_on'); // (nearer than that Walk leads there)
   const row = (cls) => box.appendChild(Object.assign(document.createElement('div'), { className: cls })),
     cards = pictures && row('cards'),
     ways = pictures ? row('ways') : box;

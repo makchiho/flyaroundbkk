@@ -8,7 +8,10 @@ eastern Northeast. "Keys" means: a robot decides where to go, but its hands pres
 | --- | --- | --- |
 | isan/complete | computer, keys | from the first word to the card, twice; every line looked at |
 | isan/doors | computer, keys | to the card; the drive up, the scene and the picture looked at |
-| all eight | iPhone | not yet |
+| isan/rocket, isan/morlam | computer, keys | from the first word to the card; every scene looked at |
+| the others | computer | not yet |
+| isan/ring | iPhone, thumbs | from the first word to the card; every scene looked at |
+| the other seven | iPhone | not yet |
 
 | where | what was wrong | kind | |
 | --- | --- | --- | --- |
@@ -20,3 +23,9 @@ eastern Northeast. "Keys" means: a robot decides where to go, but its hands pres
 | complete | "Lift the crate. Slowly.": what does one press? Nothing: one stands still | 2 | mended, it says so |
 | complete | the crate vanishes out of the hands before the last talk | 2 | mended |
 | doors | getting out at the gate: in one picture the pick-up was gone, its shadow and two tail lamps stayed; not seen again in twenty | 3 | for `drive` |
+| rocket | "(covered in mud, very happy)": the player was, the old man was spotless. What a story says of somebody far away was forgotten, and the painted figures had no mud at all | 2 | mended for every story (`be` in company.js, `MUD` in drawn.js), near and far, phone and computer |
+| rocket | a farm truck waits behind a parked van for a minute and a half | – | the robot's driving; by hand one goes round it |
+| morlam | "Five hundred people waiting to dance", "People all along the shore", "Park next to the stage": there are no people and no stage | 2 | mended: words for what is there, and three who dance at the end |
+| morlam | Aeow says the best line of the story with her back to the camera | 2 | mended |
+| ring | "His hat is on backwards", four times, and he had no hat | 1 | mended: the painted figures wear caps back to front and the round cap of the south (`extras.js`) |
+| ring | the old man jumps up in his boat as one rows towards him, and stands there while he is spoken to | 2 | mended for every story: whoever plays a part is not frightened by who comes to meet them (`aside` in mind.js) |
