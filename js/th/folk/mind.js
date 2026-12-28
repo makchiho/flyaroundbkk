@@ -389,7 +389,8 @@ export class Minds {
   }
   /** where to go, beside the round: [x, z, how fast (0: at ease)] */
   aside(p, me, dt) {
-    if (!me.on) return ZERO;
+    // who sits in a boat or at a table of the story stays there; who stands steps aside, without a fright or a fist: they are waiting for one
+    if (!me.on || (p.told && p.seat)) return ZERO;
     const rx = p.x - me.x,
       rz = p.z - me.z,
       mv = hypot(me.vx, me.vz);
@@ -405,7 +406,7 @@ export class Minds {
         if (along > -me.size[1] - 0.6 && along < reach && abs(side) < wide) {
           const s = side >= 0 ? 1 : -1,
             need = wide + 0.35 - abs(side);
-          if (p.calm <= 0 || !p.jumped) {
+          if (!p.told && (p.calm <= 0 || !p.jumped)) {
             p.jumped = true;
             p.calm = 5;
             p.do('startle');

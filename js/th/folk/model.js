@@ -44,7 +44,7 @@ export function extras(row, at, role = null) {
     swap(row[at + 6]),
   ];
 }
-const HATS = new Set(['cap', 'bucket', 'sun', 'ngob', 'hardhat']);
+const HATS = new Set(['cap', 'backcap', 'kapiyoh', 'bucket', 'sun', 'ngob', 'hardhat']);
 const f = Math.fround,
   roll = (seed, k) => {
     const x = Math.sin(seed * 127.1 + k * 311.7) * 43758.5453;
