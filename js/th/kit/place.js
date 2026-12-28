@@ -539,7 +539,9 @@ export class Place {
                 : height.at((i0 + a + u) * step + height.WEST, (j0 + b + v) * step + height.SOUTH);
           if (!--left) true_(gridded({ x: i0 * step + height.WEST, z: j0 * step + height.SOUTH, step, n: W, m: H, h: big }));
         };
-        if (!spare({ do: 'heights', l: 1, step, r: [i0 + a, j0 + b, w, h] }, take, true)) return void this.later(pull);
+        // all hands are busy: again at the next picture. Queued at once it was asked thousands of times over and took the time of all other work
+        if (!spare({ do: 'heights', l: 1, step, r: [i0 + a, j0 + b, w, h] }, take, true))
+          return void setTimeout(() => this.later(pull), 16);
         todo.shift();
       }
     };
