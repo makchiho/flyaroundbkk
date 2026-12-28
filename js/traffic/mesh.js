@@ -4,6 +4,10 @@ import * as THREE from 'three';
 import { scrap } from '../row.js';
 import { Kit, N } from './kit.js';
 export { mix, ss, curve } from './kit.js';
+function given() {
+  scrap(this.array);
+  this.array = null;
+}
 export class Mesh extends Kit {
   /** last: nothing more is made with this one, so that its workshop, a megabyte, can go */
   geo(last = false) {
@@ -20,6 +24,9 @@ export class Mesh extends Kit {
       new THREE.BufferAttribute(this.nv < 65536 ? new Uint16Array(this.i.subarray(0, this.ni)) : this.i.slice(0, this.ni), 1),
     );
     if (last) {
+      // and once the graphics card has the shape, its arrays. three.js asks for the sphere when it sorts, which is after the shadows were drawn
+      g.computeBoundingSphere();
+      b.onUploadCallback = g.index.onUploadCallback = given;
       scrap(this.v);
       scrap(this.i);
     }

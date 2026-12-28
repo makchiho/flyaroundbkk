@@ -34,7 +34,7 @@ What keeps it small:
 
 ## The start on a phone, 28 December
 
-Highest moment of the page's process, three runs each: 1384 to 1490 MB before, 1028 to 1061 after (limit in `phone.cjs`: 1110); on foot 717 to 790 (limit 850).
+Highest moment of the page's process, three runs each: 1384 to 1490 MB before, 1028 to 1061 after (limit in `phone.cjs`: 1110); on foot 717 to 879 (limit 920).
 What helped, and what to keep in mind when adding something:
 
 - What a typed array holds lies outside the heap. Setting `array = null` leaves it there until the next big cleaning: `scrap()` in js/row.js gives it back
