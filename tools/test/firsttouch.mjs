@@ -61,7 +61,7 @@ async function open() {
   });
   const put = (type, x, y) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
-  return { p, x, put };
+  return { p, x, put, cdp };
 }
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const until = async (p, f, what, s = 40) => {
@@ -86,6 +86,13 @@ const CASES = {
     await drag(put, 120, 420, 90, 0);
     await until(p, () => !BIRD.auto, 'the story: a finger steers', 1);
   },
+  // tapped at once, before the crowd has begun: whoever speaks in the first scene stands there all the same
+  async race({ p }) {
+    await p.locator('#go .card').nth(1).tap();
+    await until(p, () => document.body.classList.contains('telling'), 'the first scene of the race', 60);
+    const there = () => ['yot', 'jit'].every((id) => [...PL.folk.minds].some((q) => q.id === 'story/' + id));
+    await until(p, there, 'both who speak in it', 5);
+  },
   async walk({ p, put }) {
     await p.locator('#go [data-go=walk]').tap();
     await until(p, () => PL.mode === 'foot' && document.querySelector('#hud > .stick')?.checkVisibility(), 'on foot');
@@ -101,6 +108,11 @@ const CASES = {
       () => PL.mode === 'drive' && PL.ride && document.querySelector('#hud > .stick')?.checkVisibility(),
       'at the wheel',
     );
+    // nobody has touched a pedal yet: the stick pushed forward drives too
+    await p.evaluate(() => (window.WAS = [PL.me.x, PL.me.z]));
+    await drag(put, ...(await middle(p, '#hud > .stick')), 0, -50);
+    await until(p, () => Math.hypot(PL.me.x - WAS[0], PL.me.z - WAS[1]) > 0.5, 'Drive: the stick alone drives', 3);
+    await put('touchEnd');
     const [x, y] = await middle(p, '#hud .p-gas');
     await p.evaluate(() => (window.WAS = [PL.me.x, PL.me.z]));
     await put('touchStart', x, y);
@@ -108,6 +120,12 @@ const CASES = {
     await put('touchEnd');
     await drag(put, ...(await middle(p, '#hud > .stick')), 50, 0);
     await until(p, () => PL.input.steer > 0.5, 'Drive: the thumb turns the wheel', 1);
+    await put('touchEnd');
+    await p.evaluate(() => document.querySelector('#hud').classList.remove('first')); // the horn comes once the pedals are known
+    await put('touchStart', ...(await middle(p, '#hud .p-horn')));
+    await wait(0.2);
+    await put('touchEnd');
+    await until(p, () => document.querySelector('#snd').getAttribute('aria-pressed') === 'true', 'Drive: the horn is heard', 6);
   },
   async fly({ p, put }) {
     await p.locator('#go [data-go=fly]').tap();
@@ -116,6 +134,40 @@ const CASES = {
     await p.evaluate(() => (window.WAS = BIRD.yaw));
     await drag(put, 120, 420, 90, 0);
     await until(p, () => !BIRD.auto && Math.abs(BIRD.yaw - WAS) > 0.02, 'Fly: a finger steers', 1);
+  },
+  // several fingers: gas, wheel and handbrake at once; each lets go of its own; and when a call comes in all of them do
+  async hands({ p, cdp }) {
+    await p.locator('#go [data-go=drive]').tap();
+    await until(p, () => PL.mode === 'drive' && PL.ride && document.querySelector('#hud > .stick')?.checkVisibility(), 'at the wheel'); // prettier-ignore
+    await p.evaluate(async () => (await import(new URL('js/play/hud/first.js', document.baseURI).href)).over());
+    await p.waitForFunction(() => getComputedStyle(document.querySelector('.p-hand')).pointerEvents !== 'none', null, { timeout: 40000 }); // prettier-ignore
+    await wait(1);
+    const [gx, gy] = await middle(p, '.p-gas'),
+      [hx, hy] = await middle(p, '.p-hand'),
+      [sx, sy] = await middle(p, '#hud > .stick'),
+      G = { x: gx, y: gy, id: 1 },
+      S = { x: sx, y: sy, id: 2 },
+      H = { x: hx, y: hy, id: 3 },
+      send = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await send('touchStart', G);
+    await send('touchStart', G, S);
+    await send('touchMove', G, ((S.x += 45), S));
+    await send('touchStart', G, S, H);
+    await until(p, () => PL.input.gas && PL.input.steer > 0.5 && PL.input.brake, 'three fingers: gas, wheel, handbrake', 3);
+    await send('touchEnd', H);
+    await until(p, () => PL.input.gas && PL.input.steer > 0.5 && !PL.input.brake, 'the handbrake let go, the others not', 3);
+    await p.evaluate(() => dispatchEvent(new Event('blur')));
+    await until(p, () => !PL.input.gas && Math.abs(PL.input.steer) < 0.05, 'a call comes in: nothing stays pressed', 3);
+  },
+  // from high up: the menu is there, the city's name only over the city, and "Land" comes down
+  async high({ p }) {
+    await p.locator('#go [data-go=fly]').tap();
+    await until(p, () => PL.mode === 'fly' && !document.querySelector('#go')?.checkVisibility({ opacityProperty: true, visibilityProperty: true }), 'in the air', 10); // prettier-ignore
+    await until(p, () => document.querySelector('.h-menu')?.checkVisibility(), 'a menu in the air', 10);
+    await p.evaluate(() => ((BIRD.auto = false), (BIRD.p.y = 520)));
+    await wait(1);
+    await p.locator('#land').tap();
+    await until(p, () => PL.mode === 'foot', 'Land from 520 m', 40);
   },
 };
 let bad = 0;
@@ -130,5 +182,7 @@ for (const [name, run] of Object.entries(CASES)) {
 }
 await b.close();
 server?.close();
-console.log(bad ? `firsttouch: ${bad} wrong` : 'firsttouch ok: the first story, Walk, Drive, Fly');
+console.log(
+  bad ? `firsttouch: ${bad} wrong` : 'firsttouch ok: the first story, the race, Walk, Drive, Fly, several fingers, down from high up',
+);
 process.exit(bad ? 1 : 0);

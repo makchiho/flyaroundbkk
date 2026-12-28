@@ -156,6 +156,17 @@ for (const id of LIST) {
     run(r, w, legs ? 6 : 3, { gas: 0.6 });
     check(id, 'post at the corner', r.body.p[0] > 20 && pace(r) > v0 * 0.5 && !r.down, `${r.body.p[0].toFixed(0)} m on, ${pace(r).toFixed(0)} km/h`); // prettier-ignore
   }
+  // a thin pole anywhere before the bumper stops it: none slips in between the feelers
+  if (!S.two)
+    for (let q = 0; q < S.size[1] / 2 - 0.05; q += 0.1) {
+      r = at(id, legs ? 12 : 40);
+      let most = 0;
+      run(r, flat(walls([], [[14, q, 0.06]])), 3, { gas: 0 }, (t, r) => {
+        const [x, , z] = r.body.inside([14, 0.4, q]);
+        if (Math.abs(x) < S.size[0] / 2 - 0.15 && Math.abs(z) < S.size[1] / 2 - 0.15) most++;
+      });
+      check(id, 'thin pole', most < 6, `${q.toFixed(1)} m beside the middle it stood ${most} steps inside`);
+    }
   // kerbs, steps and tram lines at any angle: they are felt, and throw nobody
   for (const [deg, high] of [
     [90, 0.15],

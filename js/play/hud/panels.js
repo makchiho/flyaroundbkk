@@ -29,16 +29,25 @@ export function panels({ me, S, ctx, hud }) {
   const { C, E } = ctx;
   let map = null,
     cam = null;
-  const over = (name) => {
+  let still = null; // whoever flies hangs in the air as long as something lies over the picture: who moved the camera before
+  const hang = () => {},
+    over = (name) => {
       open = hud.panel = name;
       play.paused = true;
+      if (name !== 'photo' && ctx.mods?.bird?.flying?.() && C.pilot) ((still = C.pilot), (C.pilot = hang)); // (the camera has a way of its own)
       hold(true);
       body.toggle('reading', true);
       S.root.classList.add('under');
     },
+    // (whoever has gone elsewhere from the map or the menu has another camera by now, or none)
+    goOn = () => {
+      if (still && C.pilot === hang) C.pilot = still;
+      still = null;
+    },
     back = () => {
       open = hud.panel = null;
       play.paused = false;
+      goOn();
       hold(false);
       body.remove('reading');
       S.root.classList.remove('under');
@@ -72,6 +81,7 @@ export function panels({ me, S, ctx, hud }) {
     open = hud.panel = 'dive';
     S.left();
     play.paused = false;
+    goOn();
     if (how.mode !== 'fly' && ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
     jump(E1, N1, how)
       .catch((e) => console.error('jump', e.stack || e))
@@ -183,13 +193,14 @@ export function panels({ me, S, ctx, hud }) {
     vehicles = () => play.vehicles?.list || [];
   const api = {
     has: (w) =>
-      ({ garage: () => vehicles().length > 0, wardrobe: () => !!(play.hero?.PEOPLE || play.hero?.OUTFITS)?.length, together: () => !!play.online, stories: () => !!play.missions?.list, departures: () => !!play.transit?.board, radio: () => !!ctx.mods?.sound?.radio })[w]?.() ?? true, // prettier-ignore
+      ({ garage: () => vehicles().length > 0 && play.mode !== 'fly', overview: () => play.mode !== 'fly', above: () => play.mode === 'fly' && !play.story?.run, wardrobe: () => !!(play.hero?.PEOPLE || play.hero?.OUTFITS)?.length, together: () => !!play.online, stories: () => !!play.missions?.list, departures: () => !!play.transit?.board, radio: () => !!ctx.mods?.sound?.radio })[w]?.() ?? true, // prettier-ignore
     pages: { together, wardrobe, stories, departures, radio: (box) => hud.radio.pane(box) }, // others may add their own page: api.pages.name = (element) => {}, its word in WORDS of say.js
     shut: back,
     goal: hud.goal,
     resume() {},
     map: () => showMap(),
     photo: () => showPhoto(),
+    above: () => ctx.mods?.bird?.leave?.(),
     overview() {
       play.enter('map');
       const [x, z] = toScene(me.E, me.N);
@@ -254,7 +265,36 @@ export function panels({ me, S, ctx, hud }) {
     [me.E, me.N] = toCountry(p.x, p.z);
     showMap();
   });
+  // in the air as on the ground: Esc is the menu, and "Map" the map. The page's own keys would throw one back to the start
+  const air = () => S.root.classList.contains('air') && !S.root.hidden && !open;
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (
+        e.key !== 'Escape' ||
+        e.repeat ||
+        !air() ||
+        /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) ||
+        document.querySelector('dialog[open], #go .chosen')
+      )
+        return;
+      if (document.body.classList.contains('clean')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showMenu();
+    },
+    true,
+  );
+  const leave = page('map').onclick;
+  page('map').onclick = (e) => {
+    if (!air()) return leave?.(e);
+    const { p } = ctx.mods.bird.state;
+    [me.E, me.N] = toCountry(p.x, p.z);
+    showMap();
+  };
   S.$('mini').onclick = () => showMap();
+  // the word Map beside those for flying opens the same map as everywhere else, and the flight waits. (It used to leave the flight, and with it the story)
+  if (page('map')) page('map').onclick = () => showMap();
   S.$('menu').onclick = () => showMenu();
   S.$('photo').onclick = () => showPhoto();
   S.root.querySelector('.h-quit').onclick = () => (S.leave ? S.leave() : todo.jobs.quit());

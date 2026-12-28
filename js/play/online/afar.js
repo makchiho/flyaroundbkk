@@ -143,7 +143,9 @@ async function get(name) {
   const levels = h.levels.map(([[, start, count]], l) => {
     const g = new THREE.InstancedBufferGeometry(),
       end = ['-512', '-256'][l],
-      own = end ? { tColour: { value: picture(F.file + end) }, tMask: { value: picture(F.file + (l ? '-m-256' : '-m')) } } : {};
+      own = end
+        ? { tColour: { value: picture(F.file + end) }, tMask: { value: picture(F.file + (l ? '-m-256' : '-m-512')) } }
+        : {};
     Object.assign(g.attributes, base.attributes);
     if (l < 2) (delete g.attributes.aC, delete g.attributes.aM);
     g.setIndex(new THREE.BufferAttribute(l ? h.get('index' + l) : c.index, 1));
