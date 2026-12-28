@@ -1,5 +1,6 @@
 // Railways, boats, buses and aircraft that run by themselves, and riding in them. Where everything is follows from the clock alone
 // (timetable.js), so all players see the same train at the same place.
+import { helper } from '../../turns.js';
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
 import { O, home } from '../../land/frame.js';
@@ -54,7 +55,7 @@ let worker = null,
 const waiting = new Map();
 export function ask(what, m = {}) {
   if (!worker) {
-    worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module', name: 'transit' });
+    worker = helper('transit', 2, () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module', name: 'transit' }));
     worker.onmessage = ({ data: d }) => {
       const [good, bad] = waiting.get(d.id);
       waiting.delete(d.id);

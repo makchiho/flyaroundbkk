@@ -65,6 +65,13 @@ export const place = {
     { x: 29, z: -130, w: 30, d: 28, turn: -13, y: 40, soft: 16 }, // the old temple above it
   ],
   clear: [
+    [
+      [47, -9],
+      [46, -27],
+      [52, -31.5],
+      [64, -34],
+      [64, -9],
+    ], // no shed on the corner of the terrace
     ...STEPS.flatMap((line) => beside(line, 1.9)),
     { poly: [...FRONT.map(([x, z]) => [x, z + 1]), ...FRONT.map(([x, z]) => [x + 1, z - 2.6]).reverse()] }, // nothing grows through them
     {

@@ -16,6 +16,7 @@ import { partings } from './points.js';
 import { COACH } from './coach.js';
 import { COOL } from './cool.js';
 import { ready, knot } from './grade.js';
+import { asked } from '../../land/hire.js';
 import { STATIC } from './places.js';
 import { hall } from './halls.js';
 import { iron } from './iron.js';
@@ -70,12 +71,9 @@ const does = {
   // heights of the land under a line at its knots, see grade.js
   async grade({ line, from, to }) {
     const l = await (await lines()).get(line).load(read),
-      H = await import('../../land/height.js'),
-      out = new Float32Array(to - from);
-    for (let i = from; i < to; i++) {
-      await ready(l, i, H);
-      out[i - from] = knot(l, i, H);
-    }
+      knots = Array.from({ length: to - from }, (_, i) => from + i),
+      at = async (i, H) => (await ready(l, i, H), knot(l, i, H)),
+      out = Float32Array.from(await asked(knots, at, () => import('../../land/height.js')));
     return [out, [out.buffer]];
   },
   async water() {

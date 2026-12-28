@@ -51,6 +51,7 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 
 ## Known faults, worst first
 - Emerald Cave: in December the sun reaches only a part of the sand; at night the pontoon has no lamp; the player swims in street clothes, as everywhere.
+- Measured again later that day at c699383b0 plus the summit of Phi Phi: 754 to 816 MB at the pier, 727 to 741 on the summit (process of the page), scripts and arrays 242 to 249.
 - Memory on a phone (an iPhone 15's page, software renderer, half a minute after arriving, 28 December; scripts + arrays / process of the page, MB): Phi Phi 354 / 990, Railay 353 / 870 to 960, Maya Bay 375 / 980, Lipe 385 / 980 to 1110, Emerald Cave 401 / 970; Siam before the journey 378 / 670, after it 448 / 920 to 1000.
 1. Time to build: `place.mjs`, which makes every part of a place, takes 4.6 s for railay, 6.0 tiger-cave, 7.6 maya-bay, 5.9 ko-tapu here, above the
    3 s that were asked for. In a browser railay stands after 4.0 s (6.4 before), all near parts after 7.5 (13.6 before). The worker needs about 1 s of

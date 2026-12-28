@@ -255,3 +255,14 @@ Picture: `docs/thailand/shots/isan-20.jpg` (half past six on a morning in Decemb
 - From the open map: the line of the edge, the path below, the first two groups, Sao Chaliang. Guessed: the height of the wall, its beds, which picture is where, the third painted stretch (the hands), the way up in the east.
 - Two pieces of rock side by side share the points of their middle model at the seam (`ends` in index.js), or cracks open where one is finer than the other.
 - Pictures from any spot of any place: `tools/dev/isan/stand.mjs`.
+- `P.bump({ lids })` in `cliff()`: the painted wall and the overhang once more, coarse, for the camera alone (tools/test/overhead.mjs).
+
+## The rockets of Yasothon (`js/th/yasothon-rockets`)
+Picture: `docs/thailand/shots/isan-21.jpg` (four seconds after the fire). Friday to Sunday in the middle of May, half past eight to six; by the card of the map on any day.
+- `times.js` is the whole feast by the clock, 810 s long: fires at 0, 165, 330 and 495; the last one stays on its ramp and its four builders go into the mud. The crew is behind the rope 8 s before every fire, the road is 89 m or more from the ramp. Change nothing there without checking both.
+- `way.js` the road round the field, `wagons.js` four wagons, `people.js` how those move who watch, carry, run and sit in the mud, `trail.js` the smoke (own shader, one draw), `visit.js` what whoever comes by the card finds, the sounds, and that nobody is run over.
+- Ropes, dancers and drummers come from `js/th/ubon-candles` (`dance.js`, `figures.js`, `road.js`): what is changed there is changed here.
+- The street 'phayathaen' in `js/traffic/closed.js` keeps the cars off the road round the park.
+- For pictures: `tools/dev/isan/rockets.mjs` (`feast()`, `hold(T)`, `state()`). The page's clock runs on while a slow machine draws: without `hold` a picture shows a later second.
+- From the open map: park, field, road. Guessed: where ramps, tent, rope, stalls and mud are; the wagons go through the town a day earlier in truth. The sounds (js/sound/bank/feast.js) were measured, not listened to.
+- A film of any place: `tools/dev/isan/clip.cjs`.
