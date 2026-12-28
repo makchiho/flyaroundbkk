@@ -34,7 +34,7 @@ const { inst, emit, flush } = fleet;
 const parked = new Map();
 hooks.shift.push((dx, dz) => {
   for (const P of parked.values()) for (const v of P) ((v.x += dx), (v.z += dz));
-  at = waking = null;
+  at = waking = parking = null;
   if (tying) (sim.untie(), (tying = null), (loose = true));
   if (been) ((been.x += dx), (been.z += dz));
 });
@@ -47,13 +47,15 @@ function kerb(x, y, nx, ny, side, o, gap) {
   for (let d = 1; d < 9; d += 0.5) if (up(side * d)) return d > gap + 1.2 ? side * (d - gap) : null;
   return null;
 }
-function park(cell, small) {
+// a few streets at a time: a full square of them takes up to 10 ms
+function* park(cell, small) {
   const [ox, oy] = net.centre(cell),
     out = [];
   let s = cell.cx * 7919 + cell.cy * 104729;
   const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
   for (const L of small) {
     if (L.f & (4 | 8 | 128)) continue;
+    yield;
     const n = L.x.length,
       at = [ox + L.x[n >> 1] + O.x, oy + L.y[n >> 1] - O.z];
     const there = mixOf(...at);
@@ -170,10 +172,12 @@ hooks.stuff.push((key, { posts, boxes }) => {
 
 // ---- streets closed to traffic at certain hours ----
 // a street is closed when its whole length lies on the line: both ends and the middle
-const isShut = (e) => [0, e.X.length >> 1, e.X.length - 1].every((i) => closed.on(e.X[i] + O.x, e.Y[i] - O.z));
+const there = (e, i) => closed.on(e.X[i] + O.x, e.Y[i] - O.z),
+  isShut = (e) => !!(there(e, 0) && there(e, e.X.length - 1) && there(e, e.X.length >> 1));
 closed.onChange.push(() => {
   const changed = sim.close(isShut);
   shuts = true;
+  parking = null;
   if (!changed) return;
   mouths.place();
   // nobody stays parked there, and in the morning they are back, each where it was
@@ -235,6 +239,7 @@ export function init() {
   hooks.drop.push((c) => {
     small.delete(c.key);
     parked.delete(c.key);
+    parking = null;
     stuff.delete(c.key);
     flow.drop(c.key);
     if (comes === c.key) coming = null;
@@ -274,23 +279,24 @@ let loose = false, // streets have come or gone and are not tied together yet
   comes = '', // its key
   tying = null, // the crossings, the same way
   waking = null, // and the streets that wake up or go to sleep round the eye
+  parking = null, // and what is parked in one square
   shuts = true, // there was a closed street about when that was last looked at
   been = null, // where the eye was a picture ago
   squares = 0,
   busy = false; // more of them may wait to be let in
 const looked = new THREE.Vector3(1e9, 0, 0);
-// goes on with one of those three for as long as a picture may lend; true: it is done
+// goes on with one of those four for as long as a picture may lend; true: it is done
 function some(work) {
   const until = performance.now() + 1.2;
   do if (work.next().done) return true;
   while (performance.now() < until);
   return false;
 }
-// Which streets are closed. Only where there is one within some kilometres: far more than streets are let in
+// Which streets are closed. Only where there is one within 2.5 km: no street is let in from further off
 function shutter(eye) {
   shutting = false;
   other = true;
-  const now = closed.lines().some((l) => Math.hypot(l[0] - eye.x - O.x, l[1] + eye.z + O.z) < 4500);
+  const now = closed.lines().some((l) => closed.off(l, eye.x + O.x, -eye.z - O.z) < 2500);
   if (!now && !shuts) return;
   shuts = now;
   if (sim.close(isShut) || now) mouths.place();
@@ -309,9 +315,12 @@ function stream(eye, dens) {
     if (coming || tying) loose = true;
     if (waking) at = null;
     if (tying) sim.untie();
-    coming = tying = waking = null;
+    coming = tying = waking = parking = null;
   } else if (waking) {
     if (some(waking)) waking = null;
+    return 0;
+  } else if (parking) {
+    if (some(parking)) parking = null;
     return 0;
   } else if (coming) {
     if (some(coming)) coming = null;
@@ -367,8 +376,10 @@ function stream(eye, dens) {
   if (!hero || hero.built !== false || !home())
     for (const k of net.edges.keys())
       if (!parked.has(k)) {
-        park(cells.get(k), unfold(small.get(k)));
+        parking = park(cells.get(k), unfold(small.get(k)));
         if (!jump) return 0;
+        for (; !parking.next().done;);
+        parking = null;
       }
   if (!other && at && Math.hypot(at.x - eye.x, at.z - eye.z, (at.y - eye.y) * 0.8) < 45) return 0;
   leapt = !at || Math.hypot(at.x - eye.x, at.z - eye.z) > 400;

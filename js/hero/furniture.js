@@ -20,6 +20,7 @@ export const FS =
   `
 uniform sampler2D tSigns;
 uniform vec2 uSig[12];
+uniform float uThin;
 varying vec3 vP, vN, vC;
 varying vec2 vW;
 flat varying float vM;
@@ -47,6 +48,8 @@ void main() {
   int m = int(vM + .5);
   vec4 n = ns(vec2(P.x + P.z, P.y) * .23), g = ns(vec2(P.x - P.z, P.y) * 1.3);
   if (veiled(P)) discard;
+  // a board on a post is above what veiled() clears: over the player's shoulder it would fill the picture from two metres off
+  if (uThin * uVeil.w > 0. && d < length(uVeil.xyz - uCam) && ign() < uVeil.w * (1. - smoothstep(1.5, 2.3, d))) discard;
   float near = 1. - smoothstep(20., 80., d);
 #ifdef WIN
   vec2 fW = fwidth(vW);
@@ -449,7 +452,7 @@ export async function init() {
           shadow,
           stands: !!shadow || ['cabinet', 'totem'].includes(name), // no shadow, and yet nobody walks through
           fs: FS,
-          uniforms,
+          uniforms: { ...uniforms, uThin: { value: name === 'sign' || name === 'name' ? 1 : 0 } },
         });
     });
     later(() => {

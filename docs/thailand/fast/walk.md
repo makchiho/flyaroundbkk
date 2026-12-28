@@ -96,7 +96,33 @@ The same walls and floors to the last bit: 400 random shapes, 655,001 walls, 696
 **Shop windows at a distance** (`stock` in js/hero/facade.js): boards, gaps, figures and panels instead of flat colour, no more looks into textures. Whole picture in front of the glass tower at
 night, software drawing, old/new in turn: 593/592, 614/799, 581/588 ms. The 799 did not come back in the other pairs; a real phone has not been asked.
 
+**Who orders the 300 drawings of a picture on foot** (phone, Siam, straight on from the start, 600 pictures; `tools/dev/walk/calls.cjs URL`, new: counts and times every order by who put the
+thing there, by pass and by name; nothing is really drawn, so it is the page's own work):
+
+| who | orders | ms | thousand triangles |
+|---|---|---|---|
+| squares of the city, the far city, walls of the hero blocks (engine.js add) | 94 | 1.11 | 862 |
+| small things of the hero blocks (js/hero/parts, kit, furniture) | 70 | 0.48 | 124 |
+| ground, banks, water (engine.js) | 35 | 0.26 | 59 |
+| traffic | 21 | 0.27 | 90 |
+| railway (js/rail/shape.js) | 21 | 0.14 | 41 |
+| passes over the whole picture | 17 | 0.16 | 0 |
+| roofs (js/mod/rooftops.js) | 9 | 0.08 | 15 |
+| people, folk, the player | 9 | 0.35 | 95 |
+| ground and signs of the hero blocks | 8 | 0.22 | 163 |
+| trains, boats | 7 | 0.15 | 27 |
+| the rest | 17 | 0.38 | 117 |
+
+All of render() 5.7 ms, in the orders themselves 3.6. No single one is dear (some 12 us each). What could be one: the 79 of parts, kit, furniture and rooftops, 74 kinds of which have under
+2000 triangles in sight. Kinds of one shader differ in one number, `uRange`: as a value of each copy, with the shapes in one buffer, they could be drawn with one order a shader
+(WEBGL_multi_draw, as js/th/kit/pool.js does). At most 0.5 ms are in it. In 169 changes of material 119 stay within one shader.
+
 ## Tried and taken back
+
+- **Sending only what differs between two materials of one shader** (in the place of `WebGLUniforms.upload`; 28 December). A picture sends some 6000 values for 169 changes of material, nearly all the same
+  as before. Looking at each and leaving out the same ones: 4.3 -> 4.4 and 3.7 -> 3.6 ms, nothing. Knowing the differences of each pair beforehand: 4.2 -> 4.1 and 6.2 -> 5.7 ms (old and new in turn in
+  the same page). Sending nothing at all would save 1.0 to 1.8, of which some 0.4 are pictures. And it is dangerous: who uploads a picture in the middle of render(), as the passers-by do, would leave a wrong
+  one on the next wall. Two pages one after the other differ by more than this change; compare within one page.
 
 - Solids only to 180 m instead of 300: half the memory and 1.4 ms less, but the milliseconds were animals that were no longer there: in the old city they settle only where solid.js knows the ground.
 

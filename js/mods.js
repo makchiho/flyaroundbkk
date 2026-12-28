@@ -38,8 +38,9 @@ export const mods = {
 const LATER = {
   // at its place at once, before its turn: an iPhone lets a page sound only if all of it is there when the button is touched
   sound: () => import('./mod/sound.js').then((m) => (mods.sound = m)),
-  online: () => import('./play/online/index.js'),
+  // what takes up the tap on Walk, Drive or Fly: before everything a visitor does not wait for
   hud: () => import('./play/hud/index.js'),
+  online: () => import('./play/online/index.js'),
   missions: () => import('./play/missions/index.js'),
   animals: () => import('./th/animals/index.js'),
   yipeng: () => import('./th/lanna/yipeng.js'), // sky lanterns over Chiang Mai
