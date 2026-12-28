@@ -151,11 +151,11 @@ export function build(P) {
   for (const h of H) if (h.shop.trade === 'cafe') h.menu = (g) => P.sign(g, ['โกปี๊ · โอเลี้ยง · เค้ก', 'KOPI · ICED COFFEE · CAKE'], 1.35, 0.62, { back: 0x1c2622, ink: 0xf0ead8, night: 0.4, thick: 0.03 }); // prettier-ignore
   const out = (h, x, z) => [h.x + h.r[0] * x + h.f[0] * z, h.z + h.r[1] * x + h.f[1] * z]; // a point in the frame of a house
 
-  // ---- the houses, those that face each other together in a part ----
+  // ---- the houses, those that face each other together in a part; on a phone each side for itself, so that only the one at hand is drawn fine ----
   const facing = { lane: ['west', 'east'], road: ['north', 'south'] }, rest = Object.keys(ROWS).filter((r) => !Object.values(facing).flat().includes(r)); // prettier-ignore
-  for (const [name, rows] of [...Object.entries(facing), ...rest.map((r) => [r, [r]])]) {
-    const L = H.filter((h) => rows.includes(h.row)).sort(name === 'lane' ? (a, b) => a.z - b.z : (a, b) => a.x - b.x),
-      n = rows.length > 1 ? 5 : 3;
+  for (const [name, rows] of P.small ? Object.keys(ROWS).map((r) => [r, [r]]) : [...Object.entries(facing), ...rest.map((r) => [r, [r]])]) {
+    const L = H.filter((h) => rows.includes(h.row)).sort(rows.some((r) => facing.lane.includes(r)) ? (a, b) => a.z - b.z : (a, b) => a.x - b.x),
+      n = rows.length > 1 ? 5 : P.small ? 4 : 3;
     for (let i = 0; i < L.length; i += n) {
       const some = L.slice(i, i + n);
       P.part(`${name} ${i / n + 1}`, { near: 62, close: 6.5 }, function* (g) {
