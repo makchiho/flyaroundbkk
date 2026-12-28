@@ -500,7 +500,7 @@ function pierAt(E, N, name) {
     d = 300;
   for (const l of transit.boats || [])
     for (const q of l.stations) {
-      const e = hypot(q.E - E, q.N - N);
+      const e = len(q.E - E, q.N - N);
       if (q.jetty !== undefined && e < d && (word.startsWith(q.en.toLowerCase()) || (e < 60 && /\bpier\b/.test(word))))
         ((best = q), (d = e));
     }
@@ -759,9 +759,9 @@ play.use('wait', (m) => {
     N = -(m.z + O.z);
   for (const l of transit.boats || [])
     for (const q of l.stations) {
-      if (q.jetty === undefined || hypot(q.E0 - E, q.N0 - N) > q.jetty + 40) continue;
+      if (q.jetty === undefined || len(q.E0 - E, q.N0 - N) > q.jetty + 40) continue;
       const h = head(q);
-      if (hypot(h.E - E, h.N - N) > 7 || abs(h.y - m.y) > 1.6) continue;
+      if (len(h.E - E, h.N - N) > 7 || abs(h.y - m.y) > 1.6) continue;
       const t = transit.time();
       if (next?.q !== q || t > next.until || t < next.until - 1) next = { q, d: l.departures(q, t, 3).filter((d) => d.train.to)[0], until: t + 1 }; // prettier-ignore
       const { d } = next;
