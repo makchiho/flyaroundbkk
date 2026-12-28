@@ -32,7 +32,7 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | Motorway 7 at Phan Thong (country 56013, -30771) | The motorway is a meadow: grass over the asphalt, wheels in it. The ground only gave way for roads of its own cell, and long ones belong to that of their middle: 236 of 3,749 km round there | 1 | mended, js/cut.js, test tools/test/longroad.mjs; seen at the same place |
 | There, before the canal | The carriageway dips by about a metre: the bridge ends on the slope of the canal, not on its bank | 3 | ground |
 | The same motorway | No crash barrier between the carriageways, bare ground | 3 | ground |
-| City bus on Sukhumvit (scene 3167, 764), only W held | Brushing the stairs of the Skytrain it swings round by 40 degrees in a second at 10 to 13 km/h, twice out of two | 2 | drive (player-desk/bus-spins-at-pillar.jpg) |
+| City bus on Sukhumvit (scene 3167, 764), only W held | Brushing the stairs of the Skytrain it swings round by 40 degrees in a second at 10 to 13 km/h, twice out of two | 2 | mended by drive (th/drive c729de3b7), not yet seen (player-desk/bus-spins-at-pillar.jpg) |
 | Speedboat on the open sea off Pattaya | The guide goes on saying "150 m, Turn left" from the way by road | 3 | hud |
 | Flying straight on for 25 s without moving the mouse | The tuk-tuk flies off by itself and the start menu lies over the picture | 1 | mended: three minutes, js/ui.js; not yet seen |
 | Flying at 390 m, E | "Too high to land", although the line had said that E lands | 2 | mended by somebody else: it comes down from any height; not yet seen |
