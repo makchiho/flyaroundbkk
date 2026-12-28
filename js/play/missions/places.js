@@ -179,6 +179,8 @@ export default {
   'phitlok-night': [-31187.9, 340045.2, 'side', 171],
   'phitlok-catch': [-31178.6, 340043.1, 'path', 81],
   'sukho-gate': [-90255.5, 361626.2, 'road', 173],
+  'sukho-bridge': [-90837.6, 361782.4, 'path', 9], // where the footbridge of Wat Sa Si leaves the bank
+  'sukho-span': [-90841.6, 361809.7, 'path', 21], // on it, with the bell of the chedi in the water before one
   'sukho-pond': [-90779.7, 361883.7, 'path', 115],
   'sukho-chedi': [-90816.1, 361876.7, 'roof'],
   'sukho-kiln': [-90639.8, 362594.1, 'path', 344],

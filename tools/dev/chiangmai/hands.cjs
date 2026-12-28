@@ -9,6 +9,8 @@
 //   ... film SECONDS /abs/prefix [--every 1] ["until"]   nobody touches anything; a picture every so many game seconds
 //   ... story ID /abs/prefix [--every 8] [--dense 1.5] [--from STEP] [--to STEP] [--pick n] [--most SECONDS]   all of a story like that: dense in the scenes
 //   ... close
+let clock = 9, // seconds played, and when use was pressed last: nobody presses it ten times a second
+  used = 0;
 const http = require('http'),
   path = require('path'),
   a = process.argv.slice(2),
@@ -166,7 +168,7 @@ async function open() {
     film: ([s, pre, u], q) => film(+s, pre, +(q.every ?? 1), plain, u),
     async follow([s, u, pre], q) {
       const go = async (sec) => {
-        for (let t = 0; t < sec; t += 0.1) {
+        for (let t = 0; t < sec; t += 0.1, clock += 0.1) {
           const w = await p.evaluate(async (u) => {
             await T.run(0.1);
             const H = T.hand;
@@ -180,7 +182,7 @@ async function open() {
             if (wheel && y > 0) names.push('gas');
             if (wheel && y < 0) names.push('back');
             if (w.run && !wheel) names.push('run');
-            if (w.use && (w.offer || w.mode === 'drive')) names.push('use');
+            if (w.use && (w.offer || w.mode === 'drive') && clock - used > 3) (names.push('use'), (used = clock));
             await thumbs({ stick: Math.hypot(x, wheel ? 0 : y) > 0.1 ? [x, wheel ? 0 : y] : null, names });
           } else {
             const k = [];
@@ -189,7 +191,7 @@ async function open() {
             if (y > 0.3) k.push('KeyW');
             if (y < -0.3) k.push('KeyS');
             if (w.run) k.push('ShiftLeft');
-            if (w.use) k.push('KeyE');
+            if (w.use && clock - used > 3) (k.push('KeyE'), (used = clock));
             await keys(k);
           }
           if (w.end) break;
@@ -234,7 +236,6 @@ async function open() {
       fs.appendFileSync(pre + '.log', `END ${((Date.now() - t1) / 1000) | 0}s\n`);
       return 'done ' + n;
     },
-    close: () => (setTimeout(() => b.close().then(() => process.exit(0)), 50), 'closed'),
   };
   let line = Promise.resolve();
   http
@@ -243,6 +244,8 @@ async function open() {
       q.on('data', (d) => (s += d));
       q.on('end', () => {
         const { what, rest, o: q } = JSON.parse(s);
+        // whatever is being played: over at once
+        if (what === 'close') return (r.end('closed'), setTimeout(() => b.close().finally(() => process.exit()), 100));
         line = line.then(async () => {
           let v;
           try {

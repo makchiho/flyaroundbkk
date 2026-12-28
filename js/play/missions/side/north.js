@@ -305,7 +305,9 @@ export default [
         ['din', 'ดูตอนเงาลงน้ำ อย่าดูแต่ข้างบน', 'Look at them in the water, not only above it.'],
       ], { scene: { hour: 16.9, sky: 'clear' } }), // prettier-ignore
       ride('bicycle', 'sukho-gate', { as: 'ruins' }),
-      photo('sukho-chedi', { from: 'sukho-pond', r: 14, hour: 17.6, goal: ['ถ่ายเงาเจดีย์ในสระบัว', 'Photograph the stupa in the lotus pond'], music: 'dusk', talk: [['din', '(วิทยุ) ปั่นรอบนอกนะ ทางเดินข้างในให้เดิน', '(radio) Cycle round the outside. Inside, we walk.']] }), // prettier-ignore
+      go('sukho-bridge', { by: 'bicycle', r: 9, stop: true, goal: ['ปั่นไปสะพานไม้วัดสระศรี', 'Cycle to the footbridge of Wat Sa Si'], music: 'dusk', talk: [['din', '(วิทยุ) ปั่นรอบนอกนะ ทางเดินข้างในให้เดิน', '(radio) Cycle round the outside. Inside, we walk.']] }), // prettier-ignore
+      off({ goal: ['จอดจักรยาน ข้างในเดินเอา', 'Leave the bicycle here. Inside, we walk.'] }),
+      photo('sukho-chedi', { from: 'sukho-span', r: 9, hour: 17.6, goal: ['ถ่ายเงาเจดีย์ในน้ำจากกลางสะพาน', 'From the bridge: photograph the stupa in the water'], music: 'dusk' }), // prettier-ignore
       go('sukho-kiln', { by: 'bicycle', r: 10, goal: ['ไปเตาเผาของครูดิน', 'On to Kru Din’s kiln'], talk: [['din', '(วิทยุ) เจอหางปลาแล้ว อยู่ใต้กองใบเสร็จ', '(radio) Found the tail. It was under the receipts.']] }), // prettier-ignore
       scene(
         {
