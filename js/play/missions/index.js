@@ -157,7 +157,7 @@ function show() {
   const r = run;
   panel = {
     ui: r.ui,
-    who: (id) => (id === 'radio' ? words(book.flags.mek ? ['เมฆ', 'Mek'] : ['คลื่น 77.7', '77.7']) : id === 'you' ? { th: 'คุณ', en: 'You' } : words(who(id)?.name ?? ['', ''])), // prettier-ignore
+    who: (id) => (id === 'radio' ? words(book.flags.mek ? ['เมฆ', 'Mek'] : ['วิทยุ 77.7', 'Radio 77.7']) : id === 'you' ? { th: 'คุณ', en: 'You' } : words(who(id)?.name ?? ['', ''])), // prettier-ignore
     say: () => r.say(),
     skip: () => r.skip(),
     choose: (i) => r.choose(i),
