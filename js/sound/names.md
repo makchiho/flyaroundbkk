@@ -45,7 +45,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `canal`: water.lap
 - `fountain`: water.stream
 - `surf`: sea.wave every 7 s, water.lap
-- `far sea`: sea.far
+- `far sea`: sea.far, sea.swell
 - `bamboo floor`: 
 - `old planks`: 
 - `wet rock`: 
@@ -171,7 +171,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `wind.pump` goes on, -34 at 5 m, to 130 m
 
 ## sea
-- `sea.far` goes on, -32 at 3 m, to 200 m
+- `sea.far` goes on, -35 at 3 m, to 200 m
+- `sea.swell` goes on, -35 at 3 m, to 200 m
 - `sea.wave` n 5, -25 at 14 m, to 420 m
 - `sea.ripple` n 5, -30 at 10 m, to 260 m
 
