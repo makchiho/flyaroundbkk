@@ -116,7 +116,8 @@ for (let i = 0; i < A.length; i++) {
     lost = inner(a.folk).filter((p) => !names.has(p[0])).length + inner(b.folk).filter((p) => !theirs.has(p[0])).length,
     d = same.map((p) => Math.hypot(p[1] - names.get(p[0])[1], p[2] - names.get(p[0])[2])).sort((p, q) => p - q);
   // one may be turning round just then, which the sums do in one step to the other side of the pavement
-  say(a.folk.length > 7 && !lost && d.at(-2) < 0.2 && d.at(-1) < 1, 'passers-by', `${a.folk.length} and ${b.folk.length}, ${same.length} of them the same, ${d.at(-1)?.toFixed(2)} m apart at most, ${after}`); // prettier-ignore
+  // whoever is in the picture stays though the hour or the rain would send them home (js/mod/people.js): one in ten may be there for one of us only
+  say(a.folk.length > 7 && lost <= Math.ceil(a.folk.length / 10) && d.at(-2) < 0.2 && d.at(-1) < 1, 'passers-by', `${a.folk.length} and ${b.folk.length}, ${same.length} of them the same, ${d.at(-1)?.toFixed(2)} m apart at most, ${after}`); // prettier-ignore
   const L = new Map(b.lights.map((l) => [l[0], l])),
     lit = a.lights.filter((l) => L.has(l[0])),
     agree = lit.filter((l) => l[1] === L.get(l[0])[1]).length;
