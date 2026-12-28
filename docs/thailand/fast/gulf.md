@@ -109,4 +109,10 @@ So every one is within 0.7 M in the middle frame; the night market only just. Th
 - Night market of Hua Hin: goods and grills under the canvas throw no shadow any more (`cast: false`). On this same state, three runs each: middle 700, 710, 707k -> 701, 697, 699k,
   dearest 1108, 1115, 1118k -> 1019, 1010, 1011k. Pairs at 17:24 and 20:00, along the street and before a stall: alike but for who passes.
 
-Still to do: pairs on a computer and at the other time of day for the eight places of the grouping; the card, whose 277 to 295 MB of textures belong to the page.
+Limit as read by the lead: 0.7 M for the middle frame, 1,050k for the dearest. Only Maeklong is over, with 1079k. What is left there are the shadows of goods, boards and
+stalls beside the rail, which one sees in the sun; nothing small to take away, so it stays.
+
+Pairs on a computer (1000 x 600, the source before and after ee4c70f35), the arrival of the eight places at 11:00 and 20:00, Maeklong by day at 13:00: alike but for traffic, boats,
+dogs, neon in another phase and who passes. On the phone the arrival was compared at one hour only (Pattaya 20:00, the others by day).
+
+The card: 277 to 295 MB of textures belong to the page.
