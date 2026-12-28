@@ -329,8 +329,9 @@ function move(to, o = {}) {
   const open = pin && (pin.of.point || pin.of.deck !== undefined);
   if (pin && !open && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))
     ((how.y = p.y ?? high(p.E, p.N)), (pin = null));
-  // across the country the frames have to come along first
-  if (far > 2500 && play.jump) {
+  // across the country the frames have to come along first. Whoever is on their way still and is sent on (into the scene that a story is taken
+  // up again with) goes the same way: the last journey counts, or the first would end after it, in the old seat
+  if ((far > 2500 || travels()) && play.jump) {
     const mine = (under = Date.now()),
       there = () => under === mine && (under = 0);
     Promise.resolve(
