@@ -16,6 +16,10 @@ const SLICE = 260e3, // triangles a frame for a wide map in the making
 const maps = [], // the three on show
   stage = new THREE.Scene(),
   BIASM = new M4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+export let drew = 0; // triangles that the shadows have cost this picture
+let pause = false;
+/** Something else that is dear has waited long enough for a picture without shadows: the wide maps rest for the next one */
+export const giveWay = () => (pause = true);
 let spare = null,
   making = null, // { m, i, list, at }
   held = false, // the slice of the frame before has waited
@@ -141,7 +145,10 @@ function casters(m, i) {
   return out;
 }
 function draw(m, list) {
-  for (const [o, n] of list) if (n >= 0) o.geometry.instanceCount = n;
+  for (const [o, n, t] of list) {
+    if (n >= 0) o.geometry.instanceCount = n;
+    drew += t;
+  }
   stage.children = list.map((q) => q[0]);
   G.uFace.value.copy(m.sun);
   renderer.setRenderTarget(m.t);
@@ -175,7 +182,10 @@ function slice(most) {
 export function shadows(focus, dist, dt, all) {
   const c = G.uSunCol.value,
     s = G.uSun.value;
+  const wide = !pause || all;
   frames++;
+  drew = 0;
+  pause = false;
   if (Math.max(c.x, c.y, c.z) < 1e-4) {
     // no sun and no moon: lit() does not look at the maps, and they catch up when there is light again
     making = null;
@@ -213,12 +223,13 @@ export function shadows(focus, dist, dt, all) {
   if (all) making = null;
   else if (making) {
     // not in the frame that has drawn the small map, unless that is so in every frame
-    if (did && !held) held = true;
+    if (!wide) held = false;
+    else if (did && !held) held = true;
     else {
       slice(did ? SLICE / 3 : SLICE);
       held = false;
     }
-  } else if (next > 0 && !did) {
+  } else if (next > 0 && !did && wide) {
     aim(next, focus, dist);
     place(spare, next);
     renderer.setRenderTarget(spare.t);
