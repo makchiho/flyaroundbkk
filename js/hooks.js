@@ -165,7 +165,14 @@ export function runJobs(ms = 3, eye = null, streets = false) {
   const t = performance.now(),
     far = new Map();
   for (const n of places.keys()) far.set(n, away(n, eye));
-  while (atWork() && performance.now() - t < ms) {
+  // asked once for every place: at the start there are thousands of jobs, and each was gone through again after every single one
+  const known = new Map(),
+    rest = (of) => {
+      if (!of) return false;
+      if (!known.has(of)) known.set(of, rests(of));
+      return known.get(of);
+    };
+  while (jobs.some((j) => !rest(j.of)) && performance.now() - t < ms) {
     let plain = -1,
       near = -1,
       best = Infinity;
@@ -173,9 +180,9 @@ export function runJobs(ms = 3, eye = null, streets = false) {
       const { of } = jobs[i];
       if (!of) {
         if (plain < 0) plain = i;
-      } else if ((far.get(of) ?? 0) < best && !rests(of)) [near, best] = [i, far.get(of) ?? 0];
+      } else if ((far.get(of) ?? 0) < best && !rest(of)) [near, best] = [i, far.get(of) ?? 0];
     }
-    const now = awaited.at ? jobs.findIndex((j) => j.soon && !rests(j.of)) : -1,
+    const now = awaited.at ? jobs.findIndex((j) => j.soon && !rest(j.of)) : -1,
       first = now >= 0 ? [now] : streets || ++turn & 1 ? [plain, near] : [near, plain],
       [j] = jobs.splice(first[0] < 0 ? first[1] : first[0], 1);
     const s = performance.now();

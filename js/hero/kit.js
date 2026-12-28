@@ -21,18 +21,6 @@ import { plant as wood, uproot } from '../trees.js';
 import { auto } from './auto.js';
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
 export { H, U };
-// every solid is made on the same one, which stays as large as the largest of them: it goes when none has come for a while
-let bench = null,
-  tidy = 0;
-function workbench() {
-  clearTimeout(tidy);
-  tidy = setTimeout(() => {
-    for (const k of ['p', 'n', 'c', 'm', 'u']) scrap(bench[k].a);
-    bench = null;
-  }, 6000);
-  tidy.unref?.(); // tests outside a browser need not wait for it
-  return (bench ??= new Build()).clear();
-}
 // growing vertex buffer of the wall shader
 class Walls {
   constructor() {
@@ -124,7 +112,7 @@ export class Kit {
     this.byId = new Map(list.map((b) => [b.id, b]));
     this.done = new Set();
     this.walls = new Walls();
-    this.solids = [];
+    this.solids = new Build(); // all of them, one after the other
     this.lent = new Set(); // what it has put into the lists of the field and the signs
     this.clusters = new Map();
     // and so do sills and fins
@@ -525,10 +513,16 @@ export class Kit {
   solid(m, f) {
     if (!f) [m, f] = [null, m];
     this.step(() => {
-      const b = workbench();
+      const b = this.solids.fresh(),
+        sorts = [b.p, b.n, b.c, b.m, b.u],
+        was = sorts.map((q) => q.length);
       if (m !== null) b.ink(m[0], typeof m[1] === 'string' ? H[m[1]] : m[1]);
-      f(b);
-      this.solids.push([b.p, b.n, b.c, b.m, b.u].map((q) => q.copy()));
+      try {
+        f(b);
+      } catch (e) {
+        sorts.forEach((q, i) => (q.length = was[i])); // no half of one
+        throw e;
+      }
     });
     return this;
   }
@@ -759,16 +753,14 @@ export class Kit {
     solidM ??= mat(SOLID_VS, COMMON + SOLID_FS, { ...lights }, { side: 2 });
     solidD ??= mat(SOLID_VS, DEPTH, {}, { side: 2 });
     if (this.walls.n) this.wallMesh = add(frugal(this.walls.geo(), true), wallM, wallD, 0, 'hero walls');
-    if (this.solids.length) {
-      const g = new THREE.BufferGeometry(),
-        keys = [['position', 3], ['normal', 3], ['aC', 3], ['aM', 1], ['aW', 2]]; // prettier-ignore
-      keys.forEach(([k, w], i) => {
-        const n = this.solids.reduce((a, q) => a + q[i].length, 0),
-          o = new Float32Array(n);
-        let at = 0;
-        for (const q of this.solids) (o.set(q[i], at), (at += q[i].length), scrap(q[i]));
-        g.setAttribute(k, new THREE.BufferAttribute(o, w));
-      });
+    const { p, n, c, m, u } = this.solids;
+    if (p.length) {
+      const g = new THREE.BufferGeometry();
+      const rows = { position: [p, 3], normal: [n, 3], aC: [c, 3], aM: [m, 1], aW: [u, 2] };
+      for (const [k, [row, w]] of Object.entries(rows)) {
+        g.setAttribute(k, new THREE.BufferAttribute(row.copy(), w));
+        scrap(row.a);
+      }
       g.computeBoundingSphere();
       this.solidMesh = thin(add(frugal(g), solidM, solidD, 0, 'hero solids'));
     }
@@ -797,7 +789,7 @@ export class Kit {
       solids: (this.solidMesh?.g.attributes.position.count || 0) / 3,
     };
     this.walls = new Walls();
-    this.solids = [];
+    this.solids = new Build();
     this.clusters = new Map();
     this.screens = null;
     this.washes = null;
