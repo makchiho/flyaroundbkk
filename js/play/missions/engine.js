@@ -343,6 +343,7 @@ export class Run {
       ride: this.back.ride ?? (by.length === 1 && by[0] !== 'foot' && !RIDES[by[0]].water && !RIDES[by[0]].air ? by[0] : null),
       again: true,
     });
+    this.out = true; // on foot: with the goal before one's eyes, not behind one's back
     this.enter(this.i, true);
   }
 
@@ -366,6 +367,15 @@ export class Run {
     this.t += dt;
     const s = this.step_,
       m = this.m;
+    // just climbed out: one comes back to where one then stood, not to the rail one was climbing over
+    if (
+      this.t < 1.6 &&
+      !this.tries &&
+      this.steps[this.i - 1]?.do === 'off' &&
+      !W.me.ride &&
+      (W.me.floor ?? 0) >= (this.back.y ?? 0) - 0.3
+    )
+      this.back = this.first = { ...this.back, E: W.me.E, N: W.me.N, y: W.me.floor, up: W.me.up, yaw: W.me.yaw };
     // whoever plays in the next scene stands there before one comes, and what is held up in it is made
     if ((this.ahead = (this.ahead ?? 0) - dt) < 0) ((this.ahead = 0.4), W.soon?.(this.coming()));
     ui.marks.length = ui.meters.length = 0;
