@@ -37,7 +37,12 @@ const before = () => {
   window.requestAnimationFrame = (f) =>
     raf((t) => {
       const last = R.frames.at(-1);
-      if (R.on && last?.t !== t) R.steer?.(t); // whoever holds the wheel is not counted
+      if (R.on && last?.t !== t)
+        try {
+          R.steer?.(t); // whoever holds the wheel is not counted, and does not stop the page either
+        } catch (e) {
+          console.error('steer', e.message);
+        }
       if (R.on && last?.t !== t) R.tris = R.calls = R.bits = 0;
       const a = performance.now();
       f(t);
@@ -201,7 +206,8 @@ const begin = async ({ kind, line, ref, geo, high }) => {
           left -= go;
           if (go === d) S.i++;
         }
-        if (kind === 'drive') play.ride?.put(x, play.me.y + 0.3, z, PI / 2 - yaw);
+        if (kind === 'drive' && play.ride?.put) play.ride.put(x, play.me.y + 0.3, z, PI / 2 - yaw);
+        else if (kind === 'drive') play.enter('drive', { ride: 'sedan', x, z, yaw });
         else play.enter('foot', { x, z, yaw, again: true, sudden: true });
       }
     }
