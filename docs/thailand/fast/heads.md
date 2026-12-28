@@ -122,7 +122,10 @@ What did it:
 That nothing changed: `same-pose.mjs`, 80,000 poses, every bone the same to the last bit; `same-crowd.cjs`, old and new people.js in one page with the same people, clock, eye, guests, lane and sleepers, 1500 steps on
 the phone (4034 people) and 1500 on the computer (12,438): every number meant for the card the same. With a last digit spoiled on purpose (`--spoil`) it reports 1045 of 1500 steps, so it does notice.
 
-Left: some 28 KB in `update` of people.js itself, not looked into. Milliseconds on foot in Yaowarat (`crowd.cjs`, phone, one run each): middle 1.2 before, 1.0 after, but the walker got stuck
+Tried and taken out again: `rank()` written out inside `out()`, the distance left in a kept Float64Array instead of returned, and the awake told through `leadFrom()`. js/mod/people.js 34, 34, 31 before and 34, 33, 32 after
+(`update` fell by 9 KB, `dist` rose by 10); js/th/folk/index.js 17, 16, 16 before and 16, 17, 12 after. The same crowd to the last bit, but nothing won.
+
+Left: some 28 KB in `update` of people.js itself; where in it is not known. Milliseconds on foot in Yaowarat (`crowd.cjs`, phone, one run each): middle 1.2 before, 1.0 after, but the walker got stuck
 after 11 m in the second run (117 m in the first), so that is no proof of a gain. No real computer has been measured.
 
 ## Tools
