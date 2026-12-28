@@ -1,6 +1,6 @@
 // NODE_PATH=$(npm root -g) node tools/dev/andaman/clip.cjs URL PLACE DIR : a film of a walk on a beach, from the real page in steps of 1/30 s, however long a picture takes.
 // It stays open and waits for DIR/go.json: { hour, walk: [[x, z], ...] (metres of the place), push (how fast: 0.4 strolls), cam: [[ahead, right, up], [...]] metres from the walker along the way,
-// at the first and at the last picture, look: [ahead, right, up] what it looks at, fov, lead (s walked before the first picture), secs, only: [0, 75] (just these), as: 'name' } -> DIR/name/0000.png
+// at the first and at the last picture, look: [ahead, right, up] what it looks at, fov, lead (s walked before the first picture), secs, only: [0, 75] (just these), clock: ms since 1970 (the same boats again), eye and to: [x, z, height] of the place (the camera stands still there), as: 'name' } -> DIR/name/0000.png
 // { js: '...' } runs a line in the page and prints what it returns; { quit: 1 } ends it. Then: ffmpeg -framerate 30 -i DIR/name/%04d.png -c:v libx264 -crf 19 -preset slow -pix_fmt yuv420p -movflags +faststart clip.mp4
 const { chromium } = require('playwright'),
   fs = require('node:fs');
@@ -59,6 +59,14 @@ const [url, id, dir, W = 1920, H = 1080] = process.argv.slice(2);
     };
     const look = (k) => {
       if (!o) return;
+      if (o.eye) {
+        const [[ex, ez, eh], [tx, tz, th]] = [o.eye, o.to], [x, z] = scene(ex, ez), [X, Z] = scene(tx, tz), y = S_.y0 ?? 0, q = E.camera; // prettier-ignore
+        q.position.set(x, y + eh, z);
+        q.rotation.set(Math.atan2(th - eh, Math.hypot(X - x, Z - z)), -Math.atan2(X - x, -(Z - z)), 0, 'YXZ');
+        q.fov = o.fov;
+        q.updateProjectionMatrix();
+        return q.updateMatrixWorld();
+      }
       const { me } = play, mix = (i) => o.cam[0][i] + (o.cam[1][i] - o.cam[0][i]) * k, s = Math.sin(turn), c = -Math.cos(turn); // prettier-ignore
       const on = (a, r) => [eye[0] + s * a - c * r, eye[2] + c * a + s * r];
       const [x, z] = on(mix(0), mix(1)), [X, Z] = on(o.look[0], o.look[1]), q = E.camera; // prettier-ignore
@@ -114,6 +122,10 @@ const [url, id, dir, W = 1920, H = 1080] = process.argv.slice(2);
       const a = await settle(0, 1500);
       eye = [play.me.x, play.me.y, play.me.z];
       STEP.hold();
+      if (o.clock) {
+        const { clock } = await u('js/play/online/clock.js'), now = clock.now.bind(clock), d = o.clock - now(); // prettier-ignore
+        clock.now = () => now() + d; // the same boats and people again
+      }
       for (let q = 0; q < o.lead * 30; q++) step(1 / 30, 0);
       const c = await settle(0, 600);
       for (let q = 0; q < 10; q++) (step(1 / 30, 0), E.frame(1 / 30, C.t, C.d));
@@ -146,7 +158,7 @@ const [url, id, dir, W = 1920, H = 1080] = process.argv.slice(2);
         for (let i = 0; i < N; i++) {
           if (o.only && i > Math.max(...o.only)) break;
           const draw = !o.only || o.only.includes(i),
-            s = await p.evaluate(([k, d, n]) => film(k, d, n), [i / (N - 1), draw, !o.only || o.only.some((w) => w > i && w - i <= 6)]);
+            s = await p.evaluate(([k, d, n]) => film(k, d, n), [i / (N - 1), draw, !o.only || o.only.some((w) => w > i && w - i <= (o.near ?? 6))]);
           if (draw) await p.screenshot({ path: `${to}/${String(i).padStart(4, '0')}.png` });
           if (draw && (o.only || i % 10 === 0)) console.log(i, new Date().toISOString().slice(11, 19), s.join(' '));
         }
