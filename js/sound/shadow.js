@@ -11,15 +11,15 @@ const { hypot, max, min, floor } = Math,
   LONG = SHADOW.beat * SHADOW.beats;
 const JOKES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 18, 19, 20]; // the turns in which both clowns stand
 export function cues(round) {
-  const L = [14, 19.6, 25.2].map((t, i) => [t, 'shadow.hermit', round + i, 1]);
-  for (const j of JOKES) L.push([FIRST + j * TURN + 0.12, 'shadow.clown', 2 * ((round * 5 + (j >> 1)) % 6) + (j % 2), 1]);
-  for (const [i, t] of [68.4, 72.2, 76.4].entries()) L.push([t, 'shadow.giant', round + i, 1]);
+  const L = [14, 19.6, 25.2].map((t, i) => [t, 'shadow.hermit', round + i, 1.4]);
+  for (const j of JOKES) L.push([FIRST + j * TURN + 0.12, 'shadow.clown', 2 * ((round * 5 + (j >> 1)) % 6) + (j % 2), 1.5]);
+  for (const [i, t] of [68.4, 72.2, 76.4].entries()) L.push([t, 'shadow.giant', round + i, 1.1]);
   for (const [i, t] of [45.2, 58.7, 62.6, 65.4, 103.2].entries()) {
     L.push(
-      [t, i % 2 ? 'laugh.man' : 'laugh.woman', round + i, 1, -2.4],
-      [t + 0.25, i % 2 ? 'laugh.woman' : 'laugh.man', round + i, 0.8, 2.6],
+      [t, i % 2 ? 'laugh.man' : 'laugh.woman', round + i, 2.4, -2.4],
+      [t + 0.25, i % 2 ? 'laugh.woman' : 'laugh.man', round + i, 2, 2.6],
     );
-    if (i > 2) L.push([t + 0.5, 'laugh.child', round + i, 0.7, 0.6]);
+    if (i > 2) L.push([t + 0.5, 'laugh.child', round + i, 1.7, 0.6]);
   }
   return L.sort((a, b) => a[0] - b[0]);
 }

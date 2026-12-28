@@ -48,6 +48,22 @@ export const party = (m, b) => {
   return m.ink(mix(housePaint(h11(b.s * 47 + 1)), [0.47, 0.45, 0.42], 0.55), M.wall, s >> 8, s & 255, Math.min(255, b.f.wt * 4), 146); // prettier-ignore
 };
 export const boards = (m, b, c, w = 19, old = 95) => m.ink(c, M.wood, b.s * 255, w, old);
+// one of the leaves an old wooden front is closed with, some 40 cm wide, its boards upright: the i-th from the left, from a = [x, z] to b.
+// c: colour as bytes, seed: 0 .. 255. Shut for good it is drawn by shops.js, on its way by roll.js: both must look the same
+export const LEAF = 0.42;
+export const leaves = (half) => Math.max(2, Math.round(half / LEAF)); // to each side
+export function leaf(m, [ax, az], [bx, bz], y0, y1, c, i, seed, w = LEAF) {
+  const u = i * LEAF + seed / 40,
+    k = 0.8 + 0.4 * h11(seed * 0.37 + i * 5.3);
+  m.ink(
+    c.map((v) => k * (v / 255) ** 2.2),
+    M.wood,
+    seed,
+    13,
+    120,
+  );
+  m.quad([bx, y0, bz], [bx, y1, bz], [ax, y1, az], [ax, y0, az], [y0, u, y1, u + w * 0.97]);
+}
 export const iron = (m, c, s, rust = 150, rib = 19) => m.ink(c, M.sheet, s * 255, rust, rib);
 export const concrete = (m, c = [0.4, 0.385, 0.355]) => m.ink(c, M.yard, 0);
 // glass with a room behind it: r picks the room, as upstairs() in low.js does

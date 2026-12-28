@@ -369,6 +369,7 @@ async function drive({ city, country, brief, skins, mains }) {
         [[0, 0, 0, 1]],
       );
       (await import('/js/th/thi-lo-su/rainbow.js')).rainbow({ id: 'rainbow', pose() {} }, [[0, 0, 9, 1], [9, 0, 9, 1]], 0, [1, 1, 1]);
+      (await import('/js/th/yasothon-rockets/trail.js')).trail({ id: 'trail', look: materials('trail'), pose() {} }, [0, 0, 0]).mesh.visible = true;
       (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible =
         true;
       (await import('/js/th/animals/smoke.js')).init();
@@ -395,7 +396,16 @@ async function drive({ city, country, brief, skins, mains }) {
       lamps.at(at.x, 0, at.z, () => 0);
       lamps.end();
       const cave = Array.from({ length: 8 }, (_, i) => [i * 10, 0, 0, 4]);
-      (await import('/js/th/morakot/dark.js')).look({ state: 'on', y0: 0, toScene: (x, z) => [x, z] }, { x: 0, y: 1, z: 0 }, cave);
+      (await import('/js/th/morakot/dark.js')).look(
+        { state: 'on', y0: 0, toScene: (x, z) => [x, z] },
+        { x: 0, y: 1, z: 0 },
+        cave,
+      );
+      (await import('/js/th/phraya-nakhon/dark.js')).look(
+        { id: 'cave', state: 'on', y0: 0, damps: [{ x: 0, y: 0, z: 0, r: 60 }], toScene: (x, z) => [x, z] },
+        { x: 0, y: 1, z: 0 },
+        [0, 1].map((i) => ({ x: i * 30, y: 40, z: 0, a: 9, b: 9 })),
+      );
       (await import('/js/th/animals/deep.js')).look({ x: 0, y: -5, z: 0 }, 0, {
         water: () => 0,
         ground: () => -30,

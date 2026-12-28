@@ -29,6 +29,8 @@ at sunset), `-2` (Patong by night), `-3` (the surf at one's feet): full quality,
   needs `see.sh -r`. `w:'rain'`, `'mist'`, `'haze'`; `fov:7` looks through a telescope. `LITE=0 W=1600 H=900 open.sh` for full quality.
 - **`GAME=lon,lat open.sh`** holds the whole game open there, with the same views: roads cut into the hills, houses, cars. **The land alone has no road
   cuttings**: hills bury mountain roads there, and only there.
+- **Before every push that touches land, sea or sand: `tools/dev/ground/favourites.sh`**, and look: surf, fields at sunset, road 1004, kept left, new right.
+  The surf had got worse unseen for two days. `clip.sh` makes a film; `fetched.cjs` counts what a phone fetches after a jump.
 - Black or blinking bits: let the shader say it. Replace its last line on the open page (a view can be any js) by one that paints isnan().
 - By hand: `js/land/test.html?live&at=98.95,18.8&up=2`. `shot.sh` is the older, slower way.
 - `node tools/dev/ground/glsl.mjs`: compiles all shaders of this part in two seconds (needs `glslang-tools`). Run it after every change of a shader.
@@ -88,6 +90,13 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 
 ## Decisions, and roads not to walk again
 
+- **Since 28 December the one by the sea is three**: COAST, PRINTS (`TROD`: the player's footprints, only squares within 26 m of the eye) and DEEP (`DIVING`:
+  the bed as a diver sees it, only with the eye less than a metre above the sea); `ELSE` in js/land/show.js says what stands in until one has come.
+  `soilOf()` and `sward()` read tables instead of a chain of else-if. Windows, before rain, single runs that scatter by a tenth: far 3.4 s, plains 3.4, hills 4.4,
+  coast 4.8 (was 6.0), footprints 5.9, diving 5.1. Still over 3. What the rest goes by (one part taken out at a time, plains): all that shows only
+  near the eye 1.6, the sky and hills mirrored in flooded fields 0.6, the ragged end of a beach 0.4; in the far one the parcels of fields 1.1, the bed 0.8; by the coast
+  the walls of rock 0.7. `lit()` alone is 0.25. No gain: integer division, the branch round the near part, hashing four corners at once in `parcel()`, fewer footprints,
+  constant tables or uniforms (the same). A program for level beaches: nearly every beach has a steep square, so it was one more to wait for.
 - **Near the eye there are three programs since then**: PLAIN (`DRY` and `GENTLE`: no sea near, no steep land), SLOPE (`DRY`) and WHOLE; `needs()`
   in js/land/show.js says which a square takes, and each is made when the first square asks. What stands inside `#ifndef DRY` or `#ifndef GENTLE` must
   come to nothing on the squares that leave it out, or their edges show. Bit 4 of a level's `wet`: a water level is known. Until the first rain all are
@@ -229,7 +238,7 @@ the whole country, 28 MB, only where a square of 80 km is lacking. A tile keeps 
 
 28 December, in the browser as a phone (`PLACE=ko-lipe node tools/dev/ground/worker-live.cjs URL 45`: the most there was from arriving on): 133 to 153 MB
 before, 93 to 102 after, three runs each. What did it, and what to keep in mind:
-- Two thirds of the peak was rubbish. js/land/unpack.js reads the packed files piece by piece and gives every piece back; bytes() of js/data.js cannot.
+- Two thirds of the peak was rubbish. bytes() of js/data.js reads the packed files piece by piece now and gives every piece back.
   Of the 48 tiles further out only the heights are unpacked (`files.tile(A, B, ['h'])`).
 - Large tables go by `scrap()` the moment they are given up: tiles in height.js, pictures and tables of houses through js/land/spent.js, which waits until
   every piece of work that was under way is done. Whoever keeps a tile over an `await` holds an empty one: ask `tile()` again.

@@ -8,7 +8,7 @@ import { COMMON } from '../../glsl.js';
 import { moving, ashore } from '../../traffic/moving.js';
 import { rows } from './show.js';
 import { THROUGH, DEEP } from './water.js';
-import { phases, REACH, BEAT, LAP } from './flocks.js';
+import { phases, REACH, BEAT, LAP, STOPS, RISING, GLIDE, LONG } from './flocks.js';
 const phone = () => Q.slim,
   v = (x) => ({ value: x }),
   { hypot } = Math;
@@ -21,7 +21,9 @@ const LOOK = {
   myna: { span: 0.42, long: 0.25, wing: 0.6, chord: 0.4, tail: 0.28, fork: 0.2, bill: 0.08, neck: 0.07, fat: 0.18, mark: 5, c: [0x4a3324, 0x5a4230, 0x2e2622, 0xd8a020] },
   swallow: { span: 0.32, long: 0.17, wing: 0, chord: 0.26, tail: 0.42, fork: -1.2, bill: 0.03, neck: 0.03, fat: 0.14, mark: 4, c: [0x232c44, 0xd8c8b4, 0x232a38, 0x1a1a1c] },
   egret: { span: 1.0, long: 0.62, wing: 0.75, chord: 0.36, tail: 0.13, bill: 0.13, neck: 0.16, fat: 0.1, legs: 0.34, c: [0xeceae2, 0xf0eee8, 0xf0eee8, 0x2a2824] },
+  gull: { span: 0.98, long: 0.42, wing: 0.18, chord: 0.3, tail: 0.24, fork: 0.1, bill: 0.09, neck: 0.08, fat: 0.2, mark: 2, c: [0xc4c8cc, 0xf6f4f0, 0xc0c5ca, 0xa83a26] }, // the brown-headed one in winter
   kite: { span: 1.2, long: 0.48, wing: 0.7, chord: 0.36, tail: 0.36, fork: 0.25, bill: 0.05, neck: 0.08, fat: 0.13, mark: 2, c: [0x9a4a24, 0xe8e2d8, 0xa04e26, 0xc0b060] },
+  hawk: { span: 1.2, long: 0.52, wing: 0.92, chord: 0.42, tail: 0.36, bill: 0.03, neck: 0.05, fat: 0.13, mark: 2, c: [0x6a4a30, 0xe2d2b8, 0x7a5a3e, 0xb89a4a] },
   seaeagle: { span: 2.0, long: 0.75, wing: 0.9, chord: 0.4, tail: 0.2, fork: 0.5, bill: 0.06, neck: 0.1, fat: 0.14, mark: 2, c: [0x6a6e72, 0xf0eee8, 0x8a8e92, 0x5a5650] },
   hornbill: { span: 1.55, long: 1.15, wing: 0.95, chord: 0.38, tail: 0.38, bill: 0.17, neck: 0.12, fat: 0.1, mark: 1, c: [0x1a1a1c, 0xd8d0c0, 0x18181a, 0xd8b23a] },
   bat: { span: 0.28, long: 0.09, wing: 0.55, chord: 0.52, tail: 0.1, bill: 0.02, neck: 0.02, fat: 0.24, sort: 3, c: [0x2a211b, 0x33281f, 0x1c1613, 0x1a1411] },
@@ -256,6 +258,50 @@ void main() {
   bool here = flock();`,
   )
   .replace(/\}\s*$/, '  if (!here) gl_Position = vec4(2., 2., 2., 1.);\n}');
+// Birds of prey on their way south (`passage` in flocks.js): they climb in one column of warm air after the other and glide from the top of each to the
+// foot of the next. iP: how far on its way when uT was 0, how wide it circles, how fast it turns, where it begins; iQ: metres above the foot of the
+// column, how far it climbs, size, seed; iR: wing beat, beats a second. uCol: the columns, and where they come from and go to
+const PASSAGE_VS = FLY_VS.replace('mix(2.2, 5.5, bird)', '7.')
+  .replace(
+    /attribute vec4 iA, iB, iC;.*/,
+    () => `attribute vec4 iP, iQ, iR, iS;
+uniform vec3 uSite;
+uniform vec4 uT, uCol[${STOPS}];
+vec4 iA, iB, iC;
+// s seconds after it came to column k: before 0 it is still coming, after RISING already gone
+vec3 ring(int k, float s) {
+  const float C = ${RISING}.;
+  float on = clamp(s, 0., C), out_ = s < 0. ? -5. * (1. - exp(s / 5.)) : s > C ? 5. * (1. - exp((C - s) / 5.)) : 0.;
+  float a = iP.w + iP.z * (on + out_) + float(k) * 2.4, r = iP.y * (1. + .25 * sin(s * .11 + iP.w));
+  return uCol[k].xyz + vec3(r * cos(a), iQ.x + iQ.y * on / C, r * sin(a));
+}
+vec3 way(float g, out float round_) {
+  const float C = ${RISING}., G = ${GLIDE}.;
+  float n = clamp(floor(g / (C + G)), 0., ${STOPS - 2}.), f = g - n * (C + G);
+  int k = int(n);
+  round_ = smoothstep(G - 5., G + 3., f) + 1. - smoothstep(0., 4., f);
+  if (f >= G) return ring(k + 1, f - G);
+  float q = f / G, m = q * q * (3. - 2. * q);
+  vec3 a = ring(k, C + f), b = ring(k + 1, f - G);
+  return mix(a, b, mix(q, m, .6)) + vec3(iS.x, iS.y, iS.z) * sin(3.14159 * q);
+}`,
+  )
+  .replace(
+    'void main() {',
+    () => `bool flock() {
+  float g = mod(iP.x + uT.x, ${LONG}.), r0, r1;
+  vec3 a = way(g, r0), w = way(min(g + .3, ${LONG}. - .01), r1) - a;
+  iA = vec4(uSite + a, iQ.z * smoothstep(0., 9., g) * smoothstep(${LONG}., ${LONG}. - 9., g));
+  // on still wings nearly always; a few beats now and then, more of them between the columns
+  float beat = smoothstep(.72, .9, sin(uT.x * .37 + iQ.w * 40.) - .25 * r0);
+  iB = vec4(atan(-w.z, w.x + 1e-6), clamp(atan(w.y, max(1., length(w.xz))), -.3, .3), .5 * sign(iP.z) * r0 + .08 * sin(uT.x * .8 + iQ.w * 30.), beat * .5 * sin((iR.x + iR.y * uT.x) * 6.2831853) + .1);
+  iC = vec4(${at.hawk}., 1., iQ.w, 0.);
+  return true;
+}
+void main() {
+  bool here = flock();`,
+  )
+  .replace(/\}\s*$/, '  if (!here) gl_Position = vec4(2., 2., 2., 1.);\n}');
 const FLY_FS = `
 uniform vec3 uAt;
 varying vec3 vP, vN, vQ;
@@ -484,9 +530,52 @@ class Exodus extends Cloud {
     herd.n = this.n;
   }
 }
+class Passage extends Cloud {
+  constructor(max, fs, uniforms, how) {
+    const cols = Array.from({ length: STOPS }, () => new THREE.Vector4());
+    super(max, fs, { ...uniforms, uCol: v(cols) }, how, PASSAGE_VS);
+    this.cols = cols;
+  }
+  put(cols, birds, t) {
+    const { herd, u } = this,
+      d = t - this.from;
+    if (this.birds !== birds || d < 0 || d > 300) {
+      Object.assign(this, { birds, from: t, n: Math.min(herd.max, birds.length) });
+      const { a } = herd.rows;
+      for (let i = 0; i < this.n; i++) {
+        const b = birds[i];
+        a.set(
+          [
+            (((b.lap + t) % LONG) + LONG) % LONG,
+            b.ring,
+            b.turn,
+            b.first,
+            b.low,
+            b.rise,
+            b.size,
+            b.seed,
+            b.beat,
+            b.rate,
+            0,
+            0,
+            ...b.off,
+            0,
+          ],
+          i * 16,
+        );
+      }
+      herd.rows.fresh(this.n);
+    }
+    cols.forEach((c, i) => this.cols[i].set(...c, 0));
+    u.uSite.value.set(-eye.x, -eye.y, -eye.z);
+    u.uT.value.set(t - this.from, 0, 0, 0);
+    herd.n = this.n;
+  }
+}
 let near = null,
   cloud,
   crowd,
+  hawks,
   towns = [], // the small roosts of ordinary towns, the first three that ask
   make, // these are made when there is one to be seen
   far,
@@ -505,6 +594,7 @@ export function init(view) {
   make = [
     (most, vs) => new (vs ? Exodus : Cloud)(Math.round(most * k), COMMON + SKY, { uL: uFly }, two, vs),
     () => new Cloud(phone() ? 180 : 360, COMMON + SKY, { uL: uFly }, two),
+    () => new Passage(phone() ? 1400 : 4312, COMMON + SKY, { uL: uFly }, two),
   ];
   fish = new Herd(fishBody(), Math.round(700 * k), ['iA', 'iB', 'iC'], FISH_VS, COMMON + FISH_FS, { uL: uFish }, two);
   fish.o.renderOrder = 0.6;
@@ -517,14 +607,15 @@ export const all = () => (
   [near, far, fish, glows].forEach((h) => scene.add(h.o)),
   (cloud ??= make[0](2400)),
   towns.push(make[1]()),
-  (crowd ??= make[0](3000, EXODUS_VS))
+  (crowd ??= make[0](3000, EXODUS_VS)),
+  (hawks ??= make[2]())
 );
 export function begin(camera) {
   eye = camera.position;
   uAt.value.copy(eye);
   uPx.value = (camera.fov * Math.PI) / 180 / renderer.domElement.height;
   near.n = far.n = fish.n = glows.n = 0;
-  for (const q of [cloud, crowd, ...towns]) if (q) q.herd.n = 0;
+  for (const q of [cloud, crowd, hawks, ...towns]) if (q) q.herd.n = 0;
 }
 // a roost: what flocks.roost() says of it, and the second of the clock
 export function roost(site, r, t, small) {
@@ -539,6 +630,8 @@ export function roost(site, r, t, small) {
 }
 // a colony of flying foxes that leaves: what flocks.exodus() says of it
 export const exodus = (site, r, t) => (crowd ??= make[0](3000, EXODUS_VS)).put(site, r, t);
+// birds of prey that pass: their columns in the scene's metres, and what flocks.passage() says of them
+export const passage = (cols, birds, t) => (hawks ??= make[2]()).put(cols, birds, t);
 export const roomy = () => near.max + far.max - near.n - far.n;
 export function fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size = 1, down = 0) {
   if (!seen(x, y, z, 1.5 * LOOK[look].span * size)) return;
@@ -588,7 +681,7 @@ export function glow(x, y, z, strength) {
 }
 export function end() {
   stat.tris = stat.calls = 0;
-  stat.flying = near.n + far.n + [cloud, crowd, ...towns].reduce((n, q) => n + (q?.herd.n ?? 0), 0);
+  stat.flying = near.n + far.n + [cloud, crowd, hawks, ...towns].reduce((n, q) => n + (q?.herd.n ?? 0), 0);
   stat.swimming = fish.n;
-  for (const h of [near, far, cloud, crowd, ...towns, fish, glows]) h?.end(stat);
+  for (const h of [near, far, cloud, crowd, hawks, ...towns, fish, glows]) h?.end(stat);
 }

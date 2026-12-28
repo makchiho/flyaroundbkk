@@ -73,6 +73,12 @@ const loaded = p
   .then(() => console.log(sec(), 'on show'));
 const touch = (type) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(fingers).map(([id, [X, Y]]) => ({ x: X, y: Y, id: +id })) }), // prettier-ignore
+  // the browser lifts the finger that is named; one that is merely missing from the list stays down until the last one goes
+  lift = (id) => {
+    const at = fingers[id];
+    delete fingers[id];
+    return cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: Object.keys(fingers).length ? [{ x: at[0], y: at[1], id: +id }] : [] }); // prettier-ignore
+  },
   go = async (s, draw = 0) => {
     const n = Math.max(1, Math.round(s * 30));
     await p.evaluate(([n, d]) => ((window.BLIND = !d), go(n)), [n, draw]);
@@ -135,8 +141,7 @@ async function one(cmd) {
     fingers[9] = at;
     await touch('touchStart');
     await go(0.1);
-    delete fingers[9];
-    await touch(Object.keys(fingers).length ? 'touchMove' : 'touchEnd');
+    await lift(9);
     await go(0.1);
     return `at ${at.map(Math.round)} -> ${hit}`;
   }
@@ -186,7 +191,10 @@ async function one(cmd) {
           solid = await at('js/play/solid.js'),
           { me } = play,
           { toScene } = await at('js/land/frame.js'),
-          F = way.route?.line || [],
+          // as it is drawn on the road: beside a median that is another place than on the map
+          F = way.drawn?.length > 1 ? way.drawn.flatMap((p) => [p[0], p[1]]) : way.route?.line || [],
+          G = way.route?.line || [0, 0],
+          goal = toScene(...G.slice(-2)),
           L = Array.from({ length: F.length / 2 }, (_, i) => toScene(F[2 * i], F[2 * i + 1]));
         if (play.mode !== 'drive' || L.length < 2) return null;
         // the nearest stretch, then so many metres on from there
@@ -220,7 +228,7 @@ async function one(cmd) {
           v,
           free,
           far,
-          end: Math.hypot(L.at(-1)[0] - me.x, L.at(-1)[1] - me.z),
+          end: Math.hypot(goal[0] - me.x, goal[1] - me.z),
         };
       });
       if (!q) break;
@@ -233,7 +241,7 @@ async function one(cmd) {
       if (go_ && held !== 'gas') ((fingers[2] = gas), await touch('touchStart'), (held = 'gas'));
       else if (stop && held !== 'back')
         ((fingers[2] = await pad('back')), await touch(held ? 'touchMove' : 'touchStart'), (held = 'back'));
-      else if (!go_ && !stop && held) (delete fingers[2], await touch('touchMove'), (held = false));
+      else if (!go_ && !stop && held) (await lift(2), await touch('touchMove'), (held = false));
       else await touch('touchMove');
       await go(0.2);
       if (least < 12) break;
@@ -242,8 +250,7 @@ async function one(cmd) {
     await one('up 1');
     return `${least.toFixed(0)} m from the end of the way, ` + (await state());
   }
-  if (what === 'up')
-    return (delete fingers[rest], await touch(Object.keys(fingers).length ? 'touchMove' : 'touchEnd'), await go(0.05), 'up');
+  if (what === 'up') return (fingers[rest] && (await lift(rest)), await go(0.05), 'up');
   if (what === 'small')
     return p.evaluate(() => {
       const L = [...document.querySelectorAll('button,a,input,select,[role=button],[role=option]')]

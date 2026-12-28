@@ -3,7 +3,7 @@
 // out of sight in a fourth map, a slice of the city a frame, and change places with the old one when they are complete.
 //
 // A mesh in shadowScene may carry
-//   cast(texel, i, map) -> false (leave it out), true, or how many instances to draw; texel is the size of a map point in metres, i the map 0 to 2
+//   cast(texel, i, map) -> false (leave it out), true, how many instances to draw, or a list of meshes with their houses, of which the visible are drawn; texel is the size of a map point in metres, i the map 0 to 2
 //   grain          the size in metres of the things it holds: left out of maps too coarse to show them
 import * as THREE from 'three';
 import { G, Q, camera, renderer, shadowScene } from './engine.js';
@@ -121,6 +121,10 @@ function casters(m, i) {
     if (o.cast) {
       const q = o.cast(tx, i, m, cone);
       if (!q) continue;
+      if (Array.isArray(q)) {
+        for (const p of q) if (p.visible) out.push([p, p.houses, (p.geometry.index.count / 3) * p.houses]);
+        continue;
+      }
       if (q !== true) n = q;
     }
     if (g && o.frustumCulled) {

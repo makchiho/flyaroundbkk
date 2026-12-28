@@ -34,7 +34,7 @@ const KIND = {
 // Ayutthaya's: two benches along the sides
 KIND.frog = {
   label: { th: 'ตุ๊กตุ๊กหัวกบ', en: 'Frog-nose tuk-tuk' },
-  model: { half: 1.5, side: 0.7, floor: 0.4, open: true, seats: SPECS.frog.seats.slice(1).map(({ hip: [x, y, z] }) => ({ hip: [x, y + 0.02, z], f: 0, side: -Math.sign(z), view: 1 })), walk: [[-1.4, -0.2, 0, 0.2]], doors: null, door: [-1.5, 0.2] }, // prettier-ignore
+  model: { half: 1.5, side: 0.7, floor: 0.4, open: true, seats: [[-1.0, -1, 1], [-0.42, -1, 0.8], [-0.42, 1, 0.6], [-1.08, 1, 0.5]].map(([x, s, view]) => ({ hip: [x, 0.6, s * 0.42], f: 0, side: -s, view, sat: 0.72 })), walk: [[-1.4, -0.2, 0, 0.2]], doors: null, door: [-1.5, 0.2] }, // prettier-ignore
 };
 KIND.bus = {
   label: { th: 'รถเมล์', en: 'Bus' },
@@ -170,12 +170,12 @@ function ashore(v) {
 const ask = () => (off_ = true);
 // brakes gently, and stands for as long as it takes
 function stop(v) {
-  v.v00 ??= v.v0;
+  v.v00 ||= v.v0;
   if (v.v < 0.9) v.held = 0.4;
   else v.v0 = v.v / (1 + SOFT / v.a) ** 0.25;
 }
 function go(v) {
-  if (v.v00) ((v.v0 = max(v.v0, v.v00)), delete v.v00);
+  if (v.v00) ((v.v0 = max(v.v0, v.v00)), (v.v00 = 0));
 }
 /** gets on */
 export function take(v) {
@@ -346,8 +346,13 @@ export function update(dt) {
   const { v } = wants;
   wants.t += dt;
   const d = hypot(v.x - play.me.x, -v.y - play.me.z);
-  if (!Tr.sim.cars.has(v) || wants.t > 25 || (d > 22 && wants.t > 6) || play.mode !== 'foot') return (go(v), (wants = null));
-  stop(v);
+  // how far it still is to whoever waved, along the way it drives: it rolls up to them and does not stop where it was, thirty metres off and
+  // perhaps behind their back
+  const b = beside(v),
+    ahead = (play.me.x - b.x) * cos(v.an) - (play.me.z - b.z) * sin(v.an);
+  if (!Tr.sim.cars.has(v) || wants.t > 25 || (d > 22 && wants.t > 6 && ahead < 0) || d > 60 || play.mode !== 'foot')
+    return (go(v), (wants = null));
+  if (ahead < (v.v * v.v) / (2 * SOFT) + 1.5) stop(v);
 }
 // a coach says where it goes
 function goes(v) {

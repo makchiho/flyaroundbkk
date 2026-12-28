@@ -35,6 +35,7 @@ export const M = {
 };
 export const lin = (c) =>
   typeof c === 'number' ? [((c >> 16) / 255) ** 2.2, (((c >> 8) & 255) / 255) ** 2.2, ((c & 255) / 255) ** 2.2] : c;
+const FINE = 0.13; // metres: nothing thinner shows in a wide shadow map, whose points are larger than that
 const byte = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
 
 export class Mason {
@@ -50,6 +51,7 @@ export class Mason {
     this.bare = []; // see tread()
     this.lamps = []; // see lamp()
     this.rolls = []; // see roll()
+    this.fine = []; // first and last index of what is thinner than FINE, one after the other: see done()
   }
   room(cap) {
     const g = (T, k, old) => {
@@ -136,6 +138,14 @@ export class Mason {
     this.d[b + 2] = this.d2;
     this.d[b + 3] = this.d3;
     return n;
+  }
+  // everything since index i is a thing so and so thick
+  thin(i, size) {
+    if (size > FINE) return this;
+    const { fine } = this;
+    if (fine.at(-1) === i) fine[fine.length - 1] = this.i;
+    else fine.push(i, this.i);
+    return this;
   }
   tri(a, b, c) {
     if (this.i + 3 > this.ix.length) this.room(this.cap * 2);
@@ -240,7 +250,8 @@ export class Mason {
   }
   // a block from corner to corner. leave: letters of the faces that nobody sees: l r (-x, +x), d u (below, above), b f (-z, +z)
   box(x0, x1, y0, y1, z0, z1, leave = 'd') {
-    const s = this.n;
+    const s = this.n,
+      from = this.i;
     if (!leave.includes('f')) this.wall(x0, x1, y0, y1, z1);
     if (!leave.includes('b')) this.back(x0, x1, y0, y1, z0);
     if (!leave.includes('r')) this.side(x1, z0, z1, y0, y1, 1);
@@ -249,7 +260,8 @@ export class Mason {
     if (!leave.includes('d')) this.under(x0, x1, z0, z1, y0);
     // the grain of a post runs up it
     if (this.m === M.wood && x1 - x0 < 0.3 && z1 - z0 < 0.3 && y1 - y0 > 1.6 * Math.max(x1 - x0, z1 - z0)) this.along(s);
-    return this;
+    const [a, b, c] = [x1 - x0, y1 - y0, z1 - z0];
+    return this.thin(from, a + b + c - Math.max(a, b, c) - Math.min(a, b, c));
   }
   // turns the texture of all corners from s on by a quarter
   along(s) {
@@ -280,7 +292,8 @@ export class Mason {
     const fx = dy * ez - dz * ey,
       fy = dz * ex - dx * ez,
       fz = dx * ey - dy * ex,
-      s = this.n;
+      s = this.n,
+      from = this.i;
     for (let i = 0; i <= seg; i++) {
       const t = (i / seg) * Math.PI * 2,
         c = Math.cos(t),
@@ -298,7 +311,7 @@ export class Mason {
       }
     }
     if (this.m === M.wood) this.along(s);
-    return this;
+    return this.thin(from, 2 * Math.max(r, r2));
   }
   // a bent bar through several points
   pipe(pts, r, seg = 5) {
@@ -308,7 +321,8 @@ export class Mason {
   // turned on a lathe: prof = [[radius, height], ...] from below; round normals, sharp: true keeps the edges
   lathe(prof, seg = 10, x = 0, y = 0, z = 0, sharp = false) {
     // which way the outline faces between two of its points; at a gentle bend both sides share the middle, so that it looks round
-    const way = [];
+    const way = [],
+      from = this.i;
     for (let k = 1; k < prof.length; k++) {
       const e = prof[k][1] - prof[k - 1][1],
         f = prof[k - 1][0] - prof[k][0],
@@ -339,7 +353,7 @@ export class Mason {
         }
       }
     }
-    return this;
+    return this.thin(from, 2 * Math.max(...prof.map((q) => q[0])));
   }
   // a wall from x0 to x1, y0 to y1 at z, with openings [x0, x1, y0, y1], and the reveals of the openings, `deep` metres inwards
   pierced(x0, x1, y0, y1, z, holes, deep = 0, reveal = null) {
@@ -393,9 +407,10 @@ export class Mason {
     this.keepers.push(...this.world(x, z), this.y, this.yaw);
     return this;
   }
-  // a rolling shutter u wide in front of x, z, from its lower end y0 up to y1, in the ink of the moment: ROLL numbers for roll.js
-  roll(x, z, u, y0, y1) {
-    this.rolls.push(...this.world(x, z), this.y, this.yaw, u, y0, y1, this.r, this.g, this.b, this.d0, this.d1);
+  // a shutter in front of x, z, u to each side, from its lower end y0 up to y1, in the ink of the moment: ROLL numbers for roll.js.
+  // kind: 0 it rolls, 1 leaves of steel that fold to the sides, 2 boards that do
+  roll(x, z, u, y0, y1, kind = 0) {
+    this.rolls.push(...this.world(x, z), this.y, this.yaw, u, y0, y1, this.r, this.g, this.b, this.d0, this.d1, kind);
     return this;
   }
   // a lamp y above the origin that lights the ground under x, z: a pool of js/th/roadside/glow.js, five numbers as there
@@ -427,13 +442,26 @@ export class Mason {
       p[i + 1] -= oy;
       p[i + 2] -= oz;
     }
+    // what casts a shadow that shows from further away comes first, `bulk` of the indices: neither thin things nor what stands in a room
+    const { ix, fine } = this,
+      i = n > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i),
+      rest = [];
+    let bulk = 0;
+    for (let t = 0, k = 0; t < this.i; t += 3) {
+      while (fine[k + 1] <= t) k += 2;
+      if (t >= fine[k] || this.q[ix[t] * 4 + 3] < 0) rest.push(t);
+      else ((i[bulk++] = ix[t]), (i[bulk++] = ix[t + 1]), (i[bulk++] = ix[t + 2]));
+    }
+    let at = bulk;
+    for (const t of rest) ((i[at++] = ix[t]), (i[at++] = ix[t + 1]), (i[at++] = ix[t + 2]));
     return {
+      bulk,
       p,
       q: this.q.slice(0, n * 4),
       u: this.u.slice(0, n * 2),
       c: this.c.slice(0, n * 4),
       d: this.d.slice(0, n * 4),
-      i: n > 65535 ? this.ix.slice(0, this.i) : Uint16Array.from(this.ix.subarray(0, this.i)),
+      i,
       solids: Float32Array.from(this.solids),
       keepers: this.keepers,
       bare: this.bare,

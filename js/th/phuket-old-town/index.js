@@ -14,7 +14,7 @@ import { bank, station, tower } from './corner.js';
 import { stall } from '../kit/houses.js';
 import { worn, SKIN } from './worn.js';
 export { place } from './place.js';
-const { hypot, atan2, sin, cos, PI, floor, round, max, min } = Math;
+const { hypot, atan2, sin, cos, PI, floor, round, max, min, abs } = Math;
 const chance = (a, b = 0) => { const x = sin(a * 127.1 + b * 311.7) * 43758.5453; return x - floor(x); }; // prettier-ignore
 
 // ---- colours: wall, trim, wood, stucco flowers ----
@@ -163,12 +163,20 @@ export function build(P) {
     for (let i = 0; i < L.length; i += n) {
       const some = L.slice(i, i + n);
       P.part(`${name} ${i / n + 1}`, { near: 62, close: 6.5 }, function* (g) {
-        for (const h of some) {
+        const draw = (g, h) =>
           g.at(h.x, h.y, h.z, h.turn, 1, (g) => {
-            house(g, h);
-            g.at(0, h.h1 - 0.34, -1.25, 0, 1, (g) => wayLamp(g, h.shop.live ? 0xffc070 : 0xffd8a0));
-            if (g.fine) (before(P, g, h, out), worn(g, h));
+            // each house fine for itself: see Shape.nook()
+            g.nook((g) => {
+              house(g, h);
+              g.at(0, h.h1 - 0.34, -1.25, 0, 1, (g) => wayLamp(g, h.shop.live ? 0xffc070 : 0xffd8a0));
+              if (g.fine) (before(P, g, h, out), worn(g, h));
+            }, 6.5);
           });
+        // on a phone two and two come in full when one stands before them, not the whole row (one and one: more parts than a place may have).
+        // On a large screen the plain floors and shelves of the medium model would show
+        for (let j = 0; j < some.length; j += 2) {
+          const two = (g) => some.slice(j, j + 2).forEach((h) => draw(g, h));
+          P.small ? g.nook(two, 9) : two(g);
           yield;
         }
       });
@@ -271,7 +279,11 @@ function furnish(P, H, out) {
   const W = H.filter((h) => h.row === 'west'), E = H.filter((h) => h.row === 'east'), N = H.filter((h) => h.row === 'north'), S = H.filter((h) => h.row === 'south'); // prettier-ignore
   for (const h of W) { const o = across(h, E); if (hypot(o.x - h.x, o.z - h.z) < 13) string([h.x, h.z], [o.x, o.z], h.y + 6.3 + 0.3 * (h.n % 2), 4); } // prettier-ignore
   N.forEach((h, i) => { if (i % 3 !== 1) return; const o = across(h, S); string([h.x, h.z], [o.x, o.z], h.y + 6.9, 5); }); // prettier-ignore
-  P.part('lanterns', { near: 70, ...(P.small && { close: 0 }), solid: false, cast: false }, (g) => {
+  // in stretches of seventy metres, so that the far ones hang there with fewer sides
+  const hung = new Map(), of = (x, z) => { const k = abs(x) < 14 && z < 20 ? 'l' + floor(z / 70) : 'r' + floor(x / 70); return hung.get(k) || hung.set(k, { lamps: [], strings: [] }).get(k); }; // prettier-ignore
+  for (const l of lamps) of(l[0], l[2]).lamps.push(l);
+  for (const s of strings) of((s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2).strings.push(s);
+  for (const [k, { lamps, strings }] of hung) P.part('lanterns ' + k, { near: 40, ...(P.small && { close: 0 }), solid: false, cast: false }, (g) => {
     for (const [x, y, z, a, k, colour] of lamps) g.at(x, y, z, a, k, (g) => {
       const n = g.fine ? 9 : 4;
       if (!g.fine) return void g.ink('lamp', colour, { glow: 0.5 }).round([[0.1, -0.5], [0.27, -0.28], [0.1, -0.06]], n);
@@ -303,7 +315,7 @@ function furnish(P, H, out) {
       [2.4, -72, -100, 'cloth', 'awning', 0x2f6a9a, 4],
     ])
       // prettier-ignore
-      g.at(x, P.ground(x, z), z, a, 1, (g) => stall(g, 1.9, { goods, cover, colour, seed: s }));
+      g.nook((g) => g.at(x, P.ground(x, z), z, a, 1, (g) => stall(g, 1.9, { goods, cover, colour, seed: s })), P.small ? 12 : 18);
     // tables of a café out on the stones
     for (const [x, z, a] of [
       [1.6, -64.4, 20],
@@ -351,8 +363,35 @@ function furnish(P, H, out) {
   }
   shrine(P, [-148.2, 68.5], -94.9);
   // on both pavements, between the kerb and the pillars, and only where there is room for somebody: some fronts stand 2.5 m from the middle of the road
-  // (the long streets thinner on a phone: what the page holds when one arrives is mostly its people; the lane stays as full as it was)
-  for (const [a, b, width] of ways(H)) P.walk([a, b], { width, perMetre: P.small ? 0.12 : 0.3 });
+  // The long streets thinner on a phone: what the page holds when one arrives is mostly its people. Once it has been quiet for a while more come, street
+  // by street, and none near the eye. The lane is as full as it was from the first moment
+  const late = [];
+  for (const [a, b, width] of ways(H)) {
+    P.walk([a, b], { width, perMetre: P.small ? 0.12 : 0.3 });
+    if (!P.small) continue;
+    P.walk([a, b], { width, perMetre: 0.08, hours: [0, 0, 'later'] }); // at no hour, for now
+    late.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, l: hypot(a[0] - b[0], a[1] - b[1]) / 2 });
+  }
+  if (late.length) {
+    let quiet = 0, last = 0, idle = null; // prettier-ignore
+    // the worker has written the rows down: those that count are a copy, in the same order
+    const rows = () => P.rows?.people.filter((q) => q.hours?.[2] === 'later'); // prettier-ignore
+    P.here?.(() => {
+      if (typeof document === 'undefined' || !document.baseURI) return; // a test without a page
+      import('../../engine.js').then((m) => (idle = m.idle));
+    });
+    P.tick?.((_, eye) => {
+      const now = performance.now() / 1000,
+        dt = now - last; // on a slow phone the clock of the game lags behind
+      last = now;
+      // somebody has just come back: begin anew
+      if (dt > 8 || hypot(eye.x, eye.z) > 420) return void ((quiet = 0), rows()?.forEach((q) => (q.hours[1] = 0)));
+      if (!idle || (quiet += idle() || quiet > 40 ? dt : 0) < 40) return;
+      const R = rows(),
+        q = R && late.findIndex((q, i) => R[i] && !R[i].hours[1] && hypot(q.x - eye.x, q.z - eye.z) > q.l + 28);
+      if (q >= 0) ((R[q].hours[1] = 24), (quiet = 38)); // one every two seconds
+    });
+  }
   P.walk(
     [
       [-6.6, 20],

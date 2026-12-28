@@ -35,6 +35,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `ghost bells`: dance.bells
 - `giant bells`: dance.giants
 - `candle drums`: dance.candles
+- `rocket drums`: dance.candles
 - `school`: crowd.school
 - `station`: station.speaker every 50 s, station.chime every 100 s
 - `water`: water.stream
@@ -406,6 +407,11 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `awning.fold` n 6, -30 at 2.5 m, to 60 m
 - `awning.open` n 6, -30 at 2.5 m, to 60 m
 
+## shutter
+- `shutter.down` n 3, -20 at 3 m, to 100 m
+- `shutter.up` n 3, -23 at 3 m, to 90 m
+- `shutter.boards` n 3, -27 at 2.5 m, to 60 m
+
 ## sticks
 - `sticks.shake` n 3, -33 at 3 m, to 45 m
 
@@ -427,7 +433,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `heli` goes on, -22 at 25 m, to 2500 m
 
 ## rocket
-- `rocket.rise` n 3, -28 at 15 m, to 700 m
+- `rocket.rise` n 2, -20 at 30 m, to 1500 m
 - `rocket.burst` n 4, -21 at 60 m, to 4000 m
 
 ## firecrackers
@@ -550,6 +556,9 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `shadow.clown` n 12, -20 at 5 m, to 75 m
 - `shadow.hermit` n 3, -22 at 5 m, to 75 m
 - `shadow.giant` n 3, -20 at 5 m, to 75 m
+
+## rocket
+- `rocket.fizz` n 1, -28 at 12 m, to 260 m
 
 ## engines
 

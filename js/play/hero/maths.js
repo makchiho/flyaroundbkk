@@ -109,7 +109,7 @@ export const slerp = (a, b, t) => {
     v = sin(t * o) * k;
   }
   const q = [a[0] * u + b[0] * v * s, a[1] * u + b[1] * v * s, a[2] * u + b[2] * v * s, a[3] * u + b[3] * v * s],
-    l = 1 / hypot(...q);
+    l = 1 / hypot(q[0], q[1], q[2], q[3]);
   return [q[0] * l, q[1] * l, q[2] * l, q[3] * l];
 };
 /** the shortest turn that takes unit vector a to unit vector b */

@@ -24,3 +24,15 @@ export async function above(id, x, z, d = 40, pit = 1.2) {
   play.enter('map', {});
   window.B.C.set({ x: X, z: Z, y: 0, d, yaw: 0, pit }, 1);
 }
+/** the sky as the game itself has it at that place and hour (play.js starts with clear weather, in which no mist lies in the valleys) */
+export async function live() {
+  const W = await at('mod/weather.js');
+  W.set('live', true);
+}
+/** does what is offered, as the key would, and says what it was */
+export async function use() {
+  const { play } = await at('play/index.js'),
+    o = play.offer;
+  o?.go?.();
+  return o ? [o.id, o.en ?? o.say?.en, o.go ? 'done' : 'not now'] : 'nothing offered';
+}

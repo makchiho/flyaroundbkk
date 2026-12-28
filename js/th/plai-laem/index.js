@@ -1,6 +1,7 @@
 // Wat Plai Laem on Samui: a lake with a painted hall, Guanyin and the laughing Buddha standing in it, each at the end of a bridge.
 // Relied on: the open map for lake, bridges, hall and the places of the images; eighteen arms, the dragon under her foot and the colour white as described by travellers' guides.
 // Heights are worked out from the width of their bases there: about 15 m each with the seat.
+import { groups } from '../groups.js';
 import { hall, offerings, sala } from '../kit/halls.js';
 import { bench, lampPost, pot } from '../kit/parts.js';
 import { templeFlag } from '../samui/flag.js';
@@ -64,7 +65,7 @@ export function build(P) {
     yield;
     g.pop();
   });
-  P.part('pavilions', { near: 200, close: 18 }, (g) => {
+  groups(P, 'pavilions', { near: 200, close: 18, within: 12 }, (g) => {
     for (const [x, z, t] of [[-8.5, -49, 28], [-56, -3.5, -118]]) g.at(x, 0, z, t, 1, (g) => { g.ink('wash', undefined, { age: 0.4 }).box(0, WATER - 2, 0, 7.4, 3.4, 9.6, { no: 'Y' }).ink('tiles', 0xc8543a, { age: 0.3 }).flat([[-3.7, -4.8], [3.7, -4.8], [3.7, 4.8], [-3.7, 4.8]], WATER + 1.4); g.at(0, WATER + 1.4, 0, 0, 1, (g) => sala(g, { w: 5.4, l: 7, roof: { field: 0xa8341f, border: 'green' } })); }); // prettier-ignore
   });
   // bridges with a balustrade of white and red, a lamp at every fourth post
@@ -93,7 +94,7 @@ export function build(P) {
   P.part('bank', { near: 200, close: 0, solid: false }, (g) => {
     P.path(g, BANK, 5, { mat: 'slabs', colour: 0xc8b8a0, ink: { age: 0.4 }, lift: 0.05, step: 6 }); // prettier-ignore
   });
-  P.part('tables', { near: 90, close: 14 }, (g) => {
+  groups(P, 'tables', { near: 90, close: 14, within: 12 }, (g) => {
     for (const p of [G, B]) { const [x, z] = ahead(p, 6.9); g.at(x, DECK, z, p[2], 1, (g) => { g.ink('paint', 0xa82a1e, { age: 0.2 }).box(0, 0, 0, 2.6, 0.85, 0.7).ink('gold').box(0, 0.85, 0, 2.8, 0.06, 0.85, { under: true }); g.at(0, 0.91, 0, 0, 1, (g) => offerings(g, 2.4)); }); for (const s of [-3.2, 3.2]) { const [a, b] = ahead(p, 6.6, s); g.at(a, DECK, b, 0, 1.2, (g) => pot(g, 0.7)); } } // prettier-ignore
     [[-91, 6], [-81, -13], [-45, -57]].forEach(([x, z], i) => g.at(x, 0.05, z, 62, 1, (g) => stall(g, 2.4, { goods: ['flowers', 'food', 'fruit'][i], cover: 'parasol', colour: [0xd8402c, 0xf0b428, 0x2a7ab0][i], seed: i + 4 }))); // prettier-ignore
     for (const [x, z] of [[-99, 26], [-73, -29], [-34, -70]]) g.at(x, 0.05, z, 62, 1, (g) => bench(g, 2));

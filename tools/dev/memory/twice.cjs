@@ -5,7 +5,18 @@
 const { chromium, devices } = require('playwright');
 const SITES = ['silom', 'asok', 'elephant'];
 const [url, some] = process.argv.slice(2);
-const names = some?.split(',') || ['square', 'paragon', 'pathum', 'central', 'erawan', 'mbk', 'gaysorn', 'chidlom', 'ploenchit', ...SITES];
+const names = some?.split(',') || [
+  'square',
+  'paragon',
+  'pathum',
+  'central',
+  'erawan',
+  'mbk',
+  'gaysorn',
+  'chidlom',
+  'ploenchit',
+  ...SITES,
+];
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), // prettier-ignore
     p = await (await b.newContext({ ...devices['iPhone 15'], deviceScaleFactor: 1 })).newPage();

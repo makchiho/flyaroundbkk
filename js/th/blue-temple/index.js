@@ -110,16 +110,21 @@ function* chedi(g) {
   white(g).courses(square(11.6, 9.8), lotus(1.1, 0.25));
   calm(g).push().move(0, 1.1, 0).courses(square(10.4, 8.6), step(0.8, 0.12)).pop();
   g.push().move(0, 1.9, 0);
-  for (const x of [-1, 1]) for (const z of [-1, 1]) g.at(x * 4.2, 0, z * 3.3, 0, 1, (g) => lanna(g, 6, { skin, foot: 0.3, plinth: skin })); // prettier-ignore
-  yield;
   lanna(g, 18.1, { skin, foot: 0.44, base: 0.34, plinth: skin });
-  // a white image looks out on each side
-  g.ring(4, (g, i) => {
-    g.move(0, 0.9, 2.5);
-    niche(g, 2.5, 5.2, 0.9, { skin: (g) => scroll(g), back: DEEP, inside: (g) => g.at(0, 0, 0.1, 0, 1, (g) => buddha(g, 1.9, { skin: 'white', pose: i % 2 ? 'meditation' : 'earth', base: 0.16, eyes: false })) }); // prettier-ignore
-  });
+  g.ring(4, (g) => (g.move(0, 0.9, 2.5), niche(g, 2.5, 5.2, 0.9, { skin: (g) => scroll(g), back: DEEP })));
   g.pop();
 }
+// parts of their own, for they are small: the spires at its corners, and the white image that looks out on each side
+function spires(g) {
+  g.move(0.2, 1.9, -43.1);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) g.at(x * 4.2, 0, z * 3.3, 0, 1, (g) => lanna(g, 6, { skin, foot: 0.3, plinth: skin })); // prettier-ignore
+}
+const looksOut = (i) => (g) => {
+  g.move(0.2, 1.9, -43.1)
+    .turn(i * 90)
+    .move(0, 1.316, 2.978); // where niche() has its floor
+  buddha(g, 1.9, { skin: 'white', pose: i % 2 ? 'meditation' : 'earth', base: 0.16, eyes: false });
+};
 // ---- small things ----
 /** three gilt bowls of water in a row on a low blue table */
 function bowls(g) {
@@ -177,6 +182,8 @@ export function build(P) {
     g.ink('marble', 0xdfe4ee, { age: 0.15 });
     for (let i = 0; i < 5; i++) g.box(0, 0, -19.4 - (5 - i) * 0.2, 2, 0.17 * (i + 1), (5 - i) * 0.4, { no: 'Z' });
   });
+  P.part('spires of the chedi', { near: 70, close: 4 }, spires);
+  for (let i = 0; i < 4; i++) P.part(`image of the chedi ${i + 1}`, { near: 45, close: 4 }, looksOut(i));
   P.part('chedi', { near: 300, close: 4 }, function* (g) {
     g.push().move(0.2, 0, -43.1);
     yield* chedi(g);

@@ -24,6 +24,29 @@ Before: one run on the computer, two on the phone (their mean). After: the middl
 Nothing of ours came near 50 ms, before or after: the slowest single frame of all runs was 12.7 ms before and 10.3 after. The slowest frames did not get faster everywhere
 (wallow, Siam, bats on the phone): single frames on a busy machine, and `herd()` making a whole herd at once, see below.
 
+All three runs after, computer:
+
+| where | | 1 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| samyot | see | 0.872 / 1.8 / 2.2 | 0.876 / 1.9 / 2.4 | 0.841 / 1.7 / 2.6 |
+| samyot | away | 0.232 / 0.8 / 1.2 | 0.235 / 0.8 / 1.8 | 0.255 / 0.9 / 1.5 |
+| samyot | come | 0.650 / 2.5 / 4.4 | 0.647 / 2.3 / 6.2 | 0.671 / 2.5 / 3.3 |
+| siam | see | 0.142 / 1.5 / 4.6 | 0.156 / 1.6 / 2.2 | 0.147 / 1.4 / 2.0 |
+| siam | away | 0.118 / 1.4 / 1.7 | 0.117 / 1.3 / 1.5 | 0.122 / 1.4 / 1.8 |
+| siam | come | 0.169 / 1.5 / 5.4 | 0.171 / 1.5 / 3.3 | 0.175 / 1.6 / 4.6 |
+| wallow | see | 0.885 / 2.3 / 6.3 | 0.875 / 2.3 / 3.8 | 0.903 / 2.4 / 3.9 |
+| wallow | away | 0.545 / 3.1 / 6.3 | 0.592 / 2.9 / 8.3 | 0.549 / 1.5 / 6.2 |
+| wallow | come | 1.186 / 2.5 / 7.8 | 1.192 / 2.9 / 6.5 | 1.209 / 2.6 / 9.8 |
+| bats | see | 0.209 / 1.0 / 1.4 | 0.204 / 1.0 / 2.3 | 0.206 / 0.9 / 1.5 |
+| bats | away | 0.238 / 1.0 / 4.2 | 0.236 / 1.5 / 5.1 | 0.242 / 1.0 / 5.2 |
+| bats | come | 0.811 / 2.7 / 8.5 | 0.864 / 3.2 / 11.3 | 0.815 / 2.9 / 10.3 |
+| trang | see | 0.151 / 0.7 / 1.0 | 0.152 / 0.7 / 1.0 | 0.154 / 0.8 / 1.3 |
+| trang | away | 0.182 / 0.6 / 0.9 | 0.198 / 0.8 / 1.0 | 0.178 / 0.6 / 1.1 |
+| trang | come | 0.620 / 2.3 / 9.8 | 0.636 / 3.0 / 6.9 | 0.634 / 3.3 / 7.8 |
+| field | see | 0.311 / 1.2 / 2.2 | 0.314 / 1.2 / 2.2 | 0.339 / 1.4 / 2.7 |
+| field | away | 0.170 / 0.7 / 1.5 | 0.181 / 0.8 / 1.2 | 0.201 / 0.9 / 2.1 |
+| field | come | 0.688 / 2.0 / 5.8 | 0.809 / 2.8 / 5.6 | 0.738 / 2.3 / 4.8 |
+
 ## Triangles, calls, programs, memory
 
 | page | where | triangles / calls before | after |

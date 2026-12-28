@@ -2,6 +2,15 @@
 
 Branch `th/walk` (here `walk`). `S` is `$HOME/thai`. Read the heads of js/play/index.js and js/play/solid.js first: the contract is there.
 
+
+## What is behind the player (28 December)
+
+- `ledge()` in camera.js was made for pits and quays, but took every parked car for a terrace and drew the camera into the hair. What comes down again within 5.5 m is no edge any more.
+- `perch` / `nearer`: where something low (tuk-tuk, van, stall) stands behind, the camera rises over it and comes as near as it must to see the head. Looks to both sides too, so that a turn does not hit the corner. Not under a roof, not for a wall.
+- Back to a wall: the head cannot be in the picture, so it looks ahead and not at the floor.
+- On a phone the camera comes round by itself only when the thumb is more than about 15 degrees beside straight ahead, and never faster than 50 degrees a second.
+- `node tools/dev/walk/behind.mjs` and `bend.mjs` say all that in numbers; look at pictures as well, for the numbers were fine once while a roof hid the player.
+
 ## What stands, and where
 - `js/play/index.js` modes map, fly, foot, drive (`play.mode_`, `play.enter`), what one can use (`play.use`, `play.spot`, `play.offer`), events
   (`play.on`, `play.tell`), remembered place (localStorage, country metres), whistling for the flying tuk-tuk and boarding it.
@@ -270,3 +279,5 @@ Wat Arun beyond.
 - **Back to a wall** (js/play/camera.js, the line after `dip`): the look goes down by at most 26 degrees more than the player tilts it. Before, it looked 58 degrees down at the floor only to keep the head in the picture.
 - Creeping seen under the house on posts of village-wat (15.6, -37.2 towards +z, 1.44 m of room). Other low ways: koh-kret, river-south, sail-rock, sukhothai-mahathat.
 - Cars in lanes of 3.3 m (Chiang Mai): they pass whoever keeps to the edge; in the middle there is no room, that is no fault.
+- **Stairs inside a house** (js/play/camera.js; measured with tools/dev/walk/stairs.js in the teak house of Phrae, down and up): the camera jumped by up to 1.4 m in one frame, because its 16 cm of air touched the handrail at a flat angle. Now only what is within 10 cm of the line to the lens (LENS) moves it in at once, the rest within a fifth of a second; and a floor with a storey under it no longer lifts it up while the head is below. Worst now 0.2 to 0.47 m, upwards at the edge of the ceiling. The price: for a moment the lens cuts into the handrail.
+- The roofs of the motorcycle-taxi stand and the carport are solid by now (js/th/roadside/solids.js).

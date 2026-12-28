@@ -71,6 +71,10 @@ Postcards: `docs/thailand/shots/hero-1.jpg` to `hero-5.jpg` (5: the umbrella in 
 8. The first body takes a second or two at the start; it could be kept in IndexedDB.
 
 ## Decisions, and dead ends nobody need walk again
+
+- Pockets on the pavement: `tools/dev/hero/pockets.cjs` finds where somebody who walks straight on gets stuck and has to go back. Things of the survey that stand
+  in the way are moved in `MOVED`, js/hero/ground.js, not in the data. Round the start at Siam (200 m, plan looked through, not every place walked) one was a real
+  trap, the traffic light at Henri Dunant Road; the rest are fences one sees, the undersides of stairs, and gaps behind planters.
 - Dressed always: the default is clothed, clothes come with the body, plain sports underwear is part of the mesh, no further detail under clothes.
   Every figure is clearly an adult. Pictures are made with clothes on. No badges, no real brands.
 - Rotating bones only; no blend shapes. Lids, brows, jaw and corners of the mouth are bones. Lids close by turning round the ball of the eye.

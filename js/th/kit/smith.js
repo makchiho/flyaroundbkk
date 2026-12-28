@@ -16,7 +16,14 @@ export function hitsOf(g, solid, stands) {
 export function allOf(g, solid, stands = new Stands(), copies = false) {
   const h = hitsOf(g, solid, stands), v = copies && !solid ? [] : lids(g, stands); // prettier-ignore
   if (!v.length) return h;
-  return { walls: new Float32Array(0), floors: new Float32Array(0), kinds: new Uint8Array(0), ...h, lids: v, box: null };
+  // the box is found here: the page would go through every number for it, 50 ms and more at a large hall
+  const box = h?.walls.length || h?.floors.length ? [...h.box] : [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+  for (let i = 0; i < v.length; i++) {
+    const k = i % 3;
+    if (v[i] < box[k]) box[k] = v[i];
+    if (v[i] > box[k + 3]) box[k + 3] = v[i];
+  }
+  return { walls: new Float32Array(0), floors: new Float32Array(0), kinds: new Uint8Array(0), ...h, lids: v, box };
 }
 export class Smith {
   constructor(spec, { grid = null, small = false, flat = false, files } = {}) {
