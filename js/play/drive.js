@@ -788,6 +788,7 @@ function camera() {
       S.two || S.water ? null : { x: p[0], z: p[2], yaw: b.heading, hl: S.size[0] / 2, hw: S.size[1] / 2, y1: p[1] + S.size[2] },
     roll: S.two ? tilt * 0.1 : 0,
     view: 'chase',
+    come: on.phase === 'in' ? 3.5 / on.took : 0, // behind it by the time the engine runs, whichever side one came from
     clear: S.water, // no blur behind it
     swing: v < -1 ? 0.25 : 1,
   };

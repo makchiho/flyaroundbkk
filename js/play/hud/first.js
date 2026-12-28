@@ -143,7 +143,7 @@ export const settling = () => first.on && driven < 30;
 export const allowed = (o) => {
   if (!first.on || !!play.ride) return true;
   const d = tuk ? hypot(tuk.E - H.me.E, tuk.N - H.me.N) : 0;
-  return o?.id === 'in' && !!tuk && (d < 6 || d > 10);
+  return !!tuk && ((o?.id === 'in' && d < 6) || (['in', 'wave'].includes(o?.id) && first.step === 'ride' && d > 10));
 };
 
 // ---- which of the three is shown ----
