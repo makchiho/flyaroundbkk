@@ -20,8 +20,22 @@ People and cars come and go, so a single number wavers by some 0.05 M. The compu
   hand-made quarters (hero/pool.js). Roadside itself, phone: 77, 91 thousand triangles -> 61, 57; computer 179, 232, 238 -> 148, 193, 173.
 - js/afield.js: long lists of copies that never change. The 3,600 or so shop signs of Bangkok and the signs of Yaowarat went to the card whole in every picture (36 + 52 thousand triangles,
   the first twice at night). Now only those that are ahead, larger than a third of a dot, and seen from the front of their wall.
+- js/pack.js: many kinds of props in one draw call. The 27 kinds of things on houses (air conditioners, awnings, tanks, goods outside the shops) were a call each and another for most
+  in every map of the sun; so were the 13 kinds on roofs. Now one each, by the way of pile.js: models in a texture, runs of 16 triangles. Coarse maps of the sun and the river's mirror
+  take only the first, large part of the list, as before. A new kind costs no call: `new Props({ ..., pack, tag })`. Three places in the evening on a computer, before and after, in
+  `roadside-evening.jpg`: 420 -> 393, 376 -> 333, 291 -> 252 calls; 2.57 -> 2.50, 2.36 -> 2.20, 2.01 -> 1.88 M. Longest stretch of filling these lists 6.4 -> 3.1 ms.
 - Checked: turning and running at up to 14 radians a second, 2.5 million times a thing in the picture, none missing (`tools/dev/roadside/turn.js`). Pairs of pictures as a phone: Ratchadamri
   by day no dot differs, Siam by day 0.1 %, at night 0.02 % by more than 12 of 255. Yaowarat at night in the game, looked at side by side: every sign is there.
+
+## The same walk through Siam (`bench.cjs --only bangkok,walk --secs 40`, counted at the card's door, old and new in turn, both with everything of the others)
+
+| | before | after |
+|---|---|---|
+| phone, middle of a minute | 1.38, 1.38 M; 306, 308 calls | 1.32, 1.33 M; 295, 290 calls |
+| computer (one run each) | 2.75 M; 435 calls | 2.64 M; 417 calls |
+
+Milliseconds: 11.0, 9.3 before, 10.3, 9.3 after: no difference to be seen. The slowest hundredth on the phone 23.1, 18.8 before, 24.4, 22.4 after: perhaps a little worse, perhaps
+the machine; to be measured again.
 
 ## Milliseconds of the page
 
@@ -31,9 +45,15 @@ minutes; it is not proved gone.
 
 ## What did not pay
 
+- Leaving out every sign seen from behind: boards that stand free are two signs back to back, and their edges grew thinner by day at Siam Square. Now only where the edge is
+  thinner than a dot.
 - Smaller runs in pile.js: a copy wastes some 8 triangles by rounding up to 16 (reckoned, not measured), 2 to 3 of 60 thousand, and a third size would be a draw call more.
 
 ## Who has the rest, on the phone (thousands of triangles, corner two by day)
 
 Figures close by (`close #`, js/th/folk) 124; the solid parts of one hand-made quarter whose mesh is 5.8 km across and so is never out of the picture (`hero solids` @398,1264) 93, its walls 44;
 Yaowarat's solids 52; boxes of the cells some 200 in ten draws; near houses 97; far decks 39 (the largest); birds 23. The stalls are 61.
+
+Calls: the parts of the hand-made quarters (js/hero/pool.js) are some 80 of 320 to 340 on a computer at Siam, one a kind: the largest single owner now. They could go the way of js/pack.js on a phone;
+on a computer the list would be 20,000 copies long. Filling that list takes 1.3 ms every 6 m.
+The trees of Lumphini Park have other shades of green each time the page is opened: pairs of pictures there say nothing.

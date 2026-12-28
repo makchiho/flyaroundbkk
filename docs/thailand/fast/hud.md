@@ -65,3 +65,9 @@ they were there or up to 5 s late). Seen drawn on the computer: street complete 
 the worker had more time than on a real one. Tried and dropped: the small steps of the roadside run between two pictures as well (no gain).
 
 What is left on the laptop: 3 to 5 s until the game has taken the tap up, most of it work on the squares round Siam in 200 ms pictures.
+
+Second round, with th/next of 12 h (which had become quicker by itself: laptop 7.1 s, phone 2.8 s, means of six runs): the models near by are sent for as soon as the poles have their
+places, not only when all else is ready: laptop **6.3 s** (5.6 to 7.1), phone 2.6 s (no gain, within the noise). The aim of 5 s on the laptop is not reached: about 3 s of it pass until
+the game has taken the tap up, 1 to 2 s until poles and stands have their places, 1.5 s for their models and what is made by hand near by.
+Tried and dropped: no work at all for the rest of the city while somebody waits (laptop 1 s slower: some of what is awaited comes out of that queue); 0.4 instead of 1 s of grace
+for the streets around (0.3 s, within the noise, and houses might be missing).
