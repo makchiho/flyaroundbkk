@@ -436,6 +436,32 @@ function speed(lod) {
   wake(S, 6, 1.4);
   return S;
 }
+// The motor of an old pickup on a frame, with all that hangs on it: block and sump, the cover of its valves, air filter, manifold and pipe, belt and fan,
+// a radiator before them, battery and fuel behind the steersman
+function motor(S, lod) {
+  const n = lod ? 7 : 12, X = -5.35; // prettier-ignore
+  S.ink(K.gear, 0x2c2f32).box(-5.78, 0.98, -0.21, -4.9, 1.03, -0.15).box(-5.78, 0.98, 0.15, -4.9, 1.03, 0.21).box(-5.72, 0.98, -0.2, -5.66, 1.03, 0.2).box(-5.04, 0.98, -0.2, -4.98, 1.03, 0.2); // prettier-ignore
+  S.ink(K.gear, 0x25282a).box(-5.62, 1.0, -0.11, -5.1, 1.1, 0.11); // sump
+  S.ink(K.gear, 0x565c5e).box(-5.66, 1.1, -0.14, -5.06, 1.3, 0.14); // block
+  S.ink(K.gear, 0x7b8183).box(-5.64, 1.3, -0.12, -5.08, 1.37, 0.12); // head
+  S.ink(K.paint, 0x8c3a2a).box(-5.6, 1.37, -0.085, -5.12, 1.44, 0.085); // cover of the valves
+  S.ink(K.gear, 0x33373a).rod([-5.86, 1.18, 0], [-5.66, 1.2, 0], 0.13, { n }); // bell of the clutch
+  S.ink(K.gear, 0x1d1f21).rod([-5.32, 1.46, 0.17], [-5.32, 1.55, 0.17], 0.12, { n, cap: true }); // air filter
+  S.ink(K.steel, 0x9a9d9e).rod([-5.32, 1.36, 0.17], [-5.32, 1.46, 0.17], 0.035, { n: 5 });
+  // radiator, fan and belt
+  S.ink(K.gear, 0x3b3f42).box(-4.96, 1.03, -0.2, -4.9, 1.42, 0.2).ink(K.steel, 0xa9adae).box(-4.97, 1.42, -0.18, -4.89, 1.46, 0.18); // prettier-ignore
+  S.ink(K.paint, 0xc9a02a).rod([-5.0, 1.22, 0], [-4.98, 1.22, 0], 0.13, { n, cap: true });
+  S.ink(K.gear, 0x141414).rod([-5.06, 1.1, 0], [-5.03, 1.1, 0], 0.08, { n, cap: true }).rod([-5.06, 1.28, 0.14], [-5.03, 1.28, 0.14], 0.05, { n, cap: true }); // prettier-ignore
+  // manifold, and the pipe with its rust that goes up and back over the water
+  S.ink(K.gear, 0x6b4434);
+  if (!lod) for (let i = 0; i < 4; i++) S.pipe([[-5.58 + i * 0.14, 1.33, -0.12], [-5.58 + i * 0.14, 1.3, -0.2], [X - 0.02, 1.25, -0.22]], 0.018, 5); // prettier-ignore
+  S.pipe([[X, 1.26, -0.22], [-5.6, 1.28, -0.25], [-5.72, 1.4, -0.26], [-5.78, 1.86, -0.27]], 0.032, lod ? 4 : 7);
+  if (lod) return;
+  // hoses and leads, a battery in its tray, a can of fuel
+  S.ink(K.gear, 0x161616).pipe([[-5.1, 1.36, 0.06], [-5.02, 1.44, 0.07], [-4.95, 1.4, 0.08]], 0.02, 5).pipe([[-5.1, 1.13, -0.08], [-5.0, 1.06, -0.1], [-4.95, 1.08, -0.1]], 0.02, 5); // prettier-ignore
+  S.ink(K.gear, 0x16181a).box(-5.22, 0.72, 0.3, -4.94, 0.92, 0.48).ink(K.paint, 0xb8402c).box(-5.18, 0.92, 0.33, -5.13, 0.94, 0.38).pipe([[-5.15, 0.94, 0.35], [-5.2, 1.08, 0.3], [-5.3, 1.18, 0.15]], 0.01, 4); // prettier-ignore
+  S.ink(K.paint, 0x2f5f9a).box(-5.24, 0.72, -0.5, -4.98, 1.06, -0.32).ink(K.gear, 0x16181a).rod([-5.17, 1.06, -0.41], [-5.17, 1.1, -0.41], 0.03, { n: 6, cap: true }); // prettier-ignore
+}
 // A long-tail: a slim wooden hull with a high stem, cloth over the benches, and at the stern the motor of a car on a pole, with its long shaft in the water
 function tail(lod) {
   const S = new Shape(),
@@ -451,11 +477,11 @@ function tail(lod) {
   awning(S, -3.5, 2.9, 0.98, 2.12, 0.16, [K.curtain, 0xffffff, { slot: 2 }], { posts: 2.1, floor: 0.6, hem: 0.1, post: [K.wood, 0x7a5030], n: lod ? 4 : 6 }); // prettier-ignore
   // the motor on its pole: shaft and propeller behind, the bar one steers with before it
   S.ink(K.gear, 0x3a3d42).rod([-5.35, 0.66, 0], [-5.35, 1.02, 0], 0.06, { n: 6 });
-  S.ink(K.gear, 0x6d2f28).box(-5.75, 1.02, -0.2, -4.95, 1.42, 0.2);
+  if (lod > 1) S.ink(K.gear, 0x4c5154).box(-5.75, 1.02, -0.17, -4.98, 1.46, 0.17);
+  else motor(S, lod);
   S.ink(K.steel, 0xb9bcbd).rod([-5.7, 1.14, 0], [-9.3, -0.22, 0], 0.035, { n: 5 });
   S.rod([-4.95, 1.2, 0.05], [-3.85, 1.26, 0.2], 0.022, { n: 5 });
   if (lod < 2) {
-    S.ink(K.gear, 0x2b2d30).box(-5.55, 1.42, -0.12, -5.15, 1.58, 0.12, 'y').pipe([[-5.3, 1.3, -0.2], [-5.3, 1.35, -0.34], [-5.5, 1.75, -0.36]], 0.03, 5); // prettier-ignore
     const seats = [{ hip: [-4.3, 0.65, -0.3], f: 1, side: 0, crew: true }]; // who steers is the first
     for (let i = 0; i < 6; i++) {
       const x = -3 + i * 0.98;

@@ -21,7 +21,7 @@ function string(g, a, b, n, sag = 0.35) {
 }
 /** light in the rooms: what one sees through the windows of a house w x l whose middle is at z */
 function rooms(g, w, l, z, y = 0.5, h = 1.6) {
-  g.push().solid(false).ink('lamp', 0xffbc78, { p: 0.3 });
+  g.push().solid(false).ink('lamp', 0x7c5030, { p: 0.3 });
   for (const s of [-1, 1]) {
     const x = s * (w / 2 - 0.28), a = z - l / 2 + 0.3, b = z + l / 2 - 0.3; // prettier-ignore
     g.quad(...(s > 0 ? [[x, y, b], [x, y, a], [x, y + h, a], [x, y + h, b]] : [[x, y, a], [x, y, b], [x, y + h, b], [x, y + h, a]])); // prettier-ignore
@@ -86,7 +86,7 @@ export function barge(g) {
   g.push().move(0, 1.05, -6.6);
   g.ink('teak', 0x7a5c40, { age: 0.6 }).box(0, 0, 0, 3.2, 1.9, 3.1);
   g.ink('iron', 0x6c564c, { age: 0.6 }).quad([-1.9, 1.9, 1.9], [1.9, 1.9, 1.9], [1.9, 2.15, -1.9], [-1.9, 2.15, -1.9]).quad([-1.9, 1.88, 1.9], [-1.9, 2.13, -1.9], [1.9, 2.13, -1.9], [1.9, 1.88, 1.9]); // prettier-ignore
-  g.push().solid(false).ink('lamp', 0xffbc78, { p: 0.3 });
+  g.push().solid(false).ink('lamp', 0x7c5030, { p: 0.3 });
   for (const s of [-1, 1]) for (const z of [-0.75, 0.75]) g.quad([s * 1.62, 0.85, z + s * 0.4], [s * 1.62, 0.85, z - s * 0.4], [s * 1.62, 1.5, z - s * 0.4], [s * 1.62, 1.5, z + s * 0.4]); // prettier-ignore
   g.quad([-0.4, 0.1, 1.57], [0.4, 0.1, 1.57], [0.4, 1.7, 1.57], [-0.4, 1.7, 1.57]);
   bulb(g, 0, 1.75, 2.2, 0.09);
@@ -112,7 +112,7 @@ export function kitchen(g) {
   R(4.4, 2.3, 0, 4.3);
   g.quad([9.3, 2.5, -4.4], [-9.3, 2.5, -4.4], [-9.3, 4.3, 0], [9.3, 4.3, 0]).quad([9.3, 2.38, -4.4], [9.3, 4.18, 0], [-9.3, 4.18, 0], [-9.3, 2.38, -4.4]); // prettier-ignore
   g.ink('teak', 0x8a6a48, { age: 0.5 }).box(6.6, 0, -1.6, 4, 2.3, 3.8);
-  g.push().solid(false).ink('lamp', 0xffc880, { p: 0.3 }).quad([5, 0.95, 0.32], [8.2, 0.95, 0.32], [8.2, 2, 0.32], [5, 2, 0.32]).pop();
+  g.push().solid(false).ink('lamp', 0x8a5c34, { p: 0.3 }).quad([5, 0.95, 0.32], [8.2, 0.95, 0.32], [8.2, 2, 0.32], [5, 2, 0.32]).pop();
   g.ink('teak', 0x9a7a54, { age: 0.4 });
   for (const [x, z] of TABLES) {
     g.box(x, 0.7, z, 1.5, 0.05, 0.8, { under: true });

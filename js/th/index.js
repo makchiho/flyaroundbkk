@@ -8,6 +8,7 @@ import { C, land, levels } from '../land/index.js';
 import { need } from '../clouds.js';
 import { clock } from '../play/online/clock.js';
 import { list } from './list.js';
+import { stay } from './stay.js';
 import { site } from './site.js';
 export const places = list;
 // Far from the eye the country has only coarse heights. There a place stands as a rough one: its outline from afar, on the land as it is seen
@@ -17,14 +18,19 @@ const here = new Map(), // id -> Place, while it stands
   coming = new Set(),
   failed = new Set(),
   sites = new Map(list.map((p) => [p.id, site(p)])),
-  phone = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches,
-  MOST = phone ? 3 : 7; // places that stand at the same time: the nearest
+  phone = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches;
 let since = 9;
 /** the places that stand now, by id: their points of interest are in rows.points, their sounds in rows.sounds */
 export const standing = here;
 export const away = (p, eye) => {
   const s = sites.get(p.id);
   return Math.hypot(s.E - O.x - eye.x, -s.N - O.z - eye.z);
+};
+// metres to where the visitors of a place arrive, which may be far from its middle
+const gate = (p, eye) => {
+  if (!p.arrive) return 1e9;
+  const [E, N] = sites.get(p.id).toCountry(p.arrive.x, p.arrive.z);
+  return Math.hypot(E - O.x - eye.x, -N - O.z - eye.z);
 };
 async function bring(p, rough) {
   coming.add(p.id);
@@ -104,19 +110,12 @@ const open = (p) => !p.street || !closed.open(p.street);
 export function update(dt, eye) {
   if ((since += dt) > 0.3) {
     since = 0;
-    const near = [];
-    for (const p of list) {
-      if (!open(p)) continue;
-      const d = away(p, eye),
-        r = p.reach * (phone ? 0.6 : 1);
-      // where a jump ends the temple on the next hill waits until the street stands
-      if (hooks.landing && d > 700 && !here.has(p.id)) continue;
-      if (d < r * (here.has(p.id) ? 1.25 : 1) + 150) near.push([d - r, p]);
-    }
-    near.sort((a, b) => a[0] - b[0]).length = Math.min(near.length, MOST);
-    const keep = new Set(near.map((q) => q[1].id));
+    // where a jump ends the temple on the next hill waits until the street stands
+    const free = list.filter((p) => open(p) && !(hooks.landing && !here.has(p.id) && away(p, eye) > 700)),
+      rows = stay(free, (p) => away(p, eye), (p) => here.has(p.id), phone, (p) => gate(p, eye)),
+      keep = new Set(rows.map((p) => p.id));
     for (const id of [...here.keys(), ...coming]) if (!keep.has(id)) take(id);
-    for (const [, p] of near) {
+    for (const p of rows) {
       const how = wanted(p, eye);
       if (how) bring(p, how === 'rough');
     }
