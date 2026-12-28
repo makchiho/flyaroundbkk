@@ -28,3 +28,4 @@ first table has not been played.
 | light, and a dozen lines in other stories | "(the lamp lights ...)" had "The crowd" as its speaker | 3 | mended in js/play/hud/story.js: what is wholly in brackets is said by nobody |
 | light, pebble | hats sat over the eyes of every old man | 2 | mended, `HEADS` in js/th/folk/extras.js |
 | pebble | began in the storm of whatever was played before | 2 | mended, the sky is set |
+| pebble, Raksakchamul Road at Soi 2 | a car turning out of the side street stood across the player's nose for 150 s, the lane before it empty, until the time was up ([picture](gulf/jam.jpg)) | 2 | sent to `walk` |
