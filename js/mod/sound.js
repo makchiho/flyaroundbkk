@@ -26,9 +26,8 @@
 // place sounds like js/sound/place.js, how each sound is made js/sound/bank/.
 import * as E from '../engine.js';
 import { hooks } from '../hooks.js';
-import { roads, roadPoint } from '../props.js';
 import { land, KIND } from '../land/index.js';
-import { O, toCountry, toScene } from '../land/frame.js';
+import { toCountry, toScene } from '../land/frame.js';
 import { CITY } from '../city.js';
 import { clock } from '../play/online/clock.js';
 import { play as game } from '../play/index.js';
@@ -64,6 +63,8 @@ import { Crowd } from '../sound/crowd.js';
 import { standing } from '../th/index.js';
 import { Radio } from '../play/radio/index.js';
 import { Under } from '../play/radio/under.js';
+import { Rota } from '../sound/rota.js';
+import { BIN, came, houses, spot, trees, ways } from '../sound/around.js';
 const { sin, cos, exp, max, min, hypot, random, PI, pow, abs, floor } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x));
@@ -73,42 +74,8 @@ export const probe = { an: null, level: {}, claps: 0, calls: 0, count: desk.coun
 let mods = null,
   vol = 0.8;
 
-// ---- what is where: roads, elevated rail and trees near the ear, gathered as the map arrives ----
-const BIN = 125,
-  trees = new Map(), // how many in each square of 125 m
-  houses = new Map(), // key of the cell -> what the map says of its houses, for the rain on their roofs
-  ways = new Map(); // their heights are above the ground, not above the sea
-const spot = (x, z) => floor(x / BIN) + ',' + floor(z / BIN);
 export function init() {
-  hooks.cell.push((cell, D) => {
-    const k = cell.key,
-      x = cell.mid.x - E.S / 2,
-      z = cell.mid.z + E.S / 2,
-      R = [];
-    for (const r of roads(D)) {
-      if (r.c > 6) continue;
-      for (let i = 0; i < r.x.length; i += 2) {
-        const p = roadPoint(cell, r, i);
-        R.push(p[0], r.h ? r.h[i] : 0, p[1], r.c <= 4 ? 1 - r.c * 0.14 : 0.12);
-      }
-    }
-    if (R.length) ways.set(k, R);
-    if (D.a?.length) {
-      const [west, north] = [x + O.x, cell.mid.z - E.S / 2 + O.z];
-      houses.set(k, { cell, west, north, D: { a: D.a, b: D.b, ag: D.ag } });
-    }
-    if (D.t) {
-      const T = new Map();
-      for (let i = 0; i < D.t.length; i += 4) {
-        const s = spot(x + (D.t[i] / 65535) * E.S, z - (D.t[i + 1] / 65535) * E.S);
-        T.set(s, (T.get(s) || 0) + 1);
-      }
-      trees.set(k, T);
-    }
-  });
-  hooks.drop.push((c) => [trees, ways, houses].forEach((m) => m.delete(c.key)));
   hooks.shift.push((dx, dz) => {
-    [trees, ways].forEach((m) => m.clear());
     desk.shift(dx, dz);
     passers.shift(dx, dz);
     lake.shift();
@@ -249,7 +216,7 @@ const button = new Switch(desk, (yes) => {
   playing = yes;
   probe.an = desk.an;
   if (yes) {
-    sense = 0;
+    rota.begin();
     radio.wake();
   }
   desk.glide(desk.main.gain, yes ? vol : 0, yes ? 0.7 : 0.15);
@@ -541,8 +508,11 @@ function traffic(e, up, dt) {
   const L = [];
   if (sim && up < 160)
     for (const v of sim.cars) {
-      const d = hypot(v.x - e.x, v.h + 1 - e.y, -v.y - e.z);
-      if (d > 90 || v.fade > 0.5) continue;
+      const dx = v.x - e.x,
+        dz = v.y + e.z;
+      if (dx * dx + dz * dz > 8100 || v.fade > 0.5) continue; // most of them are far away
+      const d = hypot(dx, v.h + 1 - e.y, dz);
+      if (d > 90) continue;
       L.push([d * (live.has(v) ? 0.75 : 1), v]);
     }
   L.sort((a, b) => a[0] - b[0]);
@@ -626,40 +596,60 @@ let transit = null,
   roadside = null,
   sands = null, // js/th/beach
   sky = null; // js/th/lanna/yipeng.js
-function others(ear) {
-  if (mods?.transit && !transit) {
-    transit = {};
-    import('../th/transit/index.js').then((m) => (transit = m));
-    import('../th/transit/waiting.js').then((m) => (waiting = m));
-    import('../th/roadside/index.js').then((m) => (roadside = m));
-  }
-  lid = carriage();
-  above(ear);
-  if (transit?.transit?.lifts) lifts.look(ear, transit.transit.lifts, clock.time(), toCountry, toScene);
-  if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
-  if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
-  beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing, inns);
-  if (!sky && [...standing.values()].some((p) => p.rows?.festival))
-    ((sky = {}), import('../th/lanna/yipeng.js').then((m) => (sky = m)));
-  if (sky?.risen) lanterns.look(ear, standing.values(), clock.time(), sky.tonight() || 0, sky.risen);
-  railmarket.look(ear, standing.get('maeklong'), clock.time());
-  underway.look(ear, standing, clock.time());
-  paddles.look(ear, standing, clock.time());
-  bats.look(ear, mods?.animals?.bats?.());
-  lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour, waking.open < 1);
-  fields.look(
-    ear,
-    ...toCountry(ear.x, ear.z),
-    clock.time(),
-    world,
-    game.mode === 'foot' ? pace(ear) : 9,
-    mods?.animals?.choir ? mods.animals : null,
-  );
-  masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts, softly);
-  if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
-  stands.look(ear, hooks.stalls, game.mode === 'foot');
-  crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : railmarket.level * hush, game.folk?.awake?.());
-}
+// one after the other, twice a second
+const others = [
+  () => {
+    const { ear } = desk;
+    if (mods?.transit && !transit) {
+      transit = {};
+      import('../th/transit/index.js').then((m) => (transit = m));
+      import('../th/transit/waiting.js').then((m) => (waiting = m));
+      import('../th/roadside/index.js').then((m) => (roadside = m));
+    }
+    lid = carriage();
+    above(ear);
+  },
+  () => {
+    const { ear } = desk;
+    if (transit?.transit?.lifts) lifts.look(ear, transit.transit.lifts, clock.time(), toCountry, toScene);
+    if (transit?.passing) passers.look(ear, clock.time(), transit.passing, transit.transit?.mine);
+  },
+  () => {
+    const { ear } = desk;
+    if (!sands) ((sands = {}), import('../th/beach/index.js').then((m) => (sands = m)));
+    beach.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, sands.all, radio.playing || score.playing, inns);
+    if (!sky && [...standing.values()].some((p) => p.rows?.festival))
+      ((sky = {}), import('../th/lanna/yipeng.js').then((m) => (sky = m)));
+    if (sky?.risen) lanterns.look(ear, standing.values(), clock.time(), sky.tonight() || 0, sky.risen);
+  },
+  () => {
+    const { ear } = desk;
+    railmarket.look(ear, standing.get('maeklong'), clock.time());
+    underway.look(ear, standing, clock.time());
+    paddles.look(ear, standing, clock.time());
+    bats.look(ear, mods?.animals?.bats?.());
+    lake.look(ear, standing.get('cheow-lan'), clock.time(), E.hour, waking.open < 1);
+  },
+  () =>
+    fields.look(
+      desk.ear,
+      ...toCountry(desk.ear.x, desk.ear.z),
+      clock.time(),
+      world,
+      game.mode === 'foot' ? pace(desk.ear) : 9,
+      mods?.animals?.choir ? mods.animals : null,
+    ),
+  () => {
+    const { ear } = desk;
+    masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts, softly);
+    if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
+  },
+  () => {
+    const { ear } = desk;
+    stands.look(ear, hooks.stalls, game.mode === 'foot');
+    crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : railmarket.level * hush, game.folk?.awake?.());
+  },
+];
 // metres a second the player walks, between two looks
 let stood = null;
 function pace(ear) {
@@ -716,9 +706,16 @@ function ofStations(ear) {
   }
   return out;
 }
+// The roofs of the houses are thousands to look through: only when the ear has gone a step or other houses have come
+let roofs = null;
 function above(ear) {
-  const near = [...houses.values()].filter(({ cell: { mid } }) => hypot(mid.x - ear.x, mid.z - ear.z) < E.S * 0.71 + 90);
-  Object.assign(cover, roofsAt(near, ...toCountry(ear.x, ear.z), ear.y, E.S));
+  const [e, n] = toCountry(ear.x, ear.z),
+    { y } = ear;
+  if (!(roofs?.of === came.moves && hypot(roofs.e - e, roofs.n - n, roofs.y - y) < 0.3)) {
+    const near = [...houses.values()].filter(({ cell: { mid } }) => hypot(mid.x - ear.x, mid.z - ear.z) < E.S * 0.71 + 90);
+    roofs = { e, n, y, of: came.moves, is: roofsAt(near, e, n, y, E.S) };
+  }
+  Object.assign(cover, roofs.is);
   cover.house = !!cover.over;
   madeRoofs(cover, [...ofPlaces(ear), ...ofStations(ear)]);
   // (a ray upwards would not do: houses with rooms have no solid roof.) A roof that belongs to no house of the map: a bridge, a station, a hall made by hand
@@ -803,18 +800,16 @@ function park() {
 // ---- mixing, a few times a second ----
 const beds = new Map(),
   going = new Map(); // calls that last: key -> its loop
-let sense = 0,
-  heardTo = 0, // the clock up to which calls have been given out
+let heardTo = 0, // the clock up to which calls have been given out
   waves = -1,
   W = 0,
   R = { sum: 0, d: 1e9, n: 0 },
-  slowly = 0;
+  up = 0, // how high the ear is over the ground
+  under = false, // the head is under water
+  mixed = false; // the desk has just had its turn
 export function update(dt, eye) {
   if (!playing) return;
-  const now = mods?.weather?.now ?? { rain: 0, wet: 0, cover: 0 },
-    b = mods?.bird,
-    flying = !!b?.flying?.(),
-    me = game.me,
+  const me = game.me,
     there = game.mode !== 'map' && game.mode !== 'fly',
     m = E.camera.matrixWorld.elements,
     ear = desk.ear;
@@ -827,53 +822,55 @@ export function update(dt, eye) {
   if (!isFinite(ear.x + ear.y + ear.z + ear.fx)) return; // whoever lost the camera: better a moment's silence than a dead desk
   ear.me = there ? { x: me.x, z: me.z, riding: !!game.ride } : null;
   walk(dt);
-  if ((sense -= dt) > 0) return desk.quick();
-  const passed = 0.1 - sense;
-  sense = 0.1;
-  const floorY = land.at(ear.x, ear.z),
-    up = max(0, ear.y - floorY),
-    water = land.water(ear.x, ear.z),
-    under = there && water !== null && ear.y < water - 0.1;
-  glance(ear, up);
-  if (flying && b.state) fly(b.state);
-  else park();
-  traffic(ear, up, passed);
-  passers.move(passed);
-  metro.move(passed);
-  if (--slowly <= 0) {
-    // what is around changes slowly
-    slowly = 5;
-    if (up < 700) {
-      R = hear(ways, ear, up, 220);
-      W = wood(ear);
-    } else R = { sum: 0, d: 1e9, n: 0 };
-    metro.look(
-      ear,
-      (mods?.rail?.trains?.() ?? []).map((q) => ({
-        ...q,
-        y: q.h,
-        z: -q.y,
-        v: q.speed,
-        at: q.stop && [q.stop[0], q.stop[2], -q.stop[1]],
-      })),
-      clock.time(),
-    );
-    survey(now, up, under);
-    famous(ear, now);
-    others(ear);
-    radio.given(game.story?.book?.s?.radio);
-  }
-  calls(ear);
-  struck(ear, under);
-  waking.look(ear, game.mode, E.hour, Waking.near(ear, standing));
-  surf(ear);
-  shut += (shutIn() - shut) * (1 - Math.exp(-passed * 1.5)); // a step or two, not a switch
-  desk.walled(under ? 0 : shut);
-  desk.cover(max(closed, lid), under);
-  desk.mix();
-  radio.update(passed);
-  for (const r of barRadios) r.update(passed);
-  score.update(radio);
+  mixed = false;
+  rota.tick(dt);
+  if (!mixed) desk.quick();
+}
+const skyNow = () => mods?.weather?.now ?? { rain: 0, wet: 0, cover: 0 };
+// first what hurries, then what is around, which changes slowly: each of them comes in a frame of its own if there are enough
+const rota = new Rota([
+  [
+    0.1,
+    () => {
+      const { ear } = desk,
+        water = land.water(ear.x, ear.z);
+      up = max(0, ear.y - land.at(ear.x, ear.z));
+      under = game.mode !== 'map' && game.mode !== 'fly' && water !== null && ear.y < water - 0.1;
+      glance(ear, up);
+      const b = mods?.bird;
+      if (b?.flying?.() && b.state) fly(b.state);
+      else park();
+    },
+    (since) => (traffic(desk.ear, up, since), passers.move(since), metro.move(since)),
+    () => calls(desk.ear),
+    () => struck(desk.ear, under),
+    (since) => {
+      const { ear } = desk;
+      waking.look(ear, game.mode, E.hour, Waking.near(ear, standing));
+      surf(ear);
+      shut += (shutIn() - shut) * (1 - Math.exp(-since * 1.5)); // a step or two, not a switch
+      desk.walled(under ? 0 : shut);
+      desk.cover(max(closed, lid), under);
+      radio.update(since);
+      for (const r of barRadios) r.update(since);
+      score.update(radio);
+    },
+    () => (desk.mix(), (mixed = true)),
+  ],
+  [
+    0.5,
+    () => ((R = up < 700 ? hear(ways, desk.ear, up, 220) : { sum: 0, d: 1e9, n: 0 }), (W = up < 700 ? wood(desk.ear) : W)),
+    () => trains(desk.ear),
+    () => survey(skyNow(), up, under),
+    () => famous(desk.ear, skyNow()),
+    ...others,
+    () => radio.given(game.story?.book?.s?.radio),
+  ],
+]);
+probe.rota = rota;
+function trains(ear) {
+  const all = mods?.rail?.trains?.() ?? [];
+  metro.look(ear, all.map((q) => ({ ...q, y: q.h, z: -q.y, v: q.speed, at: q.stop && [q.stop[0], q.stop[2], -q.stop[1]] })), clock.time()); // prettier-ignore
 }
 // roofs of the places made by hand within 120 m: where the map knows no houses they are the town
 function built(ear) {

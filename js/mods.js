@@ -11,10 +11,10 @@ import * as people from './mod/people.js';
 import * as air from './mod/air.js';
 import * as lens from './mod/lens.js';
 import * as bird from './mod/bird.js';
-import * as sound from './mod/sound.js';
 import * as places from './th/index.js';
 import * as play from './play/index.js';
 import './th/animals/woods.js'; // keeps what the cells tell about trees, from the first cell on
+import './sound/around.js'; // and about roads and houses, for the sound
 import { extras } from './extras/page.js';
 // in the order they are set up; rail, hero and sites are hand-made and belong to one city (js/extras/page.js)
 export const mods = {
@@ -28,7 +28,6 @@ export const mods = {
   air,
   lens,
   bird,
-  sound,
   hero: {},
   places,
   sites: {},
@@ -37,6 +36,8 @@ export const mods = {
 // Parts of the game that come over the line only once the city is on show, a third of all code. None of them may listen to the cells while its
 // file loads: those that have arrived are not announced again. transit after play, which may be sitting in one of its trains.
 const LATER = {
+  // at its place at once, before its turn: an iPhone lets a page sound only if all of it is there when the button is touched
+  sound: () => import('./mod/sound.js').then((m) => (mods.sound = m)),
   online: () => import('./play/online/index.js'),
   hud: () => import('./play/hud/index.js'),
   missions: () => import('./play/missions/index.js'),

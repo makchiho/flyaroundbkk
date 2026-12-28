@@ -1,6 +1,6 @@
 // Which places stand, seen from one spot: the nearest, measured by how deep one is within their reach. Pure sums, for js/th/index.js and tools/test/stay.mjs.
 export const most = (phone) => (phone ? 3 : 7), // places that stand at the same time
-  beside = (phone) => (phone ? 1 : 4); // (a second one costs a phone some 50 MB) and so many more that are only surroundings (`beside: true` in place.js): they never take the stand of another
+  beside = (phone) => (phone ? 2 : 4); // and so many more that are only surroundings (`beside: true` in place.js): they never take the stand of another
 const AT = 300; // metres from the middle of a place, or half as many from where one arrives, within which one is at that place, however far its neighbours reach
 /** away: metres from the eye to the middle of a place; here: does it stand already? gate: metres to where its visitors arrive -> places, the surroundings last */
 export function stay(places, away, here, phone, gate = () => 1e9) {

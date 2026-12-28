@@ -20,6 +20,7 @@ import { K } from '../../js/th/transit/kinds.js';
 import { madeOf, madeRoofs, outside, rainOn, roofsAt } from '../../js/sound/roofs.js';
 import { form, seedOf } from '../../js/th/houses/rules.js';
 import { hoots, talk, warned } from '../../js/sound/railmarket.js';
+import { Rota } from '../../js/sound/rota.js';
 import { Waking } from '../../js/sound/waking.js';
 import { engineOf } from '../../js/sound/underway.js';
 import { starts } from '../../js/sound/hall.js';
@@ -120,8 +121,17 @@ for (const f of fs.readdirSync(th, { recursive: true }))
   if (/\.js$/.test(f) && !/^kit/.test(f))
     for (const [, kind] of fs.readFileSync(new URL(f, th), 'utf8').matchAll(/\bP\.sound\(\s*'([^']+)'/g))
       assert(
-        ['still', 'wild', 'beach bar', 'street music', 'shadow play', 'bamboo floor', 'old planks', 'wet rock', 'soft masts'].includes(kind) ||
-          sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
+        [
+          'still',
+          'wild',
+          'beach bar',
+          'street music',
+          'shadow play',
+          'bamboo floor',
+          'old planks',
+          'wet rock',
+          'soft masts',
+        ].includes(kind) || sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
         `${f} asks for an unknown sound: ${kind}`,
       );
 // every hoof comes down once in a stride, however the frames cut it up
@@ -348,7 +358,8 @@ assert(whole.length > 18 && whole.length < 26);
       for (const [t, name, k] of cues(round)) {
         if (!name.startsWith('shadow.')) continue;
         assert(t >= end - 0.05 && t < LOOP, `${name} at ${t} s speaks while another does`);
-        const sr = 16000, s = BANK[name];
+        const sr = 16000,
+          s = BANK[name];
         end = t + s.make(sr, dice(7 + (k % s.n)), k % s.n).length / sr;
         if (name === 'shadow.clown') assert(speaks(t) === k % 2 && speaks(end - 0.2) === k % 2, `clown ${k} at ${t} s`);
       }
@@ -688,4 +699,25 @@ for (const t of tunes)
   assert(new Score({ tune: t, how: { bpm: 100, beats, rounds: 1 } }, sr, 7).next().ch[0].every(Number.isFinite), t);
 const under = new Score({ mood: 'nobody knows this' }, sr, 9, 50).next();
 assert(under.radio === 9 && under.time === 50, 'an unknown mood is a quiet one');
+// ---- who works when: each as often as it should, never all in one frame, in their order at first, and nobody catches up after a pause ----
+for (const fps of [60, 30, 144]) {
+  const came = {},
+    frames = [],
+    job = (n) => (since) => ((came[n] ??= []).push(since), frames.at(-1).push(n)),
+    rota = new Rota([[0.1, ...['a', 'b', 'c'].map(job)], [0.5, ...['d', 'e', 'f', 'g', 'h'].map(job)]]); // prettier-ignore
+  for (let i = 0; i < fps * 10; i++) (frames.push([]), rota.tick(1 / fps));
+  assert.deepEqual([...new Set(frames.flat())].filter((n) => n > 'c').join(''), 'defgh');
+  for (const n in came) {
+    const every = n < 'd' ? 0.1 : 0.5;
+    assert(Math.abs(came[n].length - 10 / every) <= 1, `${n} came ${came[n].length} times at ${fps} frames a second`);
+    assert(
+      came[n].every((q, i) => !i || Math.abs(q - every) < 1.01 / fps),
+      'and says how long it was away',
+    );
+  }
+  assert(Math.max(...frames.map((l) => l.length)) <= (fps < 60 ? 3 : 2), 'never all at once');
+  frames.push([]);
+  rota.tick(7);
+  assert.equal(frames.at(-1).length, 8, 'after a pause everybody once');
+}
 console.log('sound: ok,', n, 'sounds');

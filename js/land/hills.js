@@ -1,6 +1,6 @@
 // The small hills of limestone that the filter of the heights took for roofs and trees, given back: js/land/hills/, one small file for a square
 // of 80 km, only where there are any, written by tools/dev/ground/hills/hills.py. Read by js/land/sources.js for whoever asks for heights.
-import { table } from './unpack.js';
+import { table } from '../data.js';
 import { scrap } from '../row.js';
 const POINTS = 512, // steps of 39 m along a tile, four tiles to a square
   sheets = new Map();
