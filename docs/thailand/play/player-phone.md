@@ -21,23 +21,24 @@ Played with `tools/dev/eyes/phone.mjs` (iPhone 14, real touches). How bad: 1 sto
 | After any scene | The goal lay behind one's back, and one ran towards the camera without seeing where | 2 | mended: one looks towards the goal (engine.js, world.js) |
 | Race, sideways | "Get off" lay over "14 m behind" | 2 | mended (play.css) |
 | On foot | "Wave down the tuk-tuk" pressed, it could not stop any more, and nothing said so | 2 | mended: "It drove on. Wave to the next one" (js/th/transit/street.js); the words not yet seen in the game |
-| Parked cars, [picture](player-phone/parked.jpg) | Standing at their door offers nothing; bodies like folded paper on hard black slabs | 2 | walk (taking), eyes (looks) |
-| Motorbike knocked over, [picture](player-phone/rider.jpg) | Its rider flies through the camera and fills a quarter of the picture | 2 | drive |
-| The first story, [picture](player-phone/sit-station.jpg) | Upright: Pa Jaem's face behind her own umbrella as she speaks; "Come in" is said with nobody in the picture; the first shot is a bare roof, the second has a pole before the people | 2 | missions |
-| The first story at the hatch, [picture](player-phone/pa-jaem.jpg) | Pa Jaem fills the picture as the coarse figure of the crowd: on a phone `near()` in js/th/folk/drawn.js never fetches the fine one | 1 | people |
+| Parked cars, [picture](player-phone/parked.jpg) | Standing at their door offers nothing; bodies like folded paper on hard black slabs | 2 | mended: within 55 m they become cars of the streets (js/traffic/yards.js, test "yard" in firsttouch.mjs); seen, and got into |
+| Motorbike knocked over, [picture](player-phone/rider.jpg) | Its rider flies through the camera and fills a quarter of the picture | 2 | drive: the rider now goes down with the bike; not yet looked at again |
+| The first story, [picture](player-phone/sit-station.jpg) | Upright: Pa Jaem's face behind her own umbrella as she speaks; "Come in" is said with nobody in the picture; the first shot is a bare roof, the second has a pole before the people | 2 | mended by missions; station scene played again |
+| The first story at the hatch, [picture](player-phone/pa-jaem.jpg) | Pa Jaem fills the picture as the coarse figure of the crowd: on a phone `near()` in js/th/folk/drawn.js never fetches the fine one | 1 | mended by people and heads: she has eyes and a smile, a little soft ([picture](player-phone/jaem-after.jpg)) |
 | Sideways, [picture](player-phone/compass.jpg) | A road's name on two lines pushes "Ratchathewi, Bangkok" onto the compass; the goal's name lies under the pink button | 3 | hud |
 | At the wheel | No handbrake for the thumb | 2 | mended by hud; not yet played |
 | Coming back | Someone who had left in Chinatown or anywhere within 30 km of Siam was not asked whether to go on there | 2 | mended: from 1 km on (js/play/hud/start.js); seen: the words fit, and one stands there again |
-| On foot under a street tree, [picture](player-phone/leaves.jpg) | Leaves hang to the height of a head and cover the hero and half the picture | 2 | eyes |
-| Start screen, "Anywhere" | "Loading the map" ran off the right edge | 2 | mended (play.css); not yet looked at |
-| End of a story | The pink button shone through from under the card | 3 | mended (play.css); not yet looked at |
-| Second story at the hatch, [picture](player-phone/stool.jpg) | Upright: the red stool stands before Pa Jaem's face while she speaks | 2 | missions |
+| On foot under a street tree, [picture](player-phone/leaves.jpg) | Leaves hang to the height of a head and cover the hero and half the picture | 2 | mended by eyes; seen |
+| Start screen, "Anywhere" | "Loading the map" ran off the right edge | 2 | mended (play.css); seen |
+| End of a story | The pink button shone through from under the card | 3 | mended (play.css); seen |
+| Second story at the hatch, [picture](player-phone/stool.jpg) | Upright: the red stool stands before Pa Jaem's face while she speaks | 2 | mended by missions; seen |
 | End of a run | "The cabbages have overtaken us" lies over the job and the goal's mark; the new stamp's words lie over the goal's mark | 3 | hud |
+| End of the canal race, [picture](player-phone/finish.jpg) | The ring lay on the bank 19 m beside the road and counted within 14 m: at full speed one drove past the finish and nothing happened | 1 | mended: it counts within 24 m (side/centre.js, test for all races on roads in missions.mjs); the winning scene seen |
 
 Played upright: start screen, Drive, Walk, Fly, map, menu (also in flight), Settings, Quality, sound on, garage, Patong, landing, the first story to its end, Railay (beach, swimming),
 Mountain Truck Run (rolled over, set back on the road loaded within seconds), leaving and coming back, a friend's room link (against `server/dev.sh` with two bots, who do not answer: it says so).
 Played sideways: Drive, crashing, taking a bus from the queue, the race up to 240 m before its end. Turned in the hand while driving; a call with the thumb on the gas: the pedal is let go.
 Pressed wildly while loading: the last press counts.
-Not played: the end of the race, a long drive to another town, two fingers on the map. Whether sound is really heard, and how smoothly it runs, only a real iPhone can tell.
+The race was played from its start for a few hundred metres and again over its last 90 m, not in one go. Not played: a long drive to another town, two fingers on the map. Whether sound is really heard, and how smoothly it runs, only a real iPhone can tell.
 
-Still open, kind 1: Pa Jaem's face in close-up. Kind 2: parked cars, the rider before the camera, the shots at the station and the hatch, leaves at head height.
+Still open, kind 2: the rider of a knocked-over motorbike is to be looked at again. Kind 1: none known.

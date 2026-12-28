@@ -205,6 +205,22 @@ CASES.pad = async ({ p }) => {
   await b(1);
   await until(p, () => document.querySelector('#menu').hidden, 'B leads back', 3);
 };
+// the cars on a forecourt of Siam are scenery from afar; whoever comes near can get in, and none stands there twice
+CASES.yard = async ({ p }) => {
+  await p.locator('#go [data-go=walk]').tap();
+  await until(p, () => PL.mode === 'foot', 'on foot');
+  await p.evaluate(() => PL.enter('foot', { x: 539.6, z: 137.5, y: 0.15, yaw: 1.57, off: 'x' }));
+  await until(p, () => PL.offer?.id === 'in', 'Get in, beside a parked car of a forecourt');
+  const twice = await p.evaluate(async () => {
+    const m = (n) => import(new URL(n, document.baseURI).href),
+      { kinds } = await m('js/hero/furniture.js'),
+      { parked } = await m('js/traffic.js'),
+      real = [...parked].filter(([k]) => k.startsWith('yard')).flatMap(([, l]) => l),
+      rows = ['car', 'carKit', 'carFar'].flatMap((k) => [...kinds[k].cells.values()]);
+    return [real.length, real.filter((v) => rows.some((r) => r.some((x, i) => i % 12 === 0 && Math.hypot(x - v.x, r[i + 2] - v.z) < 0.5))).length]; // prettier-ignore
+  });
+  assert.ok(twice[0] > 5 && twice[1] === 0, `real cars and those that stand there twice: ${twice}`);
+};
 CASES.forgetful = async (o) => {
   await CASES.drive(o);
   await until(o.p, () => PL.missions?.list, 'the stories, in a browser that keeps nothing');
@@ -224,6 +240,6 @@ server?.close();
 console.log(
   bad
     ? `firsttouch: ${bad} wrong`
-    : 'firsttouch ok: the first story, the race, Walk, Drive, Fly, several fingers, down from high up, no memory, a gamepad',
+    : 'firsttouch ok: the first story, the race, Walk, Drive, Fly, several fingers, down from high up, no memory, a gamepad, a parked car',
 );
 process.exit(bad ? 1 : 0);

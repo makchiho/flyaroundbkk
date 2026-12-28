@@ -22,6 +22,7 @@ import { here } from './sky/index.js';
 import * as closed from './traffic/closed.js';
 import * as mouths from './traffic/mouths.js';
 import * as express from './traffic/express.js';
+import { yards } from './traffic/yards.js';
 import { clock } from './play/online/clock.js';
 import { mixOf, day } from './traffic/region.js';
 import { now as weather } from './mod/weather.js';
@@ -543,6 +544,7 @@ export function update(dt, eye) {
   sim.cars.forEach(sort);
   inside = home() && hero?.built ? hero.inArea : null; // see inDistrict()
   swell = hero?.swellAt;
+  yards(eye, parked);
   const stood = around(eye);
   for (let i = 0; i < stood.length; i++) {
     const dx = where[2 * i] - eye.x,
