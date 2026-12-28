@@ -123,3 +123,13 @@ In the running game (th/next of 28 December, morning at the gate) one sat on the
   So no single culprit. Rubbish is the largest share, then the unpacked pictures; the textures are within the scatter. The software card is a process of its own and is not in these numbers.
 - Who makes the rubbish (`thrown.cjs`, Phi Phi): js/land/paint.js, 68 satellite pictures of 17 MB unpacked, 1.14 GB, and 421 MB cut from them, of 2.7 GB in all. The rocks of this place 46 MB.
 - All of it is Chromium. An iPhone has another engine with other rules for collecting: there the pictures and arrays count, not the room for young things.
+
+## The dearest frame of Tiger Cave, and the stalactites
+
+- Read frame by frame on a phone at the foot of the stair (one run, 60 frames): the picture alone 537 to 610k, the figure's own shadow 14k. The dear frames are those in which a map is drawn besides: the small shadow map +228 to 238k,
+  a slice of a wide one +182 to 201k, the map of roofs for the rain (js/shade/rain.js) +226 to 275k. They take turns; only the map of roofs falls into the same frame as one of the others: **1007k and 1024k** counted.
+- `E.stat.tris` said 781k and 748k in those two frames: the map of roofs is not in it. Every table made with it, mine too, is too low there. Proposal for `sky`: no map of roofs in a frame in which a shadow map was drawn.
+- Done: stalactites that had been planted in the middle of the rock are left out (js/th/karst.js; one line). On a computer Ko Tapu 281 -> 211, Railay 2672 -> 2088, Tiger Cave 2033 -> 1674; on a phone Tiger Cave 817 -> 678, Cheow Lan 612 -> 573.
+  All others stand where they stood. **It saves little**: some 2k of the 82k triangles of Tiger Cave in the small shadow map, 0.5k at Cheow Lan.
+- Tried and not done: stalactites without a shadow. It would have saved 28k in the small map at Cheow Lan. Eight pairs of views showed no difference, but in none of them did the sun stand on a stalactite before a wall. The ninth,
+  picked by working out which ones do (Railay, 98.842116, 8.002431, four o'clock), shows it: 0.9 % of the picture. They keep it.
