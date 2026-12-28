@@ -1,7 +1,7 @@
 // Are the shapes of the hand-made parts of Bangkok (js/lm/) the same to the last number as before? For work that only cuts the building of them into steps.
 //   NODE_PATH=$(npm root -g) node tools/dev/kit/samelm.cjs URL OUT.json [--phone] [--ms 8] EAST,NORTH[,SECONDS] ...     once for each version (unpacked checkouts)
 //   node tools/dev/kit/samelm.cjs --compare BEFORE.json AFTER.json
-// At each spot (metres of the plan) the page is opened anew and left for so many seconds (45). Every shape that js/lm hands to stay() is noted as it is at that
+// At each spot (metres of the plan) the page is opened anew and left for so many seconds (45). Every shape that js/lm or the kit of js/hero hands to stay() is noted as it is at that
 // moment: the number of its corners and a sum over each of its lists; so is every painted picture, before its canvas is emptied, and every list of lamps, trees and walkers. OUT.json also has the jobs of the queue
 // that took longer than --ms, with who queued them; the longest are told at the end. The noting itself costs time, but not within those jobs' share: it is taken off.
 // Compared is what both have: how far a run gets depends on the machine, so what only one of them has is told by number.
@@ -72,7 +72,7 @@ globalThis.__who = () => new Error().stack.split('\\n').filter((l) => /\\/js\\//
     await change('engine.js', [
       '    const [g, , sm, ro = 0, name] = a,',
       `    const t0 = performance.now(), by = __who();
-    if (/(^|< )lm\\//.test(by)) __same.list.push([a[4] || '', a[0].attributes.position?.count, ...Object.entries(a[0].attributes).map(([k, q]) => k + ' ' + (q.array ? __sum(q.array) : '')).sort(), a[0].index ? 'index ' + __sum(a[0].index.array) : '', a[0].boundingSphere ? [...a[0].boundingSphere.center.toArray(), a[0].boundingSphere.radius].join() : ''].join(' '));
+    if (/(^|< )(lm|hero)\\//.test(by)) __same.list.push([a[4] || '', a[0].attributes.position?.count, ...Object.entries(a[0].attributes).map(([k, q]) => k + ' ' + (q.array ? __sum(q.array) : '')).sort(), a[0].index ? 'index ' + __sum(a[0].index.array) : '', a[0].boundingSphere ? [...a[0].boundingSphere.center.toArray(), a[0].boundingSphere.radius].join() : ''].join(' '));
     __same.off += performance.now() - t0;
     const [g, , sm, ro = 0, name] = a,`,
     ]);

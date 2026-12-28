@@ -38,14 +38,18 @@ export function* slowly(k, t, f, ms = 4) {
     f(t);
   } finally {
     [list, t.todo] = [t.todo, null];
-    k.step = (g) => held.push(g);
+    const hold = (g) => held.push(g);
+    k.step = hold;
     try {
       for (const g of list) {
         g();
-        if (due()) yield;
+        if (!due()) continue;
+        delete k.step; // the kit's own, by which this goes on
+        yield;
+        k.step = hold;
       }
     } finally {
-      delete k.step; // the kit's own again
+      delete k.step;
       for (const g of held) k.step(g);
     }
   }
