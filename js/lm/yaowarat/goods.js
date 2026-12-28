@@ -496,7 +496,8 @@ export function shelf(k) {
   }
   return (n, x, y, h, o) => {
     if (h < 0.3 && STANDS.has(n)) clutter(x, y);
-    (firm[n] ??= []).push(x, h, -y, o?.a ?? 0, 1, 1, 1, 0, 1, 1, 1, 0.5);
+    const k = o?.s ?? 1;
+    (firm[n] ??= []).push(x, h, -y, o?.a ?? 0, k * (o?.size?.[0] ?? 1), k, k, 0, 1, 1, 1, 0.5);
     return P[n](x, y, h, o);
   };
 }
@@ -508,6 +509,8 @@ const firm = {},
     barrow: GOODS.barrow[0],
     stock: GOODS.stock[0],
     heap: (b) => b.ink(0xffffff).box(0, 0, 0, 2, 0.95, 0.9),
+    gold: (b) => b.ink(0xffffff).box(0, 0, 0.29, 3.72, 0.83, 0.52), // the counter with its glass
+    urn: (b) => b.ink(0xffffff).box(0, 0, 0, 0.8, 0.98, 0.8),
     table: (b) => b.ink(0xffffff).box(0, 0, 0, 0.7, 0.74, 0.7),
   };
 export function* firmly() {
