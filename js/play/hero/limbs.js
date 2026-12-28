@@ -125,19 +125,35 @@ const CURL = [[0.55, 0.55, 0.5], [1.35, 1.65, 1.05], [1.45, 1.7, 1.05], [1.5, 1.
   across = HANDS.b.map((q) => -q),
   thumbAxis = unit([0, 1, 2].map((k) => HANDS.a[k] * 0.25 - HANDS.b[k] * 0.55 - HANDS.c[k] * -0.35)),
   thumbIn = HANDS.a;
+// the fingers of either hand as they were asked for last, for most of the time nothing about them changes: { c: five numbers, spread, oppose, tips, turns }
+const last = { L: null, R: null };
+function fingers(s, c, spread, oppose, tips) {
+  const l = last[s],
+    one = typeof c === 'number';
+  if (l && l.spread === spread && l.oppose === oppose && l.tips === tips) {
+    let i = 0;
+    while (i < 5 && l.c[i] === (one ? c : c[i])) i++;
+    if (i === 5) return l.turns;
+  }
+  const turns = [];
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 3; j++) {
+      let q = spin(i ? across : thumbAxis, CURL[i][j] * (one ? c : c[i]) * (i && j ? tips : 1));
+      if (!j) q = i ? qmul(spin(HANDS.c, (2.4 - i) * 0.12 * spread), q) : qmul(spin(thumbIn, 0.9 * oppose), q);
+      turns.push(sided(s, q));
+    }
+  last[s] = { c: one ? [c, c, c, c, c] : c.slice(0, 5), spread, oppose, tips, turns };
+  return turns;
+}
+const NAMES = Object.fromEntries(['L', 'R'].map((s) => [s, FINGER.flatMap((f) => [0, 1, 2].map((j) => f + j + s))]));
 /** Fingers. c: how far closed, 0 flat .. 1 a fist, one number or five (thumb first); spread: fingers apart; oppose: thumb across the palm;
  *  tips: how much more the last two joints bend than the first */
 export function grip(pose, s, c, { spread = 0, oppose = 0.3, tips = 1, w = 1 } = {}) {
-  FINGER.forEach((f, i) => {
-    const k = typeof c === 'number' ? c : c[i];
-    for (let j = 0; j < 3; j++) {
-      let q = spin(i ? across : thumbAxis, CURL[i][j] * k * (i && j ? tips : 1));
-      if (!j) q = i ? qmul(spin(HANDS.c, (2.4 - i) * 0.12 * spread), q) : qmul(spin(thumbIn, 0.9 * oppose), q);
-      q = sided(s, q);
-      const n = f + j + s;
-      set(pose, n, w >= 1 ? q : slerp(get(pose, n), q, w));
-    }
-  });
+  const turns = fingers(s, c, spread, oppose, tips);
+  for (let i = 0; i < 15; i++) {
+    const n = NAMES[s][i];
+    set(pose, n, w >= 1 ? turns[i] : slerp(get(pose, n), turns[i], w));
+  }
 }
 /** the thumb laid over the folded ring finger, as in a V sign; the angles bring its tip to within half a centimetre of the finger's back */
 export function tuck(pose, s, w = 1) {

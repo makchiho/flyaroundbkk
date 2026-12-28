@@ -258,22 +258,52 @@ function write(m, i, [x, y, z, w], p, o) {
   for (let e = 0; e < 3; e++) m[j + e * 4 + 3] = p[e] - m[j + e * 4] * o[0] - m[j + e * 4 + 1] * o[1] - m[j + e * 4 + 2] * o[2];
 }
 
-/** a mix of poses: [[pose, share]], the shares add up to 1 */
-export function mixed(list) {
-  const out = still();
+/** a mix of poses: [[pose, share]], the shares add up to 1. out: a pose of the caller's that is written over, as this is asked for in every frame */
+export function mixed(list, out = still()) {
+  const { q, at } = out;
   let sum = 0;
-  for (const [p, w] of list) {
+  for (let n = 0; n < list.length; n++) {
+    const p = list[n][0],
+      w = list[n][1];
     if (w <= 0) continue;
     sum += w;
     const t = w / sum;
-    for (let i = 0; i < BODY * 4; i += 4) {
-      const a = [out.q[i], out.q[i + 1], out.q[i + 2], out.q[i + 3]],
-        b = [p.q[i], p.q[i + 1], p.q[i + 2], p.q[i + 3]];
-      out.q.set(t >= 1 ? b : slerp(a, b, t), i);
+    if (t >= 1) {
+      q.set(p.q);
+      for (let e = 0; e < 3; e++) at[e] = p.at[e];
+      continue;
     }
-    for (let e = 0; e < 3; e++) out.at[e] = mix(out.at[e], p.at[e], t);
+    for (let i = 0; i < BODY * 4; i += 4) nudge(q, p.q, i, t);
+    for (let e = 0; e < 3; e++) at[e] = mix(at[e], p.at[e], t);
   }
   return out;
+}
+// slerp() of maths.js for the turn at i of a, in place
+function nudge(a, b, i, t) {
+  const x = a[i],
+    y = a[i + 1],
+    z = a[i + 2],
+    r = a[i + 3];
+  let d = x * b[i] + y * b[i + 1] + z * b[i + 2] + r * b[i + 3],
+    s = 1;
+  if (d < 0) ((d = -d), (s = -1));
+  let u = 1 - t,
+    v = t;
+  if (d < 0.9995) {
+    const o = Math.acos(d),
+      k = 1 / Math.sin(o);
+    u = Math.sin(u * o) * k;
+    v = Math.sin(t * o) * k;
+  }
+  const X = x * u + b[i] * v * s,
+    Y = y * u + b[i + 1] * v * s,
+    Z = z * u + b[i + 2] * v * s,
+    R = r * u + b[i + 3] * v * s,
+    l = 1 / Math.sqrt(X * X + Y * Y + Z * Z + R * R);
+  a[i] = X * l;
+  a[i + 1] = Y * l;
+  a[i + 2] = Z * l;
+  a[i + 3] = R * l;
 }
 
 /** A recording that goes round: poses at a steady rate, the last one followed by the first. speed: metres a second it was walked with;
@@ -290,7 +320,7 @@ export class Clip {
     const n = this.poses.length,
       x = (((u + this.start) % 1) + 1) % 1 * n, // prettier-ignore
       i = Math.floor(x) % n;
-    return mixed([[this.poses[i], 1 - (x - Math.floor(x))], [this.poses[(i + 1) % n], x - Math.floor(x)]]); // prettier-ignore
+    return mixed([[this.poses[i], 1 - (x - Math.floor(x))], [this.poses[(i + 1) % n], x - Math.floor(x)]], (this.out ??= still())); // prettier-ignore
   }
 }
 /** Walks and runs of one direction, slowest first, mixed so that the feet go exactly as fast as the body does */
@@ -314,6 +344,6 @@ export class Pace {
       // the length of a round and the way covered in it are mixed alike, then it is played as fast as the way asks for
       way = mix(a.speed * a.long, b.speed * b.long, t);
     this.u = (this.u + (way > 0.01 ? (v * dt) / way : dt / mix(a.long, b.long, t))) % 1;
-    return mixed([[a.at(this.u), 1 - t], [b.at(this.u), t]]); // prettier-ignore
+    return mixed([[a.at(this.u), 1 - t], [b.at(this.u), t]], (this.out ??= still())); // prettier-ignore
   }
 }
