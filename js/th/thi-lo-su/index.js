@@ -8,7 +8,7 @@ import { cascade } from '../erawan-falls/brook.js';
 import { GREY, LIME, boulder, brook, creeper, falling, feeder, fern, ferny, hanging, pool, rock, stream, strikes } from '../erawan-falls/rock.js'; // prettier-ignore
 import { place } from './place.js';
 import { BROOK, DECK, STEPS, TRAIL, out, outlet, shore, step } from './steps.js';
-import { bush, green } from './green.js';
+import { bush, green, highBush } from './green.js';
 export { place };
 const { sin, cos, PI, hypot, atan2, max, min, round } = Math;
 const spot = (q, x, z, y) => { const [X, Z] = out(q, x, z); return [X, q.y + y, Z]; }; // prettier-ignore
@@ -53,7 +53,9 @@ export function build(P) {
   // ---- what grows on the wall and round the pools ----
   const few = P.small ? 2 : 1;
   const all = (f) => STEPS.flatMap((q, n) => f(q, n).filter((_, i) => i % few === 0).map((r, i) => [q, n, r, i])); // prettier-ignore
-  P.copies('bush', { near: 34, close: 9, far: 700, cast: false }, bush, all((q, n) => green(q, n * 13)).map(([q, n, [x, y, z, s], i]) => [...spot(q, x, z, y), q.turn + ((i * 47 + n) % 50) - 25, [s * 2.1, s * 1.5, s * 1.5]])); // prettier-ignore
+  const wild = all((q, n) => green(q, n * 13)), hung = ([q, n, [x, y, z, s], i]) => [...spot(q, x, z, y), q.turn + ((i * 47 + n) % 50) - 25, [s * 2.1, s * 1.5, s * 1.5]], high = ([q, , [x, y, z]]) => { const [a, , b] = spot(q, x, z, y); return P.small && min(...TRAIL.map((L) => way(L, a, b))) > 45; }; // prettier-ignore
+  P.copies('bush', { near: 34, close: 9, far: 700, cast: false }, bush, wild.filter((r) => !high(r)).map(hung)); // prettier-ignore
+  if (P.small) P.copies('bush on high', { near: 20, close: 9, far: 700, cast: false }, highBush, wild.filter(high).map(hung)); // prettier-ignore
   const taken = (x, z, d) => TRAIL.some((L) => way(L, x, z) < d) || BROOK.some(([L]) => way(L, x, z) < d + 1.5) || hypot(x - DECK.x, z - DECK.z) < 11 || STEPS.some((q) => inside(q, x, z)); // prettier-ignore
   // undergrowth on the banks before the falls, where the forest stands open
   const banks = [], rnd = dice(5), BANK = [[20, 34, 74, 66], [76, 54, 146, 78], [-52, 40, -36, 100], [44, -10, 68, 26], [8, 98, 40, 112]]; // prettier-ignore

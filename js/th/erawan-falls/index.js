@@ -81,12 +81,13 @@ export function build(P) {
     });
   });
   // ---- the trail: trodden earth, steps of logs where it is steep, footbridges ----
-  P.part('trail', { near: 260, solid: false }, (g) => {
-    for (const line of TRAIL) {
+  // a part each, so that only the stretch one walks on is drawn with every log
+  TRAIL.forEach((line, i) =>
+    P.part('trail ' + (i + 1), { near: P.small ? 150 : 260, solid: false }, (g) => {
       P.path(g, line, 1.7, { mat: 'mud', colour: 0x8a6e50, lift: 0.05, step: 1 });
       if (g.fine) logs(P, g, line);
-    }
-  });
+    }),
+  );
   P.part('bridges', { near: 160, close: 20 }, (g) => {
     for (const b of BRIDGES) footbridge(P, g, b);
   });

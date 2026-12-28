@@ -147,8 +147,12 @@ export function build(P) {
       urn(g.push().move(0, 0.04, 1.7), 0.55);
       g.pop();
     });
-    for (const s of [1, -1]) g.at(s * 31, 0, 92, s * -20, 1, (g) => sala(g, { w: 4.4, l: 6, roof: { colour: ROOF } }));
   });
+  // open halls beside the stair, a part each: from the avenue nobody sees the scrolls in their gables
+  for (const s of [1, -1])
+    P.part('open hall ' + (s > 0 ? 'east' : 'west'), { near: 80, close: 18 }, (g) =>
+      g.at(s * 31, 0, 92, s * -20, 1, (g) => sala(g, { w: 4.4, l: 6, roof: { colour: ROOF } })),
+    );
   P.lamp(0, 2.4, 110, 0.8, 0xffd090, { spark: false });
   for (const [x, z] of [[-20, 107], [20, 107], [-26, 114], [26, 114]]) P.lamp(x, 2.2, z, 0.6, 0xffe0b0); // prettier-ignore
   // ---- life ----

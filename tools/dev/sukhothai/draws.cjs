@@ -27,7 +27,7 @@ const [url, ...ids] = process.argv.slice(2);
         for (let i = 0; i < 500 && !(T.standing.get(id)?.state === 'on' && !T.standing.get(id).rough); i++) await wait(500);
         await wait(25000);
         const R = E.renderer, was = R.renderBufferDirect, D = new Map(), info = R.info.render; // prettier-ignore
-        const name = (o) => { let n = ''; for (let q = o; q && !n; q = q.parent) n = q.name; return n || o.material?.name || o.type; }; // prettier-ignore
+        const name = (o) => { let n = ''; for (let q = o; q && !n; q = q.parent) n = q.name; return n || o.material?.name || (o.type + ' ' + (o.material?.type ?? '') + ' ' + Object.keys(o.geometry?.attributes ?? {}).join(' ') + ' x' + (o.count ?? 1) + ' #' + o.renderOrder); }; // prettier-ignore
         let frame = 0;
         R.renderBufferDirect = function (cam, scene, g, m, o, group) {
           const t = info.triangles, k = info.calls; // prettier-ignore
@@ -40,14 +40,33 @@ const [url, ...ids] = process.argv.slice(2);
         const n0 = info.frame, t0 = performance.now(); // prettier-ignore
         while (frame < 8 && performance.now() - t0 < 60000) (await new Promise(requestAnimationFrame), frame++);
         R.renderBufferDirect = was;
-        return { frame, n: info.frame - n0, stat: [E.stat.calls, E.stat.tris], rows: [...D].map(([k, v]) => [k, v[0] / frame, v[1] / frame]).sort((a, b) => b[2] - a[2]) }; // prettier-ignore
+        // the pieces of the place itself that the eye sees: triangles by part and level
+        const T3 = await import('three'), P = T.standing.get(id), cone = new T3.Frustum(), own = {}; // prettier-ignore
+        cone.setFromProjectionMatrix(
+          new T3.Matrix4().multiplyMatrices(E.camera.projectionMatrix, E.camera.matrixWorldInverse).multiply(P.node),
+        );
+        const show = P.look.u.uShow.value, seen = (e, k, name) => { if (k && cone.intersectsBox(e.set ? e.set.box : e.box)) own[name] = (own[name] ?? 0) + (e.count / 3) * k; }; // prettier-ignore
+        const named = (e) => P.parts.find((p) => p.k === e.k)?.name ?? '?';
+        for (const g of P.pool.pages) {
+          for (const e of g.near) if (e.set) seen(e, e.set.count[e.level], e.set.c?.name ?? P.sets.find((c) => c === e.set || c.stretch?.includes?.(e))?.name ?? 'copies'); else if (show[e.k] > e.level - 1 && show[e.k] < e.level + 1) seen(e, 1, named(e) + ' ' + e.level); // prettier-ignore
+          for (const e of g.far) if (show[e.k] < 1) seen(e, 1, 'far ' + named(e));
+        }
+        return { own: Object.entries(own).sort((a, b) => b[1] - a[1]), frame, n: info.frame - n0, stat: [E.stat.calls, E.stat.tris], rows: [...D].map(([k, v]) => [k, v[0] / frame, v[1] / frame]).sort((a, b) => b[2] - a[2]) }; // prettier-ignore
       },
       [base, id, process.env.HOUR],
     );
     const all = r.rows.reduce((a, q) => [a[0] + q[1], a[1] + q[2]], [0, 0]);
     console.log(`${id}: ${all[0].toFixed(0)} calls, ${(all[1] / 1e3).toFixed(0)}k a frame (last frame says ${r.stat})`);
     for (const pass of ['eye', 'shadow', 'other']) { const L = r.rows.filter((q) => q[0].startsWith(pass)); console.log(`  ${pass}: ${L.reduce((a, q) => a + q[1], 0).toFixed(0)} calls, ${(L.reduce((a, q) => a + q[2], 0) / 1e3).toFixed(0)}k`); } // prettier-ignore
-    for (const [k, n, t] of r.rows.slice(0, 22)) console.log(`    ${k.padEnd(34)} ${n.toFixed(1).padStart(6)} ${(t / 1e3).toFixed(1).padStart(7)}k`);
+    for (const [k, n, t] of r.rows.slice(0, 30))
+      console.log(`    ${k.slice(0, 110).padEnd(34)} ${n.toFixed(1).padStart(6)} ${(t / 1e3).toFixed(1).padStart(7)}k`);
+    console.log(
+      '  its own: ' +
+        r.own
+          .slice(0, 26)
+          .map(([k, n]) => `${k} ${(n / 1000).toFixed(1)}k`)
+          .join(', '),
+    );
   }
   await b.close();
 })().catch((e) => (console.log('FAIL', e.message.slice(0, 300)), process.exit(1)));
