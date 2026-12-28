@@ -1640,7 +1640,7 @@ function ownFar(eye, reach) {
     ours.sheets = [];
     ours.parts = 0;
     ours.gone = true;
-  } else if (ours.gone && !ours.worker && d < reach) {
+  } else if (ours.gone && !ours.worker && d < reach && !Q.landing) {
     const w = (ours.worker = new Worker(new URL('js/static.js?far', document.baseURI), { type: 'module', name: 'static' })),
       done = () => {
         w.terminate();

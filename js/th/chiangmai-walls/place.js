@@ -6,7 +6,7 @@ export const place = {
   lat: 18.7885,
   yaw: 0,
   level: 310.95, // the ground at the origin, said here because visitors arrive far from it
-  arrive: { x: 253.9, y: -2.35, z: 769.3, yaw: 176 }, // where a visitor stands first, and which way they look
+  arrive: { x: 281.5, y: -2.3, z: 776.8, yaw: 109 }, // where a visitor stands first: the pavement by Chiang Mai Gate, the market along the old wall ahead
   reach: 2300,
   pads: [
     { x: 0, z: 0, r: 1.5, y: 0, soft: 3 },

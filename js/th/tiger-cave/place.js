@@ -8,7 +8,7 @@ export const place = {
   local: 'วัดถ้ำเสือ',
   lon: 98.9245,
   lat: 8.1265,
-  arrive: { of: 'tiger-cave', x: 49, z: 79, yaw: 338, pitch: 0.3 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'tiger-cave', x: 49, z: 79, yaw: 338, pitch: 0.3, see: [[51, 31, 70, 6], [51, 34, 64, 9]] }, // where a visitor stands first, and which way they look
   level: 0,
   reach: 6000,
   pads: [

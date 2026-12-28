@@ -1,3 +1,4 @@
+import { len, len3 } from './len.js';
 // The game: who you are, where, and what you are doing. One mode at a time; each is registered with
 //   play.mode_(name, { start(how, was), step(dt), stop(next), camera(dt) })
 // camera() says what it wants to see, see follow() in camera.js; index.js moves the picture. 'map' and 'fly' belong to js/controls.js and
@@ -198,7 +199,7 @@ play.walkTo = walkTo;
 let goal = null;
 function down(x, z) {
   dress?.();
-  if (descent.active() && !descent.landing() && goal && Math.hypot(goal[0] - x, goal[1] - z) < 400) descent.over(x, z);
+  if (descent.active() && !descent.landing() && goal && len(goal[0] - x, goal[1] - z) < 400) descent.over(x, z);
   else descent.begin(eye || ctx.E.camera, x, z);
   goal = [x, z];
   if (!ctx.still) cover(x, z);
@@ -294,15 +295,15 @@ play.mode_('foot', {
       // where a place wants its visitors there may be a deck or a bridge by now: once more, unless they have walked off
       const l = late;
       late = null;
-      if (l && Math.hypot(l.from[0] - body.x, l.from[1] - body.z) < 4) {
+      if (l && len(l.from[0] - body.x, l.from[1] - body.z) < 4) {
         const s = Number.isFinite(l.how.stood) ? again(l.x, l.z, l.how.stood) : null;
-        if (!s || Math.hypot(s.x - body.x, s.z - body.z) > 0.6) return arrive(l);
+        if (!s || len(s.x - body.x, s.z - body.z) > 0.6) return arrive(l);
         body.y = s.y; // the right spot already: the view stays as it is
         return stand();
       }
       const g = solid.ground(body.x, body.z, body.y + 2.5);
       // set down before anybody knew where the kerbs are, and still standing there: not in the lane, among the cars
-      const still = landed && Math.hypot(body.x - landed.x, body.z - landed.z) < 1.5;
+      const still = landed && len(body.x - landed.x, body.z - landed.z) < 1.5;
       if (g?.kind === 'asphalt' && still && body.mode === 'foot') arrive({ x: body.x, z: body.z, how: { yaw: body.yaw } });
       else if (g && g.y > body.y + 0.3 && body.mode === 'foot') body.y = g.y;
     }
@@ -316,14 +317,14 @@ play.mode_('foot', {
     if (wanted && tuk?.state === 'stands') {
       wanted = false;
       // whoever has walked off meanwhile finds it waiting
-      if (Math.hypot(tuk.x - body.x, tuk.z - body.z) < 13 && !going && body.mode === 'foot') board();
+      if (len(tuk.x - body.x, tuk.z - body.z) < 13 && !going && body.mode === 'foot') board();
     }
     let input = i,
       yaw = camera.view.yaw;
     if (going) {
       const dx = going.x - body.x,
         dz = going.z - body.z,
-        d = Math.hypot(dx, dz);
+        d = len(dx, dz);
       going.t += dt;
       if (Math.hypot(...i.move) > 0.5 && going.t > 0.4) going = null;
       else if (d < 0.18 || (going.t > 4 && d < 3.2)) {
@@ -383,7 +384,7 @@ play.mode_('foot', {
       face: other ? [other.x, other.y + 1.52 - (other.seat || 0), other.z] : null,
       at: [body.x, body.y + low, body.z],
       yaw: body.yaw,
-      speed: Math.hypot(body.vx, body.vz),
+      speed: len(body.vx, body.vz),
       way: Math.atan2(body.vx, -body.vz),
       fall: body.mode === 'air' ? body.vy : 0,
       back: body.mode === 'swim' ? 4.2 : 2.9 - 0.7 * body.low + Math.min(1, body.speed / 6.4) * 0.8,
@@ -418,7 +419,7 @@ play.whistle = () => {
   if (play.mode !== 'foot' || waiting || aloft) return false;
   const { me } = play,
     tuk = whistle.at();
-  if (tuk?.state === 'stands' && Math.hypot(tuk.x - me.x, tuk.z - me.z) < 14 && body.mode === 'foot') return (board(), true);
+  if (tuk?.state === 'stands' && len(tuk.x - me.x, tuk.z - me.z) < 14 && body.mode === 'foot') return (board(), true);
   if (body.mode !== 'foot' && body.mode !== 'sit') return false;
   if (!whistle.come(me.x, me.z, me.y)) return false;
   if (body.mode === 'foot') walk.act('whistle', 0.9);
@@ -427,7 +428,7 @@ play.whistle = () => {
 };
 play.use('flying', (me, reach) => {
   const t = whistle.at(),
-    d = t ? Math.hypot(t.x - me.x, t.z - me.z) - 0.9 : 99;
+    d = t ? len(t.x - me.x, t.z - me.z) - 0.9 : 99;
   return t?.state !== 'stands' || d > reach || Math.abs(t.y - me.y) > 1.5
     ? null
     : { id: 'in', en: 'Flying tuk-tuk', th: 'ตุ๊กตุ๊กบิน', d, go: board };
@@ -617,8 +618,8 @@ function count(dt) {
   if (body.mode === 'foot' && body.kind !== 'asphalt' && body.water === null && !struck) {
     const [E, N] = toCountry(body.x, body.z);
     // (a step back from the edge: every metre one)
-    if (!kerb || Math.hypot(kerb.E - E, kerb.N - N) > 1)
-      kerb = { E, N, y: body.y, was: kerb && Math.hypot(kerb.E - E, kerb.N - N) < 4 ? { ...kerb, was: null } : null };
+    if (!kerb || len(kerb.E - E, kerb.N - N) > 1)
+      kerb = { E, N, y: body.y, was: kerb && len(kerb.E - E, kerb.N - N) < 4 ? { ...kerb, was: null } : null };
   }
   if (!play.newcomer()) return;
   walked += dt;
@@ -649,7 +650,7 @@ function aid(dt) {
   struck = null;
   const k = kerb?.was ?? kerb,
     [x, z] = k ? toScene(k.E, k.N) : [0, 0],
-    p = k && Math.hypot(x - body.x, z - body.z) < 40 ? level(x, z, k.y) : null,
+    p = k && len(x - body.x, z - body.z) < 40 ? level(x, z, k.y) : null,
     to = p ?? walk.pavement(body.x, body.z);
   walk.put(to.x, to.z, body.yaw, to.y);
   camera.cut(body.yaw);
@@ -741,7 +742,7 @@ play.use('vehicle', (me, reach) => {
     ...(v.label || {}),
     astride: v.astride,
     busy: v.busy,
-    d: Math.hypot(x - me.x, z - me.z),
+    d: len(x - me.x, z - me.z),
     go() {
       const { still } = play.vehicles;
       if (still && !still(v)) return;
@@ -767,7 +768,7 @@ let spent = false, // this frame's press has done something
   held = null; // the press: { o, x, z, t }
 const same = (a, b) =>
   a.id === b.id && a.en === b.en && a.who === b.who && a.of === b.of && (a.say?.en ?? a.say) === (b.say?.en ?? b.say);
-const beside = (q) => Math.hypot(play.me.x - q.x, play.me.z - q.z) < 3;
+const beside = (q) => len(play.me.x - q.x, play.me.z - q.z) < 3;
 function press(dt, use) {
   if (spent || (seen && (seen.t += dt) > PATIENCE)) seen = null;
   if (held && ((held.t += dt) > PATIENCE || play.mode !== 'foot' || going)) held = null;
@@ -814,7 +815,7 @@ function offers(dt) {
       }
     const [E, N] = toCountry(me.x, me.z);
     for (const s of spots.values()) {
-      const d = Math.hypot(s.E - E, s.N - N);
+      const d = len(s.E - E, s.N - N);
       if (d < (s.r || 2) && Math.abs((s.y ?? me.y) - me.y) < 2.5) take({ ...s, d });
     }
     if (body.duck)
@@ -822,7 +823,7 @@ function offers(dt) {
     else if (!best)
       for (const [name, s] of lows)
         if (s.of?.state === 'gone') lows.delete(name);
-        else if (Math.hypot(s.E - E, s.N - N) < (s.r || 1.5) && Math.abs((s.y ?? me.y) - me.y) < 1.5) {
+        else if (len(s.E - E, s.N - N) < (s.r || 1.5) && Math.abs((s.y ?? me.y) - me.y) < 1.5) {
           const say = { en: s.en ?? 'Kneel down', th: s.th ?? 'ย่อตัวลง' };
           best = { id: 'duck', ...say, say, d: 1, go: () => walk.duck(true) };
         }
@@ -972,7 +973,7 @@ function pilot(dt) {
       p = descent.hang(drawn(dt));
     turnTo(E.camera, p);
     C.t.set(x, solid.bare(x, z), z);
-    C.d = Math.hypot(p.x - x, p.y - C.t.y, p.z - z);
+    C.d = len3(p.x - x, p.y - C.t.y, p.z - z);
     if (E.G?.uWide) E.G.uWide.value = E.G.uVeil.value.w = E.G.uTalk.value.w = veil = chat = 0;
     return;
   }
@@ -1020,7 +1021,7 @@ function pilot(dt) {
   if (down) turnTo(c, down);
   c.closest = v.eyes ? 0.12 : 0.25;
   C.t.set(v.at[0], v.at[1], v.at[2]);
-  C.d = down ? Math.hypot(down.x - v.at[0], down.y - v.at[1], down.z - v.at[2]) : Math.max(v.back, 2);
+  C.d = down ? len3(down.x - v.at[0], down.y - v.at[1], down.z - v.at[2]) : Math.max(v.back, 2);
   // (out on the water nothing stands near the boat: the shore is the picture, and stays sharp)
   mods?.lens?.set?.({
     focus: Math.max(4, down ? C.d : v.back * 2.2),
@@ -1046,7 +1047,7 @@ export async function init(c) {
     ['the houses', 'บ้านเรือน'],
     (x, z) => {
       const on = waiting ?? hover ?? (play.mode === 'drive' && !play.ride ? play.me : null);
-      return !on || Math.hypot(on.x - x, on.z - z) > 100 || (solid.ready(x, z, 50) && !busy({ x, z }, 60));
+      return !on || len(on.x - x, on.z - z) > 100 || (solid.ready(x, z, 50) && !busy({ x, z }, 60));
     },
     15,
   );

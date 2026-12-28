@@ -1,7 +1,7 @@
 // The hero district, Siam to Ploenchit. Every block is a file with `export default function (k)` (or function*, which is run in steps);
 // k is its Kit. Blocks are built nearest first, in small jobs between frames.
 import { G, Q, dbg, shadowsDirty } from '../engine.js';
-import { hooks, later, from, making, places } from '../hooks.js';
+import { apart, hooks, later, from, making, owned, places } from '../hooks.js';
 import { home } from '../land/frame.js';
 import { heroData } from './list.js';
 import { Styles } from './style.js';
@@ -70,8 +70,18 @@ export async function init(ctx) {
       hero.ready = todo.every((n) => hero.kits[n].stat);
     });
 }
+// On phones the next block is begun when the shapes of the last one have gone to the graphics card and their arrays are let go of. Should they not
+// be taken for some reason, it is not waited for longer than this, ms
+const PATIENCE = 4000;
+let last = null, // the kit that was finished last
+  since = 0;
+apart.wait = () => {
+  if (last && (last.gone || last.sent() || performance.now() - since > PATIENCE)) last = null;
+  return last && last.place;
+};
 // Builds one block with its kit in small bites: f(k) or function*(k)
 export function raise(k, f, done) {
+  k.place = owned();
   k.step(() => {
     const it = f(k);
     if (it?.next) {
@@ -87,6 +97,7 @@ export function raise(k, f, done) {
       const t = performance.now();
       k.finish();
       k.stat.finish = Math.round(performance.now() - t);
+      if (Q.slim) [last, since] = [k, performance.now()];
       shadowsDirty();
       done?.();
     });
