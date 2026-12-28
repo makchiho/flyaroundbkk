@@ -252,7 +252,7 @@ export function take(ride) {
     });
   } else {
     const h = (v.h + v.rh) / 2;
-    s = leave({ id, x: (v.x + v.rx) / 2, z: -(v.y + v.ry) / 2, y: h + 0.04, a: v.an, pitch: Math.atan((v.h - v.rh) / v.wb), look: lookOf(v) }); // prettier-ignore
+    s = leave({ id, k: id ? undefined : modelIn(v), x: (v.x + v.rx) / 2, z: -(v.y + v.ry) / 2, y: h + 0.04, a: v.an, pitch: Math.atan((v.h - v.rh) / v.wb), look: lookOf(v) }); // prettier-ignore
     s.car = v; // it can go on as if nothing had happened
     s.lights = true;
     Tr.sim.leave(v);
