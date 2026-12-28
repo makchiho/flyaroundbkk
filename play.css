@@ -1362,7 +1362,7 @@
   }
   .m-page {
     display: none;
-    padding: 12px var(--r) calc(var(--b) + 20px) var(--l);
+    padding: calc(env(safe-area-inset-top) + 6px) var(--r) calc(env(safe-area-inset-bottom) + 44px) var(--l);
   }
   #menu.on-page .m-page {
     display: block;
@@ -1370,11 +1370,14 @@
   #menu.on-page .m-words {
     display: none;
   }
-  .m-back {
+  .m-page .m-back {
     display: block;
-    min-width: 44px;
+    position: relative;
+    z-index: 1; /* the title reaches up into it */
+    min-width: 48px;
+    min-height: 48px;
     text-align: left;
-    font-size: 14px;
+    font-size: 16px;
     text-decoration: underline;
     text-underline-offset: 5px;
   }
@@ -2821,6 +2824,16 @@ body:has(#go) #fly {
 @media (max-height: 480px) and (min-width: 761px) {
   .a-wish b {
     font-size: 19px;
+  }
+  .a-ask {
+    display: none; /* no room, and the lines say it */
+  }
+  .a-wish button {
+    min-height: 44px;
+    padding: 8px 0;
+  }
+  .a-wish button:nth-child(3n) {
+    display: none;
   }
   .a-wish span {
     display: none;
