@@ -174,7 +174,7 @@ export function* build(P) {
   }); // prettier-ignore
   // ---- the two views ----
   const V = VIEW,
-    top = yield* rocks(P, 'boulders', [[436, -640, 9, 6, 2.4], [447, -637, 7, 6, 1.7], [428, -649, 6, 7, 1.9], [456, -642, 5, 4, 1.2], [437, -631, 5, 4, 0.8]].map(([x, z, a, b, h], i) => ({ plan: Array.from({ length: 10 }, (_, k) => [x + a * (1 + 0.16 * Math.sin(i * 2 + k * 1.9)) * Math.cos(k * 0.628), z + b * (1 + 0.16 * Math.cos(i * 3 + k * 2.3)) * Math.sin(k * 0.628)]), h: V.y + h, foot: V.y - 6, seed: 110 + i, notch: 0, ledges: 0, drip: 0, rough: 0.22, hollow: 0.2, lean: 0, shoulder: 0.996, round: 0.9 })), { near: 200, close: 30, cells: [3, 1, 0.5] }); // prettier-ignore
+    top = yield* rocks(P, 'boulders', [[429, -617.5, 5, 3.4, 1.2], [438, -616, 5, 4, 1.6], [412.5, -634, 3.4, 5, 1.3], [411, -645, 4, 5, 1.6], [422, -619.5, 2.4, 1.9, 0.6]].map(([x, z, a, b, h], i) => ({ plan: Array.from({ length: 10 }, (_, k) => [x + a * (1 + 0.16 * Math.sin(i * 2 + k * 1.9)) * Math.cos(k * 0.628), z + b * (1 + 0.16 * Math.cos(i * 3 + k * 2.3)) * Math.sin(k * 0.628)]), h: V.y + h, foot: V.y - 6, seed: 110 + i, notch: 0, ledges: 0, drip: 0, rough: 0.22, hollow: 0.2, lean: 0, shoulder: 0.996, round: 0.9 })), { near: 200, close: 30, cells: [3, 1, 0.5] }); // prettier-ignore
   void top;
   P.part('viewpoint', { near: 200 }, (g) => {
     g.at(V.x + 10, V.y, V.z - 6, 0, 1, (g) => {
@@ -285,7 +285,9 @@ export function* build(P) {
   P.crowd(-351, 211, 14, 2.8, { y: DECK });
   P.crowd(-330, 143, 14, 7, { y: P.flat ? 3.2 : undefined });
   P.crowd(-396, 276, 8, 3, { y: DECK });
-  P.crowd(438, -640, 6, 2.2, { y: V.y + 2.2, turn: 225 });
+  // to the left and right of the gap between the boulders: it stays free for whoever arrives
+  P.crowd(437, -624, 4, 1.8, { y: V.y, turn: 215, who: 'tourist' });
+  P.crowd(417.5, -643, 3, 1.5, { y: V.y, turn: 235, who: 'tourist' });
   P.crowd(310, -262, 5, 4, { y: LOW.y + 0.15, turn: 225 });
   for (const [x, z] of [
     [-420, 4],
@@ -332,6 +334,6 @@ export function* build(P) {
   P.sound('birds', 430, 185, -620, { r: 90 });
   P.point({ id: 'pier', name: 'Ton Sai pier', local: 'ท่าเรืออ่าวต้นไทร', x: -350, y: DECK, z: 212, r: 6, kind: 'boat', about: 'Everything arrives here: guests, ice, rice, roofing iron, and in the morning the ferries from Krabi and Phuket.' }); // prettier-ignore
   P.point({ id: 'dalum', name: 'Loh Dalum beach', local: 'หาดโล๊ะดาลัม', x: -210, y: 2, z: -122, r: 7, kind: 'beach', about: 'Knee-deep for a long way out, and at low tide hardly that. Quiet until dark.' }); // prettier-ignore
-  P.point({ id: 'view', name: 'Phi Phi viewpoint', local: 'จุดชมวิวเกาะพีพี', x: V.x - 6, y: V.y + 1.5, z: V.z + 8, r: 7, kind: 'view', about: 'One island like a butterfly, two bays back to back, and beyond them Phi Phi Leh. The stairs begin behind the village; take water.' }); // prettier-ignore
+  P.point({ id: 'view', name: 'Phi Phi viewpoint', local: 'จุดชมวิวเกาะพีพี', x: 427, y: V.y, z: -632, r: 7, kind: 'view', about: 'One island like a butterfly, two bays back to back, and beyond them Phi Phi Leh. The stairs begin behind the village; take water.' }); // prettier-ignore
   P.point({ id: 'lane', name: 'Ton Sai village', local: 'หมู่บ้านต้นไทร', x: -104, y: 3.3, z: 90, r: 5, kind: 'shop', about: 'Handcarts instead of lorries. Who hears "beep beep" behind them steps aside.' }); // prettier-ignore
 }

@@ -21,6 +21,7 @@ import * as show from './show.js';
 import * as swarm from './swarm.js';
 import * as reef from './reef.js';
 import { grown } from './stones.js';
+import { colony, moved } from './cave.js';
 import * as deep from './deep.js';
 import * as smoke from './smoke.js';
 import { trees } from './woods.js';
@@ -30,13 +31,15 @@ import * as spray from './spray.js';
 import { attend } from './keepers.js';
 import { FROM, TO } from './bath.js';
 import * as flocks from './flocks.js';
-import { dive } from './swimmers.js';
+import { dive, beside } from './swimmers.js';
 import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
 import { Beast, feetOf } from './life.js';
 import { newPose, posture, P } from './rig.js';
 import { KINDS, COATS } from './kinds/index.js';
 import { PETS } from './sites.js';
 import { geo } from '../../land/frame.js';
+import { here as sky } from '../../sky/index.js';
+import { sunTimes } from '../../sky/almanac.js';
 import { w, country, wires, lamps, solid, land, toCountry, flat, known } from './world.js';
 const { hypot, floor, max, min, abs, sin, cos, PI, tan, atan2 } = Math,
   phone = () => E.Q.slim;
@@ -65,6 +68,11 @@ const c = {
   cool: false,
 };
 
+// what is over a spot, within four metres
+const overhead = (x, y, z) => {
+  const k = solid.ray(x, y, z, x, y + 4, z, 0.02);
+  return k < 1 ? y + 4 * k : null;
+};
 function say(name, b, gain = 1) {
   sound.play(name, { x: b.x, y: b.y + 0.4, z: b.z, gain, pitch: 1.18 - 0.36 * b.seed + (b.scale < 0.75 ? 0.25 : 0) });
 }
@@ -198,12 +206,14 @@ function sites(eye) {
     show.uGlow.value.copy(f);
     show.uGlowAt.value.set(p.at[0], p.y0, p.at[1], min(p.spec.r ?? 40, 45));
   }
-  // places built by hand say where a macaque may sit, and what grows on their blocks in the sea
+  // places built by hand say where a macaque may sit, what grows on their blocks in the sea, and where bats hang
   for (const p of standing.values()) {
     if (p.perched === p.rows.points.length) continue;
     p.perched = p.rows.points.length;
     const growth = p.rows.points.find((q) => q.kind === 'growth');
     if (growth) grown(p.spec.id, growth.corals, siteOf(p.spec), p.y0);
+    const dorm = p.rows.points.find((q) => q.kind === 'dorm');
+    if (dorm) moved(p.spec.id, dorm, siteOf(p.spec), p.y0);
     const L = p.rows.points.filter((q) => q.kind === 'perch');
     if (!L.length) continue;
     const at = siteOf(p.spec),
@@ -421,7 +431,7 @@ function pilots(o, s, long) {
 }
 function sea(h) {
   for (let m = 0; m < h.n; m++) {
-    const o = dive(h, m, c, S);
+    const o = h.pod ? beside(h, m, c, S) : dive(h, m, c, S);
     if (!o) continue;
     const K = KINDS[h.id],
       s = h.seed + m * 7919,
@@ -655,7 +665,7 @@ function herd(h, eye, dt) {
     if (h.id === 'firefly' && tick >= (h.asks ?? 0)) ((h.asks = tick + (h.trees?.length ? 1500 : 240)), (h.trees = banks(h))); // trees may come later, and finer ground under them
     return flocks.fly(h, c, swarm.fly, swarm.glow);
   }
-  if (h.id === 'school') return (h.ring ? flocks.ring : flocks.school)(h, c, swarm.swim);
+  if (h.id === 'school') return (h.ring ? flocks.ring : flocks.school)(h, c, swarm.swim, phone() ? 0.5 : 1);
   if (K.dive) return sea(h);
   if (!seen && !h.beasts) return;
   if (K.wall) return seen ? climbers(h, dt) : null;
@@ -813,6 +823,12 @@ export function update(dt, eye) {
   swarm.begin(E.camera);
   cand.length = 0;
   for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
+  if (escorts) {
+    const near = escorts.lead ? 1 : -1;
+    escorts.near = max(0, min(1, escorts.near + (near * min(dt, 0.1)) / 4));
+    if (escorts.near > 0 || escorts.lead) sea(escorts);
+    else escorts = null;
+  }
   for (const g of placed.values()) {
     const { h } = g.beast,
       [x, z] = g.goal ? w.scene(...g.goal()) : [g.beast.x, g.beast.z];
@@ -823,6 +839,7 @@ export function update(dt, eye) {
   cand.sort((a, b) => b[0] - a[0]);
   for (const [, px, b] of cand) if (!body(b, px, min(dt, 0.1)) && SMALL.has(b.kind)) small(b);
   smoke.begin();
+  const now_ = c; // the hour of the clock
   for (const s of spots ?? []) {
     if (s.kind === 'bats' && s.d < 5000 && flocks.leaving(c.hour) > 0) {
       if (s.to) wander(s, min(dt, 0.1));
@@ -830,6 +847,9 @@ export function update(dt, eye) {
       if (s.d < 400) flocks.stream(s, c, swarm.fly, phone() ? 120 : 320);
     }
     if (s.kind === 'foxes' && s.d < 1500) {
+      // they go by the light, not by the clock: flocks.js counts for a sun that rises at 6.1 and sets at 18.4
+      const { rise, set } = sunTimes(sky.lat, sky.lon, sky.day),
+        c = { ...now_, hour: now_.hour - (now_.hour > 12 ? set - 18.4 : rise - 6.1) };
       flocks.foxes(s, c, swarm.fly, phone() ? 400 : 1000, eye);
       const r = flocks.exodus(s, c, phone() ? 1200 : 3000);
       if (r) swarm.exodus(s, r, c.T);
@@ -839,6 +859,7 @@ export function update(dt, eye) {
       if (r) (swarm.roost(s, r, c.T), flocks.sitters(s, r, c.T, swarm.fly, eye));
     }
   }
+  colony(eye, c.hour, c.T, w.scene, swarm.fly, overhead);
   if ((c.hour > 18.4 || c.hour < 5.6) && c.x.rain < 0.2 && over < 40) {
     if (tick % 45 === 2) bulbs = lamps(eye.x, eye.z, 28, 5);
     flocks.moths(bulbs, c, swarm.fly);
@@ -909,6 +930,12 @@ function keep(eye) {
       if (p.more.chin) p.g.beast.chin = p.more.chin;
     } else if (p.g && (d > 110 || (rain && d > 12))) (p.g.remove(), (p.g = null));
   }
+}
+/** Three dolphins beside the player's boat, as long as this is called with { yaw (from the east, against the clock), v }; null: they turn away */
+let escorts = null;
+export function escort(lead) {
+  if (lead) escorts ??= { id: 'dolphin', n: 3, seed: 5, K: KIND.dolphin, near: 0, pod: true };
+  if (escorts) ((escorts.lead = lead), (escorts.last = lead ?? escorts.last));
 }
 /** One animal placed by hand, see guests.js: a handle to walk it, to have it follow, sit, look, and to take it away again */
 export function put(o) {
@@ -982,5 +1009,5 @@ function offer(me, far) {
 }
 /** a story will need this kind: its body is made now, in the worker */
 const ready = (kind) => void show.want(kind);
-export const animals = { near, act, choir, bats, ponies, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
+export const animals = { near, act, choir, bats, ponies, crow, put, puppet, ready, stat, squares, hold, escort, names: NAMES };
 play.animals = animals;

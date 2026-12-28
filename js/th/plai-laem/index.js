@@ -2,7 +2,8 @@
 // Relied on: the open map for lake, bridges, hall and the places of the images; eighteen arms, the dragon under her foot and the colour white as described by travellers' guides.
 // Heights are worked out from the width of their bases there: about 15 m each with the seat.
 import { hall, offerings, sala } from '../kit/halls.js';
-import { bench, flag, lampPost, pot } from '../kit/parts.js';
+import { bench, lampPost, pot } from '../kit/parts.js';
+import { templeFlag } from '../samui/flag.js';
 import { stall } from '../kit/houses.js';
 import { lotusPatch } from '../sukhothai-mahathat/forms.js';
 import { dice } from '../kit/ruins.js';
@@ -13,7 +14,7 @@ const LAKE = [[-12, -84], [-6, -86], [69, -79], [70, -73], [67, -65], [-9, 80.5]
 const WATER = -1.1, DECK = 0.35; // prettier-ignore
 const G = [-51.5, 29.5, -117], B = [22.5, -46, -124], H = [-18, -18, -117]; // x, z and the way they look // prettier-ignore
 const ahead = ([x, z, t], d, s = 0) => { const a = (t * PI) / 180; return [x + sin(a) * d + cos(a) * s, z + cos(a) * d - sin(a) * s]; }; // prettier-ignore
-const WAYS = [[[-86, 12], [-60.2, 25]], [[-66, -40.5], [-32.4, -25.3]], [[-26, -73], [15.6, -50.6]]]; // the bridges // prettier-ignore
+const WAYS = [[[-86, 12], [-58.86, 25.68]], [[-66, -40.5], [-32.4, -25.3]], [[-26, -73], [16.4, -50.2]]]; // the bridges: they reach onto the isles, also with the corners of the deck // prettier-ignore
 const ring = (r, n) => Array.from({ length: n }, (_, i) => [r * cos((i / n) * 2 * PI), r * sin((i / n) * 2 * PI)]);
 
 const BANK = [[-99, 34], [-84, 8], [-67, -24], [-50, -40.5], [-24, -73.5]]; // the way along the water // prettier-ignore
@@ -31,7 +32,7 @@ export function build(P) {
     g.push().move(G[0], 0, G[1]).turn(G[2]);
     isle(g, 8.6);
     g.ink('wash', undefined, { age: 0.2, glow: 1 }).round([[5.2, DECK], [5.2, 1.2], [4.8, 1.3], [4.6, 2.2], [4.9, 2.4], [4.9, 2.6], [0, 2.6]], g.sides(40, 14)); // prettier-ignore
-    if (g.fine) g.ink('petal', 0xe8b83c, { glow: 1 }).round([[4.62, 1.3], [4.7, 1.75], [4.62, 2.2]], 40);
+    if (g.fine) g.ink('petal', 0xe8b83c, { glow: 1 }).round([[4.86, 1.31], [4.78, 1.75], [4.65, 2.19]], g.sides(40, 14));
     g.at(0, DECK, 0, 0, 1, (g) => dragon(g, 5.6));
     yield;
     g.at(0, 2.6, 0, 0, 1, (g) => lotusSeat(g, 4.4, 1.9));
@@ -73,7 +74,7 @@ export function build(P) {
       const l = hypot(b[0] - a[0], b[1] - a[1]), n = round(l / 2.2); // prettier-ignore
       g.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, (atan2(b[0] - a[0], b[1] - a[1]) * 180) / PI, 1, (g) => {
         g.ink('wash', undefined, { age: 0.4 }).box(0, DECK - 0.45, 0, 3.9, 0.45, l, { under: true, no: 'Y' });
-        g.ink('slabs', 0xd0b89c, { age: 0.3 }).flat([[-1.95, -l / 2], [1.95, -l / 2], [1.95, l / 2], [-1.95, l / 2]], DECK);
+        g.ink('slabs', 0xd0b89c, { age: 0.3 }).flat([[-1.95, -l / 2], [1.95, -l / 2], [1.95, l / 2], [-1.95, l / 2]], DECK + 0.015); // over the floor of the isle it lies on
         for (let i = 1; i < n; i += 3) g.ink('concrete', undefined, { age: 0.6 }).both((g) => g.box(1.4, WATER - 2.2, (i / n - 0.5) * l, 0.4, DECK - WATER + 1.8, 0.4, { no: 'yY' })); // prettier-ignore
         g.both((g) => {
           g.ink('wash', undefined, { age: 0.3 }).box(1.8, DECK, 0, 0.16, 0.16, l).box(1.8, DECK + 0.8, 0, 0.2, 0.12, l, { under: true });
@@ -101,7 +102,7 @@ export function build(P) {
   const pads = [], r = dice(21); // prettier-ignore
   for (const [x, z, n] of [[-84, 44, 7], [-70, 6, 5], [-36, -44, 5], [-20, 68, 8], [38, -20, 7], [4, -76, 6], [54, -66, 6], [-2, 40, 5]]) for (let i = 0; i < n; i++) { const a = r() * 6.28, q = 4.6 * r(); pads.push([x + cos(a) * q, WATER + 0.02, z + sin(a) * q, r() * 360, 0.8 + 0.5 * r()]); } // prettier-ignore
   P.copies('lotus', { near: 30, far: 220, solid: false }, (g) => lotusPatch(g, 4), pads);
-  P.copies('flag', { near: 70, far: 320, solid: false }, (g) => flag(g, 6, 1.4, [[0xf0b020, 1]]), [[-94, 31], [-88.6, 21.5], [-75.6, -1], [-69, -12], [-41, -46], [-31, -58]].map(([x, z], i) => [x, 0, z, 60 + i * 9, 1])); // prettier-ignore
+  P.copies('flag', { near: 70, far: 320, solid: false }, (g) => templeFlag(g), [[-94, 31], [-88.6, 21.5], [-75.6, -1], [-69, -12], [-41, -46], [-31, -58]].map(([x, z], i) => [x, 0, z, 60 + i * 9, 1])); // prettier-ignore
   for (const [k, x, z, h] of [['coconut', 40, 10, 13], ['coconut', 46, 2, 11], ['coconut', 22, 46, 14], ['coconut', 14, 58, 12], ['rain', -40, 78, 13], ['coconut', -66, 72, 12], ['coconut', -84, 64, 13], ['frangipani', -70, -46, 5], ['frangipani', -48, -72, 5], ['frangipani', -106, 28, 5], ['fig', 76, -56, 12], ['coconut', 60, -36, 13], ['coconut', 6, 72, 13], ['flame', -106, 40, 8], ['rain', -34, 84, 12], ['mango', -46, 90, 8], ['coconut', -28, 90, 12], ['mango', 20, 84, 8], ['rain', 30, 80, 12], ['coconut', 14, 90, 13]]) P.tree(k, x, z, h, { turn: x * 7 }); // prettier-ignore
   for (const p of [G, B]) P.crowd(...ahead(p, 7.9), 3, 1, { y: DECK, turn: p[2] + 180 });
   P.crowd(-84, 5, 4, 2), P.crowd(-70, -22, 4, 2), P.crowd(-35, -60, 3, 2);

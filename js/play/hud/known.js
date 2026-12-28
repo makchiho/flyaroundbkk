@@ -9,6 +9,8 @@ export const KINDS = {
 };
 /** Places with an evening of their own that one can go to on any day, see js/th/lanna/evening.js: a lantern marks them */
 export const EVENINGS = new Set(['ping', 'sa-si']);
+/** those, and the places whose card offers another hour of theirs, without a lantern: the first morning of the year at Pha Taem */
+export const HOURS = new Set([...EVENINGS, 'pha-taem', 'yasothon']);
 export const known = [
   ...PROVINCES.map(([id, en, th, lon, lat, , line, lineTh]) => {
     const [E, N] = geo(lon, lat);

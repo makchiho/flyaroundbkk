@@ -280,7 +280,9 @@ const turn =
     c.onmessage = (e) => ++n >= e.data && on();
     setTimeout(on, 6000);
   });
-for (const [k, f] of Object.entries({ sky, water, major }))
+// ?far: a phone comes back to Bangkok and has let go of what is far away (js/engine.js)
+const again = self.location?.search?.includes('far');
+for (const [k, f] of Object.entries(again ? { sky, major } : { sky, water, major }))
   Promise.all([surveyed, turn])
     .then(f)
     .catch((e) => self.postMessage({ err: `${k}: ${e.message || e}` }));

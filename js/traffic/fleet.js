@@ -23,7 +23,7 @@ export const inst = (geo, max, mats, order = 1) => {
     b = new THREE.InstancedInterleavedBuffer(new Float32Array(max * 12), 12).setUsage(THREE.DynamicDrawUsage);
   for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]);
   if (geo.index) g.setIndex(geo.index);
-  g.boundingSphere = geo.boundingSphere;
+  g.boundingSphere = geo.boundingSphere; // its corners may be gone when it is needed
   ['iA', 'iB', 'iC'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4)));
   g.instanceCount = 0;
   const m = new THREE.Mesh(g, moving(mats));

@@ -59,10 +59,13 @@ vec3 landN(vec2 xz, float px) {
 // kinds. js/land/show.js gives each square its own; both must say the same where they meet
 export const NEAR = 260,
   FAR = '#define FAR\n',
-  // Near the eye it has up to three: a square with no water anywhere near does without beach and bed, one without a slope also without the walls.
+  // Near the eye it has more: a square with no water anywhere near does without beach and bed, one without a slope without the walls.
   // What stands between these switches must come to nothing there, or squares would show their edges
   DRY = '#define DRY\n',
   GENTLE = '#define GENTLE\n',
+  // What only one square in thousands ever shows is added to the ground by the sea, never both: the player's footprints, and what a diver sees of the bed
+  TROD = '#define TROD\n',
+  DIVING = '#define DIVING\n',
   // and until it rains for the first time none of them knows of rain, a fifth of the compiler's work
   UNSOAKED = '#define UNSOAKED\n';
 export const LAND_FS = `
@@ -426,7 +429,7 @@ void main() {
     H *= 1. - .92 * sheen;
     dH *= 1. - .92 * sheen;
     // footprints, deeper where the sand is wet. The next wave runs over them from the sea inward: soft edges are left, the one after it takes the rest
-#ifndef DRY  // (js/land/show.js gives a square with footprints the whole program)
+#ifdef TROD
     if (k == 8. && d < 26. && uStep[0].w > 0.) {
       float soft_ = mix(1., 1.45, smoothstep(.34, .16, rise));
       for (int i = 1; i < 28; i++) {
@@ -539,6 +542,7 @@ void main() {
     f0 = 0.;
     H *= .5;
     dH *= .5;
+#ifdef DIVING
     if (dive > 0.) {
       float q = dot(vQ, vec2(.8, .6)) * 38. + 14. * textureLod(tNoise, vQ / 9.6, 0.).r + 5. * l1, w = (.5 + .5 * sin(q + .6 * sin(q))) * smoothstep(.012, .003, px) * smoothstep(.75, .35, textureLod(tNoise, vQ / 23., 0.).g);
       H += .016 * w * dive;
@@ -585,6 +589,7 @@ void main() {
         H += (.05 * e2.r + .02 * e3.r) * stony;
       }
     }
+#endif
   }
 #endif
   // small bumps, from the height of the pattern

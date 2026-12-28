@@ -28,7 +28,8 @@ import { O, home, leaving, toCountry } from './land/frame.js';
 import { away } from './shade/low.js';
 import { BLEND, GRID, OLD, flat, within } from './border.js';
 import { HALF, around, begin, country, own, past, wanted } from './country.js';
-import { follow as horizon } from './horizon.js';
+import { turns } from './turns.js';
+import { follow as horizon, leave, off as frameOff, KEEP as FARKEEP } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
 export const S = 1250; // cell size
@@ -48,6 +49,7 @@ export const G = {
   uNight: v(0),
   uTime: v(0),
   uLitP: v(0.6),
+  uShops: v(new V4(0.7, 0.7, 0.7, 0)), // which shops are open: js/shade/opening.js
   uAfar: v(0), // 1 out in the country, over 40 km from the middle of Bangkok
   uFrame: v(0),
   uWet: v(0),
@@ -1244,14 +1246,19 @@ export function fetchAhead(x, z, look = null, much = 6) {
   }
 }
 // among: how many come at the same time at the start, for js/static.js
+let lastNo = 0;
 function unpack(w, k, raw, among) {
+  // A number, and not the square's name: one that is let go of while it is on its way may be asked for again, and of the same worker. The late half
+  // was then taken for the whole, and the answer to the second question found nobody
+  const no = ++lastNo;
   w.k = k;
+  w.no = no;
   w.did = (w.did || 0) + 1;
   busy++;
   const f = {};
   files.set(k, f);
-  (w.tiles ??= new Map()).set(k, f); // what it has begun and not finished
-  w.postMessage({ id: k, url: tileURL(k), raw, soon: soon(k), among }, raw ? [raw] : []);
+  (w.tiles ??= new Map()).set(no, f); // what it has begun and not finished
+  w.postMessage({ id: k, no, url: tileURL(k), raw, soon: soon(k), among }, raw ? [raw] : []);
 }
 // Which of the sixteen cells of a square the first picture needs: those in sight and those near by, which throw shadows into it. The others
 // come while it is being drawn, for they are half of the work and more; what stands further off than DEEP is a skyline over the roofs, as it is
@@ -1261,6 +1268,7 @@ let opening = null;
 const facing = new V3();
 // Where a jump ends it is those within CLOSE of the feet: there everything else follows at once
 const CLOSE = 600;
+let landedAt = -1e9;
 let landing = null; // the place in the scene, as long as the screen of a jump stands
 function soon(k) {
   if (landing) {
@@ -1337,6 +1345,7 @@ export function stream(eye, focus) {
   want.sort((a, b) => a[0] - b[0]);
   landing = Q.landing ? { x: px, z: pz } : null;
   hooks.landing = !!landing;
+  if (landing) landedAt = performance.now();
   stat.want = want.length;
   stat.first = Math.max(stat.first, want.length + files.size); // some may be under way since before the first turn (fetchAhead)
   if (landing) {
@@ -1401,7 +1410,10 @@ export function stream(eye, focus) {
   if (!inside() && !town(eye) && !(Q.landing && street(eye)) && !(Q.early && home() && (stat.want || busy || !stat.files)))
     land.stream?.(eye, focus);
   // (the far view of the country needs seven megabytes of heights, and the hands that unpack the city)
-  if (!inside() && !town(eye) && !held) horizon(eye, Q.near < 2000 ? 26000 : 1e9, ask, beyond);
+  ownFar(eye, 26000);
+  const sight = Q.near < 2000 ? 26000 : 1e9;
+  if (!inside() && !town(eye) && !held) horizon(eye, sight, ask, beyond);
+  else leave(eye, sight);
 }
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
 // for them further out, and those of all loaded cells are near a hundred megabytes: they are dropped there and unpacked again in time.
@@ -1484,7 +1496,10 @@ function hand() {
   return w || workers.length >= crew() ? w : another();
 }
 function another() {
-  const w = new Worker(new URL('js/worker.js', document.baseURI), { type: 'module' });
+  const w = new Worker(new URL('js/worker.js', document.baseURI), {
+    type: 'module',
+    name: Q.slim ? 'squares, phone' : 'squares',
+  });
   w.onmessage = onTile;
   w.onerror = (e) => console.error('worker', e.message);
   workers.push(w);
@@ -1518,8 +1533,8 @@ function dismiss() {
 }
 function onTile(e) {
   const w = e.target,
-    k = e.data.id;
-  const f = (e.data.cells || e.data.err) && w.tiles?.get(k);
+    { id: k, no } = e.data;
+  const f = no && w.tiles.get(no);
   if (!f) {
     const f = w.got.shift();
     if (!w.got.length) w.k = null;
@@ -1529,8 +1544,8 @@ function onTile(e) {
   }
   // after the first part of a square the worker is free for another one: two workers would wait for ever with two squares half done
   const { which, more } = e.data;
-  if (w.k === k) w.k = null;
-  if (!more) (w.tiles.delete(k), busy--);
+  if (w.no === no) w.k = w.no = null;
+  if (!more) (w.tiles.delete(no), busy--);
   else if (!opening) w.postMessage({ rest: true });
   if (e.data.err) {
     console.error('tile', k, e.data.err);
@@ -1575,23 +1590,60 @@ function beyond({ sky, major }, X, Z) {
   farSky(sky, of);
   const sheets = farRoads(major, X * 80000, Z * 80000, true);
   added = null;
-  return () => {
-    // a square on the edge of a frame has something of its neighbour as well, which stays
-    for (const [k, m] of mine) {
-      m.free?.();
-      const L = groups.get(k);
-      L.splice(L.indexOf(m), 1);
-      if (!L.length) groups.delete(k);
-    }
-    for (const [id, q] of quarters) if (id.startsWith(of)) (q.free(), quarters.delete(id));
-    for (const r of sheets) {
-      r.free();
-      sheetsFar.splice(sheetsFar.indexOf(r), 1);
-      const i = lanes.indexOf(r.lay0);
-      if (i >= 0) lanes.splice(i, 1);
-    }
-    shadowsDirty();
-  };
+  return () => takeAway(mine, sheets, (id) => id.startsWith(of));
+}
+function takeAway(mine, sheets, whose) {
+  // a square on the edge of a frame has something of its neighbour as well, which stays
+  for (const [k, m] of mine) {
+    m.free?.();
+    const L = groups.get(k);
+    L.splice(L.indexOf(m), 1);
+    if (!L.length) groups.delete(k);
+  }
+  for (const [id, q] of quarters) if (whose(id)) (q.free(), quarters.delete(id));
+  for (const r of sheets) {
+    r.free();
+    sheetsFar.splice(sheetsFar.indexOf(r), 1);
+    const i = lanes.indexOf(r.lay0);
+    if (i >= 0) lanes.splice(i, 1);
+  }
+  shadowsDirty();
+}
+// Bangkok's own far view, from js/static.js. A phone lets go of it like that of any other frame when it is out of sight, some forty megabytes on
+// the card, and has it made once more on the way back
+const ours = { mine: [], sheets: [], parts: 0, worker: null };
+export function farOwn({ sky, major }) {
+  added = ours.mine;
+  if (sky) farSky(sky);
+  if (major) ours.sheets.push(...farRoads(major));
+  added = null;
+  ours.parts++;
+}
+function ownFar(eye, reach) {
+  if (!Q.slim) return;
+  const [E, N] = toCountry(eye.x, eye.z),
+    d = frameOff(E, N, 0, 0);
+  if (ours.parts > 1 && d > reach * FARKEEP) {
+    takeAway(ours.mine, ours.sheets, (id) => !id.includes(' '));
+    ours.mine = [];
+    ours.sheets = [];
+    ours.parts = 0;
+    ours.gone = true;
+  } else if (ours.gone && !ours.worker && d < reach) {
+    const w = (ours.worker = new Worker(new URL('js/static.js?far', document.baseURI), { type: 'module', name: 'static' })),
+      done = () => {
+        w.terminate();
+        ours.worker = null;
+        ours.gone = false;
+      };
+    w.onerror = (e) => (console.error('far view of Bangkok', e.message), done());
+    w.onmessage = ({ data: D }) => {
+      if (D.err) console.error('far view of Bangkok', D.err);
+      if (D.sky || D.major) farOwn(D);
+      else if (D.err) ours.parts++;
+      if (ours.parts > 1) done();
+    };
+  }
 }
 
 // ---- photo ground: sharp tiles near the eye, a 5 km overview further out ----
@@ -1762,7 +1814,7 @@ export const rebind = bind;
 // Phones draw Bangkok's grounds from the uppermost to the lowest, and each marks where it lies (64), so that no dot is painted that another
 // ground hides: else the big picture, the sharper photographs and the hand-made ground would all be worked out in full, one over the other.
 // The hand-made one (FIRST) lies over itself here and there, so it only marks, and with 32 as well: streets stay out of it. Its outline is
-// marked before anything else, for stairs lead down through it to the trains
+// marked before anything else, for canals and pools lie open in it
 export const FIRST = {
   stencilWrite: true,
   stencilRef: 96,
@@ -1785,7 +1837,14 @@ const TOPMOST = (order) =>
       }
     : null;
 // ground skips the river (stencil 1), water fills it
-const NOTW = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, depthFunc: THREE.AlwaysDepth };
+// (whoever asks for the river looks at its bit alone: the others belong to the grounds, above, and to js/mod/cables.js)
+const NOTW = {
+  stencilWrite: true,
+  stencilRef: 1,
+  stencilFuncMask: 1,
+  stencilFunc: THREE.NotEqualStencilFunc,
+  depthFunc: THREE.AlwaysDepth,
+};
 
 // ---- mirror for the river ----
 // Is any water in sight? The card is asked each frame how much of the river's outline shows between the buildings, and answers a few
@@ -2061,6 +2120,9 @@ export async function init(canvas, small, listed) {
       await new Promise((r) => setTimeout(r, 1500));
     }
   unbind(renderer.getContext());
+  turns.on = Q.slim;
+  // for a while after a jump the squares and the land round the feet come before the rails, the roadside and the people's clothes
+  turns.first = () => performance.now() - landedAt < 15000 && (workers.some((w) => w.k || w.tiles?.size) || !!land.busy?.());
   renderer.autoClear = false;
   renderer.info.autoReset = false;
   renderer.sortObjects = true;
@@ -2575,7 +2637,7 @@ export function ground(list) {
 }
 export function water({ top, bank, quay }) {
   for (const f of hooks.water) f({ top, bank, quay }); // before the arrays go to the graphics card
-  const inW = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, side: 2 },
+  const inW = { stencilWrite: true, stencilRef: 1, stencilFuncMask: 1, stencilFunc: THREE.EqualStencilFunc, side: 2 },
     mm = mat(
       X.FLAT_VS,
       DEPTH,
@@ -2694,7 +2756,10 @@ export function frame(dt, focus, dist) {
     const k = land.on ? Math.min(1, off / 12000) : 0;
     AIR.uEdge?.value.set(7000 + 38000 * k, 15000 + 20000 * k);
   }
-  camera.near = Math.max(camera.closest || 0.5, Math.min(30, Math.min(high, dist, Math.max(0, e.y)) * 0.06)); // (over deep water the surface is nearer than the bed)
+  camera.near = Math.max(
+    camera.closest || 0.5,
+    Math.min(30, Math.min(high, dist, Math.max(0, e.y - ((country.on && land.water?.(e.x, e.z)) || 0))) * 0.06),
+  ); // (over deep water the surface is nearer than the bed, also on a lake in the hills)
   camera.far = 90000;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();

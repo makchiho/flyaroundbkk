@@ -8,6 +8,7 @@ export const place = {
   yaw: 0,
   arrive: BANKS['bend'].arrive, // on a landing, the look along the water
   reach: 1300,
+  beside: true, // surroundings: it never takes the stand of a temple (js/th/index.js)
   level: BANKS['bend'].level, // the water
   clear: BANKS['bend'].clear, // the strips of the wooden houses
   about: {

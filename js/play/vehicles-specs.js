@@ -690,6 +690,8 @@ export const SPECS = {
     seats: [
       { style: 'car', hip: [2.34, 1.46, 0.6], lean: 0.12 },
       { style: 'car', hip: [2.34, 1.46, -0.6], lean: 0.14 },
+      // up on the deck with the band, on the benches along the rail
+      ...[-0.15, -0.8].flatMap((x) => [{ style: 'car', hip: [x, 3.32, 0.72], lean: 0.06, yaw: 1.2 }, { style: 'car', hip: [x, 3.32, -0.72], lean: 0.06, yaw: -1.2 }]), // prettier-ignore
     ],
     bars: hold([2.86, 1.76, 0.6], 0.95, 0.23),
     sound: 'truck',

@@ -50,8 +50,8 @@ export function* build(P) {
       g.quad([-4.1, 2.45, 2.3], [4.1, 2.45, 2.3], [3.4, 4.1, 0], [-3.4, 4.1, 0]).quad([4.1, 2.45, -2.3], [-4.1, 2.45, -2.3], [-3.4, 4.1, 0], [3.4, 4.1, 0]); // prettier-ignore
       g.quad([4.1, 2.45, 2.3], [4.1, 2.45, -2.3], [3.4, 4.1, 0], [3.4, 4.1, 0]).quad([-4.1, 2.45, -2.3], [-4.1, 2.45, 2.3], [-3.4, 4.1, 0], [-3.4, 4.1, 0]); // prettier-ignore
     });
-    // the sign everybody is photographed with
-    g.at(-71, 1.95, -1, 200, 1, (g) => {
+    // the sign everybody is photographed with: beside the rock for whoever arrives, never before its foot
+    g.at(-64, P.ground(-64, 0) - 0.05, 0, 8, 1, (g) => {
       g.ink('teak', 0x5a3c22, { age: 0.4 }).both((g) => g.box(1.55, 0, 0, 0.16, 2.2, 0.16));
       g.push().move(0, 0.95, 0.1);
       P.sign(g, ['เขาพิงกัน', 'KHAO PHING KAN', 'Ao Phang Nga National Park'], 3.1, 1.15, { back: 0x4a3018, ink: 0xf2dc9a });
@@ -108,8 +108,10 @@ export function* build(P) {
   ])
     // prettier-ignore
     P.tree(k, x, z, h, { y: Math.max(beach(x, z), second(x, z)) - 0.1, roots: true });
-  P.crowd(-72, -4, 16, 7, { y: 1.9, turn: 185, who: 'tourist' });
-  P.crowd(-66, 27, 14, 5, { y: 1.95, who: 'tourist' });
+  // the way from where one arrives to the rock stays free: they stand left and right of it
+  P.crowd(-82, -1, 10, 4.5, { y: 1.9, turn: 185, who: 'tourist' });
+  P.crowd(-62, -3, 6, 3, { y: 1.9, turn: 170, who: 'tourist' });
+  P.crowd(-60, 27, 14, 5, { y: 1.95, who: 'tourist' });
   P.crowd(-70, 44, 6, 3, { y: 1.95, who: 'tourist' });
   P.crowd(-101, -9.5, 4, 0.7, { y: 6.9, turn: 170, who: 'tourist' });
   P.crowd(-172, 62, 5, 5, { y: 1.7, who: 'beach' });

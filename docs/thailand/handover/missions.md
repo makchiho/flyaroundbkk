@@ -5,7 +5,7 @@ province. The player begins by sitting down in tuk-tuk No. 1 (item 1, "do not si
 closes on Loy Krathong night. Item 77 is Jaem herself, who runs the room. Mek, 72, the voice of radio 77.7, sits in foggy Betong.
 88 missions: 32 on the main line (`bkk/ north/ isan/ east/ south/ end/`), 56 off it (`side/ small/`), every text in Thai and English.
 
-**The honest state in one line: a robot plays all 88 in plain Node; six of them (all of `bkk/`) have been watched in the page to the card, each found faults no test had: the other 82 will hide more.**
+**The honest state in one line: a robot plays all 88 in plain Node; about 48 of them have been watched in the page to the card, nearly each showed faults no test had: the other 40 will hide more.**
 
 ## What stands, and where
 All in `js/play/missions/`; `README.md` there is the interface for the others.
@@ -85,10 +85,9 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
   Tha Rae among them): a field without a road there is the workshop's fault, and nothing seen or measured there counts.
 
 ## Known faults, worst first
-1. **About 41 of 88 watched from start to card** by the robot, the long drives only in part (it is lifted on where it gets stuck): `bkk/*` but `ledger`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole,seas}`, `isan/{doors,complete,rocket,morlam,ring,naga}`, `end/tonight`, `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon,nakhonphanom,ubon,sakon,songkhla,trang}`, `side/phetchabun` in pieces. Ending only: `side/nakhonsi`. First minutes only: `side/{phitsanulok,sukhothai}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`. **All others only pass the test in Node**
+1. **About 48 of 88 watched from start to card** by the robot, the long drives only in part (it is lifted on where it gets stuck): `bkk/*` but `ledger`, `north/{scarf,brick,shoe,mailbag,spectacles}`, `south/{key,ball,pole,seas}`, `isan/{doors,complete,rocket,morlam,ring,naga}`, `end/{tonight,fog,pass}` (the last two in pieces), `east/{elephants,champion,pebble}`, `side/{likay,saensaep,bangkachao,kret,flowers,angthong,ratchaburi,samutsakhon,nakhonphanom,ubon,sakon,songkhla,trang}`, `side/phetchabun` in pieces. Ending only: `side/nakhonsi`. First minutes only: `side/{phitsanulok,sukhothai}`, `small/{lamphun,singburi,nakhonpathom,pathumthani}`. **All others only pass the test in Node**
    - `side/saensaep`: the race runs on the big road 150 m from the canal, so the rival's boat is not seen on the way; the bank itself would be the better track
    - bad starts: `side/kret` (298 m to walk), `side/angthong` (a turn right at the start), `north/whistle` (242 m; its far end lies 240 m off the road)
-   - `end/pass` said "down the mountain" at Betong and climbs: the words are changed. Its heights came from the coarse squares, look again where the land is there
    - `small/nakhonpathom`: the robot drove the samlor into the canal at Rotfai Road
 2. Long drives with a load have not been judged by a human hand; the robot, which still hits things, brings drum, dumplings and cabbages home with the new rule, though not at the first try every time
 3. Stamp, hint and title lie over each other in low windows; the stamp stays long in a slow page
@@ -153,3 +152,26 @@ Three postcards: (1) late afternoon in the station, low sun through the great wi
 - A race takes `mates: [[who, metres before or behind the rival, to the left], ...]`: a whole fleet that weaves, gives way to the player and runs out when
   the race is over (`fleet`, `coast` in `engine.js`).
 - `run.i` counts the steps without their labels: look things up in `run.steps`, never in `run.mission.steps`.
+
+## Lately: the town in the fog, and the relay home
+
+- `js/th/betong-hut` (the hut of 77.7 above the town, wireless and telephone on the veranda) and `js/th/betong-square` (clock tower, giant postbox) are open to
+  everybody. A place needs `place.js` and `index.js`, else `tools/places.mjs` leaves it out without a word.
+- Weather `mist` is real fog in the valleys: `end/fog` drives through it, past Bunmi, who sleeps on the road (`dogs`).
+- After a leap across the country the story waits until one really sits in the new seat (`travels()` in `world.js`); before, it told people to go back to a
+  vehicle they sat in. A vehicle that lies under a street that came later is lifted onto it (`safety()` in `drive.js`, checked in `getin.mjs`).
+- Dark glasses are drawn on people near by as well (`look.eyes` in `js/th/folk/fit.js`); Mek looks past whoever speaks, and `act: 'stand'` gets somebody up.
+- `pod: [from, to]` on a boat leg: three dolphins keep the boat company (`escort()` in `js/th/animals/index.js`, `beside()` in `swimmers.js`).
+- A vehicle known by its colour stands in `PAINT` of `world.js`; the paint comes along on a leap too. Tuk-tuk Number One is red before it flies as well.
+- The sound truck has benches on its deck: four more seats.
+- A leg must go where its lines are true: "fourteen salt pans, three windmills" was said in the middle of Hua Hin. `keep` (a speed to be kept) is unfair where there
+  are traffic lights: the robot failed four times at a red one.
+- A scene that needs room needs open ground: kind `field` puts a vehicle exactly there (`stands` of the scene), `road` puts it on the nearest street.
+- `side/loei` plays inside the feast of Dan Sai. `feast: 'dan-sai'` on a step or in a scene goes to that day (`W.feast`, `js/th/lanna/evening.js`); put it on
+  every step from there on, so that whoever comes back in the middle has it too. A person's pose `ghost` or `ghost 2` puts them into a mask and rags.
+- `side/buengkan` climbs the real rock (`js/th/phu-thok`): gate, plank steps, fourth level, fifth, bridge, chapel. In `points.js` `'place/@4.5'` says: here, on whatever floor lies
+  4.5 m over the zero of that place. Such a goal is only reached on its own floor, its mark hangs there, and after a failure one is put back on the floor one stood on.
+  The ways round the rock are in `ways.js` (`way:` of a `go`), made from `js/th/phu-thok/way.js`; they have to be made anew when that changes.
+- Poses: `lap` for a monk who receives people; the fourth word of `you` (`kneel`) works in the scene of a `meet` too.
+- `side/chachoengsao` walks under the angsana in which `js/th/animals` hangs its colony at Bang Khla (`bat-tree-1` is that tree: the tallest that stands free; if the trees there change, look
+  again) and turns round at the river, where they fly over one's head. They leave by the light now, not by the clock.

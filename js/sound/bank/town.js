@@ -82,8 +82,8 @@ const REED = [1, 0.9, 0.85, 0.7, 0.6, 0.55, 0.4, 0.35, 0.25, 0.2, 0.16, 0.12, 0.
 /* prettier-ignore */
 export const town = {
   // ---- traffic from afar ----
-  'city.wash': { loop: true, level: -37, sr: 32000, make: (sr, r) => {
-    const sec = 19, o = both(() => noiseLoop(sr, r, sec, pink, ['low', 850, 0.5], ['high', 60], ['peak', 190, 0.7, 3]));
+  'city.wash': { loop: true, whole: true, level: -37, sr: 32000, make: (sr, r) => {
+    const sec = 17, o = both(() => noiseLoop(sr, r, sec, pink, ['low', 850, 0.5], ['high', 60], ['peak', 190, 0.7, 3]));
     o.forEach((d) => gain(d, 0.55));
     // one after another somebody goes by, two streets away
     for (let k = 0; k < 26; k++) {
@@ -199,7 +199,7 @@ export const town = {
     return series(sr, t + 0.5, L);
   } },
   // the morning's news from a small radio on a shelf: one who reads, one who reports, a signal between; nobody can say what about
-  'radio.news': { n: 2, loop: true, level: -39, ref: 1.6, reach: 26, sr: VOICE, make(sr, r) {
+  'radio.news': { n: 2, loop: true, whole: true, level: -39, ref: 1.6, reach: 26, sr: VOICE, make(sr, r) {
     const sec = 21, o = secs(sec, sr);
     let t = 0.2;
     for (let i = 0; t < sec - 2.5; i++) {

@@ -86,6 +86,11 @@ const [url, ...ids] = process.argv.slice(2);
         room += all;
         used += all - g.corners.free.reduce((a, f) => a + f[1], 0);
       }
+      // all triangles that stand now: the parts at their levels, and every copy at its own
+      let sum = 0; // prettier-ignore
+      for (const g of P?.pool?.pages ?? []) for (const e of [...g.near, ...g.far]) if (!e.set) sum += e.count / 3; // prettier-ignore
+      for (const c of P?.sets ?? []) (c.count ?? []).forEach((n, i) => (sum += n * (c.lists[i]?.tris | 0)));
+      by.triangles = Math.round(sum / 1000) + 'k';
       by.full = +(used / room).toFixed(2);
       by.top = Object.entries(T3).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, n]) => `${k}: ${(n / 1000).toFixed(1)}k`).join(', '); // prettier-ignore
       return {
