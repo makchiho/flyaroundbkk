@@ -13,7 +13,8 @@ export function groups(P, name, { within, ...o }, f) {
   for (const [x, z] of spots) if (!C.some((c) => Math.hypot(c[0] - x, c[1] - z) <= within)) C.push([x, z]);
   const nearest = (x, z) => {
     let k = 0;
-    for (let i = 1; i < C.length; i++) if ((C[i][0] - x) ** 2 + (C[i][1] - z) ** 2 < (C[k][0] - x) ** 2 + (C[k][1] - z) ** 2) k = i;
+    for (let i = 1; i < C.length; i++)
+      if ((C[i][0] - x) ** 2 + (C[i][1] - z) ** 2 < (C[k][0] - x) ** 2 + (C[k][1] - z) ** 2) k = i;
     return k;
   };
   C.forEach((_, i) =>
