@@ -10,11 +10,11 @@
 // The surveyed heights stand 20 m apart. Between them they are joined by a smooth curve, and what a grid cannot know is added by
 // rule: banks along the outline of every river, level paddies with bunds, gullies in the hills, and cliffs made upright again.
 import * as files from './sources.js';
-import { scrap } from '../row.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 import { field, bund } from './fields.js';
 import { level, dry, touched, soil, covers, reliefs, flow } from '../th/pads.js';
 import { borrow, lender } from './lend.js';
+import { scrap } from '../row.js';
 import { OLD, BLEND, old, rise, within } from '../border.js';
 export const STEP = 39.0625, // metres between surveyed heights
   WEST = -25500,
@@ -35,19 +35,27 @@ const tiles = new Map(), // 'A_B' -> tile, or a promise of it
 // at once, or only where a tile is missing
 export const keep = { most: 7, wide: 9, far: true };
 const wanted = new Map(); // name -> when it was last asked for
+// A tile that is given up is emptied at once, 14 MB. Nobody else holds one: all here ask tile() anew, and what other workers get is a copy
+function drop(k) {
+  const t = tiles.get(k);
+  tiles.delete(k);
+  if (!t?.h) return;
+  if (near === t) near = null;
+  for (const o of [t, t.rock, t.s]) for (const i in o) scrap(o[i]);
+}
 /** Lets go of the tiles that nobody has asked for in that time (ms), 14 MB each. Only for workers, that ask before every piece of work: need() */
 export function tidy(idle) {
   for (const k of [...lru])
     if (Date.now() - wanted.get(k) > idle) {
       lru.splice(lru.indexOf(k), 1);
-      if (near === tiles.get(k)) near = null;
-      tiles.delete(k);
+      drop(k);
       wanted.delete(k);
     }
 }
 /** Lets go of all that is held for the distance as well. Only for workers, that ask before every piece of work, and between two of them */
 export function forget() {
   tidy(-1);
+  for (const m of [...mids.values(), whole]) for (const i in m) scrap(m[i]);
   mids.clear();
   whole = asked = null;
 }
@@ -101,7 +109,7 @@ export function load(A, B) {
     lru.push(k);
     wanted.set(k, Date.now());
     ready?.();
-    while (lru.length > keep.most) tiles.delete(lru.shift());
+    while (lru.length > keep.most) drop(lru.shift());
     return t;
   });
   tiles.set(k, p);
@@ -131,7 +139,7 @@ function make(A, B, raw) {
   const p = new Float32Array(P * P),
     h = raw.nh === Q ? raw.h : finer(raw.h);
   for (let j = 0; j <= T; j++) p.set(h.subarray(j * Q, j * Q + Q), (j + 1) * P + 1);
-  if (raw.fresh || h !== raw.h) scrap(h);
+  scrap(h);
   if (raw.s && raw.t && raw.w) shades(p, raw);
   if (raw.s) lowland(p, raw);
   if (raw.k) tidal(p, raw, A, B);
@@ -166,7 +174,7 @@ function make(A, B, raw) {
   t.rock = t.round ? null : cliffs(t);
   if (raw.s && raw.k) behind(t);
   if (raw.s) t.s = squared(raw.s, raw.ns, t.sUnit);
-  if (raw.fresh) scrap(raw.s);
+  scrap(raw.s);
   return t;
 }
 // Seen from space a pale slope behind a beach is sand as well, and bare sand climbed the hill, fifteen metres high. The sea throws it no higher than
@@ -320,7 +328,7 @@ function tidal(p, { k, nk }, A, B) {
         v = Math.min(nk - 1, Math.floor((j / T) * nk));
       if (k[v * nk + u] === 11) any = share[j * n + i] = 1;
     }
-  if (!any) return scrap(share);
+  if (!any) return void scrap(share);
   // evened out over some sixty metres, along and across
   const row = new Float32Array(n);
   for (const [a, b] of [
@@ -453,6 +461,7 @@ function walls(t) {
         for (let x = Math.max(0, i - 1); x <= Math.min(n - 1, i + 1); x++) m = Math.max(m, a[y * n + x]);
       t.mix[(j * n + i) * 4 + ROCK] = m;
     }
+  scrap(a);
 }
 // Towers of limestone: the survey from space sees them as cones. lo and hi: the foot and the top of the rock round each height
 // Tiles whose hills are granite: worn round, no walls, and a slope down to the sea (Ko Tao, Pha Ngan, Samui, Phuket)
@@ -510,6 +519,7 @@ function cliffs(t) {
   run(h, a, true, Math.max);
   run(a, b, false, Math.max);
   blur(b, hi);
+  for (const q of [a, b, h]) scrap(q);
   return { lo, hi };
 }
 // two tiles that touch: each takes the first row beyond its edge from the other, and what they say of the edge itself is made the same
@@ -587,7 +597,12 @@ export const loadMid = (a, b, sure = false) => {
     mids.delete(k);
     mids.set(k, was);
   } else {
-    for (const old of mids.keys()) if (mids.size >= keep.wide) mids.delete(old);
+    for (const old of mids.keys())
+      if (mids.size >= keep.wide) {
+        const m = mids.get(old);
+        mids.delete(old);
+        for (const i in m) scrap(m[i]);
+      }
     const p = files.again(() => files.mid(a, b)).then((f) => (mids.set(k, f), f));
     p.catch(() => mids.get(k) === p && mids.delete(k));
     mids.set(k, p);
@@ -644,7 +659,10 @@ export const loadLight = async (A, B) => {
   // what was left behind goes; js/land/stream.js forgets it sooner, and asks again
   for (const l of lights.keys()) {
     const [a, b] = l.split('_');
-    if (Math.max(Math.abs(a - A), Math.abs(b - B)) > 5) lights.delete(l);
+    if (Math.max(Math.abs(a - A), Math.abs(b - B)) > 5) {
+      scrap(lights.get(l)?.h);
+      lights.delete(l);
+    }
   }
   lights.set(k, null);
   const h = await files.heights(A, B);
@@ -901,7 +919,7 @@ function towns({ h, k, nk, s, ns, w, sUnit }) {
           if (m === 6 || m === 25 || m === 26) a[c] += 1 / (q * q);
         }
     }
-  if (!sea || !land) return (scrap(a), null);
+  if (!sea || !land) return null;
   // three times a mean of five along the rows and along the columns: a hill of weights that begins at nothing, 470 m from its top
   let from = a;
   for (const step of [1, 1, 1, WIDE, WIDE, WIDE]) {

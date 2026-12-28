@@ -49,6 +49,21 @@ export const PLOTS = {
     for (const y of [0.45, 1.55]) f.box(0, y, -0.035, 3, 0.07, 0.035);
     if (f.q < 2) tuft(f, 0.7, 0.12, 0.7, 16, 0.3);
   },
+  // the cabinet of the telephone on its plinth: two doors, slits for air, papers pasted on it and half torn off
+  telBox: (f) => {
+    const R = rnd(83);
+    f.ink(0x9b978c, M.concrete).box(0, -0.2, 0, 1.0, 0.38, 0.52, { r: f.q ? 0 : 0.02 });
+    f.ink(0xa9b0a8, M.paint).box(0, 0.18, 0, 0.88, 1.12, 0.4, { r: f.q ? 0 : 0.012 });
+    f.ink(0x8f978f, M.paint).box(0, 1.3, 0.01, 0.96, 0.045, 0.48);
+    if (f.q > 2) return;
+    f.ink(0x3a3d3a, M.steel).box(0, 0.22, 0.2, 0.008, 1.04, 0.006);
+    if (f.q > 1) return;
+    for (const u of [-0.22, 0.22]) for (let k = 0; k < 5; k++) f.box(u, 1.08 + k * 0.032, 0.2, 0.24, 0.01, 0.006);
+    f.ink(0x6e7270, M.steel).box(0.05, 0.68, 0.205, 0.02, 0.12, 0.025);
+    for (let k = 0; k < 6; k++) f.ink([0xe8e4d4, 0xf0d24a, 0xd8dfe4][k % 3], M.paint).box(R.in(-0.33, 0.33), R.in(0.34, 0.82), 0.2, R.in(0.08, 0.16), R.in(0.06, 0.18), 0.003); // prettier-ignore
+    tuft(f, -0.5, 0.2, 0.3, 14, 0.2);
+    tuft(f, 0.45, -0.2, 0.3, 10, 0.24);
+  },
   // tied to the wall or the wire
   lotBoard: (f) => {
     f.ink(0xe9e6dc, M.paint).box(0, 0.42, 0, 0.94, 1.4, 0.018);

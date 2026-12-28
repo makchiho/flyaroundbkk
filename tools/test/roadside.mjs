@@ -63,6 +63,7 @@ for (const [day, early] of Object.entries(EARLY)) {
   }
   assert(found > 10, 'no walls round empty plots');
   assert(!kinds.guide, 'guide posts on a pavement');
+  assert(kinds.telBox || kinds.bench, 'nothing on the bare stretches of a pavement');
 }
 // the yard of a school ends two metres from the street, but before its gate
 {

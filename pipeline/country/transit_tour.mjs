@@ -35,7 +35,7 @@ const ROUTES = [
       [4300, 68830, 'หัวรอ', 'Hua Ro'],
       [4560, 66590, 'ป้อมเพชร', 'Phet Fort'],
     ],
-    more: { stay: 100, round: 4000, boats: 2, phase: 0, trade: { right: 2, turn: 45, top: 9.5, dwell: 45 } },
+    more: { stay: 100, round: 3750, boats: 2, phase: 550, trade: { right: 2, turn: 45, top: 9.5, dwell: 45 } },
   },
 ]; // prettier-ignore
 const A = Math.floor((E0 - WEST) / TILE), B = Math.floor((N0 - SOUTH) / TILE); // prettier-ignore

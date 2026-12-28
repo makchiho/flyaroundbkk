@@ -199,7 +199,7 @@ export const town = {
     return series(sr, t + 0.5, L);
   } },
   // the morning's news from a small radio on a shelf: one who reads, one who reports, a signal between; nobody can say what about
-  'radio.news': { n: 2, loop: true, level: -39, ref: 1.6, reach: 26, sr: VOICE, make(sr, r) {
+  'radio.news': { n: 2, loop: true, whole: true, level: -39, ref: 1.6, reach: 26, sr: VOICE, make(sr, r) {
     const sec = 21, o = secs(sec, sr);
     let t = 0.2;
     for (let i = 0; t < sec - 2.5; i++) {

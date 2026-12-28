@@ -49,6 +49,7 @@ export const G = {
   uNight: v(0),
   uTime: v(0),
   uLitP: v(0.6),
+  uShops: v(new V4(0.7, 0.7, 0.7, 0)), // which shops are open: js/shade/opening.js
   uAfar: v(0), // 1 out in the country, over 40 km from the middle of Bangkok
   uFrame: v(0),
   uWet: v(0),
@@ -1808,7 +1809,7 @@ export const rebind = bind;
 // Phones draw Bangkok's grounds from the uppermost to the lowest, and each marks where it lies (64), so that no dot is painted that another
 // ground hides: else the big picture, the sharper photographs and the hand-made ground would all be worked out in full, one over the other.
 // The hand-made one (FIRST) lies over itself here and there, so it only marks, and with 32 as well: streets stay out of it. Its outline is
-// marked before anything else, for stairs lead down through it to the trains
+// marked before anything else, for canals and pools lie open in it
 export const FIRST = {
   stencilWrite: true,
   stencilRef: 96,
@@ -1831,7 +1832,14 @@ const TOPMOST = (order) =>
       }
     : null;
 // ground skips the river (stencil 1), water fills it
-const NOTW = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, depthFunc: THREE.AlwaysDepth };
+// (whoever asks for the river looks at its bit alone: the others belong to the grounds, above, and to js/mod/cables.js)
+const NOTW = {
+  stencilWrite: true,
+  stencilRef: 1,
+  stencilFuncMask: 1,
+  stencilFunc: THREE.NotEqualStencilFunc,
+  depthFunc: THREE.AlwaysDepth,
+};
 
 // ---- mirror for the river ----
 // Is any water in sight? The card is asked each frame how much of the river's outline shows between the buildings, and answers a few
@@ -2624,7 +2632,7 @@ export function ground(list) {
 }
 export function water({ top, bank, quay }) {
   for (const f of hooks.water) f({ top, bank, quay }); // before the arrays go to the graphics card
-  const inW = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, side: 2 },
+  const inW = { stencilWrite: true, stencilRef: 1, stencilFuncMask: 1, stencilFunc: THREE.EqualStencilFunc, side: 2 },
     mm = mat(
       X.FLAT_VS,
       DEPTH,
