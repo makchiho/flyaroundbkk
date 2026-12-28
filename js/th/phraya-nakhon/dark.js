@@ -56,7 +56,7 @@ void main() {
   }
   float deep = exp(-max(12. - p.z, 0.) / 8.), out_ = exp(-max(p.z - 3., 0.) / 8.);
   float sky = 2.6 * sees(p, uHole) * deep + 2.6 * sees(p, uMouth) * out_;
-  vec3 gets = .045 * vec3(.8, .95, 1.1) + sky * vec3(.93, 1.02, 1.0);
+  vec3 gets = .06 * vec3(.8, .95, 1.1) + sky * vec3(.93, 1.02, 1.0);
   float r = length(p - uSpot.xyz);
   gets += uSpot.w * vec3(1., .84, .6) * deep / (1. + r * r * .012);
   r = length(P - uLamp);
@@ -113,7 +113,7 @@ export function look(P, eye, [hole, mouth], floor = 101) {
     hole.z - sun.z * t,
     (1 - night) * 0.6 * Math.max(0, Math.min(1, (sun.y - 0.25) / 0.4)),
   );
-  const x = eye.x - X, z = eye.z - Z, y = eye.y - P.y0; // prettier-ignore
+  const { x, y, z } = eye;
   u.uHow.value.set(night, 0.05, y < 122 && x > -22 && x < 60 && z > -36 && z < 92 ? 1 : 0);
   own.P = P;
 }

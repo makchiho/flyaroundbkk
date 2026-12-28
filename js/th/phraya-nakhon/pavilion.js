@@ -8,10 +8,9 @@ export function pavilion(g) {
   // the base: courses that step back, with a moulding between
   const cross = (g, r, y, h, mat, colour, o) => g.ink(mat, colour, o).box(0, y, 0, r * 2, h, 4.2 + (r - 3) * 2).box(0, y, 0, 4.2 + (r - 3) * 2, h - 0.004, r * 2); // prettier-ignore
   g.solid(true);
-  cross(g, 3.95, -0.6, 0.98, 'wash', 0xd8d2c2, { age: 0.85 });
-  cross(g, 3.7, 0.38, 0.12, 'wash', 0xe6e0d0, { age: 0.6 });
-  cross(g, 3.45, 0.5, 0.6, 'wash', 0xd8d2c2, { age: 0.75 });
-  cross(g, 3.6, 1.1, 0.25, 'wash', 0xe6e0d0, { age: 0.6 });
+  const white = 0xe4ddcc, old = 0xcdc5b3; // prettier-ignore
+  cross(g, 4.0, -0.6, 0.86, 'wash', old, { age: 0.9 });
+  for (const [r, y, h, c] of [[3.86, 0.26, 0.1, white], [3.74, 0.36, 0.09, old], [3.62, 0.45, 0.07, white], [3.42, 0.52, 0.42, old], [3.5, 0.94, 0.07, white], [3.6, 1.01, 0.09, old], [3.72, 1.1, 0.08, white], [3.62, 1.18, 0.17, white]]) cross(g, r, y, h, 'wash', c, { age: 0.7 }); // prettier-ignore
   g.ink('marble', 0xcfc8b8, { age: 0.5 })
     .box(0, BASE - 0.01, 0, 6.9, 0.03, 4.4)
     .box(0, BASE - 0.012, 0, 4.4, 0.03, 6.9);

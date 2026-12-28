@@ -1,8 +1,9 @@
 // The cave of Phraya Nakhon: one hollow hill of limestone over a pit that place.js digs into the land, with a trail up to it from the beach.
-import { drop, karst, stone } from '../karst.js';
+import { karst, stone } from '../karst.js';
 import { fleet, shack, walkway } from '../andaman.js';
 import { litter } from '../andaman-sand.js';
 import { bench } from '../kit/parts.js';
+import { boulder } from '../erawan-falls/rock.js';
 import { lay } from '../trail.js';
 import { pavilion } from './pavilion.js';
 import { place, DECK, FLOOR, HALL, HILL, SEA, STAIR, TRAIL } from './place.js';
@@ -27,10 +28,14 @@ const CUTS = [
   { pts: [[39, 143, 36, 11.5], [40, 143, 66, 11.5]], rough: 1.3 },
   { pts: [[41, 156, 34, 14], [42, 156, 68, 14]], rough: 1.3 },
 ]; // prettier-ignore
+// blocks under the holes: x, z, size
+const FALLEN = [[33, 39, 1.9], [35.4, 41.6, 1.2], [30.5, 49, 1.7], [32.3, 50.6, 0.8], [43, 47, 2.4], [40.4, 48.6, 1.1], [29, 55, 0.9], [35, 60, 1.9], [37, 58.4, 0.8], [3.5, 44, 1.2], [8, 66, 1.8], [31, 32, 0.8], [22, 52, 0.8], [33.4, 35.6, 0.6], [27.6, 51, 0.5], [10.6, 62.6, 0.8]]; // prettier-ignore
 export function* build(P) {
   stone(P);
   const rock = yield* karst(P, 'hill', {
-    plan: HILL, h: 150, seed: 57, relief: LAND, rough: 0.22, notch: 0, lean: 0, foot: FLOOR - 5, drip: 1, cuts: CUTS, trees: 6.5, tall: [5, 11],
+    plan: HILL, h: 150, seed: 57, relief: LAND, rough: 0.22, notch: 0, lean: 0, foot: FLOOR - 5, drip: 1,
+    // rock under the stair and the landing, air over them
+    ways: [{ pts: [...STAIR.slice(2).map(([x, y, z]) => [x, y - 0.95, z]), [DECK[0], DECK[1] - 0.95, DECK[2]]], w: 4.4, up: 5, down: 14 }], cuts: CUTS, trees: 6.5, tall: [5, 11],
     // a bridge that was left when the roof came down
     hangs: [{ pts: [[-19, 128, -12, 4.2], [-6, 126.4, -15, 2.5], [6, 126.2, -16.5, 2.1], [15, 127.4, -15, 3], [24, 128, -12, 5]], rough: 1 }],
     fine: [[16, 2, 14]],
@@ -47,25 +52,28 @@ export function* build(P) {
     ['young', 48, 43, 5, 90], ['pandan', 40, 58, 2.6, 190], ['banana', 19, 64, 3.4, 260], ['young', 3, 30, 2.4, 320], ['jungle2', 14, 70, 11, 80], ['pandan', 12, 56, 2.1, 20], ['banana', 5, 60, 3, 70],
   ]) if (rock.f(x, FLOOR + 1.5, z) < -0.5) P.tree(kind, x, z, h, { turn, lamp: 0 }); // prettier-ignore
   litter(P, 'leaves', [[6, 30], [5, 50], [20, 57], [32, 46], [30, 30], [16, 27]], { y: ground, w: 9, n: 7, leaves: 0.9 }); // prettier-ignore
-  yield;
+  // what came down when the roof fell in, under the holes
+  P.part('fallen', { near: 130, close: 16 }, (g) => {
+    for (const [i, [x, z, r]] of FALLEN.entries()) boulder(g, x, FLOOR + r * 0.12, z, r, i + 3, i % 3 ? 0x8f8a7c : 0x7f8270);
+  });
   // ---- the ways ----
-  const stairs = { w: 1.9, mat: 'slabs', colour: 0xa39a88, rail: 'rope', pile: 0, thick: 0.6, age: 0.85 };
+  const stairs = { w: 1.7, mat: 'sandstone', colour: 0x7d7566, rail: 'rope', pile: 0, thick: 0.6, age: 1 };
   P.part('stair', { near: 120, close: 20 }, (g) => {
     g.solid(false);
     walkway(g, STAIR, stairs);
-    walkway(g, FROM, { ...stairs, w: 1.7 });
+    walkway(g, FROM, { ...stairs, w: 1.5 });
     g.solid(true);
     g.at(DECK[0], DECK[1], DECK[2], 0, 1, (g) => {
       g.ink('slabs', 0xa39a88, { age: 0.8 }).box(0, -5, 0, 5.6, 4.98, 5, { under: true });
       g.at(-2.1, 0, -0.6, 90, 1, (g) => bench(g, 1.9, 'teak', 0x7a5c3e));
     });
   });
-  P.bump({ floors: [...belt(STAIR, 1.9), ...belt(FROM, 1.7)] });
+  P.bump({ floors: [...belt(STAIR, 1.7), ...belt(FROM, 1.5)] });
   const up = lay(P, TRAIL, 0.7, 3),
     way = lay(P, SEA, 0.8, 4);
   for (let i = 0; i + 1 < up.length; i += 30)
     P.part('trail ' + i, { near: 60, close: 0 }, (g) =>
-      walkway(g, up.slice(i, i + 31), { ...stairs, w: 1.5, piles: 3, thick: 0.5 }),
+      walkway(g, up.slice(i, i + 31), { ...stairs, w: 1.6, piles: 3, thick: 0.5 }),
     );
   P.part('path', { near: 90, close: 0 }, (g) => P.path(g, SEA, 1.8, { mat: 'sand', colour: 0xcbb890, lift: 0.05, step: 3 }));
   up.forEach(([x, , z], i) => {
