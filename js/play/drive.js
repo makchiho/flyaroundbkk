@@ -353,7 +353,7 @@ function safety(dt, i, v, fast) {
     [x, y, z] = b.p;
   on.since = (on.since || 0) + dt;
   const fine = S.water ? rig.afloat > 0.3 && !rig.aground : rig.wheels.every((w) => w.on && w.kind !== 'water') && b.R[4] > 0.9;
-  if (on.since > 0.8 && fine && fast > 2) {
+  if (on.since > 0.8 && fine && fast > 2 && !vehicles.walled(x, y, z)) {
     on.since = 0;
     const [E1, N1] = toCountry(x, z);
     good.push({ E: E1, N: N1, y: y - S.cg[1] + 0.1, a: b.heading, id: on.id });
@@ -367,6 +367,16 @@ function safety(dt, i, v, fast) {
     on.hung = null;
     say('Free again', 'หลุดแล้ว');
     return loose();
+  }
+  // squeezed through between two walls into a house: it does not stay there
+  if (!S.water && (on.looked = (on.looked || 0) + dt) > 1) {
+    on.looked = 0;
+    on.shut = vehicles.walled(x, y, z) ? (on.shut || 0) + 1 : 0;
+    if (on.shut > 3) {
+      on.shut = 0;
+      say('Free again', 'หลุดแล้ว');
+      return loose();
+    }
   }
   on.sunk = !S.water && rig.wading > 0.95 ? (on.sunk || 0) + dt : 0;
   const under = solid.ground(x, z, y + 1).y - y;

@@ -519,6 +519,22 @@ export function berth(id, x, z, far = 40) {
   return null;
 }
 /** A free place for it near x, z: on the street, keeping left, or on the water. -> { x, z, y, a } or null */
+/** Inside a house that has no way out for a vehicle: a roof over it, and wherever one looks a wall, or a gap too narrow for a car. The houses are
+ *  hollow, and a lane of the map may run on under one */
+export function walled(x, y, z) {
+  if (solid.ground(x, z, 1e3, { fixed: true }).y < y + 2.4) return false;
+  for (let i = 0; i < 32; i++) {
+    const c = cos((i / 32) * TAU),
+      s = sin((i / 32) * TAU);
+    if (
+      [0, 0.7, -0.7].every(
+        (w) => solid.ray(x - s * w, y + 0.9, z + c * w, x + c * 45 - s * w, y + 0.9, z + s * 45 + c * w, 0, true) === 1,
+      )
+    )
+      return false;
+  }
+  return true;
+}
 export function room(id, x, z, yaw = null, me = null) {
   const S = SPECS[id];
   if (S.water) {
@@ -542,7 +558,7 @@ export function room(id, x, z, yaw = null, me = null) {
         const o = solid.push(px + cos(a) * u * S.size[0], pz - sin(a) * u * S.size[0], S.size[1] / 2 + 0.15, y + 0.4, 1.2, D, me);
         if (hypot(o[0], o[1]) > 0.02) return false;
       }
-      return true;
+      return !walled(px, y, pz);
     };
   // set right on an elevated road it stays up there, whatever street runs below
   const up = level(x, z);
@@ -570,7 +586,7 @@ export function room(id, x, z, yaw = null, me = null) {
       ux = q.dx * to,
       uz = q.dz * to,
       left = KEEP * min(max(0, q.half - S.size[1] / 2 - 0.3), q.half < 2.6 ? 0.4 : q.half * 0.5);
-    for (const along of [0, 7, -7, 14, -14, 22, -22, 32]) {
+    for (const along of [0, 7, -7, 14, -14, 22, -22, 32, -32, 45, -45]) {
       const px = q.x + ux * along + uz * left,
         pz = q.z + uz * along - ux * left,
         g = solid.ground(px, pz, level(px, pz)),
