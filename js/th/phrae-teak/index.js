@@ -35,10 +35,10 @@ export function build(P) {
   P.part('rooms above', { near: 34, close: 14 }, (g) => furnish(g, 1, F2, MID));
   const V = verandah();
   P.part('rails', { near: 120 }, (g) => rail(g, V.rails));
-  P.copies('posts', { near: 70, close: 14, far: 500, solid: true }, post, V.posts);
-  P.copies('balusters', { near: 40, close: 9, far: 160, solid: true }, baluster, V.balusters);
-  P.copies('corners', { near: 34, close: 9, far: 260 }, (g) => corner(g), V.corners);
-  P.copies('lace', { near: 45, close: 10, far: 320 }, (g) => tongue(g), [...V.tongues, ...eaves()]);
+  P.copies('posts', { ground: 0, near: 70, close: 14, far: 500, solid: true }, post, V.posts);
+  P.copies('balusters', { ground: 0, near: 40, close: 9, far: 160, solid: true }, baluster, V.balusters);
+  P.copies('corners', { ground: 0, near: 34, close: 9, far: 260 }, (g) => corner(g), V.corners);
+  P.copies('lace', { ground: 0, near: 45, close: 10, far: 320 }, (g) => tongue(g), [...V.tongues, ...eaves()]);
   P.copies('chairs', { near: 30, close: 7, far: 120, solid: true }, chair, [[-5.6, F1, -8.4, 30], [-4.1, F1, -8.4, -25], [5.6, F1, -8.4, -30], [4.1, F1, -8.4, 25], [-1.2, F2, -4.6, 160], [1.1, F2, -4.7, 200], [-5.4, F2, -8.4, 20], [5.4, F2, -8.4, -20]]); // prettier-ignore
   // ---- the yard ----
   const H = hung();
