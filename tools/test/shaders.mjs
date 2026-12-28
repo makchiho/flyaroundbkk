@@ -390,6 +390,8 @@ async function drive({ city, country, brief, skins, mains }) {
       lamps.begin();
       lamps.at(at.x, 0, at.z, () => 0);
       lamps.end();
+      const cave = Array.from({ length: 8 }, (_, i) => [i * 10, 0, 0, 4]);
+      (await import('/js/th/morakot/dark.js')).look({ state: 'on', y0: 0, toScene: (x, z) => [x, z] }, { x: 0, y: 1, z: 0 }, cave);
       (await import('/js/th/animals/deep.js')).look({ x: 0, y: -5, z: 0 }, 0, {
         water: () => 0,
         ground: () => -30,
