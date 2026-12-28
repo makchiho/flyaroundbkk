@@ -156,6 +156,25 @@ for (const [m, screen] of [1.78, 0.46].flatMap((a) => MISSIONS.map((m) => [m, a]
     if (most > 0.35 || back > 1) wrong.push(`${shot}: the camera leaps ${most.toFixed(2)} m, the lens turns back ${back} times`);
   }
 }
+// a scene is set while the land still comes in: a hill thirty metres too high, a wall on both sides. When all stands it is set once more, and
+// then the camera is where it would have been
+{
+  const at = { you: [0, 3, Math.PI], a: [0, 0, 0] };
+  let raw = true;
+  const w = { who: (id) => at[id] && { E: at[id][0], N: at[id][1], y: 0, yaw: at[id][2], tall: 1.6 }, place: () => null, high: () => (raw ? 30 : 0), clear: () => (raw ? 0.2 : 1), aspect: () => 1.78 }, // prettier-ignore
+    set = () => {
+      const S = new Stage(w, { cast: { a: 1 } });
+      S.line(0, ['a', '', 'Why bother? I always miss it, every time.']);
+      return S;
+    },
+    early = set();
+  for (let t = 0; t < 2; t += 0.1) early.frame(0.1);
+  raw = false;
+  early.anew();
+  const [f, g] = [early.frame(0.1), set().frame(0.1)];
+  if (Math.hypot(...f.eye.map((v, k) => v - g.eye[k])) > 0.01)
+    wrong.push(`a shot set before the land was there stays at ${f.eye}`);
+}
 // whoever hands something over does it to the player, and a face is seen from the side it looks to, even when somebody else of the cast is nearer
 {
   const at = { you: [0, 3, Math.PI], a: [0, 0, 0], b: [0.5, -1.5, 0] },

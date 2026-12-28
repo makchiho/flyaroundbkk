@@ -27,5 +27,20 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | south/shadow, step 5 | The lake has no water: its lilies hang in the sky over the player | 1 | js/play/missions or the water, sent on |
 | Children in scenes | The simple figure does not show most gestures | 2 | js/traffic/figure.js, being done |
 
-Not played yet: boats, songthaews, lorries and trains (in and out), a real phone, the remaining 40 scene steps.
+Not played yet: boats, songthaews, lorries and trains (in and out), a real phone, the scenes on an upright screen.
 Scenes were entered at a step directly, not played from the start: an empty place may be late loading there.
+
+## Scenes without their people
+
+Film strips of 99 scene steps, each entered from far away as a story that is taken up again. The poses were calm; what was wrong was who was not there.
+Five causes, all of them the first arrival at a place:
+
+| seen | cause | mended in |
+| --- | --- | --- |
+| nobody in the picture, the player on a bicycle 270 m off (Ko Kret and others) | sent there in the vehicle of the step before; the scene took them for on foot and there already | `scene()` in js/play/missions/world.js |
+| four lines without anybody (Phanom Rung) | a journey ends on the nearest street; the curtain only asked whether that street stood | `there()` |
+| up to the chest in the paving | the land bears before the terrace on it does | `grounded()` |
+| the first shot from thirty metres up | the camera had made room for itself while the land was missing | `anew()` in stage.js, tested in tools/test/stage.mjs |
+| people seven metres beside the picture (Phu Wiang) | a place moves from its dot on the map to where it was built, and its people did not come along | `point()` |
+
+Thale Noi without water is no fault: the samples of the land here are older than the lake (handover/gulf.md).
