@@ -298,6 +298,8 @@ export const WORDS = {
   g_offer: ['Waiting for the others', 'รอคนอื่นก่อน'],
   g_with: ['{n} with you', 'ไปด้วยกันอีก {n} คน'],
   leave_it: ['Leave the group', 'ออกจากกลุ่ม'],
+  nobody_out: ['No other players here yet', 'ยังไม่มีผู้เล่นอื่น'],
+  person_out: ['One other player', 'ผู้เล่นอื่น 1 คน'],
   people_out: ['{n} other players', 'ผู้เล่นอื่น {n} คน'],
   your_name: ['You are', 'ชื่อของคุณ'],
   another: ['Another name', 'เปลี่ยนชื่อ'],

@@ -3636,3 +3636,31 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
     right: var(--r);
   }
 }
+/* what a friend asks while the menu or the map is open (js/play/hud/question.js) */
+.asked {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(var(--b) + 6px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px 22px;
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: rgba(12, 16, 22, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 17px;
+}
+.asked[hidden] {
+  display: none;
+}
+.asked p {
+  margin: 0;
+}
+.asked button {
+  min-height: 44px;
+  min-width: 44px;
+}

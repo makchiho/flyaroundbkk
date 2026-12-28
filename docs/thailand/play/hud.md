@@ -46,6 +46,13 @@ Played and good: start screen, first step, getting in, driving to the first sigh
 
 Played and good: steering, landing, walking, menu and back; on the scooter gas, steering, brake, falling off, "X Get on".
 
+## Together (two pages on one machine, a computer and a phone, with the game's server beside them)
+
+| Played | What was wrong | How bad | Now |
+|---|---|---|---|
+| Menu, Together, Play together, Make a room, Send the link; the other opens it, says yes, asks to come, is let in | A friend's question was not to be seen while the menu or the map was open, and that is where one is who has just sent the link: it ran out unanswered | 1 | Mended: it is asked on top of them. Seen in the menu, answered yes, the friend came; seen over the map. Tests: `firsttouch.mjs`, asked; `together.mjs` |
+| The page Together | "1 other players", "0 other players" | 3 | Mended. "One other player" seen |
+
 ## When something goes wrong
 
 | Played | What was wrong | How bad | Now |
