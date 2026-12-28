@@ -18,13 +18,14 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | Hard crash | Nothing flew | 2 | mended: dust, splinters, sparks |
 | A column or a tub dead ahead, pedal down | Turned a little to and fro and never got round, any vehicle | 2 | mended: it picks a side and keeps to it |
 | Getting out | The body was drawn in the vehicle for one more picture; seen with the long-tail | 2 | mended (found by the lead) |
+| Siam, a motorbike of the traffic, 130 m off | Vanished in the picture (`regulate` in js/traffic/sim.js) | 2 | `walk` |
 | Phone | No hand-brake | 2 | mended by `player-phone`: swings to 50 degrees and is caught |
 | Into the canal at Charoen Nakhon Road | Out after 2 s, dry, on a road 75 m on | 3 | left: it is the last free place |
 | Yaowarat, scene -2007, 67 | A tuk-tuk went through a glass front into a shop (told by `hero`, not found again) | 2 | houses |
 
 ## The long drives
 Two and a half minutes each with keys, by `clumsy.py`, twice. "Carried off": how often it hung and had to be set free in that time; the first round was
-before a column dead ahead was driven round, the second after it. In neither round did a vehicle of the traffic come or go in the picture nearer than 120 m.
+before a column dead ahead was driven round, the second after it. One motorbike of the traffic vanished in the picture, 130 m off, in the second round.
 
 | Vehicle | Carried off before | after | People run into | Riders thrown |
 |---|---|---|---|---|
@@ -45,8 +46,11 @@ before a column dead ahead was driven round, the second after it. In neither rou
 | off-roader | 1 | 1 | 9 | |
 | sports car | 3 | 0 | 7 | |
 | bus | 0 | 0 | 8 | |
+| lorry | 1 | 0 | 6 | |
+| sound truck | 0 | 1 | 1 | |
+| saloon | 0 | 1 | 4 | |
 
-Lorry, sound truck and saloon: 1, 0 and 0 in the first round. On the phone only the saloon, one minute, mostly straight on.
+On the phone only the saloon, one minute, mostly straight on.
 
 ## Not played
 The ten minutes for each vehicle that the order asks for. Boats. Outside Bangkok. Night and rain. With sound. On a real phone.
