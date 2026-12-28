@@ -76,6 +76,7 @@ export function ambience(w) {
     cool = w.wild ? 1 : ss(1300, 1900, high),
     // in the last hour of the night even the crickets thin out
     small = about(h, 4.9, 1.1);
+  const surf = exp(-max(0, sea - 20) / 420) * (0.55 + 0.45 * wind) * exp(-up / 260);
   const beds = {
     // traffic
     // it comes over the roofs everywhere, and it is twice as loud where a street is near
@@ -100,7 +101,7 @@ export function ambience(w) {
     'wind.high': cl(ss(500, 1700, high) * (1 - 0.75 * forest) + 0.8 * ss(25, 260, up)) * (0.25 + 0.75 * wind) * fair,
     'wind.low': cl(0.03 + 0.95 * wind ** 1.3) * (0.35 + 0.65 * ss(5, 120, up + 60 * (n.water || 0) + 40 * fields)) * (1 - 0.7 * roof),
     // water
-    'sea.far': exp(-max(0, sea - 20) / 420) * (0.55 + 0.45 * wind) * exp(-up / 260),
+    'sea.far': surf, 'sea.swell': surf,
     'water.stream': near(w.stream, 7, 90) * low, 'water.fall': near(w.fall, 18, 900) * exp(-up / 300),
     'water.lap': near(w.still, 6, 60) * low * (0.6 + 0.4 * wind),
     // rain: everywhere in the air; what one hears of the drops is what they land on
