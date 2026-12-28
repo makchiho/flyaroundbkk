@@ -1041,7 +1041,7 @@ export const DO = {
         run.groups = [];
         run.talk = new Talk(s.lines, run, 'scene');
         if (s.scene?.hour !== undefined) W.clock(s.scene.hour, 4);
-        if (s.scene?.sky) W.weather(s.scene.sky, 6);
+        if (s.scene?.sky) W.weather(s.scene.sky, 0); // with the cut
         run.stage({ who: s.who, at: null, cast: { [s.who]: null }, ...s.scene });
       }
       run.ui.goal = null;

@@ -148,7 +148,7 @@ export default [
         ['timsam', 'แปดสิบคน เรียนจบพร้อมกันหกสิบปีก่อน ฟันรวมกันสามร้อยซี่', 'Eighty old classmates, sixty years on. About three hundred teeth between them.'],
       ], { scene: { hour: 6, sky: 'clear' } }), // prettier-ignore
       ride('pickup', 'dimsum-road', { as: 'steam' }),
-      go('samila-beach', { by: 'pickup', carry: 'dimsum', time: 160, r: 14, goal: ['ส่งติ่มซำร้อยเข่งที่แหลมสมิหลา', 'A hundred baskets to Samila Beach'], music: 'drive', talk: [
+      go('samila-beach', { by: 'pickup', carry: 'dimsum', time: 178, r: 14, goal: ['ส่งติ่มซำร้อยเข่งที่แหลมสมิหลา', 'A hundred baskets to Samila Beach'], music: 'drive', talk: [
         [['timsam', '(วิทยุ) เลี้ยวขวาแล้วขนมจีบไหลซ้าย จำไว้', '(radio) Turn right and the dumplings slide left. Remember that.', { at: 0.1 }]],
         [['timsam', '(วิทยุ) เมืองเก่าถนนแคบ ลุงฝั่งขวาไม่เคยหลบใคร', '(radio) Old town, narrow streets. The gentleman on the right yields to nobody.', { at: 0.45 }]],
       ], oops: { spill: ['ซาลาเปากลิ้งลงทะเลสาบ มันลอยนะ', 'The buns are in the lake. They float, though.'] } }), // prettier-ignore
@@ -163,7 +163,7 @@ export default [
             0: ['spot', [-2.2, -5, 1.95], [0.6, 7, 0.9], 56, 0.4],
             1: ['close', 'somsi'],
             2: ['close', 'tawichai'],
-            3: ['two', 'somsi', 'tawichai'],
+            3: ['over', 'somsi', 'tawichai'],
             4: ['spot', [-7.5, 3, 3.4], [2.6, 8, 0.8], 58, 1.2],
           },
         },
@@ -293,8 +293,16 @@ export default [
       cook('nora', [
         [0, 'left', 'ซ้าย', 'Left'], [1, 'right', 'ขวา', 'Right'], [2, 'up', 'ปีกขึ้น', 'Wings'], [4, 'left', 'ซ้าย', 'Left'], [5, 'right', 'ขวา', 'Right'], [6, 'up', 'ปีกขึ้น', 'Wings'],
         [8, 'right', 'หมุน', 'Turn'], [9, 'right', 'หมุน', 'Turn'], [10, 'left', 'ซ้าย', 'Left'], [11, 'right', 'ขวา', 'Right'], [12, 'left', 'ซ้าย', 'Left'], [13, 'use', 'นิ่ง', 'Freeze'],
-      ], { rounds: 3, bpm: 88, pass: 0.5, tune: 'nora', goal: ['รำตามครูโนรา', 'Dance after Kru Nora'], oops: { missed: ['นกตกต้นไม้ เอาใหม่', 'The bird fell out of the tree. Again.'] } }), // prettier-ignore
-      say(
+      ], { rounds: 3, bpm: 88, pass: 0.5, tune: 'nora', scene: { at: 'nakhonsi-square', cast: { nora: [-0.75, 0.5, 6, 'dance'] }, you: [0.85, -0.35, -4, 'dance'] }, shots: {
+        0: ['spot', [0.5, 5.2, 1.35], [0, 0, 1.15], 40, 0.25], 12: ['spot', [-3.4, 3.1, 1.2], [0.2, 0, 1.2], 42, 0.25], 24: ['spot', [2.9, 3.6, 1.6], [-0.1, 0, 1.1], 42, 0.25],
+      }, goal: ['รำตามครูโนรา', 'Dance after Kru Nora'], oops: { missed: ['นกตกต้นไม้ เอาใหม่', 'The bird fell out of the tree. Again.'] } }), // prettier-ignore
+      scene(
+        {
+          at: 'nakhonsi-square',
+          cast: { nora: [-0.75, 0.5, 125] },
+          you: [0.85, -0.35, 298],
+          shots: { 0: ['close', 'nora'], 1: ['over', 'nora', 'you'], 2: ['two', 'nora', 'you'] },
+        },
         ['nora', '...ไม่สวยเลย', '...That wasn’t pretty at all.'],
         ['nora', 'แต่มันบิน ฉันเห็น', 'But it flew. I saw it.', { mood: 'soft' }],
         [

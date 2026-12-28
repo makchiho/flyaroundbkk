@@ -305,7 +305,8 @@ function step(dt) {
   // over the player's shoulder nobody stands in the picture between the lens and the body: they thin out while they pass
   // (in a scene of a story the lens goes close to its people on purpose)
   const shoulder = me.on === 'foot' && !view.eyes,
-    filmed = !!play.story?.run?.ui.wide,
+    // while one plays or dances along the bars are away, and it is filmed all the same
+    filmed = !!(play.story?.run?.ui.wide || (play.story?.run?.ui.beat && play.story.run.staged)),
     // so near the lens one fills a quarter of the picture; as in js/traffic/gait.js
     lens = min(2.1, max(1.2, Math.hypot(me.x - eye.x, me.z - eye.z) * 0.7));
   for (const p of list) {

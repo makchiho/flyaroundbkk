@@ -9,6 +9,8 @@ first table has not been played.
 | Durians to Chanthaburi (east/pebble) | computer | the tables on foot, both scenes, the load lost on purpose twice; 3 km of the 8 km drive with real keys |
 | A Storm (east/light) | computer | the first and the last scene, the whole voyage and the landing with real keys; the bulb broken on purpose, the time run out on purpose; to the card |
 | A Flute on Koh Samet (side/rayong) | computer | from the first word to the card with real keys |
+| A Hundred Baskets (side/songkhla) | computer | the talk, the drive three times (time run out twice), the party |
+| The Nora Dance (side/nakhonsi) | computer | the talk, the dance with real keys, half the drive, both last scenes |
 
 | where | what was wrong | kind | |
 | --- | --- | --- | --- |
@@ -39,3 +41,9 @@ first table has not been played.
 | rayong, and every scene with a sky of its own | began in the storm of the story before, the sun came out in mid-sentence | 2 | mended, `enter` in engine.js: the sky is part of the cut |
 | rayong, pole, bell, seas | boats set down on open water looked away from the goal | 2 | mended, `leap` in engine.js: the bow points to where it goes on |
 | cooking and music | the note with a dot named no key | 2 | mended, "E" on a keyboard (hud/story.js) |
+| songkhla, and wherever a story lets people stand | Hia Tim stood a metre up, on the saddle of a parked scooter | 1 | mended: js/th/roadside/standing.js keeps those 209 places free; test story-spots.mjs |
+| songkhla | the pick-up stood so that one had to turn round in the traffic at once; too little time for a careful driver | 2 | mended |
+| songkhla | a lantern pole between the two old classmates, "Sit here. Next to me." | 2 | mended |
+| nakhonsi | "Dance after Kru Nora": nobody danced, one looked at a road | 1 | mended: she dances, the player dances along (`you: [.., 'dance']`), her verdict is a scene |
+| cooking and music with a stage | whoever stood between camera and player vanished | 2 | mended, `filmed` in js/th/folk/index.js |
+| songkhla | eighty classmates, some fifteen at the tables | 3 | |

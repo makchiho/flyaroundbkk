@@ -1623,6 +1623,7 @@ export function read(dt) {
     else if ((l[1] -= dt) < 0 && hypot(a.E - me.E, a.N - me.N) > 25) (actor(l[0], null), leaving.splice(i, 1));
   }
 }
+let danced = false; // the player, a frame ago
 /** Hands off while a scene is on or something is cooked; keys are read before they are taken away. Called by js/play/index.js */
 export function hands(input, still) {
   input.still = !!still;
@@ -1809,6 +1810,10 @@ export function ease(run, dt) {
   if (load) lug(load);
   else lug(...(s.lies ?? s.spec?.lies ?? [null]));
   raise(s.you === 'lamp' || s.spec?.you?.[3] === 'lamp');
+  // who is asked to dance in a scene does so
+  const dances = !!W.stage && play.mode === 'foot' && (s.spec ?? s.scene)?.you?.[3] === 'dance';
+  if (dances !== (walk.body.act === 'dance') && (dances || danced)) play.act(dances ? 'dance' : null);
+  danced = dances;
   walk.manner.down = (W.stage && play.mode === 'foot' && DOWN[(s.spec ?? s.scene)?.you?.[3]]) || null;
   // nobody leans over the pan while something is cooked
   if ((s.do === 'cook') !== cooking && !W.stage) {

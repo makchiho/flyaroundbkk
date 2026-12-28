@@ -37,6 +37,7 @@ import { poles, bends, edges, grades, stones, stops, bridge } from './along.js';
 import { cooks, deliveries, highway, morning, street } from './life.js';
 import { corners, entrances } from './corners.js';
 import { shapes } from './solids.js';
+import { standing } from './standing.js';
 const BAR_ROOM = 3.6; // metres round a beach bar: its steps go down about two, and one wants to get to them
 const NAMES = KINDS.map((k) => k.name),
   FACE = [0, 3, 1, 2], // the order of the walls in the map
@@ -93,6 +94,8 @@ export function furnish({
       next: next.map((l) => new Line(l, -1, ME)), // roads of the cells around, close to the edge: theirs to furnish, but the ground is taken
     },
     g = C.ground;
+  // where a story lets people stand nothing is parked, or they would stand on its saddle
+  for (const [x, y] of standing(mid, half)) g.take(x, y, 2);
   C.spans = C.lines.filter((l) => l.f & BRIDGE);
   C.decks = C.lines.filter((l) => l.h);
   C.lines = C.lines.filter((l) => !l.h);
