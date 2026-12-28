@@ -1486,10 +1486,11 @@ export function stream(eye, focus) {
     }
   }
   for (const q of quarters.values()) if (q.old) q.build();
-  // Where pictures take long to draw, building gets its share of that time too, or a place would stand half built for minutes. More of it while
-  // somebody hangs in the air until their street is finished
+  // Where pictures take long to draw, building gets its share of that time too, or a place would stand half built for minutes. While
+  // somebody hangs in the air until their street is finished it is the same for every picture: they look on, and a share of long pictures makes them longer
+  awaited.most = Q.slim ? 8 : 28; // (measured with tools/dev/hud/firststep.mjs: a phone is there no later with 8, a computer would be about 2 s later)
   const now = performance.now(),
-    share = Math.min(80, (now - streamed) * (awaited.at ? 0.4 : waiting(eye, 3000) ? 0.2 : 0.1));
+    share = awaited.at ? awaited.most : Math.min(80, (now - streamed) * (waiting(eye, 3000) ? 0.2 : 0.1));
   streamed = now;
   // beneath a map that covers everything building gets nearly all of it, once the flight on that map is over
   if (!Q.blind) dark = now;

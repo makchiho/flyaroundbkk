@@ -71,3 +71,21 @@ places, not only when all else is ready: laptop **6.3 s** (5.6 to 7.1), phone 2.
 the game has taken the tap up, 1 to 2 s until poles and stands have their places, 1.5 s for their models and what is made by hand near by.
 Tried and dropped: no work at all for the rest of the city while somebody waits (laptop 1 s slower: some of what is awaited comes out of that queue); 0.4 instead of 1 s of grace
 for the streets around (0.3 s, within the noise, and houses might be missing).
+
+### The picture while one waits (28 December, evening)
+
+`firststep.mjs` now also says how long the picture stood still until the first step: in the middle, one time in ten, at the worst.
+
+- The work somebody waits for took 40 % of a picture's time, up to 80 ms, and up to 60 more for what is solid: long pictures made the next ones longer. Now it is the same for each
+  picture (`awaited.most`): 8 ms and 4 for what is solid on a phone, 28 and 14 on a computer.
+- The player's own body was made in one go (0.2 s on the phone, 0.5 s on the laptop): in nine pieces now (`making` in js/play/hero/figures.js).
+
+| | before | after |
+| --- | --- | --- |
+| phone: first step, s | 2.9 (2.5 - 3.3) | 2.8 (2.4 - 3.2) |
+| phone: still, ms, middle / 1 in 10 / worst | 125 / 217 / 330 | 74 / 129 / 204 |
+| laptop, in turns: first step, s | 7.5 (6.6 - 8.5) | 7.2 (5.3 - 9.0) |
+| laptop: still, ms | 316 / 490 / 756 | 233 / 395 / 571 |
+
+(Means of four runs on the phone, six on the laptop; this machine was slower than at noon.) A limit on the queue is no limit on one job: single ones of 40 to 150 ms are left, the hospital's and
+the shops' signs (js/hero/sign.js, js/hero/pathum/hospital.js), the print of the roadside (js/th/roadside/sheet.js, 173 ms to hand its picture to the card), shaders seen for the first time.
