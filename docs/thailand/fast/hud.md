@@ -89,3 +89,11 @@ for the streets around (0.3 s, within the noise, and houses might be missing).
 
 (Means of four runs on the phone, six on the laptop; this machine was slower than at noon.) A limit on the queue is no limit on one job: single ones of 40 to 150 ms are left, the hospital's and
 the shops' signs (js/hero/sign.js, js/hero/pathum/hospital.js), the print of the roadside (js/th/roadside/sheet.js, 173 ms to hand its picture to the card), shaders seen for the first time.
+
+### Menus and driving (28 December, evening): looked at, nothing changed
+
+- Opening the menu 2 to 7 ms of script, each of its pages 2 to 12 ms (departures most), closing 2 to 3 ms, phone size and computer; the longest of the 16 pictures after it was mostly
+  18 to 27 ms, as when nothing is opened. More only at the passport (36, 36 and once 99 ms on the phone, 53 on the computer), the jobs (46) and the radio (68, computer only); on the computer
+  one picture of 100 ms also came with nothing opened, so single long ones there are not surely the menu's. Measured once each, with a script that is not in the repository.
+- Driving along a way, phone, `cost.mjs --only drive`: 0.27 ms of script a picture for all that is written over it, 0.2 ms styles, 0.17 ms layout, paint and layers. The small map is the
+  dearest single thing with 0.05 to 0.08 ms. What the graphics card pays for it cannot be measured here.
