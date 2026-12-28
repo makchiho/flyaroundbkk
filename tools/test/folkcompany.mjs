@@ -171,4 +171,37 @@ test('sellers have something to sell in every region, at a price', () => {
   }
   assert.equal(wares('office', 'north', 0.3), null);
 });
+test('under a roof alms become a blessing, and a hall without room for it stays empty', () => {
+  for (const room of [true, false]) {
+    let seen = 0;
+    for (let k = 0; k < 40; k++) {
+      const { me, C, now } = stage({ at: 'temple', hour: 6.3 });
+      me.x = k * 700;
+      C.w.roofed = () => true;
+      C.w.clear = () => room;
+      for (let i = 0; i < 60; i++) C.step(0.1, now);
+      for (const q of C.squares.values()) {
+        assert.notEqual(q.name, 'alms');
+        if (q.name === 'blessing') seen++;
+      }
+    }
+    assert.ok(room ? seen > 0 : !seen, `room ${room}: ${seen}`);
+  }
+});
+test('monks do not sit down in the middle of a crowd, and the search for a scene ends', () => {
+  for (const room of [true, false]) {
+    for (let k = 0; k < 40; k++) {
+      const { me, C, now } = stage({ at: 'temple', hour: 6.3 });
+      me.x = k * 700;
+      C.w.roofed = () => true;
+      C.w.crowded = () => true;
+      C.w.clear = () => room;
+      for (let i = 0; i < 60; i++) C.step(0.1, now);
+      for (const q of C.squares.values()) {
+        assert.notEqual(q.name, 'alms');
+        assert.notEqual(q.name, 'blessing');
+      }
+    }
+  }
+});
 console.log(n, 'groups of checks passed');

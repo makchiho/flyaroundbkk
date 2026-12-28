@@ -189,7 +189,8 @@ void main() {
 `;
 
 export class Close {
-  constructor({ big = 4, small = 22, budget = 0 } = {}) {
+  constructor({ big = 4, small = 22, keep = 90, budget = 0 } = {}) {
+    this.keep = keep; // sewn bodies kept for the next who look the same
     this.budget = budget; // triangles for all of them together; 0: no limit and whole bodies
     const places = [];
     let v = 0,
@@ -328,7 +329,7 @@ export class Close {
         most: this.budget && FEW[kind],
         d: d + (kind === 'big' ? 3 : 0),
       });
-      if (this.shapes.size > 90) {
+      if (this.shapes.size > this.keep) {
         // forgets the one that has not been worn for longest
         let old = null;
         for (const [k, q] of this.shapes) if (q.state === 'here' && (!old || q.used < old[1].used)) old = [k, q];

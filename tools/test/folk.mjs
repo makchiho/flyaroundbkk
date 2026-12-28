@@ -171,4 +171,40 @@ test('close up they wear what they wore from afar, and a child is never fitted',
   }
   assert.ok(some / all > 0.85, `dressed ${some} of ${all}`);
 });
+test('a monk has words of his own for everything, and nobody else uses them', () => {
+  const words = {
+    place: ['วัด', 'the temple'],
+    turn: ['ตรงไป', 'straight ahead'],
+    far: ['1 กิโล', 'one kilometre'],
+    compass: ['เหนือ', 'north'],
+    item: 'x',
+    baht: 1,
+  };
+  const his = new Set([...lines.values()].flat().filter((l) => l.want.role?.includes('monk')).map((l) => l.n)); // prettier-ignore
+  for (const topic of lines.keys()) {
+    if (topic.startsWith('ask.')) continue;
+    for (const region of ['central', 'north', 'isan', 'south'])
+      for (const hour of [2, 6, 12, 17, 20])
+        for (const wx of ['clear', 'rain', 'hot'])
+          for (const age of ['grown', 'old'])
+            for (const role of ['monk', 'walker', 'keeper']) {
+              const l = say(
+                topic,
+                { sex: 'm', age, role, name: ['ก', 'A'] },
+                { hour, month: 12, wx, region, near: 'river' },
+                words,
+                (hour * 0.137 + wx.length * 0.21) % 1,
+              );
+              if (role === 'monk') assert.ok(l && his.has(l.n) && !/ครับ|ผม|undefined|\{/.test(l.th + l.en), `${topic}: ${l?.en}`);
+              else assert.ok(!l || !his.has(l.n), `${role} says: ${l?.en}`);
+            }
+  }
+});
+// whoever is asked for as an elder is old, grown and grey, and without dark glasses, whatever the roll
+for (let i = 0; i < 400; i++) {
+  const row = dressFor(roller(i * 7919 + 3), 'elder', 'stand'),
+    q = whoIs(row, 0, i / 400, 'elder');
+  assert.ok(q.close && q.age === 'old' && q.role === 'elder', `elder ${i}: ${q.age}`);
+}
+n++;
 console.log(n, 'groups of checks passed');

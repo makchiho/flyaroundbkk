@@ -238,6 +238,140 @@ function board() {
   for (const [i, j, c] of men) s.to(at(i, j)[0], 0.457, at(i, j)[1]).lathe([[0.016, 0], [0.015, 0.012], [0.007, 0.022], [0.009, 0.032], [0, 0.038]], 8, c ? WHITE : [30, 14, 8]); // prettier-ignore
   return s;
 }
+// a hammock under a small roof of leaves, 2.7 m long towards +z; whoever lies in it has the hips at 0.5 m
+function hammock() {
+  const s = S(),
+    N = 12,
+    M = 6,
+    rows = [];
+  for (const x of [-0.72, 0.72])
+    for (const z of [-1.3, 1.3])
+      s.to(x, 0, z).tube(
+        [
+          [0, 0, 0],
+          [0, 2.02, 0],
+        ],
+        0.036,
+        6,
+        WOOD,
+      );
+  s.to();
+  for (const z of [-1.3, 1.3])
+    s.tube(
+      [
+        [-0.8, 1.3, z],
+        [0.8, 1.3, z],
+      ],
+      0.03,
+      6,
+      WOOD,
+    );
+  for (const z of [-1, 1])
+    s.tube(
+      [
+        [0, 1.3, z * 1.3],
+        [0, 1.04, z * 1.02],
+      ],
+      0.012,
+      5,
+      PALE,
+    );
+  for (let i = 0; i <= N; i++) {
+    const u = (i / N) * 2 - 1,
+      half = 0.06 + 0.36 * Math.sqrt(1 - u * u),
+      low = 0.36 + 0.68 * u * u;
+    rows.push(
+      Array.from({ length: M + 1 }, (_, j) => {
+        const v = (j / M) * 2 - 1;
+        return s.dot(
+          [half * v, low + 0.2 * v * v * (1 - u * u), u * 1.02],
+          [-0.6 * v, 1, -0.6 * u],
+          i % 2 ? TINT : [150, 146, 134],
+        );
+      }),
+    );
+  }
+  for (let i = 0; i < N; i++)
+    for (let j = 0; j < M; j++)
+      s.index.push(rows[i][j], rows[i + 1][j], rows[i][j + 1], rows[i][j + 1], rows[i + 1][j], rows[i + 1][j + 1]);
+  // the roof: four courses of leaves on each side, each lying over the one below
+  for (const m of [-1, 1])
+    for (let k = 0; k < 4; k++)
+      s.to(m * (0.16 + 0.29 * k), 2.36 - 0.13 * k, 0, [2, -m * 0.5]).box(0.4, 0.035, 3.1, k % 2 ? STRAW : [138, 104, 56]);
+  return s;
+}
+// the bamboo bench under every house, big enough to sleep on; its top is 0.42 m high
+function daybed() {
+  const s = S();
+  for (const x of [-0.85, 0.85])
+    for (const z of [-0.42, 0.42])
+      s.to(x, 0, z).tube(
+        [
+          [0, 0, 0],
+          [0, 0.38, 0],
+        ],
+        0.035,
+        6,
+        WOOD,
+      );
+  s.to();
+  for (const z of [-0.42, 0.42])
+    s.tube(
+      [
+        [-0.98, 0.36, z],
+        [0.98, 0.36, z],
+      ],
+      0.03,
+      6,
+      PALE,
+    );
+  for (let i = 0; i < 9; i++) s.to(0, 0.405, -0.48 + 0.12 * i).box(1.96, 0.022, 0.1, i % 2 ? PALE : [170, 126, 74]);
+  return s;
+}
+// a long rod for the evening, its tip bent by the lead
+const rod = () =>
+  S().tube(
+    [
+      [0, -0.35, 0],
+      [0, 0.9, 0],
+      [0, 2.1, 0.03],
+      [0, 2.9, 0.16],
+      [0, 3.3, 0.34],
+    ],
+    0.009,
+    5,
+    [40, 30, 20],
+  );
+// a clay stove full of charcoal with a pot on it, 0.62 m high
+const stove = () =>
+  S()
+    .lathe(
+      [
+        [0, 0],
+        [0.15, 0],
+        [0.13, 0.05],
+        [0.19, 0.27],
+        [0.19, 0.3],
+        [0.15, 0.3],
+        [0.13, 0.24, SHINE],
+        [0, 0.24, SHINE],
+      ],
+      14,
+      [150, 74, 40],
+    )
+    .lathe(
+      [
+        [0.1, 0.31, BLACK],
+        [0.2, 0.36, BLACK],
+        [0.215, 0.5],
+        [0.225, 0.515],
+        [0.2, 0.515],
+        [0.19, 0.48, [120, 96, 60]],
+        [0, 0.48, [120, 96, 60]],
+      ],
+      16,
+      STEEL,
+    );
 function loom() {
   const s = S();
   for (const x of [-0.6, 0.6]) {
@@ -281,6 +415,72 @@ function guitar() {
     .lathe([[0, -0.045], [0.135, -0.045], [0.135, -0.045], [0.135, 0.045], [0.135, 0.045, PALE], [0, 0.0455, PALE]], 18, WOOD)
     .to(0, 0.58, 0.035).box(0.05, 0.5, 0.022, WOOD)
     .to(0, 0.9, 0.03).box(0.07, 0.16, 0.016, WOOD); // prettier-ignore
+}
+// the northern three. salo: half a coconut with a skin, a long neck with two pegs, a spike below; y up the neck, z to the listener
+const salo = () =>
+  S()
+    .to(0, 0, 0, [0, PI / 2])
+    .lathe([[0, -0.075], [0.05, -0.062], [0.08, -0.03], [0.088, 0.01], [0.088, 0.03], [0.088, 0.03, WHITE], [0, 0.032, WHITE]], 18, [58, 34, 18])
+    .to().tube([[0, -0.17, 0], [0, -0.08, 0]], 0.008, 6, WOOD).tube([[0, 0.07, 0], [0, 0.3, 0], [0, 0.62, 0]], 0.014, 8, WOOD)
+    .to(0, 0.63, 0).ball(0.02, 6, PALE)
+    .to().tube([[-0.055, 0.52, 0], [0.055, 0.52, 0]], 0.006, 5, PALE).tube([[-0.055, 0.56, 0], [0.055, 0.56, 0]], 0.006, 5, PALE)
+    .tube([[-0.006, -0.05, 0.036], [-0.006, 0.04, 0.045], [-0.006, 0.55, 0.018]], 0.0012, 3, STEEL).tube([[0.006, -0.05, 0.036], [0.006, 0.04, 0.045], [0.006, 0.55, 0.018]], 0.0012, 3, STEEL); // prettier-ignore
+const bow = () =>
+  S().tube([[0, -0.08, 0], [0, 0.1, 0.012], [0, 0.36, 0.03], [0, 0.56, 0.006]], 0.005, 6, WOOD).tube([[0, -0.05, -0.012], [0, 0.55, -0.002]], 0.0025, 4, WHITE); // prettier-ignore
+function sueng() {
+  const s = S()
+    .to(0, 0, 0, [0, PI / 2])
+    .lathe([[0, -0.035], [0.135, -0.035], [0.145, -0.03], [0.145, 0.03], [0.145, 0.03, PALE], [0.03, 0.032, PALE], [0.03, 0.032, BLACK], [0, 0.031, BLACK]], 22, [112, 66, 30])
+    .to(0, 0.36, 0.022).box(0.036, 0.46, 0.024, WOOD)
+    .to(0, 0.66, 0.012).box(0.048, 0.16, 0.018, WOOD); // prettier-ignore
+  for (let i = 0; i < 7; i++) s.to(0, 0.2 + 0.052 * i, 0.038).box(0.034, 0.006, 0.01, PALE);
+  for (const x of [-0.012, -0.004, 0.004, 0.012])
+    s.to().tube(
+      [
+        [x, -0.08, 0.042],
+        [x, 0.6, 0.046],
+      ],
+      0.001,
+      3,
+      STEEL,
+    );
+  for (const y of [0.63, 0.69])
+    s.to().tube(
+      [
+        [-0.06, y, 0.012],
+        [0.06, y, 0.012],
+      ],
+      0.006,
+      5,
+      PALE,
+    );
+  s.to(0, -0.085, 0.037).box(0.06, 0.012, 0.012, WOOD);
+  return s;
+}
+const taphon = () =>
+  S().lathe([[0, -0.235, WHITE], [0.105, -0.235, WHITE], [0.112, -0.228], [0.135, -0.13], [0.148, 0], [0.14, 0.13], [0.122, 0.228], [0.115, 0.235, WHITE], [0, 0.235, WHITE]], 20, [104, 44, 20]).lathe([[0.119, -0.205], [0.122, -0.2], [0.126, -0.185], [0.122, -0.19]], 20, PALE).lathe([[0.13, 0.185], [0.134, 0.19], [0.13, 0.205], [0.127, 0.2]], 20, PALE); // prettier-ignore
+// a deck chair for a foot massage: seat 0.42 m high, the back at 45 degrees, and the padded stool for the feet
+function lounger() {
+  const s = S();
+  for (const x of [-0.29, 0.29]) {
+    s.to().tube([[x, 0, 0.24], [x, 0.58, 0.2], [x, 0.58, -0.34]], 0.022, 6, WOOD).tube([[x, 0, -0.62], [x, 0.34, -0.18], [x, 0.36, 0.24]], 0.022, 6, WOOD); // prettier-ignore
+    s.to(x, 0.6, -0.06).box(0.07, 0.025, 0.56, WOOD);
+  }
+  s.to(0, 0.375, 0.02).box(0.54, 0.09, 0.5, TINT);
+  s.to(0, 0.68, -0.41, [0, -PI / 4]).box(0.54, 0.86, 0.09, TINT);
+  s.to(0, 0.35, 0.85).box(0.46, 0.1, 0.34, TINT);
+  for (const x of [-0.19, 0.19])
+    for (const z of [0.72, 0.98])
+      s.to().tube(
+        [
+          [x, 0, z],
+          [x, 0.31, z],
+        ],
+        0.018,
+        6,
+        WOOD,
+      );
+  return s;
 }
 // sixteen pipes of bamboo in two rows, through a chest of wood that one blows into; its zero is at the lips, the rows run away from them
 function khaen() {
@@ -490,6 +690,10 @@ export const SHAPES = {
   sickle: () => S().tube([[0, -0.06, 0], [0, 0.06, 0]], 0.013, 6, WOOD).tube([[0, 0.06, 0], [0.03, 0.16, 0], [0.1, 0.21, 0], [0.18, 0.2, 0, 0.002]], 0.006, 4, STEEL),
   longdrum: () => S().lathe([[0, -0.42], [0.1, -0.42], [0.105, -0.4], [0.045, -0.18], [0.06, -0.05], [0.12, 0.12], [0.118, 0.2], [0.11, 0.215, WHITE], [0, 0.22, WHITE]], 16, TINT),
   guitar,
+  salo,
+  bow,
+  sueng,
+  taphon,
   khaen,
   hammer: () => S().tube([[0, -0.1, 0], [0, 0.2, 0]], 0.012, 6, PALE).to(0.01, 0.21, 0).box(0.11, 0.03, 0.03, STEEL),
   // four long curved nails of brass over the fingers of a dancer, with a red tassel each
@@ -506,7 +710,7 @@ export const SHAPES = {
   // a northern sword: a long hilt and a narrow blade with a little bend
   sword: () => S().tube([[0, -0.15, 0], [0, 0.09, 0]], 0.012, 7, [70, 20, 12]).lathe([[0, 0.09], [0.024, 0.09], [0.024, 0.1], [0, 0.1]], 10, [170, 120, 34]).lathe([[0, -0.17], [0.015, -0.165], [0.015, -0.15], [0, -0.148]], 8, [170, 120, 34]).tube([[0, 0.1, 0, 0.007], [0.004, 0.35, 0, 0.009], [0.02, 0.6, 0, 0.009], [0.05, 0.76, 0, 0.001]], 0.008, 4, [190, 194, 200]),
   // a small lute of the north, held by its neck
-  sueng: () => S().tube([[0, 0.24, 0], [0, -0.3, 0]], 0.014, 6, [70, 34, 14]).box(0.03, 0.09, 0.02, [70, 34, 14]).to(0, -0.4, 0, [0, PI / 2]).lathe([[0, -0.03], [0.1, -0.028], [0.125, 0], [0.1, 0.028], [0, 0.03]], 20, [120, 62, 24]).to(0, -0.38, 0.031, [0, PI / 2]).lathe([[0, -0.002], [0.026, -0.002], [0.026, 0.002], [0, 0.002]], 12, [20, 10, 6]).to(0, 0, 0.034).tube([[-0.006, 0.18, -0.012], [-0.006, -0.46, 0]], 0.0012, 3, STEEL).tube([[0.006, 0.18, -0.012], [0.006, -0.46, 0]], 0.0012, 3, STEEL),
+  lute: () => S().tube([[0, 0.24, 0], [0, -0.3, 0]], 0.014, 6, [70, 34, 14]).box(0.03, 0.09, 0.02, [70, 34, 14]).to(0, -0.4, 0, [0, PI / 2]).lathe([[0, -0.03], [0.1, -0.028], [0.125, 0], [0.1, 0.028], [0, 0.03]], 20, [120, 62, 24]).to(0, -0.38, 0.031, [0, PI / 2]).lathe([[0, -0.002], [0.026, -0.002], [0.026, 0.002], [0, 0.002]], 12, [20, 10, 6]).to(0, 0, 0.034).tube([[-0.006, 0.18, -0.012], [-0.006, -0.46, 0]], 0.0012, 3, STEEL).tube([[0.006, 0.18, -0.012], [0.006, -0.46, 0]], 0.0012, 3, STEEL),
   // a paddle of wood for pans and vats: it lies the way from the right hand through the left, as the act 'stir' holds them
   stirrer: () => {
     const on = (l) => [0.857 * l, 0.325 * l, -0.401 * l];
@@ -554,6 +758,12 @@ export const SHAPES = {
   pole: () => S().tube([[0, 0, 0], [0, 3.6, 0]], 0.03, 7, PALE),
   guitarcase,
   heap: () => S().lathe([[0.62, 0], [0.48, 0.16], [0.25, 0.34], [0, 0.42]], 14, [120, 92, 60]),
+  earth: () => S().lathe([[0.6, 0], [0.5, 0.1], [0.34, 0.2], [0.2, 0.23], [0.08, 0.31], [0, 0.32]], 9, [44, 30, 19]),
   bricks,
+  hammock,
+  daybed,
+  lounger,
+  rod,
+  stove,
 };
 export const names = Object.keys(SHAPES);
