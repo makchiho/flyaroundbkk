@@ -7,7 +7,7 @@ registerHooks({
       ? { url: 'data:text/javascript,export class DataTexture{};export const RGBAFormat=0,FloatType=0;', shortCircuit: true }
       : next(name, c),
 });
-const { Company } = await import('../../js/th/folk/company.js'),
+const { Company, covers } = await import('../../js/th/folk/company.js'),
   { Minds } = await import('../../js/th/folk/mind.js'),
   { SCENES, ball } = await import('../../js/th/folk/scenes.js'),
   { scenes } = await import('../../js/th/folk/who.js'),
@@ -211,5 +211,20 @@ test('monks do not sit down in the middle of a crowd, and the search for a scene
       }
     }
   }
+});
+test('nobody of a story thins out in its scenes, on open ground neither', () => {
+  const { C, now } = stage();
+  // y null: a beach, where nobody has said how high the floor is
+  for (const [id, y] of [
+    ['story/jood', null],
+    ['story/ploy', 1.2],
+    ['aunt', null],
+  ])
+    C.put({ id, E: 1, N: 2, y, role: 'market' });
+  for (let i = 0; i < 20; i++) C.step(0.1, now);
+  const p = (id) => C.w.minds.guests.get(id);
+  assert.ok(p('story/jood') && p('aunt'));
+  for (const id of ['story/jood', 'story/ploy']) (assert.ok(!covers(p(id), true), id), assert.ok(covers(p(id), false), id));
+  assert.ok(covers(p('aunt'), true));
 });
 console.log(n, 'groups of checks passed');

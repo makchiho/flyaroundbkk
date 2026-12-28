@@ -101,6 +101,11 @@ const CASES = {
       () => PL.mode === 'drive' && PL.ride && document.querySelector('#hud > .stick')?.checkVisibility(),
       'at the wheel',
     );
+    // nobody has touched a pedal yet: the stick pushed forward drives too
+    await p.evaluate(() => (window.WAS = [PL.me.x, PL.me.z]));
+    await drag(put, ...(await middle(p, '#hud > .stick')), 0, -50);
+    await until(p, () => Math.hypot(PL.me.x - WAS[0], PL.me.z - WAS[1]) > 0.5, 'Drive: the stick alone drives', 3);
+    await put('touchEnd');
     const [x, y] = await middle(p, '#hud .p-gas');
     await p.evaluate(() => (window.WAS = [PL.me.x, PL.me.z]));
     await put('touchStart', x, y);
@@ -108,6 +113,12 @@ const CASES = {
     await put('touchEnd');
     await drag(put, ...(await middle(p, '#hud > .stick')), 50, 0);
     await until(p, () => PL.input.steer > 0.5, 'Drive: the thumb turns the wheel', 1);
+    await put('touchEnd');
+    await p.evaluate(() => document.querySelector('#hud').classList.remove('first')); // the horn comes once the pedals are known
+    await put('touchStart', ...(await middle(p, '#hud .p-horn')));
+    await wait(0.2);
+    await put('touchEnd');
+    await until(p, () => document.querySelector('#snd').getAttribute('aria-pressed') === 'true', 'Drive: the horn is heard', 6);
   },
   async fly({ p, put }) {
     await p.locator('#go [data-go=fly]').tap();

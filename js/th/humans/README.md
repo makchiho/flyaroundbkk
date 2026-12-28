@@ -6,6 +6,7 @@ The stylised figures of Grab3D (CC0 1.0, pages looked at on 27 December 2026: gr
 |---|---|---|
 | `st-shirt`, `st-blouse`, `st-office` `.bin`, `.webp`, `-n.webp`, `-m.webp` (masks, 512 px, for both files) | for the player and whoever stands close: 14,000 and 3,000 triangles, pictures 1024 px | 0.7 to 0.8 MB each |
 | the same with `-far.bin`, `-512.webp`, `-n-512.webp`, `-256.webp`, `-m-256.webp` | for the crowd: 3,000 with the picture; 700 with a small one of its own (`-256`), a good part of it the face; 150 with the colour in the corners (`colour`, `mask`) | 0.27 to 0.3 MB each, masks counted |
+| `-far.bin` once more, `-512.webp`, `-m-512.webp` | for the seven of the crowd, the 3,000 are made anew by `tools/people/phone.py` (after `stylized.py`): a face of 430 to 730 triangles instead of about a hundred, soft normals in it, a picture and mask laid out for them; the normal map `-n-512` does not fit these any more | 0.14 to 0.16 MB, pictures 40 to 70 and 30 KB |
 | the same with `-mid.bin` (shirt, blossom, office, blouse) | for the player on phones: only `index`, 6,500 triangles on the corners of the main file, the shoes last; made by tools/people/middle.py | 39 KB each |
 | `moves-all-m.bin`, `moves-all-f.bin` | the movements, one file for every figure | 0.45 MB each |
 | `moves-player-m.bin`, `moves-player-f.bin` | for the player's first step: `stand`, `stroll`, `walk`, `run`, `sprint` copied unchanged out of the big ones by `tools/people/player.py` (run it again when those change) | 0.06 MB each |

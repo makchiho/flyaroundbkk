@@ -269,7 +269,8 @@ assert(JSON.parse(store['flyaround.place']).mode === 'foot', 'remembers the plac
 {
   let there = 'boat a',
     got = [];
-  play.use('test', () => there && { id: 'test', of: there, en: 'Get on', d: 0, go: () => got.push(there) });
+  const boats = () => there && { id: 'test', of: there, en: 'Get on', d: 0, go: () => got.push(there) };
+  play.use('test', boats);
   const tap = () => (go(0.034, { use: true }), 0),
     begin = (what) => ((there = what), (got = []), go(0.3), assert(play.offer?.id === 'test' || !what));
   play.enter('foot', { x: me.x, z: me.z, y: me.y, yaw: 0, again: true });
@@ -305,6 +306,20 @@ assert(JSON.parse(store['flyaround.place']).mode === 'foot', 'remembers the plac
   there = 'boat a';
   go(0.4);
   assert.deepEqual(got, [], 'whoever pressed before anything was offered has not chosen it');
+  // the button said one thing when the finger set out, and another when it landed: what was read counts, but only for as long as a hand needs
+  const flip = (wait) => {
+    begin('boat a');
+    play.use('test', () => null);
+    play.use('test2', () => ({ id: 'test2', en: 'Wave', d: 0, go: () => got.push('wave') }));
+    while (play.offer?.id !== 'test2') go(0.034);
+    go(wait);
+    tap();
+    play.use('test2', null);
+    play.use('test', boats);
+    return got;
+  };
+  assert.deepEqual(flip(0.1), ['boat a'], 'what was read counts');
+  assert.deepEqual(flip(0.6), ['wave'], 'later the new one');
   play.use('test', null);
 }
 // in a long fall the player stays in the picture (the camera once hung a metre and a half behind, and only the sky and the land were seen)

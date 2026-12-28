@@ -17,6 +17,7 @@ const HOW = {
   flood: { state: 'down' },
   rubbish: { state: 'on', wait: 3000 }, // it lets me in and then sends nonsense
   slow: { state: 'on', wait: 26000, words: [/line is slow/, /with the others again/] }, // nothing comes for twenty seconds, then it goes on
+  back: { state: 'on', wait: 34000, words: [/line is slow/, /with the others again/] }, // who drives is not heard of for half a minute, then again, and is there
   dead: { state: 'on', wait: 52000, words: [/line is slow/, /with the others again/], least: 2 }, // nothing comes any more, and nobody says so: a new line
   still: { state: 'on', wait: 26000 }, // nobody moves, but the line is well
   left: { state: 'down', wait: 11000, words: [/line to the others is gone/], most: 7 }, // breaks off and stays so
@@ -80,7 +81,8 @@ class Socket {
     this.give(writeLook(new Out().u8(M.LOOK).u8(2).u32(99).u8(0), look));
     this.give(writeMove(new Out().u8(M.MOVE).u8(2), { ...EMPTY, t: now, E: 2, N: 0, vN: 5, mode: MODE.drive, bits: BIT.ground }));
     if (how === 'slow') setTimeout(() => this.give(writeMove(new Out().u8(M.MOVE).u8(2), { ...EMPTY, t: Date.now(), E: 2, N: 30, mode: MODE.drive, bits: BIT.ground })), 23000); // prettier-ignore
-    if (['slow', 'still', 'dead'].includes(how)) return;
+    if (how === 'back') setTimeout(() => this.give(writeMove(new Out().u8(M.MOVE).u8(2), { ...EMPTY, t: Date.now(), E: 2, N: 60, vN: 5, mode: MODE.drive, bits: BIT.ground })), 30000); // prettier-ignore
+    if (['slow', 'still', 'dead', 'back'].includes(how)) return;
     if (how === 'left') return setTimeout(() => ((gone = true), this.end(1006)), 2500);
     setTimeout(() => this.give(new Out().u8(M.SEAT).u8(1).u8(2).u8(1)), 600);
     setTimeout(() => ((gone = true), this.end(1006)), 2500);
@@ -111,6 +113,7 @@ assert(
   [...states].includes(HOW[how].state) && (how === 'dies' || online.state === HOW[how].state),
   how + ': state ' + [...states],
 );
+if (how === 'back') assert.equal(online.near.length, 1, 'whoever comes back is never seen again');
 if (how === 'dies') {
   assert(modes.has('guest'), 'never sat on the back seat');
   assert.equal(online.near.length, 0, 'somebody stayed behind as a ghost');
