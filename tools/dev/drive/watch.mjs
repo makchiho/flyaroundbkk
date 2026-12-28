@@ -1,6 +1,6 @@
 // Does any vehicle come or go while one looks? The whole game in Node (tools/dev/walk/ingame.mjs), played for some minutes on foot and at the wheel, and
 // every vehicle of every picture set against the one before.
-//   node tools/dev/drive/watch.mjs yaowarat|siam|country|express|chiangmai|lon,lat,yaw [minutes 4] [near 150] [--all]
+//   node tools/dev/drive/watch.mjs yaowarat|siam|country|express|chiangmai|lon,lat,yaw [minutes 4] [near 150] [--all] [--phone]
 // Counts who appeared, vanished, leapt or faded within `near` metres and inside the picture, and says from which line of the code; seen: nothing solid
 // stands between. --all: also those outside the picture (they come back wrong when one turns round). Ends with 1 when there was one that is seen.
 const PLACES = {
@@ -12,6 +12,7 @@ const PLACES = {
   },
   args = process.argv.slice(2),
   ALL = args.includes('--all'),
+  PHONE = args.includes('--phone'), // sees less far, and has half as many cars
   [where = 'siam', mins = 4, near = 150] = args.filter((a) => a[0] !== '-'),
   [at, yaw, cls] = PLACES[where] || [where.split(',').slice(0, 2).join(','), +where.split(',')[2] || 0, 4.4];
 process.argv.splice(2, 99, `${at},${yaw}`);
@@ -95,7 +96,7 @@ function look(dt) {
   for (const P of Tr.parked.values()) for (const v of P) put1(v, 'parked', v.x, v.y ?? eye.y - 1.5, v.z, 0, 0);
   for (const s of play.vehicles.stands) put1(s, s.driven ? 'mine' : 'stand', s.x, s.y, s.z, 0, Math.hypot(s.vx || 0, s.vz || 0));
   for (const b of river.boats || []) if (b.at) put1(b, 'boat', b.at[0], 0, -b.at[1], 0, b.v);
-  const cut = before && Math.hypot(eye.x + O.x - before[0], eye.z + O.z - before[1]) > 40; // the eye was put elsewhere: another picture altogether
+  const cut = before && Math.hypot(eye.x + O.x - before[0], eye.z + O.z - before[1]) > 6; // the eye was put elsewhere: another picture altogether
   before = [eye.x + O.x, eye.z + O.z];
   if (was.size && !cut) {
     const come = [];
@@ -158,6 +159,7 @@ const act = async (name, f) => {
   },
   spin = (deg) => ({ look: [(deg * Math.PI) / 180 / 30, 0] }); // a second of it
 for (let k = 0; k < 6; k++) (await globalThis.settle(1500), await go(0.5));
+if (PHONE) (Object.assign(E.Q, { near: 900 }), await go(4));
 events.length = 0;
 const until = +mins * 60;
 for (let round = 0; t < until; round++) {
@@ -205,6 +207,22 @@ for (let round = 0; t < until; round++) {
     return play.mode;
   });
 }
+// a scene in the street: the camera is elsewhere for ten seconds, and back
+await act('a scene', async () => {
+  if (play.mode !== 'foot') play.enter('foot', { x: play.me.x, z: play.me.z });
+  await go(3);
+  const { herd } = (await import('../../../js/play/missions/world.js')).W,
+    old = new Set([...cars].filter((v) => Math.hypot(v.x - play.me.x, v.y + play.me.z) < 60)),
+    { W } = await import('../../../js/play/missions/world.js');
+  herd([{ kind: 'dog', scale: 1, from: [-9, 13], to: [9, 13], v: 1 }]);
+  await go(1);
+  herd.go([[0, 0, [2, 1, 1.6], 45, 1]]);
+  const on = !!W.stage;
+  await go(10);
+  W.scene(null);
+  await go(8);
+  return { on, before: old.size, still: [...old].filter((v) => cars.has(v)).length };
+});
 const sum = new Map();
 for (const e of events) {
   const k = `${e.what} ${e.kind.split(' ')[0]} [${e.doing}] ${e.how}`,

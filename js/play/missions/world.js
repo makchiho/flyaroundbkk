@@ -574,9 +574,13 @@ function herd(list) {
 }
 const beast = (b) => play.animals?.put?.({ kind: b.kind, id: 'story/beast' + b.i, E: b.at[0], N: b.at[1], yaw: b.yaw, scale: b.scale, seed: 40 + b.i * 7 }); // prettier-ignore
 // while the camera is on them the traffic waits behind the player and on the far side, and whoever was just between is out of the picture
-let waits = [];
+// until it is over
+let waits = [],
+  between = [];
 function halt(at) {
   for (const g of waits.splice(0)) traffic.guests.splice(traffic.guests.indexOf(g), 1);
+  for (const v of between.splice(0))
+    if (v.lane.way.on && ![...traffic.cars].some((u) => hypot(u.x - v.x, u.y - v.y) < v.L)) traffic.join(v);
   if (!at) return;
   const spot = (q) => {
       const p = at(q),
@@ -584,7 +588,7 @@ function halt(at) {
       return { x, y: -z, h: high(...p) };
     },
     mid = spot([0, 13]);
-  for (const v of [...traffic.cars]) if (hypot(v.x - mid.x, v.y - mid.y) < 24) traffic.leave(v);
+  for (const v of [...traffic.cars]) if (hypot(v.x - mid.x, v.y - mid.y) < 24) (traffic.leave(v), between.push(v));
   waits = [-3, 34].map((a) => ({ ...spot([0, a]), r: 7 }));
   traffic.guests.push(...waits);
 }
@@ -698,13 +702,13 @@ const cars = new Map(), // name -> { ride, id, E, N, yaw, stand }
 function vehicle(name, ride, place, stays = false) {
   const old = cars.get(name);
   if (ride === null) {
-    if (old?.stand && old.stand !== play.ride?.stand) gone(old.stand);
+    if (old?.stand) left(old.stand);
     return void cars.delete(name);
   }
   if (place === null && old && hypot(old.E - me.E, old.N - me.N) < 40) return;
   const p = place ? W.at(place) : { E: me.E, N: me.N, yaw: undefined };
   if (place) delete looks[ride]; // another one
-  if (old?.stand && old.stand !== play.ride?.stand) gone(old.stand);
+  if (old?.stand) left(old.stand, p);
   cars.set(name, { ride, id: RIDES[ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]) ?? 'tuktuk', E: p.E, N: p.N, yaw: p.yaw, stand: null, stays, road: !place || P[place]?.[2] === 'road', wing: ride === 'paramotor' && ctx?.E ? 'story ' + name : null }); // prettier-ignore
 }
 const gone = (s) => {
@@ -712,6 +716,14 @@ const gone = (s) => {
   const i = veh?.stands.indexOf(s) ?? -1;
   if (i >= 0) veh.stands.splice(i, 1);
 };
+// what the story needs no longer stays where it is while one is near, like any other vehicle (js/play/vehicles.js clears away the far ones);
+// p: where the next one will stand, if that is in the same spot
+function left(s, p = null) {
+  if (s === play.ride?.stand) return;
+  const [E, N] = toCountry(s.x, s.z),
+    way = hypot(E - me.E, N - me.N);
+  if (s.away || way > 400 || (p && hypot(E - p.E, N - p.N) < 9)) gone(s);
+}
 // the real thing, as it stands on beaches and hills (js/th/transit/wings.js); without it a flying tuk-tuk will do
 let wings = null,
   asking = null,
@@ -1641,7 +1653,7 @@ export function clear() {
   for (const id of [...actors.keys()]) actor(id, null);
   for (const k of [...movers.keys()]) mover(k, null);
   herd(null);
-  for (const c of cars.values()) if (c.stand && play.ride?.stand !== c.stand) gone(c.stand);
+  for (const c of cars.values()) if (c.stand) left(c.stand);
   cars.clear();
   leaving.length = 0;
   heard = null;
