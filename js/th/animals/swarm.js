@@ -6,9 +6,10 @@ import * as THREE from 'three';
 import { Q, mat, scene, renderer } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { moving, ashore } from '../../traffic/moving.js';
+import { rows } from './show.js';
 import { THROUGH, DEEP } from './water.js';
 import { phases, REACH, BEAT, LAP } from './flocks.js';
-const phone = () => Q.near < 2000,
+const phone = () => Q.slim,
   v = (x) => ({ value: x }),
   { hypot } = Math;
 // span and length in metres; wing: 0 pointed .. 1 broad, chord: share of the half span; tail: share of the length, fork: < 0 forked, > 0 round;
@@ -401,11 +402,7 @@ class Herd {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3));
     if (T) g.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(T), 1));
     g.setIndex(I);
-    this.a = keys.map((k) => {
-      const b = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage);
-      g.setAttribute(k, b);
-      return b;
-    });
+    this.rows = rows(g, keys, max);
     this.g = g;
     this.max = max;
     this.tris = I.length / 3;
@@ -418,11 +415,7 @@ class Herd {
     this.o.visible = this.n > 0;
     this.g.instanceCount = this.n;
     if (!this.n) return;
-    for (const b of this.a) {
-      b.clearUpdateRanges();
-      b.addUpdateRange(0, this.n * 4);
-      b.needsUpdate = true;
-    }
+    this.rows.fresh(this.n);
     stat.tris += this.n * this.tris;
     stat.calls++;
   }
@@ -440,17 +433,17 @@ class Cloud {
     // what each is like goes over once, and again every five minutes, before the numbers grow too large for the card
     if (this.birds !== birds || d < 0 || d > 300) {
       ((this.birds = birds), (this.from = t));
-      const [P, Q, R, S] = herd.a.map((b) => b.array);
+      const { a } = herd.rows;
       this.n = Math.min(herd.max, birds.length);
       for (let i = 0; i < this.n; i++) {
         const b = birds[i],
           [way, beat, glide, bank] = phases(b, t);
-        P.set([way, b.a * 1.5, b.p, b.q], i * 4);
-        Q.set([b.R, b.when, b.air, bank], i * 4);
-        R.set([beat, 6 * b.fast, glide, b.tone], i * 4);
-        S.set([b.x, b.y, b.z, b.side], i * 4);
+        a.set([way, b.a * 1.5, b.p, b.q], i * 16);
+        a.set([b.R, b.when, b.air, bank], i * 16 + 4);
+        a.set([beat, 6 * b.fast, glide, b.tone], i * 16 + 8);
+        a.set([b.x, b.y, b.z, b.side], i * 16 + 12);
       }
-      for (const b of herd.a) b.needsUpdate = true;
+      herd.rows.fresh(this.n);
     }
     u.uSite.value.set(site.x - eye.x, -eye.y, site.z - eye.z);
     u.uMid.value.set(rows.x, site.y, rows.z);
@@ -472,17 +465,17 @@ class Exodus extends Cloud {
       d = t - this.from;
     if (this.birds !== birds || this.k !== k || d < 0 || d > 300) {
       Object.assign(this, { birds, k, from: t, n: Math.min(herd.max, birds.length) });
-      const [P, Q, R, S] = herd.a.map((b) => b.array),
+      const { a } = herd.rows,
         whole = (x, n) => ((x % n) + n) % n;
       for (let i = 0; i < this.n; i++) {
         const b = birds[i],
           hz = BEAT.fox[0] * b.rate;
-        P.set([whole(b.lap + k * t, LAP), b.ring, b.turn, b.first], i * 4);
-        Q.set([b.stay, b.over, b.lane, whole(t * 0.7 + b.s, 2 * Math.PI)], i * 4);
-        R.set([whole(t * hz + b.phase, 1), hz, b.seed, b.size], i * 4);
-        S.set([b.x, b.y, b.z, b.to > 0 ? 1 : 0], i * 4);
+        a.set([whole(b.lap + k * t, LAP), b.ring, b.turn, b.first], i * 16);
+        a.set([b.stay, b.over, b.lane, whole(t * 0.7 + b.s, 2 * Math.PI)], i * 16 + 4);
+        a.set([whole(t * hz + b.phase, 1), hz, b.seed, b.size], i * 16 + 8);
+        a.set([b.x, b.y, b.z, b.to > 0 ? 1 : 0], i * 16 + 12);
       }
-      for (const b of herd.a) b.needsUpdate = true;
+      herd.rows.fresh(this.n);
     }
     u.uSite.value.set(site.x - eye.x, -eye.y, site.z - eye.z);
     u.uT.value.set(t - this.from, show, k, 0);
@@ -492,7 +485,8 @@ class Exodus extends Cloud {
 let near = null,
   cloud,
   crowd,
-  towns, // the small roosts of ordinary towns, the first three that ask
+  towns = [], // the small roosts of ordinary towns, the first three that ask
+  make, // these are made when there is one to be seen
   far,
   fish,
   glows,
@@ -504,12 +498,10 @@ export function init() {
     two = { side: THREE.DoubleSide };
   near = new Herd(flyer(true), Math.round(260 * k), ['iA', 'iB', 'iC'], FLY_VS, COMMON + FLY_FS, { uL: uFly }, two);
   far = new Herd(flyer(false), Math.round(3200 * k), ['iA', 'iB', 'iC'], FLY_VS, COMMON + FLY_FS, { uL: uFly }, two);
-  cloud = new Cloud(Math.round(2400 * k), COMMON + SKY, { uL: uFly }, two);
-  towns = Array.from(
-    { length: phone() ? 1 : 3 },
-    () => new Cloud(Math.round(360 * (phone() ? 0.5 : 1)), COMMON + SKY, { uL: uFly }, two),
-  );
-  crowd = new Exodus(Math.round(3000 * k), COMMON + SKY, { uL: uFly }, two, EXODUS_VS);
+  make = [
+    (most, vs) => new (vs ? Exodus : Cloud)(Math.round(most * k), COMMON + SKY, { uL: uFly }, two, vs),
+    () => new Cloud(phone() ? 180 : 360, COMMON + SKY, { uL: uFly }, two),
+  ];
   fish = new Herd(fishBody(), Math.round(700 * k), ['iA', 'iB', 'iC'], FISH_VS, COMMON + FISH_FS, { uL: uFish }, two);
   fish.o.renderOrder = 0.6;
   const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation }; // prettier-ignore
@@ -520,19 +512,22 @@ export function begin(camera) {
   eye = camera.position;
   uAt.value.copy(eye);
   uPx.value = (camera.fov * Math.PI) / 180 / renderer.domElement.height;
-  near.n = far.n = fish.n = glows.n = cloud.herd.n = crowd.herd.n = 0;
-  for (const q of towns) q.herd.n = 0;
+  near.n = far.n = fish.n = glows.n = 0;
+  for (const q of [cloud, crowd, ...towns]) if (q) q.herd.n = 0;
 }
 // a roost: what flocks.roost() says of it, and the second of the clock
 export function roost(site, r, t, small) {
   // a flock keeps its cloud, or everything would have to go over to the card again
-  const q = small ? (towns.find((q) => q.birds === r.birds && !q.herd.n) ?? towns.find((q) => !q.herd.n)) : cloud;
+  if (small && towns.length < (phone() ? 1 : 3) && !towns.some((q) => !q.herd.n)) towns.push(make[1]());
+  const q = small
+    ? (towns.find((q) => q.birds === r.birds && !q.herd.n) ?? towns.find((q) => !q.herd.n))
+    : (cloud ??= make[0](2400));
   if (!q) return false;
   q.put(site, r, t);
   return true;
 }
 // a colony of flying foxes that leaves: what flocks.exodus() says of it
-export const exodus = (site, r, t) => crowd.put(site, r, t);
+export const exodus = (site, r, t) => (crowd ??= make[0](3000, EXODUS_VS)).put(site, r, t);
 export const roomy = () => near.max + far.max - near.n - far.n;
 export function fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size = 1, down = 0) {
   x -= eye.x;
@@ -543,45 +538,45 @@ export function fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size = 1,
   let h = d < 70 ? near : far;
   if (h.n >= h.max) h = far;
   if (h.n >= h.max) return;
-  const o = h.n++ * 4,
-    [A, B, C] = h.a;
-  A.array[o] = x;
-  A.array[o + 1] = y;
-  A.array[o + 2] = z;
-  A.array[o + 3] = size;
-  B.array[o] = yaw;
-  B.array[o + 1] = pitch;
-  B.array[o + 2] = bank;
-  B.array[o + 3] = flap;
-  C.array[o] = k;
-  C.array[o + 1] = open;
-  C.array[o + 2] = seed;
-  C.array[o + 3] = down;
+  const o = h.n++ * 12,
+    { a } = h.rows;
+  a[o] = x;
+  a[o + 1] = y;
+  a[o + 2] = z;
+  a[o + 3] = size;
+  a[o + 4] = yaw;
+  a[o + 5] = pitch;
+  a[o + 6] = bank;
+  a[o + 7] = flap;
+  a[o + 8] = k;
+  a[o + 9] = open;
+  a[o + 10] = seed;
+  a[o + 11] = down;
 }
 // long: the length of this one in metres
 export function swim(look, x, y, z, yaw, pitch, phase, seed, long, level, clear = 0.2, strong = 1) {
   if (fish.n >= fish.max) return;
-  const o = fish.n++ * 4,
-    [A, B, C] = fish.a;
-  A.array[o] = x - eye.x;
-  A.array[o + 1] = y - eye.y;
-  A.array[o + 2] = z - eye.z;
-  A.array[o + 3] = long / FISH[look].long;
-  B.array[o] = yaw;
-  B.array[o + 1] = pitch;
-  B.array[o + 2] = phase % 6.2831853;
-  B.array[o + 3] = strong;
-  C.array[o] = fishAt[look];
-  C.array[o + 1] = seed;
-  C.array[o + 2] = level - eye.y;
-  C.array[o + 3] = clear;
+  const o = fish.n++ * 12,
+    { a } = fish.rows;
+  a[o] = x - eye.x;
+  a[o + 1] = y - eye.y;
+  a[o + 2] = z - eye.z;
+  a[o + 3] = long / FISH[look].long;
+  a[o + 4] = yaw;
+  a[o + 5] = pitch;
+  a[o + 6] = phase % 6.2831853;
+  a[o + 7] = strong;
+  a[o + 8] = fishAt[look];
+  a[o + 9] = seed;
+  a[o + 10] = level - eye.y;
+  a[o + 11] = clear;
 }
 export function glow(x, y, z, strength) {
-  if (glows.n < glows.max) glows.a[0].array.set([x - eye.x, y - eye.y, z - eye.z, strength], glows.n++ * 4);
+  if (glows.n < glows.max) glows.rows.a.set([x - eye.x, y - eye.y, z - eye.z, strength], glows.n++ * 4);
 }
 export function end() {
   stat.tris = stat.calls = 0;
-  stat.flying = near.n + far.n + cloud.herd.n + crowd.herd.n + towns.reduce((n, q) => n + q.herd.n, 0);
+  stat.flying = near.n + far.n + [cloud, crowd, ...towns].reduce((n, q) => n + (q?.herd.n ?? 0), 0);
   stat.swimming = fish.n;
-  for (const h of [near, far, cloud, crowd, ...towns, fish, glows]) h.end(stat);
+  for (const h of [near, far, cloud, crowd, ...towns, fish, glows]) h?.end(stat);
 }

@@ -286,6 +286,18 @@ for (const kind of ['dog', 'cat', 'hen']) {
   const far = hypot(L[0].x - L[1].x, L[0].z - L[1].z);
   ok(L.every((b) => b.den?.[3]) && far < 3, `hens wait at one wall in the rain, ${far.toFixed(1)} m apart`);
 }
+// for a phone every body is a small one: three levels, none of them heavy, and all of its bones still there
+{
+  const { KINDS: Ks } = await import('../../js/th/animals/kinds/index.js');
+  let sum = 0, worst = [0]; // prettier-ignore
+  for (const [id, K] of Object.entries(Ks)) {
+    const A = grow(K, undefined, true), kb = A.levels.flatMap((l) => Object.values(l)).reduce((n, a) => n + (a.byteLength || 0), 0) / 1024; // prettier-ignore
+    ok(A.levels.length === 3 && A.levels.every((l) => l.ind.length > 300 && l.ind.reduce((m, i) => Math.max(m, i), 0) < l.pos.length / 3), `${id} for a phone has three whole bodies`); // prettier-ignore
+    sum += kb;
+    if (kb > worst[0]) worst = [kb, id];
+  }
+  ok(worst[0] < 320 && sum < 6000, `for a phone: the heaviest ${worst[1]} ${worst[0].toFixed(0)} kB, all kinds together ${(sum / 1000).toFixed(1)} MB`);
+}
 // every animal with legs on a steep meadow, near by and far off, at each level of detail: fore and hind end both touch the ground, whatever it
 // does and also while it lies down and gets up, and no part of it sticks out
 {

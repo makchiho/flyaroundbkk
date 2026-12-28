@@ -323,7 +323,7 @@ const make = ({ P, N, T, I }, most, m) => {
   return { o, g, a, b: a.map((q) => q.array.slice()), most, n: 0, m: 0, tris: I.length / 3 };
 };
 export function init() {
-  const k = Q.near < 2000 ? 0.45 : 1,
+  const k = Q.slim ? 0.45 : 1,
     m = (d) => moving(mat(`${d}${VS}`, `${d}${COMMON}${FS}`, { uAt, uT, uSteep }, { side: THREE.DoubleSide })),
     round = m(''),
     twigs = m('#define BUSH\n');
@@ -526,7 +526,7 @@ export function update(eye, T, sites, w, swim) {
   if (plot) water.uPlot.value.set(...toScene(plot.E, plot.N), plot.r);
   else water.uPlot.value.z = 0;
   uT.value = T % 4096;
-  const R = Q.near < 2000 ? 40 : 66,
+  const R = Q.slim ? 40 : 66,
     I = floor(E / TILE),
     J = floor(N / TILE),
     n = Math.ceil(R / TILE);
