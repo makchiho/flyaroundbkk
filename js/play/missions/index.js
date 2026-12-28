@@ -9,6 +9,7 @@ import * as world from './world.js';
 import { Lanterns } from './lanterns.js';
 import { Parade } from './parade.js';
 import { Fleet } from './fleet.js';
+import { Floats } from './floats.js';
 import { Kite } from './kite.js';
 import { Pupils } from './pupils.js';
 import { light } from '../../th/bang-bao-light/light.js';
@@ -32,6 +33,7 @@ let ctx = null,
   lanterns = null, // the way through the air
   parade = null, // stars along a lane, and whoever drives behind
   fleet = null, // squid boats in a storm
+  floats = null, // a line of lights on a river
   pupils = null, // twenty boats that come when a bell rings
   rocket = null, // the one of the rain festival
   kite = null, // of the beach of Narathiwat, on its string
@@ -158,6 +160,7 @@ function end() {
   lanterns?.clear();
   parade = void parade?.clear();
   fleet = void fleet?.clear();
+  floats?.leave();
   pupils = void pupils?.clear();
   light.out = false;
   rocket = void rocket?.clear();
@@ -331,6 +334,7 @@ function shown(dt) {
   if (F && !fleet && ctx.E.scene) fleet = new Fleet(ctx.E, F);
   light.out = !!F && !F.calm && run.i < F.lit;
   fleet?.draw(me, dt, !light.out, run.i, run.talk?.n ?? 0);
+  if (run.mission.floats && !floats && ctx.E.scene) floats = new Floats(ctx.E, run.mission.floats);
   const C = run.mission.pupils;
   if (C && !pupils && ctx.E.scene && run.i >= C.step - 1) pupils = new Pupils(ctx.E, C, world.people);
   pupils?.draw(me, dt, run.i, run.talk?.n ?? run.ui.line?.n ?? 0);
@@ -367,6 +371,7 @@ function wave() {
 function step(dt) {
   world.read(dt);
   wave();
+  if (floats && !floats.draw(dt, run?.i, run?.m)) floats = void floats.clear();
   const bird = play.mode === 'fly';
   if (!run) {
     board(dt);

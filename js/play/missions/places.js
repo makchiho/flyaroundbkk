@@ -176,7 +176,7 @@ export default {
   'thunghong-vat': [-41928.1, 489934.4, 'field', 180],
   'thunghong-line': [-41925.5, 489954.5, 'field', 0],
   'laplae-gate': [-54989.7, 432605.8, 'road', 284],
-  'laplae-house': [-55018.5, 433038.2, 'side', 191],
+  'laplae-house': [-55047, 432686, 'field', 75],
   'tak-bank': [-152683, 346105.3, 'shore', 253],
   'tak-water': [-152684.1, 346108.8, 'shore', 253],
   'phitlok-night': [-31187.9, 340045.2, 'side', 171],

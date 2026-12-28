@@ -161,7 +161,7 @@ export default [
     about: ['ลับแล ใครพูดโกหกต้องออกจากเมือง เขาว่ากันอย่างนั้น', 'In Laplae whoever tells a lie has to leave. So they say.'],
     at: 'laplae-gate',
     who: 'laplae',
-    minutes: 3,
+    minutes: 1,
     items: ['uttaradit'],
     gives: { baht: 500, stamp: 'laplae' },
     steps: [
@@ -176,7 +176,9 @@ export default [
       meet('laplae', 'laplae-house', ['พบแม่เฒ่าลับแล', 'Meet the old lady of Laplae'], [
         ['laplae', 'เอาอะไรมาคืน', 'What have you brought me?', { look: 'you' }],
         ['you', 'หวีไม้หนึ่งอัน ฟันหักสามซี่', 'A wooden comb. Three teeth missing.', { act: 'give' }],
-      ]), // prettier-ignore
+      ], { hour: 16.4, sky: 'clear', scene: { at: 'laplae-house', you: [-0.65, -0.35, 60], cast: { laplae: [0.55, 0.3, 240] }, shots: {
+        0: ['spot', [2.3, -2.9, 1.5], [-0.5, 1.4, 1.3], 46, 0.3], 1: ['two', 'laplae', 'you'],
+      } } }), // prettier-ignore
       choose(
         ['laplae', 'ใครทำหัก', 'Who broke them?'],
         ['มันหักอยู่แล้ว', 'They were like that.', { set: { honest: true }, to: 'true' }],
@@ -184,29 +186,36 @@ export default [
         ['ลิง', 'A monkey.', { set: { honest: false }, to: 'lie' }],
       ),
       label('lie'),
-      say(
+      scene(
+        { keep: true, shots: { 0: ['close', 'laplae'], 1: ['close', 'you'] } },
         ['laplae', 'ลิงที่ไหน', 'WHAT monkey?'],
         ['tonkhao', '(วิทยุ) ลพบุรีค่ะ เรื่องจริง แต่คนละชิ้น ขอโทษค่ะ', '(radio) Lopburi, ma’am. True, but about another item. Sorry.'],
-      ),
+      ), // prettier-ignore
       jump('end'),
       label('more'),
-      say(['laplae', 'ดี ฉันนับไว้แล้วก่อนหาย หักแค่สอง', 'Good. I counted before I lost it. Only two were missing.']),
+      scene({ keep: true, shots: { 0: ['close', 'laplae'] } }, [
+        'laplae',
+        'ดี ฉันนับไว้แล้วก่อนหาย หักแค่สอง',
+        'Good. I counted before I lost it. Only two were missing.',
+        { mood: 'happy' },
+      ]),
       jump('end'),
       label('true'),
-      say([
+      scene({ keep: true, shots: { 0: ['close', 'laplae'] } }, [
         'laplae',
         'หักอยู่แล้วสอง ซี่ที่สามใหม่เชียว ...แต่เธอก็พูดเท่าที่รู้',
         'Two were. The third’s quite fresh. ...But you said what you knew.',
       ]),
       label('end'),
-      say(
+      scene(
+        { keep: true, shots: { 0: ['over', 'you', 'laplae'], 1: ['close', 'laplae'] } },
         [
           'laplae',
           'นิทานว่าพ่อปลอบลูกว่า "แม่มาแล้ว" เลยต้องออกจากเมือง',
           'In the tale a father tells his crying child “Mummy’s here”. He’s sent away.',
         ],
-        ['laplae', 'ฉันว่าเขาไม่ได้โกหก เขาแค่พูดเร็วไป', 'I don’t think he lied. I think he was early.', { mood: 'soft' }],
-      ),
+        ['laplae', 'ฉันว่าเขาไม่ได้โกหก เขาแค่พูดเร็วไป', 'I don’t think he lied. I think he was early.', { mood: 'soft', wait: 3 }],
+      ), // prettier-ignore
     ],
   }),
   side({
@@ -217,6 +226,7 @@ export default [
     who: 'yim',
     minutes: 2,
     items: ['tak'],
+    floats: { step: 4, way: [[-152687.6, 346107.6], [-152690, 346104.5], [-152699, 346092], [-152716, 346060], [-152728, 346010], [-152724, 345950], [-152706, 345880], [-152684, 345800], [-152664, 345720], [-152650, 345650]] }, // prettier-ignore
     gives: { baht: 550, stamp: 'krathong-sai' },
     steps: [
       meet('yim', 'tak-bank', ['เอากะลาไปคืนตายิ้มริมแม่น้ำปิง', 'Bring the shell to Ta Yim on the Ping'], [
@@ -234,9 +244,20 @@ export default [
         'ครบพัน! ปล่อยทีละใบ เท่า ๆ กัน ห้ามใจร้อน ห้ามใจลอย',
         'A thousand again! One by one, evenly. Don’t hurry. Don’t dream.',
       ]),
-      go('tak-water', { by: 'foot', r: 5, goal: ['ลงไปที่ริมน้ำ', 'Down to the water’s edge'], carry: 'shells' }),
-      cook('krathong', Array.from({ length: 14 }, (_, i) => (i === 13 ? [i * 1.5, 'use', 'ใบที่พัน', 'The last'] : [i * 1.5, ['left', 'right'][i % 2], 'ปล่อย', 'Let go'])), { bpm: 60, pass: 0.6, tune: 'krathong', goal: ['ปล่อยกะลาทีละใบ เท่า ๆ กัน', 'Let them go, one by one, evenly'], oops: { missed: ['ชนกันเป็นกระจุก ...เหมือนรถติด เอาใหม่', 'They’ve bunched up. ...Like traffic. Again.'] } }), // prettier-ignore
-      say(
+      go('tak-water', { by: 'foot', r: 5, goal: ['ลงไปที่ริมน้ำ', 'Down to the water’s edge'] }),
+      cook('krathong', Array.from({ length: 14 }, (_, i) => (i === 13 ? [i * 1.5, 'use', 'ใบที่พัน', 'The last'] : [i * 1.5, ['left', 'right'][i % 2], 'ปล่อย', 'Let go'])), { bpm: 60, pass: 0.6, tune: 'krathong', scene: { at: 'tak-water', you: [0, 2.3, -30, 'kneel'], cast: { yim: [-1.35, 1.7, 10, 'kneel'] }, shots: { 0: ['spot', [2.6, -0.4, 1.7], [-3.5, 6.5, -0.6], 46, 0.1] } }, shots: { 0: ['spot', [2.6, -0.4, 1.7], [-3.5, 6.5, -0.6], 46, 0.1] }, goal: ['ปล่อยกะลาทีละใบ เท่า ๆ กัน', 'Let them go, one by one, evenly'], oops: { missed: ['ชนกันเป็นกระจุก ...เหมือนรถติด เอาใหม่', 'They’ve bunched up. ...Like traffic. Again.'] } }), // prettier-ignore
+      scene(
+        {
+          keep: true,
+          at: 'tak-water',
+          you: [0, 2.3, -30, 'kneel'],
+          cast: { yim: [-1.35, 1.7, 10, 'kneel'] },
+          shots: {
+            0: ['spot', [2.2, -1.2, 2.6], [-14, 9, -0.6], 50, 0.2],
+            1: ['spot', [-0.3, 5, 1], [-0.95, 1.8, 0.5], 32, 0.15],
+            2: ['spot', [-3, 5, 1.6], [-20, 13, -0.4], 42, 0.4],
+          },
+        },
         ['yim', 'ดูสิ เส้นเดียว จากมือเราไปถึงโค้งน้ำโน่น', 'Look at that. One line, from our hands to the bend.'],
         [
           'yim',
