@@ -281,5 +281,7 @@ Before and after `far()` (`lanna/index.js`), which draws the long distances of h
 Not measured: the memory of the whole page at these places, and a real phone.
 `tools/dev/memory/phone-places.cjs` puts the visitor at the gate the way a real arrival does, waits for the veil to lift and says how far from the gate they stand.
 Looked at on such a phone at 10 h, at the gate: every place here but the three evening markets. Repaired by it: at Chiang Mai Gate one arrived inside a shop (and was moved aside), at the springs of Pai a tree stood in the camera's way, the lanterns on the Ping hung 42 cm under their cords.
-On weekdays `sunday-street` does not stand, and whoever comes is put on the plot beside the road: its own spot lies in the lane, among the cars.
-In the markets the grills are solid now; tables were already.
+On weekdays `sunday-street` does not stand; visitors arrive on its spot in the lane all the same (`zero()` in `js/th/index.js` answers with the `level` of a market that is away). For a minute there on a Monday at 10 h no vehicle touched the player; one scooter waited close behind.
+Phones hold three places at a time (`MOST`), those deepest within their reach: the Sunday market came fourth at its own east end and never stood there, hence its reach of 1500. `node tools/test/crowded.mjs` looks for that at every place of the country.
+Evening markets on such a phone at 19 h: `HOUR=19 DAY=0 WITH=sunday-street WALK=25 node tools/dev/memory/phone-places.cjs URL OUT sunday-street`.
+In the markets the grills are solid now, tables were already; walked against in the game in the four streets that have grills (the Saturday street has none).
