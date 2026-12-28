@@ -5,8 +5,8 @@ import { SCALE, chart, tune, ladder, gaps, run, closest } from '../theory.js';
 import { bass, fill, answer } from '../hands.js';
 export const slot = 214;
 export const names = {
-  titles: [['ฮักบ่ลืมคำ', 'Love Keeps Its Word'], ['สาวตลาดนัดเย็น', 'Girl of the Evening Market'], ['รถไถคันเก่า', 'The Old Tractor'], ['ฝนแรกเดือนหก', 'First Rain of the Sixth Month'], ['ม่วนซื่นหน้าฮ้าน', 'Joy Before the Stage'], ['คิดฮอดทุ่งข้าว', 'Missing the Rice Fields'], ['บั้งไฟขึ้นฟ้า', 'Rockets to the Sky'], ['ส้มตำสามครก', 'Three Mortars of Papaya'], ['ไปบ่กลับ', 'Gone and Not Back'], ['ลมหนาวพัดผ่าน', 'The Cool Wind Passes']],
-  bands: [['คณะแมงปอทอง', 'The Golden Dragonflies'], ['วงไหปลาแดก', 'The Fish-Sauce Jars'], ['คณะลำแสงตะวัน', 'Sunbeam Troupe'], ['พิณสามสาย', 'Three-String Company']],
+  titles: [['ฮักบ่ลืมคำ', 'Love Keeps Its Word'], ['สาวตลาดนัดเย็น', 'The Market Girl'], ['รถไถคันเก่า', 'The Old Tractor'], ['ฝนแรกเดือนหก', 'The First Rain'], ['ม่วนซื่นงานบุญ', 'Fun at the Fair'], ['คิดฮอดบ้าน', 'Missing Home'], ['บั้งไฟขึ้นฟ้า', 'Rockets to the Sky'], ['ส้มตำ', 'Papaya Salad'], ['ไปบ่กลับ', 'Gone for Good'], ['ลมหนาวพัดผ่าน', 'The Cool Wind Passes']],
+  bands: [['ร้องคู่', 'duet']],
 }; // prettier-ignore
 export function compose(seed) {
   const s = new Song({

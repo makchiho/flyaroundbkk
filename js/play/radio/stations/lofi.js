@@ -5,8 +5,8 @@ import { SCALE, chart, over, tune, ladder } from '../theory.js';
 import { comp, bass } from '../hands.js';
 export const slot = 196;
 export const names = {
-  titles: [['ร้านโจ๊กตีสาม', 'Congee at Three'], ['แอร์ดังเบาๆ', 'The Air Conditioner Hums'], ['อ่านหนังสือสอบ', 'Studying for the Exam'], ['ระเบียงห้อง 604', 'Balcony of 604'], ['ชาเย็นละลายน้ำแข็ง', 'Ice Melting in Tea'], ['แมวบนกันสาด', 'Cat on the Awning'], ['รถเมล์ว่าง', 'An Empty Bus'], ['ดอยหมอกบาง', 'Thin Mist on the Hill'], ['ผ้าห่มสองผืน', 'Two Blankets']],
-  bands: [['ห้องเช่าชั้นสี่', 'Fourth Floor Rental'], ['ตู้เย็นเก่า', 'Old Fridge'], ['ไฟโต๊ะ', 'Desk Lamp'], ['นอนไม่หลับ', 'Sleepless']],
+  titles: [['ข้าวต้มรอบดึก', 'Late-Night Rice Soup'], ['คืนเงียบๆ', 'Quiet Night'], ['อ่านหนังสือสอบ', 'Studying'], ['ที่ระเบียง', 'On the Balcony'], ['ชาเย็น', 'Iced Tea'], ['แมวนอนหลับ', 'Sleeping Cat'], ['รถเมล์ว่าง', 'An Empty Bus'], ['หมอกยามเช้า', 'Morning Mist'], ['หน้าหนาว', 'Cool Season']],
+  bands: [['เปียโน', 'piano']],
 }; // prettier-ignore
 export function compose(seed) {
   const s = new Song({
