@@ -79,3 +79,32 @@ At the peak (`account.cjs`, 65 s, 986 MB): arrays 376, scripts' heaps 263 with 8
 
 Garbage while driving in Bangkok (`tools/dev/drive/ms.cjs ground --go drive --garbage`): js/land/boulders.js 31 KB in every picture before, below the 25 largest and
 out of the list after: it looks round again only when the eye has moved six metres or something is missing. Ko Nang Yuan: 246 boulders before and after, same places.
+
+## The land's worker on a phone: what it holds, and what it throws away
+
+The worker gives the same land byte for byte (checksum of all 146 pieces round Phi Phi, Patong, Chiang Mai: `tools/dev/ground/worker-memory.mjs`; new there: `WHO=1` says which line holds what).
+
+- **Held.** What covers the ground is kept as blocks of 4 x 4 dots, each pattern once (js/land/tight.js), a tile 0.7 to 0.9 MB for 4.2; the towns behind beaches only where there are any;
+  the water's surface as whole numbers. Tables known by name, without the 10.5 MB that only the test adds: Phi Phi 103 -> 60 MB, Patong 105 -> 65, Chiang Mai 69 -> 53 (with up to 25 of
+  unpacked pictures in them, which go after three seconds). What is left: heights of four tiles 17, two tables of what is built 8.4, the wide cover 6.7 (would be some 2 with 78 m).
+- **Thrown away** (`tools/dev/ground/young.cjs`: small things only, first 80 s of an arrival at Phi Phi, sampled): the land's worker **21.3 GB before, 2.2 to 2.5 after**; the page 1.7 to 1.8; the smith of the
+  rocks 0.8 to 1.2; nobody else above 0.2. Nearly all of the 21 came from js/th/pads.js: for every point of the ground the whole outline of every place about was walked, each corner taken as a
+  list of two. Now flat numbers in strips. 338,160 points of 175 places answer as before but for three, which lie at exactly `soft` metres from the box of an outline and further from the outline itself:
+  there the old one said "within", wrongly.
+- **In the browser** at Phi Phi, `account.cjs` at the highest moment, one run each: arrays 325 -> 247 MB, scripts' heaps 354 -> 230, of that room for young things in the workers 120 -> 30, the process 1017 -> 935.
+  The page itself still takes 64 MB of such room and has no single culprit: the largest, `next` (lists taken apart), is 5 % of it.
+- **Until the land stands** (`tools/dev/ground/arrive.cjs`, a quarter / half / all of the windows, s, in turns): Phi Phi middle of three 9.0 / 10.9 / 70.0 before, 9.5 / 10.4 / 55.0 after (all: 62 to 75 against 54 to 64);
+  Doi Suthep, one pair, 8.7 / 9.8 / 59.5 and 9.5 / 10.3 / 15.5. The first quarter waits for the page, not for the worker.
+
+## The wide squares (th/land/mg): lighter files, tools/wide.py
+
+`python3 tools/wide.py [land folder]` writes, from th/land/mg, `th/land/ms/` for computers (without the two tables of water, which nobody reads) and `th/half/mg/` for phones (also: cover with a dot for
+every 78 m, the kind most of the four have), and says `"slim": true` in th/land/index.json; `--check` compares every number. Without that word, or where a file is missing, the game reads mg/ as before:
+run it again after the pipeline has written the index. mg/ itself is not touched, but no longer needed online.
+
+- 157 squares here: 88.5 MB -> 80.2 for computers, 43.8 for phones; an arrival reads four of them. 90 s for all, the check 11 s. The land's worker on a phone 3 MB less (packed cover, five squares).
+- Computers: heights and cover the same number for number. Phones: pictures at 844 x 390 (three times as many dots) from 300 m up at Phu Kradueng, Khao Yai and Chiang Mai, two ways each, in the dry
+  season and in September. Dots that differ by more than 8 of 255, a million: Phu Kradueng 1661 and 650 dry, 4037 and 6443 in September (fields seen past the edge of the plateau); Khao Yai as many as between two
+  runs of the same; Chiang Mai 464 and 130 dry (none between two runs), in September fewer than between two runs. Side by side at six times the size I cannot tell which is which, so phones have 78 m at every distance.
+- A first round of these pictures was worth nothing: the server of the workshop gives out its own copy of the index (.work/th), and both rounds read mg/. The numbers above are from runs whose files were
+  counted in the server's log.

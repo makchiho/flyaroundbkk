@@ -15,6 +15,7 @@ import { field, bund } from './fields.js';
 import { level, dry, touched, soil, covers, reliefs, flow } from '../th/pads.js';
 import { borrow, lender } from './lend.js';
 import { scrap } from '../row.js';
+import { tight, byte, sparse, clear } from './tight.js';
 import { OLD, BLEND, old, rise, within } from '../border.js';
 export const STEP = 39.0625, // metres between surveyed heights
   WEST = -25500,
@@ -41,7 +42,7 @@ function drop(k) {
   tiles.delete(k);
   if (!t?.h) return;
   if (near === t) near = null;
-  for (const o of [t, t.rock, t.s]) for (const i in o) scrap(o[i]);
+  clear(t);
 }
 /** Lets go of the tiles that nobody has asked for in that time (ms), 14 MB each. Only for workers, that ask before every piece of work: need() */
 export function tidy(idle) {
@@ -55,11 +56,17 @@ export function tidy(idle) {
 /** Lets go of all that is held for the distance as well. Only for workers, that ask before every piece of work, and between two of them */
 export function forget() {
   tidy(-1);
-  for (const m of [...mids.values(), whole]) for (const i in m) scrap(m[i]);
+  for (const m of [...mids.values(), whole]) clear(m);
   mids.clear();
   whole = asked = null;
 }
-export const name = (A, B) => A + '_' + B;
+const names = new Map(); // asked for with every point: the words are made once
+export const name = (A, B) => {
+  const q = (A + 2048) * 4096 + B + 2048;
+  let k = names.get(q);
+  if (k === undefined) names.set(q, (k = A + '_' + B));
+  return k;
+};
 export const tileOf = (E, N) => [Math.floor((E - WEST) / SIDE), Math.floor((N - SOUTH) / SIDE)];
 export const tile = (A, B) => {
   const t = tiles.get(name(A, B));
@@ -187,8 +194,47 @@ function make(A, B, raw) {
   if (raw.s && raw.k) behind(t);
   if (raw.s) t.s = squared(raw.s, raw.ns, t.sUnit);
   scrap(raw.s);
+  // from here on they are only read
+  if (t.k) {
+    t.k = tight(raw.k, t.nk);
+    scrap(raw.k);
+  }
+  if (t.w) t.w = levels(raw.w);
+  if (t.town) {
+    const all = t.town;
+    t.town = sparse(all, SUMS);
+    scrap(all);
+  }
   return t;
 }
+// The water's surface as the files have it, whole numbers of five centimetres: half the memory. Where one is something else (a made-up country) all stay as they are
+function levels(w) {
+  const o = new Uint16Array(w.length);
+  for (let i = 0; i < w.length; i++) {
+    o[i] = Math.round((w[i] - LEVEL) / FINE);
+    if (Math.fround(LEVEL + FINE * o[i]) !== w[i]) return (scrap(o), w);
+  }
+  scrap(w);
+  return o;
+}
+const LEVEL = -100, // BASE and UNIT of js/land/files.js
+  FINE = 0.05,
+  metres = (n) => Math.fround(LEVEL + FINE * n);
+// and so is what covers the wide squares and the whole country
+const covered = (f) => {
+  if (ArrayBuffer.isView(f?.k)) {
+    const k = f.k;
+    f.k = tight(k, f.nk);
+    scrap(k);
+  }
+  for (const i of ['d', 'sea'])
+    if (ArrayBuffer.isView(f?.[i])) {
+      const a = f[i];
+      f[i] = tight(new Uint8Array(a.buffer, a.byteOffset, a.length), f.w); // (d has a sign: see isSea())
+      scrap(a);
+    }
+  return f;
+};
 // Seen from space a pale slope behind a beach is sand as well, and bare sand climbed the hill, fifteen metres high. The sea throws it no higher than
 // some three metres: above that scrub creeps down to it, and then the wood begins. The shape of the ground (t.mix, bank()) stays as it was
 function behind({ A, B, h, k, nk, s, ns, w, sUnit }) {
@@ -584,7 +630,7 @@ let whole = null,
 export const rough = () =>
   (asked ??= files
     .again(() => files.far())
-    .then((f) => (whole = f))
+    .then((f) => (whole = covered(f)))
     .catch(() => null)); // { e, n, step, w, h: rows from the south, metres }
 const wrap = (f, E, N) => {
   const x = clamp((E - f.e) / f.step, 0, f.w - 1.001),
@@ -613,35 +659,36 @@ export const loadMid = (a, b, sure = false) => {
       if (mids.size >= keep.wide) {
         const m = mids.get(old);
         mids.delete(old);
-        for (const i in m) scrap(m[i]);
+        clear(m);
       }
-    const p = files.again(() => files.mid(a, b)).then((f) => (mids.set(k, f), f));
+    const p = files.again(() => files.mid(a, b)).then((f) => (mids.set(k, covered(f)), f));
     p.catch(() => mids.get(k) === p && mids.delete(k));
     mids.set(k, p);
   }
   const p = Promise.resolve(mids.get(k));
   return sure ? p : p.catch(() => null);
 };
+const midAt = (E, N) => mids.get(name(Math.floor((E - WEST) / 80000), Math.floor((N - SOUTH) / 80000)));
 export const midOf = (E, N) => [Math.floor((E - WEST) / 80000), Math.floor((N - SOUTH) / 80000)];
 /** height for the distance */
 export function distant(E, N) {
   if (old(E, N)) return 0;
-  const m = mids.get(name(...midOf(E, N)));
+  const m = midAt(E, N);
   const h = m?.h ? wrap(m, E, N) : whole ? wrap(whole, E, N) : 0;
   return h > 0 ? h * rise(E, N) : h;
 }
 
 /** what covers the ground far away, from the wide squares; KIND.none where nobody knows */
 export function farKind(E, N) {
-  const m = mids.get(name(...midOf(E, N)));
+  const m = midAt(E, N);
   if (m?.k) {
     const q = m.nk / 80000;
-    return m.k[Math.min(m.nk - 1, Math.floor((N - m.n) * q)) * m.nk + Math.min(m.nk - 1, Math.floor((E - m.e) * q))];
+    return byte(m.k, Math.min(m.nk - 1, Math.floor((E - m.e) * q)), Math.min(m.nk - 1, Math.floor((N - m.n) * q)));
   }
   if (whole?.k) {
     const x = Math.floor((E - whole.pe) / whole.pstep),
       y = Math.floor((N - whole.pn) / whole.pstep);
-    if (x >= 0 && x < whole.nk && y >= 0 && y * whole.nk + x < whole.k.length) return whole.k[y * whole.nk + x];
+    if (x >= 0 && x < whole.nk && y >= 0 && y * whole.nk + x < whole.k.n) return byte(whole.k, x, y);
   }
   return distant(E, N) < -0.5 ? 9 : 0;
 }
@@ -656,10 +703,16 @@ export function isSea(E, N) {
   if (old(E, N)) return false;
   const t = tile(...tileOf(E, N));
   if (t) return shore(t, E, N) > 0 && surface(t, E, N) < 0.3;
-  const m = mids.get(name(...midOf(E, N)));
+  const m = midAt(E, N);
   if (whole?.sea) {
     const q = spot(E, N);
-    return q < 0 || (!!whole.sea[q] && (m?.k ? farKind(E, N) === 9 : whole.d[q] > 0));
+    if (q < 0) return true;
+    const x = q % whole.w,
+      y = (q - x) / whole.w;
+    if (!byte(whole.sea, x, y)) return false;
+    if (m?.k) return farKind(E, N) === 9;
+    const d = byte(whole.d, x, y);
+    return d > 0 && d < 128;
   }
   return (m || whole)?.k ? farKind(E, N) === 9 : distant(E, N) < -0.3;
 }
@@ -709,7 +762,7 @@ const curve = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 *
 let near = null; // the tile of the last question, usually that of the next
 const find = (E, N) => {
   if (near && E >= near.e && E < near.e + SIDE && N >= near.n && N < near.n + SIDE) return near;
-  const t = tile(...tileOf(E, N));
+  const t = tile(Math.floor((E - WEST) / SIDE), Math.floor((N - SOUTH) / SIDE));
   if (t) near = t;
   return t;
 };
@@ -798,7 +851,20 @@ function squared(s, n, unit) {
     }
   return { n, at, d };
 }
-const surface = (t, E, N) => (t.w ? lerp(t.w, 1, 0, (E - t.e) / STEP, (N - t.n) / STEP) : 0);
+const surface = (t, E, N) => {
+  const w = t.w;
+  if (!w) return 0;
+  const x = (E - t.e) / STEP,
+    y = (N - t.n) / STEP;
+  if (w instanceof Float32Array) return lerp(w, 1, 0, x, y);
+  const i = Math.min(M - 1, Math.floor(x)),
+    j = Math.min(M - 1, Math.floor(y)),
+    u = x - i,
+    v = y - j,
+    q = j * 513 + i,
+    r = q + 513;
+  return (metres(w[q]) * (1 - u) + metres(w[q + 1]) * u) * (1 - v) + (metres(w[r]) * (1 - u) + metres(w[r + 1]) * u) * v;
+};
 // what the last call of sample() found besides the height
 export const S = { water: null, near: null, shore: -300, field: null, terrace: 0 };
 /**
@@ -971,11 +1037,13 @@ function waterfront(t, E, N, h, rock) {
         i = Math.floor(x),
         j = Math.floor(y);
       if (i < 0 || j < 0 || i > WIDE - 2 || j > WIDE - 2) continue;
-      const c = (j * WIDE + i) * SUMS,
-        r = WIDE * SUMS,
-        v = q.town;
-      for (let e = 0; e < SUMS; e++)
-        round[e] += mix(mix(v[c + e], v[c + e + SUMS], x - i), mix(v[c + e + r], v[c + e + r + SUMS], x - i), y - j);
+      const { at, of: v } = q.town,
+        c = j * WIDE + i,
+        c0 = at[c],
+        c1 = at[c + 1],
+        c2 = at[c + WIDE],
+        c3 = at[c + WIDE + 1];
+      for (let e = 0; e < SUMS; e++) round[e] += mix(mix(v[c0 + e], v[c1 + e], x - i), mix(v[c2 + e], v[c3 + e], x - i), y - j);
     }
   const [town, land, bySea, deep, sum, weight, front, fronts, behind, behinds] = round;
   if (land < 1e-3 || deep < 0.02 * land) return h;
@@ -1228,7 +1296,7 @@ export function kind(E, N) {
   if (t?.k && within(E, N, 0, BLEND)) return 6; // where the two grounds mix the country's has its own rivers and fields
   if (!t?.k) return isSea(E, N) ? 9 : 0;
   const q = t.nk / SIDE,
-    k = t.k[Math.min(t.nk - 1, Math.floor((N - t.n) * q)) * t.nk + Math.min(t.nk - 1, Math.floor((E - t.e) * q))];
+    k = byte(t.k, Math.min(t.nk - 1, Math.floor((E - t.e) * q)), Math.min(t.nk - 1, Math.floor((N - t.n) * q)));
   const cut = touched(E, N);
   if (cut ? water(E, N) !== null : t.s && shore(t, E, N) > 0) return 9;
   // the banks of a river bed that a place has shaped are no rice fields
