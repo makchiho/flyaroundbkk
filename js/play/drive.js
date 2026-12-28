@@ -17,6 +17,7 @@ import * as fx from './wheels-fx.js';
 import { play } from './index.js';
 import { furnished, wheel } from './spot.js';
 import * as solid from './solid.js';
+import * as roadside from '../th/roadside/loose.js';
 import * as rear from './rear.js';
 import { view as eye, cut } from './camera.js';
 import { ahead } from './around.js';
@@ -318,6 +319,7 @@ function step(dt) {
   look(rig.body.p[0], rig.body.p[2]);
   rig.assist = play.assist;
   const h0 = rig.body.heading;
+  roadside.strike(rig, S, dt, I);
   rig.step(dt, I, world);
   on.turned = -wrap(rig.body.heading - h0);
   for (const e of rig.events) happened(e);
