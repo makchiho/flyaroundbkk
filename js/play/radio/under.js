@@ -69,6 +69,7 @@ export class Under extends Radio {
       if (!this.playing && want) this.start({ mood: want, from: (this.turns = (this.turns || 0) + 1) }, 2.4);
     }
     if (!this.playing) return;
+    if (!this.chain) return this.begin(0.5);
     const left = this.end - ctx.currentTime;
     if (this.end && left + this.asked < 4) {
       this.asked += 1;

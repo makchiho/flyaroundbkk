@@ -300,7 +300,7 @@ export const town = {
     for (let j = 0; j < 4; j++) { let t = r() * 17; for (let i = 0, m = r.int(1, 6); i < m; i++, t += r.to(0.09, 0.4)) put(b, t, r() ** 1.5 * 0.9 + 0.05); }
   }) },
   // the evening chant, all on one note but for small steps, one breathing while the others go on; syllables, never a word
-  'temple.chant': { loop: true, level: -33, ref: 12, reach: 330, sr: 32000, make(sr, r) {
+  'temple.chant': { loop: true, beat: true, level: -33, ref: 12, reach: 330, sr: 32000, make(sr, r) {
     const sec = 21, f = 116, beat = 0.27, plan = [];
     // what they sing together: long and short syllables, now and then a tone up or a third down
     for (let t = 0; t < sec - 0.2;) { const long = r.is(0.35), end = plan.length % 13 === 12, d = beat * (end ? 4 : long ? 2 : 1); plan.push([t, min(d, sec - t), end ? 0 : r.weigh([[0, 7], [2, 2.2], [-3, 1.4]]), r.pick('aaaiuoeOA'.split(''))]); t += d; }
