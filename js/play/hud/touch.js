@@ -88,7 +88,7 @@ export function thumbs(canvas, root) {
   };
   addEventListener('resize', rest);
   rest();
-  canvas.addEventListener('pointerdown', (e) => {
+  const down = (e) => {
     if (!hands.live || hands.held || e.pointerType === 'mouse') return;
     e.preventDefault();
     touched();
@@ -103,10 +103,12 @@ export function thumbs(canvas, root) {
       stick.classList.add('on');
       T.on = true;
     } else fingers.set(e.pointerId, { what: 'look', x: e.clientX, y: e.clientY });
-  });
+  };
+  canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', (e) => {
     const f = fingers.get(e.pointerId);
-    if (!f) return;
+    // a thumb that lay there before one could walk (while arriving, under a panel) counts from where it is now, not only once it is lifted
+    if (!f) return void (e.pointerType === 'touch' && down(e));
     hands.at = 0;
     if (f.what === 'look') {
       T.lx += e.clientX - f.x;

@@ -131,14 +131,16 @@ let cloudy = 0;
 const settled = (now) => (landing(now) && (cloudy = now + QUIET), now >= cloudy);
 // the vehicle itself may still be on its way
 const activity = () => (play.ride || play.mode === 'drive' ? 'drive' : 'foot');
+const guest = () => play.mode === 'aboard' || !!play.ride?.guest; // somebody else drives: nothing to be told about pedals
 function hint() {
-  if (!me.out || first.on) return; // a newcomer is shown it, see first.js
+  if (!me.out || first.on || guest()) return; // a newcomer is shown it, see first.js
   const m = activity(),
     h = hands.kind;
   if (kept.told[`how-${m}-${h}`]) return;
   hintDue = performance.now() + 1400;
 }
 function giveHint() {
+  if (guest()) return;
   const m = activity(),
     h = hands.kind;
   if (!once(`how-${m}-${h}`)) return;
@@ -389,6 +391,17 @@ function wayOut(now) {
   stood ||= now;
   return now - stood > (kept.told.out ? 2000 : 700) ? t(play.vehicles?.astride?.(play.ride.id) ? 'get_off' : 'out') : '';
 }
+// whoever sits in a train, a bus or somebody else's tuk-tuk reads where it goes
+function aboard() {
+  const T = play.mode === 'aboard' ? play.transit?.riding?.()?.trip : null;
+  return T?.to
+    ? {
+        title: own(T.label),
+        words: T.kind === 'road' && !T.naps ? t('no_stop') : t('bound_for', { name: own(T.to) }),
+        quit: false,
+      }
+    : null;
+}
 // up a wall, a ladder or a flight of stairs
 let height = [0, 0],
   rose = -1e9;
@@ -473,7 +486,7 @@ function words(now) {
   } else if (way.goal && way.none) S.turn('arrive', metres(way.straight || 0), own(way.goal.name) || '');
   else if (way.goal) S.turn('straight', '', t('finding'));
   else S.turn(null);
-  const task = side || hud.task || (me.out ? todo.atHand() || crowd.game() : sights.task(me));
+  const task = side || hud.task || aboard() || (me.out ? todo.atHand() || crowd.game() : sights.task(me));
   S.task(task);
   if (!first.on && !landing(now)) todo.visit(now, hud.place.province);
   // standing about, nothing asked: the picture alone

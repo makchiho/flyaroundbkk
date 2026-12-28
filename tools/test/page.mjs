@@ -3,6 +3,13 @@
 import assert from 'node:assert/strict';
 import './dummy/files.mjs';
 import { open, card, said, lost, lacking } from './dummy/page.mjs';
+import { first, way } from './dummy/first.mjs';
+// The sound comes after the first picture, with import('./mod/sound.js'). One import by name, from anywhere in the start, and everybody waits
+// for its 200 KB again. Only around.js may be there: it notes trees, houses and roads from the first cell on
+const start = first(),
+  early = [...start.keys()].filter((f) => f === 'js/mod/sound.js' || (f.startsWith('js/sound/') && f !== 'js/sound/around.js'));
+assert(start.size > 100 && start.has('js/sound/around.js'), 'the list of the first scripts is read rightly');
+for (const f of early) console.log('  too early, use import():', way(start, f));
 globalThis.FORCE_WIN = process.argv.includes('--win') || undefined; // the shaders for Windows
 const a = process.argv.slice(2),
   at = a.find((q) => /^[\d.]+,/.test(q)) || '100.605,14.125,300,60,22,8', // near the edge between two frames, on Bangkok's rim
@@ -130,6 +137,6 @@ if (lost.size) console.log('  files not there:', [...lost].slice(0, 12).join(' '
 const bad = new Map();
 for (const [kind, text] of said) bad.set(kind + ' ' + text.slice(0, 700), 1 + (bad.get(kind + ' ' + text.slice(0, 700)) || 0));
 for (const [text, n] of bad) console.log(`${n} x ${text}`);
-const fault = said.some((q) => q[0] === 'error') || strange.length || after.length || broken;
+const fault = said.some((q) => q[0] === 'error') || strange.length || after.length || broken || early.length;
 console.log(fault ? 'page: FAULTS' : 'page ok');
 process.exit(fault ? 1 : 0);

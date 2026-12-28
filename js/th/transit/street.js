@@ -346,8 +346,13 @@ export function update(dt) {
   const { v } = wants;
   wants.t += dt;
   const d = hypot(v.x - play.me.x, -v.y - play.me.z);
-  if (!Tr.sim.cars.has(v) || wants.t > 25 || (d > 22 && wants.t > 6) || play.mode !== 'foot') return (go(v), (wants = null));
-  stop(v);
+  // how far it still is to whoever waved, along the way it drives: it rolls up to them and does not stop where it was, thirty metres off and
+  // perhaps behind their back
+  const b = beside(v),
+    ahead = (play.me.x - b.x) * cos(v.an) - (play.me.z - b.z) * sin(v.an);
+  if (!Tr.sim.cars.has(v) || wants.t > 25 || (d > 22 && wants.t > 6 && ahead < 0) || d > 60 || play.mode !== 'foot')
+    return (go(v), (wants = null));
+  if (ahead < (v.v * v.v) / (2 * SOFT) + 1.5) stop(v);
 }
 // a coach says where it goes
 function goes(v) {

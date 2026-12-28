@@ -206,10 +206,12 @@ async function prepare(PHONE) {
   tape.port.onmessage = ({ data }) => L.reel.push(...data);
   L.reel = [];
   L.heard = {};
-  desk.count.tell = (name, loud) => {
+  desk.count.tell = (name, loud, v) => {
     const q = (L.heard[name] ??= [0, 0]);
     q[0]++;
-    L.when?.push(`${((performance.now() - L.from) / 1000).toFixed(1)} ${name} ${(20 * Math.log10(loud || 1e-9)).toFixed(0)}`);
+    L.when?.push(
+      `${((performance.now() - L.from) / 1000).toFixed(1)} ${name} ${(20 * Math.log10(loud || 1e-9)).toFixed(0)}${v?.shut > 0.5 ? ' (behind a wall)' : ''}`,
+    );
     q[1] = Math.max(q[1], loud);
   };
   L.scene = async (s) => {

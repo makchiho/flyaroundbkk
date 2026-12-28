@@ -30,7 +30,7 @@ export function build(P) {
   P.part('small sanctuary', { close: 8 }, small);
   P.part('libraries', { close: 8 }, libraries);
   // ---- bridges, terrace, stair, avenue ----
-  P.part('third bridge', { close: 6 }, (g) => g.at(0, 0, 25, 0, 1, (g) => K.nagaBridge(g, S, { l: 4.4, w: 2, a: 4.6, b: 2, h: F, big: 1.1, rail: 0.45, steps: 'lr', hoods: 'lr' }))); // prettier-ignore
+  P.part('third bridge', { close: 6 }, (g) => g.at(0, 0, 25, 0, 1, (g) => K.nagaBridge(g, S, { l: 4.4, w: 2, a: 4.6, b: 2, h: F, big: 1.1, rail: 0.45, reach: 6, steps: 'lr', hoods: 'lr' }))); // prettier-ignore
   P.part('second bridge', { close: 9 }, (g) => g.at(0, 0, 46.6, 0, 1, (g) => K.nagaBridge(g, S, { l: 7.2, w: 3.6, a: 8.6, b: 3, h: F, big: 1.5, steps: 'flr', hoods: 'flr' }))); // prettier-ignore
   P.part('terrace', { near: 160, close: 0 }, (g) => terrace(P, g));
   P.part('great stair', { near: 300, close: 0 }, stair);

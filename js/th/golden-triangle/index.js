@@ -314,11 +314,11 @@ export function build(P) {
   });
   P.part('kiosks', { near: 170, close: 12 }, function* (g) {
     // small houses at the road, where the map has them: shops and a shrine
-    const shop = (x, z, a, w, l) => (g.push().move(x, 0, z).turn(a), hall(g, { style: 'lanna', w, l, floor: 0.2, wall: 2.6, bays: 2, porch: [0, 0], aisles: 0, open: true, steps: 0, brackets: false, columns: { r: 0.11, mat: 'teak', colour: 0x7a4a2a, lotus: false }, roof: { mat: 'tile', field: 0xa8482a, front: 0, back: 0, comb: 0.4, board: 'teak', chofaHeight: 0.9 } }), g.pop()); // prettier-ignore
+    const shop = (x, z, a, w, l) => (g.push().move(x, 0, z).turn(a), g.nook((g) => hall(g, { style: 'lanna', w, l, floor: 0.2, wall: 2.6, bays: 2, porch: [0, 0], aisles: 0, open: true, steps: 0, brackets: false, columns: { r: 0.11, mat: 'teak', colour: 0x7a4a2a, lotus: false }, roof: { mat: 'tile', field: 0xa8482a, front: 0, back: 0, comb: 0.4, board: 'teak', chofaHeight: 0.9 } }), 12), g.pop()); // prettier-ignore
     shop(9.4, -0.8, 90, 4.6, 6);
     yield;
     shop(-29.8, 1, 0, 3.4, 4.6);
-    for (const [x, z, a, c] of [[7.8, -0.8, 180, 0xd05a2a], [11.4, -0.8, 180, 0x2a7a6a], [37.6, -1.4, 200, 0xe0a030], [40.6, -2.6, 200, 0xc0305a], [-29.8, 0.8, 180, 0x3a6aa0]]) g.at(x, x > 20 ? 0.1 : 0.2, z, a, 0.8, (g) => stall(g, 2.4, { colour: c })); // prettier-ignore
+    for (const [x, z, a, c] of [[7.8, -0.8, 180, 0xd05a2a], [11.4, -0.8, 180, 0x2a7a6a], [37.6, -1.4, 200, 0xe0a030], [40.6, -2.6, 200, 0xc0305a], [-29.8, 0.8, 180, 0x3a6aa0]]) g.at(x, x > 20 ? 0.1 : 0.2, z, a, 0.8, (g) => g.nook((g) => stall(g, 2.4, { colour: c }), 12)); // prettier-ignore
   });
   P.part('viewpoint on the hill', { near: 260, close: 12 }, (g) => {
     g.push().move(118.6, 26, -182.5);
