@@ -347,7 +347,8 @@ function furnish(P, H, out) {
   }
   shrine(P, [-148.2, 68.5], -94.9);
   // on both pavements, between the kerb and the pillars, and only where there is room for somebody: some fronts stand 2.5 m from the middle of the road
-  for (const [a, b, width] of ways(H)) P.walk([a, b], { width, perMetre: 0.3 });
+  // (the long streets thinner on a phone: what the page holds when one arrives is mostly its people; the lane stays as full as it was)
+  for (const [a, b, width] of ways(H)) P.walk([a, b], { width, perMetre: P.small ? 0.12 : 0.3 });
   P.walk(
     [
       [-6.6, 20],
