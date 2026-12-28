@@ -211,10 +211,14 @@ function there() {
     if (goal.deck !== undefined) return false;
   }
   // work comes in waves with nothing to do in between: it has to be quiet for a while
+  // (twenty pictures, or half a second of slower ones; a single piece that turns up late does not begin it all again)
+  const now = performance.now(),
+    pause = min(4, max(1, (now - lookedAt) / 25));
+  lookedAt = now;
   quiet =
     (all() || Date.now() - began > 6e3) && solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z)
-      ? quiet + 1
-      : 0;
+      ? quiet + pause
+      : max(0, quiet - 6);
   // what does not come at all keeps nobody waiting for ever; but many quick pictures are no proof of that
   const ms = Date.now() - began;
   // (nor does a slow machine sit in the dark until it has made 900 of them)
@@ -250,7 +254,8 @@ function deck(s) {
 let pin = null,
   sun = null,
   began = 0, // when that was, ms
-  quiet = 0, // pictures in a row with nothing left to build
+  quiet = 0, // pictures with nothing left to build
+  lookedAt = 0,
   since = 0,
   under = 0; // on the way across the country since then, ms: until one is there one still sits in the old seat, at the old place
 const travels = () => under && Date.now() - under < 25e3;
