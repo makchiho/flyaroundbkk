@@ -209,3 +209,34 @@ worker. `without` strikes the place off the list. `TIDY=1` cleans up every secon
 - Tried, not kept: the workers of roadside, helper and tailor one after another, helper and tailor closed when done (61dc2e92e, taken back in the commit after it; `git cherry-pick 61dc2e92e` brings it).
   Highest moment after the page stands, mean of three runs each, before and after: START 974 -> 928 as Chrome likes and 715 -> 668 cleaned up; White Temple 1449 -> 1405 and 1064 -> 1070 (five runs after).
   Single runs lie up to 190 apart. The small map of a phone would have filled later for it. In the second height arrays are 350-490 MB, some 160-200 of them the page's own, and buffers for the card grow from 83 to 133.
+
+### Who holds the arrays once the picture stands still
+From a heap snapshot (`tools/dev/chiangrai/arrays.cjs URL PLACE|START`), MB at the White Temple / at START, on a phone's page. 159 / 191 in all after 220 s.
+| what, file | MB | needed after upload |
+| --- | --- | --- |
+| sorted lists of what one bumps into, `js/play/solid.js` | 16.5 / 20.0 | yes, but 13.1 / - of it were river banks with 12 numbers where 4 do: 4.4 now (the change that stands is the one of th/frames) |
+| corners of the water, same file | 3.4 / 3.2 | yes |
+| shapes of the vehicles, `js/traffic/mesh.js` | 11.1 / 11.4 | no: static, never let go |
+| windows of land, `js/land` | 12 / - | yes, heights are read |
+| heights of the whole country, `js/land/height.js` | 13.3 / - | yes |
+| map of light, `js/lightmap.js` | 6.9 + 2.0 | yes; two tables of 6.4 beside it are made only when it is lit, so a visit by day has none |
+| people close by, `js/th/folk/close.js` | 10 / - | yes, written all the time |
+| `tLamp` in `js/hero/ground.js`, `tMark` in `js/bird/draw.js` | 4 + 4 / - | no: never uploaded there, so never let go |
+| `bench` in `js/hero/kit.js` | - / 10.5 | no |
+| rows in `js/hero/pool.js` | - / 6 | yes |
+| plans of the cells, `js/engine.js` | - / 12 | not looked into |
+
+Five runs each, before and after the two changes (banks, map of light), everything tidied up first, MB of the whole page: White Temple while loading 911 to 874, highest after it stands
+1081 to 1079, at the end 840 to 793; START 760 to 747, 720 to 746, 657 to 631. So 26 to 47 MB less at rest, and the highest moment after standing is the same within the scatter.
+
+## Arrivals upright on a phone, looked at one by one
+Twelve of the thirteen places were seen as a journey ends (the picture of Phu Chi Fa was never taken). The Golden Triangle was thought the weakest, wrongly: the tool had put the visitor on the
+road. Its arrival is as it was. What was mended there all the same: three broad steps over the ragged slope between road and terrace (`FRONT` in place.js, measured), a name on the gate that
+can be read, blue rivers in the triangle. A stepped, too green strip on the river bank at about (55, 2) shows only from high above, and is still there. The shed on the corner of the terrace too.
+The weakest was the summit of Inthanon: a brown board before a bare yard. One now comes up the steps out of the wood, with the chedi, marigolds, red rhododendrons and the sign ahead
+(postcard 29). New: old trees with ferns, tree ferns, moss, slabs in place of gravel; the path no longer sinks into the slope; the puddles of the bog are round, they were stars.
+Which plants stand round the sign itself, and the pots, are guessed.
+
+Two traps with pictures:
+- `play.js --at` puts the walker on the nearest road: 52 m off at the summit. `tools/dev/chiangrai/where.mjs` puts one exactly on x, z of a place and tells how far off it came out.
+- A page opened again counts the direction the other way than a compass: `peak.cjs` did it wrong until now, so its older pictures look the wrong way. Its figures are right.
