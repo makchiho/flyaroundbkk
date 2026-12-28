@@ -723,6 +723,23 @@ for (const fps of [60, 30, 144]) {
   rota.tick(7);
   assert.equal(frames.at(-1).length, 8, 'after a pause everybody once');
 }
+// ---- who chats in the street: passers-by, but nobody of a story, and nobody while the story speaks ----
+{
+  const { Crowd } = await import('../../js/sound/crowd.js'),
+    said = [],
+    desk = { shot: (name, q) => said.push([name, q.x]), Loop: class { set() {} stop() {} } }, // prettier-ignore
+    who = { sex: 'f', age: 'child' },
+    talk = (ids, still) => {
+      const c = new Crowd(desk);
+      said.length = 0;
+      c.look({ x: 0, y: 0, z: 0 }, () => {}, 19, 1, ids.map((id, i) => ({ id, x: i, y: 0, z: 3, seed: 0.3, who }))); // prettier-ignore
+      c.call(0, 200, still);
+      return said.length;
+    };
+  assert(talk(['a', 'b', 'c']) > 5, 'three in the street chat');
+  assert.equal(talk(['story/jaem', 'story/tonkhao', 'story/tok']), 0, 'the people of a story only say what is written');
+  assert.equal(talk(['a', 'b', 'c'], true), 0, 'nobody talks into a line of the story');
+}
 // ---- what a car runs over ----
 {
   const STUFF = ['plastic', 'wood', 'metal', 'glass', 'cloth', 'leaves', 'clay', 'water', 'something new'];

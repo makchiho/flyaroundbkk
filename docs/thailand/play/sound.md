@@ -4,7 +4,7 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small. Everything was measured o
 
 | What was played | What was wrong | How bad | Now |
 | --- | --- | --- | --- |
-| Scene at Hua Lamphong (`bkk/stool`) | the people of the stories moved their lips and had no voice at all | 1 | mended: js/sound/tongue.js. A voice per person, begins and ends with the lips, stops at a skip, a pause and the end |
+| Scene at Hua Lamphong (`bkk/stool`) | the people of the stories moved their lips and had no voice at all | 1 | mended: js/sound/tongue.js. A voice per person, begins and ends with the lips; on the page it stopped at a skip and at a quit, a pause is only in the test |
 | Somebody in the street speaks to you | the voice lasted 1.4 to 3.8 s whatever the lips did, and was another voice at each line | 2 | mended, the same file |
 | Car into a wall (sedan, START, 18 m/s) | one bump for everything; `bump.big` was never played | 2 | mended: js/sound/crash.js, by speed, mass and what was hit |
 | Car along a wall | tyres squealed, no steel; `scrape` was in the bank and nobody played it | 2 | mended: js/play/horn.js |
@@ -13,5 +13,7 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small. Everything was measured o
 | Thing by thing: plastic, wood, metal, glass, cloth, leaves, clay, water | | | 6 to 18 dB over the street at 5 m |
 | Crash on a phone after 45 s of driving | what nobody hears for 30 s was thrown away, so the first blow would have waited until it was made | 2 | mended: `desk.hold` keeps 2 MB ready at the wheel; the blow came in the same tenth of a second, 15.9 of 16 MB used |
 | 24 vehicles through their own gearboxes (`tools/dev/sound/driven.mjs`, calculated, not in the page) | nothing: 10 to 20 dB between standing and pulling, no clicks in the engines; the two pedal ones show a few steps, which may be the chain | | computed live, there is no loop |
+| Scene at Hua Lamphong, between the lines | the people of the story went on babbling like passers-by, with closed lips, only 4 dB below the story's voice | 2 | mended: js/sound/crowd.js |
+| A story left while a train of it arrives | its noise went on for up to 9 s | 3 | mended: js/mod/sound.js, not yet played |
 
 Not played yet: people who are knocked over (sounds are there, the events are not), a row of scooters, all vehicles one by one, a phone after a call, another tab, the silent switch.
