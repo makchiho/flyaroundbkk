@@ -874,8 +874,7 @@ function offers(dt) {
     }
     if (!best) {
       const l = walk.ledge();
-      if (l && l.high > 0.7 && !body.duck)
-        best = { id: 'climb', en: 'Climb up', th: 'ปีนขึ้น', d: 1, go: () => (climbs = true) };
+      if (l && l.high > 0.7 && !body.duck) best = { id: 'climb', en: 'Climb up', th: 'ปีนขึ้น', d: 1, go: () => (climbs = true) };
     }
   } else if (body.mode === 'sit' && play.mode === 'foot')
     best = seated() ?? { id: 'stand', en: 'Stand up', th: 'ลุกขึ้น', d: 0, go: walk.stand };
