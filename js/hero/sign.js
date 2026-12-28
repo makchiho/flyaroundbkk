@@ -1,6 +1,6 @@
 // Signs, rooftop letters, giant screens, points of light and the pools of light they throw on the ground.
 import * as THREE from 'three';
-import { G, mat, here, scene, renderer } from '../engine.js';
+import { G, Q, mat, here, scene, renderer } from '../engine.js';
 import { hooks } from '../hooks.js';
 import { home } from '../land/frame.js';
 import { COMMON } from '../glsl.js';
@@ -871,7 +871,11 @@ export class Signs {
     }
   }
   update(eye) {
-    this.atlas.work(6);
+    // on return to Bangkok: a sixth of every frame, more while the map still covers the picture (some nine hundred drawings, two seconds of work)
+    const now = performance.now(),
+      frame = now - (this.last ?? now);
+    this.last = now;
+    this.atlas.work(Q.landing || Q.blind ? 90 : Math.min(90, Math.max(6, frame / 6)));
     this.atlas.settle();
     const night = G.uNight.value > 0.02;
     this.halo.visible = night && this.rows.length > 0;
