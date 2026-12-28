@@ -67,3 +67,16 @@ left as they are.
 - Tying crossings together takes 3-5 ms, once 13, and cannot be cut in pieces yet.
 - Slow steps that are left, in Node: every 45 m of way who drives where is settled anew (3-4 ms, all streets are walked through), and the browser's sweeper
   comes about every 40 steps (1.5-2 ms). Both are known and not yet cured.
+
+## Who makes the browser stop (computer, driving in Bangkok for 180 s, `bench.cjs --names`, one run, before `hero`'s newest pool.js)
+
+68 tasks over 50 ms, the longest 96. In the twelve longest (1006 ms) the sweeper of the browser's memory takes 164 ms, js/hero/pool.js 79, everything else under
+20; js/traffic is in none of the first places. In the middle of a frame pool.js takes 3.5 ms, the traffic with all it calls 1.3.
+
+The sweeper has to clear some 1.8 to 2.0 MB a picture. `node tools/dev/drive/ms.cjs CHECKOUT --go drive --garbage` says who makes it (KB a picture, one run;
+wavers by a tenth and more): `of` js/play/hero/limbs.js 238, js/mod/people.js update 78, photoStream 74 and stream 53 js/engine.js, js/rail/folk.js 48, `cut`
+js/play/shapes.js 47, js/th/beach 33, `fingers` js/th/folk/pose.js 32, js/land/boulders.js 31.
+
+The traffic's own: update 62 -> 34, step 43 -> 34, about.js 25 -> 15. That is a twentieth of the whole at best. Causes: numbers handed to a big function one by
+one (each with a fraction becomes an object; now they go in one Float64Array, `arg` in js/traffic/fleet.js), and `for..of` over a Set (now `forEach`).
+Traffic on foot at Siam after it, two runs: 1.2 and 1.5 middle, 2.6 and 3.3 hundredth (before 1.5 and 1.6, 3.9 and 4.1).
