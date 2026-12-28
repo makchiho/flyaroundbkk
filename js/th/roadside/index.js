@@ -48,7 +48,7 @@ const weigh = (o) =>
   ArrayBuffer.isView(o) ? o.byteLength : o && typeof o === 'object' ? Object.values(o).reduce((n, v) => n + weigh(v), 0) : 0;
 
 export function init() {
-  hooks.roadside = true;
+  hooks.roadside = pile.stands; // (x, z) -> is all there that stands along the road at x, z?
   hooks.cell.push((cell, D) => (cell.wild || D.g) && waiting.set(cell.key, [cell, D]));
   hooks.drop.push((cell) => {
     waiting.delete(cell.key);
@@ -190,9 +190,15 @@ async function furnish(cell, D) {
   if (!known) return;
   const { cell: what, move } = known,
     t = performance.now(),
-    { K, rows, blocks, wires, stalls: stands, signs: words, lamps, lampOf, solid: hard } = await pile.ask({ cell: what }, move);
+    answer = await pile.ask({ cell: what }, move);
   stats.worker = performance.now() - t;
   if (!there(cell)) return;
+  if (!answer) {
+    // the worker was let go or stumbled: the cell takes its place in the line again, but not for ever
+    if ((cell.unasked = (cell.unasked || 0) + 1) < 4) (done.delete(cell.key), waiting.set(cell.key, [cell, D]));
+    return;
+  }
+  const { K, rows, blocks, wires, stalls: stands, signs: words, lamps, lampOf, solid: hard } = answer;
   // from the middle of the cell to the scene, and down on to the ground: a slice at a time
   const n = K.length,
     SLICE = 16, // few, as each may ask for the height of the ground three times

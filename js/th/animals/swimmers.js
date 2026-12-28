@@ -1,7 +1,8 @@
 // The large ones of the sea, one by one: dolphins, whale sharks, turtles, rays and jellyfish. Where each is follows from the common clock.
 //   dive(h, m, c, o)   -> o = { x, y, z, yaw, pitch, bend, beat, wave, level } or null where there is no room for it
+import { hypot } from './sum.js';
 import { dice } from '../../play/online/clock.js';
-const { sin, cos, atan2, hypot, max, min, floor, PI } = Math,
+const { sin, cos, atan2, max, min, floor, PI } = Math,
   TAU = 2 * PI,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   angle = (a) => a - TAU * Math.round(a / TAU);

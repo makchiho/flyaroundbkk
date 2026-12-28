@@ -4,6 +4,7 @@ import './lights.js';
 import { G, Q, cells, alt } from '../engine.js';
 import { hooks, later } from '../hooks.js';
 import { Props, model, boxes } from '../props.js';
+import { Pack } from '../pack.js';
 import { rgb } from '../massing.js';
 import { ROOFTOP_FS, FRAME_VS, FRAME_FS } from '../shade/plant.js';
 import { O } from '../land/frame.js';
@@ -143,6 +144,7 @@ const small = Q.near < 2000 && !/[?&]lite/.test(location.search), // phones
 let kit = {},
   frames;
 export function init() {
+  const pack = new Pack({ name: 'on roofs', fs: ROOFTOP_FS });
   const p = (name, range, max, shadow = true) =>
     (kit[name] = new Props({
       name,
@@ -150,12 +152,13 @@ export function init() {
       range: REACH * range,
       max: small ? max >> 2 : max,
       shadow: shadow && (!small || name === 'block') && (SHADOWS[name] ? model(SHADOWS[name]) : true),
-      fs: ROOFTOP_FS,
+      pack,
     }));
   p('block', 0.8, 14000);
   p('edge', 0.45, 9000);
   p('bit', 0.4, 9000);
   p('cool', 0.75, 1000);
+  kit.cool.mirrored = false; // not in the river
   p('tank', 0.55, 1200);
   p('chill', 0.42, 1800);
   p('mast', 1.2, 160);

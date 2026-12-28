@@ -1,5 +1,6 @@
 // Walking, trotting and galloping on four feet. A foot that has come down stays exactly where it is in the world until it is lifted
 // again, whatever the body does meanwhile: slopes, turns and sudden stops included. Pure arithmetic, tested in Node.
+import { hypot } from './sum.js';
 import { P, F, foot } from './rig.js';
 const { sin, cos, sqrt, min, max, abs, PI, pow, floor } = Math,
   TAU = 2 * PI,
@@ -86,7 +87,7 @@ export class Feet {
       let u = air[i];
       this.home(i, x, z, yaw, 0, null, HOME);
       const lead = fast * dir * (S / max(rate, 0.05)) * duty * 0.5, // half the way the body goes while the foot stands
-        off = Math.hypot(at[o] - HOME[o], at[o + 2] - HOME[o + 2]);
+        off = hypot(at[o] - HOME[o], at[o + 2] - HOME[o + 2]);
       if (u < 0) {
         const lift = moving ? f >= duty && f < 0.97 : off > 0.1 * h && busy === 0;
         // dragged too far (a sharp turn): lifted early

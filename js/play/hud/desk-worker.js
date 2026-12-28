@@ -109,6 +109,9 @@ const doing = {
   async find({ q, E, N, n }) {
     return (await whole(round(E - 5000, N - 5000, E + 5000, N + 5000).join(' '))).find(q, E, N, n);
   },
+  async sort({ E, N, like, n }) {
+    return (await whole(round(E - 5000, N - 5000, E + 5000, N + 5000).join(' '))).sort(E, N, like, n);
+  },
   async near({ E, N, r, n }) {
     return (await ward(round(E - r, N - r, E + r, N + r).join(' '))).near(E, N, r, n);
   },

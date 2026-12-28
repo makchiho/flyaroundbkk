@@ -36,3 +36,64 @@ closed map keeps: heap within the noise (1 MB); pictures of squares 8.3 MB befor
 - Not measured: a real phone, and what the text shadows cost its graphics card. They lie on layers that are painted only when words change.
 
 Pairs of pictures (`tools/dev/hud/shots.sh`: folk, cmphone, fold, talk): the same to the dot but for squares of the small map that were still on their way.
+
+## From "Walk" to the first step
+
+`node tools/dev/hud/firststep.mjs URL desk|phone 3`: nothing is drawn, files from this machine, the tap as soon as the words stand there. Seconds, three runs each,
+th/next of 28 December, 10 h, against the same with this work:
+
+| | before | after |
+| --- | --- | --- |
+| laptop, one walks | 11.7 12.2 12.4 | **8.3 8.4 6.9** |
+| phone, one walks | 7.3 7.6 7.4 | **3.9 3.3 3.7** |
+| laptop, pictures a second until then | 3.2 - 4.5 | 2.4 - 2.5 |
+| phone, pictures a second until then | 10 - 11 | 5 - 6 |
+
+(Before that the search for the nearest street came on top, about 3 s on the laptop and 1 s on the phone, whose answer was not used over Siam.)
+
+What it was:
+
+- One waited until no work for the streets was left at all. Over a city there are 300 such jobs far off, so it was always the limit of eight seconds that set one
+  down. Now the street itself counts: ground, pavements, what was made by hand within 60 m, poles and stands; the rest holds nobody up for more than a second.
+- The worker of the roadside built thirty models in a row, 5 s, before it said where they stand. Now a question goes first, the models in between.
+- What stands within 25 m of the place has its models built first, and one is set down when they are there (4 s at the most).
+- What was made by hand right there took turns with the streets of the whole city. While somebody waits it goes first.
+- All this begins with the tap (js/play/hud/start.js, `prepare`), not when the game has come.
+
+The price: the opening flight runs less smoothly for those seconds, and on the laptop models further off than 25 m go on arriving for up to 8 s after one stands (before,
+they were there or up to 5 s late). Seen drawn on the computer: street complete on the way down and the same a minute later; but that machine draws one picture a second, so
+the worker had more time than on a real one. Tried and dropped: the small steps of the roadside run between two pictures as well (no gain).
+
+What is left on the laptop: 3 to 5 s until the game has taken the tap up, most of it work on the squares round Siam in 200 ms pictures.
+
+Second round, with th/next of 12 h (which had become quicker by itself: laptop 7.1 s, phone 2.8 s, means of six runs): the models near by are sent for as soon as the poles have their
+places, not only when all else is ready: laptop **6.3 s** (5.6 to 7.1), phone 2.6 s (no gain, within the noise). The aim of 5 s on the laptop is not reached: about 3 s of it pass until
+the game has taken the tap up, 1 to 2 s until poles and stands have their places, 1.5 s for their models and what is made by hand near by.
+Tried and dropped: no work at all for the rest of the city while somebody waits (laptop 1 s slower: some of what is awaited comes out of that queue); 0.4 instead of 1 s of grace
+for the streets around (0.3 s, within the noise, and houses might be missing).
+
+### The picture while one waits (28 December, evening)
+
+`firststep.mjs` now also says how long the picture stood still until the first step: in the middle, one time in ten, at the worst.
+
+- The work somebody waits for took 40 % of a picture's time, up to 80 ms, and up to 60 more for what is solid: long pictures made the next ones longer. Now it is the same for each
+  picture (`awaited.most`): 8 ms and 4 for what is solid on a phone, 28 and 14 on a computer.
+- The player's own body was made in one go (0.2 s on the phone, 0.5 s on the laptop): in nine pieces now (`making` in js/play/hero/figures.js).
+
+| | before | after |
+| --- | --- | --- |
+| phone: first step, s | 2.9 (2.5 - 3.3) | 2.8 (2.4 - 3.2) |
+| phone: still, ms, middle / 1 in 10 / worst | 125 / 217 / 330 | 74 / 129 / 204 |
+| laptop, in turns: first step, s | 7.5 (6.6 - 8.5) | 7.2 (5.3 - 9.0) |
+| laptop: still, ms | 316 / 490 / 756 | 233 / 395 / 571 |
+
+(Means of four runs on the phone, six on the laptop; this machine was slower than at noon.) A limit on the queue is no limit on one job: single ones of 40 to 150 ms are left, the hospital's and
+the shops' signs (js/hero/sign.js, js/hero/pathum/hospital.js), the print of the roadside (js/th/roadside/sheet.js, 173 ms to hand its picture to the card), shaders seen for the first time.
+
+### Menus and driving (28 December, evening): looked at, nothing changed
+
+- Opening the menu 2 to 7 ms of script, each of its pages 2 to 12 ms (departures most), closing 2 to 3 ms, phone size and computer; the longest of the 16 pictures after it was mostly
+  18 to 27 ms, as when nothing is opened. More only at the passport (36, 36 and once 99 ms on the phone, 53 on the computer), the jobs (46) and the radio (68, computer only); on the computer
+  one picture of 100 ms also came with nothing opened, so single long ones there are not surely the menu's. Measured once each, with a script that is not in the repository.
+- Driving along a way, phone, `cost.mjs --only drive`: 0.27 ms of script a picture for all that is written over it, 0.2 ms styles, 0.17 ms layout, paint and layers. The small map is the
+  dearest single thing with 0.05 to 0.08 ms. What the graphics card pays for it cannot be measured here.

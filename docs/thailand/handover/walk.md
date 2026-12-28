@@ -11,6 +11,30 @@ Branch `th/walk` (here `walk`). `S` is `$HOME/thai`. Read the heads of js/play/i
 - On a phone the camera comes round by itself only when the thumb is more than about 15 degrees beside straight ahead, and never faster than 50 degrees a second.
 - `node tools/dev/walk/behind.mjs` and `bend.mjs` say all that in numbers; look at pictures as well, for the numbers were fine once while a roof hid the player.
 
+## Ten minutes as a stranger (28 December)
+An upright phone, real taps only. Start, map, lost, the way back and the car were played on the packed page; the piers and boats on the
+unpacked one. Places are x, z in metres of the scene.
+
+Mended:
+- "Show the way" on the large map did nothing, for every place: the map was given what is known of the way, but not `lead` and `stop`
+  (`js/play/hud/panels.js`). `tools/test/map-way.mjs` watches over it.
+- The express boat let nobody off at 28 of 184 calls, all its piers but the ends: it lies 16.7 m from the middle of a pier, 12 m counted.
+  Now `moored` in `js/th/transit/water.js`; `transit-boats.mjs` asks it at every call.
+- A pier chosen on the map: one arrives on it, looking over the water, not on a road behind it. "Next boat to ..." is offered while one
+  waits; if none is under way one is told how many minutes. On a boat one sits by the side and looks at the river; "Get off" also when seated.
+- "Trains and boats" names the nearest boat and the way there. The introduction ends when somebody has a goal of their own.
+- Shop windows on phones, feet in the lowest ledge of a shopfront.
+
+Not mended, by owner:
+- `hud`: searching "coffee" gives a coffin cave 685 km away first, "clothes" and "7-Eleven" nothing; Siam Square is a "Park"; a pin in the
+  sea abroad still offers Walk and Drive; at the start the first turn is announced ("250 m, right") though the way begins behind one's back.
+- `roadside`: at 443, 42 (Siam Square Soi 7) a food stall stands 0.6 m from the shopfront, a guest on a stool closes the gap: one has to go back.
+- nobody yet: there is no shop one can enter near the start, only windows.
+- `transit`: the upper half of the pier's sign is cut off by the edge of the roof when one arrives (Si Phraya).
+
+The phone tool: `press SELECTOR|x,y SECONDS` taps by the real clock (the large map needs it), `type TEXT` writes into the field in focus. The
+map's flight goes by pictures drawn, so on a slow machine it needs up to half a minute to arrive.
+
 ## What stands, and where
 - `js/play/index.js` modes map, fly, foot, drive (`play.mode_`, `play.enter`), what one can use (`play.use`, `play.spot`, `play.offer`), events
   (`play.on`, `play.tell`), remembered place (localStorage, country metres), whistling for the flying tuk-tuk and boarding it.

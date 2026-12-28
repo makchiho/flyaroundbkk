@@ -23,6 +23,9 @@ export default [
       wait({ auto: false }, {
         goal: ['จับแฮนด์ไว้', 'Take the handlebars'],
         most: 45,
+        // what the start screen promises: over Bangkok at night
+        hour: 18.9,
+        quick: 9,
       }), // prettier-ignore
       fly('hlp-north', {
         goal: ['บินลอดโคมกลับไปหัวลำโพง', 'Fly through the lanterns to Hua Lamphong'],

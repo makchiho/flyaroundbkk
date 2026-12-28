@@ -13,6 +13,7 @@
 //               own        0: feet belong to the ground, 1: feet belong to the body (lying on one side, jumping)
 // and for each foot (right fore, left fore, right hind, left hind) F.x, F.y, F.z (from its place at rest: forward, up, outwards),
 //               F.toe (heel raised), F.can (cannon leans forward), F.out (knee or elbow turned outwards)
+import { hypot } from './sum.js';
 export const P = Object.fromEntries('x y pitch roll arch bend neck nod look tilt jaw ear tail curl side trunk coil wave beat open flap flex sweep own'.split(' ').map((n, i) => [n, i])); // prettier-ignore
 const N0 = Object.keys(P).length;
 export const F = { x: 0, y: 1, z: 2, toe: 3, can: 4, out: 5 },
@@ -34,7 +35,7 @@ export const blend = (out, a, b, t) => {
   for (let i = 0; i < out.length; i++) out[i] = a[i] + (b[i] - a[i]) * t;
   return out;
 };
-const { sin, cos, sqrt, min, max, abs, acos, hypot } = Math;
+const { sin, cos, sqrt, min, max, abs, acos } = Math;
 
 // ---- small matrices: 3 x 3 in rows, inside longer arrays ----
 const mul = (A, a, B, b, C, c) => {

@@ -7,6 +7,7 @@
 //   play.animals                the same, for the desk and for missions
 //   play.on('animal', f)        f({ what: 'fed' | 'petted' | 'met' | 'snatched' | 'scared', id, kind, en, th, x, y, z })
 //   animals.stat                numbers for checks
+import { hypot } from './sum.js';
 import { hooks, later } from '../../hooks.js';
 import * as E from '../../engine.js';
 import { play } from '../../play/index.js';
@@ -34,7 +35,7 @@ import { attend } from './keepers.js';
 import { FROM, TO } from './bath.js';
 import * as flocks from './flocks.js';
 import { dive, beside } from './swimmers.js';
-import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
+import { SIDE, KIND, settle, planning, holds, wash } from './habitat.js';
 import { Beast, feetOf } from './life.js';
 import { newPose, posture, P } from './rig.js';
 import { KINDS, COATS } from './kinds/index.js';
@@ -43,7 +44,7 @@ import { geo } from '../../land/frame.js';
 import { here as sky } from '../../sky/index.js';
 import { sunTimes } from '../../sky/almanac.js';
 import { w, country, wires, lamps, solid, land, toCountry, flat, known } from './world.js';
-const { hypot, floor, max, min, abs, sin, cos, PI, tan, atan2 } = Math,
+const { floor, max, min, abs, sin, cos, PI, tan, atan2 } = Math,
   phone = () => E.Q.slim;
 export const stat = { squares: 0, herds: 0, live: 0, bodies: 0, small: 0, tris: 0, calls: 0, ms: 0, most: 0 };
 export const hold = { t: null, still: false }; // for pictures: the clock stands still at this second; still: nobody moves either
@@ -88,6 +89,10 @@ function snatch(b) {
 
 // ---- squares ----
 const reach = () => (phone() ? 480 : 900);
+let stale = true, // the list of herds within reach has to be made anew
+  reachTo = 0, // ... when the eye has gone so far
+  reachAt = 0; // ... or then
+const within = [];
 const waits = new Map(); // squares of which nothing is known yet -> when they are asked for again
 let settled = null; // where the eye was when all round it was known
 function look(eye) {
@@ -99,7 +104,8 @@ function look(eye) {
     i0 = floor(E0 / SIDE),
     j0 = floor(N0 / SIDE),
     away = (i, j) => hypot((i + 0.5) * SIDE - E0, (j + 0.5) * SIDE - N0);
-  for (const [k, q] of squares) if (away(q.i, q.j) > R + SIDE * 1.5) (q.herds?.forEach(release), squares.delete(k));
+  for (const [k, q] of squares)
+    if (away(q.i, q.j) > R + SIDE * 1.5) (q.herds?.forEach(release), squares.delete(k), (stale = true));
   const list = [];
   for (let i = i0 - n; i <= i0 + n; i++)
     for (let j = j0 - n; j <= j0 + n; j++) {
@@ -129,8 +135,9 @@ function look(eye) {
       if (hypot(x - E1, z - N1) > R + SIDE) return;
       const herds = q?.herds ?? settle(i, j, country);
       // the streets and houses are there now: whoever stood in the middle of one finds a better place
-      for (const h of herds) ((h.way = null), (h.tried = 0), (h.bath = h.trees = null), middle(h));
+      for (const h of herds) ((h.way = null), (h.tried = 0), (h.job = null), (h.bath = h.trees = null), middle(h));
       squares.set(k, { i, j, herds, firm });
+      stale = true;
     });
   }
 }
@@ -140,6 +147,7 @@ function middle(h) {
   h.z = z;
   h.y = land.at(x, z);
   h.skip = 0;
+  stale = true;
 }
 const release = (h) => {
   h.beasts = null;
@@ -269,7 +277,8 @@ function sites(eye) {
   }
 }
 function resettle(s) {
-  for (const q of squares.values()) for (const h of q.herds) if (h.site === s) ((h.way = null), (h.tried = 0), release(h));
+  for (const q of squares.values())
+    for (const h of q.herds) if (h.site === s) ((h.way = null), (h.tried = 0), (h.job = null), release(h));
 }
 
 // ---- who is looking ----
@@ -641,19 +650,62 @@ function runners(h, dt) {
 // ---- a frame ----
 const cand = [],
   heavy = []; // large ones near by, in the picture or not: people and cars must not go through them
+let month = 0;
 let travel = 0, // metres the eye has gone
   close = 1e9; // how far the nearest animal is that minds the traffic
 const last = { x: 0, y: 0, z: 0 };
+const lazy = (b, h) => {
+  if (h.K.big || h.lead || h.nests || b.mode !== 'calm' || b.trip || b.visit || b.den || b.gone || b.aboard || b.hops)
+    return false;
+  const S = h.scare,
+    { me } = c;
+  if (S && (S.x || S.z || c.T - S.t < 6)) return false;
+  const near = 34 + KINDS[b.kind].size;
+  return (
+    abs(b.x - me.x) + abs(b.z - me.z) > near * 1.42 &&
+    abs(b.x - last.x) + abs(b.z - last.z) > near * 1.42 &&
+    (b.near > 0 || !show.seen(b.x, b.y + 1, b.z, 7))
+  );
+};
 // who treads so heavily that one hears it behind one's back
 const heard = (b) => (B_HEAVY.has(b.kind) && b.v > 0 && b.d < 25 ? -14 : 0);
 function live(h, dt) {
   if (h.d < close) close = h.d;
+  // a body takes a second or two to grow: it is asked for as soon as they are near, not when somebody turns round to them
+  if (!h.known && h.d < (phone() ? 60 : 150)) {
+    h.known = true;
+    for (const b of h.beasts) if (!SMALL.has(b.kind) || h.d < 40) show.want(b.kind);
+  }
   const slow = h.d > 60 + 30 * h.K.r ? 3 : 1,
     thrifty = phone();
   for (const b of h.beasts) {
     // on a phone those that are small on the screen, or out of it, think every other time
     // and whoever is out of the picture, its shadow too, ten times a second
-    if (!b.here || (b.near ? (tick + b.m) % (slow < 2 && thrifty && b.near < 90 ? 2 : slow) === 0 : (b.owed || 0) + dt > 0.099)) {
+    // nobody sees it for a while, it is far off and does what the clock says: it is put in its place twice a second, and in time before it comes into the picture
+    // (or too small to be drawn: they grow no faster than that)
+    if (b.here && !(b.near >= (SMALL.has(b.kind) ? 1 : 4.2) || b.near < 0) && lazy(b, h)) {
+      b.owed = (b.owed || 0) + dt;
+      if (b.owed > 0.45) {
+        c.dt = 0.1;
+        b.owed = 0;
+        b.here = false;
+        b.step(c, true);
+        b.d = hypot(b.x - c.me.x, b.z - c.me.z);
+        b.sound(c, b.act);
+        b.near = max(0, show.size(b.B, b.x, b.y, b.z, b.scale));
+      }
+      stat.live++;
+      continue;
+    }
+    // a bird of three dots that walks about far away as well
+    if (
+      !b.here ||
+      (b.near
+        ? (tick + b.m) %
+            (slow < 2 ? (thrifty && b.near < 90 ? 2 : 1) : b.near > 0 && b.near < 4.2 && b.act !== 'fly' ? 6 : slow) ===
+          0
+        : (b.owed || 0) + dt > 0.099)
+    ) {
       c.dt = min(0.1, b.owed || dt);
       b.owed = 0;
       b.step(c, h.d > 25 + 14 * KINDS[b.kind].size);
@@ -682,7 +734,10 @@ function herd(h, eye, dt) {
   // those on walls hang wherever there is a wall, up to forty metres from the middle
   const far = K.wall ? 60 : K.sight * (phone() ? 0.6 : 1) + (K.roam || 0);
   if (h.d > far) return void ((h.skip = travel + h.d - far), h.beasts && release(h));
-  const seen = K.seen ? K.seen(c.hour, c.x, h.seed) : true;
+  // whether they are out at this hour is asked four times a second
+  if (!(h.outAt > tick) || h.outOf !== c.hour >> 0)
+    ((h.outAt = tick + 15), (h.outOf = c.hour >> 0), (h.out = K.seen ? K.seen(c.hour, c.x, h.seed) : true));
+  const seen = h.out;
   if (K.air) {
     if (h.id === 'swallow' && c.cool && (h.d < 200 || h.throng)) strung(h, 60);
     if (h.throng && h.wires?.length) {
@@ -704,15 +759,21 @@ function herd(h, eye, dt) {
     if (h.wires.length) return c.hour > 5.8 && c.hour < 18.6 ? runners(h, dt) : null;
   }
   if (!h.way) {
-    if (h.tried > 2 || plans <= 0) return;
+    if (h.tried > 2 || performance.now() > plans) return;
     // there is no shade before the temple stands
     if (h.site?.wat) {
       const p = standing.get(h.site.wat);
       if (!p || p.rough || !p.firm(h.x, h.z)) return;
     }
-    plans--;
+    // bit by bit, as far as this frame has time
+    h.job ??= planning(h, country);
+    let r;
+    do r = h.job.next();
+    while (!r.done && performance.now() < plans);
+    if (!r.done) return;
+    h.job = null;
     h.tried = (h.tried || 0) + 1;
-    if (!plan(h, country)) return (h.way = null);
+    if (!r.value) return (h.way = null);
   }
   if (!h.way.length) return;
   // which fields are under water is known only from nearer than where cattle are seen first
@@ -721,15 +782,17 @@ function herd(h, eye, dt) {
     if (h.way.some(([E, N]) => country.soaked(E, N, K))) {
       h.way = null;
       h.tried = 0;
+      h.job = null;
       return release(h);
     }
   }
   // garden walls stand only near the player, later than the houses: whose way they cut finds another, as long as nobody sees it
-  if (!K.big && !h.site && h.d < 58 && tick >= (h.proof ?? 0)) {
+  if (!K.big && !h.site && h.d < 58 && tick >= (h.proof ?? 0) && performance.now() < plans) {
     h.proof = tick + 90 + (h.seed % 60);
     if ((h.d > 34 || !h.beasts?.some((b) => b.near > 25)) && !holds(h, country)) {
       h.way = null;
       h.tried = 0;
+      h.job = null;
       return release(h);
     }
   }
@@ -738,7 +801,7 @@ function herd(h, eye, dt) {
   h.beasts ??= Array.from({ length: phone() ? Math.ceil(h.n * 0.5) : h.n }, (_, m) => new Beast(h, m));
   live(h, dt);
 }
-let plans = 0;
+let plans = 0; // until when
 // trees full of fireflies stand on the bank and hang over the water: the real ones, those nearest to the water first. [x, y, z, height of the tree]
 function banks(h) {
   const most = Math.ceil(h.n / (h.site?.thick ?? 22)),
@@ -836,15 +899,19 @@ export function update(dt, eye) {
   c.hour = E.hour;
   c.x.rain = weather.now.rain ?? 0;
   c.x.wet = weather.now.wet ?? 0;
-  const m = clock.date().month;
+  if (!month || tick % 600 === 0) month = clock.date().month;
+  const m = month;
+  c.eye = eye;
+  c.tick = tick;
   c.cool = m >= 10 || m <= 3;
-  plans = 1; // looking for places takes milliseconds in a dense quarter: one herd a frame
+  plans = t0 + 1.2; // looking for places takes milliseconds in a dense quarter: this long a frame, and on with it in the next
   if (over > 1300) {
     deep.own.on = false;
     smoke.begin();
     smoke.end(stat);
     if (squares.size) (squares.forEach((q) => q.herds.forEach(release)), squares.clear());
     settled = null;
+    stale = true;
     (show.begin(E.camera), show.end(), swarm.begin(E.camera), swarm.end());
     return;
   }
@@ -857,7 +924,13 @@ export function update(dt, eye) {
   swarm.begin(E.camera);
   cand.length = heavy.length = 0;
   close = 1e9;
-  for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
+  // hundreds of herds, a few within reach: the others are gone through once a second, or when the eye has come thirty metres nearer
+  if (stale || travel > reachTo || tick > reachAt) {
+    within.length = 0;
+    for (const q of squares.values()) for (const h of q.herds) if (!(h.skip > travel + 30)) within.push(h);
+    ((stale = false), (reachTo = travel + 30), (reachAt = tick + 60));
+  }
+  for (const h of within) herd(h, eye, min(dt, 0.1));
   if (escorts) {
     const near = escorts.lead ? 1 : -1;
     escorts.near = max(0, min(1, escorts.near + (near * min(dt, 0.1)) / 4));
@@ -896,8 +969,8 @@ export function update(dt, eye) {
       if (r) (swarm.roost(s, r, c.T), flocks.sitters(s, r, c.T, swarm.fly, eye));
     }
   }
-    colony(eye, c.hour, c.T, w.scene, swarm.fly, overhead, sleeper.put);
-    if (land.on) gulls(c, swarm.fly, w.scene, eye, phone() ? 420 : 1700);
+  colony(eye, c.hour, c.T, w.scene, swarm.fly, overhead, sleeper.put);
+  if (land.on) gulls(c, swarm.fly, w.scene, eye, phone() ? 420 : 1700);
   if ((c.hour > 18.4 || c.hour < 5.6) && c.x.rain < 0.2 && over < 40) {
     if (tick % 45 === 2) bulbs = lamps(eye.x, eye.z, 28, 5);
     flocks.moths(bulbs, c, swarm.fly);
@@ -1048,5 +1121,11 @@ function offer(me, far) {
 }
 /** a story will need this kind: its body is made now, in the worker */
 const ready = (kind) => void show.want(kind);
+/** For a still picture: is anybody near the camera still looking for his place, or without a body? Asked between two update() */
+export const pending = () => {
+  if (!on || tick < 30 || queued || show.growing()) return on;
+  for (const h of within) if (h.d < 150 && !h.K.air && h.out && !h.way && !(h.tried > 2)) return true;
+  return false;
+};
 export const animals = { near, act, choir, bats, ponies, crow, put, puppet, ready, stat, squares, hold, escort, names: NAMES };
 play.animals = animals;

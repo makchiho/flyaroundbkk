@@ -521,7 +521,7 @@ function shaftsUp() {
 }
 /** builds a model of the worker's PLACES at country metres E, N and height h, its x axis in direction a (radians, east to north) */
 export async function stand(key, name, how, e, n, h, a, into = houses) {
-  const d = await ask('place', { name, how, table: table() });
+  const d = await ask('place', { name, how, table: await table() });
   if (wanted.get(key) !== 'asked') return;
   if (d.solid) solid.add('transit ' + key, { x: e - O.x, y: h, z: -n - O.z, yaw: a, ...d.solid });
   // turned here once, for the mesh they all share knows no turns
@@ -560,7 +560,8 @@ export function pool(name, lod) {
   if (p === undefined) {
     pools.set(k, null);
     p = null;
-    ask('car', { name, lod, table: table() })
+    table()
+      .then((t) => ask('car', { name, lod, table: t }))
       .then((d) =>
         later(() =>
           pools.set(
@@ -676,10 +677,11 @@ function trains(eye, t) {
           side = q ? l.doors(q, way_) : 0,
           full = l.city ? crowded(l, no, way_, s) : 0;
         transit.stat.trains++;
+        // (its name is only made when somebody is on board of one)
+        const mine = !!transit.mine && transit.mine === `${l.id}:${no}:${way_}`;
         if (l.city) {
           l.course.at(s, A);
-          const id = `${l.id}:${no}:${way_}`;
-          if (len(A[0] - E0, A[1] - N0) < 700 && (transit.mine === id || l.lie(s, way_)[1] > 1))
+          if (len(A[0] - E0, A[1] - N0) < 700 && (mine || l.lie(s, way_)[1] > 1))
             heard.push([l, no, way_, s, v, Math.abs(con.cars[0].at) + 11]);
         }
         for (let i = 0; i < con.cars.length; i++) {
@@ -697,7 +699,7 @@ function trains(eye, t) {
           const first = i === 0,
             last = i === con.cars.length - 1,
             a = c.turned ? at.a + Math.PI : at.a;
-          let flags = transit.mine === `${l.id}:${no}:${way_}` ? 5 : 1; // 4: it carries the player
+          let flags = mine ? 5 : 1; // 4: it carries the player
           // lamps are on by day as well, the red ones at the end
           if (first || (last && c.turned)) flags |= c.turned ? 8 : 2;
           if (l.city ? open > 0 : stop) flags |= 16;
@@ -758,6 +760,7 @@ export async function init() {
   });
   parts.push(bloom({ line: () => transit.lines.find((l) => l.id === 'buayai'), slim: small() }));
   transit.ready = true;
+  table().catch(tell); // its words are laid out now, before the first signal or train wants them
   // for whoever plays: getting on, and flying oneself
   if (transit.play !== false)
     Promise.all([import('./ride.js'), import('./wings.js'), import('../../play/index.js')]).then(([r, a, { play, walk }]) => {

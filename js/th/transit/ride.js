@@ -13,7 +13,7 @@ import { O } from '../../land/frame.js';
 import { CARS } from './cars.js';
 import { consist } from './consist.js';
 import { KINDS } from './lines.js';
-import { HEAD } from './water.js';
+import { HEAD, moored } from './water.js';
 import { placeBoat, level } from './afloat.js';
 import { world as placeIn, matrix, lean } from './axes.js';
 import * as journey from './journey.js';
@@ -102,7 +102,7 @@ export function boat(v, no, way) {
     place: (i, w, out) => Object.assign(out, w),
     here(w) {
       if (abs(w.v) > 0.05) return null;
-      return S.find((q) => len(q.E - w.E, q.N - w.N) < 12) ?? null;
+      return moored(S, w.E, w.N);
     },
     ahead: (t) => v.ahead(no, W.way, t),
     next: (q, t) => v.arrivals(q, t, 4).filter((a) => S.length < 3 || a.way === way).map((a) => ({ in: a.in, trip: () => boat(v, a.no, a.way) })), // prettier-ignore
@@ -500,7 +500,7 @@ function pierAt(E, N, name) {
     d = 300;
   for (const l of transit.boats || [])
     for (const q of l.stations) {
-      const e = hypot(q.E - E, q.N - N);
+      const e = len(q.E - E, q.N - N);
       if (q.jetty !== undefined && e < d && (word.startsWith(q.en.toLowerCase()) || (e < 60 && /\bpier\b/.test(word))))
         ((best = q), (d = e));
     }
@@ -582,12 +582,19 @@ play.mode_('aboard', {
           middle = from.length / 2;
         // the one with the best view, near the middle of the carriage
         me.seat = from.reduce(
-          (a, q, i) => ((q.score = (q.view ?? 0.5) - Math.abs(i - middle) * 0.02) > (a?.score ?? -9) ? q : a),
+          (a, q, i) =>
+            (q.score = (q.view ?? 0.5) - Math.abs(i - middle) * 0.02 + (T.kind === 'boat' ? abs(q.hip[2]) * 0.6 : 0)) >
+            (a?.score ?? -9)
+              ? q
+              : a,
           null,
         );
         me.want = null;
         // on a boat's bench that looks astern one looks out over the wake, not at the wall behind it
         if (T.kind === 'boat' && me.seat.f < 0) camera.cut(PI / 2 - at.a + PI);
+        // on one that looks ahead over the side to the river: straight on there are seats and a roof, on an upright phone nothing else
+        else if (T.kind === 'boat' && !me.seat.side && abs(me.seat.hip[2]) > 0.6)
+          camera.cut(PI / 2 - at.a + Math.sign(me.seat.hip[2]) * (globalThis.innerHeight > globalThis.innerWidth ? 1.05 : 0.7));
       }
     }
     if (!me.seat) {
@@ -714,6 +721,8 @@ function offer() {
     if (stands(now.v)) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', go: () => leave() };
     return T.asks ? { id: 'stop', d: 0, en: 'Ask to stop here', th: 'จอดด้วย', go: () => (T.asks?.(), (T.asks = null)) } : null;
   }
+  // at a stop whoever sits wants to get off, or sits on; to walk about one just walks
+  if (me.seat && h?.en) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` }, go: () => leave() }; // prettier-ignore
   if (me.seat) return { id: 'stand', d: 0, en: 'Stand up', th: 'ลุกขึ้น', go: up };
   let best = null;
   for (const s of seats()) {
@@ -739,6 +748,34 @@ play.use('transit', (m, reach) => {
     say: { en: `Get on: ${trip.label.en} to ${trip.to.en}`, th: `ขึ้น${trip.label.th} ไป${trip.to.th}` },
     go: () => aboard(q.trip, { part: q.part, x: q.x, z: q.z }),
   };
+});
+
+// on a pier from which nothing goes for a while: what the page of trains and boats can do as well, offered where one waits
+let next = null, // { q, d, until }: asked anew every second
+  told = null; // the pier where one has been told how long it takes
+play.use('wait', (m) => {
+  if (!transit.ready || asleep || play.ride) return null;
+  const E = m.x + O.x,
+    N = -(m.z + O.z);
+  for (const l of transit.boats || [])
+    for (const q of l.stations) {
+      if (q.jetty === undefined || len(q.E0 - E, q.N0 - N) > q.jetty + 40) continue;
+      const h = head(q);
+      if (len(h.E - E, h.N - N) > 7 || abs(h.y - m.y) > 1.6) continue;
+      const t = transit.time();
+      if (next?.q !== q || t > next.until || t < next.until - 1) next = { q, d: l.departures(q, t, 3).filter((d) => d.train.to)[0], until: t + 1 }; // prettier-ignore
+      const { d } = next;
+      if (!d || d.in < 45) return null; // it can be seen coming
+      if (!under(q, d.way)) {
+        const m = Math.max(1, Math.round(d.in / 60));
+        if (told !== q) play.tell('hint', { en: `The next boat comes in ${m} min`, th: `เรือเที่ยวถัดไปอีก ${m} นาที` }, 5);
+        told = q;
+        return null;
+      }
+      const { to } = d.train;
+      return { id: 'wait', d: 2.3, en: 'Take the next boat', th: 'ขึ้นเรือเที่ยวถัดไป', say: { en: `Next boat to ${to.en}`, th: `เรือเที่ยวถัดไป ${to.th}` }, go: () => straight(q, d.way) }; // prettier-ignore
+    }
+  return null;
 });
 
 // at every gate one flight, always the same: whoever stands before it can get on
@@ -795,15 +832,35 @@ function around(x, z, r = 1500) {
 // not waiting: into the one that left there last and is still under way
 function straight(p, way) {
   const l = p.line,
-    t = transit.time(),
-    make = (no) => (l.water ? boat(l, no, way) : train(l, no, way)),
-    back = l.water ? l.round : 5400;
-  const gone = l
-    .departures(p, t - back, 40)
-    .filter((d) => d.way === way && d.at < t - 20 && d.train.kind !== 'freight')
-    .reverse()
-    .find((d) => (l.water ? l.where(d.no, t)[0] === way : l.where(d.no, way, t)));
-  if (gone) doze(() => aboard(make(gone.no), { seat: true }), { en: l.water ? l.en : `To ${gone.train.to.en}`, th: l.water ? l.th : `ไป${gone.train.to.th}` }); // prettier-ignore
+    r = under(p, way);
+  if (r) doze(() => aboard(l.water ? boat(l, r.no, way) : train(l, r.no, way), { seat: true }), { en: l.water ? l.en : `To ${r.to.en}`, th: l.water ? l.th : `ไป${r.to.th}` }); // prettier-ignore
+}
+/** the one that has left p that way and is not there yet, for a boat else the next that is on its way to p: { no, to }, or null */
+function under(p, way) {
+  const l = p.line,
+    t = transit.time();
+  if (!l.water) {
+    const d = l
+      .departures(p, t - 5400, 40)
+      .filter((d) => d.way === way && d.at < t - 20 && d.train.kind !== 'freight')
+      .reverse()
+      .find((d) => l.where(d.no, way, t));
+    return d ? { no: d.no, to: d.train.to } : null;
+  }
+  // (a boat goes to and fro all day: the one that left last may long since have turned round and begin again at the other end)
+  let past = null,
+    next = null;
+  for (let no = 0; no < l.boats; no++) {
+    if (l.where(no, t)[0] !== way) continue;
+    const A = l.ahead(no, way, t),
+      here = A.find((c) => c.station === p),
+      left = A.at(-1)?.in ?? 0;
+    if (here) {
+      if (!next || here.in < next.in) next = { no, in: here.in };
+    } else if (left > 25 && (!past || left > past.left)) past = { no, left };
+  }
+  const q = past ?? (next && next.in < 600 ? next : null);
+  return q && { no: q.no, to: l.train(q.no, way).to };
 }
 // at the stations where the floating train calls
 function toLake(s) {
@@ -849,7 +906,7 @@ function menu() {
   if (!s) return coaches;
   const seen = new Set();
   return departures(s.id, 8)
-    .filter((q) => q.in > 70 && !seen.has(q.to.en) && seen.add(q.to.en))
+    .filter((q) => q.in > 70 && !seen.has(q.to.en) && under(q.p, q.d.way) && seen.add(q.to.en))
     .slice(0, 3)
     .map((q) => ({
       label: { en: `Ride to ${q.to.en} now`, th: `ไป${q.to.th}เลย` },

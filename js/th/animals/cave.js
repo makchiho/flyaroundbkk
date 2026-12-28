@@ -4,8 +4,9 @@
 //                                 the way out from the end of the line. build() runs in a worker: what it finds comes to the page as a point of
 //                                 the kind `dorm`
 //   moved(id, row, at, y0), colony(eye, hour, T, scene, put, roof, close)   the page. No three.js.
+import { hypot } from './sum.js';
 import { dice } from '../../play/online/clock.js';
-const { PI, sin, cos, hypot, atan2, min, max, floor } = Math;
+const { PI, sin, cos, atan2, min, max, floor } = Math;
 export function dorm(P, rock, line, way, n = 26) {
   if (P.brief) return null;
   const roof = (x, z) => {

@@ -17,6 +17,7 @@ import { wind } from './shade/wind.js';
 import { atWork, awaited, given, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { scrap } from './row.js';
+import { exact } from './play/len.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
 import { initLights, updateLights } from './lights.js';
@@ -623,6 +624,20 @@ function layout(gl) {
   // a card that was lost comes back with its own settings
   gl.canvas.addEventListener('webglcontextrestored', fresh);
 }
+// At its first use three.js asks every program for its log, and both its shaders for theirs, and each question waits until the card has done all that
+// lies before it: up to 56 ms in a flight. Whether it is well is known along with its uniforms, which are asked for anyway; the logs are only read of
+// one that is not (js/th/kit/shade.js then takes another look for the place).
+function terse(gl) {
+  const { getProgramInfoLog, getShaderInfoLog } = gl;
+  let well = false; // the program asked about last
+  gl.getProgramInfoLog = function (p) {
+    well = this.getProgramParameter(p, this.LINK_STATUS);
+    return well ? '' : getProgramInfoLog.call(this, p);
+  };
+  gl.getShaderInfoLog = function (s) {
+    return well ? '' : getShaderInfoLog.call(this, s);
+  };
+}
 // Large shapes of which only the stretches in sight are drawn: js/stretch.js. Looked at one by one, for their shaders must not move the corners
 const LONG = new Set(
   'hero solids,hero walls,cell poly,cell slab,cell deck,cell road,far deck,far road,landmark,stadium,stadium near,lumphini banks,lumphini far'.split(
@@ -881,8 +896,8 @@ class Cell {
   // how far away it is, and what that means for the detail in it
   lod(eye) {
     const b = this.space,
-      d = Math.hypot(Math.max(b.min.x - eye.x, 0, eye.x - b.max.x), Math.max(b.min.z - eye.z, 0, eye.z - b.max.z)),
-      dd = (this.d = Math.hypot(d, Math.max(eye.y - this.crest, this.foot - eye.y, 0))),
+      d = exact(Math.max(b.min.x - eye.x, 0, eye.x - b.max.x), Math.max(b.min.z - eye.z, 0, eye.z - b.max.z)),
+      dd = (this.d = exact(d, Math.max(eye.y - this.crest, this.foot - eye.y, 0))),
       L = LOD.value;
     this.rank = dd > L.y ? 0 : dd > L.z ? 1 : 2;
     if (this.tree) this.tree.b.visible = dd < TFAR.value;
@@ -899,7 +914,11 @@ class Cell {
       low = mirror && mirror !== true && d > 600 && this.crest - mirror.y < d * 0.02,
       inland = mirror && (low || !(this.bank ??= byRiver(this)));
     if (this.box) {
-      const r = inland ? 0 : mirror ? Math.min(this.rank, d > (G.uNight.value > 0 ? 2500 : 1200) ? 0 : d > 700 ? 1 : 2) : this.rank;
+      const r = inland
+        ? 0
+        : mirror
+          ? Math.min(this.rank, d > (G.uNight.value > 0 ? 2500 : 1200) ? 0 : d > 700 ? 1 : 2)
+          : this.rank;
       // what neither has a photograph for its roofs nor real houses among its own is drawn together with its neighbours
       this.boxes = !on || low ? -1 : this.plain && r < (Q.slim ? 1 : 2) ? r : null;
       if (this.boxes === null) this.tiles.lay(r, cone, this.mid, this.foot - 6, this.space.max.y, camera.position, reach);
@@ -1312,7 +1331,7 @@ export function fetchAhead(x, z, look = null, much = 6) {
     opening = { x, z, dx: look[0] / l, dz: look[1] / l };
   }
   const first = index.files
-    .map((k) => [Math.hypot(fileXY(k)[0] - x, fileXY(k)[1] - z), k])
+    .map((k) => [exact(fileXY(k)[0] - x, fileXY(k)[1] - z), k])
     .filter(([d, k]) => wanted(d, Math.min(Q.load, 3200)) && !files.has(k))
     .sort((a, b) => a[0] - b[0])
     .slice(0, much)
@@ -1326,15 +1345,19 @@ export function fetchAhead(x, z, look = null, much = 6) {
     unpack(w, first[n], null, first.length);
   }
   // Those come one after the other, the nearest first. All at once they shared the line, a megabyte each, and arrived together when the last of them
-  // did: a phone, which unpacks them one by one, had nothing to do until then. js/static.js has the line when the last is there
-  const line = new BroadcastChannel('squares');
+  // did: a phone, which unpacks them one by one, had nothing to do until then. js/static.js has the line when the last is there.
+  // One that hangs holds up the next for four seconds and no longer
+  const line = new BroadcastChannel('squares'),
+    all = [];
   let before = Promise.resolve();
   for (const k of first.slice(n)) {
-    const got = before.then(() => grab(tileURL(k))).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
-    before = got.catch(() => 0).then(() => line.postMessage(first.length)); // the worker asks again itself
+    const got = before.then(() => grab(tileURL(k))).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))),
+      done = got.catch(() => 0).then(() => line.postMessage(first.length)); // the worker asks again itself
+    before = before.then(() => Promise.race([done, new Promise((ok) => setTimeout(ok, 4000))]));
+    all.push(done);
     ahead.set(k, got);
   }
-  before.then(() => line.close());
+  Promise.all(all).then(() => line.close());
 }
 // among: how many come at the same time at the start, for js/static.js
 let lastNo = 0;
@@ -1376,7 +1399,7 @@ function soon(k) {
     for (let j = 0; j < 36 && !yes; j++) {
       const x = GX + (a * 4 + (i % 4) + (j % 6) / 5) * S - o.x,
         z = -(GY + (b * 4 + (i >> 2) + Math.floor(j / 6) / 5) * S) - o.z,
-        d = Math.hypot(x, z);
+        d = exact(x, z);
       yes = d < 1250 || (d < DEEP && x * o.dx + z * o.dz > d * wide);
     }
     if (yes) list.push(i);
@@ -1389,7 +1412,7 @@ function close(k) {
   return [...Array(16).keys()].filter((i) => {
     const x = GX + (a * 4 + (i % 4)) * S - landing.x,
       z = -(GY + (b * 4 + (i >> 2)) * S) - landing.z;
-    return Math.hypot(Math.max(x, -x - S, 0), Math.max(-z, z - S, 0)) < CLOSE;
+    return exact(Math.max(x, -x - S, 0), Math.max(-z, z - S, 0)) < CLOSE;
   });
 }
 /** The first picture is on its way: now for what it does not show */
@@ -1419,19 +1442,19 @@ export function stream(eye, focus) {
     call = (k, d) => wanted(d, R) && !files.has(k) && want.push([Math.max(0, d - HALF), k]);
   for (const k of index.files) {
     const [x, z] = fileXY(k);
-    call(k, Math.hypot(x - px, z - pz));
+    call(k, exact(x - px, z - pz));
   }
   around(px + O.x, -(pz + O.z), R + HALF, call);
   for (const [k, f] of files) {
     const [x, z] = fileXY(k);
-    if (f.cells && past(Math.hypot(x - px, z - pz), Math.max(R, all))) drop(k, f);
+    if (f.cells && past(exact(x - px, z - pz), Math.max(R, all))) drop(k, f);
   }
   if (!Q.early) ahead.clear();
   if (opening) {
     // whoever begins somewhere else, or looks another way, needs the squares whole
     const { x, z } = facing.set(0, 0, -1).applyQuaternion(camera.quaternion), // (its matrix is made anew only when something is drawn)
-      l = Math.hypot(x, z) || 1;
-    if (!Q.early || Math.hypot(eye.x - opening.x, eye.z - opening.z) > 200 || x * opening.dx + z * opening.dz < 0.95 * l) rest();
+      l = exact(x, z) || 1;
+    if (!Q.early || exact(eye.x - opening.x, eye.z - opening.z) > 200 || x * opening.dx + z * opening.dz < 0.95 * l) rest();
   }
   want.sort((a, b) => a[0] - b[0]);
   landing = Q.landing ? { x: px, z: pz } : null;
@@ -1482,10 +1505,11 @@ export function stream(eye, focus) {
     }
   }
   for (const q of quarters.values()) if (q.old) q.build();
-  // Where pictures take long to draw, building gets its share of that time too, or a place would stand half built for minutes. More of it while
-  // somebody hangs in the air until their street is finished
+  // Where pictures take long to draw, building gets its share of that time too, or a place would stand half built for minutes. While
+  // somebody hangs in the air until their street is finished it is the same for every picture: they look on, and a share of long pictures makes them longer
+  awaited.most = Q.slim ? 8 : 28; // (measured with tools/dev/hud/firststep.mjs: a phone is there no later with 8, a computer would be about 2 s later)
   const now = performance.now(),
-    share = Math.min(80, (now - streamed) * (awaited.at ? 0.4 : waiting(eye, 3000) ? 0.2 : 0.1));
+    share = awaited.at ? awaited.most : Math.min(80, (now - streamed) * (waiting(eye, 3000) ? 0.2 : 0.1));
   streamed = now;
   // beneath a map that covers everything building gets nearly all of it, once the flight on that map is over
   if (!Q.blind) dark = now;
@@ -1819,8 +1843,11 @@ const photoAt = (k) => {
     [a, b] = k.replace('o', '').split('_').map(Number);
   return [GX + (a + 0.5) * sz, -(GY + (b + 0.5) * sz), sz];
 };
+let calls = 0;
 function photoStream(px, pz, eye) {
   if (!photos.size) return;
+  // a look at all of them in every eighth picture will do, unless somebody waits for the first
+  if (!Q.early && !Q.landing && !Q.keen && !Q.blind && ++calls & 7) return;
   const near = Math.max(1500, Math.min(2600, high * 1.6));
   const want = [];
   for (const k of photos) {
@@ -2001,7 +2028,7 @@ function pondNear(e) {
   if (!ponds.size) return null;
   view.setFromProjectionMatrix(sight.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const look = (p, r, wide) => {
-    const d = Math.hypot(p.x - e.x, p.z - e.z) - r,
+    const d = exact(p.x - e.x, p.z - e.z) - r,
       up = e.y - p.y;
     if (d >= at || up < 0.05 || up > 300) return;
     // behind the eye, or so flat that it is a line of three or four dots: nobody sees what it mirrors
@@ -2013,7 +2040,7 @@ function pondNear(e) {
   };
   // of the land's water only single spots are known, some metres apart, more the further they are: how wide it is nobody has said
   for (const p of ponds.values())
-    if (p.spots) for (const q of p.spots) look(q, 0, 4 + 0.3 * Math.hypot(q.x - e.x, q.z - e.z));
+    if (p.spots) for (const q of p.spots) look(q, 0, 4 + 0.3 * exact(q.x - e.x, q.z - e.z));
     else look(p, p.r);
   return best;
 }
@@ -2034,7 +2061,7 @@ function clipBelow(cam, y) {
 }
 // Does nobody miss this in the river's mirror? Far roads on pillars, stools and small signs are thinner than a ripple, and what rises less
 // than about a degree stands behind the trees of the other bank. Blades of grass and lotus leaves lie level with the water
-const LEVEL = /^(lumphini (turf|lotus|lotus far|ripples|mats|ground|lane)|prop cool)$/; // (and the boxes of air conditioners on a wall)
+const LEVEL = /^(lumphini (turf|lotus|lotus far|ripples|mats|ground|lane))$/; // (and the boxes of air conditioners on a wall)
 // For an eye near the water: what only stands far off, behind the trees and houses of the other bank, or is thin as a wire. Left out one by one at
 // Lumphini's lake and by the river, day and night, none of it changed the picture: docs/thailand/fast/trees.md
 const BEHIND = /^(cell slab|road cables \d|transit far halls|aphiwat far|stadium)$/,
@@ -2044,8 +2071,8 @@ function gap(o, e) {
   const { boundingBox: b, boundingSphere: s } = o.geometry,
     x = o.matrix.elements[12] - e.x,
     z = o.matrix.elements[14] - e.z;
-  if (!b) return s ? Math.hypot(s.center.x + x, s.center.z + z) - s.radius : 0;
-  return Math.hypot(Math.max(b.min.x + x, 0, -b.max.x - x), Math.max(b.min.z + z, 0, -b.max.z - z));
+  if (!b) return s ? exact(s.center.x + x, s.center.z + z) - s.radius : 0;
+  return exact(Math.max(b.min.x + x, 0, -b.max.x - x), Math.max(b.min.z + z, 0, -b.max.z - z));
 }
 function lost(o, e, level, pond) {
   if (LEVEL.test(o.name)) return true;
@@ -2059,7 +2086,7 @@ function lost(o, e, level, pond) {
     m = o.matrix.elements;
   if (!b || o.frustumCulled === false || o.isInstancedMesh) return false;
   const top = (g.isInstancedBufferGeometry || !g.boundingBox ? b.center.y + b.radius : g.boundingBox.max.y) + m[13] - level,
-    off = Math.hypot(b.center.x + m[12] - e.x, b.center.z + m[14] - e.z) - b.radius;
+    off = exact(b.center.x + m[12] - e.x, b.center.z + m[14] - e.z) - b.radius;
   return off > 600 && top < off * 0.02;
 }
 function drawMirror(focus, cut) {
@@ -2068,7 +2095,7 @@ function drawMirror(focus, cut) {
     off = (b) => {
       const { center: c, radius } = b.geometry.boundingSphere,
         m = b.matrix.elements;
-      return Math.hypot(c.x + m[12] - e.x, c.z + m[14] - e.z) - radius;
+      return exact(c.x + m[12] - e.x, c.z + m[14] - e.z) - radius;
     };
   for (const b of banks) b.visible = e.y < 2500 && off(b) < 2000;
   // The river is cut out of the ground at the height of the street. Whoever swims looks from below that: then it is cut out on the water
@@ -2082,7 +2109,7 @@ function drawMirror(focus, cut) {
     }
     for (const b of banks) b.material.stencilFunc = afloat ? THREE.AlwaysStencilFunc : THREE.EqualStencilFunc;
   }
-  if (e.y < 30 !== low || (low && Math.hypot(e.x + O.x - lowAt[0], e.z + O.z - lowAt[1]) > 500)) {
+  if (e.y < 30 !== low || (low && exact(e.x + O.x - lowAt[0], e.z + O.z - lowAt[1]) > 500)) {
     low = e.y < 30;
     lowAt = [e.x + O.x, e.z + O.z];
     lanes.forEach((f) => f());
@@ -2123,6 +2150,11 @@ function drawMirror(focus, cut) {
       o.visible = false;
       hid.push(o);
     }
+  const short = []; // lists that hold what is too small for the river as well: only their first part (js/pack.js)
+  if (!pond)
+    for (const o of scene.children)
+      if (o.visible && o.few !== undefined)
+        (short.push([o.geometry, o.geometry.instanceCount]), (o.geometry.instanceCount = o.few));
   posed(mcam, pond || true);
   mirrorTrees(true);
   RV.tRefl.value = null; // nothing may look at the picture while it is being drawn,
@@ -2133,6 +2165,7 @@ function drawMirror(focus, cut) {
   renderer.render(scene, mcam);
   mirrorTrees(false);
   hid.forEach((o) => (o.visible = true));
+  for (const [g, n] of short) g.instanceCount = n;
   RV.tRefl.value = mirror.texture;
   RV.uRefl.value = 1;
 }
@@ -2221,6 +2254,7 @@ export async function init(canvas, small, listed) {
     }
   unbind(renderer.getContext());
   layout(renderer.getContext());
+  if (!Q.keen) terse(renderer.getContext());
   learn(renderer.getContext());
   turns.on = Q.slim;
   // for a while after a jump the squares and the land round the feet come before the rails, the roadside and the people's clothes
@@ -2364,7 +2398,7 @@ export function recentre() {
     const reach = Q.load + 20000;
     for (const [k, f] of files) {
       const [x, z] = fileXY(k);
-      if (f.cells && Math.hypot(x - e.x, z - e.z) > reach) drop(k, f);
+      if (f.cells && exact(x - e.x, z - e.z) > reach) drop(k, f);
     }
     runPlain();
   }
@@ -2615,7 +2649,7 @@ function farSheet(L, name, m, ro, x, z) {
     // from the street a road on pillars seven kilometres off is thinner than two dots, and there are houses in between
     near = ({ k }) => {
       const [a, b] = fileXY(k);
-      return Math.hypot(a - camera.position.x, b - camera.position.z) < 7000 + HALF;
+      return exact(a - camera.position.x, b - camera.position.z) < 7000 + HALF;
     },
     lay = () => {
       if (name === 'far road' || !low) return runs.lay(low ? none : on);
@@ -2867,7 +2901,7 @@ export function frame(dt, focus, dist) {
   high = e.y - land.at(e.x, e.z);
   if (country.on && streetM) {
     const [E, N] = toCountry(e.x, e.z),
-      off = Math.hypot(Math.max(0, GRID.west - E, E - GRID.east), Math.max(0, GRID.south - N, N - GRID.north)), // of Bangkok's map
+      off = exact(Math.max(0, GRID.west - E, E - GRID.east), Math.max(0, GRID.south - N, N - GRID.north)), // of Bangkok's map
       out = off > 0;
     flatly.uPull.value = out ? PULL : 0;
     for (const m of [...streetM, laneM]) if (m) m.depthTest = out;
