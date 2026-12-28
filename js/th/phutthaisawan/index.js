@@ -237,7 +237,7 @@ export function build(P) {
   P.crowd(0, 15, 5, 3, { y: COURT, turn: 180 });
   P.crowd(-23, 50, 4, 1.8, { turn: -90 });
   P.walk([...LANDING.slice().reverse(), [31.6, -18.8], [31.6, 31.4], [11.8, 31.4]], { width: 1.6, perMetre: 0.05 }); // prettier-ignore
-  P.sound('bell', 0, 12, -2, { r: 60, gain: 0.8, every: 40 });
+  P.sound('far bell', 0, 12, -2, { r: 160, every: 40 });
   P.sound('birds', -34, 6, 0, { r: 70 });
   P.point({ id: 'prang', name: 'The white prang', local: 'พระปรางค์ประธาน', x: 0, y: COURT + 1, z: 12.6, r: 5, about: 'White and slender, in the middle of its cloister. A steep stair leads up to the cell.' }); // prettier-ignore
   P.point({ id: 'cloister', name: 'The cloister', local: 'ระเบียงคด', x: 25, y: F, z: 8, r: 4, about: 'Rows of gilded images sit along the dark wall, each with a hand to the earth.' }); // prettier-ignore

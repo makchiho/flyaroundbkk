@@ -11,6 +11,7 @@ import { CITY } from '../city.js';
 import { LATITUDE, LONGITUDE, SUN } from '../place.js';
 import * as X from '../shade/sky.js';
 import { hooks } from '../hooks.js';
+import { calm as quiet, opening } from '../shade/opening.js';
 import { G, Q, camera, renderer, post, pass, rt, forget } from '../engine.js';
 import { O, toCountry } from '../land/frame.js';
 import { land } from '../land/index.js';
@@ -804,6 +805,7 @@ function relight() {
         0.4 * ss(21.5, 23.2, h) -
         0.21 * ss(23.2, 24, h);
   G.uLitP.value = Math.max(awake, 0.35 + 0.35 * deck * day);
+  G.uShops.value.set(...opening(h, nt, G.uLitP.value, quiet(here.E, here.N)));
 
   // haze: thin and blue at noon, golden and thick when the sun is low, lying on the ground at dawn, a wall in rain
   const dawn = am ? gold : 0,

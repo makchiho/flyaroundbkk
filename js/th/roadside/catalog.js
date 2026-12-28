@@ -253,6 +253,8 @@ export const KINDS = [
   K('wallBlock', 420, 90, { wide: 1.6 }),
   K('wallIron', 420, 90, { wide: 1.6 }),
   K('lotBoard', 260, 50),
+  // the cabinet of the telephone on a pavement (walks.js)
+  K('telBox', 300, 70),
 ];
 // Things with `hours` (hours.js): each comes and goes some minutes earlier or later than its like
 export const LATE = 0.6; // hours between the first and the last

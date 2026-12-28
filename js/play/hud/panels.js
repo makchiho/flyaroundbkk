@@ -166,6 +166,7 @@ export function panels({ me, S, ctx, hud }) {
       over: how.over,
       spot,
       stood: how.stood,
+      look: how.look, // the paint of the vehicle, if it is one with a story
     };
     if (!play.enter(mode, { ...at, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', at);
   }
