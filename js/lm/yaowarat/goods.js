@@ -496,7 +496,8 @@ export function shelf(k) {
   }
   return (n, x, y, h, o) => {
     if (h < 0.3 && STANDS.has(n)) clutter(x, y);
-    (firm[n] ??= []).push(x, h, -y, o?.a ?? 0, 1, 1, 1, 0, 1, 1, 1, 0.5);
+    const [sx, sy, sz] = o?.size || Array(3).fill(o?.s ?? 1); // as large as it is drawn, or it is not found when it is knocked away
+    (firm[n] ??= []).push(x, h, -y, o?.a ?? 0, sx, sy, sz, 0, 1, 1, 1, 0.5);
     return P[n](x, y, h, o);
   };
 }
