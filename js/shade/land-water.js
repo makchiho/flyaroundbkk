@@ -240,7 +240,7 @@ void main() {
   // light coming through a steep wave towards the eye
   body += vec3(.01, .07, .055) * (1. - still) * smoothstep(.12, .5, vW.z) * smoothstep(.10, .28, length(vW.xy)) * smoothstep(.2, 1., dot(vh, sd) + .4);
   // foam: on the breakers, what they leave behind, a lace along the water's edge, and round rocks
-  float foam = 0., froth = 1.;
+  float foam = 0., froth = 1., thick = depth;
   if (d < 2600. && still < .5) {
     vec2 e = vec2(max(1.5, foot), 0.);
     float steep = length(vec2(landH(vP.xz + e.xy) - landH(vP.xz - e.xy), landH(vP.xz + e.yx) - landH(vP.xz - e.yx))) / (2. * e.x);
@@ -250,14 +250,17 @@ void main() {
     vec2 fq = p + g * .5 + vec2(sin(t * .31 + p.y * .2), cos(t * .27 + p.x * .2)) * .12;
     vec4 w1 = textureLod(tNoise, fq / 7.5, max(lf - 2.9, 0.)), w2 = textureLod(tNoise, fq.yx / 2.6 + .4, max(lf - 1.4, 0.));
     float web = min(min(abs(w1.r - .5), abs(w1.g - .5)) * 1.1, min(abs(w2.r - .5), abs(w2.b - .5)) * .8 + .012);
+    // the front runs up in lobes: left to the mesh it would end in straight lines, like cut paper
+    if (d < 160.) thick -= (.032 * smoothstep(.30, .70, w1.g) + .010 * w2.r) * smoothstep(.30, .08, depth) * smoothstep(1.2, .3, steep);
     // the front of the water as it runs up the sand, the breakers, what they leave behind, and rocks
-    float edge = 1. - smoothstep(.0, .022 + .035 * n2, depth), rock = smoothstep(.35, 1., steep) * (1. - smoothstep(.0, 3.2, depth)) * (.6 + .4 * sin(t * 1.21 + n2 * 20.));
+    float edge = 1. - smoothstep(.0, .022 + .035 * n2, thick), rock = smoothstep(.35, 1., steep) * (1. - smoothstep(.0, 3.2, depth)) * (.6 + .4 * sin(t * 1.21 + n2 * 20.));
     float crest = b.z * smoothstep(.74, .97, b.y) * smoothstep(1.7, .6, depth), wake = b.z * exp(-b.y * 2.6) * smoothstep(1.7, .5, depth) + .32 * smoothstep(.75, .1, depth) * n2;
     froth = .74 + .30 * w2.g + .34 * w1.g * w2.a + .10 * n2;
     float a = max(max(crest * 1.25, edge * .8 * smoothstep(1.2, .3, steep)), rock);
     float full = smoothstep(.30, .95, a + (w2.g - .5) * .9 + (w1.b - .5) * .5), thin = smoothstep(.012 + .075 * wake, .0, web - .035 * wake) * smoothstep(.04, .5, wake);
     foam = mix(max(full, thin * .8), clamp(a * .55 + wake * .3, 0., 1.), smoothstep(.25, 1.6, foot)) * step(.01, max(a, wake));
     foam = max(foam, smoothstep(.17, .3, length(g)) * smoothstep(.6, .95, gust) * w2.a * (.15 + uRain) * open);
+    foam *= smoothstep(-.001, .007, thick);
   }
   vec3 E = uSunCol * max(uSun.y, 0.) * mix(.25, 1., sh) + uSkyCol;
   // after dark the lamps of the town along the beach, as on the sand (lit() in common.js)
@@ -269,7 +272,7 @@ void main() {
   float v2 = lost * .5 + .00012, D = exp(-min(dot(ds, ds) / (2. * v2), 40.)) / (6.2832 * v2), hv = max(dot(H, V), 0.);
   c += uSunCol * min(D * (.02 + .98 * pow(1. - hv, 5.)) / (4. * max(ny, st * .6) * pow(max(H.y, .2), 4.)), 26.) * sh * smoothstep(-.01, .07, uSun.y) * (1. - foam);
   // the very edge is a film without colour
-  float film = smoothstep(.0, .05, depth), cover = (1. - Tr * (1. - F)) * film;
+  float film = smoothstep(.0, .05, thick), cover = (1. - Tr * (1. - F)) * film;
   c = mix(c * film, vec3(.90, .92, .92) * E * .80 * froth, foam);
   if (uLotus.w > 0. && still > .5) {
     vec4 lily = lotus(vP.xz - uLotus.xy, V, foot, depth);

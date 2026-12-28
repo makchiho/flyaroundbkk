@@ -348,11 +348,11 @@ void main() {
     lawn.w *= smoothstep(2., 14., d);
     a = mix(a * mix(1., .62, lawn.w * (1. - tips)), lawn.rgb * mix(vec3(1.), hue_, .55) * mix(.16 + .62 * A.a * A.a + .30 * n2.b * n1.r, .42 + .5 * A.a + .3 * n2.b, tips) * (.80 + .42 * n1.b), lawn.w * .85);
     dH *= 1. - lawn.w * .7;
-    // where a beach ends its sand has blown over the soil, and soil has washed down on the sand
+    // where a beach ends its sand has blown over the soil, and soil has washed down on the sand (not where it ends in the sea)
     if (under < .5 && k != 9. && k < 24.5) {
       float s = shareOf(8., vP.xz + fray(n1, n2) * .8);
       if (s > .0 && s < 1.) {
-        float both = smoothstep(.0, .9, 1. - abs(2. * s - 1.) + (n2.a - .5) * .5) * .9;
+        float both = smoothstep(.0, .9, 1. - abs(2. * s - 1.) + (n2.a - .5) * .5) * .9 * (sea.y > -400. ? smoothstep(.35, .9, sea.x - sea.y) : 1.);
         a = mix(a, mix(uSand, uEarth, .42) * .85 * mix(vec3(1.), A.rgb, .5), both);
         ao = mix(ao, 1., both * .5);
       }
@@ -409,7 +409,7 @@ void main() {
     if (k == 8. && w.y > -400. && rise > -.17 && rise < .5) {
       // the grains drink the water: a mirror at first, then dark and dull until the next wave
       // under the wave it is the water that shines, not the sand, and further down it is the sea's bed like any other: no line between the two
-      float since = ebbed(vQ, rise + (n2.g - .5) * .02), bare = smoothstep(-.035, .0, since), down = smoothstep(-.17, -.02, rise);
+      float since = ebbed(vQ, rise + (n2.g - .5) * .02), bare = smoothstep(-.035, .0, since), down = smoothstep(-.17, -.02, rise) * smoothstep(.15, .085, rise + (n2.g - .5) * .02);
       since = max(since, 0.);
       gone_ = since;
       film = exp(-since * .30) * bare;
@@ -540,10 +540,12 @@ void main() {
     float dive = uCam.y < level.y ? 1. - fresh(level.y) : 0.;
     vec3 rock = a;
     a *= bedLight(vP.xz, depth * (1. - .72 * dive), level.y) * (1. + 1.3 * net);
-    rough = 1.;
-    f0 = 0.;
-    H *= .5;
-    dH *= .5;
+    // (a hand's breadth down the sand lies bare each time the wave draws back, and shines like that above it)
+    float down_ = smoothstep(.02, .20, depth);
+    rough = mix(rough, 1., down_);
+    f0 *= 1. - down_;
+    H *= 1. - .5 * down_;
+    dH *= 1. - .5 * down_;
 #ifdef DIVING
     if (dive > 0.) {
       float q = dot(vQ, vec2(.8, .6)) * 38. + 14. * textureLod(tNoise, vQ / 9.6, 0.).r + 5. * l1, w = (.5 + .5 * sin(q + .6 * sin(q))) * smoothstep(.012, .003, px) * smoothstep(.75, .35, textureLod(tNoise, vQ / 23., 0.).g);
