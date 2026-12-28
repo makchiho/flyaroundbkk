@@ -41,6 +41,45 @@ const arc = (s, t) => {
 const A = [0, 0],
   B = [0, 0],
   C = [0, 0];
+// those that ride along with a boat: [to its right, ahead of it], metres
+const POD = [
+  [-4.6, 3.5],
+  [-6.8, 0],
+  [4.9, 2],
+];
+/** One of the dolphins beside the player's boat (index.js, escort): h.near 0..1, how close they have come; h.last { yaw, v } of the boat */
+export function beside(h, m, c, o = {}) {
+  const { yaw, v } = h.last,
+    s = h.seed + m * 7919,
+    t = c.T,
+    off = 1 + 5 * (1 - h.near) ** 2,
+    r = POD[m][0] * off + 0.7 * sin(t * 0.5 + m * 2.1),
+    f = POD[m][1] - 14 * (1 - h.near) + 1.6 * sin(t * 0.33 + m * 1.7);
+  o.x = c.me.x + cos(yaw) * f + sin(yaw) * r;
+  o.z = c.me.z - sin(yaw) * f + cos(yaw) * r;
+  const level = c.w.water(o.x, o.z);
+  if (level === null || level - c.w.ground(o.x, o.z) < 1.5) return null;
+  // out of the water every few seconds, one after the other, every other time clean over it
+  const L = 3.6 + 0.8 * dice(s, 11),
+    q = t / L + m / 3,
+    n = floor(q),
+    w = (q - n) * L,
+    leap = dice(s, n, 13) < 0.5,
+    len = leap ? 1.25 : 1.1,
+    top = (leap ? 1.7 : 0.75) * h.near,
+    u = w / len,
+    up = u < 1 ? top * 4 * u * (1 - u) : 0;
+  o.yaw = yaw + 0.05 * sin(t * 0.7 + m);
+  o.bend = 0.12 * sin(t * 0.7 + m);
+  o.level = level;
+  o.y = level - 0.5 + up - (1 - h.near) * 1.5;
+  o.pitch = u < 1 ? atan2((top * 4 * (1 - 2 * u)) / len, max(4, v)) : 0;
+  o.out = up > 0.55;
+  o.beat = (t * 2.1 + dice(s, 10)) * TAU;
+  o.wave = 1;
+  o.d = hypot(o.x - c.me.x, o.z - c.me.z);
+  return o;
+}
 export function dive(h, m, c, o = {}) {
   const { K, id } = h,
     s = h.seed + m * 7919,

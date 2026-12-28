@@ -9,7 +9,7 @@
 //          ['spot', [right, ahead, up], [right, ahead, up], fov, drift] from there to there, metres from the place of the scene
 //          ['toward', place, far, up] from that many metres behind, low, looking up by that slope: everybody small before what is great
 //          ['after', [right, ahead, up], [right, ahead, up], fov, share] from there: first at that place, then after what flies up (rocket.js); a last number: how much of the way the eye goes with it
-//          ['insert', thing] what is in their hands  ['cut', place, a] as seen from there  ['screen', what] the shadow play
+//          ['insert', thing] what is in their hands  ['cut', place, a] as seen from there  ['screen', what] the shadow play: what is on its cloth (told, js/th/nang-talung/play.js)
 import { readTime } from './steps.js';
 const { sin, cos, atan2, hypot, max, min, PI, exp, abs } = Math,
   ss = (x) => ((x = max(0, min(1, x))), x * x * (3 - 2 * x)),
@@ -82,11 +82,12 @@ export class Stage {
       A = this.head(a) ?? this.head(this.cast[0]) ?? this.head('you');
     if (!A) return null;
     const B = (b && this.head(b)) || this.head(this.other(a)) || A,
-      f = { two: this.two, over: this.over, close: this.close, wide: this.wide, crane: this.crane, by: this.by, insert: this.insert, toward: this.toward, spot: this.spot, after: this.after, cut: this.cutTo, screen: this.close }[kind] ?? this.wide; // prettier-ignore
+      f = { two: this.two, over: this.over, close: this.close, wide: this.wide, crane: this.crane, by: this.by, insert: this.insert, toward: this.toward, spot: this.spot, after: this.after, cut: this.cutTo, screen: this.screen }[kind] ?? this.wide; // prettier-ignore
     const o = f.call(this, A, B, t, { a, b, c, d, e });
     // somebody else stands where the camera would: from in front, then
     if (kind === 'over' && (this.cast.some((id) => id !== a && this.near(id, o.eye)) || this.w.clear(o.at, o.eye) < 0.75))
       return this.fit(this.settle(this.close(B, A, t)), 'over', a, b);
+    if (o.whole) return this.settle(o);
     return this.fit(this.settle(o), kind, a, b);
   }
   get upright() {
@@ -324,6 +325,20 @@ export class Stage {
   }
   cutTo(A, B, t) {
     return { eye: [A[0], A[1], A[2] + 0.6 + 0.03 * t], at: [B[0], B[1], B[2] - 0.2], fov: 36 };
+  }
+  /** the cloth of the shadow theatre, filled, with whoever tells the story small below it; the world has seen to what plays on it */
+  screen(A, B, t) {
+    const S = this.w.cloth?.();
+    if (!S) return this.close(A, B, t);
+    const u = this.upright,
+      r = u ? 8.4 : 5.9 - 0.1 * min(t, 8),
+      [x, y] = [sin(S.yaw), cos(S.yaw)];
+    return {
+      eye: [S.E + x * r + y * 0.5, S.N + y * r - x * 0.5, S.y - 0.3],
+      at: [S.E, S.N, S.y - (u ? 0.7 : 0.62)],
+      fov: 40,
+      whole: true,
+    };
   }
   // not through a wall, not under the ground, and a hand that holds the camera
   settle({ eye, at, fov, dof }) {
