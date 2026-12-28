@@ -428,12 +428,12 @@ export function build(P) {
     const [x, z] = c(-14.4, 5);
     g.at(x, y(x, z), z, TURN + 90, 1, (g) => bells(g, 9)); // prettier-ignore
   });
-  P.part('stalls by the way', { near: 70, close: 5 }, (g) => {
-    g.at(12, y(12, 2), 2, TURN, 1, (g) => spiritHouse(g, 2.3));
-    for (const [x, z, goods, i] of [[16, -8, 'flowers', 1], [20.5, -5.6, 'food', 2]]) g.at(x, y(x, z), z, TURN, 1, (g) => stall(g, 2.2, { goods, cover: 'parasol', colour: [0xe8a030, 0xd84a3a, 0x3a8a6a][i - 1], seed: i })); // prettier-ignore
+  P.part('stalls by the way', { near: 70, close: P.small ? 22 : 16 }, (g) => {
+    g.nook((g) => g.at(12, y(12, 2), 2, TURN, 1, (g) => spiritHouse(g, 2.3)), 9);
+    for (const [x, z, goods, i] of [[16, -8, 'flowers', 1], [20.5, -5.6, 'food', 2]]) g.nook((g) => g.at(x, y(x, z), z, TURN, 1, (g) => stall(g, 2.2, { goods, cover: 'parasol', colour: [0xe8a030, 0xd84a3a, 0x3a8a6a][i - 1], seed: i })), P.small ? 22 : 16); // prettier-ignore
   });
   P.part('fruit stall', { near: 70, close: 5 }, (g) => {
-    for (const [x, z, goods, i] of [[-22, -13.5, 'fruit', 3]]) g.at(x, y(x, z), z, TURN, 1, (g) => stall(g, 2.2, { goods, cover: 'parasol', colour: [0xe8a030, 0xd84a3a, 0x3a8a6a][i - 1], seed: i })); // prettier-ignore
+    for (const [x, z, goods, i] of [[-22, -13.5, 'fruit', 3]]) g.nook((g) => g.at(x, y(x, z), z, TURN, 1, (g) => stall(g, 2.2, { goods, cover: 'parasol', colour: [0xe8a030, 0xd84a3a, 0x3a8a6a][i - 1], seed: i })), 5); // prettier-ignore
   });
   for (const [x, z] of posts) P.lamp(x, y(x, z) + 3.4, z, 0.6, 0xffdca8);
   const inside = [[...c(0, 3), BASE + 4.4, 0.2], [...c(-5, 1), BASE + 3.4, 0.12], [...c(5, 1), BASE + 3.4, 0.12], [...c(0, 1.2), STOREYS[1][1] + 3.4, 0.5], [...c(0, 0.6), STOREYS[2][1] + 3.8, 1.2], [...v(0, -5), 4.8, 0.8], [...v(0, 4), 4.8, 0.6], [...u(0, 0), 5, 0.8], [58, -34, 3.6, 0.5], [-42, 2, 4.2, 0.6], [-29.9, -67.6, 4.6, 0.8], [-20.6, -63.9, 4.6, 0.5]]; // prettier-ignore

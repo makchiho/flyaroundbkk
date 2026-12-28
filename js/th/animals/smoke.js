@@ -64,6 +64,15 @@ export function init() {
   scene.add(ashore(o));
 }
 export const begin = () => (n = 0);
+// is any of the ribbon in the picture? Balls along its way, wide enough for every bend. seen(x, y, z, r): show.seen
+export function inView(site, seen) {
+  const a = site.out ?? site.toward;
+  for (let d = 0; d <= LONG; d += 125) {
+    const k = d / LONG;
+    if (seen(site.x + Math.cos(a) * d, site.y + site.up + CLIMB[0] * Math.min(1, d / CLIMB[1]), site.z - Math.sin(a) * d, 63 + 90 * k ** 0.6 + 26 * k + 40 + CLIMB[0] * 0.3)) return true; // prettier-ignore
+  }
+  return false;
+}
 export function put(site, T, on, cam, tall) {
   if (!o) init();
   n = Math.round(most() * on);

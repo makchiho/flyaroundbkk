@@ -124,6 +124,8 @@ if (process.send) {
         if (what === 'part') {
           const d = Math.hypot(Math.max(box[0] - ex, 0, ex - box[3]), Math.max(box[2] - ez, 0, ez - box[5])),
             close = small ? Math.min(p.close * 0.55, 12) : p.close;
+          // what a finest model has set apart (Shape.nook) is there only while its part is at the finest level
+          if (p.of !== undefined && !shown(what, S.P.parts[p.of], 2, S.P.parts[p.of].seen, rows)) return 0;
           return level === (d < close ? 2 : d < near ? 1 : 0) ? 1 : 0;
         }
         const big = (q) => Math.max(...[q[4] ?? 1].flat().map(Math.abs));
@@ -148,7 +150,8 @@ if (process.send) {
         const t = performance.now(),
           a = await S[what](k, level),
           ms = performance.now() - t,
-          often = arrival ? shown(what, p, level, a.box, p.rows) : 1;
+          box = level === 1 ? (p.seen = a.box) : (p.seen ?? a.box), // the finest one lacks what it has set apart
+          often = arrival ? shown(what, p, level, box, p.rows) : 1;
         book = (near, far, prim, d) => {
           for (const [to, key] of [[o.near, near], [o.far, far], [o.prim, prim]]) ((to[key] ??= [0, 0, 0])[arrival ? 1 : level] += d * often); // prettier-ignore
         };

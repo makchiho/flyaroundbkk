@@ -72,7 +72,11 @@ const tidy = () => {
   for (const [k, v] of old.slice(0, all.length - most)) (v.b.close?.(), have.delete(k));
 };
 /** The large map is open, or closed again: then nearly all of it is let go of */
-export const large = (on) => ((most = on ? MANY : FEW), tidy());
+export const large = (on) => {
+  most = on ? MANY : SMALL ? 6 : FEW; // of the country seen from afar the small map has no use
+  tidy();
+  if (!on) most = FEW;
+};
 /** Orders the squares of a box without laying them: where a flight is going. The box asked for last is served first */
 export function want(E0, N0, E1, N1, k) {
   const z = level(k),
