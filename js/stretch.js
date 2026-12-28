@@ -140,8 +140,10 @@ const seen = (s) => {
     const x = Math.abs(now[b] + offX - eyeX),
       z = Math.abs(now[b + 2] + offZ - eyeZ),
       p = now[b + 3],
-      q = now[b + 5];
-    if (Math.hypot(x + p, z + q) < band[0] || Math.hypot(Math.max(x - p, 0), Math.max(z - q, 0)) > band[1]) return false;
+      q = now[b + 5],
+      u = Math.max(x - p, 0),
+      v = Math.max(z - q, 0);
+    if ((x + p) * (x + p) + (z + q) * (z + q) < band[0] * band[0] || u * u + v * v > band[1] * band[1]) return false;
   }
   return !(veil && hides(now[b] + offX, now[b + 1] + offY, now[b + 2] + offZ, now[b + 3], now[b + 4], now[b + 5]));
 };

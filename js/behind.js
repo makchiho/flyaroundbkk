@@ -7,7 +7,7 @@ const N = 4096, // directions all round, each three dots of a phone wide
   RINGS = [6, 10, 16, 25, 40, 65, 100, 160, 260, 400, 650], // metres: what stands nearer than this
   R = RINGS.length,
   FAR = RINGS[R - 1],
-  LUMP = 16,
+  LUMP = 16, // (1 << 4)
   NONE = -1e9,
   top = new Float32Array(N * R),
   low = new Float32Array((N / LUMP) * R), // the lowest of so many directions beside one another
@@ -204,6 +204,17 @@ export const covers = (b, more = 0) =>
   hides((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2 + more, (b.min.z + b.max.z) / 2, (b.max.x - b.min.x) / 2, (b.max.y - b.min.y) / 2, (b.max.z - b.min.z) / 2); // prettier-ignore
 /** is this the camera whose picture is being drawn, and does anything stand before it? */
 export const looking = (camera) => behind.on && camera === eye;
+// Math.atan2(x, z) to a fifth of a direction, which is enough where one more to either side is asked anyway, and several times as fast
+function towards(x, z) {
+  const p = x < 0 ? -x : x,
+    q = z < 0 ? -z : z,
+    m = p < q ? p / q : q / (p || 1),
+    s = m * m;
+  let a = ((-0.0464964749 * s + 0.15931422) * s - 0.327622764) * s * m + m;
+  if (p >= q) a = Math.PI / 2 - a;
+  if (z < 0) a = Math.PI - a;
+  return x < 0 ? -a : a;
+}
 /** Is a box, given by its middle and half its size in metres of the scene, wholly behind the fronts? */
 export function hides(x, y, z, a, b, c) {
   x -= X;
@@ -215,15 +226,17 @@ export function hides(x, y, z, a, b, c) {
   let r = 0;
   while (r + 1 < R && RINGS[r + 1] <= near) r++;
   const h = y + b - Y,
-    v = h > 0 ? h / near : h / Math.hypot(Math.abs(x) + a, Math.abs(z) + c), // as steeply as one has to look to see its highest corner
-    mid = Math.atan2(x, z),
+    fx = Math.abs(x) + a,
+    fz = Math.abs(z) + c,
+    v = h > 0 ? h / near : h / Math.sqrt(fx * fx + fz * fz), // as steeply as one has to look to see its highest corner
+    mid = towards(x, z),
     m = (Math.round((mid + Math.PI) * TURN - 0.5) - left) & (N - 1);
   if (m < wide && top[r * row + m] < v) return false; // most of what is seen is seen in its middle
   // the widest angle of its four corners to either side
   let lo = 0,
     hi = 0;
   for (let i = 0; i < 4; i++) {
-    let w = Math.atan2(x + (i & 1 ? a : -a), z + (i & 2 ? c : -c)) - mid;
+    let w = towards(x + (i & 1 ? a : -a), z + (i & 2 ? c : -c)) - mid;
     if (w > Math.PI) w -= Math.PI * 2;
     else if (w < -Math.PI) w += Math.PI * 2;
     if (w < lo) lo = w;
@@ -239,15 +252,11 @@ export function hides(x, y, z, a, b, c) {
     if (to >= N) from = 0; // it reaches round behind the eye
     if (to >= wide) to = wide - 1;
   }
-  for (let i = from; i <= to;) {
-    const j = i & (N - 1); // (row is N where they go all the way round)
-    if (!(j & (LUMP - 1)) && i + LUMP - 1 <= to) {
-      if (low[(r * row + j) / LUMP] < v) return false;
-      i += LUMP;
-    } else {
-      if (top[r * row + j] < v) return false;
-      i++;
-    }
+  // whole lumps first, and one by one only where a lump is not enough (row is N where the directions go all the way round)
+  for (let i = from >> 4; i <= to >> 4; i++) {
+    if (low[(r * row) / LUMP + (i & (N / LUMP - 1))] >= v) continue;
+    for (let k = Math.max(from, i * LUMP), e = Math.min(to, i * LUMP + LUMP - 1); k <= e; k++)
+      if (top[r * row + (k & (N - 1))] < v) return false;
   }
   return true;
 }
