@@ -2,6 +2,7 @@
 import { CELL, even, shed } from './avenuelight.js';
 import { table, bytes, grab } from './data.js';
 import { ribbons } from './worker.js';
+import { normals } from './coarse.js';
 import earcut from '../lib/earcut.js';
 import { CITY } from './city.js';
 import { GRID, STRIP, own } from './border.js';
@@ -230,6 +231,7 @@ async function major() {
             a: new Float32Array(q.a),
             i: new Uint32Array(q.i),
           };
+        if (s === 'e') tr.push((f.up = normals(f.p, f.i)).buffer); // those on pillars are lit from the side too
         out[k][s === 'e' ? 'd' : s] = f;
         tr.push(f.p.buffer, f.a.buffer, f.i.buffer);
       }

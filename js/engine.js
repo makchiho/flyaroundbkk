@@ -163,7 +163,17 @@ function noiseTex() {
           return s / 4294967296;
         },
         g = new Float32Array(p * p).map(rnd),
-        k = N / p;
+        k = N / p,
+        // the same for every line
+        X0 = new Uint16Array(N),
+        X1 = new Uint16Array(N),
+        SX = new Float64Array(N);
+      for (let x = 0; x < N; x++) {
+        X0[x] = x / k;
+        const fx = x / k - X0[x];
+        SX[x] = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
+        X1[x] = (X0[x] + 1) % p;
+      }
       for (let y = 0; y < N; y++) {
         const Y = y / k,
           y0 = Y | 0,
@@ -172,11 +182,9 @@ function noiseTex() {
           a = (y0 % p) * p,
           b = ((y0 + 1) % p) * p;
         for (let x = 0; x < N; x++) {
-          const Z = x / k,
-            x0 = Z | 0,
-            fx = Z - x0,
-            sx = fx * fx * fx * (fx * (fx * 6 - 15) + 10),
-            x1 = (x0 + 1) % p;
+          const x0 = X0[x],
+            sx = SX[x],
+            x1 = X1[x];
           f[y * N + x] +=
             amp * ((g[a + x0] * (1 - sx) + g[a + x1] * sx) * (1 - sy) + (g[b + x0] * (1 - sx) + g[b + x1] * sx) * sy);
         }
@@ -184,10 +192,10 @@ function noiseTex() {
       amp *= 0.55;
     }
     let m = 0;
-    for (const q of f) m += q;
+    for (let i = 0; i < f.length; i++) m += f[i];
     m /= f.length;
     let d = 0;
-    for (const q of f) d += (q - m) ** 2;
+    for (let i = 0; i < f.length; i++) d += (f[i] - m) ** 2;
     d = Math.sqrt(d / f.length);
     for (let i = 0; i < f.length; i++) o[i * 4 + c] = Math.max(0, Math.min(255, (0.5 + ((f[i] - m) / d) * 0.155) * 255));
     scrap(f);
@@ -572,6 +580,23 @@ function sendAhead(most = 2e6) {
     g.setDrawRange(start, count);
   }
   renderer.setRenderTarget(was);
+}
+// Five times for every picture copied into a sheet (copyTextureToTexture) three.js asks the card how pictures are laid out in memory, and each
+// time everything waits until the card has done all that lies before it: 4,600 questions and more than a second while the city loads. Nobody but
+// the page sets these, so it can answer itself.
+function layout(gl) {
+  const { pixelStorei, getParameter } = gl,
+    kept = new Map(['ROW_LENGTH', 'IMAGE_HEIGHT', 'SKIP_PIXELS', 'SKIP_ROWS', 'SKIP_IMAGES'].map((k) => [gl['UNPACK_' + k], 0])),
+    fresh = () => kept.forEach((_, k) => kept.set(k, 0));
+  gl.pixelStorei = function (k, v) {
+    if (kept.has(k)) kept.set(k, v);
+    pixelStorei.call(this, k, v);
+  };
+  gl.getParameter = function (k) {
+    return kept.has(k) ? kept.get(k) : getParameter.call(this, k);
+  };
+  // a card that was lost comes back with its own settings
+  gl.canvas.addEventListener('webglcontextrestored', fresh);
 }
 const add = (g, m, sm, ro = 0, name = '') => {
   const a = new THREE.Mesh(g, m);
@@ -2120,6 +2145,7 @@ export async function init(canvas, small, listed) {
       await new Promise((r) => setTimeout(r, 1500));
     }
   unbind(renderer.getContext());
+  layout(renderer.getContext());
   turns.on = Q.slim;
   // for a while after a jump the squares and the land round the feet come before the rails, the roadside and the people's clothes
   turns.first = () => performance.now() - landedAt < 15000 && (workers.some((w) => w.k || w.tiles?.size) || !!land.busy?.());
@@ -2488,13 +2514,19 @@ const lanes = [],
 let low = false,
   lowAt = [0, 0];
 function farSheet(L, name, m, ro, x, z) {
-  const all = joined(L.map((q) => q.D));
+  const all = joined(L.map((q) => q.D)),
+    up = name === 'far deck' && L.every((q) => q.D?.up) && L.map((q) => q.D.up); // js/static.js has worked them out already
   // joined they are copies: the pieces themselves go, 29 MB of Bangkok's
   for (const q of L) {
     if (q.D) [q.D.p, q.D.n, q.D.a, q.D.i].forEach(scrap);
     q.D = null;
   }
-  if (name === 'far deck') {
+  if (up) {
+    const n = new Int8Array(up.reduce((k, q) => k + q.length, 0));
+    up.reduce((k, q) => (n.set(q, k), k + q.length), 0);
+    up.forEach(scrap);
+    all.g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true));
+  } else if (name === 'far deck') {
     all.g.computeVertexNormals();
     const n = all.g.attributes.normal.array;
     all.g.setAttribute('normal', new THREE.BufferAttribute(...pack([n, 3, false], 'normal')));
