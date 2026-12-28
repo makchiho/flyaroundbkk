@@ -7,6 +7,7 @@
 // The line runs from junction to junction along the middle of the street, as in th/net/. Whoever builds a market there asks open(id).
 import { feast } from '../th/dan-sai/feast.js';
 import { candles } from '../th/ubon-candles/day.js';
+import { rockets } from '../th/yasothon-rockets/day.js';
 const EVERY = [0, 1, 2, 3, 4, 5, 6];
 // prettier-ignore
 export const CLOSED = [
@@ -30,6 +31,9 @@ export const CLOSED = [
   // the street past Wat Thung Si Mueang while the candles of Ubon are drawn through it
   { id: 'luang', name: ['The candle procession, Luang Road', 'ขบวนแห่เทียนพรรษา ถนนหลวง'], days: EVERY, from: 17, to: 22.5, only: (date) => candles(date),
     line: [464997, 172344, 464993, 172334, 464972, 172270, 464954, 172216, 464925, 172120, 464922, 172116, 464914, 172109] },
+  // the park's road round the field from which Yasothon sends up its rockets
+  { id: 'phayathaen', name: ['The rocket festival, Phaya Thaen Park', 'งานบุญบั้งไฟ สวนพญาแถน'], days: EVERY, from: 8.5, to: 18, only: (date) => rockets(date),
+    line: [386841, 231792, 387018, 231811, 387022, 231801, 387043, 231704, 387058, 231651, 387040, 231637, 386966, 231578, 386932, 231551, 386920, 231571, 386912, 231573, 386904, 231573, 386891, 231566, 386859, 231583, 386845, 231591, 386841, 231792] },
 ];
 const shut = new Set();
 /** f() is called whenever a street has been closed or opened */

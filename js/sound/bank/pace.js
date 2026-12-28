@@ -24,6 +24,7 @@ export const FEET = {
   'ghost bells': ghostly,
   'giant bells': ghostly,
   'candle drums': (t) => walked(t, CANDLES),
+  'rocket drums': (t) => walked(t, CANDLES), // js/th/yasothon-rockets, the same step
 };
 // the guitars of the street (street.js, js/sound/buskers.js): 2.1 strokes a second, as the hand goes; the song twice, then a rest. 35 cycles are the
 // 5000 seconds after which the people begin to count anew
