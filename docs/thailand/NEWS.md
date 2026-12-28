@@ -203,3 +203,5 @@
 - **Rows of numbers that change every frame** (`animals`, `rows()` in js/th/animals/show.js): with one `InstancedInterleavedBuffer` a list instead of one `InstancedBufferAttribute` a name, the copying to the card fell from half of the part's time to almost nothing. Whoever writes three or more such attributes a frame can win the same.
 - **Animals that keep to one spot of a place** (`animals`, js/th/animals/sites.js): `S('dog', lon, lat, metres, { one: true, n: 2, spot: ['sand'] })`; first use Ko Lipe and Maya Bay.
 - **Corals on blocks that a place puts into the sea** (`animals`, js/th/animals/stones.js): `overgrow(P, [[x, y, z, turn, [a, b, c], shape], ...], { free: [[x, z, r]] })` with the shape from `block()` of js/th/granite.js; see js/th/similan/index.js.
+- **A second buffalo wallow** (`animals`, js/th/buffalo-wallow-suphan): beside a country road near Suphan Buri. `dig(P, pad)` of js/th/buffalo-wallow/index.js makes the mud of any hole that a pad with `poly` and `pool` digs.
+- **Bats asleep under the roof of a cave** (`animals`, js/th/animals/cave.js): `dorm(P, rock, line, way)` with `rock` from `karst()`; first in js/th/morakot.

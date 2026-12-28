@@ -13,6 +13,8 @@ const want = ids.length ? ids : ["phumin", "si-sanphet", "phuket-old-town"];
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const cdp = await b.newBrowserCDPSession();
   let bad = 0;
+  // without the photographs at half their size a phone's page loads the large ones, and every number here comes out too high
+  if (!(await fetch(new URL('th/half/g0.webp', url)).catch(() => ({}))).ok) console.log('no th/half: run tools/half.py first, else the MB are too high');
   for (const id of want) {
     const place = list.find((p) => p.id === id);
     if (!place) throw new Error("no such place: " + id);

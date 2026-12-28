@@ -2,6 +2,7 @@
 import { drop, karst, stone } from '../karst.js';
 import { sand, foam, fleet, buoys } from '../andaman.js';
 import { prints, litter } from '../andaman-sand.js';
+import { dorm } from '../animals/cave.js';
 import { place, BEACH, RAFT, SHAFT, TUNNEL } from './place.js';
 export { place };
 const CLIFF = [[-108, -8], [-92, -34], [-74, -54], [-56, -72], [-36, -94], [-8, -104], [32, -86], [66, -44], [76, 10], [58, 56], [10, 70], [-44, 56], [-92, 30]]; // prettier-ignore
@@ -57,6 +58,7 @@ export function* build(P) {
   }
   teeth.forEach((rows, k) => P.copies('teeth ' + k, { near: 30, close: 9, far: 90, solid: false }, drop(k), rows));
   buoys(P, 'rope', [[RAFT[0] + 2, RAFT[1] + 3], ...rope, [8, -1]], 3.2, 0xf0c020); // prettier-ignore
+  dorm(P, rock, TUNNEL, [[11, 4, 3], [15, 9, 7], [12, 16, 9], [17, 25, 11], [13, 38, 13], [14, 70, 22]]); // prettier-ignore
   // ---- the shaft ----
   const beach = sand(P, 'sand', BEACH, { y: 1.36, soft: 9, colour: 0xf6ecd6, cell: 1.5 });
   foam(P, 'surf', beach, [-6, -14, 24, 30], { cell: 1, wide: 0.7, near: 90, sand: beach });

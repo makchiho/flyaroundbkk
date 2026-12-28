@@ -49,6 +49,13 @@ export function consist(line, kind, no, way) {
     const n = 5 + Math.floor(r(3) * 3);
     for (let i = 0; i < n; i++) put(r(10 + i) < 0.75 ? 'third' : 'thirdB', ordinary(), 'any');
     if (r(4) < 0.4) put('van', L.red);
+  } else if (kind === 'excursion') {
+    // an engine at either end, for it goes back as it came
+    const e = r(1) < 0.5 ? L.red : L.grey;
+    put('engine', e);
+    put('third', L.cream, false, 4);
+    put('third', L.cream, true, 4);
+    put('engine', e, true);
   } else if (kind === 'railcar' || kind === 'local') {
     const colour = kind === 'local' ? (r(2) < 0.5 ? L.red : L.yellow) : r(2) < 0.6 ? L.steel : L.yellow,
       units = kind === 'railcar' && r(3) < 0.4 ? 2 : 1;

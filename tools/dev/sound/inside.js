@@ -795,6 +795,23 @@ export async function night(id) {
 }
 /** What there is to hear at a spot, second by second: { name: [loudest dB, share of the time above -60 dB, metres at the loudest] }, loops and engines and beds.
  *  id: where a visitor of that place arrives, or at that spot [x, z] of it; none: where the scene has put the player */
+/** survey() on the driest spot within six metres of a point by the water */
+export async function ashore(id, [x, z], sky) {
+  const { standing } = await get('js/th/index.js'),
+    { land } = await get('js/land/index.js');
+  for (let k = 0; k < 90 && !standing.get(id)?.at; k++) await wait(1);
+  const p = standing.get(id);
+  if (!p?.at) return 'no ' + id;
+  await wait(8);
+  let spot = null;
+  for (let r = 2; r <= 6; r++)
+    for (let a = 0; a < 12; a++) {
+      const q = [x + r * Math.sin(a * 0.5236), z + r * Math.cos(a * 0.5236)],
+        y = land.at(...p.toScene(...q)) - p.y0;
+      if (!spot || y > spot[2]) spot = [...q, y];
+    }
+  return { spot, ...(await survey(id, sky, [spot[0], spot[1], spot[2] + 0.2])) };
+}
 export async function survey(id, sky = 'clear', spot = null) {
   const { mods } = await get('js/mods.js'),
     { standing } = await get('js/th/index.js'),
