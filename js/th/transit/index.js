@@ -33,6 +33,8 @@ import { bedOf } from './iron.js';
 import { hallOf, busy } from './passengers.js';
 import * as noise from './noise.js';
 import { guard } from './aside.js';
+import { carrier, strips } from './stairs.js';
+import { keeper } from './timeboard.js';
 import { Still, rest, says } from './still.js';
 import { many, emit, begin, flush, tally, says as written } from './many.js';
 import { board, table, needed } from './text.js';
@@ -758,6 +760,16 @@ export async function init() {
       parts.push((dt) => far(dt, home() && play.mode === 'aboard' && ['train', 'road'].includes(transit.riding()?.trip.kind)));
       const aside = guard({ play, walk, solid, O, near, passing, placeCar, put: (l, s) => r.put(l.stations.reduce((a, b) => (Math.abs(a.s - s) < Math.abs(b.s - s) ? a : b))) }); // prettier-ignore
       parts.push((dt, eye, t) => aside(t));
+      let stairs = [],
+        from = [1e9, 0];
+      parts.push(carrier({ play, walk, O, list: () => {
+        if (Math.hypot(near.E - from[0], near.N - from[1]) > 1 || !stairs.length) ((from = [near.E, near.N]), (stairs = home() ? strips(near.E, near.N, city.list()) : []));
+        return stairs;
+      } })); // prettier-ignore
+      import('../../lm/aphiwat/mat.js').then((m) => {
+        const boards = keeper(() => transit.lines, m.departures);
+        parts.push((dt, eye, t) => home() && boards(dt, eye, t, O));
+      }, tell);
       import('./hoist.js').catch(tell); // the lifts of the places
       // and those of the city's stations
       const cabins = elevators({

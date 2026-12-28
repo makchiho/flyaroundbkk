@@ -4,6 +4,7 @@ import { spent } from '../../hooks.js';
 import { mat, moving } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { Mk as Kit, rgb } from '../oldtown/mk.js';
+import { STEPS } from '../../th/transit/steps.js';
 import { MASTS, MAST_H, O, ANG, END, PLATFORMS, world } from './plan.js';
 export { rgb };
 export const M = {
@@ -31,6 +32,7 @@ export const M = {
   top: 21, // roof of a vehicle, u along it: clean on trains, sooty and rusty on old coaches and goods wagons
   rake: 22, // a row of wagons far off: u along it, v 0 at the side's foot and 1 at its top; panel.x: length of one; second colour: seeds
   grid: 23, // large slabs with grass between them; panel: their pitch
+  step: 24, // moving stairs: u metres across, v up the slope; panel.x: 1 they go up, -1 down
 }; // prettier-ignore
 // The kit of the old town with one thing more: `dim`, how much of the sky a surface sees. What lies below 1 is lit by lamps, day and night.
 export class Mk extends Kit {
@@ -52,6 +54,7 @@ export const model = (f) => {
 };
 const v = (x) => ({ value: x });
 export const tText = v(null),
+  tNext = v(null), // which trains leave next, see departures()
   uHour = v(9);
 const VS = `
 attribute vec4 aN, aC, aD, aW;
@@ -87,22 +90,11 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }
 `;
-const TIMES = [
-  ['เวลา  Time', 'ปลายทาง', 'Destination', 'ชาน.', 'หมายเหตุ'],
-  ['08:45', 'พิษณุโลก', 'Phitsanulok', '5', 'ตรงเวลา'],
-  ['09:05', 'เชียงใหม่', 'Chiang Mai', '2', 'ตรงเวลา'],
-  ['10:35', 'อุบลราชธานี', 'Ubon Ratchathani', '7', 'ตรงเวลา'],
-  ['13:10', 'หาดใหญ่', 'Hat Yai', '11', 'ช้า 10 น.'],
-  ['15:20', 'หนองคาย', 'Nong Khai', '8', 'ตรงเวลา'],
-  ['17:05', 'สุราษฎร์ธานี', 'Surat Thani', '12', 'ตรงเวลา'],
-  ['18:10', 'เด่นชัย', 'Den Chai', '4', 'ตรงเวลา'],
-  ['19:30', 'ขอนแก่น', 'Khon Kaen', '9', 'ตรงเวลา'],
-]; // prettier-ignore
-const PAGE = 984,
-  SHEET_H = PAGE + TIMES.length * 48;
+const SHEET_H = 984,
+  LINES = 9; // of the boards of departures: the heading and eight trains
 const f3 = (x) => x.toFixed(3);
 const FS = `
-uniform sampler2D tText;
+uniform sampler2D tText, tNext;
 uniform vec4 uBand;  // near models are solid up to x and gone at y; their far stand-ins appear between z and w
 uniform vec2 uRakes; // rows of wagons as plain bars appear between these distances
 const vec3 ALONG = vec3(${f3(Math.cos(ANG))}, 0., ${f3(-Math.sin(ANG))}), ACROSS = vec3(${f3(Math.sin(ANG))}, 0., ${f3(Math.cos(ANG))});
@@ -126,6 +118,7 @@ flat varying vec4 vE;
 flat varying float vK;
 const vec3 WARM = vec3(1., .74, .44), COOL = vec3(1., .93, .82);
 float cut(float x, float a, float b, float w) { return clamp((x - a) / w + .5, 0., 1.) * clamp((b - x) / w + .5, 0., 1.); }
+${STEPS}
 float hand(vec2 p, float a, float l, float w, float px) {  // clock hand: angle clockwise from twelve
   vec2 d = vec2(sin(a), cos(a));
   float t = dot(p, d), s = abs(p.x * d.y - p.y * d.x);
@@ -373,10 +366,10 @@ void main() {
     a = mix(mix(vec3(.80, .81, .80), vec3(.03, .035, .05), ink), vec3(.50, .40, .22), rim);
     e = vec3(1., .95, .84) * (1. - ink) * (1. - rim) * (uNight * 1.7 + .10);
     ro = .3;
-  } else if (m == 13) {  // departures: a heading and four lines of the timetable, a new page now and then
-    float l = (1.15 - vW.y) / .23, row = floor(l), k = row < .5 ? 0. : 1. + mod(row - 1. + S.x + 4. * floor(uTime * .06 + S.x * .37), ${f3(TIMES.length - 1)});
-    vec2 q = vec2(vW.x / 4.8 * .5, 1. - (${PAGE}. + (k + clamp(l - row, .02, .98)) * 48.) / ${SHEET_H}.), s = vec2(.5 / 4.8, 48. / .23 / ${SHEET_H}.);
-    float t = textureGrad(tText, q, dWx * s, dWy * s).r;
+  } else if (m == 13) {  // departures: a heading and four trains, from S.x on
+    float l = (1.15 - vW.y) / .23, row = floor(l), k = row < .5 ? 0. : row + S.x;
+    vec2 q = vec2(vW.x / 4.8, 1. - (k + clamp(l - row, .02, .98)) / ${LINES}.), s = vec2(1. / 4.8, 1. / .23 / ${LINES}.);
+    float t = textureGrad(tNext, q, dWx * s, dWy * s).r;
     vec3 c = row < .5 ? vec3(.62, .70, .82) : vW.x < .62 ? vec3(1., .66, .14) : vW.x > 3.72 && vW.x < 4.05 ? vec3(.35, .85, 1.) : vW.x > 4.05 ? vec3(.40, 1., .50) : vec3(.92, .95, 1.);
     a = row < .5 ? vec3(.010, .022, .060) : vec3(.008);
     e = (c * t * 1.25 + a * .8 + vec3(.010, .012, .016) * mod(row, 2.)) * (.75 + .5 * uNight);
@@ -494,6 +487,10 @@ void main() {
     a *= (.66 + .30 * h21(floor(q))) * (.84 + .3 * g.g) * mix(vec3(1.), vec3(.50, .46, .40), smoothstep(.50, .74, age));
     a = mix(a, mix(vec3(.105, .082, .058), vec3(.062, .082, .026), smoothstep(.38, .62, b.g)) * (.6 + .8 * g.b), joint);
     ro = .9;
+  } else if (m == 24) {
+    vec2 b = stepAt(vW.x, vW.y, S.x, normalize(vP - uCam), ALONG.xz, fw);
+    a = mix(a * b.x, vec3(.62, .42, .03), b.y * .85);
+    ro = .55;
   } else if (m == 19) {
     vec4 b = ns(vP.xz * 1.7);
     a *= (.55 + .9 * mix(b.g, .5, smoothstep(40., 200., d))) * (.75 + .5 * n.r);
@@ -536,7 +533,7 @@ void main() {
   }
   // floodlights after dark
   if (vC.a > .004) c += a * WARM * vC.a * uNight * (.75 + .5 * g.g);
-  gl_FragColor = vec4(c, 1.);
+  gl_FragColor = vec4(c, m == 24 ? .98 : 1.);  // steps move: no trail in the antialiasing, see moving() in js/engine.js
 }
 `;
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
@@ -544,7 +541,7 @@ const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
 export const uRakes = v(new THREE.Vector2(1170, 1500));
 export function paint({ inst = false, band = [0, 0, 0, 0], runs = false } = {}) {
   const o = { side: 2, defines: inst ? { INST: 1 } : {} },
-    u = { tText, uHour, uRakes, uBand: v(new THREE.Vector4(...band)) },
+    u = { tText, tNext, uHour, uRakes, uBand: v(new THREE.Vector4(...band)) },
     m = mat(VS, COMMON + FS, u, o);
   return [runs ? moving(m) : m, mat(VS, DEPTH, u, o)];
 }
@@ -571,7 +568,6 @@ const SHEET = [
   ]),
   ...Array.from({ length: 12 }, (_, i) => ['p' + (i + 1), String(i + 1), i * 160, 560, 160, 160, 130]),
 ];
-// the timetable on the platforms: time, two scripts, platform, remark; the first line is the heading
 const at = {};
 export const box = (k) => at[k];
 const face = (px) => `500 ${px}px Kanit, Loma, 'Leelawadee UI', Thonburi, sans-serif`;
@@ -601,11 +597,27 @@ export function letters() {
     x.fillText(text, 0, 0);
     x.restore();
   }
-  TIMES.forEach((line, i) => {
-    x.font = face(i ? 32 : 24);
-    line.forEach((word, j) => x.fillText(word, [14, 150, 458, 806, 872][j], PAGE + 26 + i * 48, [120, 296, 330, 56, 148][j]));
-  });
   const t = new THREE.CanvasTexture(c);
   t.anisotropy = 8;
   tText.value = spent(t, true);
+}
+const HEAD = ['นาที  Min', 'ปลายทาง', 'Destination', 'ชาน.', 'ขบวนรถ'];
+let slate = null;
+/** the boards of departures, painted anew whenever a line changes: rows of [minutes, two scripts, track, kind], js/th/transit/timeboard.js */
+export function departures(rows) {
+  slate ??= Object.assign(document.createElement('canvas'), { width: 1024, height: LINES * 48 }).getContext('2d');
+  const x = slate;
+  x.fillStyle = '#000';
+  x.fillRect(0, 0, 1024, LINES * 48);
+  x.fillStyle = '#fff';
+  x.textBaseline = 'middle';
+  [HEAD, ...rows.slice(0, LINES - 1)].forEach((line, i) => {
+    x.font = face(i ? 32 : 24);
+    line.forEach((word, j) => x.fillText(word, [14, 150, 458, 806, 872][j], 26 + i * 48, [120, 296, 330, 56, 148][j]));
+  });
+  if (!tNext.value) {
+    tNext.value = new THREE.CanvasTexture(x.canvas);
+    tNext.value.anisotropy = 8;
+  }
+  tNext.value.needsUpdate = true;
 }
