@@ -2,6 +2,9 @@
 // other, again and again, on a phone's page. For each: where the page says it is, how far that is from where it was sent, and what it holds (MB, scripts + arrays).
 // After every round it is in the first place again: that must not grow from round to round. Also counts lost shapes,
 // those sent to the card after their arrays have gone, and everything the log calls an error
+// TOUR=5: only five of them, those of the long journeys (siam, yaowarat, chiang mai, patong, khao yai). GROW=60: fails if the page's process holds so
+// many MB more at the end of the last round than at the end of the one before. The process: MB it alone holds, after a cleaning
+const fs = require("fs");
 const { chromium, devices } = require("playwright");
 const [url, name, rounds = 3, secs = 14, mode = "map", loss = 0] = process.argv.slice(2);
 const PLACES = {
@@ -16,8 +19,16 @@ const PLACES = {
   phuket: [98.2965, 7.8965],
   samui: [100.0136, 9.512],
 };
+const FIVE = { siam: PLACES.siam, yaowarat: [100.5095, 13.7405], "chiang mai": PLACES["chiang mai"], patong: [98.2965, 7.8965], "khao yai": [101.372, 14.4386] },
+  WAY = process.env.TOUR ? FIVE : PLACES,
+  ends = [];
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const bs = await b.newBrowserCDPSession(),
+    anon = async () => {
+      const ids = (await bs.send("SystemInfo.getProcessInfo")).processInfo.filter((q) => q.type === "renderer").map((q) => q.id);
+      return Math.round(Math.max(...ids.map((i) => +(/RssAnon:\s+(\d+)/.exec(fs.readFileSync(`/proc/${i}/status`, "utf8"))?.[1] || 0) / 1024)));
+    };
   const c = await b.newContext({ ...devices["iPhone 15"], deviceScaleFactor: 1 }),
     p = await c.newPage(),
     base = new URL(".", url).pathname;
@@ -71,7 +82,7 @@ const PLACES = {
   const s = await c.newCDPSession(p);
   await s.send("HeapProfiler.enable");
   for (let r = 1; r <= +rounds; r++) {
-    for (const [n, at] of [...Object.entries(PLACES), ["siam again", PLACES.siam]]) {
+    for (const [n, at] of [...Object.entries(WAY), ["siam again", PLACES.siam]]) {
       await p.evaluate(([at, mode]) => window.__go(at, mode), [at, mode]);
       await p.waitForTimeout(secs * 1000);
       let q = await p.evaluate((at) => window.__is(at), at);
@@ -88,11 +99,16 @@ const PLACES = {
       }
       await s.send("HeapProfiler.collectGarbage");
       const h = await s.send("Runtime.getHeapUsage"),
-        [js, ar] = [Math.round(h.usedSize / 1e6), Math.round(h.backingStorageSize / 1e6)];
-      console.log(name, "round", r, n.padEnd(12), q.mode, `E ${q.e} N ${q.n}, ${q.off} m from there:`, `${js}+${ar} = ${js + ar}`, q.lost ? `LOST SHAPES ${q.lost}` : "");
+        [js, ar] = [Math.round(h.usedSize / 1e6), Math.round(h.backingStorageSize / 1e6)],
+        mb = await anon(),
+        m = await p.evaluate(() => window.B.E.renderer?.info.memory);
+      if (n === "siam again") ends.push(mb);
+      console.log(name, "round", r, n.padEnd(12), q.mode, `E ${q.e} N ${q.n}, ${q.off} m from there:`, `${js}+${ar} = ${js + ar}, process ${mb}`, m ? `${m.geometries} shapes ${m.textures} pictures` : "", q.lost ? `LOST SHAPES ${q.lost}` : "");
       if (q.off > (mode === "fly" ? 4000 : 500) || q.mode !== mode) throw new Error(`not in ${n} but ${q.off} m away, ${q.mode}`);
     }
   }
-  console.log(name, "errors", bad);
+  console.log(name, "errors", bad, "| back at the start, process after each round:", ends.join(" "));
+  const more = ends.at(-1) - ends.at(-2);
+  if (process.env.GROW && ends.length > 1 && more > +process.env.GROW) throw new Error(`the last round left ${more} MB behind`);
   await b.close();
 })().catch((e) => (console.log(name, "FAIL", e.message.slice(0, 300)), process.exit(1)));

@@ -341,7 +341,7 @@ const special = (x, z) => neon && home() && x > neon[0][0] && x < neon[0][1] && 
 function choose(eye) {
   const want = [],
     seen = [],
-    env = openAt(G.uNight.value, G.uLitP?.value ?? 0.5);
+    env = openAt(G.uNight.value, G.uLitP?.value ?? 0.5, G.uShops?.value.toArray());
   for (const [key, v] of surveys) {
     const { cell } = v,
       x0 = cell.mid.x - S / 2,
@@ -378,7 +378,7 @@ function choose(eye) {
   }
   for (const s of share(seen, fine)) {
     // built again when shops have opened or shut since
-    const stale = s.env && (Math.abs(s.env.share - env.share) > 0.12 || Math.abs(s.env.lit - env.lit) > 0.2 || Math.abs(s.env.late - env.late) > 0.3),
+    const stale = s.env && (s.env.shops.some((v, i) => Math.abs(v - env.shops[i]) > 0.12) || Math.abs(s.env.lit - env.lit) > 0.2 || Math.abs(s.env.late - env.late) > 0.3),
       [v, key, q] = s.of;
     if (!s.want) leave(v, key, q, s);
     else if (!s.asked && (s.has !== s.want || stale)) want.push({ d: s.d + (s.has ? 30 : 0), v, key, q, s });

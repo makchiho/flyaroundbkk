@@ -1,7 +1,7 @@
 // Turns one 5 km data tile into render-ready buffers for its sixteen 1250 m cells.
 import { CITY } from './city.js';
 import { surveyed, arch, pieces, cleared, outside, clearStations, paved, replaced } from './extras/ground.js';
-import { table, grab } from './data.js';
+import { table, blob, again } from './data.js';
 import earcut from '../lib/earcut.js';
 import { wood } from './species.js';
 import { squeeze, fitted } from './texels.js';
@@ -18,6 +18,7 @@ import { DOOR } from './next/aside.js';
 import { S, rough, next } from './next/index.js';
 import { mend } from './seam.js';
 import { trodden } from './traffic/isles.js';
+import { Mouths } from './traffic/mouth.js';
 import { broaden } from './broad.js';
 import { Houses, between, room } from './soi.js';
 import { Row, scrap } from './row.js';
@@ -162,6 +163,38 @@ export function footed(L) {
   };
   return { ...L, x: add(L.x), y: add(L.y), h: add(L.h), g: add(L.g) };
 }
+// The piece of a ribbon between the sections that begin at the points a and a + 2, the last ones: where its edges run onto another street it has
+// no kerb and no line. That stands in the last number of the left point of the section it ends with (a flat triangle has what its last corner
+// says): 8192 for the left edge, 16384 for the right one. Where that changes, a section more
+function mouths(G, a, all) {
+  const { p, a: r } = G,
+    at = [0, 1, 2, 3].map((i) => p.a.slice((a + i) * 3, (a + i) * 3 + 3)),
+    [l, q] = [0, 1].map((s) => all.gaps(at[s][0], -at[s][2], at[s + 2][0], -at[s + 2][2]));
+  if (!l && !q) return;
+  // (cuts within half a metre of one another are one: both edges of a street end almost together)
+  const near = 0.5 / Math.hypot(at[2][0] - at[0][0], at[2][2] - at[0][2]),
+    cuts = [0];
+  for (const t of [...(l || []), ...(q || [])].sort((x, y) => x - y))
+    if (t - cuts[cuts.length - 1] > near && t < 1 - near) cuts.push(t);
+  cuts.push(1);
+  const R = r.a.slice(a * 4, a * 4 + 16),
+    within = (g, t) => !!g && g.some((_, i) => i % 2 === 0 && g[i] < t && t < g[i + 1]);
+  p.length -= 6;
+  r.length -= 8;
+  for (let i = 1; i < cuts.length; i++) {
+    const u = cuts[i],
+      t = (cuts[i - 1] + u) / 2,
+      k = p.length / 3;
+    for (const s of [0, 1]) {
+      const [x, y, z] = at[s].map((v, j) => v + (at[s + 2][j] - v) * u);
+      p.push(x, y, z);
+      r.push(R[s * 4], R[1] + (R[9] - R[1]) * u, R[2], R[7] + (s ? 0 : (within(l, t) ? 8192 : 0) + (within(q, t) ? 16384 : 0)));
+    }
+    if (u === 1) return; // the ribbon goes on from here by itself
+    G.i.push(k - 2, k - 1, k, k - 1);
+    G.i.push(k + 1, k);
+  }
+}
 function ribbon(L, o, plain) {
   L = footed(L);
   // L: {x,y,h|null,g|undefined,w,c,f} metres, y north → z = -y; h: above the ground, g: the ground above the sea, where it is not flat
@@ -228,10 +261,12 @@ function ribbon(L, o, plain) {
         l = Math.hypot(dx, dy) || 1,
         x = L.x[i] + (dx / l) * e,
         yy = L.y[i] + (dy / l) * e;
+      const from = G.p.length / 3 - 2;
       for (const s of [-1, 1]) {
         G.p.push(x + nx[i] * hw * s, Math.max(0, y) + bed(i), -(yy + ny[i] * hw * s));
         G.a.push(s * hw, D[i] + e, L.w, L.c + L.f * 16);
       }
+      if (open && o.mouths && L.c < 5.5) mouths(G, from, o.mouths);
       const k = G.p.length / 3;
       if (open) {
         G.i.push(k - 4, k - 3, k - 2, k - 3);
@@ -500,9 +535,11 @@ async function photo({ id, url, crop, size, format }) {
     clearTimeout(open?.timer);
     if (open?.url !== url) {
       shut();
-      const b = await (await grab(url)).blob();
-      open = { url, img: await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) };
-      bytes = b.size;
+      open = await again(async () => {
+        const b = await blob(url);
+        bytes = b.size;
+        return { url, img: await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) };
+      });
     }
     const { width: w, height: h } = open.img,
       mips = squeeze(open.img, crop || [0, 0, w, h], ...(size ? fitted(size, w, h) : crop ? crop.slice(2) : [w, h]), format);
@@ -1235,6 +1272,7 @@ if (self.name !== 'static')
             o.under = streets ??= under(roads || (raw ??= rough(T)), round, W ? [] : feet(id));
           o.X = ((k % 4) + 0.5) * S;
           o.Y = ((k >> 2) + 0.5) * S;
+          if (roads) o.mouths = new Mouths([...draw.map(([L]) => L), ...beside(roads, k, S, round)]);
           for (const [L, x, y] of draw) ribbons(L, o, x, y);
           for (const j of T.up ? J : [])
             if (T.up[j]) {

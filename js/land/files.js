@@ -1,7 +1,9 @@
 // Reads the files of the land (th/land/, described in th/FORMAT.md): heights, water, cover and pictures. Plain functions on typed arrays:
 // no three.js, no page, so the page, its workers and Node read them alike. Nothing is kept here; whoever asks keeps what it gets.
 // All grids run from the south-west corner eastwards, row after row to the north. Pictures are the exception: north is up.
-import { grab, table } from '../data.js';
+import { grab, again } from '../data.js';
+import { table } from './unpack.js';
+import { scrap } from '../row.js';
 
 export const TILE = 20000, // metres: a land tile A, B
   WIDE = 80000, // a wide square a, b = floor(A / 4), floor(B / 4)
@@ -34,10 +36,10 @@ function unfold(v, cols, out) {
   }
   return out;
 }
-async function sheet(name) {
+async function sheet(name, only) {
   let t;
   try {
-    t = await table(root + name + '.png');
+    t = await table(root + name + '.png', undefined, only);
   } catch (e) {
     if (/ 404$/.test(e.message)) return null; // no land there
     throw e;
@@ -47,7 +49,8 @@ async function sheet(name) {
 
 // One file holds everything about a tile but its picture. Ask for it once and take from it what you need:
 //   const T = await tile(A, B);  if (T) { heights(T), water(T), shore(T), cover(T) }
-export const tile = (A, B) => sheet('g/' + whole(A, B));
+// only: ['h'] for its 513 x 513 heights alone, a small part of the file
+export const tile = (A, B, only) => sheet('g/' + whole(A, B), only);
 export const wide = (a, b) => sheet('mg/' + whole(a, b)); // 80 km
 export const far = () => sheet('far'); // the whole country
 
@@ -75,6 +78,7 @@ export function heights(T, n = 513) {
       }
     };
   for (let r = 0; r < m; r++) for (let c = 0; c < m; c++) o[2 * r * n + 2 * c] = h[r * m + c];
+  scrap(h);
   for (let c = 0; c < n; c += 2) curve(c, n);
   for (let r = 0; r < n; r++) curve(r * n, 1);
   if (T.e) for (let i = 0; i < o.length; i++) if (T.e[i]) o[i] += 8 * (T.e[i] & 1 ? -((T.e[i] + 1) >> 1) : T.e[i] >> 1);
@@ -111,26 +115,42 @@ export function farShore(T) {
   const d = unfold(T.d, T.c.cols, new Uint8Array(T.d.length)),
     m = new Int8Array(d.length);
   for (let i = 0; i < d.length; i++) m[i] = d[i] - 128;
+  scrap(d);
   return { d: m, sea: unfold(T.s, T.c.cols, new Uint8Array(T.s.length)) };
 }
 
 // Metres to the shore in decimetres, positive on water, worked out from the outlines themselves: exact within 120 m of the shore whatever the
 // distance of the points, to a few metres beyond, no more than +-508 m. n x n points of the square that begins `x`, `y` metres from the
 // south-west corner of the tile and is `size` wide; points at (i + 0.5) / n, or with nodes: true at i / (n - 1), edges shared.
-const NEAR = 120;
+const NEAR = 120,
+  STRIP = 256;
 export function shore(T, { n = 2048, x = 0, y = 0, size = TILE, nodes = false } = {}) {
   const step = nodes ? size / (n - 1) : size / n,
     x0 = x + (nodes ? 0 : step / 2),
     y0 = y + (nodes ? 0 : step / 2),
     out = new Int16Array(n * n),
-    near = new Float32Array(n * n).fill(NEAR * NEAR),
-    inside = new Uint8Array(n * n),
-    reach = NEAR / step;
+    near = new Float32Array(n * Math.min(n, STRIP)),
+    inside = new Uint8Array(near.length),
+    m = Math.sqrt(T.d.length),
+    d = unfold(T.d, m, new Uint8Array(T.d.length)),
+    px = new Float64Array(65536),
+    py = new Float64Array(65536);
+  // in strips from the south: all at once the two tables take 21 MB
+  for (let top = 0; top < n; top += STRIP) {
+    near.fill(NEAR * NEAR);
+    inside.fill(0);
+    outlines(T, { n, x0, y0, step, near, inside, px, py }, top, Math.min(n, top + STRIP));
+    rows(d, m, { n, x0, y0, step, near, inside, out }, top, Math.min(n, top + STRIP));
+  }
+  for (const a of [near, inside, px, py, d]) scrap(a);
+  return out;
+}
+// the outlines drawn into the strip from row `top` to row `end`: near, the square of the metres to the shore, inside, where water begins or ends
+function outlines(T, { n, x0, y0, step, near, inside, px, py }, top, end) {
+  const reach = NEAR / step;
   let X = 0,
     Y = 0,
     p = 0;
-  const px = new Float64Array(65536),
-    py = new Float64Array(65536);
   for (const count of T.rn) {
     for (let i = 0; i < count; i++, p++) {
       X = (X + (T.rx[p] & 1 ? -((T.rx[p] + 1) >> 1) : T.rx[p] >> 1)) & 65535;
@@ -147,11 +167,11 @@ export function shore(T, { n = 2048, x = 0, y = 0, size = TILE, nodes = false } 
         dx = bx - ax,
         dy = by - ay;
       // inside or not: every edge turns over what lies east of it
-      const lo = Math.max(0, Math.ceil(Math.min(ay, by))),
-        hi = Math.min(n, Math.ceil(Math.max(ay, by)));
+      const lo = Math.max(top, Math.ceil(Math.min(ay, by))),
+        hi = Math.min(end, Math.ceil(Math.max(ay, by)));
       for (let r = lo; r < hi; r++) {
         const c = Math.max(0, Math.ceil(ax + ((r - ay) * dx) / dy));
-        if (c < n) inside[r * n + c] ^= 1;
+        if (c < n) inside[(r - top) * n + c] ^= 1;
       }
       // where the outline was cut off beyond the tile there is no shore
       const e = 1 / step;
@@ -159,8 +179,8 @@ export function shore(T, { n = 2048, x = 0, y = 0, size = TILE, nodes = false } 
       if (dy * dy < e * e * 0.2 && (Math.abs(ay - cut[2]) < e || Math.abs(ay - cut[3]) < e)) continue;
       const c0 = Math.max(0, Math.ceil(Math.min(ax, bx) - reach)),
         c1 = Math.min(n - 1, Math.floor(Math.max(ax, bx) + reach)),
-        r0 = Math.max(0, Math.ceil(Math.min(ay, by) - reach)),
-        r1 = Math.min(n - 1, Math.floor(Math.max(ay, by) + reach)),
+        r0 = Math.max(top, Math.ceil(Math.min(ay, by) - reach)),
+        r1 = Math.min(end - 1, Math.floor(Math.max(ay, by) + reach)),
         len = dx * dx + dy * dy || 1e-9,
         s2 = step * step;
       for (let r = r0; r <= r1; r++) {
@@ -173,7 +193,7 @@ export function shore(T, { n = 2048, x = 0, y = 0, size = TILE, nodes = false } 
           a = Math.max(a, Math.floor(m - w));
           b = Math.min(b, Math.ceil(m + w));
         }
-        for (let c = a, q = r * n + a; c <= b; c++, q++) {
+        for (let c = a, q = (r - top) * n + a; c <= b; c++, q++) {
           let t = ((c - ax) * dx + (r - ay) * dy) / len;
           t = t < 0 ? 0 : t > 1 ? 1 : t;
           const u = c - ax - t * dx,
@@ -184,10 +204,11 @@ export function shore(T, { n = 2048, x = 0, y = 0, size = TILE, nodes = false } 
       }
     }
   }
-  const m = Math.sqrt(T.d.length),
-    d = unfold(T.d, m, new Uint8Array(T.d.length)),
-    k = (m - 1) / TILE;
-  for (let r = 0, q = 0; r < n; r++) {
+}
+// and that strip written out: near the shore by the outlines, further off by the table d of the file, m x m
+function rows(d, m, { n, x0, y0, step, near, inside, out }, top, end) {
+  const k = (m - 1) / TILE;
+  for (let r = top, q = 0; r < end; r++) {
     const fy = Math.min(m - 1.001, Math.max(0, (y0 + r * step) * k)),
       iy = fy | 0,
       v = fy - iy;
@@ -204,10 +225,9 @@ export function shore(T, { n = 2048, x = 0, y = 0, size = TILE, nodes = false } 
           t = (s / NEAR - 0.7) / 0.3;
         s = s * (1 - t) + Math.max(g, NEAR * 0.9) * t;
       }
-      out[q] = (wet ? s : -s) * 10;
+      out[top * n + q] = (wet ? s : -s) * 10;
     }
   }
-  return out;
 }
 
 // ---- where land and water meet ----
@@ -231,7 +251,8 @@ export const BANK_GLSL = `float bank(float h, float d, float w, float sea) {
 
 // ---- pictures ---- (page and workers only) ImageBitmap, north up; flip: south up, as the other grids
 const packed = new Map(); // the last ones as they came, a hundred kilobytes each: paint.js unpacks them again and again
-async function image(name, flip) {
+const image = (name, flip) => again(() => unpacked(name, flip));
+async function unpacked(name, flip) {
   let b = packed.get(name);
   if (!b) {
     const r = await grab(root + name + '.webp');
