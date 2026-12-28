@@ -376,13 +376,15 @@ export class Hall extends DurableObject {
     if (what === M.BUMP) {
       const o = q(),
         x = r.i8(),
-        z = r.i8();
+        z = r.i8(),
+        along = r.i8(),
+        side = r.i8();
       if (!o || !p.may('bump', now)) return;
       const a = this.where(p, now),
         c = this.where(o, now);
       // only whoever is really there and moves can push, and never hard
       if (Math.hypot(a.E - c.E, a.N - c.N) > 25 || this.apart(p, o) || Math.hypot(x, z) > 60) return;
-      return o.send(new Out(4).u8(M.BUMP).u8(p.slot).i8(x).i8(z));
+      return o.send(new Out(6).u8(M.BUMP).u8(p.slot).i8(x).i8(z).i8(along).i8(side));
     }
     if (what === M.PLAY) {
       const g = readPlay(r, now);
