@@ -763,24 +763,50 @@ export default [
     id: 'side/phetchaburi',
     name: ['เคี่ยวน้ำตาลโตนด', 'Make Palm Sugar'],
     about: ['น้ำตาลสดต้องลงจากต้นก่อนแดดแรง ไม่งั้นเปรี้ยว', 'Palm sap must come down before the sun is up, or it sours.'],
-    at: 'tan-grove',
+    at: 'tan-lane',
     who: 'tan',
     minutes: 5,
     items: ['phetchaburi'],
     gives: { baht: 550, stamp: 'palm-sugar' },
     steps: [
-      meet('tan', 'tan-grove', ['คืนมีดปาดตาลให้ตาตาล', 'Return the tapping knife to Ta Tan'], [
-        ['tan', '(จากยอดต้นตาล) วางไว้! เดี๋ยวลงไป! อีกยี่สิบเมตร!', '(from the top of a palm) Leave it there! Coming down! Twenty metres to go!', { shot: ['crane', 'tan', 'tan', 2, 18] }],
-        ['tan', 'มีดเล่มนี้พ่อให้ ปาดงวงตาลต้องบางเท่ากระดาษ', 'My father’s knife. You shave the flower stalk thin as paper.', { act: 'take' }],
-        ['tan', 'ขนกระบอกไปเคี่ยวที่บ้านให้หน่อย ก่อนเก้าโมง ไม่งั้นได้เหล้า', 'Get these to the pan before nine, will you? After that it’s wine.'],
-      ], { scene: { hour: 7.6, sky: 'clear' } }), // prettier-ignore
+      go('tan-grove', { by: 'foot', r: 3.5, goal: ['เดินเข้าดงตาล หาตาตาล', 'Walk in under the palms and find Ta Tan'], hour: 7.4, sky: 'clear' }), // prettier-ignore
+      scene(
+        { at: 'tan-top', hour: 7.5, cast: { tan: [0, 0, 160, 'pick'] }, shots: { 0: ['spot', [3.2, -11.5, -8.8], [0, 0, 1.6], 38, 0.8], 1: ['spot', [1.9, -3.1, 0.2], [0.1, 0, 1.0], 44, 0.15] } }, // prettier-ignore
+        ['tan', '(จากยอดตาล) วางไว้! เดี๋ยวลงไป!', '(from the top of a palm) Leave it there! Coming down!'],
+        ['tan', 'เหลืออีกแค่สิบเมตร!', 'Only ten metres to go!', { mood: 'happy' }],
+      ),
+      scene(
+        { at: 'tan-grove', you: [-0.55, -0.35, 50], cast: { tan: [0.5, 0.4, 235] }, shots: {
+          0: ['spot', [2.5, -2.6, 1.5], [-0.75, 1.3, 1.75], 46, 0.3], 1: ['close', 'tan'], 2: ['spot', [-1.6, 3.4, 1.65], [0.2, -3, 1.1], 46, 0.3],
+        } }, // prettier-ignore
+        [
+          'tan',
+          'มีดเล่มนี้พ่อให้ ปาดงวงตาลต้องบางเท่ากระดาษ',
+          'My father’s knife. You shave the flower stalk thin as paper.',
+          { act: 'take' },
+        ],
+        ['tan', 'ปีนมาตั้งแต่สิบสอง ต้นนี้แก่กว่าฉันอีก', 'I’ve climbed since I was twelve. This palm is older than I am.'],
+        [
+          'tan',
+          'ขนไปที่เตาให้ทันเก้าโมงนะ ไม่งั้นได้เหล้า',
+          'Get these to the pans by nine, will you? After that it’s wine.',
+          { act: 'point' },
+        ],
+      ),
       ride('pickup', 'tan-road', { as: 'sap' }),
-      go('tan-pan', { by: 'pickup', carry: 'sap', time: 260, r: 14, goal: ['ขนน้ำตาลสดไปที่เตา', 'Rush the sap to the pan'], music: 'drive', talk: [['tan', 'หกได้ครึ่งกระบอก เกินนั้นเมียฉันจะถามชื่อเธอ', 'You may spill half a tube. More, and my wife will ask your name.', { at: 0.2 }]] }), // prettier-ignore
+      go('tan-pan', { by: 'pickup', carry: 'sap', time: 260, r: 10, stop: true, goal: ['ขนน้ำตาลสดไปที่เตา', 'Rush the sap to the pans'], music: 'drive', talk: [['tan', 'หกได้ครึ่งกระบอก เกินนั้นเมียฉันจะถามชื่อเธอ', 'You may spill half a tube. More, and my wife will ask your name.', { at: 0.2 }]] }), // prettier-ignore
       cook('palmsugar', [
         [0, 'left', 'กวน', 'Stir'], [1, 'right', 'กวน', 'Stir'], [2, 'left', 'กวน', 'Stir'], [3, 'up', 'ช้อนฟอง', 'Skim'], [4, 'left', 'กวน', 'Stir'], [5, 'right', 'กวน', 'Stir'],
         [6, 'left', 'เร็วขึ้น', 'Faster'], [6.5, 'right', 'เร็วขึ้น', 'Faster'], [7, 'left', 'เร็ว!', 'Faster!'], [7.5, 'right', 'เร็ว!', 'Faster!'], [9, 'use', 'ยกลง', 'Off the fire'],
-      ], { bpm: 88, pass: 0.5, goal: ['เคี่ยวน้ำตาลโตนด', 'Boil it down to sugar'] }), // prettier-ignore
-      say(['tan', 'หยอดใส่ถ้วย ...ชิมสิ นี่คือเช้านี้ ทั้งเช้าเลย', 'Drop it in the cups. ...Taste. That’s this morning. All of it.']),
+      ], { bpm: 88, pass: 0.5, hour: 8.6, scene: { at: 'tan-stove', you: [1.35, 0.05, -25], cast: { tan: [0, 0, 0, 'stir'] } }, shots: {
+        0: ['spot', [1.5, 1.98, 1.5], [0.25, 0, 1.05], 46, 0.15], 3: ['spot', [-0.75, 0.2, 1.75], [0.05, 1.05, 0.55], 40, 0.1], 5: ['spot', [-2.4, 0.9, 1.5], [0.5, 0.5, 0.95], 42, 0.25], 8: ['spot', [-0.95, 1.7, 1.3], [0, 0, 1.3], 36, 0.1],
+      }, goal: ['เคี่ยวน้ำตาลโตนด', 'Boil it down to sugar'] }), // prettier-ignore
+      scene(
+        { at: 'tan-table', you: [-0.5, 0, 25], cast: { tan: [0.45, 0.05, -20] }, shots: { 0: ['spot', [-0.5, 2.15, 1.45], [0.05, 0, 1.12], 42, 0.2], 1: ['close', 'tan'], 2: ['spot', [1.6, 7.5, 1.9], [0, 0, 1.3], 40, 0.4] } }, // prettier-ignore
+        ['tan', 'หยอดใส่ถ้วย ...ชิมสิ', 'Drop it in the cups. ...Taste.', { act: 'give' }],
+        ['tan', 'นี่คือเช้านี้ ทั้งเช้าเลย', 'That’s this morning. All of it.'],
+        ['tan', 'พรุ่งนี้ก็ปีนใหม่ ต้นไม้มันไม่รอใคร', 'Tomorrow I climb again. A palm waits for nobody.', { mood: 'soft' }],
+      ),
     ],
   }),
   side({
