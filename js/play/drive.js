@@ -289,13 +289,10 @@ function step(dt) {
   I.steer = i.steer ?? i.move[0];
   I.gas = i.gas ?? max(0, i.move[1]);
   I.back = i.back ?? max(0, -i.move[1]);
+  I.brake = !!i.brake;
   I.kind = i.kind;
   const v = rig.speed,
     fast = hypot(rig.body.v[0], rig.body.v[2]);
-  // two thumbs have no finger left for a hand-brake: the stick all the way over and the brake, at speed, is one, until it is let go of
-  on.pulled = i.kind === 'touch' && !S.water && I.back > 0.5 && abs(I.steer) > (on.pulled ? 0.5 : 0.9) && v > (on.pulled ? 2 : 8);
-  I.brake = !!i.brake || on.pulled;
-  if (on.pulled) I.back = 0; // the front tyres have to steer
   if (on.phase === 'in') {
     I.steer = I.gas = I.back = 0;
     I.brake = true;
