@@ -13,7 +13,7 @@ export const place = {
   lat: 8.66624,
   level: 0, // heights are metres above the sea
   reach: 5000,
-  arrive: { of: 'similan', x: -8, z: 14, yaw: 340 }, // on the sand, looking up to the Sail Rock
+  arrive: { of: 'similan', x: -8, z: 14, yaw: 340, see: [[9, 21, -103, 25], [9, 25, -103, 25]] }, // on the sand, looking up to the Sail Rock
   // the headland: the survey sees the sea on three sides of it and makes it a flat tongue
   pads: [
     // a hollow in the floor of the bay, deep enough to dive between what has rolled into it

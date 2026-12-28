@@ -37,7 +37,7 @@ export const place = {
   local: 'เกาะพีพีดอน',
   lon: 98.774,
   lat: 7.74,
-  arrive: { of: 'phi-phi', x: 427, z: -632, y: 160, yaw: 227, pitch: -0.1 }, // where a visitor stands first: over both bays, at the edge of the summit
+  arrive: { of: 'phi-phi', x: 427, z: -632, y: 160, yaw: 227, pitch: -0.1, see: [[-450, 0, -150], [-300, 0, -200], [-150, 3, 60, 60], [-330, 0, 330, 60]] }, // where a visitor stands first: over both bays, at the edge of the summit
   level: 0, // heights are metres above the sea
   reach: 6000,
   // under the roof of the pier, not on the sand beside it
