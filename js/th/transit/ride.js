@@ -89,7 +89,8 @@ export function boat(v, no, way) {
     line: v,
     no,
     way,
-    label: { th: v.th, en: v.en },
+    // "Sathon - Taksin to Sathon" says it twice
+    label: / - | Ferry$/.test(v.en) ? { th: v.kind === 'cross' || v.trade?.model === 'cross' ? 'เรือข้ามฟาก' : 'เรือ', en: 'Ferry' } : { th: v.th, en: v.en }, // prettier-ignore
     get to() {
       const ends = this.way > 0 ? [S[S.length - 1], S[0]] : [S[0], S[S.length - 1]];
       // for the first half of its stay at the end of its way it still counts as coming: whoever gets on there goes back
@@ -771,8 +772,8 @@ function offer() {
     if (stands(now.v)) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', go: () => leave() };
     return T.asks ? { id: 'stop', d: 0, en: 'Ask to stop here', th: 'จอดด้วย', go: () => (T.asks?.(), (T.asks = null)) } : null;
   }
-  // at a stop whoever sits wants to get off, or sits on; to walk about one just walks
-  if (me.seat && h?.en) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` }, go: () => leave() }; // prettier-ignore
+  // at a stop one wants to get off, or stays; to walk about one just walks. Not before the doors are open
+  if (h?.en && (me.seat || !T.line.city || T.open(p, now, hold()))) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` }, go: () => leave() }; // prettier-ignore
   if (me.seat) return { id: 'stand', d: 0, en: 'Stand up', th: 'ลุกขึ้น', go: up };
   let best = null;
   for (const s of seats()) {
@@ -907,7 +908,7 @@ play.use('platform', (m) => {
 let next = null, // { q, d, until }: asked anew every second
   told = null; // the pier where one has been told how long it takes
 play.use('wait', (m) => {
-  if (!transit.ready || asleep || play.ride) return null;
+  if (!transit.ready || asleep || play.ride || (left && transit.time() - left.t < 6)) return null;
   const E = m.x + O.x,
     N = -(m.z + O.z);
   for (const l of transit.boats || [])
@@ -918,15 +919,26 @@ play.use('wait', (m) => {
       const t = transit.time();
       if (next?.q !== q || t > next.until || t < next.until - 1) next = { q, d: l.departures(q, t, 3).filter((d) => d.train.to)[0], until: t + 1 }; // prettier-ignore
       const { d } = next;
-      if (!d || d.in < 45) return null; // it can be seen coming
+      if (!d) return null;
+      const w = d.at - t < 240 ? boat(l, d.no, d.way).when(t) : null,
+        off = w ? len(w.E - h.E, w.N - h.N) : 1e9;
+      if (off < 250 || d.at - t < 60) {
+        // it can be seen coming: told once, and not of one that lies there
+        if (off > 40 && abs(w.v) > 0.5 && !(heard.q === q && heard.no === d.no)) {
+          ((heard.q = q), (heard.no = d.no));
+          play.tell('hint', { en: `The boat to ${d.train.to.en} is coming`, th: `เรือไป${d.train.to.th} กำลังมา` }, 5);
+        }
+        return null;
+      }
       if (!under(q, d.way)) {
         const m = Math.max(1, Math.round(d.in / 60));
         if (told !== q) play.tell('hint', { en: `The next boat comes in ${m} min`, th: `เรือเที่ยวถัดไปอีก ${m} นาที` }, 5);
         told = q;
         return null;
       }
-      const { to } = d.train;
-      return { id: 'wait', d: 2.3, en: 'Take the next boat', th: 'ขึ้นเรือเที่ยวถัดไป', say: { en: `Next boat to ${to.en}`, th: `เรือเที่ยวถัดไป ${to.th}` }, go: () => straight(q, d.way) }; // prettier-ignore
+      const { to } = d.train,
+        n = Math.round((d.at - t) / 60);
+      return { id: 'wait', d: 2.3, en: 'Skip the wait', th: 'ไม่ต้องรอ', say: { en: `Boat to ${to.en} in ${n} min: skip the wait`, th: `เรือไป${to.th} อีก ${n} นาที ไม่ต้องรอ` }, go: () => straight(q, d.way) }; // prettier-ignore
     }
   return null;
 });
