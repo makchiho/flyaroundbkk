@@ -165,7 +165,7 @@ export default [
       ),
       ride('flytuk', 'hlp-kerb', {
         with: 'tonkhao',
-        goal: ['ขึ้นตุ๊กตุ๊กสีแดง คราวนี้ขับบนถนน', 'Get into the red tuk-tuk. By road, this time'],
+        goal: ['ขึ้นตุ๊กตุ๊กสีแดง หมายเลขหนึ่ง', 'Get into Number One, the red tuk-tuk'],
       }),
       go('seng-corner', {
         by: 'flytuk',

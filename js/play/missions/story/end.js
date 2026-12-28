@@ -57,7 +57,7 @@ export default [
           '(radio) All loaded, Ploy. There’s an old book too. Nice and thick. Good tray.',
         ],
       ),
-      ride('flytuk', 'hlp-kerb', { goal: ['รีบขึ้นตุ๊กตุ๊กสีแดง!', 'Quick, into the red tuk-tuk!'], with: 'tonkhao' }),
+      ride('flytuk', 'hlp-kerb', { goal: ['รีบขึ้นตุ๊กตุ๊กสีแดง หมายเลขหนึ่ง!', 'Quick, into Number One, the red tuk-tuk!'], with: 'tonkhao' }),
       fly('river-memorial', {
         by: 'flytuk',
         r: 90,

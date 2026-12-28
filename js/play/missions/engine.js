@@ -102,6 +102,8 @@ export function sofar(steps, i, W) {
   }
   return o;
 }
+// a name has no article
+const the = (en) => (/^[A-Z]/.test(en) ? en : 'the ' + en);
 /** Where a story that was left at step i goes on: a question, or a scene that only goes on with other shots, needs the stage of the scene before it */
 export function whence(steps, i) {
   const on = (s) => s.spec?.keep || s.do === 'choose';
@@ -517,12 +519,16 @@ export class Run {
     if (!s.by || fits(s.by, this.W.me.ride)) return true;
     const want = arr(s.by).find((b) => b !== 'foot'),
       at = this.W.vehicle?.where?.(want);
+    // the way that was to be driven is no way for now: back to what one left, or nothing
+    this.ui.route = null;
     if (!want) this.ui.goal = ['ลงเดิน', 'Go on foot'];
     else {
       const R = RIDES[want];
-      this.ui.goal = [`กลับไปขึ้น${R.th}`, `Back to the ${R.en}`];
-      if (at && (R.water || R.air || gap(at, this.W.me) < 600)) this.mark(at, 'ride', 3, null, undefined, [R.th, R.en]);
-      else if (this.t > (this.m.sent ?? 0) + 12) ((this.m.sent = this.t), this.W.vehicle(want, want, null)); // it is brought to you
+      this.ui.goal = [`กลับไปขึ้น${R.th}`, `Back to ${the(R.en)}`];
+      if (at && (R.water || R.air || gap(at, this.W.me) < 600)) {
+        this.mark(at, 'ride', 3, null, undefined, [R.th, R.en]);
+        if (!R.water && !R.air) this.ui.route = { E: at.E, N: at.N, by: 'foot' };
+      } else if (this.t > (this.m.sent ?? 0) + 12) ((this.m.sent = this.t), this.W.vehicle(want, want, null)); // it is brought to you
     }
     return false;
   }
@@ -615,7 +621,7 @@ export const DO = {
       const bend = (m.bend = W.me.ride ? null : bends(m.way, W.me, m)); // down the stairs, not over the railing
       run.mark(bend || p, bend ? 'go' : 'ride', bend ? 1.2 : 3, s.at, undefined, [RIDES[s.kind].th, RIDES[s.kind].en]);
       run.ui.route = { E: p.E, N: p.N, by: 'foot', line: m.way };
-      run.ui.goal = s.goal ?? [`ขึ้น${RIDES[s.kind].th}`, `Get ${RIDES[s.kind].astride ? 'on' : 'into'} the ${RIDES[s.kind].en}`];
+      run.ui.goal = s.goal ?? [`ขึ้น${RIDES[s.kind].th}`, `Get ${RIDES[s.kind].astride ? 'on' : 'into'} ${the(RIDES[s.kind].en)}`];
     },
   },
   off: {
