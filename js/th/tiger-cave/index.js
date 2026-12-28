@@ -320,10 +320,11 @@ export function* build(P) {
     g.pop();
   });
   // sixteen small chedis on the corners of its storeys: each comes and goes for itself
-  const corners = [];
-  for (const [y, body, size] of [[9.5, 51, 1], [17, 37, 6.5 / 7.5]])
-    for (let i = 0; i < 8; i++) { const a = 21 + 22.5 + i * 45, r = body / 2 / cos(PI / 8) - 1.4; corners.push([107.5 + r * sin((a * PI) / 180), COURT + y, 245.5 + r * cos((a * PI) / 180), a, size]); } // prettier-ignore
-  P.copies('small chedis', { near: 130, close: 40, solid: true }, (g) => chedi(g, 7.5, { skin: 'wash', foot: 0.34, base: 'octagon', o: { age: 0.2, glow: 0.9 }, ringCount: 8 }), corners); // prettier-ignore
+  for (const [k, y, body, size] of [[1, 9.5, 51, 1], [2, 17, 37, 6.5 / 7.5]]) {
+    const corners = Array.from({ length: 8 }, (_, i) => { const a = 21 + 22.5 + i * 45, r = body / 2 / cos(PI / 8) - 1.4; return [107.5 + r * sin((a * PI) / 180), COURT + y, 245.5 + r * cos((a * PI) / 180), a, size]; }); // prettier-ignore
+    // base: the light from below counts from the ground, not from the terrace they stand on
+    P.copies(`small chedis ${k}`, { near: 130, close: 40, solid: true }, (g) => chedi(g.base(-y / size), 7.5, { skin: 'wash', foot: 0.34, base: 'octagon', o: { age: 0.2, glow: 0.9 }, ringCount: 8 }), corners); // prettier-ignore
+  }
   P.part('court wall', { near: 240 }, (g) => {
     const w = [[143, 266], [128, 303], [43, 268], [78, 182], [164, 217], [148, 254]]; // prettier-ignore
     precinct(P, g, w, {

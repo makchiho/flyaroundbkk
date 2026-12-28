@@ -54,16 +54,19 @@ export function bloom(g, x, y, z, r, colour, kind = 'mum') {
 /** many heads seen from a few metres: a dome r wide and h high of small tilted flecks, each in its own tone; four triangles a head and 18 for the shade between them. The colour may be COPY */
 export function mound(g, x, y, z, r, h, colour, n = 16) {
   g.ink('plain', colour, { glow: 0.3 });
-  const size = (1.25 * r) / Math.sqrt(n);
+  // from afar the heap itself is the flowers, with a few heads that break its outline
+  const far = !g.level && n > 6;
+  if (far) n = Math.ceil(n / 4);
+  const size = (1.25 * r) / Math.sqrt(far ? n * 2 : n);
   // what one sees between them: the same flowers in the shade
   for (let k = 0; k < 6; k++) {
     const p = (i, o, u) => [x + r * o * cos((i * PI) / 3), y + h * u, z + r * o * sin((i * PI) / 3)];
-    g.tri([x, y + h * 0.88, z], p(k + 1, 0.72, 0.6), p(k, 0.72, 0.6), { ao: 0.5 }).quad(
+    g.tri([x, y + h * 0.88, z], p(k + 1, 0.72, 0.6), p(k, 0.72, 0.6), { ao: far ? 0.9 : 0.5 }).quad(
       p(k, 0.72, 0.6),
       p(k + 1, 0.72, 0.6),
       p(k + 1, 0.95, -0.02),
       p(k, 0.95, -0.02),
-      { ao: 0.45 },
+      { ao: far ? 0.75 : 0.45 },
     );
   }
   for (let i = 0; i < n; i++) {

@@ -165,12 +165,12 @@ export function build(P) {
       P.part(`${name} ${i / n + 1}`, { near: 62, close: 6.5 }, function* (g) {
         for (const h of some) {
           g.at(h.x, h.y, h.z, h.turn, 1, (g) => {
-            // each house fine for itself: see Shape.nook()
+            // each house fine for itself; its neighbours too, or one sees their patterned floors turn plain four metres away
             g.nook((g) => {
               house(g, h);
               g.at(0, h.h1 - 0.34, -1.25, 0, 1, (g) => wayLamp(g, h.shop.live ? 0xffc070 : 0xffd8a0));
               if (g.fine) (before(P, g, h, out), worn(g, h));
-            }, 6.5);
+            }, 14);
           });
           yield;
         }
