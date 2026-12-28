@@ -355,14 +355,16 @@ function comeClose(g) {
   const k = Math.max(1, g.with.size);
   come(g.by, (k % 2 ? 1 : -1) * 1.1 * Math.ceil(k / 2));
 }
-// Friends who press the same word arrive at the same spot. One of each two steps aside, on foot, or stands behind with their car
-let arrived = 0; // how often it is still looked at: twenty times, eight seconds
+// Whoever presses the same word arrives at the same spot. One of each two steps aside, on foot, or stands behind with their car: of two who have just
+// come the one with the later name, and after some seconds whoever has just come, for one who has stood there for long looks no more
+let arrived = 0; // how often it is still looked at: twenty times, eight seconds, from when the others are known
 const stood = [0, 0];
 for (const k of ['place', 'ride']) play.on(k, () => (arrived = 20));
 function apart() {
   // put down, or put somewhere else once the ground there has come: nobody walks that fast
   if (Math.hypot(me.E - stood[0], me.N - stood[1]) > 3 + me.speed * 2) arrived = 20;
   [stood[0], stood[1]] = [me.E, me.N];
+  if (net.state !== 'on') return void (arrived = 20);
   if (arrived-- <= 0) return void (arrived = 0);
   const foot = play.mode === 'foot',
     R = play.mode === 'drive' ? play.ride : null;
@@ -381,7 +383,7 @@ function apart() {
           return Math.max(Math.abs(a * s + b * c) - hl - l, Math.abs(a * c - b * s) - hw - w);
         }),
       ),
-    first = all.filter((o) => o.tag < net.tag && !(Math.hypot(o.s.vE, o.s.vN) > 3));
+    first = all.filter((o) => (o.tag < net.tag || arrived < 12) && !(Math.hypot(o.s.vE, o.s.vN) > 3));
   if (!first.length || room(me.E, me.N, first) >= 0) return;
   for (let i = 1; i <= 16; i++) {
     const [back, side] = foot ? [0, (i % 2 ? 1 : -1) * 1.2 * Math.ceil(i / 2)] : [i * 2, 0],

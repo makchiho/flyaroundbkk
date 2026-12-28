@@ -1,7 +1,7 @@
 // What lies over the world and stops it for a while: the map of the country, the menu, the camera. One at a time.
 import { back as lost } from '../../again.js';
 import { play } from '../index.js';
-import { START, LANE } from '../spot.js';
+import { START, LANE, start as begin } from '../spot.js';
 import { hold, grab, release, onHand, hands } from '../input.js';
 import { toScene, toCountry, geo } from '../../land/frame.js';
 import { FAMOUS } from './thailand.js';
@@ -331,7 +331,7 @@ export function panels({ me, S, ctx, hud }) {
       // the first time over Siam: where the first picture is a good one. That street is known, nobody waits until the worker has read the map
       const above = [E1, N1],
         start = first && Math.hypot(START[0] - E1, START[1] - N1) < 500;
-      if (start) [E1, N1] = START;
+      if (start) [E1, N1] = begin(START);
       want(E1 - 200, N1 - 200, E1 + 200, N1 + 200, 1.15); // so that the small map is there when they are
       const q = start ? null : await desk.snap(E1, N1, 'car').catch(() => null),
         then = chosen;
@@ -351,7 +351,7 @@ export function panels({ me, S, ctx, hud }) {
     chosen = mode;
     let [E1, N1] = from(),
       yaw;
-    if (Math.hypot(LANE[0] - E1, LANE[1] - N1) < 700) [E1, N1, yaw] = LANE;
+    if (Math.hypot(LANE[0] - E1, LANE[1] - N1) < 700) [E1, N1, yaw] = begin(LANE);
     else {
       const q = await desk.snap(E1, N1, 'car').catch(() => null);
       if (q && q.d < 400) [E1, N1, yaw] = [q.E, q.N, q.dir];
