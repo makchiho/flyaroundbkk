@@ -28,6 +28,10 @@ animals. What stands already is finished and pushed; what is only begun waits. T
 This machine has no graphics card: seconds a frame say nothing here. Count triangles, calls, painted dots (how often each dot is painted over), milliseconds of
 JavaScript, long tasks, megabytes. Phone memory only with `th/half` there (`python3 tools/half.py`), or large photographs falsify it.
 
+Triangles from `render.js` and `play.js` before 28 December, 05:00 were up to a million too high: a still draws the reflections whether water is in sight or not
+(Lumphini 4.07 M, really 2.81 M). Now `--count` gives what a player has, and without it the line says so. `worst.mjs` never counted reflections.
+The page's own milliseconds: `tools/dev/fast/bench.cjs`, with `--names` on an unpacked checkout for the functions.
+
 Measure the PACKED page (`node tools/build.mjs`). Tools: `tools/dev/memory/{phone,phone-places,travel,who,holders,start}.cjs`, `tools/dev/compare.cjs`, `?bench`.
 
 ## Who
