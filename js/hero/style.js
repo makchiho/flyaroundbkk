@@ -63,7 +63,9 @@ export class Styles {
   // returns a style object that every wall call accepts; { from: other } starts from another style
   add(o) {
     if (o.id !== undefined) return o;
-    if (o.name && this.byName.has(o.name)) return this.byName.get(o.name);
+    // the same again, from a block that is built a second time, has its row already
+    const name = o.name || JSON.stringify(o);
+    if (this.byName.has(name)) return this.byName.get(name);
     const base = o.from ? (typeof o.from === 'string' ? this.get(o.from) : o.from) : DEFAULT,
       s = { ...DEFAULT, ...base, ...o, id: this.list.length };
     delete s.from;
@@ -75,6 +77,7 @@ export class Styles {
     s.relief = { ...(base.relief || {}), ...(o.relief || {}) };
     this.list.push(s);
     this.byName.set(s.name, s);
+    this.byName.set(name, s);
     this.write(s);
     return s;
   }

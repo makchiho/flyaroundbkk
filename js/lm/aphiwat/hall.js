@@ -1,7 +1,7 @@
 // The hall itself: roof shells, the arch over the entrance, the folded roof beside it, walls and ends.
 // far(b): the whole of it, always drawn; lod(b): stand-ins that make way for near(b) close by.
 import { M } from './mat.js';
-import { END, RIBS, STEP, shell, top, ARCH, arch, DOORS, AJAR } from './plan.js';
+import { END, RIBS, STEP, shell, top, ARCH, arch, DOORS, WEST, AJAR } from './plan.js';
 import { floor, wall, block } from './shape.js';
 const WHITE = 0xf3f1ec,
   TRIM = 0xf6f6f4,
@@ -63,7 +63,13 @@ export function far(b) {
   // west front
   wall(b, [END, -97], [-END, -97], 8.5, (p) => top(END - 2 * END * p) - 9.2, 22);
   b.ink(0xb9b2a6, M.room, GLOW).panel(8, 7.3);
-  wall(b, [END, -97], [-END, -97], 0, 7.5);
+  let north = END;
+  for (const s of [...[...WEST.doors].reverse(), null]) {
+    wall(b, [north, -97], [s === null ? -END : s + AJAR, -97], 0, 7.5);
+    if (s === null) break;
+    wall(b, [s + AJAR, -97], [s - AJAR, -97], 3.5, 7.5);
+    north = s - AJAR;
+  }
   wall(b, [-END, 47], [-113, 47], 0, 7.5);
   b.ink(TRIM, M.paint).panel(8, 0);
   block(b, -END, END, -97.6, -96.4, 7.4, 8.6);

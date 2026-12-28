@@ -1,5 +1,5 @@
 // The great chedi of Wat Chalong: three storeys that draw in, a terrace on each, small spires at the corners, a gilded chedi on top. 61 metres.
-import { roof } from '../kit/roof.js';
+import { roof, pediment, section, STYLE } from '../kit/roof.js';
 import { wall, frame, column } from '../kit/halls.js';
 import { chattra } from '../kit/chedi.js';
 import { indented, square } from '../kit/outline.js';
@@ -33,8 +33,26 @@ function parapet(g, l) {
   for (let i = 0; i < m; i++) { const x = ((i + 0.5) / m - 0.5) * l; g.close ? g.at(x, 0.16, 0, 0, 1, (g) => g.round([[0.05, 0], [0.04, 0.1], [0.075, 0.26], [0.035, 0.52], [0.055, 0.76]], 6)) : g.box(x, 0.16, 0, 0.1, 0.76, 0.1, { no: 'yY' }); } // prettier-ignore
   g.solid(true);
 }
+/** roof() with one step in front. On a phone, from the middle distance, only a gable that is worth it is carved (carved: the outer one is);
+ *  the one behind it, and that inside the wall, carry their pattern flat */
+function gabled(g, o, carved) {
+  if (!g.thrift || !g.fine || g.close) return roof(g, o);
+  roof(g, { ...o, gable: null });
+  const half = o.w / 2, T = section(half, o.y, half * 1.12, o.laps), run = o.runs[0], back = max(0.25, max(0.16, o.w * 0.026) * 1.2), S = STYLE.central; // prettier-ignore
+  for (const k of [0, 1]) {
+    const drop = S.drop * o.w * k, thin = 1 - S.thin * k, t = T.map((q) => [q[0] * thin, q[1] - drop, q[2] * thin, q[3] - drop]), low = t[t.length - 1][3]; // prettier-ignore
+    g.at(0, 0, o.l / 2 - run * (1 - k) - back, 0, 1, (g) =>
+      pediment(g, t, k ? low - 0.1 : low + S.drop * o.w * 0.2, {
+        colour: S.ground,
+        age: S.age * 0.6,
+        art: k > 0 && carved,
+        p: 0.12,
+      }),
+    );
+  }
+}
 // the porch before a door: pillars and a roof in two steps, at a wall whose face is z = 0; w wide, out: how far it comes
-function porch(g, w, h, out) {
+function porch(g, w, h, out, carved) {
   const posts = [[w / 2 - 0.4, out - 0.4], [w / 2 - 0.4, 0.4]]; // prettier-ignore
   if (g.fine)
     g.both((g) =>
@@ -42,7 +60,7 @@ function porch(g, w, h, out) {
     );
   else cream(g).both((g) => g.box(w / 2 - 0.4, 0, out - 0.4, 0.5, h, 0.5, { no: 'yY' }));
   g.ink('lacquer', RED).box(0, h - 0.1, out - 0.4, w - 0.4, 0.4, 0.34, { under: true }).both((g) => g.box(w / 2 - 0.4, h - 0.1, out / 2, 0.34, 0.4, out, { under: true })); // prettier-ignore
-  g.at(0, 0, out / 2 + 0.15, 0, 1, (g) => roof(g, { w: w + 1.3, l: out + 0.9, y: h + 0.1, laps: 2, front: 1, back: 0, field: 0xb8431c, border: 'green', runs: [1.5, 0] })); // prettier-ignore
+  g.at(0, 0, out / 2 + 0.15, 0, 1, (g) => gabled(g, { w: w + 1.3, l: out + 0.9, y: h + 0.1, laps: 2, front: 1, back: 0, field: 0xb8431c, border: 'green', runs: [1.5, 0] }, carved)); // prettier-ignore
 }
 /** outside of the building, its middle at 0, 0, 0: storey `only` with the terrace it stands on; side: one of its four alone */
 export function shell(g, only, side = -1) {
@@ -90,7 +108,7 @@ export function shell(g, only, side = -1) {
       g.ink('lacquer', RED, { glow: 0.6 }).box(0, h - 0.85, 0.04, a * 2, 0.34, 0.1, { no: 'zxX', under: true });
       if (g.fine) gold(g).box(0, h - 0.47, 0.06, a * 2, 0.07, 0.12, { no: 'zxX', under: true }).box(0, h - 0.93, 0.06, a * 2, 0.07, 0.12, { no: 'zxX', under: true }); // prettier-ignore
       g.solid(true);
-      if (k < 1) porch(g, 5, 4.3, 2.9);
+      if (k < 1) porch(g, 5, 4.3, 2.9, true);
       else if (k < 2) g.at(0, 0, 0, 0, 1, (g) => porch(g, 3.4, 3.5, 1.5)); // prettier-ignore
       g.pop();
       // the parapet of the terrace above

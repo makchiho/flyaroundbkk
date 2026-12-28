@@ -200,6 +200,27 @@ const [base, id, x, z, yaw = 0, secs = 60, shot] = process.argv.slice(2);
   };
   await s.send('HeapProfiler.enable');
   await p.evaluate(([ms, id, most]) => ((window.__most = most), __run(ms, id)), [secs * 1000, id, process.env.MOST]);
+  // now that the place stands: put down where it wants its visitors, as a journey from the map does (js/play/index.js, arrive)
+  await p.evaluate(
+    async ([id, x, z, yaw]) => {
+      const { play } = await import(new URL('js/play/index.js', document.baseURI).href),
+        { site } = await import(new URL('js/th/site.js', document.baseURI).href),
+        { list } = await import(new URL('js/th/list.js', document.baseURI).href),
+        { toScene } = await import(new URL('js/land/frame.js', document.baseURI).href),
+        place = list.find((q) => q.id === id),
+        [X, Z] = toScene(...site(place).toCountry(x, z));
+      await play.enter('foot', {
+        x: X,
+        z: Z,
+        yaw: (((place.yaw || 0) + yaw) * Math.PI) / 180,
+        spot: { id, y: 0, pitch: place.arrive?.pitch },
+      });
+      await __run(4000);
+      const me = play.me;
+      console.log('stands', (me.x - X).toFixed(1), (me.z - Z).toFixed(1), 'm from the spot');
+    },
+    [id, +x, +z, +yaw],
+  );
   if (shot) await p.screenshot({ path: shot });
   console.log('stands after', ((Date.now() - t0) / 1000).toFixed(0) + ' s of this machine');
   const a = await sum(id);

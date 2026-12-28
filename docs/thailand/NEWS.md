@@ -1,5 +1,7 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Shops of ordinary towns close by trade and hour** (`roadside`, js/shade/opening.js): uniform `uShops`, in the workers `opening()`. A place made by hand whose street is busy at night in an
+  ordinary town: add its point and radius to `LIVELY` there. Nothing changes in Bangkok, Chiang Mai, Phuket's beaches and the other places on that list.
 - **Workers that ask for heights can hold much less** (`roadside`, js/land/height.js): `H.keep.far = false` leaves the sheet of the whole country (14 MB) away unless a tile is missing, `H.forget()` lets go of
   everything between two pieces of work. Only for a worker that calls `need()` before each of them and draws nothing far away.
 - **Pictures that fail are asked for again** (`roadside`, js/data.js): `again(get)` tries three times, `blob(url)` throws on 404 instead of handing on the server's page. "The source image
@@ -197,6 +199,9 @@
 - `play.js --at lon,lat` subtracted the frame twice: whoever tested on foot outside Bangkok before `32b835a` was in Bangkok. `render.js` now shows hand-made places in every view of a job, not only in the first.
 - `play.enter('drive')` works, `play.jump(E, N, how)` exists, `radio.list` holds only the stations the player has.
 - Weather, trains, passers-by and lights are the same for two players (`tools/test/online-same.mjs`).
+- **A shadow play in a story**: the shot `['screen', what]` really films the cloth in Phatthalung now, and `told` in js/th/nang-talung/play.js says what is on it. The temples' yellow flag with the wheel, in folds: `templeFlag(g)` of js/th/samui/flag.js, for whoever still has the flat one.
 - **Rows of numbers that change every frame** (`animals`, `rows()` in js/th/animals/show.js): with one `InstancedInterleavedBuffer` a list instead of one `InstancedBufferAttribute` a name, the copying to the card fell from half of the part's time to almost nothing. Whoever writes three or more such attributes a frame can win the same.
 - **Animals that keep to one spot of a place** (`animals`, js/th/animals/sites.js): `S('dog', lon, lat, metres, { one: true, n: 2, spot: ['sand'] })`; first use Ko Lipe and Maya Bay.
 - **Corals on blocks that a place puts into the sea** (`animals`, js/th/animals/stones.js): `overgrow(P, [[x, y, z, turn, [a, b, c], shape], ...], { free: [[x, z, r]] })` with the shape from `block()` of js/th/granite.js; see js/th/similan/index.js.
+- **A second buffalo wallow** (`animals`, js/th/buffalo-wallow-suphan): beside a country road near Suphan Buri. `dig(P, pad)` of js/th/buffalo-wallow/index.js makes the mud of any hole that a pad with `poly` and `pool` digs.
+- **Bats asleep under the roof of a cave** (`animals`, js/th/animals/cave.js): `dorm(P, rock, line, way)` with `rock` from `karst()`; first in js/th/morakot.

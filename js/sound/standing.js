@@ -31,6 +31,8 @@ const { min, max, floor, cos, PI, abs } = Math,
 export const KINDS = {
   // temples
   bell: () => [now('temple.bell', 45, sum(0.55, about(17.5, 2)), 0.7)],
+  // a great bell in a tower by a river, heard on the other bank: as loud as the others beside it, but it carries (give it r: 160)
+  'far bell': () => [{ ...now('temple.bell', 45, sum(0.55, about(17.5, 2)), 0.8), ref: 60 }],
   bells: () => [go('temple.chimes')],
   'beach bar': () => [], // the radio of the bar and its bottles (beach.js), from half past nine in the morning to one at night
   'street music': () => [], // guitars in the evening, { n: 3 } with a drum or one alone (buskers.js)
@@ -53,6 +55,7 @@ export const KINDS = {
   // a kitchen on a raft with tables under bulbs: quiet by day, full from the late afternoon on (the guests of js/th/ayutthaya/banks.js)
   'river kitchen': () => [go('water.lap', always, 0.6), go('crowd.night', dinner, 0.45), go('fry', dinner, 0.5), now('plates', 5, dinner), now('talk.woman', 9, dinner), now('talk.man', 11, dinner), now('wok.clank', 13, dinner, 0.8), now('laugh.woman', 37, dinner, 0.6), now('laugh.man', 53, dinner, 0.6)],
   // salo, sueng and drums on a mat in the street, at a dinner, at a fair
+  'shadow play': () => [], // band and voices of the shadow theatre, 19 to 23 h (shadow.js); z of the place is where the audience sits
   'northern band': () => [go('band.north', sum(open, evening))],
   // Phi Ta Khon at Dan Sai, when they dance there: the drummers, and the bells at the hips of the ghosts
   'ghost drums': () => [go('dance.ghosts', ghosts)],
@@ -76,7 +79,7 @@ export const KINDS = {
   fountain: () => [go('water.stream', always, 0.7)],
   surf: () => [now('sea.wave', 7, always, 0.8), go('water.lap', always, 0.6)],
   // a sea that lies too far off to see its waves: r reaches to where one listens
-  'far sea': () => [{ ...go('sea.far'), ref: 100 }],
+  'far sea': () => ['sea.far', 'sea.swell'].map((n) => ({ ...go(n), ref: 100 })),
   // rock full of holes: the wind over their rims, water that moves a little at the bottom, a drop now and then
   // what one walks on, for the steps of all: boards of js/play/solid.js sound as this within r (js/mod/sound.js)
   'bamboo floor': () => [],

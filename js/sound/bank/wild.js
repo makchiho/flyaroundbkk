@@ -377,14 +377,14 @@ export const wild = {
   }) },
   // What a forest is at six in the morning: some forty singers of a dozen kinds, none of them near. Each has its own phrase and comes back to
   // it every few seconds; the further away the duller, the softer and the more the trees have smeared it.
-  'chorus.forest': { loop: true, level: -39, sr: 32000, make: (sr, r) => round(sr, 23, 26, (k, put) => {
+  'chorus.forest': { loop: true, whole: true, level: -39, sr: 32000, make: (sr, r) => round(sr, 23, 26, (k, put) => {
     const far = r() ** 0.7, kind = ['bird.forest', 'bird.forest', 'bird.bulbul', 'bird.forest', 'bird.hill', 'bird.barbet', 'bird.bulbul', 'bird.forest'][k % 8],
       d = smear(wild[kind].make(sr, r), sr, r, far), a = mix(1, 0.16, far) * r.to(0.7, 1) * (kind === 'bird.bulbul' || kind === 'bird.forest' ? 1 : 0.6);
     level(d);
     for (let t = r() * 9, end = t + 21 - d.length / sr; t < end; t += d.length / sr + r.to(1.2, 6)) put(d, t, a * r.to(0.6, 1));
   }) },
   // and the edge of a village: bulbuls, sparrows, doves, mynas, a cock three farms away
-  'chorus.village': { loop: true, level: -37, sr: 32000, make: (sr, r) => round(sr, 21, 20, (k, put) => {
+  'chorus.village': { loop: true, whole: true, level: -37, sr: 32000, make: (sr, r) => round(sr, 21, 20, (k, put) => {
     const far = r() ** 0.8, kind = ['bird.sparrow', 'bird.bulbul', 'bird.dove', 'bird.myna', 'bird.bulbul', 'bird.sparrow', 'bird.spotted', 'bird.rooster', 'bird.dove', 'bird.sparrow'][k % 10],
       d = smear(wild[kind].make(sr, r), sr, r, kind === 'bird.rooster' ? 1 : far), a = mix(1, 0.18, far) * (kind === 'bird.rooster' ? 0.5 : 1);
     level(d);

@@ -86,12 +86,23 @@ export function guanyin(g) {
     }
   }
 }
+// a spine of its back: a curved fin with a keel on either side, not a sheet
+const FIN = [[-0.12, 0.3, -0.35, 0.07], [0.18, 0.12, -0.36, 0.055], [0.38, -0.06, -0.38, 0.034], [0.58, -0.36, -0.42, 0.004]]; // height, front, back, half as thick as it is there // prettier-ignore
+const spine = (g) => {
+  for (const s of [-1, 1])
+    for (let i = 0; i < 3; i++) {
+      const [y, f, b, t] = FIN[i], [Y, F, B, T] = FIN[i + 1], m = (f + b) / 2, M = (F + B) / 2; // prettier-ignore
+      const q = (a, b, c, d) => (s > 0 ? g.quad(a, b, c, d) : g.quad(b, a, d, c));
+      q([s * t, y, m], [0, y, b], [0, Y, B], [s * T, Y, M]);
+      q([0, y, f], [s * t, y, m], [s * T, Y, M], [0, Y, F]);
+    }
+};
 /** a dragon that comes round the foot of her seat out of clouds, r its way round, its head to +z a little to her left */
 export function dragon(g, r) {
   const L = Array.from({ length: 17 }, (_, i) => { const a = PI * (1.95 - (1.62 * i) / 16); return [cos(a) * r * (1 + 0.04 * sin(i * 1.6)), 0.75 + 0.5 * sin(i * 1.35) + (i > 13 ? (i - 13) * 0.3 : 0), -sin(a) * r, 0.16 + 0.4 * sin(Math.min(1, i / 9) * PI * 0.5)]; }); // prettier-ignore
   const e = [1.9, 1.75, r + 0.6];
   g.ink('scales', 0x3f8f7a, { glow: 1, age: 0.15 }).tube([...L, [e[0] + 0.9, 1.9, r - 0.1, 0.56], [...e, 0.5]], g.sides(14, 6), { smooth: 2 }); // prettier-ignore
-  if (g.fine) for (let i = 1; i < 16; i++) { const [x, y, z, q] = L[i], [X, , Z] = L[i + 1] || L[i], a = Math.atan2(X - x, Z - z); gold(g).at(x, y + q * 0.8, z, (a * 180) / PI, 1, (g) => g.tri([-0.03, 0, 0.3], [0.03, 0, -0.35], [0, 0.55, -0.3], { E: false }).tri([0.03, 0, -0.35], [-0.03, 0, 0.3], [0, 0.55, -0.3], { E: false })); } // prettier-ignore
+  if (g.fine) for (let i = 1; i < 16; i++) { const [x, y, z, q] = L[i], [X, , Z] = L[i + 1] || L[i], a = Math.atan2(X - x, Z - z); gold(g).at(x, y + q * 0.8, z, (a * 180) / PI, 1, spine); } // prettier-ignore
   g.at(e[0], e[1], e[2] + 0.3, 0, 1, (g) => {
     g.ink('scales', 0x3f8f7a, { glow: 1, age: 0.15 }).ball(0, 0.1, 0.2, 0.52, 0.42, 0.62, 14).tube([[0, 0.05, 0.6, 0.38], [0, 0.0, 1.2, 0.3], [0, 0.08, 1.5, 0.22]], 12, { smooth: 1 }); // prettier-ignore
     g.ink('plain', 0xb8322a, { glow: 1 }).ball(0, -0.28, 1.0, 0.24, 0.1, 0.45, 8);

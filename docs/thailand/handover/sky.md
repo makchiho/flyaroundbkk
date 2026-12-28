@@ -91,6 +91,9 @@ What the dots of one frame cost, in ms of the software renderer, corners taken o
 
 A program with `discard` in it is run for every dot, also for those another ground hides: that alone was 290 of the 300 ms that remained after sorting the grounds. So only what lies at Bangkok's edge has it (`EDGE`). A lit or full-screen shader for phones should have none. How far a real phone follows these numbers nobody has measured.
 
+### The stadium's program (js/lm/stadium/skin.js)
+Seventeen surfaces in one program: 8.0 s with Microsoft's compiler here, any one of them alone .9 to 2.1. Now every surface is a switch (`M0` .. `M16`), and each mesh is cut into at most three parts whose programs know only their own: 2.1 to 2.7 s solid things, 2.1 to 2.9 stand and concourses, 2.3 to 2.7 crowd and seats. Same picture by day, from afar and on the evening of a match; one or two draws more. The same cut will do for any program that is a long list of `if (kind == ..)`.
+
 ## Known faults, worst first
 1. Frame time has only been compared as above: nobody has run it on a real phone or a real graphics card.
 2. Compile time on Windows, fastest of four: SKY_FS 1.3 s (it was 2.6), FAR_FS .7, FOG_FS 1.3, mist .3, of 3 s allowed each. The simulated numbers jump by half when the machine is busy: always take the fastest of several and compare two versions in turns.

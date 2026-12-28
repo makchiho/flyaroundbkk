@@ -5,8 +5,8 @@ import { chart } from '../theory.js';
 import { comp, bass } from '../hands.js';
 export const slot = 120;
 export const names = {
-  titles: [['ข่าวต้นชั่วโมง', 'Headlines'], ['จราจรยามนี้', 'The Roads Right Now'], ['พยากรณ์อากาศ', 'The Weather'], ['สายด่วนผู้ฟัง', 'Listeners on the Line'], ['ราคาพืชผลวันนี้', 'Crop Prices Today']],
-  bands: [['ทีมข่าวทันทาง', 'The Newsroom']],
+  titles: [['ข่าวต้นชั่วโมง', 'Headlines'], ['สภาพจราจร', 'Traffic'], ['พยากรณ์อากาศ', 'The Weather'], ['ผู้ฟังโทรมา', 'Listeners Call In'], ['ราคาพืชผลวันนี้', 'Crop Prices Today']],
+  bands: [['ข่าว', 'news']],
 }; // prettier-ignore
 export const talk = () => null; // the whole slot is talk
 export function compose(seed) {

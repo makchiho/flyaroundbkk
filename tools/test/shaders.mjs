@@ -362,11 +362,13 @@ async function drive({ city, country, brief, skins, mains }) {
       const { smoke } = await import('/js/th/market/smoke.js'),
         { materials } = await import('/js/th/kit/shade.js');
       smoke({ id: 'smoke', look: materials('smoke'), pose() {} }, [[0, 0, 0]]);
+      (await import('/js/th/nakhon-pathom/bulbs.js')).bulbs({ id: 'bulbs', look: materials('bulbs'), pose() {} }, [[0, 0, 0]]);
       (await import('/js/th/erawan-falls/mist.js')).mist(
         { id: 'mist', look: materials('mist'), pose() {} },
         [[0, 0, 0, 1, 0, 1]],
         [[0, 0, 0, 1]],
       );
+      (await import('/js/th/thi-lo-su/rainbow.js')).rainbow({ id: 'rainbow', pose() {} }, [[0, 0, 9, 1], [9, 0, 9, 1]], 0, [1, 1, 1]);
       (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible =
         true;
       (await import('/js/th/animals/smoke.js')).init();
