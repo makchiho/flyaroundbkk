@@ -17,7 +17,6 @@ import { play } from './index.js';
 import * as solid from './solid.js';
 import { among } from './lanes.js';
 import { each } from '../traffic/about.js';
-import { land } from '../land/index.js';
 import { hooks } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
 import { CITY } from '../city.js';
@@ -474,7 +473,7 @@ export const piers = []; // more of them, from whoever knows the map: [E, N] in 
 // ---- a new one ----
 // the height to look for a street from: the player's own on a bridge, otherwise the ground's, so that nothing lands on an awning
 const level = (x, z) => {
-  const l = land.at(x, z);
+  const l = solid.bare(x, z);
   if (Number.isFinite(play.me.y) && abs(play.me.y - l) >= 4) return play.me.y;
   // a road on a bank or a low bridge: from the ground beneath it one would be put under the deck
   const q = solid.street(x, z, 8);
@@ -562,7 +561,7 @@ export function room(id, x, z, yaw = null, me = null) {
     };
   // set right on an elevated road it stays up there, whatever street runs below
   const up = level(x, z);
-  if (yaw !== null && up - land.at(x, z) >= 4) {
+  if (yaw !== null && up - solid.bare(x, z) >= 4) {
     const a = PI / 2 - yaw,
       c = cos(a),
       s = sin(a),

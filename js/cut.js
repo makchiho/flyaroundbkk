@@ -214,11 +214,11 @@ export const cutShare = () => Math.max(0, Math.min(1, best));
 /** the same for what lies flat beside a road: there the ground is drawn a hand lower (js/shade/land.js), and this goes most of the way with it */
 export function lieLand(x, z) {
   const y = cutLand(x, z),
-    w =
-      cells.get(Math.floor((x - GX) / S) + '_' + Math.floor((-z - GY) / S))?.wild === false ? 0 : Math.max(0, Math.min(1, best));
+    w = round.raw ? 0 : Math.max(0, Math.min(1, best));
   return y - 0.07 * w * w;
 }
 
+hooks.dug = lieLand; // feet, wheels and the camera keep to what is seen
 // how far a tree goes down or up with the ground; NaN: it stood where the way itself runs now (as in js/shade/tree.js)
 dig.at = (x, z) => {
   best = 0;
