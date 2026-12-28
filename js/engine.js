@@ -899,7 +899,7 @@ class Cell {
       low = mirror && mirror !== true && d > 600 && this.crest - mirror.y < d * 0.02,
       inland = mirror && (low || !(this.bank ??= byRiver(this)));
     if (this.box) {
-      const r = inland ? 0 : mirror ? Math.min(this.rank, d > 2500 ? 0 : d > 700 ? 1 : 2) : this.rank;
+      const r = inland ? 0 : mirror ? Math.min(this.rank, d > (G.uNight.value > 0 ? 2500 : 1200) ? 0 : d > 700 ? 1 : 2) : this.rank;
       // what neither has a photograph for its roofs nor real houses among its own is drawn together with its neighbours
       this.boxes = !on || low ? -1 : this.plain && r < (Q.slim ? 1 : 2) ? r : null;
       if (this.boxes === null) this.tiles.lay(r, cone, this.mid, this.foot - 6, this.space.max.y, camera.position, reach);
@@ -2039,8 +2039,24 @@ function clipBelow(cam, y) {
 // Does nobody miss this in the river's mirror? Far roads on pillars, stools and small signs are thinner than a ripple, and what rises less
 // than about a degree stands behind the trees of the other bank. Blades of grass and lotus leaves lie level with the water
 const LEVEL = /^(lumphini (turf|lotus|lotus far|ripples|mats|ground|lane)|prop cool)$/; // (and the boxes of air conditioners on a wall)
+// For an eye near the water: what only stands far off, behind the trees and houses of the other bank, or is thin as a wire. Left out one by one at
+// Lumphini's lake and by the river, day and night, none of it changed the picture: docs/thailand/fast/trees.md
+const BEHIND = /^(cell slab|road cables \d|transit far halls|aphiwat far|stadium)$/,
+  BLOCKS = /^hero (solids|walls)$/; // the hand-made district: only for water beside it
+// metres over the map from the eye to the box round a shape
+function gap(o, e) {
+  const { boundingBox: b, boundingSphere: s } = o.geometry,
+    x = o.matrix.elements[12] - e.x,
+    z = o.matrix.elements[14] - e.z;
+  if (!b) return s ? Math.hypot(s.center.x + x, s.center.z + z) - s.radius : 0;
+  return Math.hypot(Math.max(b.min.x + x, 0, -b.max.x - x), Math.max(b.min.z + z, 0, -b.max.z - z));
+}
 function lost(o, e, level, pond) {
   if (LEVEL.test(o.name)) return true;
+  if (e.y < 60) {
+    if (BEHIND.test(o.name) || (BLOCKS.test(o.name) && gap(o, e) > (G.uNight.value > 0 ? 2500 : 500))) return true;
+    if (o.name === 'far box' && G.uNight.value <= 0) return true; // at night their windows are the lights on the river
+  }
   if (!pond && (o.name === 'far deck' || o.name === 'roadside' || o.across < 3)) return true; // round a pond they stand at its very edge
   const g = o.geometry,
     b = g?.boundingSphere,

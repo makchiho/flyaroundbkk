@@ -8,7 +8,7 @@ import { surveyed } from './extras/ground.js';
 import { initMods, updateMods, mods, handmade } from './mods.js';
 import * as Tr from './traffic.js';
 import { ui } from './ui.js';
-import { SPOTS, spotted } from './spots.js';
+import { SPOTS, MORE, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
 import { sheets, waiting, queue, hold, hooks, making, apart, places } from './hooks.js';
@@ -71,16 +71,26 @@ async function boot() {
   E.Q.keen = still && !P.has('live');
   if (still) stayAwake();
   // river, main roads and skyline: fetched and made while the engine starts, handed over when it runs
-  const w = new Worker(new URL('js/static.js' + (still || location.hash ? '' : '?after'), document.baseURI), {
+  const w = new Worker(new URL('js/static.js' + (still || again.back ? '' : '?after'), document.baseURI), {
     type: 'module',
     name: 'static',
   });
   const early = [];
   w.onmessage = (e) => early.push(e);
   // The squares are the longest wait of all, so they are sent for as soon as there is a list of them. Those where the visit begins, and that
-  // is not where the camera stands just now: with the flight (js/ui.js), or with a link to a place, which is known only later
+  // is not where the camera stands just now: with the flight or before the place of a link (js/ui.js). Somebody who has to begin anew does so
+  // elsewhere. (#room=..., the invitation of a friend, begins with the flight like any visit)
   await E.init(cv, still && !P.has('hq'), () => {
-    if (still || location.hash) return;
+    if (still || again.back) return;
+    const spot = [...SPOTS, ...MORE].find((q) => '#' + q[0] === location.hash);
+    if (spot) {
+      const [, , , x, y, , far, turn, tilt] = spot,
+        d = far * (innerWidth < innerHeight ? 1.35 : 1) * Math.cos((tilt * Math.PI) / 180), // as view() of js/ui.js
+        dx = Math.sin((turn * Math.PI) / 180) * d,
+        dz = Math.cos((turn * Math.PI) / 180) * d;
+      E.Q.early = true;
+      return void E.fetchAhead(x + dx, dz - y, [-dx, -dz]);
+    }
     const [x, y] = CITY.start.flight?.[0] || CITY.start.still?.at || [START[0], START[1]],
       to = CITY.start.flight?.[5]; // the way the flight looks
     E.Q.early = true; // all hands

@@ -278,7 +278,7 @@ export function draw({ camera }) {
     w = [skin, flat, open].map((s) => s.attributes.iP.array),
     m = [0, 0, 0];
   drawn = true;
-  begin(E.Q.keen ? 1e9 : Math.min(6, 0.3 + 0.025 * (t - (before ?? t))));
+  begin(E.Q.keen ? 1e9 : Math.min(6, 0.15 + 0.015 * (t - (before ?? t))));
   before = t;
   ask(BEYOND);
   rains();

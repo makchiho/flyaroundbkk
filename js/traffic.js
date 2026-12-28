@@ -433,6 +433,7 @@ export function update(dt, eye) {
   frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   frustum.planes.forEach((p, i) => sides.set([p.normal.x, p.normal.y, p.normal.z, p.constant], 4 * i));
   fleet.begin();
+  const A = fleet.arg; // see there
   // two passes, so that the vehicles close enough for shadows and pools come first in the shared list
   const R2 = reach * reach,
     list = lights.list;
@@ -446,10 +447,14 @@ export function update(dt, eye) {
   const marks = [];
   // everything once by its distance, then band by band
   for (const l of [...near, ...still]) l.length = 0;
-  for (const v of sim.cars) {
-    const d2 = (v.x - eye.x) ** 2 + (v.y + eye.z) ** 2;
-    if (d2 <= R2) near[d2 < bands[0][1] ? 0 : d2 < bands[1][1] ? 1 : 2].push(v);
-  }
+  const { x: ex0, z: ez0 } = eye;
+  // forEach: for..of over a Set makes an object for every one of them
+  sim.cars.forEach((v) => {
+    const dx = v.x - ex0,
+      dy = v.y + ez0,
+      d2 = dx * dx + dy * dy;
+    if (d2 <= R2) near[d2 < 40000 ? 0 : d2 < 230400 ? 1 : 2].push(v);
+  });
   const stood = around(eye);
   for (let i = 0; i < stood.length; i++) {
     const dx = where[2 * i] - eye.x,
@@ -478,21 +483,19 @@ export function update(dt, eye) {
         fl = (v.br > 0.5 ? 1 : 0) + (v.ind === 1 ? 2 : v.ind === 2 ? 4 : 0) + (L > 0.02 + v.sd * 0.55 || moto ? 8 : 0) + v.sd;
       if (gone > 14) continue;
       // js/th/transit/street.js draws the one that the player sits in, with an inside
-      if (!v.own)
-        fleet.put(
-          k,
-          d2 + dy * dy,
-          cx,
-          y,
-          -cy,
-          v.an,
-          v.col,
-          (v.real && v.m === 'frog' ? 0 : v.vr) + 8 * v.tone + (v.ajar ? 0.45 * v.ajar : 0),
-          Math.atan(slope),
-          -v.roll,
-          -(v.run / MODELS[k].trim[0][2]) % 6.2832,
-          fl + 32 * gone,
-        );
+      if (!v.own) {
+        A[0] = cx;
+        A[1] = y;
+        A[2] = -cy;
+        A[3] = v.an;
+        A[4] = (v.real && v.m === 'frog' ? 0 : v.vr) + 8 * v.tone + (v.ajar ? 0.45 * v.ajar : 0);
+        A[5] = Math.atan(slope);
+        A[6] = -v.roll;
+        A[7] = -(v.run / MODELS[k].trim[0][2]) % 6.2832;
+        A[8] = fl + 32 * gone;
+        A[9] = d2 + dy * dy;
+        fleet.send(k, v.col);
+      }
       if (n < lights.MAX && gone < 8) {
         const i = n++ * 8;
         list[i] = cx;
@@ -515,20 +518,17 @@ export function update(dt, eye) {
         const k = (v.m ??= modelOf(v.k, v.vr, v.tone, v.sd)),
           id = lights.KIND[k],
           fl = 16 + v.sd + (v.fl || 0); // sixteen: nobody inside
-        fleet.put(
-          k,
-          d2 + (eye.y - y) ** 2,
-          v.x,
-          y,
-          v.z,
-          v.a,
-          v.col,
-          (v.k === 'moto' && !v.rider ? 5 : v.vr) + 8 * v.tone,
-          v.pitch || 0,
-          v.k === 'moto' && !v.rider && v.m !== 'cart' ? 0.12 : 0,
-          v.sd * 6,
-          v.k === 'moto' && v.rider ? fl - 16 : fl,
-        );
+        A[0] = v.x;
+        A[1] = y;
+        A[2] = v.z;
+        A[3] = v.a;
+        A[4] = (v.k === 'moto' && !v.rider ? 5 : v.vr) + 8 * v.tone;
+        A[5] = v.pitch || 0;
+        A[6] = v.k === 'moto' && !v.rider && v.m !== 'cart' ? 0.12 : 0;
+        A[7] = v.sd * 6;
+        A[8] = v.k === 'moto' && v.rider ? fl - 16 : fl;
+        A[9] = d2 + (eye.y - y) ** 2;
+        fleet.send(k, v.col);
         if (n < lights.MAX) {
           const i = n++ * 8;
           list[i] = v.x;

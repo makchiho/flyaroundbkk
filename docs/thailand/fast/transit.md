@@ -67,6 +67,13 @@ Memory of all our shapes at Hua Lamphong on the computer page: 11.4 MB, no pictu
    At Siam it shows in the whole page, at Hua Lamphong it does not: there the chance of who drives and walks by is larger. The milliseconds of the page moved both
    ways (Siam 3.37 to 2.98 in the middle, Hua Lamphong 3.68 to 4.18) and say nothing.
 
+3. **People of the skytrain's stations** (`js/rail/folk.js`): every decimal handed to a function that is not built in is an object thrown away, ten a person and
+   picture. Now all numbers of a person lie in a kept list (`leadFrom`, `strideParts` in js/mod/people.js), and the clock of a platform is read once a picture.
+   `node tools/dev/drive/ms.cjs transit --go drive --garbage`, one run each: **52 KB a picture before; after, not among the 25 largest any more (below 18).** By itself
+   in Node, 136 people: 0.058 ms and 4 to 5 KB before, 0.027 ms and 0.1 to 0.2 KB after. The same picture: old and new side by side for 7,200 pictures of 750 made-up
+   people, 40 million numbers for the card, none differs. The whole page: 1936 KB before; 2010 and 1789 in two runs after: it wavers by more than this.
+   `trains()` no longer makes a name for every carriage: 20.8 KB before, 18.6 after, hardly worth it.
+
 Pairs, old left, new right, Nana and Ayutthaya by day and by night: [computer](transit-computer.jpg), [phone](transit-phone.jpg). What differs is the traffic in the
 street and leaves in the wind, which are never twice the same.
 
