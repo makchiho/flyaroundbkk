@@ -351,6 +351,7 @@ const wx = {
   sunk: 0,
   sea: 0,
 }; // the weather the light was last worked out for
+const painted = {}; // and the one the sky was last painted for
 let weather = null,
   flashWas = 0,
   drift = 0;
@@ -422,11 +423,20 @@ export function skyStep(dt) {
   const moved = whereabouts(dt);
   drift += dt;
   blow(dt);
-  let d = moved ? 0.05 : 0;
+  let d = moved ? 0.05 : 0,
+    slight = 0;
   if (weather) weather.sunk = Math.round(mist.sunk * 20) / 20;
-  if (weather) for (const k in wx) d = Math.max(d, Math.abs((weather[k] ?? 0) - wx[k]));
+  if (weather)
+    for (const k in wx) {
+      d = Math.max(d, Math.abs((weather[k] ?? 0) - (painted[k] ?? 0)));
+      slight = Math.max(slight, Math.abs((weather[k] ?? 0) - wx[k]));
+    }
+  // the light goes over smoothly with the weather, picture by picture; the sky is painted anew when it has moved on a little.
+  // (In steps of a fiftieth a cloud coming up made the whole street pulse twice a second)
+  if (slight > 0.001 && dt) relight();
   if (d > 0.02 || (d > 0 && !dt)) {
     relight();
+    Object.assign(painted, wx);
     if (skyHi.length && dt && d < 0.2) {
       stale = true;
       if (calm < 0.3 && !weather?.live) turning = 0.3;
@@ -609,6 +619,26 @@ const GALAXY = new THREE.Matrix3().set(
   -0.1980764,
   0.4559838,
 );
+// The light of the clear sky, all of it: by far the longest of these sums, and the same for as long as sun and haze stay as they are
+const lastDome = { sun: [9, 9, 9], haze: -1, light: null };
+function domeOf(a) {
+  const L0 = lastDome;
+  if (Math.abs(L0.haze - hz()) < 0.01 && Math.hypot(a[0] - L0.sun[0], a[1] - L0.sun[1], a[2] - L0.sun[2]) < 1e-5) return L0.light;
+  const A = [0, 0, 0];
+  let W = 0;
+  for (let i = 0; i < 7; i++)
+    for (let j = 0; j < 4; j++) {
+      const y = (j + 0.5) / 4,
+        c = Math.sqrt(1 - y * y),
+        p = ((i + j * 0.5) / 7) * 6.2832,
+        L = skyRad([Math.sin(p) * c, y, Math.cos(p) * c], a);
+      for (let k = 0; k < 3; k++) A[k] += L[k] * y;
+      W += y;
+    }
+  L0.sun = a.slice();
+  L0.haze = hz();
+  return (L0.light = A.map((q) => (q / W) * 1.12));
+}
 let lamplit = 0, // how much the lamps of a place take up the eye, and how much of it is in the light now
   lampWas = 0;
 function relight() {
@@ -641,7 +671,9 @@ function relight() {
   here.lid = owl * deck;
   sky.uHaze.value = 1.35 + 0.75 * gold + 0.25 * nt + 4.2 * smog * up2;
   sky.uEye.value = Math.max(0, here.high) / 1000;
-  const T = sunT([0, RG + 0.05 + sky.uEye.value, 0], a);
+  // the light of the sun on the horizon for as long as it goes down: worked out below it, it went out from one picture to the next
+  const T = sunT([0, RG + 0.05 + sky.uEye.value, 0], [sx, Math.max(sy, 0.0004), sz]),
+    set = ss(-0.012, 0.02, sy); // how much of it is still over the edge of the world
   T[1] = Math.max(T[1], T[0] * 0.34); // the last light is orange rather than red
   T[2] = Math.max(T[2], T[0] * 0.08);
   // smoke takes the blue out first, then the green: a copper sun that can be looked at
@@ -676,18 +708,7 @@ function relight() {
   G.uCloud.value.w = Math.max(0.002, (0.74 - 0.34 * gold - 0.3 * smog) * (1 - sheet)) * day;
 
   // sky light: clear dome, and the grey one under a deck
-  let A = [0, 0, 0],
-    W = 0;
-  for (let i = 0; i < 7; i++)
-    for (let j = 0; j < 4; j++) {
-      const y = (j + 0.5) / 4,
-        c = Math.sqrt(1 - y * y),
-        p = ((i + j * 0.5) / 7) * 6.2832,
-        L = skyRad([Math.sin(p) * c, y, Math.cos(p) * c], a);
-      for (let k = 0; k < 3; k++) A[k] += L[k] * y;
-      W += y;
-    }
-  A = A.map((q) => (q / W) * 1.12);
+  let A = domeOf(a);
   const dome = A.slice();
   const up0 = Math.max(sy, 0),
     lumA = A[0] * 0.3 + A[1] * 0.55 + A[2] * 0.15,
@@ -772,8 +793,8 @@ function relight() {
   sky.uSun.value.copy(s);
   sky.uMoon.value.fromArray(here.moon);
   const thru = (1 - 0.985 * sheet) * (1 - 0.35 * smog) * (1 - 0.95 * wx.sunk); // the shade of single storms is in cloudSh(), place by place
-  G.uSunCol.value.set(...T.map((q, k) => q * (7.2 - [0, 0.5, 1.6][k] * gold) * day * thru));
-  const M = sunT([0, RG + 0.05, 0], here.moon);
+  G.uSunCol.value.set(...T.map((q, k) => q * (7.2 - [0, 0.5, 1.6][k] * gold) * day * set * thru));
+  const M = sunT([0, RG + 0.05, 0], [here.moon[0], Math.max(here.moon[1], 0.0004), here.moon[2]]);
   AIR.uPole.value.set(here.turn[0][2], here.turn[1][2], here.turn[2][2]);
   AIR.uMoonC.value.set(...M.map((q) => Math.max(q, M[0] * 0.3)));
   if (sy < -0.02) {
@@ -799,7 +820,8 @@ function relight() {
   const awake =
     h < 5
       ? 0.24 + 0.11 * ss(3.5, 5, h)
-      : (h < 17.5 ? 0.35 : 0.92) +
+      : 0.35 +
+        0.57 * (am ? 0 : Math.max(ss(17.2, 18.2, h), ss(0.16, 0.02, sy))) + // one after the other, and early where the sun sets early
         0.13 * ss(18.2, 18.7, h) -
         0.2 * ss(19.8, 21.5, h) -
         0.4 * ss(21.5, 23.2, h) -
@@ -862,13 +884,16 @@ function relight() {
   AIR.uBow.value = day * ss(0.665, 0.58, sy) * (1 - shut) * (1 - 0.6 * smog);
   // low in the haze the sun must still outshine the sky round it, or it stands there like a stain on the lens
   AIR.uDisc.value.set(
-    ...T.map((q, k) => 26 * [1, 0.92, 0.8][k] * (1 + [2, 2.5, 3][k] * gold) * Math.max(q, 0.002) ** 0.6 * (1 - shut)),
+    ...T.map(
+      (q, k) =>
+        26 * [1, 0.92, 0.8][k] * (1 + [2, 2.5, 3][k] * gold) * Math.max(q, 0.002) ** 0.6 * (1 - shut) * ss(-0.05, -0.012, sy),
+    ),
   );
   AIR.uGlare.value.set(0.1 + 0.3 * gold, day * (0.55 + 0.3 * gold) * (1 - shut), (1 - 0.7 * smog) * (1 - sheet), 2.2);
 
   // exposure: a bright noon, a dusk that is allowed to be dark, and weather that takes light away
   const u = Math.max(up, 0.25),
-    seen_ = sheet < 1 ? (1 - shut) / (1 - sheet + 1e-6) : 1, // the share of that sun that gets past the storms
+    seen_ = (1 - shut + 0.002) / (1 - sheet + 0.002), // the share of that sun that gets past the storms
     lum = 0.2126 * (sc.x * u * seen_ + A[0]) + 0.7152 * (sc.y * u * seen_ + A[1]) + 0.0722 * (sc.z * u * seen_ + A[2]);
   exposure = (0.92 + 0.36 * day - 0.17 * gold * day + 0.2 * ss(0.3, 0.75, sy)) / (Math.pow(lum, 0.8) + 0.085);
   exposure =
@@ -893,7 +918,8 @@ export function setDay(day) {
   setHour(hour);
 }
 // The hour and the day may be set by hand (setHour, setDay), or go by the clock that all players share
-let follow = false,
+let told = 17.2, // the hour that everybody was last told
+  follow = false,
   ahead_ = 0; // hours by which this visitor's day differs from the real one
 /** from: the hour it should be now, instead of the real one; the clock runs on from there */
 export function followClock(on = true, from = null) {
@@ -904,7 +930,11 @@ export function followClock(on = true, from = null) {
 export const following = () => follow;
 function keepTime(now) {
   const h = (clock.hour() + ahead_ + 48) % 24;
-  if (!now && Math.abs(((h - hour + 36) % 24) - 12) < 0.005) return; // every twenty seconds is often enough
+  if (!now && Math.abs(((h - told + 36) % 24) - 12) < 0.005) {
+    // every twenty seconds is often enough for the painted sky and the lists; the light itself goes on in between, or dusk comes in steps
+    if (Math.abs(((h - hour + 36) % 24) - 12) > 0.0006) ((hour = h), relight());
+    return;
+  }
   const { year, month, day } = clock.date();
   here.day = dayOf(year, month, day);
   const was = turning;
@@ -914,8 +944,9 @@ function keepTime(now) {
 export function setHour(h, byClock) {
   if (byClock !== true) follow = false;
   const step = Math.abs(((h - hour + 36) % 24) - 12);
-  hour = h;
+  hour = told = h;
   relight();
+  Object.assign(painted, wx);
   if (renderer) {
     if (front && skyHi.length && step < 2) {
       stale = true;
