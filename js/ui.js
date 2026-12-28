@@ -385,7 +385,7 @@ export function ui(C, still = false) {
       wake();
     } else if (w === 'perch') hint(bird.ways?.going?.() ? '' : t(coarse ? 'f_off_touch' : 'f_off'), 5);
     else if (w === 'away') hint('');
-    else if (w === 'nowhere') hint(t('f_roof'), 3);
+    else if (w === 'nowhere') hint(t(coarse ? 'f_roof_touch' : 'f_roof'), 4);
     $('fly').textContent = bird.flying() && !bird.state.auto ? 'Back to the map' : 'Fly the tuk-tuk';
   });
   const tellHow = () => {
@@ -740,8 +740,8 @@ export function ui(C, still = false) {
       drawn = now;
       if (up) {
         passing(now);
-        // hands off for a while: it finds its own way again
-        if (!bird.state.auto && bird.state.mode === 'air' && stick.quiet > 25 && !calm) bird.glide();
+        // hands off for three minutes: it finds its own way again. Not sooner: straight on to the next sight nobody touches the mouse for a minute
+        if (!bird.state.auto && bird.state.mode === 'air' && stick.quiet > 180 && !calm) bird.glide();
       }
     }
     if (body.contains('cap') && now - capped > 4200) body.remove('cap');
