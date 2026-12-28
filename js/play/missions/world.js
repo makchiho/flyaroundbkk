@@ -146,6 +146,11 @@ export const W = {
       return false;
     // and until it bears
     if (goal?.floor && high(goal.E, goal.N, goal.y) < goal.y - 0.3 && Date.now() - began < 25e3) return false;
+    // nor before it is known how high the deck lies on which everybody will stand
+    if (goal?.deck !== undefined && hypot(goal.E - me.E, goal.N - me.N) < 90 && Date.now() - began < 8e3) {
+      deck(goal);
+      if (goal.deck !== undefined) return false;
+    }
     // work comes in waves with nothing to do in between: it has to be quiet for a while
     quiet = solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z) ? quiet + 1 : 0;
     // what does not come at all keeps nobody waiting for ever; but many quick pictures are no proof of that
@@ -509,7 +514,7 @@ function walkers(dt) {
       d = hypot(me.E + e - a.E, me.N + n - a.N);
     if (d > 25) ((a.E = me.E + e), (a.N = me.N + n), a.api.move(a.E, a.N, null, me.yaw));
     else if (d > 1.6) {
-      const v = min(max(1.2, me.v * 1.05), 5, d * 1.6);
+      const v = min(max(1.2, me.v * 1.05), 6.9, d * 1.6); // whoever runs is not left alone: 6.4 m/s
       a.E += ((me.E + e - a.E) / d) * v * dt;
       a.N += ((me.N + n - a.N) / d) * v * dt;
       if ((a.due = (a.due ?? 0) - dt) < 0) ((a.due = 0.25), a.api.walk([[a.E, a.N], [me.E + e, me.N + n]], v)); // prettier-ignore

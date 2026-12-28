@@ -240,7 +240,7 @@ export class Stage {
         p.N + cos(p.yaw) * (f + more) - sin(p.yaw) * r,
         p.y + u,
       ];
-    return { eye: put(from, drift * min(t, 20)), at: put(to), fov, dof: 0.3 };
+    return { eye: put(from, drift * min(t, 20)), at: put(to), fov, dof: 0.3, set: true };
   }
   toward(A, B, t, { b: far, c: up = 0.2 }) {
     const S = this.head(this.spec.at) ?? B,
@@ -341,9 +341,11 @@ export class Stage {
     };
   }
   // not through a wall, not under the ground, and a hand that holds the camera
-  settle({ eye, at, fov, dof }) {
-    const k = this.w.clear(at, eye),
-      q = k < 0.98 ? max(0.22, k * 0.92) : 1,
+  settle({ eye, at, fov, dof, set }) {
+    let k = this.w.clear(at, eye);
+    // aimed at the middle of a drum, a jar, a post: from in there everything is shut, and the camera would stand with its nose on it
+    if (set && k < 0.25 && this.w.clear(eye, at) > 0.6) k = 1;
+    const q = k < 0.98 ? max(0.22, k * 0.92) : 1,
       e = [mix(at[0], eye[0], q), mix(at[1], eye[1], q), mix(at[2], eye[2], q)],
       // what one could step up to counts as ground (solid.js), and that must not be the eave overhead
       g = this.w.high(e[0], e[1], e[2] - 1.1) + 0.25;
