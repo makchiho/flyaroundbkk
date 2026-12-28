@@ -223,7 +223,7 @@ Three evenings a year, 17:36 to 22:12: the eve of the full moon of July, that da
 - dance.js: steps, hands on the rope, clothes. tug.js: the free place on each rope for the player, and the push that moves whoever stands before a wagon out of its way. Only one player sees himself on the rope.
 - `tools/dev/isan/candles.mjs` puts a wagon where one wants it for a picture.
 
-Made up: all five wagons, the order, the numbers, the ring (the real procession goes once through the town, by day as well), the strings of bulbs. No photograph was compared. Weak: no music of its own yet, only the voices of a night market; at the two ends the wagons turn on the spot more sharply than such a wagon could; somebody whose figure is still being sewn stands without the pose until it is there. A troupe shares few bodies (`seed` in js/th/folk/company.js), so that this is short.
+Made up: all five wagons, the order, the numbers, the ring (the real procession goes once through the town, by day as well), the strings of bulbs. No photograph was compared. Two people push at the back of every wagon. The drums are `candle drums` of js/sound. A double keeps the place of somebody whose figure is still being sewn: the crowd's own figure would stand there without the pose (js/th/folk/index.js, `candle `). Weak: the bow at the two ends is 9.8 m wide, more does not fit between the kerbs; a corner of the wagon already comes 30 cm over them. A troupe shares few bodies (`seed` in js/th/folk/company.js), so that this is short.
 
 ## Phones
 

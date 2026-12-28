@@ -12,13 +12,13 @@ export function road(s, d = 0) {
   const [a, b] = [MID[i], MID[i + 1]], u = (b[0] - a[0]) / long[i], v = (b[1] - a[1]) / long[i]; // prettier-ignore
   return [a[0] + u * s - v * d, a[1] + v * s + u * d, (atan2(u, v) * 180) / PI];
 }
-// the ring: 3.3 m from the middle; where the wagons turn they swing out to 4.6 m
-const SIDE = 3.3, WIDE = 4.6, P = []; // prettier-ignore
-const off = (s) => SIDE + (WIDE - SIDE) * (1 - min(1, min(s, LONG - s) / 14)) ** 2;
+// the ring: 3.3 m from the middle; before the turn they swing out to 4.9 m; more, and a corner of the wagon would go over the kerb
+const SIDE = 3.3, WIDE = 4.9, P = []; // prettier-ignore
+const swing = (u) => u * u * (3 - 2 * u), off = (s) => SIDE + (WIDE - SIDE) * swing(1 - min(1, min(s, LONG - s) / 22)); // prettier-ignore
 for (let s = 0; s <= LONG; s += 2) P.push(road(s, off(s)));
-for (let i = 1; i < 8; i++) P.push(road(LONG + WIDE * sin((i / 8) * PI), WIDE * cos((i / 8) * PI)));
+for (let i = 1; i < 12; i++) P.push(road(LONG + WIDE * sin((i / 12) * PI), WIDE * cos((i / 12) * PI)));
 for (let s = LONG; s >= 0; s -= 2) P.push(road(s, -off(s)));
-for (let i = 1; i < 8; i++) P.push(road(-WIDE * sin((i / 8) * PI), -WIDE * cos((i / 8) * PI)));
+for (let i = 1; i < 12; i++) P.push(road(-WIDE * sin((i / 12) * PI), -WIDE * cos((i / 12) * PI)));
 const step = P.map((p, i) => hypot(P[(i + 1) % P.length][0] - p[0], P[(i + 1) % P.length][1] - p[1])), sum = [0]; // prettier-ignore
 for (const l of step) sum.push(sum.at(-1) + l);
 /** once round */

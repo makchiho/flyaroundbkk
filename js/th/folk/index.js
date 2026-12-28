@@ -304,7 +304,7 @@ function step(dt) {
   lamps.end();
   things.end();
   for (const p of minds) {
-    if (LIES.has(p.base) || (p.far < 30 && (p.act ?? p.base)?.startsWith('ghost '))) continue; // the crowd's figure has no mask
+    if (LIES.has(p.base) || (p.far < 30 && /^(ghost|candle) /.test(p.act ?? p.base))) continue; // the crowd's figure has no mask and holds no rope: their places draw a double until the body is there
     const sit = p.seat > 0 || (p.mode > 2.5 && p.mode < 3.5);
     people.lead(
       p.x,
