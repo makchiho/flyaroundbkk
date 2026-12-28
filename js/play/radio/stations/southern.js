@@ -5,10 +5,14 @@ import { SCALE, chart, over, tune, ladder, run, closest, gaps } from '../theory.
 import { comp, answer } from '../hands.js';
 export const slot = 200;
 export const names = {
-  titles: [['เทริดเงาจันทร์', 'Headdress in Moonlight'], ['ทับคู่หน้าโรง', 'Twin Drums Before the Hall'], ['ชายหาดยามแห่', 'Procession on the Shore'], ['เรือกอและออกเล', 'Painted Boats Put Out'], ['ลมมรสุม', 'Monsoon Wind'], ['เต้นรำใต้ต้นสน', 'Dance Beneath the Casuarinas'], ['ลูกปัดร้อยสี', 'Beads of a Hundred Colours'], ['คืนงานวัดใต้', 'Temple Fair in the South']],
-  bands: [['คณะทับทอง', 'The Golden Thap'], ['วงชายเล', 'The Shore People'], ['คณะลูกปัดแก้ว', 'Glass Bead Troupe'], ['วงใบสน', 'The Casuarina Band']],
+  titles: [['เพลงโนรา', 'Nora dance'], ['เพลงรองเง็ง', 'Rong ngeng dance']],
+  bands: [['กลองและปี่', 'drums'], ['ไวโอลิน', 'violin']],
 }; // prettier-ignore
-export const compose = (seed, n = seed) => (n % 2 ? dance(seed) : nora(seed));
+// by turns; the name says which of the two it is
+export function compose(seed, n = seed) {
+  const k = n % 2 ? 1 : 0;
+  return Object.assign(k ? dance(seed) : nora(seed), { title: names.titles[k], by: names.bands[k] });
+}
 function nora(seed) {
   const s = new Song({
       seed,

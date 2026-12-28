@@ -22,7 +22,10 @@ const down = new Set(), // keys, by where they are on the keyboard: the letters 
 export const onHand = (name, f) => (ears.get(name) ?? ears.set(name, []).get(name)).push(f);
 const tell = (name, ...a) => (ears.get(name) || []).forEach((f) => f(...a));
 export const tap = (name) => taps.add(name);
+// a small screen for thumbs stays with its buttons, also when a key was pressed: there is no room for both, and the button is the bigger one
+const small = matchMedia('(pointer: coarse) and (max-width: 500px), (pointer: coarse) and (max-height: 500px)');
 const used = (kind) => {
+  if (kind === 'keys' && hands.kind === 'touch' && small.matches) return;
   hands.at = 0;
   if (hands.kind === kind) return;
   hands.kind = kind;

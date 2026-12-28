@@ -1,7 +1,7 @@
 // Phra Pathom Chedi, Nakhon Pathom. The outlines of the terrace (87 m from the middle), of the round cloister (64 m) and of the block of the great
 // stair from the open map; height (120.45 m), the way round its foot (about 235 m, so 37.5 m from the middle) and the standing image of 7.42 m in the
 // northern hall, what the other halls hold, the 24 belfries and the two galleries of the cloister after Wikipedia (English, Thai). The proportions of bell, collar and spire are worked out by eye; the heights of the terraces are guessed.
-import { altar, column, hall, offerings, sala, wall } from '../kit/halls.js';
+import { altar, column, hall, offerings, sala, urn, wall } from '../kit/halls.js';
 import { buddha } from '../kit/figures.js';
 import { bell, bench, lampPost, nagaStair, pot } from '../kit/parts.js';
 import { stall } from '../kit/houses.js';
@@ -142,8 +142,9 @@ export function build(P) {
     g.at(0, 0, 110, 0, 1, (g) => {
       // one stands here with incense before going up
       g.ink('granite', 0x8a847a, { age: 0.4 }).box(0, 0, 0, 3, 0.9, 1);
-      g.ink('bronze', undefined, { age: 0.5 }).round([[0.2, 0.9], [0.45, 1], [0.62, 1.3], [0.66, 1.45], [0.6, 1.45], [0.5, 1.3]], 18); // prettier-ignore
       offerings(g.push().move(0, 0.9, 0), 2.8);
+      g.pop();
+      urn(g.push().move(0, 0.04, 1.7), 0.55);
       g.pop();
     });
     for (const s of [1, -1]) g.at(s * 31, 0, 92, s * -20, 1, (g) => sala(g, { w: 4.4, l: 6, roof: { colour: ROOF } }));

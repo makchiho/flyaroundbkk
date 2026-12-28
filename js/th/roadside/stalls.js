@@ -194,7 +194,8 @@ export function minder(s) {
 function staff() {
   const { folk, me } = play;
   if (!folk?.stall) return;
-  for (const [id, who] of staffed) if (!round.some((s) => s.id === id)) (who.remove?.(), staffed.delete(id));
+  // whoever has covered the cart goes home
+  for (const [id, who] of staffed) if (!round.some((s) => s.id === id && isOpen(s))) (who.remove?.(), staffed.delete(id));
   for (const s of round) {
     if (staffed.size >= 14) break;
     if (staffed.has(s.id) || !ready(s.kind) || Math.hypot(s.x - me.x, s.z - me.z) > SERVED) continue;

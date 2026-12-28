@@ -1,7 +1,8 @@
 // Wat Phra Yai on Ko Fan, Samui: the golden image on its terrace, the gallery round it, the stair between nagas, the bells one strikes on the way round.
 // Relied on: outlines and ways of the open map; height (12 m), year (1972) and posture of the image as commonly given. Worked out here: terrace, gallery, roofs.
 import { buddha } from '../kit/figures.js';
-import { bell, bench, flag, lampPost, nagaStair, pot } from '../kit/parts.js';
+import { bell, bench, lampPost, nagaStair, pot } from '../kit/parts.js';
+import { templeFlag } from './flag.js';
 import { cloister, hall, offerings, platform } from '../kit/halls.js';
 import { stall } from '../kit/houses.js';
 import { boat } from '../kit/town.js';
@@ -80,7 +81,7 @@ export function build(P) {
   const flags = [], posts = []; // prettier-ignore
   for (let i = 0; i < 7; i++) { const x = 29 + i * 6.4; flags.push([x, 0, (i % 2 ? 7.5 : -7.2) + max(0, x - 40) * 0.22, 90 + i * 40, 1]); } // prettier-ignore
   for (const [x, z] of [[24, -6], [24, 6], [36, -7], [50, -6], [64, 6], [-20, -21], [-20, 21], [12, -21]]) posts.push([x, 0, z]);
-  P.copies('flag', { near: 70, far: 320, solid: false }, (g) => flag(g, 6, 1.4, [[0xf0b020, 1]]), flags);
+  P.copies('flag', { near: 70, far: 320, solid: false }, (g) => templeFlag(g), flags);
   P.copies('lamp post', { near: 60, far: 300 }, (g) => lampPost(g, 3.6, { style: 'lantern', colour: 0x6a2a1a }), posts);
   for (const [x, y, z] of posts) P.lamp(x, y + 3.6, z, 0.6, 0xffdca8);
   for (const [x, z] of [[9, -8], [9, 8], [-9, -9], [-9, 9]]) P.lamp(x, T + 3, z, 0.7, 0xffd69a, { spark: false, r: 12 });

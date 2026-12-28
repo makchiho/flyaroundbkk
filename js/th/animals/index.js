@@ -32,7 +32,7 @@ import * as spray from './spray.js';
 import { attend } from './keepers.js';
 import { FROM, TO } from './bath.js';
 import * as flocks from './flocks.js';
-import { dive } from './swimmers.js';
+import { dive, beside } from './swimmers.js';
 import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
 import { Beast, feetOf } from './life.js';
 import { newPose, posture, P } from './rig.js';
@@ -430,7 +430,7 @@ function pilots(o, s, long) {
 }
 function sea(h) {
   for (let m = 0; m < h.n; m++) {
-    const o = dive(h, m, c, S);
+    const o = h.pod ? beside(h, m, c, S) : dive(h, m, c, S);
     if (!o) continue;
     const K = KINDS[h.id],
       s = h.seed + m * 7919,
@@ -823,6 +823,12 @@ export function update(dt, eye) {
   swarm.begin(E.camera);
   cand.length = 0;
   for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
+  if (escorts) {
+    const near = escorts.lead ? 1 : -1;
+    escorts.near = max(0, min(1, escorts.near + (near * min(dt, 0.1)) / 4));
+    if (escorts.near > 0 || escorts.lead) sea(escorts);
+    else escorts = null;
+  }
   for (const g of placed.values()) {
     const { h } = g.beast,
       [x, z] = g.goal ? w.scene(...g.goal()) : [g.beast.x, g.beast.z];
@@ -922,6 +928,12 @@ function keep(eye) {
     } else if (p.g && (d > 110 || (rain && d > 12))) (p.g.remove(), (p.g = null));
   }
 }
+/** Three dolphins beside the player's boat, as long as this is called with { yaw (from the east, against the clock), v }; null: they turn away */
+let escorts = null;
+export function escort(lead) {
+  if (lead) escorts ??= { id: 'dolphin', n: 3, seed: 5, K: KIND.dolphin, near: 0, pod: true };
+  if (escorts) ((escorts.lead = lead), (escorts.last = lead ?? escorts.last));
+}
 /** One animal placed by hand, see guests.js: a handle to walk it, to have it follow, sit, look, and to take it away again */
 export function put(o) {
   const g = guest(o, toCountry);
@@ -994,5 +1006,5 @@ function offer(me, far) {
 }
 /** a story will need this kind: its body is made now, in the worker */
 const ready = (kind) => void show.want(kind);
-export const animals = { near, act, choir, bats, ponies, crow, put, puppet, ready, stat, squares, hold, names: NAMES };
+export const animals = { near, act, choir, bats, ponies, crow, put, puppet, ready, stat, squares, hold, escort, names: NAMES };
 play.animals = animals;
