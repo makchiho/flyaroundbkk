@@ -1,9 +1,5 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
-- **The loading bar moves from the first second** (`eyes`, index.html, js/main.js): on the packed page the word "Starting" stood still for 7 s on a line of 20 Mbit/s and for 21 s on one of 5. Now the bar goes by what has come, up to a fifth, and main.js goes on from there. `tools/dev/eyes/loading.mjs URL NAME Mbit/s` says second by second what stands there.
-- **Gas held against the car in front no longer pins it there** (`eyes`, `knock()` in js/traffic/sim.js): every light touch from behind took speed from the car that was touched, so at the first queue the whole street crawled at 2 km/h until one let go. tools/test/nudge.mjs watches it (start it with `--import ./tools/dev/drive/hook-game.mjs`).
-- **Phones** (`eyes`, play.css, for `hud` to know): the words of the start stay where they are and the page's bar no longer stands behind them; sideways the map's plus is clear of "Close" and "Get out" clear of the camera; the wardrobe's class `.first` is now `.myself`, because it lifted the whole `#hud.first` by 12 px.
-- **A phone to play on by hand** (`eyes`, tools/dev/eyes/phone.mjs): an iPhone upright or sideways that stays open, with real fingers: `tap`, `down 1 x,y`, `run 3`, `drive 40`, `shot name`, `small`. How to: at the top of the file.
 - **A buffalo wallow by the road** (`animals`, js/th/buffalo-wallow): buffalo in the mud from ten to four, egrets on their backs. Whoever builds a village with a mud hole: a site `buffalo` with `one` and `mire` in js/th/animals/sites.js brings the herd.
 - **Elephants bathe in the evening** (`animals`, js/th/elephant-river, js/th/animals/bath.js): from four to a quarter past six in the Mae Taeng, with keepers and visitors. Transparent things of your own: do not send their material through `moving()` (traffic/moving.js), it makes them opaque.
 - **Edges of flaking lime and of plaster on brick are clean** (kit, shade.js): they were rows of dark dots at arm's length. In a skin of your own: never take `dFdx` of a `smoothstep` that is thinner than a pixel; take it of the smooth value inside and multiply by the steepness.
@@ -14,8 +10,6 @@
 - **The modelling kit of the vehicles works in a worker** (`roadside`): js/traffic/kit.js has no three.js, js/traffic/mesh.js adds `geo()`. Nothing changes for who imports mesh.js.
 - **`copyTextureToTexture()` stops the main thread** (`roadside`): it asks the card for its state several times. For uploads that happen while one walks, write with `gl.texSubImage2D`
   through `renderer.state.bindTexture`, as js/th/roadside/pile.js does.
-<<<<<<< HEAD
-=======
 - **The loading screen moves from the first second** (`hud`, index.html; found and first repaired by `eyes`): on the packed page "Starting" stood still for 12 s on a line of 4 Mbit/s and 30 s on one of 1.5. Now the script in index.html counts what has arrived (up to 30 %) and then takes over the share that js/main.js writes into `#loadText`, which stays as it was for whoever reads it, but is seen only when it is not a share. It says when the line is slow or gone, and offers another try when a file does not come.
 - **Gas held against the car in front no longer pins it there** (`eyes`, `knock()` in js/traffic/sim.js): every light touch from behind took speed from the car that was touched, so at the first queue the whole street crawled at 2 km/h until one let go. tools/test/nudge.mjs watches it (start it with `--import ./tools/dev/drive/hook-game.mjs`).
 - **Phones** (`eyes`, play.css, for `hud` to know): the words of the start stay where they are and the page's bar no longer stands behind them; sideways the map's plus is clear of "Close" and "Get out" clear of the camera; the wardrobe's class `.first` is now `.myself`, because it lifted the whole `#hud.first` by 12 px.
@@ -24,7 +18,6 @@
 - **`keepers(P, rows, hours, first)`** (`gulf`, js/th/market/keepers.js): a seated seller on a stool behind each `stall()` of kit/houses.js, [x, z, turn, y] as the stall was put.
 - **Speedboats and tour boats have a bottom, buoys a rope** (`gulf`, js/th/andaman.js): keel, engine legs and screws for those who dive below. Nothing to change.
 - **Whoever offers incense or alms wears no Muslim headscarf** (`gulf`, js/th/folk/cast.js): goes by role `giver` and the acts `pray`, `before the urn`, `offer`, `give`, `wai`; add new rites to RITES there.
->>>>>>> origin/th/next
 - **Wish of `roadside` to `people`: a gesture for who gives food to the monks**. The `giver` behind the alms table (js/th/roadside/company.js) stands with `act: 'clasp'`.
   Right would be: shoes off, a spoon of rice from a bowl into the monk's bowl, then joined hands and a bowed head while he goes on. When the new crowd has it,
   name the `act` here and `roadside` sets it.
