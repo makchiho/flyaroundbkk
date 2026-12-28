@@ -2,7 +2,7 @@
 // measure in a worker; here they share one buffer, cut into places, and are drawn all at once: a draw each for skin, cloth and hair. What
 // belongs to one person (bones, colours, face, how far they have faded in) is a row of a small table that the shaders look up.
 //
-//   const C = new Close({ big: 4, small: 22 })
+//   const C = new Close({ big: 4, small: 22, budget: 0 })
 //   C.show(persons, eye, dt)     persons as in mind.js, nearest first, each posed: p.body (pose.js), p.fit (fit.js)
 //                                sets p.shown 0..1: how much of them is drawn here; the crowd draws the rest, dot for dot
 //   C.stats                      { people, tris, waiting, ms, made: bodies so far, sewing: seconds the worker took for them }
@@ -19,6 +19,10 @@ const PLACE = {
     big: { v: 26000, i: 126000, detail: 0.35 },
     small: { v: 9800, i: 48000, detail: 0.22 },
   },
+  // on phones the tailor thins each body (js/play/hero/thin.js): [triangles aimed at, metres a surface may move for that]. A thinned `big` one looks more like
+  // the full one than a whole `small` one does, with fewer triangles than that
+  FEW = { big: [8000, 0.005], small: [4500, 0.006] },
+  COST = { big: 8000, small: 4900 }, // what they really come to, on average of eight roles
   OWN = COUNT * 3, // the first texel of a row after the bones
   // texels of a row from there on
   T = {
@@ -185,7 +189,8 @@ void main() {
 `;
 
 export class Close {
-  constructor({ big = 4, small = 22 } = {}) {
+  constructor({ big = 4, small = 22, budget = 0 } = {}) {
+    this.budget = budget; // triangles for all of them together; 0: no limit and whole bodies
     const places = [];
     let v = 0,
       i = 0;
@@ -320,6 +325,7 @@ export class Close {
         id: this.serial,
         look: fit.look,
         detail: PLACE[kind].detail,
+        most: this.budget && FEW[kind],
         d: d + (kind === 'big' ? 3 : 0),
       });
       if (this.shapes.size > 90) {
@@ -435,7 +441,14 @@ export class Close {
     // who should be here, and who of them at the finer level
     const here = new Map(); // person -> wants the finer body
     let waiting = 0,
-      fines = 0;
+      fines = 0,
+      left = this.budget || 1e9;
+    // the nearest may always have the finer body, the next one only if there is enough for all the others
+    const all = Math.min(
+        persons.reduce((n, p) => n + (p.fit && !p.leaving ? 1 : 0), 0),
+        this.most,
+      ),
+      finest = Math.max(1, Math.floor((left - all * COST.small) / (COST.big - COST.small)));
     for (const p of persons) {
       p.shown = 0;
       if (!p.fit || p.leaving || here.size >= this.most) continue;
@@ -444,8 +457,9 @@ export class Close {
       if (brief && !p.places.big && !p.places.small) continue;
       // the two kinds are counted apart: whoever is too far off for a finer body must find one of the coarser places, else the first of all
       // would wait for good behind others who keep theirs
-      const fine = fines < this.big && p.d < (p.places.big ? 8 : 7) && (!brief || !!p.places.big);
+      const fine = fines < Math.min(this.big, finest) && p.d < (p.places.big ? 8 : 7) && (!brief || !!p.places.big);
       if (!fine && here.size - fines >= this.small) continue;
+      if ((left -= COST[fine ? 'big' : 'small']) < 0) continue; // the crowd's figure does
       if (fine) fines++;
       here.set(p, fine);
     }
