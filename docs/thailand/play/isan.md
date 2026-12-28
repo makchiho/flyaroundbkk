@@ -9,6 +9,7 @@ eastern Northeast. "Keys" means: a robot decides where to go, but its hands pres
 | isan/complete | computer, keys | from the first word to the card, twice; every line looked at |
 | isan/doors | computer, keys | to the card; the drive up, the scene and the picture looked at |
 | isan/rocket, isan/morlam | computer, keys | from the first word to the card; every scene looked at |
+| isan/naga | computer, keys | from the first word to the card, after the mending; then the race was made shorter |
 | the others | computer | not yet |
 | isan/ring | iPhone, thumbs | from the first word to the card; every scene looked at |
 | isan/naga | iPhone, thumbs | from the first word to the card (before the mending); the scenes looked at again after it |
@@ -36,3 +37,5 @@ eastern Northeast. "Keys" means: a robot decides where to go, but its hands pres
 | naga | the scale is held before the old man's face while the words say that it sinks | 2 | mended: one sees it sink beside the boat |
 | every story | the boat or car one is told to get into appears only when the talk is over | 2 | mended in engine.js: it stands there from the first word |
 | every scene that begins in a vehicle, phone | the dial of the radio stays in the middle of the picture | 2 | mended in play.css |
+| naga | five minutes of straight water after the rival is overtaken; "mind that tree stump", "see the froth?": neither is there | 2 | mended: two kilometres instead of three and a half, other words |
+| naga | Ploy twice: beside one in the boat, and still at the wheel of her own behind | 1 | mended for every story (`walkers` in world.js) |

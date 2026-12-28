@@ -187,9 +187,7 @@ phonphisai-pier shore phonphisai @103.0780,18.0290
 phonphisai-water water phonphisai 266435,478155 m=8
 phonphisai-out water phonphisai 266480,478285 m=20
 mekong-1 water phonphisai 266500,479300 m=60
-mekong-2 water phonphisai 266450,480200 m=60
-mekong-3 water phonphisai 266300,480900 m=60
-mekong-deep water phonphisai 266150,481500 m=60
+mekong-deep water phonphisai 266450,480200 m=60
 khonkaen-road road khonkaen 242320,298162
 khonkaen-south road khonkaen 241950,296750 cls=primary,trunk
 phuwiang-gate road khonkaen2 192000,327250 cls=any

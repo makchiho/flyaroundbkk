@@ -230,9 +230,7 @@ export default {
   'phonphisai-water': [266435, 478155, 'water', 19],
   'phonphisai-out': [266480, 478285, 'water'],
   'mekong-1': [266500, 479300, 'water'],
-  'mekong-2': [266450, 480200, 'water'],
-  'mekong-3': [266316.9, 480903.5, 'water'],
-  'mekong-deep': [266150, 481500, 'water', 0],
+  'mekong-deep': [266450, 480200, 'water', 0],
   'khonkaen-road': [242300, 297931, 'road', 194],
   'khonkaen-south': [241974, 296649, 'road', 194],
   'phuwiang-gate': [182960, 326908, 'road', 259], // the road past the museum into the park

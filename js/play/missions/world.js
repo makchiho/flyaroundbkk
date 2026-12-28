@@ -519,6 +519,8 @@ const wades = (E, N) => {
 };
 function walkers(dt) {
   let k = 0;
+  // whoever has left their own boat or car for a scene is not at its wheel any more, though it lies there still
+  for (const [key, m] of movers) if (m.api && !m.loose && actors.has(m.who)) helm(m, key);
   for (const [id, a] of actors) {
     a.api?.step?.();
     if (a.wears && a.api?.beast) onNose(a.wears, a.api.beast());

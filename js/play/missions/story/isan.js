@@ -570,7 +570,7 @@ export default [
     after: ['isan/ring'],
     at: 'phonphisai-pier',
     who: 'son',
-    minutes: 7,
+    minutes: 5,
     online: { n: [1, 4], how: 'together' },
     items: ['nongkhai'],
     gives: { baht: 1800, stamp: 'mekong', outfit: 'river-cloth', clue: 'river' },
@@ -587,7 +587,7 @@ export default [
         ['son', 'บ่มี แต่ข้อยจ่ายค่าเช่าให้ทุกปี กันไว้', 'There isn’t. I pay it rent every year. To be safe.'],
       ], { scene: { hour: 17.7, sky: 'clear' } }), // prettier-ignore
       ride('longtail', 'phonphisai-water', { as: 'sonboat', with: 'son' }),
-      race('ploy', ['phonphisai-water', 'phonphisai-out', 'mekong-1', 'mekong-2', 'mekong-3', 'mekong-deep'], {
+      race('ploy', ['phonphisai-water', 'phonphisai-out', 'mekong-1', 'mekong-deep'], {
         kind: 'speedboat',
         by: 'longtail',
         pace: 11,
@@ -602,10 +602,15 @@ export default [
             ['son', 'ล้านเดียว? พญานาคบ่ขายดอก', 'A million? The Naga wouldn’t sell for that.'],
           ],
           [
-            ['ploy', '(โทรโข่ง) สองล้าน! ...แล้วก็ระวังตอไม้!', '(megaphone) Two million! ...Also mind that tree stump!', { at: 0.4 }],
-            ['son', 'หลบซ้าย น้ำตรงนี้มันหมุน เห็นฟองบ่', 'Keep left. The water turns here. See the froth?'],
+            [
+              'ploy',
+              '(โทรโข่ง) สองล้าน! ...เครื่องเรือลุงเสียงแย่มากนะ!',
+              '(megaphone) Two million! ...Your engine sounds awful!',
+              { at: 0.4 },
+            ],
+            ['son', 'มันดังจั่งซี้มาสามสิบปีแล้ว บ่เคยจมจักเทื่อ', 'It has for thirty years. Never sunk once.'],
           ],
-          [['son', 'ถึงแล้ว ดับเครื่อง ดับทุกอย่าง', 'We’re here. Engine off. Everything off.', { at: 0.88 }]],
+          [['son', 'ถึงแล้ว ดับเครื่อง ดับทุกอย่าง', 'We’re here. Engine off. Everything off.', { at: 0.97 }]],
         ],
       }),
       until(19.4, { goal: ['ลอยเรือ เงียบ ๆ', 'Let her drift. Quiet now.'], music: 'none' }),
@@ -617,6 +622,7 @@ export default [
           shots: {
             0: ['wide', 'son'],
             1: ['two', 'ploy', 'you'],
+            2: ['spot', [2.9, -2.3, 1.95], [0.1, -4.55, 1.75], 32, 0],
             4: ['spot', [3.7, -5.1, 1.25], [1.55, -3.2, 0.12], 34, 0.03],
             5: ['close', 'son'],
             6: ['spot', [4.5, -12, 2.6], [-0.5, 8, 4.6], 50, 0.05],
