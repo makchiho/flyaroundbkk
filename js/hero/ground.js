@@ -887,7 +887,7 @@ export async function init({ still }) {
   return true;
 }
 // Call once every part has named its lights with addPool()
-export async function bakeLight() {
+export async function bakeLight(still) {
   if (!data) return;
   const foot = [];
   await grab(new URL('data/hero.json', document.baseURI))
@@ -901,7 +901,7 @@ export async function bakeLight() {
     shops = data.front;
     const what = { pools, front: data.front, walk: data.walk, track: data.track, foot },
       here = () => baking && later(() => light(lamplight(what)));
-    if (!globalThis.OffscreenCanvas || !globalThis.Worker) return here();
+    if (still || !globalThis.OffscreenCanvas || !globalThis.Worker) return here(); // (a single picture waits for no helper)
     const w = new Worker(new URL('./lamplight-worker.js', import.meta.url), { type: 'module', name: 'lamplight' });
     w.onmessage = ({ data: map }) => (w.terminate(), light(map));
     w.onerror = () => (w.terminate(), here());
