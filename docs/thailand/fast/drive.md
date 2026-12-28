@@ -84,8 +84,16 @@ Traffic on foot at Siam after it, two runs: 1.2 and 1.5 middle, 2.6 and 3.3 hund
 ## Streets a few at a time, and the packed bench once more
 
 Every 45 m it was settled anew who wakes and who sleeps, and after a square of streets came or went all crossings were tied together: 3 to 5 ms each in one piece. Now
-both go on for 1.2 ms a picture. Gliding at 80 km/h, 4000 pictures: the longest such share 1.3 and 1.9 ms (two runs), but for one picture each of 5.0 and 3.1 ms.
-That is `stream()` in js/traffic.js alone. The traffic as a whole at 80 km/h is no quicker for it (three runs each in turns, machine slower than in the morning): middle
+both go on for 1.2 ms a picture. A first count here said that nothing but one picture in 4000 took longer; that was wrong, it left out the first forty of every kind of
+work and with them all the rare ones. Gliding at 80 km/h at 18:00, 4000 pictures, longest of its kind in `stream()` (js/traffic.js), two runs before and three after:
+
+| | before | after |
+| --- | --- | --- |
+| which streets are closed (Khao San Road counted, though 4 km off; 10 MB of garbage) | 13.5, 12.7 ms | 0.1, 0.1, 0.1 |
+| parked cars of a square, now a few streets at a time | 10.0, 5.2 | 1.5, 1.3, 1.2 |
+
+What is left are two to five pictures in 4000 of 2 to 5 ms. Hardly any memory is asked for or cleared in them, and they fall just as well on pictures in which there is nothing
+to do: most likely the machine doing something else. Near a closed street (Khao San after 18:00) the closing is still done in one piece; not measured there. The traffic as a whole at 80 km/h is no quicker for it (three runs each in turns, machine slower than in the morning): middle
 1.7 1.8 1.7 -> 1.6 1.7 1.9, hundredth 7.5 8.2 8.3 -> 6.6 7.5 8.8 ms. What is left there are single slow steps of the simulation. tools/test/bits.mjs: the same crossings
 as in one go. The driving is the same to the last bit.
 
