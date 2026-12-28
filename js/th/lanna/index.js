@@ -47,7 +47,9 @@ export function relic(
     // each a lotus base of its own with a pair of bands, drawn in a little further than the one below
     const t = th / n, r = r0 + ((r1 - r0) * i) / max(1, n - 1), a = r * 0.9, d = (k) => a + (r - a) * k; // prettier-ignore
     ink(g, 'ring');
-    round_([[d(1), y], [d(1), y + t * 0.13], [d(0.8), y + t * 0.15], [d(0.62), y + t * 0.24], [d(0.2), y + t * 0.36], [d(0), y + t * 0.4, 0.75], [d(0), y + t * 0.46, 0.75], [d(0.34), y + t * 0.48], [d(0.42), y + t * 0.525], [d(0.34), y + t * 0.57], [d(0.05), y + t * 0.585, 0.75], [d(0.34), y + t * 0.6], [d(0.42), y + t * 0.645], [d(0.34), y + t * 0.69], [d(0), y + t * 0.7, 0.75], [d(0.12), y + t * 0.76], [d(0.5), y + t * 0.88], [d(0.62), y + t * 0.92], [d(0.62), y + t]]); // prettier-ignore
+    // on a tower hardly higher than a man the bands are a finger wide: from some metres away only their light and dark is left
+    if (g.close ? g.thrift && t * g.scale < 0.3 : !g.shows(t * 0.1)) round_([[d(1), y], [d(0.8), y + t * 0.14], [d(0), y + t * 0.4, 0.75], [d(0.42), y + t * 0.53], [d(0.05), y + t * 0.585, 0.75], [d(0.42), y + t * 0.645], [d(0), y + t * 0.7, 0.75], [d(0.62), y + t * 0.92], [d(0.62), y + t]]); // prettier-ignore
+    else round_([[d(1), y], [d(1), y + t * 0.13], [d(0.8), y + t * 0.15], [d(0.62), y + t * 0.24], [d(0.2), y + t * 0.36], [d(0), y + t * 0.4, 0.75], [d(0), y + t * 0.46, 0.75], [d(0.34), y + t * 0.48], [d(0.42), y + t * 0.525], [d(0.34), y + t * 0.57], [d(0.05), y + t * 0.585, 0.75], [d(0.34), y + t * 0.6], [d(0.42), y + t * 0.645], [d(0.34), y + t * 0.69], [d(0), y + t * 0.7, 0.75], [d(0.12), y + t * 0.76], [d(0.5), y + t * 0.88], [d(0.62), y + t * 0.92], [d(0.62), y + t]]); // prettier-ignore
     if (!eight || i === n - 1) round_([[d(0.62), y + t], [min(d(0.62), bell[0] * 1.15), y + t]]); // prettier-ignore
     y += t;
   }

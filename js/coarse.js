@@ -164,6 +164,37 @@ export function pack([a, k, scaled], name) {
   }
   return [a, k, scaled];
 }
+/** The normals of a shape as three.js works them out (computeVertexNormals), to the last bit, ready packed: in a worker, for a shape of a
+ *  hundred thousand corners holds the page up for a tenth of a second and more. p: corners, ix: triangles */
+export function normals(p, ix) {
+  const n = new Float32Array(p.length);
+  for (let t = 0; t < ix.length; t += 3) {
+    const a = ix[t] * 3,
+      b = ix[t + 1] * 3,
+      c = ix[t + 2] * 3,
+      x1 = p[c] - p[b],
+      y1 = p[c + 1] - p[b + 1],
+      z1 = p[c + 2] - p[b + 2],
+      x2 = p[a] - p[b],
+      y2 = p[a + 1] - p[b + 1],
+      z2 = p[a + 2] - p[b + 2],
+      x = y1 * z2 - z1 * y2,
+      y = z1 * x2 - x1 * z2,
+      z = x1 * y2 - y1 * x2,
+      // three.js reads all three before it writes: a triangle with one corner twice counts once there
+      [a0, a1, a2, b0, b1, b2, c0, c1, c2] = [n[a], n[a + 1], n[a + 2], n[b], n[b + 1], n[b + 2], n[c], n[c + 1], n[c + 2]];
+    ((n[a] = a0 + x), (n[a + 1] = a1 + y), (n[a + 2] = a2 + z));
+    ((n[b] = b0 + x), (n[b + 1] = b1 + y), (n[b + 2] = b2 + z));
+    ((n[c] = c0 + x), (n[c + 1] = c1 + y), (n[c + 2] = c2 + z));
+  }
+  for (let i = 0; i < n.length; i += 3) {
+    const k = 1 / (Math.sqrt(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2]) || 1);
+    n[i] *= k;
+    n[i + 1] *= k;
+    n[i + 2] *= k;
+  }
+  return pack([n, 3, false], 'normal')[0];
+}
 function same(a, k, i, j) {
   for (let q = 0; q < k; q++) if (a[i * k + q] !== a[j * k + q]) return false;
   return true;

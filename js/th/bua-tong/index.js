@@ -27,7 +27,7 @@ export function build(P) {
     const [a, b] = [CUTS[i - 1], CUTS[i]];
     // soft: the feet find this ground by themselves (js/land/patch.js), and in it the water
     P.part('lime ' + i, { near: 120, close: 16, solid: false }, (g) => {
-      const side = [1.5, 0.3, 0.14][g.level], W = max(width(a), width((a + b) / 2), width(b)) + EDGE, n = round((2 * W) / side), m = round((run(b) - run(a)) / side); // prettier-ignore
+      const side = [1.5, 0.3, g.thrift ? 0.18 : 0.14][g.level], W = max(width(a), width((a + b) / 2), width(b)) + EDGE, n = round((2 * W) / side), m = round((run(b) - run(a)) / side); // prettier-ignore
       g.ink('rock', LIME, { age: 0 });
       grid(g, n, m, (k, j) => {
         const z = b + ((a - b) * j) / m, s = (k / n) * 2 - 1, x = middle(z) + s * (width(z) + EDGE), e = 0.06; // prettier-ignore

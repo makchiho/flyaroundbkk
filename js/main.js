@@ -11,7 +11,7 @@ import { ui } from './ui.js';
 import { SPOTS, MORE, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
-import { sheets, waiting, queue, hold, hooks, making, apart } from './hooks.js';
+import { sheets, waiting, queue, hold, hooks, making, apart, places } from './hooks.js';
 import { fell } from './fell.js';
 import { stayAwake } from './doze.js';
 import { setAvenues } from './lightmap.js';
@@ -331,6 +331,40 @@ async function boot() {
   gov.kind = (phone ? 'phone' : 'desk') + (LIGHT ? ' light' : ''); // which ladder, for ?bench
   window.B.gov = gov;
   document.addEventListener('visibilitychange', () => gov.pause(1500));
+  // What stands beside or behind the eye is not in the first picture: nobody waits for it, and it goes up right after, the nearest first.
+  // (The flight looks west along Rama I at first, with six of the nine blocks of Siam at its back: two fifths of the work on the district.)
+  const beside = (points, wide) => {
+    const e = E.camera.position,
+      d = E.camera.getWorldDirection(new THREE.Vector3()),
+      half = Math.atan(Math.tan((E.camera.fov * Math.PI) / 360) * Math.max(1, E.camera.aspect)) + 0.2; // and a little, for it moves
+    return points.every(([x, y]) => {
+      const dx = x - e.x,
+        dz = -y - e.z,
+        l = Math.hypot(dx, dz);
+      return l > wide + 15 && Math.acos((dx * d.x + dz * d.z) / l / (Math.hypot(d.x, d.z) || 1)) > half + Math.asin(wide / l);
+    });
+  };
+  const steep = Math.abs(E.camera.getWorldDirection(new THREE.Vector3()).y) > 0.8; // from high above all of it is in sight
+  if (home() && !steep) {
+    apart.after = new Set();
+    const kits = mods.hero?.hero?.kits || {};
+    for (const [name, at] of places) {
+      const n = name.replace(/^siam /, ''),
+        L = kits[n]?.list;
+      // (a phone sees less far, and takes the block one stands in with it: js/hero/index.js says which)
+      if (
+        E.Q.slim && kits[n]?.at
+          ? !mods.hero.hero.first(n)
+          : L?.length
+          ? beside(
+              L.flatMap((b) => b.foot || [b.c]),
+              0,
+            )
+          : beside(at, 500)
+      )
+        apart.after.add(name);
+    }
+  }
   // How much of the district modelled building by building is up, where the city has one and the view is near it.
   // near: only the blocks round the eye count, which are built first
   const raised = (near) => {
@@ -339,11 +373,13 @@ async function boot() {
     if (!home() || !h || h.ready || P.has('nohero') || Math.hypot(e.x - 700, e.z) > 4000) return 1;
     let K = Object.values(h.kits).filter((k) => k.at); // the places outside the district have none
     if (near) {
-      const by = E.Q.slim
-        ? Object.keys(h.kits).filter((n) => h.kits[n].at && h.first(n)).map((n) => h.kits[n]) // prettier-ignore
-        : K.filter((k) => Math.hypot(k.at[0] - e.x, k.at[1] + e.z) < FIRST);
-      // on phones the others are not begun before the first picture: whoever waited for them would wait for ever
-      if (!by.length && K.length && E.Q.slim) return 1;
+      const all = K.length;
+      K = Object.keys(h.kits)
+        .filter((n) => h.kits[n].at && (apart.after ? !apart.after.has('siam ' + n) : !E.Q.slim || h.first(n)))
+        .map((n) => h.kits[n]);
+      // the others are not begun before the first picture: whoever waited for them would wait for ever
+      if (all && !K.length) return 1;
+      const by = E.Q.slim ? K : K.filter((k) => Math.hypot(k.at[0] - e.x, k.at[1] + e.z) < FIRST);
       if (by.length) K = by;
     }
     if (near && K.length && K.every((k) => k.stat?.finish !== undefined)) return 1;
@@ -452,6 +488,7 @@ async function boot() {
         $('#load').classList.add('done');
         gov.pause(2000);
         hold(false);
+        apart.after = null;
         initMods(about, true);
         again.watch({ E, C, mods });
         if (P.has('bench'))
