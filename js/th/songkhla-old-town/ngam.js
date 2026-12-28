@@ -1,5 +1,6 @@
 // Nang Ngam Road, the second street of the old town, 180 m from the lake: bakers, sweets, frozen egg ice cream, and a court where noodles are eaten
 // under the stage of the Chinese opera. Line and width of the road: the open map. Houses, shops, names, stage and painting are made up.
+import { groups } from '../groups.js';
 import { COPY } from '../kit/mats.js';
 import { lampPost } from '../kit/parts.js';
 import { stool, table } from '../market/stalls.js';
@@ -170,7 +171,7 @@ export function ngam(P) {
   P.crowd(...court(3.6, -6), 1, 0.2, { y: Y + 0.03, turn: -90, hours: [6.5, 20.5] });
   P.crowd(...court(1.4, 2.4), 3, 0.9, { y: Y + 0.03, turn: 90, snap: { share: 0.5 }, hours: [9, 20] });
   // ---- what is sold before the doors ----
-  P.part('sold', { near: 60, close: 9 }, (g) => {
+  groups(P, 'sold', { near: 60, close: 9, within: 9 }, (g) => {
     g.at(...court(1.2, -4.9).toSpliced(1, 0, Y + 0.03), -90, 1, (g) => sold(g, 'steam'));
     for (const [side, z, kind] of SOLD) g.at(side < 0 ? WEST + 0.62 : EAST - 0.62, up, z, side * -90, 1, (g) => sold(g, kind));
   });

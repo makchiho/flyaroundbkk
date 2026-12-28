@@ -1,5 +1,6 @@
 // The station house: a long house of wood under one roof with three gables, a hall in its middle that is open to street and platform. Its outline is that of the open map
 // (43 by 17 m); how it is divided and the woodwork are my own drawing of a house of 1926.
+import { groups } from '../groups.js';
 import { bench, bell, pot, lampPost } from '../kit/parts.js';
 import { dial } from '../kit/town.js';
 import { roof } from '../kit/roof.js';
@@ -59,7 +60,7 @@ export function house(P) {
     g.pop();
     g.pop();
   });
-  P.part('station house things', { near: 100, close: 16 }, (g) => {
+  groups(P, 'station house things', { near: 100, close: 16, within: 9 }, (g) => {
     const y = TOP;
     // over the platform: the name, a clock with two faces, the bell
     for (const [z, t] of [[-9.1, 180], [-9.0, 0]]) g.at(0, y + 2.3, z, t, 1, (g) => P.sign(g, ['หัวหิน', 'HUA HIN'], 3.6, 0.85, { back: 0xf6f0dc, ink: 0x7a2418, frame: RED })); // prettier-ignore
