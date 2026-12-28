@@ -806,6 +806,10 @@ export class Kit {
   site(o) {
     this.lent.add(this.sys.field.site(o));
   }
+  /** Are its big shapes on the graphics card, and their arrays let go of? */
+  sent() {
+    return [this.wallMesh, this.solidMesh].every((o) => !o?.g.attributes.position?.array);
+  }
   // takes the block down again, finished or not, with everything it gave to what all blocks share. To have it back, build it with a new kit
   fall() {
     this.gone = true; // what is still queued does nothing
