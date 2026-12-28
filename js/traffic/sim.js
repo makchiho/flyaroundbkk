@@ -962,7 +962,7 @@ const unseen = (v) => !seen.not || seen.not(v.x, v.y),
   // may it dissolve, for whoever sits at the wheel at x, y?
   away = (v, g) => {
     const d = dist(v.x - g.x, v.y - g.y);
-    return d > seen.NEAR || (d > seen.JAM && !!seen.behind?.(v.x, v.y, v.h));
+    return d > seen.NEAR || (d > seen.JAM && !!seen.behind?.(v.x, v.y, v.h) && seen.behind(v.rx, v.ry, v.rh));
   };
 const spot4 = [0, 0, 0, 0],
   unseenAt = (w, p) => !seen.not || (at(w, p, 0, spot4), seen.not(spot4[0], spot4[1]));
@@ -982,6 +982,42 @@ export function join(v) {
   q.splice(i, 0, v);
   v.v = 0;
   cars.add(v);
+}
+const lies = new Float64Array(2); // how far along its street x, y is, and how far from the middle of the lane
+/** where that is on the lane of v, looked for some way behind and before where it was: [metres along, metres off, heading of the lane], or null */
+export function beside(v, x, y) {
+  const w = v.lane.way;
+  if (w.dead || !w.on || w.e.shut || w.e.still) return null;
+  lies[1] = 1e9;
+  for (let p = Math.max(0.1, v.p - 30); p < Math.min(w.len, v.p + 60); p += 0.5) {
+    at(w, p, v.lane.o + v.j, spot4);
+    const d = dist(spot4[0] - x, spot4[1] - y);
+    if (d < lies[1]) ((lies[1] = d), (lies[0] = p));
+  }
+  if (lies[1] > 1e8) return null;
+  return [lies[0], lies[1], at(w, lies[0], v.lane.o + v.j, spot4)[3], spot4[0], spot4[1]];
+}
+/** Whoever was pushed out of the traffic drives on from where it stands: x, y its front axle, an its heading. false: there is no room yet */
+export function rejoin(v, x, y, an) {
+  const b = beside(v, x, y);
+  if (!b) return false;
+  const [p, , , lx, ly] = b;
+  for (const u of v.lane.q) if (u.p - u.L < p + 1.5 && u.p > p - v.L - 1.5) return false;
+  v.p = p;
+  join(v);
+  v.x = x;
+  v.y = y;
+  v.an = an;
+  v.rx = x - Math.cos(an) * v.wb;
+  v.ry = y - Math.sin(an) * v.wb;
+  v.ex = x - lx;
+  v.ey = y - ly;
+  v.ed = 0;
+  v.el = 7 + b[1] * 4;
+  v.turned = 0;
+  v.wait = v.mad = v.daze = v.held = 0;
+  v.past = null;
+  return true;
 }
 /** puts one of our own there, fit as outfit() gives it, and takes away who is in its place or within so many metres ahead */
 export function place(lane, p, fit, ahead = 22) {

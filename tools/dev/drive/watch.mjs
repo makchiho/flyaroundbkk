@@ -8,13 +8,14 @@ const PLACES = {
     siam: ['100.5335,13.7457', 90, 3],
     country: ['100.0620,14.0180', 0, 5.5],
     express: ['100.5480,13.7440', 0, 0.5],
-    chiangmai: ['98.9930,18.7880', 180, 4.4],
+    chiangmai: ['98.9868,18.7883', 180, 4.4],
   },
   args = process.argv.slice(2),
   ALL = args.includes('--all'),
   [where = 'siam', mins = 4, near = 150] = args.filter((a) => a[0] !== '-'),
   [at, yaw, cls] = PLACES[where] || [where.split(',').slice(0, 2).join(','), +where.split(',')[2] || 0, 4.4];
 process.argv.splice(2, 99, `${at},${yaw}`);
+if (where === 'chiangmai') process.env.OPEN = '100.5335,13.7457';
 globalThis.STAY = true;
 await import('../walk/ingame.mjs');
 const { E, C, play, solid, O, wait, step } = globalThis,
@@ -87,9 +88,10 @@ function look(dt) {
   t += dt;
   m4.multiplyMatrices(E.camera.projectionMatrix, E.camera.matrixWorldInverse.copy(E.camera.matrixWorld).invert());
   const now = new Map(),
-    put1 = (v, what, x, y, z, gone, speed) => now.set(v, { what, X: x + O.x, y, Z: z + O.z, gone, speed });
+    put1 = (v, what, x, y, z, gone, speed, c) =>
+      now.set(v, { what, X: x + O.x, y, Z: z + O.z, gone, speed, lane: c?.lane, at: c?.p });
   for (const v of cars)
-    if (!v.own) put1(v, 'car', (v.x + v.rx) / 2, v.h, -(v.y + v.ry) / 2, Math.max(v.fade || 0, v.quit || 0), v.v);
+    if (!v.own) put1(v, 'car', (v.x + v.rx) / 2, v.h, -(v.y + v.ry) / 2, Math.max(v.fade || 0, v.quit || 0), v.v, v);
   for (const P of Tr.parked.values()) for (const v of P) put1(v, 'parked', v.x, v.y ?? eye.y - 1.5, v.z, 0, 0);
   for (const s of play.vehicles.stands) put1(s, s.driven ? 'mine' : 'stand', s.x, s.y, s.z, 0, Math.hypot(s.vx || 0, s.vz || 0));
   for (const b of river.boats || []) if (b.at) put1(b, 'boat', b.at[0], 0, -b.at[1], 0, b.v);
@@ -107,7 +109,7 @@ function look(dt) {
             o,
             'leapt ' + l.toFixed(1),
             v,
-            `from ${p.X.toFixed(1)},${p.Z.toFixed(1)} to ${o.X.toFixed(1)},${o.Z.toFixed(1)} v ${o.speed.toFixed(1)}`,
+            `from ${p.X.toFixed(1)},${p.Z.toFixed(1)} to ${o.X.toFixed(1)},${o.Z.toFixed(1)} v ${o.speed.toFixed(1)} ${o.lane ? `${v.k} ${v.p.toFixed(1)} of ${v.lane.way.len.toFixed(1)}, was ${p.at?.toFixed(1)} on ${p.lane === v.lane ? 'the same' : 'one of ' + p.lane?.way.len.toFixed(1)}, eased ${v.ed.toFixed(1)}/${v.el.toFixed(1)}, ${v.ex.toFixed(1)},${v.ey.toFixed(1)}, off ${v.off.toFixed(1)}` : ''}`,
           );
         if (o.gone > 0 && !p.gone) put(o, 'fades', v, 'quit or fade');
       }
@@ -184,6 +186,15 @@ for (let round = 0; t < until; round++) {
     events.length = quiet; // it has put the car there itself
     if (r === 'no lane') return r;
     return globalThis.pilot(Math.min(75, until / 3), round % 2 ? 40 : 70, { cls });
+  });
+  await act('full speed into them', async () => {
+    let n = 0;
+    play.on('bump', () => n++);
+    for (let k = 0; k < 4; k++) {
+      await go(5, { gas: 1, steer: [0.1, -0.1, 0.05, 0][k] });
+      await go(1.5, { back: 1, steer: 0.5 });
+    }
+    return { bumps: n, hurt: play.vehicles.stands.filter((s) => s.hurt).length };
   });
   await act('out, and look back', async () => {
     await go(2, { back: 1 });

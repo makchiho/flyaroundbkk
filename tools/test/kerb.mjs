@@ -11,6 +11,8 @@ const D = new URL('../../js/', import.meta.url).href,
   loud = process.argv.includes('-v'),
   H = 0.1,
   R = 0.28; // half as wide as the shoulders
+let seed = 7; // the same dice every time: one bike in a thousand does brush by, in one lane 5.4 m wide
+Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 let [touched, passed, stopped, places] = [0, 0, 0, 0];
 const dens = sim.busy(17);
 for (const [name, id, N] of [

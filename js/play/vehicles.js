@@ -227,7 +227,8 @@ export function hail(ride) {
   const was = ride.from,
     s = take(ride);
   s.asked = 14; // seconds that the driver waits for you to get in
-  if (was === 'traffic') out(s);
+  if (was === 'traffic' || (s.hurt && s.car)) out(s);
+  s.hurt = null;
   play.tell('hail', s);
   return s;
 }
@@ -320,15 +321,28 @@ function goOn(s) {
 export function shove(b, h) {
   const { ride } = b;
   if (!ride) return;
-  if (ride.from === 'traffic') {
+  const kick = hypot(h.jx, h.jz) / SPECS[ride.id || 'sedan'].mass; // by so many metres a second it is faster or slower afterwards
+  if (ride.from === 'traffic' && (kick < 0.8 || !ride.id)) {
     const k = 0.6 / SPECS[ride.id || 'sedan'].mass;
     Tr.sim.knock(b.id, h.dx + h.jx * k * 0.2, -(h.dz + h.jz * k * 0.2), h.hard);
     return;
   }
   if (!ride.id) return; // a street kitchen stays where it is
+  const drove = ride.from === 'traffic' ? ride.v : null;
   if (ride.from === 'parked' && h.hard < 0.25 && hypot(h.dx, h.dz) < 0.004) return;
   const s = take(ride),
     m = s.S.mass;
+  if (drove) {
+    // out of its lane and on its own four wheels, with the driver in it
+    s.vx = drove.v * cos(s.a);
+    s.vz = -drove.v * sin(s.a);
+    s.hurt = { t: 0, rest: 1.2 + Math.random() * 1.8, kick: 0, leg: 0, said: false, lost: 0 };
+  }
+  if (s.hurt) {
+    s.hurt.t = 0;
+    s.hurt.kick = max(s.hurt.kick, kick);
+    s.hurt.on = false;
+  }
   s.x += h.dx;
   s.z += h.dz;
   s.vx += h.jx / m;
@@ -337,10 +351,117 @@ export function shove(b, h) {
   const rx = h.x - s.x,
     rz = h.z - s.z,
     turn = (rz * h.jx - rx * h.jz) / (m * (s.S.size[0] ** 2 + s.S.size[1] ** 2) * 0.1);
-  s.va = max(-2.5, min(2.5, s.va + turn));
+  s.va = max(-4, min(4, s.va + turn));
   s.asked = 0;
-  if (s.car) s.car = null;
+  if (s.car && !s.hurt) s.car = null;
   if (h.hard > 1.5) dent(s, h.x, s.y + s.S.size[2] * 0.42, h.z, h.jx, h.jz, h.hard);
+}
+// One of the traffic that was hit slides, spins, stands a moment, hoots, and drives on by itself; from across the street it first shuffles round
+const HOOT = { x: 0, y: 0, h: 0, k: '' },
+  room_ = [];
+/** does something stand or walk at x, z that is not s itself? */
+function taken(s, x, z) {
+  if (play.mode === 'foot' && hypot(x - play.me.x, z - play.me.z) < s.S.size[1] / 2 + 0.6) return true;
+  room_.length = 0;
+  for (const b of solids(x, z, 3, room_)) {
+    const u = (x - b.x) * cos(b.yaw) - (z - b.z) * sin(b.yaw),
+      w = (x - b.x) * sin(b.yaw) + (z - b.z) * cos(b.yaw);
+    if (b.id !== s && abs(u) < b.hl + 0.3 && abs(w) < b.hw + s.S.size[1] / 2) return true;
+  }
+  return false;
+}
+function mend(s, dt) {
+  const u = s.hurt,
+    v = s.car,
+    far = hypot(s.x - play.me.x, s.z - play.me.z);
+  if (!v) return void (s.hurt = null);
+  u.t += dt;
+  const fast = hypot(s.vx, s.vz);
+  // a motorbike that was hit hard lies down, rider and all, and is picked up again
+  if (s.S.two) {
+    const lie = u.kick > 3.5 && !u.on && u.t < 2.6 + u.rest ? 1.25 * (u.lean ??= s.va < 0 ? -1 : 1) : 0;
+    s.roll += (lie - s.roll) * min(1, dt * (lie ? 7 : 3));
+  }
+  if (!u.said && u.t > 0.5) {
+    u.said = true;
+    HOOT.x = s.x;
+    HOOT.y = -s.z;
+    HOOT.h = s.y;
+    HOOT.k = v.k;
+    Tr.sim.told.hoot?.(HOOT);
+  }
+  if (!u.on) {
+    if (fast > 0.3 || u.t < u.rest + (s.S.two && u.kick > 3.5 ? 3.4 : 0)) return;
+    u.on = true;
+    u.t = 0;
+  }
+  // nobody looks any more: it has gone its way
+  if (far > 170 && Tr.sim.seen.not?.(s.x, -s.z)) return void gone(s);
+  const b = Tr.sim.beside(v, s.x, -s.z);
+  if (!b || u.t > 40) return; // it stands there with its lights blinking
+  const axle = v.wb / 2,
+    fx = s.x + cos(s.a) * axle,
+    fy = -s.z + sin(s.a) * axle,
+    askew = abs(wrap(s.a - b[2]));
+  if (b[1] < 3.2 && askew < 0.7) {
+    if ((u.lost -= dt) > 0) return;
+    if (Tr.sim.rejoin(v, fx, fy, s.a)) {
+      s.car = s.hurt = null;
+      return gone(s);
+    }
+    u.lost = 0.4;
+    return;
+  }
+  // to a point of its lane some metres on; when that lies behind it, to and fro
+  const to = atan2(b[4] + sin(b[2]) * 7 + s.z, b[3] + cos(b[2]) * 7 - s.x),
+    off = wrap((b[1] < 3.2 ? b[2] : to) - s.a);
+  u.leg += dt;
+  const back = abs(off) > 0.8 && u.leg % 2.8 > 1.4,
+    pace = (back ? -1.5 : 1.7) * min(1, (u.leg % 1.4) * 3, (1.4 - (u.leg % 1.4)) * 3 + (abs(off) > 0.8 ? 0 : 1));
+  // somebody in the way: it waits
+  const e = sign(pace) * (s.S.size[0] / 2 + 0.7);
+  if (taken(s, s.x + cos(s.a) * e, s.z - sin(s.a) * e)) return void (s.vx = s.vz = 0);
+  s.vx = cos(s.a) * pace;
+  s.vz = -sin(s.a) * pace;
+  s.va = 0;
+  s.a += ((max(-0.55, min(0.55, off * 2)) * abs(pace) * dt) / 1.7) * (2.6 / max(2.6, v.wb));
+}
+/** what slides runs into what stands or drives there, and hands on its share */
+const met = [];
+function pile(s) {
+  const r = min(0.95, s.S.size[1] / 2),
+    m = s.S.mass;
+  met.length = 0;
+  for (const b of solids(s.x, s.z, s.S.size[0] / 2 + 2, met)) {
+    if (b.id === s || b.y0 > s.y + 2 || b.y1 < s.y) continue;
+    const c = cos(b.yaw),
+      n = sin(b.yaw);
+    for (const e of [s.S.size[0] / 2 - r, r - s.S.size[0] / 2]) {
+      const px = s.x + cos(s.a) * e,
+        pz = s.z - sin(s.a) * e,
+        u = (px - b.x) * c - (pz - b.z) * n,
+        w = (px - b.x) * n + (pz - b.z) * c,
+        qu = max(-b.hl, min(b.hl, u)),
+        qw = max(-b.hw, min(b.hw, w)),
+        d = hypot(u - qu, w - qw);
+      if (d >= r || d < 1e-3) continue;
+      const nx = ((u - qu) * c + (w - qw) * n) / d, // from the other one to this
+        nz = ((w - qw) * c - (u - qu) * n) / d,
+        o = SPECS[b.ride?.id || 'sedan'].mass,
+        into = -((s.vx - b.v * c) * nx + (s.vz + b.v * n) * nz),
+        x = b.x + qu * c + qw * n,
+        z = b.z - qu * n + qw * c;
+      s.x += nx * (r - d) * 0.6;
+      s.z += nz * (r - d) * 0.6;
+      if (into < 0.3) break;
+      const j = (1.25 * into * m * o) / (m + o);
+      s.vx += (nx * j) / m;
+      s.vz += (nz * j) / m;
+      shove(b, { x, z, jx: -nx * j, jz: -nz * j, dx: -nx * (r - d) * 0.4, dz: -nz * (r - d) * 0.4, hard: into });
+      if (into > 1.5) play.tell('crash', x, s.y + 0.6, z, into);
+      break;
+    }
+  }
 }
 /** A dent where it was hit; kept on the vehicle for as long as it stands about */
 export function dent(s, x, y, z, jx, jz, hard) {
@@ -379,6 +500,18 @@ function settle(s, dt) {
     s.vx = s.vz = s.va = 0;
     return;
   }
+  if (!S.water && v > 1) pile(s);
+  // its wheels roll on for a moment before the driver brakes, but they do not go sideways
+  if (s.hurt?.t < 0.7 && !s.S.two) {
+    const c = cos(s.a),
+      n = -sin(s.a),
+      along = s.vx * c + s.vz * n,
+      side = s.vz * c - s.vx * n,
+      less = side * max(0, 1 - (7.5 * dt) / max(abs(side), 0.01)),
+      on = along * (1 + ((5.5 - 2) * dt) / max(v, 0.5)); // the rest of its slowing follows below
+    s.vx = c * on - n * less;
+    s.vz = n * on + c * less;
+  }
   const slow = max(0, 1 - ((S.water ? 0.5 * v + 0.1 : 5.5) * dt) / max(v, 0.001));
   if (!S.water || solid.wet(s.x + s.vx * dt, s.z + s.vz * dt) !== null) {
     s.x += s.vx * dt;
@@ -387,7 +520,7 @@ function settle(s, dt) {
   s.a += s.va * dt;
   s.vx *= slow;
   s.vz *= slow;
-  s.va *= Math.exp(-dt * (S.water ? 0.8 : 5));
+  s.va *= Math.exp(-dt * (S.water ? 0.8 : s.hurt ? 2.4 : 5));
   const r = min(0.8, S.size[1] / 2);
   for (const u of [S.size[0] / 2 - r, r - S.size[0] / 2]) {
     const px = s.x + cos(s.a) * u,
@@ -605,9 +738,11 @@ function draw(show, eye, dt) {
   sky.wind = weather.rain;
   tick();
   if (!play.paused) {
-    for (const s of stands) {
+    for (const s of [...stands]) {
       settle(s, dt);
-      if (s.car && !s.driven && (s.asked -= dt) < 0 && !folk.some((f) => f.s === s && f.back)) goOn(s);
+      if (s.driven) s.hurt = null;
+      if (s.hurt) mend(s, dt);
+      else if (s.car && !s.driven && (s.asked -= dt) < 0 && !folk.some((f) => f.s === s && f.back)) goOn(s);
     }
     people(dt);
     if (play.mode !== 'map') moor(dt);
@@ -620,7 +755,7 @@ function draw(show, eye, dt) {
     const d = (s.x - eye.x) ** 2 + (s.z - eye.z) ** 2;
     if (d > 480 ** 2) continue;
     const { colour, variant, tone, seed } = s.look;
-    show(s.k, d + (s.y - eye.y) ** 2, s.x, s.y, s.z, s.a, colour, (s.S.two ? 5 : variant) + 8 * tone, s.pitch, s.S.two && !s.led ? s.roll || 0.12 : s.roll, s.led ? (s.spin = ((s.spin || 0) + s.v * dt * 3) % 6283) : seed * 6, s.led ? 8 + seed : 16 + seed + (s.car ? 8 : 0)); // prettier-ignore
+    show(s.k, d + (s.y - eye.y) ** 2, s.x, s.y, s.z, s.a, colour, (s.S.two && !s.hurt ? 5 : variant) + 8 * tone, s.pitch, s.S.two && !s.led && !s.hurt ? s.roll || 0.12 : s.roll, s.led ? (s.spin = ((s.spin || 0) + s.v * dt * 3) % 6283) : seed * 6, s.led ? 8 + seed : s.hurt ? 8 + seed + (s.hurt.on ? 0 : 1) + ((performance.now() / 420) & 1 ? 6 : 0) : 16 + seed + (s.car ? 8 : 0)); // prettier-ignore
   }
   if (own) {
     const { colour, variant, tone, seed } = own.look;
