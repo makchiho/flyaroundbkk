@@ -16,7 +16,9 @@ import * as yaowarat from './yaowarat/index.js';
 import * as shrewsbury from './shrewsbury/index.js';
 import { hero, raise } from '../hero/index.js';
 import { Kit } from '../hero/kit.js';
-import { guard, from, making, places } from '../hooks.js';
+import { guard, from, hooks, making, places } from '../hooks.js';
+import { home } from '../land/frame.js';
+import { Q } from '../engine.js';
 export const sites = {
   arun,
   palace,
@@ -60,6 +62,21 @@ making.push((x, z, reach) =>
       }).length
     : 0,
 );
+// Phones have no room for these while one is elsewhere in the country (see js/hero/index.js); on return they are built like the first time.
+// Only sites that a kit holds altogether: the others keep things of their own
+const LEAVE = ['silom', 'asok', 'elephant'];
+hooks.shift.push(() => {
+  if (home() || !Q.slim) return;
+  for (const n of LEAVE) {
+    const k = hero.kits[n];
+    if (!k) continue;
+    // its plain shape for the distance is seen again
+    if (k.stat) for (const { o } of sites[n].landmarks) for (const m of [o?.a, o?.b]) if (m) m.visible = true;
+    k.fall();
+    delete hero.kits[n];
+    todo.add(n);
+  }
+});
 export function update(dt, eye) {
   if (hero.field)
     for (const n of todo) {
