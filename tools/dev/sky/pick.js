@@ -1,8 +1,9 @@
 // Which mesh paints this dot? (await import('…/tools/dev/sky/pick.js')).pick(B, x, y, n): x, y from 0 to 1 from the top left; the first n surfaces, one
 // behind the other. Halves of the scene are hidden until one mesh is left. For two walls that fight for the same place.
+const half = (h) =>
+  (h & 0x8000 ? -1 : 1) * (h & 0x7c00 ? 2 ** (((h >> 10) & 31) - 25) * (1024 + (h & 1023)) : (h & 1023) * 2 ** -24);
 export function pick(B, x, y, n = 3) {
   const { E, C } = B,
-    gl = E.renderer.getContext(),
     out = [],
     gone = [];
   // the dot with its depth, straight from the scene's own picture, without lens and smoothing
@@ -13,16 +14,11 @@ export function pick(B, x, y, n = 3) {
       E.renderer.setClearColor(0, 1);
       E.renderer.clear();
       E.renderer.render(E.scene, E.camera);
-      const a = new Float32Array(4);
+      const a = new Uint16Array(4); // half floats
       E.renderer.readRenderTargetPixels(T, px[0], px[1], 1, 1, a);
-      return [...a];
+      return [...a].map(half);
     },
     same = (a, b) => a.every((q, i) => Math.abs(q - b[i]) < 1e-3 + Math.abs(b[i]) * 0.02);
-  const base0 = look();
-  if (base0.every((q) => q === 0)) {
-    // half floats
-    out.push('nothing read');
-  }
   for (let k = 0; k < n; k++) {
     let L = [];
     E.scene.traverseVisible((o) => (o.isMesh || o.isPoints || o.isLine) && L.push(o));

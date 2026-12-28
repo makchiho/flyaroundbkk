@@ -9,7 +9,20 @@ import { COMMON, BOX_VS, POLY_VS, FACADE, FAR_HOUSE } from './glsl.js';
 import { PHONE } from './shade/common.js';
 import * as X from './glsl2.js';
 import { AIR, exposure, hour, initShafts, initSky, setHour, sky, skyReady, skyStep } from './sky/index.js';
-export { AIR, dateHere, exposure, followClock, following, hour, setDay, setHour, sky, skyDirty, sunbeam } from './sky/index.js'; // the light: js/sky/
+export {
+  AIR,
+  dateHere,
+  exposure,
+  followClock,
+  following,
+  hour,
+  lightAt,
+  setDay,
+  setHour,
+  sky,
+  skyDirty,
+  sunbeam,
+} from './sky/index.js'; // the light: js/sky/
 import { LM_VS, LM_FS } from './lmshade.js';
 import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
@@ -2651,7 +2664,8 @@ class Quarter {
     this.u.uCell.value.x += dx;
     this.u.uCell.value.y += dz;
     // the room is measured when it is built, and that may still be to come
-    for (const { box } of this.room ? [...this.sets, { box: this.room }] : this.sets) for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
+    for (const { box } of this.room ? [...this.sets, { box: this.room }] : this.sets)
+      for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
     const c = this.o?.g.boundingSphere.center;
     if (c) ((c.x += dx), (c.z += dz));
   }

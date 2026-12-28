@@ -941,6 +941,11 @@ function keepTime(now) {
   setHour(h, true);
   if (!now) turning = was; // so small a step needs no rough picture first
 }
+/** the light alone, between two hours that everybody is told: for a sun that moves while one looks on */
+export function lightAt(h) {
+  hour = h;
+  relight();
+}
 export function setHour(h, byClock) {
   if (byClock !== true) follow = false;
   const step = Math.abs(((h - hour + 36) % 24) - 12);

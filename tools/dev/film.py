@@ -3,6 +3,7 @@ import sys,numpy as np
 from PIL import Image
 f,w,h=sys.argv[1],int(sys.argv[2]),int(sys.argv[3])
 A=np.fromfile(f,np.uint8).reshape(-1,h,w,3).astype(np.float32)
+if len(A)<2:sys.exit()
 L=A@np.array([.25,.6,.15],np.float32);m=L.mean((1,2));d=np.diff(m)
 print("  light %.1f .. %.1f, largest step %.2f at %d; steps over .8: %s"%(m.min(),m.max(),np.abs(d).max(),np.abs(d).argmax()+1,[(i+1,round(float(q),1)) for i,q in enumerate(d) if abs(q)>.8][:14]))
 if len(L)>4:

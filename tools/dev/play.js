@@ -276,6 +276,7 @@ process.on('SIGINT', () => process.exit(1));
               H = gl.drawingBufferHeight,
               a = new Uint8Array(w * H * 4);
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); // somebody may be reading the last picture
             gl.readPixels(0, 0, w, H, gl.RGBA, gl.UNSIGNED_BYTE, a);
             const q = new Uint8Array(w * H * 3);
             for (let y = 0; y < H; y++)

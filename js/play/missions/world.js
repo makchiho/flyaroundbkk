@@ -1373,6 +1373,7 @@ export function read(dt) {
     const k = min(1, sun.t / sun.sec),
       h = (sun.from + sun.d * k * k * (3 - 2 * k) + 24) % 24;
     if (k >= 1 || (sun.due = (sun.due ?? 0) - dt) < 0) ((sun.due = 0.1), E.setHour(h));
+    else E.lightAt(h); // in every picture, or the shadows go in jerks
     if (k >= 1) sun = null;
   }
   if (pin) {
