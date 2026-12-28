@@ -11,6 +11,7 @@ import { later } from '../../hooks.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { add, remove } from '../../play/solid.js';
 import { water } from '../../land/sea.js';
+import { settled, tell } from './stones.js';
 import { TILE, plant, plotAt, phases } from './garden.js';
 import { THROUGH, DEEP } from './water.js';
 const { hypot, floor, round, sin, cos, PI, max } = Math,
@@ -496,6 +497,13 @@ function* choose(E, N, x, y0, z, R) {
     }
   ready = true;
 }
+// a place has put blocks into the sea: what was planted round them is planted again, with what grows on them
+tell((list) => {
+  for (const [E, N] of list) {
+    const k = `${floor(E / TILE)},${floor(N / TILE)}`;
+    if (tiles.get(k)) (tiles.delete(k), remove('reef:' + k));
+  }
+});
 export function update(eye, T, sites, w, swim) {
   stat.tris = stat.calls = 0;
   const show = (yes) =>
@@ -538,7 +546,17 @@ export function update(eye, T, sites, w, swim) {
       waits++;
       later(() => {
         waits--;
-        tiles.set(k, hypot(site.E - E, site.N - N) < site.r + 80 ? firm(k, plant(i, j, site, w)) : []);
+        tiles.set(
+          k,
+          hypot(site.E - E, site.N - N) < site.r + 80
+            ? firm(
+                k,
+                site.wall
+                  ? plant(i, j, site, w)
+                  : [...plant(i, j, site, w), ...settled(i, j, TILE, w)].sort((a, b) => b[5] - a[5]),
+              )
+            : [],
+        );
         stale = true;
       });
     }

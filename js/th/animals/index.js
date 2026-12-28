@@ -20,6 +20,7 @@ import { site as siteOf } from '../site.js';
 import * as show from './show.js';
 import * as swarm from './swarm.js';
 import * as reef from './reef.js';
+import { grown } from './stones.js';
 import * as deep from './deep.js';
 import * as smoke from './smoke.js';
 import { trees } from './woods.js';
@@ -197,10 +198,12 @@ function sites(eye) {
     show.uGlow.value.copy(f);
     show.uGlowAt.value.set(p.at[0], p.y0, p.at[1], min(p.spec.r ?? 40, 45));
   }
-  // places built by hand say where a macaque may sit
+  // places built by hand say where a macaque may sit, and what grows on their blocks in the sea
   for (const p of standing.values()) {
     if (p.perched === p.rows.points.length) continue;
     p.perched = p.rows.points.length;
+    const growth = p.rows.points.find((q) => q.kind === 'growth');
+    if (growth) grown(p.spec.id, growth.corals, siteOf(p.spec), p.y0);
     const L = p.rows.points.filter((q) => q.kind === 'perch');
     if (!L.length) continue;
     const at = siteOf(p.spec),

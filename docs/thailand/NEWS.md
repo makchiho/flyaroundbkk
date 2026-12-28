@@ -187,3 +187,4 @@
 - Weather, trains, passers-by and lights are the same for two players (`tools/test/online-same.mjs`).
 - **Rows of numbers that change every frame** (`animals`, `rows()` in js/th/animals/show.js): with one `InstancedInterleavedBuffer` a list instead of one `InstancedBufferAttribute` a name, the copying to the card fell from half of the part's time to almost nothing. Whoever writes three or more such attributes a frame can win the same.
 - **Animals that keep to one spot of a place** (`animals`, js/th/animals/sites.js): `S('dog', lon, lat, metres, { one: true, n: 2, spot: ['sand'] })`; first use Ko Lipe and Maya Bay.
+- **Corals on blocks that a place puts into the sea** (`animals`, js/th/animals/stones.js): `overgrow(P, [[x, y, z, turn, [a, b, c], shape], ...], { free: [[x, z, r]] })` with the shape from `block()` of js/th/granite.js; see js/th/similan/index.js.

@@ -46,8 +46,9 @@ for (const id in KINDS) {
 made.push({ name: 'cast', vertexShader: S.CAST_VS, fragmentShader: S.CAST_FS });
 made.push({ name: 'shadow', vertexShader: S.SHADOW_VS, fragmentShader: S.SHADOW_FS });
 let k = made.length;
-(await load('js/th/animals/swarm.js')).init();
-for (const n of ['near', 'far', 'cloud', 'town', 'town', 'town', 'crowd', 'fish', 'glow']) made[k++].name = n;
+const swarm = await load('js/th/animals/swarm.js');
+(swarm.init(), swarm.all());
+for (const n of ['near', 'far', 'fish', 'glow', 'cloud', 'town', 'crowd']) made[k++].name = n;
 (await load('js/th/animals/reef.js')).init();
 for (const n of ['coral', 'bush']) made[k++].name = n;
 (await load('js/th/animals/deep.js')).init();

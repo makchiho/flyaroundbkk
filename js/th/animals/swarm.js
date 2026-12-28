@@ -508,6 +508,8 @@ export function init() {
   glows = new Herd([[-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], null, [0, 1, 2, 0, 2, 3]], Math.round(1400 * k), ['iA'], GLOW_VS, `precision highp float;\n${GLOW_FS}`, {}, add, (m) => m); // prettier-ignore
   glows.o.renderOrder = 2;
 }
+// tests: those that are made only when there is one to be seen
+export const all = () => ((cloud ??= make[0](2400)), towns.push(make[1]()), (crowd ??= make[0](3000, EXODUS_VS)));
 export function begin(camera) {
   eye = camera.position;
   uAt.value.copy(eye);
