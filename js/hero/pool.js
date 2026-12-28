@@ -5,7 +5,7 @@ import { mat, here, scene, shadowScene, shadowsDirty } from '../engine.js';
 import { COMMON } from '../glsl.js';
 import { SOLID_VS, SOLID_FS } from './solid.js';
 import { v } from './util.js';
-import { ahead, stale, version, waits } from '../sector.js';
+import { stale, version, waits, within } from '../sector.js';
 import { doze, awake } from '../doze.js';
 export const lights = { uLP: v([]), uLC: v([]) };
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
@@ -184,7 +184,7 @@ export class Field {
         }
         this.fill(s);
       }
-      const seen = ahead(dx, dz, s.r);
+      const seen = within(dx, dz, s.r + Math.max(6, eye.y * 0.04) + 2);
       for (const [p, a] of s.rows) {
         const cast = p.name[0] === '*', // these throw the shadows, so they are needed behind the eye too
           q = cast ? SHADE * this.scale : p.range * 1.06;

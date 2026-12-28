@@ -30,7 +30,9 @@ void main() {
   vQ = (iP.xy - uCorner) + (vec2(g.x, -g.y) - vec2(odd.x, -odd.y)) * cell;
   // cut into the slope for a road, or banked up under it; a hand below the asphalt, which lies there on its own
   vec4 c = cutAt(p, landH(p));
-  vP = vec3(p.x, c.x - .12 * c.y * c.y, p.y);
+  // (not where the middle of a square has few corners, js/land/coarse.js: one of them would take too much down with it)
+  bool few = iP.w < 0. && min(min(g.x, g.y), 32. - max(g.x, g.y)) > .5;
+  vP = vec3(p.x, c.x - (few ? 0. : .12 * c.y * c.y), p.y);
   vR.xz = (iP.xy - uNear.xz) + (vec2(g.x, -g.y) - vec2(odd.x, -odd.y)) * cell;
   vR.y = vP.y - uNear.y;
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);

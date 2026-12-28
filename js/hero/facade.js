@@ -621,6 +621,20 @@ float rect(vec2 p, vec2 a, vec2 b, float w) {
   vec2 e = min(p - a, b - p);
   return cov(min(e.x, e.y), w);
 }
+// what a shop has along its back wall, p in metres: in bays of 1.8 m shelves with things on them, or clothes on a rail, each bay in a tone of its own
+vec3 stock(vec2 p, float rs, float w) {
+  float bay = floor(p.x / 1.8), x = p.x - bay * 1.8, k = h21(vec2(bay * 1.7 + 3., rs * 91.)), rail = step(k, .42), y = fract(p.y / .4) * .4, row = floor(p.y / .4);
+  float wide = mix(.15, .075, rail), it = floor(x / wide), r = h21(vec2(it + bay * 31., row * (1. - rail)) + rs * 7.), in_ = fract(x / wide);
+  vec3 tone = .5 + .4 * cos(6.2831 * (k * 5. + vec3(0., .3, .6))), plain = vec3(.60, .57, .52);
+  float hang = mod(p.y, 1.2), up = step(p.y, 2.4),  // two rails, one above the other
+    cloth = step(hang, 1.14) * step(.5 - .4 * fract(k * 37.) + .1 * r, hang),
+    thing = step(.03, y) * step(y, .15 + .19 * r) * step(.09, in_) * step(.12, r);
+  float on = mix(thing, cloth, rail) * up;
+  vec3 c = mix(plain, mix(vec3(.06 + .6 * fract(r * 7.)), tone * tone * (.35 + .8 * fract(r * 13.)), .65) * mix(1., .6 + .4 * smoothstep(0., .5, in_), rail), on);
+  c *= 1. - mix(.6 * step(.03, y), .35, rail) * (1. - on) * up;  // the shade between the boards and behind the clothes
+  c = mix(c, vec3(.22), up * max(step(x, .05), rail * step(abs(hang - 1.16), .02)));  // posts, and the rails
+  return mix(c, mix(plain, tone * tone, .5) * .62, smoothstep(.03, .11, w) * up);  // too far away to tell things apart
+}
 // coverage of [0, s] in a repeating unit cell, for two directions at once
 vec2 pulse2(vec2 x, vec2 s, vec2 w) {
   w = max(w, 1e-4);
@@ -844,8 +858,7 @@ void main() {
       float up = step(0., sl.y), ty = max(mix(-q.y, fy - q.y, up) / (abs(sl.y) > 1e-3 ? sl.y : 1e-3), 0.), dp = part == 1 ? 6. : s13.x, tz = min(ty, dp), hit = step(ty, dp);
       vec2 rm = vec2(q.x + mod(cid.x, 8.) * bx + sl.x * tz, tz);
       float rs = h21(vec2(floor(cid.x / zone), ci.y) + sd * 37.), row = rect(fract(rm / vec2(2.4, 1.8) + rs), vec2(.2, .34), vec2(.8, .64), .08) * up * hit;
-      vec2 gd = floor(vec2(rm.x / .45, (q.y + sl.y * tz) / .42));
-      vec3 goods = .25 + .55 * vec3(h21(gd + rs), h21(gd * 1.3 + 7.), h21(vec2(floor(gd.x * .2), gd.y) + 3.));
+      vec3 goods = bright ? stock(vec2(rm.x, q.y + sl.y * tz), rs, aa) : vec3(0.);
       float a_ = mix(mix(.50, .28, hit), .72, up * hit), fall = exp(-tz * .42), near = smoothstep(.34, .08, aa) * march;
       vec3 seen = (bright ? mix(goods, vec3(a_), hit) : vec3(a_)) * (day * fall * .8 + lamp * (bright ? 1.15 : .72)) + lamp * row * (bright ? 1.6 : 1.9);
       vec3 mean = (open_ ? .10 : .19) * day + lamp * (bright ? .85 : open_ ? .20 : .58), inside = mix(mean, seen, near);

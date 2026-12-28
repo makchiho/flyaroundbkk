@@ -187,6 +187,7 @@ export class Place {
   /** many of the same: model(g) at 0, 0, 0; rows [x, y, z, turn = 0, size = 1 or [x, y, z], colour, age]. o: near, close, far: metres, for a thing of size 1;
    *  solid: true = one stands on them and bumps into them; a number: only on so many of the first rows, those that never move; 'floor': it carries but stops
    *  nobody. Without it they are HOLLOW: tools/test/floors.mjs asks after every floor and wall that is;
+   *  ground: the height at which the floodlights stand, for what is high up on a roof or a terrace; without it each shines as if they stood at its own foot;
    *  rock: they are boats at anchor and rock on the water for whoever is within so many metres */
   copies(name, o, model, rows) {
     if (typeof o === 'function') [rows, model, o] = [model, o, {}];
@@ -539,7 +540,8 @@ export class Place {
                 : height.at((i0 + a + u) * step + height.WEST, (j0 + b + v) * step + height.SOUTH);
           if (!--left) true_(gridded({ x: i0 * step + height.WEST, z: j0 * step + height.SOUTH, step, n: W, m: H, h: big }));
         };
-        if (!spare({ do: 'heights', l: 1, step, r: [i0 + a, j0 + b, w, h] }, take, true)) return void this.later(pull);
+        if (!spare({ do: 'heights', l: 1, step, r: [i0 + a, j0 + b, w, h] }, take, true))
+          return void setTimeout(() => this.later(pull), 40); // no hand is free: again a few frames on, not on every turn of the jobs
         todo.shift();
       }
     };

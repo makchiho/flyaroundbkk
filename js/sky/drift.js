@@ -93,7 +93,9 @@ const U = { uMix: v(new THREE.Vector4()), uGone: v(new THREE.Vector3()), uGold: 
 let mesh = null,
   most = 0,
   look = 0,
-  want = 0;
+  want = 0,
+  some = 0; // and how much of it is in the air: it comes and goes one by one
+const mix = new THREE.Vector4();
 export function init() {
   most = Q.near < 2000 ? 240 : 780;
 }
@@ -163,13 +165,16 @@ export function step(dt, eye) {
     const s = up < 30 && !now.off ? share(eye.x, eye.z) : [0, 0, 0, 0],
       sum = s.reduce((a, b) => a + b, 0);
     want = Math.min(1, sum);
-    if (sum > 0.01) U.uMix.value.set(s[0] / sum, (s[0] + s[1]) / sum, (s[0] + s[1] + s[2]) / sum, 0);
+    if (sum > 0.01) mix.set(s[0] / sum, (s[0] + s[1]) / sum, (s[0] + s[1] + s[2]) / sum, 0);
     U.uGold.value = here.lat < 14 ? 0.35 : 0.55;
     // along the klongs and river mouths from Amphawa south whole trees of them keep time
     U.uPulse.value = here.lat < 14 && here.lon < 102.5 ? 0.6 : 0;
     needRoofs(want > 0.01);
   }
-  const n = Math.round(most * want);
+  // the shares go over slowly as well, but at once where nothing was in the air
+  U.uMix.value.lerp(mix, dt && some > 0.01 ? 1 - Math.exp(-dt / 1.5) : 1);
+  some = dt ? some + Math.max(-dt / 2, Math.min(dt / 2, want - some)) : want;
+  const n = Math.round(most * some);
   if (!n && !mesh) return;
   if (!mesh) make();
   mesh.visible = n > 0;
