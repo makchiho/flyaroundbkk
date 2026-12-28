@@ -53,10 +53,20 @@ for (const [m, screen] of [1.78, 0.46].flatMap((a) => MISSIONS.map((m) => [m, a]
           const f = S.frame(0),
             [p, q] = pair.map((k) => S.people[k]),
             side = Math.sign((q.E - p.E) * (f.eye[1] - p.N) - (q.N - p.N) * (f.eye[0] - p.E)),
+            // (whoever sits turned away is seen from where their face is)
+            [u, o] = [S.people[a], S.people[pair.find((k) => k !== a)]],
+            aside = acos(cos(Math.atan2(o.E - u.E, o.N - u.N) - u.yaw)),
             key = pair.join('+');
+          S.turned ??= new Set();
+          if (aside > 1.1) S.turned.add(key);
           S.sides ??= {};
           // (a new picture of two may, where a third one would stand before them: the others after it go along)
-          if (S.sides[key] && S.sides[key] !== side && !(kind === 'two' && S.cast.length > 2))
+          if (
+            S.sides[key] &&
+            S.sides[key] !== side &&
+            !(kind === 'two' && S.cast.length > 2) &&
+            !(kind !== 'two' && S.turned?.has(key))
+          )
             wrong.push(`${m.id} ${i} line ${n} (${S.shot}): across the line of ${key}`);
           S.sides[key] = side;
         }

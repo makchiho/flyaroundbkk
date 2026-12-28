@@ -6,7 +6,7 @@ import * as E from '../../engine.js';
 import { play } from '../index.js';
 import * as solid from '../solid.js';
 import { shine } from '../../th/lamplight.js';
-import { view } from '../camera.js';
+import { view, cut } from '../camera.js';
 import { land } from '../../land/index.js';
 import { here as sky } from '../../sky/index.js';
 import { sunTimes } from '../../sky/almanac.js';
@@ -1114,6 +1114,10 @@ function soon(s) {
     shots = [...Object.values(spec.shots ?? {}), ...(s.lines ?? []).map((l) => l[3]?.shot)];
   // one thing at a time: each is a few milliseconds of clay
   for (const c of shots) if (c?.[0] === 'insert' && things.ready(c[1])) return;
+  for (const id of [s.who, ...Object.keys(spec.cast ?? {})]) {
+    const p = actors.get(id)?.api?.person;
+    if (p?.stir && folk?.closer && !folk.closer(p)) return;
+  }
   const at = spec.at ? W.at(spec.at) : null,
     here = (p) => hypot(p.E - me.E, p.N - me.N) < 130 && solid.ready(...toScene(p.E, p.N)) && !p.point && p.deck === undefined;
   if (s.do === 'meet' && s.at && !actors.has(s.who) && here(W.at(s.at)) && cast(s.who)) {
@@ -1145,7 +1149,7 @@ function all() {
       const [x, z] = toScene(a.E, a.N);
       if (hypot(p.x - x, p.z - z) > 0.6) return false;
     }
-    if (!b && a.api && (!p?.stir || !(p.drawn || !p.fit || p.shown > 0.5))) return false;
+    if (!b && a.api && (!p?.stir || !(p.drawn || !p.fit || p.shown > 0.5) || !(folk?.closer?.(p) ?? true))) return false;
   }
   return true;
 }

@@ -612,6 +612,17 @@ export class Drawn {
       p.model = p.who.close ? this.spare(modelOf(p.look, 0, p.seed, p.a?.roles?.[p.i / W] ?? p.who.role, p.unshod)) : -1;
     return p.model >= 0 && this.call(p.model);
   }
+  /** They will be filmed from near by: their finest body and its pictures, one a call. -> is all of it on the card? */
+  closer(p) {
+    if (!this.takes(p)) return !(p.model >= 0);
+    const f = this.figures[p.model];
+    f.near().catch((q) => console.warn('folk:', q.message));
+    if (!f.fine) return true; // this machine shows nobody finer
+    if (f.fine !== 'here') return false;
+    const sheets = Object.values(f.levels[0].o.material.uniforms).map((u) => u?.value).filter((t) => t?.isTexture && t.image && !E.renderer.properties.get(t).__webglTexture); // prettier-ignore
+    if (sheets[0]) E.renderer.initTexture(sheets[0]);
+    return !sheets.length;
+  }
   /** their skeleton, for Stir */
   rest(p) {
     return this.figures[p.model].bones.rest;
