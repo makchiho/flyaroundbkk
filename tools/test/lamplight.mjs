@@ -25,6 +25,7 @@ const { hooks, jobs } = await import('../../js/hooks.js'),
   { O } = await import('../../js/land/frame.js');
 let bad = 0,
   worst = 0,
+  count = 0, // steps of work: the game does one or two in a frame
   clock = 5000;
 const real = performance.now.bind(performance);
 performance.now = () => clock; // the map is made again once a second at most
@@ -34,6 +35,7 @@ const is = (ok, what) => ok || (bad++, console.log('FAULT', what)),
       const t = real();
       jobs.shift().f();
       worst = Math.max(worst, real() - t);
+      count++;
     }
   },
   look = (E, N) => {
@@ -53,8 +55,14 @@ is(own > 0.05, 'Yaowarat has no light of its own');
 const [E, N] = [-23000, -664000],
   row = Array.from({ length: 300 }, (_, i) => lamp(E + (i % 20) * 9, N + Math.floor(i / 20) * 9));
 shine('th:a', row);
-worst = 0;
+worst = count = 0;
 look(E, N);
+is(count <= 10, 'whoever arrives waits ' + count + ' steps for the first light');
+is(sum(E, N) > 0.8 && sum(E + 40, N) > 0.3, 'the light round the feet does not come first: ' + sum(E, N));
+const quick = count;
+look(E, N);
+is(G.uLocA.value[0].z < 1 / 380, 'the whole map does not follow');
+const all = count;
 is(sum(E, N) > 0.8, 'dark under a lamp: ' + sum(E, N));
 is(sum(E - 60, N) === 0, 'light where no lamp is');
 is(Math.abs(lightAt(E, N)[3] * 32 - 7) < 0.6, 'the lamp hangs at ' + lightAt(E, N)[3] * 32 + ' instead of 7');
@@ -75,5 +83,9 @@ is(sum(-30000, 0) > 0.8 && G.uLocA.value[0].x < -20000, 'no light at the second 
 look(-2300, -500);
 is(Math.abs(sum(-2300, -500) - own) < 1e-3, 'Yaowarat has not got its map back');
 is(worst < 16, `a step takes ${worst.toFixed(1)} ms`);
-console.log(bad ? 'lamplight: FAULTS' : `lamplight ok (longest step ${worst.toFixed(1)} ms, 300 lamps)`);
+console.log(
+  bad
+    ? 'lamplight: FAULTS'
+    : `lamplight ok (longest step ${worst.toFixed(1)} ms, 300 lamps; first light after ${quick} steps, all of it after ${all})`,
+);
 process.exit(bad ? 1 : 0);

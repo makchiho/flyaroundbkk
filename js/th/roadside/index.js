@@ -27,7 +27,7 @@ import { KINDS, PAVE, TOWN } from './catalog.js';
 import { now } from '../../mod/weather.js';
 import { lift } from './solids.js';
 const { ROW } = pile,
-  REACH = () => (Q.near < 2000 ? 420 : 900), // metres from the edge of a cell at which it is furnished
+  REACH = () => (Q.slim ? 420 : 900), // metres from the edge of a cell at which it is furnished
   waiting = new Map(), // key -> [cell, D], cells that have come and are still far away
   done = new Map(); // key -> { ends: the last poles of its lines }, cells that are furnished or being so
 let ready = false,
@@ -36,7 +36,14 @@ let ready = false,
 /** the masts with the loudspeakers of the villages: key of the cell -> [{ E, N, y: height of the horns above the sea }], for js/sound/masts.js */
 export const masts = new Map();
 const LOUD = KINDS.findIndex((k) => k.name === 'loud');
-export const stats = { cells: 0, ms: 0, worker: 0 };
+export const stats = {
+  cells: 0,
+  ms: 0,
+  worker: 0,
+  waiting: () => [waiting.size, Math.round([...waiting.values()].reduce((n, [, D]) => n + weigh(D), 0) / 1e5) / 10],
+};
+const weigh = (o) =>
+  ArrayBuffer.isView(o) ? o.byteLength : o && typeof o === 'object' ? Object.values(o).reduce((n, v) => n + weigh(v), 0) : 0;
 
 export function init() {
   hooks.roadside = true;
@@ -258,7 +265,11 @@ async function furnish(cell, D) {
     const all = lift(hard, cell.mid.x, cell.mid.z, H, S / 2 + 30);
     solid.add(name, all);
     const more = hours.reserved(key),
-      both = (a, b) => (b.length ? Float32Array.from([...a, ...b]) : a);
+      both = (a, b) => {
+        if (!b.length) return a;
+        const o = new Float32Array(a.length + b.length);
+        return (o.set(a), o.set(b, a.length), o);
+      };
     for (const f of hooks.stuff) f(key, { posts: both(all.posts, more.posts), boxes: both(all.boxes, more.boxes) });
   });
   const under = new Float32Array(lamps.length / 4); // the ground below each lamp

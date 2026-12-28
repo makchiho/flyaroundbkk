@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { play } from '../../play/index.js';
 import { matrix } from './axes.js';
 import { transit, hold } from './index.js';
-import { train, boat, flight, drawFlight } from './ride.js';
+import { train, boat, flight, drawFlight, aboard as enter } from './ride.js';
 import * as journey from './journey.js';
 const all = () => [...transit.lines, ...(transit.boats || [])],
   LONG = 1 << 14,
@@ -71,6 +71,12 @@ export function aboard() {
   // against its forward axis, as js/play/online/others.js puts it together again
   return { id, x: p.x, y: p.y, z: p.z, yaw: play.me.yaw - Math.atan2(m.elements[0], -m.elements[2]), sits: !!me.seat };
 }
+/** into that carriage or onto that boat, beside somebody who stands there at x, z; false when it is not under way here */
+export function board(id, x, z) {
+  if (!carrier(id)) return false;
+  const { trip, part } = trips.get(id);
+  return enter(trip, { part, x: x - 0.8, z });
+}
 const packFlight = (T) => (((256 + journey.pack(transit.fields, T.a, T.b)) << 20) | (mod(T.no, LONG) << 6) | 32) >>> 0;
 /** flights that only others sit in: nobody but they would know of the plane */
 export function draw(eye, t) {
@@ -78,6 +84,6 @@ export function draw(eye, t) {
     if (q.trip.kind === 'plane' && t - q.seen < 1 && q.trip.key !== transit.mine) drawFlight(q.trip, t, false);
 }
 export function init() {
-  const put = () => play.online && Object.assign(play.online, { aboard, carrier });
+  const put = () => play.online && Object.assign(play.online, { aboard, carrier, board });
   put() || play.on('mode', put);
 }

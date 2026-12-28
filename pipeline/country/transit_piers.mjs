@@ -156,6 +156,7 @@ for (const r of D.routes) {
     if (r.id === 'hae' && q[0] === 0) continue; // Chalong's pier is built by hand (js/th/chalong-pier): its berth stays where it is
     if ((r.id === 'angthong' || r.id === 'nangyuan') && q[0] > 0) continue; // so are the piers of js/th/ang-thong and js/th/nang-yuan
     if (r.id === 'cheowlan' && q[0] > 100) continue; // the rafts of js/th/cheow-lan
+    if (r.id === 'kwan') continue; // transit_kwan.mjs
     let i = L.findIndex((l) => l >= q[0] - 0.5);
     if (i < 1) i = i < 0 ? L.length - 1 : 1;
     const t = Math.min(1, Math.max(0, (q[0] - L[i - 1]) / (L[i] - L[i - 1]))),

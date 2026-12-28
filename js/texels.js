@@ -1,6 +1,7 @@
 // Packs a photograph for the graphics card: four bits a pixel instead of thirty-two, with all its smaller sizes made here too, so
 // that the page has nothing to do but hand it over. Runs in the tile worker.
 //   dxt: what every desktop card reads    etc: what every phone reads
+import { scrap } from './row.js';
 const STRIP = 256; // lines read at a time
 
 // The size a picture is brought to: [width, height], or { step, half }: its own, less what does not divide by step, halved on request
@@ -232,6 +233,7 @@ export function squeeze(img, [x, y, w, h], W, H, format) {
     const px = c.getImageData(0, 0, W, n).data;
     pack(px, W, n, block, top, size(W, s));
     halve(px, W, n, next, s >> 1);
+    scrap(px);
   }
   out.push({ data: new Uint8Array(top.buffer), width: W, height: H });
   // the smaller sizes, for as long as their sides are ones the card accepts
@@ -245,6 +247,7 @@ export function squeeze(img, [x, y, w, h], W, H, format) {
     if (a === 1 && b === 1) break;
     const m = new Uint8Array(Math.max(1, a >> 1) * Math.max(1, b >> 1) * 4);
     halve(next, a, b, m, 0);
+    scrap(next);
     next = m;
     a = Math.max(1, a >> 1);
     b = Math.max(1, b >> 1);

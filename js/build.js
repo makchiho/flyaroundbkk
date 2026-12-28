@@ -1,18 +1,28 @@
 // Small solid-modelling kit used by the landmarks: everything goes into one vertex-coloured buffer.
 import * as THREE from 'three';
+import { Row } from './row.js';
 export const M = { plain: 0, gold: 1, glass: 2, white: 3, tile: 4, mosaic: 5, leaf: 6, metal: 7, rooms: 8, stone: 9, lamp: 10 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const [vA, vB, vC, vN, vE] = [V(), V(), V(), V(), V()],
+  three = [vA, vB, vC],
+  turned = new THREE.Matrix3();
 export class Build {
   constructor() {
-    this.p = [];
-    this.n = [];
-    this.c = [];
-    this.m = [];
-    this.u = [];
+    this.p = new Row();
+    this.n = new Row();
+    this.c = new Row();
+    this.m = new Row();
+    this.u = new Row();
+    this.clear();
+  }
+  /** begins anew, in the same memory */
+  clear() {
+    this.p.length = this.n.length = this.c.length = this.m.length = this.u.length = 0;
     this.t = new THREE.Matrix4();
     this.st = [];
     this.col = [1, 1, 1];
     this.mat = 0;
+    return this;
   }
   at(x, yN, ang = 0, y = 0) {
     this.t.makeRotationY(ang).setPosition(x, y, -yN);
@@ -48,20 +58,20 @@ export class Build {
     return this;
   }
   tri(a, b, c, N, U) {
-    const A = a.clone().applyMatrix4(this.t),
-      B = b.clone().applyMatrix4(this.t),
-      C = c.clone().applyMatrix4(this.t),
-      f = N ? null : B.clone().sub(A).cross(C.clone().sub(A)).normalize();
-    const nm = N && new THREE.Matrix3().getNormalMatrix(this.t);
-    [A, B, C].forEach((q, i) => {
+    vA.copy(a).applyMatrix4(this.t);
+    vB.copy(b).applyMatrix4(this.t);
+    vC.copy(c).applyMatrix4(this.t);
+    if (N) turned.getNormalMatrix(this.t);
+    else vN.copy(vB).sub(vA).cross(vE.copy(vC).sub(vA)).normalize();
+    for (let i = 0; i < 3; i++) {
+      const q = three[i];
       this.p.push(q.x, q.y, q.z);
-      const g = N ? N[i].clone().applyMatrix3(nm).normalize() : f;
-      this.n.push(g.x, g.y, g.z);
-      this.c.push(...this.col);
+      if (N) vN.copy(N[i]).applyMatrix3(turned).normalize();
+      this.n.push(vN.x, vN.y, vN.z);
+      this.c.push(this.col[0], this.col[1], this.col[2]);
       this.m.push(this.mat);
-      const w = U ? U[i] : [0, 0];
-      this.u.push(w[0], w[1]);
-    });
+      this.u.push(U ? U[i][0] : 0, U ? U[i][1] : 0);
+    }
   }
   quad(a, b, c, d, N, U) {
     this.tri(a, b, c, N && [N[0], N[1], N[2]], U && [U[0], U[1], U[2]]);
@@ -191,7 +201,7 @@ export class Build {
   }
   geo() {
     const g = new THREE.BufferGeometry(),
-      f = (a, k) => new THREE.BufferAttribute(new Float32Array(a), k);
+      f = (a, k) => new THREE.BufferAttribute(a.copy(), k);
     g.setAttribute('position', f(this.p, 3));
     g.setAttribute('normal', f(this.n, 3));
     g.setAttribute('aC', f(this.c, 3));

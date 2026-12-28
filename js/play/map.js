@@ -3,6 +3,7 @@
 import { lay, want, fresh, large } from './hud/squares.js';
 import { INK } from './hud/ink.js';
 import { desk } from './hud/desk.js';
+import { firstOf } from './hud/arrive.js';
 import { PROVINCES } from './hud/thailand.js';
 import { known, KINDS, EVENINGS } from './hud/known.js';
 import { t, own, other, lang, metres, minutes, tongueOf, dress } from './hud/say.js';
@@ -289,7 +290,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
       .filter(Boolean)
       .join(', ');
     const isGoal = way.goal && hypot(way.goal.E - p.E, way.goal.N - p.N) < 5;
-    $('.a-line').textContent = isGoal && way.route ? `${metres(way.route.length)}, ${minutes(way.route.seconds)}` : isGoal && way.none ? t('no_way') : p.line ? own(p.line) : ''; // prettier-ignore
+    $('.a-line').textContent = isGoal && way.route ? `${metres(way.route.length)}, ${minutes(way.route.seconds)}` : isGoal && way.none ? t('no_way') : [p.line ? own(p.line) : '', p.kind === 'P' && !isGoal && firstOf(p.id) ? t('starts_at', { name: own(firstOf(p.id).slice(1, 3)) }) : ''].filter(Boolean).join(' '); // prettier-ignore
     $('.a-line').classList.toggle('big', !!isGoal && !!way.route);
     $('[data-do=way]').textContent = isGoal ? t(way.route ? 'set_off' : way.none ? 'stop_way' : 'finding') : t('take_me');
     evening(p);
@@ -875,9 +876,9 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
     /**
      * Down into the picture of a place, its name on it, and away when the world itself stands there. words: { name, line };
      * share() -> { of: 0 to 1, what: which part is being fetched, foot: whether one can stand there }. Twelve seconds, then one sees what there
-     * is; without ground underfoot a minute at most
+     * is; without ground underfoot a minute at most. ready(): the last thing before the map goes, a promise
      */
-    async dive(E, N, words, share) {
+    async dive(E, N, words, share, ready) {
       const t0 = performance.now(),
         box = $('.a-there'),
         [title, second, line, bar, what] = box.children,
@@ -913,6 +914,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
         what.textContent = bar.hidden ? '' : t(s.what);
         await wait(80);
       }
+      if (open) await ready?.();
       root.classList.add('gone');
       await wait(700);
       root.classList.remove('going', 'gone');

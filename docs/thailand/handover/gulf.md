@@ -123,12 +123,22 @@ Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all we
 
 - Mahathat: the small chedis have a finest model within 4.5 m (rounder, a jar of incense and a lotus at the foot towards +z).
 
-Postcards: `gulf-nang-talung.jpg`, `gulf-thale-noi.jpg` Phatthalung; `gulf-songkhla.jpg` the arrival, `gulf-songkhla-lake.jpg` the quay at sunset, `gulf-ang-thong.jpg` the view over the park, `gulf-hin-ta.jpg` the granite by the sea; `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk. Besides: `gulf-night-market.jpg`, `gulf-amphawa.jpg` the canal from the footbridge, `gulf-fireflies.jpg`, `gulf-kwai.jpg` the train on the bridge of `kwai-bridge`, `gulf-train.mp4`.
+Postcards: `gulf-city-pillar.jpg`, `gulf-pier-sunset.jpg` Songkhla; `gulf-nang-talung.jpg`, `gulf-thale-noi.jpg` Phatthalung; `gulf-songkhla.jpg` the arrival, `gulf-songkhla-lake.jpg` the quay at sunset, `gulf-ang-thong.jpg` the view over the park, `gulf-hin-ta.jpg` the granite by the sea; `docs/thailand/shots/gulf-1.jpg` floating market in the morning, `gulf-2.jpg` the train in Maeklong, with the player beside it in the whole game, `gulf-3.jpg` Guanyin at dusk. Besides: `gulf-night-market.jpg`, `gulf-amphawa.jpg` the canal from the footbridge, `gulf-fireflies.jpg`, `gulf-kwai.jpg` the train on the bridge of `kwai-bridge`, `gulf-train.mp4`.
 
 ### Arrivals
 - Every place on land has an `arrive` or shares its site with one that has (chiang-khan-street with chiang-khan, thalang-market with phuket-old-town), but for the places of `missions` that get theirs there. phang-nga-rocks and phra-wat-noi are rocks in the sea: nothing to stand on, so none.
 - Bangkok's sights without a place.js: js/th/sights.js. Tilts of the first look: `arrive.pitch`, sheet docs/thailand/shots/gulf-first-looks.jpg.
 - Open: likay-fair lies across a canal south of z 8 (shots/gulf-likay-canal.jpg): people, strings and the arch hang over water or stand in houses there. Told to `missions`.
+
+## Songkhla: the city pillar, and the pier at sunset
+- The shrine of the city pillar stands in its yard at the south end of Nang Ngam Road (x 179 to 199, z 137 to 157; parcel and name of the shrine are the open map's). It is `shrine()` of phuket-old-town/shrine.js, which now takes `{ size, id, pillar, name }`; with `pillar` the gilded pillar in its silks stands in the niche. The real house looks otherwise; ours is worked out from the manner of such shrines.
+- Old town and pier are pins of their own (`songkhla-town`, `songkhla-pier`). The pier uses `views` in place.js: further arrivals of a place, each as `arrive`, found by its `of` alone (js/th/index.js, arrival(); tests/arrive). Tested by code; the jump itself from the map was not watched, the spot was.
+- In js/th/folk (cast, company, temple): whoever gives alms, holds incense or prays before an image is drawn again until they wear no Muslim headscarf.
+
+## Boats, floats and sellers
+- js/th/andaman.js, for all places with its boats: `speedboat` (and so `tourboat`) had no bottom; now keel, chine, strakes, legs and screws. `buoys` have a rope between the floats. Nang Yuan's boats lie on anchor lines.
+- js/th/market/keepers.js: `keepers(P, [[x, z, turn, y]], [from, to], first)` puts a stool and a seated seller behind stalls of kit/houses.js. Used at Samui, Pattaya, Phatthalung, Thale Noi.
+- Samui's image has a second row of lamps on the terrace (`aloft`), since the lamps were lowered it was dark at 19 h.
 
 ## Phatthalung: the shadow theatre (`nang-talung`) and the lake (`thale-noi`)
 

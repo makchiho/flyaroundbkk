@@ -1,12 +1,12 @@
 // What the city's trains run on: the viaducts of the map are bare slabs, so here are the rails on their plinths with the third rail that gives the current,
 // and the beams of the monorails. A stretch at a time, as a Shape round its middle. Runs in Node and off the page.
-//   iron({ mono, tracks: [[x, y, z, x, y, z ...] a point every ten metres, y the top of the rail], inner: [side of the other track, +1 left, -1 right] })
+//   iron({ mono, tracks: [[x, y, z, x, y, z ...] a point every ten metres, y the top of the rail], inner: [side of the other track, +1 left, -1 right], narrow: the metre gauge of the railway, no third rail })
 import { Shape } from './shape.js';
 import { K } from './kinds.js';
 const GAUGE = 0.7535, // from the middle to a rail
   DECK = -0.37; // the slab below the top of the rail, and a little into it
 /** of line l from a to b: what iron() wants, and the middle; made: a stretch whose rails somebody else has laid */
-export function bedOf(l, a, b, STEP = 10) {
+export function bedOf(l, a, b, STEP = 10, lie = (x, way) => l.lie(x, way), made = (x) => l.made(x)) {
   const Q = [0, 0, 0, 0, 0],
     A = [0, 0, 0, 0, 0];
   l.course.at((a + b) / 2, A);
@@ -15,10 +15,10 @@ export function bedOf(l, a, b, STEP = 10) {
   for (const way of [1, -1]) {
     let P = [];
     const end = () => (P.length > 3 && (tracks.push(P), inner.push(-way)), (P = []));
-    for (let s = a; s <= b + 0.01; s += STEP) {
-      const x = Math.min(s, l.len),
-        [o, h] = l.lie(x, way);
-      if (h < 1 || l.made(x)) {
+    for (let s = a; s < b + STEP - 0.01; s += STEP) {
+      const x = Math.min(s, b, l.len),
+        [o, h] = lie(x, way);
+      if (h < 1 || made(x)) {
         end();
         continue;
       }
@@ -29,7 +29,7 @@ export function bedOf(l, a, b, STEP = 10) {
   }
   return tracks.length ? { E: A[0], N: A[1], how: { mono: l.kind === 'mono', tracks, inner } } : null;
 }
-export function iron({ mono, tracks, inner }) {
+export function iron({ mono, narrow, tracks, inner }) {
   const S = new Shape();
   tracks.forEach((P, t) => {
     const n = P.length / 3,
@@ -65,7 +65,8 @@ export function iron({ mono, tracks, inner }) {
         for (const o of [0.2, -0.2]) bar(i, o, 0.09, 0.004, 0.004, false);
         continue;
       }
-      for (const r of [GAUGE, -GAUGE]) {
+      const g = narrow ? 0.5335 : GAUGE;
+      for (const r of [g, -g]) {
         S.ink(K.concrete, 0xa5a29a, { light: 0.1 });
         bar(i, r, 0.21, DECK, -0.155);
         S.ink(K.rail, 0x4d3527);
@@ -73,6 +74,7 @@ export function iron({ mono, tracks, inner }) {
         S.ink(K.rail, 0xa8a49c, { more: 1 });
         bar(i, r, 0.034, 0, 0, false);
       }
+      if (narrow) continue;
       S.ink(K.paint, 0xcfc9b4, { light: 0.2 });
       bar(i, inner[t] * 1.38, 0.07, 0.06, 0.2);
     }

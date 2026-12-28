@@ -7,7 +7,8 @@ Once a frame, after you have moved: `hero.place(x, y, z, yaw)` (scene metres; y 
 0 looks north, clockwise), then `hero.pose(state, dt)`. All of `state` is optional:
 - `mode`: `foot` (default) | `air` | `swim` | `dive` | `climb` | `sit` | `down`
 - `vx, vy, vz`: what you really moved, m/s in the scene. Walk, jog or sprint, stride, starts and stops follow from it (best at 1.4, 3.2, 6.2)
-- `crouch` 0..1, `wet` 0..1, `hot` 0..1 (wipes sweat now and then), `water`: height of the water's surface while swimming
+- `crouch` 0..1: up to .5 the stoop of someone who sneaks, 1 a squat, eyes .82 to .95 m, crown at most 1.15 m, creeps at up to .85 m/s
+- `wet` 0..1, `hot` 0..1 (wipes sweat now and then), `water`: height of the water's surface while swimming
 - `act`: a movement by name, see `hero.ACTS` (`time` = seconds it lasts): wai wave phone photo eat drink scratch wipe point pick push open
   roll land knock up sitfloor stretch. It starts when it first appears, or give `t` in seconds. `roll` covers 2.4 m in 0.75 s.
 - `mode: 'climb'` with `ledge: [x, y, z]` and `t`: move `place` by `hero.climb(t, height)` -> `[forward, up]` metres; 1.1 s for up to 2.2 m

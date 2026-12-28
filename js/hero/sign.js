@@ -1,6 +1,8 @@
 // Signs, rooftop letters, giant screens, points of light and the pools of light they throw on the ground.
 import * as THREE from 'three';
 import { G, mat, here, scene, renderer } from '../engine.js';
+import { hooks } from '../hooks.js';
+import { home } from '../land/frame.js';
 import { COMMON } from '../glsl.js';
 import { WIN } from '../shade/common.js';
 import { SURFACE } from './surface.js';
@@ -102,21 +104,24 @@ class Atlas {
   constructor(small) {
     this.k = small ? 0.5 : 1;
     // the sheet lives on the graphics card alone; signs are drawn one at a time on a small canvas and copied over
-    this.c = Object.assign(document.createElement('canvas'), { width: 1032, height: 1032 }).getContext('2d', {
+    this.c = Object.assign(document.createElement('canvas'), { width: 1032 * this.k, height: 1032 * this.k }).getContext('2d', {
       willReadFrequently: true,
     });
     this.piece = new THREE.CanvasTexture(this.c.canvas);
-    const rt = new THREE.WebGLRenderTarget(AW * this.k, AH * this.k, {
+    // Bangkok's alone and 28 MB at half size: away from there the card lets go of it, and on return it is drawn again, a little in every frame
+    this.prints = []; // every drawing so far, in order; each must come out the same whenever it is drawn
+    this.done = 0; // so many of them are on the card
+    this.there = false;
+    const rt = (this.rt = new THREE.WebGLRenderTarget(AW * this.k, AH * this.k, {
       depthBuffer: false,
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,
       anisotropy: 8,
-    });
+    }));
     this.tex = rt.texture;
-    renderer.initRenderTarget(rt);
-    this.tex.generateMipmaps = false; // made once for all the signs of a frame, in settle()
-    this.stale = true;
-    this.uT = v(this.tex);
+    this.uT = v(null);
+    if (home()) this.fetch();
+    hooks.shift.push(() => (home() ? this.fetch() : this.leave()));
     this.uF = v(new THREE.Vector4(0, 0, FW / AW, FH / AH));
     // free space: right half, then what is left under the fascias
     this.shelves = [];
@@ -126,8 +131,33 @@ class Atlas {
     ].map(([x0, y0, x1, y1]) => ({ x0, x1, y1, y: y0 }));
     this.seen = new Map();
   }
+  fetch() {
+    if (this.there) return;
+    this.there = true;
+    this.tex.generateMipmaps = true; // room for the small versions
+    renderer.initRenderTarget(this.rt);
+    this.tex.generateMipmaps = false; // made once for all the signs of a frame, in settle()
+    this.stale = true;
+    this.uT.value = this.tex;
+  }
+  leave() {
+    if (!this.there) return;
+    this.there = false;
+    this.done = 0;
+    this.uT.value = null;
+    this.rt.dispose();
+  }
   // f draws in sheet coordinates within the rectangle
-  print(x, y, w, h, f) {
+  print(...what) {
+    this.prints.push(what);
+    if (this.there && this.done === this.prints.length - 1) this.draw(...this.prints[this.done++]);
+  }
+  // what is still missing after a return, for so many milliseconds
+  work(ms) {
+    for (const t = performance.now(); this.done < this.prints.length && performance.now() - t < ms;)
+      this.draw(...this.prints[this.done++]);
+  }
+  draw(x, y, w, h, f) {
     const c = this.c,
       k = this.k;
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -181,12 +211,14 @@ class Atlas {
   }
   fascias() {
     for (let i = 0; i < COLS * ROWS; i++) {
-      const r = rnd(i * 3.7 + 5),
-        S = SHOPS[i % SHOPS.length],
+      const S = SHOPS[i % SHOPS.length],
         x = (i % COLS) * FW,
-        y = Math.floor(i / COLS) * FH,
-        swap = i >= SHOPS.length && r.is(0.35);
-      this.print(x, y, FW, FH, () => this.shop(x, y, FW, FH, S, r, swap));
+        y = Math.floor(i / COLS) * FH;
+      this.print(x, y, FW, FH, () => {
+        const r = rnd(i * 3.7 + 5),
+          swap = i >= SHOPS.length && r.is(0.35);
+        this.shop(x, y, FW, FH, S, r, swap);
+      });
     }
   }
   shop(x, y, w, h, [th, en, bg, fg], r, swap) {
@@ -836,6 +868,7 @@ export class Signs {
     }
   }
   update(eye) {
+    this.atlas.work(6);
     this.atlas.settle();
     const night = G.uNight.value > 0.02;
     this.halo.visible = night && this.rows.length > 0;

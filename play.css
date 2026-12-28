@@ -540,6 +540,13 @@
 .for-boat .use {
   bottom: 210px;
 }
+/* a phone on its side: beside the camera, not on it */
+@media (max-height: 480px) {
+  .for-drive .use,
+  .for-boat .use {
+    right: 48px;
+  }
+}
 #hud[data-hand='touch'] {
   --mini: 112px;
   --l: max(14px, env(safe-area-inset-left));
@@ -1416,8 +1423,13 @@
   .a-side button:nth-child(n + 3) {
     font-size: 14px;
   }
+  /* two rows: four words above one another reach up to "Close", and the plus lay over it */
   .a-side {
     bottom: calc(var(--b) + 24px);
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-items: end;
+    gap: 0 20px;
   }
 }
 
@@ -2269,48 +2281,48 @@ body:has(#go) #fly {
   text-transform: none;
 }
 /* playing together, the first time: my own figure beside what is said about it */
-.first {
+.myself {
   display: flex;
   gap: 24px;
   align-items: center;
   max-width: var(--page);
   margin: 0 0 12px;
 }
-.first .doll {
+.myself .doll {
   flex: none;
   width: 120px;
   min-height: 200px;
 }
-.first img {
+.myself img {
   width: 120px;
   height: 120px;
   object-fit: cover;
   border-radius: 50%;
 }
-.first .doll:has(img) {
+.myself .doll:has(img) {
   min-height: 120px;
 }
-.first canvas {
+.myself canvas {
   max-width: 100%;
   max-height: 200px;
 }
-.first p {
+.myself p {
   margin: 0 0 10px;
 }
 /* a phone held upright: the figure above the words, not beside a column three words wide */
 @media (max-width: 480px) {
-  .first {
+  .myself {
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
   }
-  .first .doll:has(img),
-  .first img {
+  .myself .doll:has(img),
+  .myself img {
     width: 76px;
     height: 76px;
     min-height: 0;
   }
-  .first p {
+  .myself p {
     margin-bottom: 7px;
   }
 }
@@ -3199,10 +3211,7 @@ body:has(#go .chosen) {
 }
 @media (max-width: 680px) {
   #go.pictures {
-    transform: translateY(-64px);
-  }
-  .rest #go.pictures {
-    transform: none;
+    transform: none; /* it stays where it is: words that sink after some seconds put a card under the finger that meant "Walk" */
   }
   #go .cards {
     grid-template-columns: 1fr 1fr;
@@ -3240,6 +3249,14 @@ body:has(#go .chosen) {
   }
   #go .card span {
     padding: 26px 11px 9px;
+  }
+}
+
+/* on a phone the pictures and the four words need the whole foot of the page: its own bar does not stand behind them */
+@media (max-width: 680px), (max-height: 480px) {
+  body:has(#go.pictures):not(.play, .fly, .story, .reading, .bare, .clean) #dock {
+    opacity: 0;
+    visibility: hidden;
   }
 }
 

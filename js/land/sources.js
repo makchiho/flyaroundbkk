@@ -2,6 +2,7 @@
 // Without files, or with ?made in the address, a made-up country (js/land/made.js) takes their place: for tests and new machines.
 import * as made from './made.js';
 import * as files from './files.js';
+import { raise, raiseWide } from './hills.js';
 const SIDE = 20000,
   WEST = -25500,
   SOUTH = -30000;
@@ -44,17 +45,17 @@ export async function land(A, B) {
     k = files.cover(T),
     ns = 2049;
   return {
-    ...{ h: metres(files.heights(T, 1025)), nh: 1025, w: metres(w.level), t: w.kind },
+    ...{ h: await raise(metres(files.heights(T, 1025)), 1025, A, B), nh: 1025, w: metres(w.level), t: w.kind },
     ...{ k, nk: Math.sqrt(k.length), s: files.shore(T, { n: ns, nodes: true }), ns, sUnit: 0.1 },
   };
 }
-/** only the heights, 513 x 513 */
+/** only the heights, 513 x 513, as whole numbers like the wide sheets: { h, base, unit } */
 export async function heights(A, B) {
   const i = await index();
-  if (!i) return made.heights(A, B);
+  if (!i) return Promise.resolve(made.heights(A, B)).then((h) => h && { h, base: 0, unit: 1 });
   if (!i.has.has(key(A, B))) return null;
   const T = await files.tile(A, B);
-  return T && metres(files.heights(T, 513));
+  return T && coarse(await raise(files.heights(T, 513), 513, A, B, 1 / files.UNIT));
 }
 // Whole country and squares of 80 km: { e, n, step, w (posts in a row), h }
 let whole = null;
@@ -93,7 +94,7 @@ export async function mid(a, b) {
   const k = T.k ? files.cover(T) : null;
   return {
     ...{ e: WEST + a * 80000, n: SOUTH + b * 80000, step: 156.25, w: 513 },
-    ...coarse(files.heights(T, 513)),
+    ...coarse(await raiseWide(files.heights(T, 513), 513, a, b, 1 / files.UNIT)),
     k,
     nk: k ? Math.sqrt(k.length) : 0,
   };
