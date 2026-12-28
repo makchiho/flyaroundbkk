@@ -161,6 +161,7 @@ export const W = {
     if (travels()) return false;
     // up on a terrace one waits until the terrace is there
     if (goal?.point) point(goal, [goal.E, goal.N]);
+    if (pin && (goal?.point || hypot(pin.E - me.E, pin.N - me.N) > 60) && Date.now() - began < 25e3) return false;
     if (goal?.kind === 'roof' && !goal.floor && (goal.point || above(goal) === undefined) && Date.now() - began < 25e3)
       return false;
     // and until it bears
@@ -1442,7 +1443,11 @@ export function read(dt) {
     if ((pin.t += dt) > (play.mode === 'foot' ? (W.stage ? 120 : me.v > 0.5 ? 25 : 90) : play.mode === 'map' ? 60 : 6))
       pin = null; // (over a slow line a raft or a terrace takes longer than 25 s; whoever has walked off is not fetched back)
     else if (play.mode !== 'foot');
-    else if (
+    // the nearest street was hundreds of metres off, and what one is to stand on is only built where somebody is: there first, on to the land
+    else if (!pin.led && !travels() && hypot(pin.E - me.E, pin.N - me.N) > 60) {
+      pin.led = true;
+      play.enter('foot', { x, z, y: high(pin.E, pin.N), yaw: pin.yaw, sudden: true, again: true });
+    } else if (
       solid.ready(x, z) &&
       !((pin.of.point || pin.of.deck !== undefined) && pin.t < 20) &&
       (pin.y === undefined ? pin.kind !== 'roof' || above(pin) !== undefined : stands(x, z))
