@@ -185,7 +185,6 @@ export default [
         carry: 'eggs',
         lane: 'kachao-gate',
         r: 5,
-        stop: true,
         goal: ['ปั่นไปตามทางยกระดับ', 'Along the raised path'],
         music: 'garden',
         talk: [
@@ -207,6 +206,7 @@ export default [
           at: 'kachao-mid',
           you: [0.1, 0, 0],
           cast: { lizard: [1.45, 5.2, 113, 'bask'] },
+          stands: [['eggs', 'bicycle', 'kachao-halt']], // behind you, the way one goes on
           shots: {
             0: ['spot', [3.1, 9.6, 1.25], [1.1, 3.6, 0.55], 44, -0.2],
             1: ['close', 'lizard'],

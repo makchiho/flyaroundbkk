@@ -337,7 +337,7 @@ function step(dt) {
   roadside.strike(rig, S, dt, I);
   const [wasX, , wasZ] = rig.body.v;
   rig.step(dt, I, world);
-  if (play.rim) rim(rig.body, play.rim, 0.46, dt); // a raised path in a story
+  if (play.rim) rim(rig.body, play.rim, 0.4, dt); // a raised path in a story
   on.turned = -wrap(rig.body.heading - h0);
   // for the camera: how fast it turns, whether it pulls away or brakes, and what is left of the last knock
   if (dt > 0) {

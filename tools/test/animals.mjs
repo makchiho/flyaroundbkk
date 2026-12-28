@@ -249,7 +249,10 @@ for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
             });
           }
         }
-    ok(off < 1e-9 && turned < 1e-9 && late < all * 0.02, `birds ${far} m off: ${off} m, near ones ${turned}, ${late} of ${all} look another way`);
+    ok(
+      off < 1e-9 && turned < 1e-9 && late < all * 0.02,
+      `birds ${far} m off: ${off} m, near ones ${turned}, ${late} of ${all} look another way`,
+    );
   }
   // an ordinary town has a small roost: some of its flocks, none in the fields
   const some = herds.filter((h) => h.throng);
@@ -750,6 +753,23 @@ for (const kind of ['dog', 'cat', 'hen']) {
   );
   for (const k of ['rooster', 'chick', 'stag']) { const q = guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]).beast; ok(q.kind === k && q.B.id === k, k + ' placed by hand has its own body'); } // prettier-ignore
   for (const k of ['egret', 'dolphin', 'nothing']) { let no = 0; try { guest({ kind: k, E: 0, N: 0 }, (x, z) => [x, -z]); } catch { no = 1; } ok(no, k + ' placed by hand'); } // prettier-ignore
+}
+// one with a part in a story lies on a path on posts that is built only when the player comes near, and stays for whoever rides up to it
+{
+  let built = false;
+  const path = { ...W, ground: (x, z, y = 1e9) => (built && y >= 1.15 ? 1.15 : 0) },
+    me = { x: 60, y: 1.15, z: 0, v: 0, still: 0, yaw: 0, drive: true },
+    cc = { T: 100, dt: 1 / 30, hour: 9, x: { rain: 0, wet: 0 }, me, cars: [], w: path, say() {}, calm: false },
+    g = guest({ kind: 'monitor', E: 0, N: 0, y: 1.16, pose: 'bask', calm: true }, (x, z) => [x, -z]);
+  for (let i = 0; i < 300; i++) {
+    if (i === 90) built = true;
+    if (i > 120) ((me.x = max(3, me.x - 5 / 30)), (me.v = 5));
+    cc.cars = [{ x: me.x, z: 0, y0: 1.15, y1: 2.8, yaw: Math.PI, hl: 0.9, hw: 0.3, v: me.x > 3 ? me.v : 0 }];
+    cc.T += cc.dt;
+    g.beast.step(cc, false);
+  }
+  ok(abs(g.y - 1.15) < 0.05, `lizard at ${g.y.toFixed(2)} m, under the path`);
+  ok(g.doing === 'bask' && hypot(g.E, g.N) < 0.3, `lizard ${g.doing} at ${g.E.toFixed(1)}, ${g.N.toFixed(1)}: it ran away`);
 }
 // the single ones set by hand: kinds that may be, poses that there are
 {

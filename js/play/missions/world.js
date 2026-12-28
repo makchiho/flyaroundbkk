@@ -81,6 +81,8 @@ export const W = {
     if (s.deck !== undefined && hypot(s.E - me.E, s.N - me.N) < 90) deck(s);
     return s;
   },
+  /** how high one stands there, on whatever is built */
+  floor: (E, N) => high(E, N),
   path(names, ride, f) {
     const out = [];
     for (let i = 1; i < names.length; i++) {
@@ -395,7 +397,7 @@ function actor(id, place, o = {}) {
   a.kind = p.kind ?? o.kind;
   if (was) {
     a.api?.move(a.E, a.N, a.y, a.yaw);
-    a.api?.act(does(a.pose));
+    a.api?.act(C?.animal ? a.pose : does(a.pose)); // the words for people are not those for animals
     a.api?.be?.({ sit: a.sits || undefined, mud: a.pose === 'mud' ? 0.85 : 0 }); // they may be far off still: it is kept until they come
   } else {
     actors.set(id, a);
@@ -446,7 +448,7 @@ function furry(a, C) {
   if (!play.animals?.put) return null;
   const floor = (E, N, y) => y ?? high(E, N),
     make = () =>
-      play.animals.put({ kind: C.animal, id: 'story/' + a.id, E: a.E, N: a.N, y: floor(a.E, a.N, a.y), yaw: PI / 2 - a.yaw, pose: paws(a.pose), scale: C.look.scale, coat: C.look.fur, tips: C.look.tips, seed: 4412 }); // prettier-ignore
+      play.animals.put({ kind: C.animal, id: 'story/' + a.id, E: a.E, N: a.N, y: floor(a.E, a.N, a.y), yaw: PI / 2 - a.yaw, pose: paws(a.pose), scale: C.look.scale, coat: C.look.fur, tips: C.look.tips, calm: true, seed: 4412 }); // prettier-ignore
   let g = make(),
     go = null;
   return {
@@ -701,6 +703,7 @@ const looks = {}; // ride -> the colour of the one that was driven last: it come
 let lent = null; // what one was put into, until it is known as the one of the story
 const cars = new Map(), // name -> { ride, id, E, N, yaw, stand }
   movers = new Map();
+const spent = new Set();
 function vehicle(name, ride, place, stays = false) {
   const old = cars.get(name);
   if (ride === null) {
@@ -713,6 +716,8 @@ function vehicle(name, ride, place, stays = false) {
   if (place && old?.stand && old.ride === ride && old.at === place && hypot(old.stand.x - toScene(p.E, p.N)[0], old.stand.z - toScene(p.E, p.N)[1]) < 3) return void (old.stays = stays); // prettier-ignore
   if (place) delete looks[ride]; // another one
   if (old?.stand && old.stand !== play.ride?.stand) gone(old.stand);
+  // still under the player: it goes as soon as they are off it, or there are two
+  if (place && old?.stand && old.stand === play.ride?.stand) spent.add(old.stand);
   cars.set(name, { ride, at: place, id: RIDES[ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]) ?? 'tuktuk', E: p.E, N: p.N, yaw: p.yaw, stand: null, stays, road: !place || P[place]?.[2] === 'road', wing: ride === 'paramotor' && ctx?.E ? 'story ' + name : null }); // prettier-ignore
 }
 const gone = (s) => {
@@ -750,6 +755,7 @@ function park() {
     lent = null;
   }
   if (play.mode === 'drive' && named && play.ride?.stand?.look) looks[named] = play.ride.stand.look;
+  for (const s of spent) if (s !== play.ride?.stand) (gone(s), spent.delete(s));
   for (const c of cars.values()) {
     if (c.wing) {
       if (!wings) wing_();
@@ -772,7 +778,7 @@ function park() {
         !c.stays && // who knows a way to it finds it there and nowhere else
         ((SPECS[c.id].water && play.mode === 'foot' && hypot(c.E - me.E, c.N - me.N) < 60 && veh.berth(c.id, mx, mz)) ||
           ((c.road || SPECS[c.id].water) && veh.room(c.id, x, z, c.yaw ?? null)));
-    c.stand = veh.leave({ id: c.id, x, z, a: PI / 2 - (c.yaw ?? 0), mine: true, look: PAINT[c.ride], ...(q || {}) });
+    c.stand = veh.leave({ id: c.id, x, z, a: PI / 2 - (c.yaw ?? 0), mine: true, look: PAINT[c.ride], ...(!SPECS[c.id].water && { y: high(c.E, c.N) }), ...(q || {}) }); // prettier-ignore
   }
 }
 function mover(key, o) {

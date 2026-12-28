@@ -80,6 +80,20 @@ export function bends(w, me, m) {
   }
   return m.round ? { E: next[0], N: next[1] } : null;
 }
+/** the same way with its bends round, a point every metre or so: a bridge or a raised path is not bent at its points */
+export function round(w) {
+  const out = [];
+  for (let i = 0; i + 1 < w.length; i++) {
+    const [a, b, c, d] = [w[i - 1] ?? w[i], w[i], w[i + 1], w[i + 2] ?? w[i + 1]],
+      n = max(1, Math.round(hypot(c[0] - b[0], c[1] - b[1])));
+    for (let k = 0; k < n; k++) {
+      const t = k / n;
+      out.push([0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3))); // prettier-ignore
+    }
+  }
+  if (w.length) out.push(w.at(-1));
+  return out;
+}
 const THE_WAY_IN = ['ทางเข้า', 'The way in'];
 /** Where a story stands before its step i: { at: a place's id, ride: a name or null, hour, sky }, for whoever takes it up again in the middle */
 export function sofar(steps, i, W) {
@@ -540,12 +554,17 @@ export const DO = {
         else run.mark(p, s.mark ?? 'go', r, s.to);
         // over the edge of it there is no way back up on wheels: one is set down again where one left it
         const inner = (q.i > 1 || W.at(s.lane).kind !== 'road') && q.i < w.length - 3;
+        // a way that ends up there on its posts is held to its end
+        const held = inner || (q.i > 1 && W.at(s.to).kind === 'path');
+        if (m.lane) m.bent ??= round(m.lane);
         // beside a raised way one is off it as well, however near: what counts then is how low one is
         const high = W.me.y ?? 0,
-          low = !!m.good && high < m.high - 0.5;
-        if (q.d < 0.6 && inner && !low) ((m.good = q), (m.high = high));
-        W.rim?.(inner && !low && W.me.ride ? q : null);
-        m.over = inner && (low || (q.d > 1.2 && (m.good || q.d < 4))) ? (m.over ?? 0) + dt : 0;
+          b = m.lane ? onto(m.bent, W.me) : q,
+          // under it or beside its last metres as well, where it does not come down to the ground
+          low = !!m.good && high < (W.floor?.(b.E, b.N) ?? m.high) - 0.5;
+        if (q.d < 0.6 && held && !low) ((m.good = q), (m.high = high));
+        W.rim?.(held && !low && W.me.ride ? b : null);
+        m.over = (low && b.d < 12) || (inner && q.d > 1.35 && (m.good || q.d < 4)) ? (m.over ?? 0) + dt : 0;
         if (m.over > 0.7) {
           const { E, N, yaw } = m.good ?? q;
           run.back = { ...run.back, E, N, yaw, y: m.high ?? run.back.y, ride: W.me.ride?.name ?? run.back.ride, exact: true };

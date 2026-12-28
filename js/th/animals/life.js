@@ -218,7 +218,7 @@ export class Beast {
     )
       return this.place(tx, tz, I, w);
     if (K.flies) return this.bird(c, tx, tz, far);
-    const car = this.climbs > 0 ? null : this.danger(c.fast ?? c.cars, c);
+    const car = this.climbs > 0 || h.calm ? null : this.danger(c.fast ?? c.cars, c);
     if (car && this.trip) stop(this);
     if (this.kind === 'rooster' && (!car || this.high) && this.fence(c)) return;
     const now = c.T,
@@ -749,7 +749,7 @@ export class Beast {
             : I.top
           : this.h.jumps && this.mode === 'calm'
             ? this.level(this.x, this.z, I, w)
-            : this.firm(w, this.y).y + high;
+            : this.firm(w, max(this.y, this.stands ?? -1e9)).y + high;
     const mud = I?.act === 'soak' && this.h.site?.mire && this.mode === 'calm',
       wet =
         (this.memo?.x === this.x && this.memo.z === this.z ? this.memo.wet : w.water(this.x, this.z)) ?? (mud ? y + 0.2 : null); // as deep as js/th/buffalo-wallow draws it

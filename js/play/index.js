@@ -769,7 +769,12 @@ function pose(dt) {
 // ---- things to use ----
 let asked = 0;
 play.use('vehicle', (me, reach) => {
-  const v = play.vehicles?.near?.(me.x, me.y, me.z, reach + 1.5);
+  // a story says which one: the car that has stopped beside it is not meant, however much nearer it is
+  const m = play.story?.run?.ui.marks?.find((q) => q.kind === 'ride'),
+    at = m && toScene(m.E, m.N),
+    near = play.vehicles?.near,
+    told = at && len(at[0] - me.x, at[1] - me.z) < 7 ? near?.(me.x, me.y, me.z, 7, at) : null,
+    v = told || near?.(me.x, me.y, me.z, reach + 1.5);
   if (!v) return null;
   const [x, y, z] = v.door;
   return {
@@ -778,7 +783,7 @@ play.use('vehicle', (me, reach) => {
     ...(v.label || {}),
     astride: v.astride,
     busy: v.busy,
-    d: len(x - me.x, z - me.z),
+    d: Math.min(told ? 0.8 : 99, len(x - me.x, z - me.z)),
     go() {
       const { still } = play.vehicles;
       if (still && !still(v)) return;

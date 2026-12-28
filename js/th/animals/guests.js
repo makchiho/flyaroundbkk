@@ -4,6 +4,7 @@
 //     y: about the height of the floor in the scene, where there are several; yaw: radians from the east, against the clock
 //     pose: stand sit lie sleep loaf sniff beg eat ... (`poses` in the kind's file); coat: number of a coat, or four colours as 0xrrggbb or 'rrggbb' (body, back, belly, snout)
 //     marks: pattern on it, 0 none (dog: 1 patches, 2 brindle)
+//     calm: it does not leap out of the way of vehicles, it has a part to play
 //     kind: any that walks, also 'rooster', 'chick' and 'stag'
 //     tips: how far each ear hangs, 0 up, 1.2 folded [right, left]
 //   g.act('sleep', yaw)              does this, here
@@ -26,7 +27,7 @@ export function guest(o, country) {
   if (!K || !KINDS[o.kind] || K.flies || K.air || K.dive || (K.swim && !K.where))
     throw new Error('no animal to be placed by hand: ' + o.kind);
   const id = o.id ?? `guest ${++count}`,
-    h = { id: kind, body: o.kind, key: id, seed: o.seed ?? 7001 + count * 13, n: 1, K, lead },
+    h = { id: kind, body: o.kind, key: id, seed: o.seed ?? 7001 + count * 13, n: 1, K, lead, calm: o.calm },
     b = new Beast(h, 0),
     S = { E: o.E, N: o.N, yaw: o.yaw ?? 0, act: o.pose ?? 'stand', way: [], v: 0, then: null, done: null, follow: false, run: 0, stuck: 0, still: 0, hidden: false }; // prettier-ignore
   b.id = id;
@@ -42,6 +43,8 @@ export function guest(o, country) {
     I.h = 0;
     I.gone = S.hidden;
     I.v = 0;
+    // what it stands on may be built only when somebody comes: a path on posts, a jetty
+    b.stands = o.y !== undefined && !S.way.length && !S.follow && S.E === o.E && S.N === o.N ? o.y + 0.3 : undefined;
     if (S.follow) return beside(c, I);
     const p = S.way[0];
     if (p) {

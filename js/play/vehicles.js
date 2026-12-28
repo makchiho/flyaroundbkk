@@ -194,13 +194,15 @@ function roundTo(b, x, z, px, pz) {
   }
   return best.map(([u, w]) => [b.x + c * u + s * w, b.z - s * u + c * w]);
 }
-export function near(x, y, z, r = 4) {
+export function near(x, y, z, r = 4, asked = null) {
   let best = null,
     far = r;
   for (const b of solids(x, z, r + 2)) {
     const { ride } = b;
     // only what stands or nearly stands, not whoever drives by
     if (!ride.id || ride.v?.led || abs(b.v) > 0.5 || y < b.y0 - 2 || y > b.y1 + 1) continue;
+    // asked: [x, z], where the one stands that a story sends one to: that one and no other
+    if (asked && !(ride.from === 'stand' && ride.v.mine && hypot(ride.v.x - asked[0], ride.v.z - asked[1]) < 1.5)) continue;
     const dx = x - b.x,
       dz = z - b.z,
       u = max(0, abs(dx * cos(b.yaw) - dz * sin(b.yaw)) - b.hl),
