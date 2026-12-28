@@ -21,6 +21,7 @@ import { giveWay, lane } from '../traffic/lane.js';
 import { cleared, inHero } from '../extras/ground.js';
 import { O, frameFor, home } from '../land/frame.js';
 import { cutLand } from '../cut.js';
+import { exact, exact3 } from '../play/len.js';
 import { hero, heroReady, plots, plotsReady, zebras, banks } from '../traffic/hero.js';
 import { minor, junctions, edges, on as alongside } from '../traffic/net.js';
 import { figures } from '../traffic/figure.js';
@@ -710,9 +711,10 @@ export function init() {
   }); // prettier-ignore
   shade.m.name = 'people shade';
   for (const s of [...sets, shade]) s.m.visible = false;
-  // the shapes are cut in small steps while the city loads
-  for (const j of fig.jobs) later(j);
-  later(() => (ready3 = true));
+  // the shapes are cut in small steps while the city loads, on a phone once the first picture is there: that is from the air, where nobody is seen
+  const cut = Q.slim ? unseen : later;
+  for (const j of fig.jobs) cut(j);
+  cut(() => (ready3 = true));
   hooks.cell.push((cell, D) => {
     pending.set(cell.key, [cell, D]);
     kick();
@@ -756,27 +758,33 @@ const HOURS = [
 function kick() {
   const eye = camera?.position;
   if (!ready || !eye || engine.alt() > 700 || (hero && home() && hero.built === false)) return;
-  for (const [k, [cell, D]] of pending) {
-    if (!cell.full) continue;
-    const dx = Math.max(0, Math.abs(cell.mid.x - eye.x) - S / 2),
-      dz = Math.max(0, Math.abs(cell.mid.z - eye.z) - S / 2);
-    if (Math.hypot(dx, dz) > RANGE + 150) continue;
-    pending.delete(k);
-    later(() => {
-      if (cells.get(k) !== cell) return;
-      const roads = [...cell.cars.filter((L) => L.c > 0.5 && L.c < 4.5 && !(L.f & 4)), ...minor(D)],
-        used = plan(cell, D, roads);
-      const it = settle(cell, roads, used),
-        step = () => {
-          const t = performance.now();
-          while (cells.get(k) === cell) {
-            if (it.next().done) return;
-            if (performance.now() - t > 2.5) return later(step);
-          }
-        };
-      later(step);
-    });
-  }
+  pending.forEach(settleIn);
+}
+function settleIn(what, k) {
+  const cell = what[0],
+    eye = camera.position;
+  if (!cell.full) return;
+  const dx = Math.max(0, Math.abs(cell.mid.x - eye.x) - S / 2),
+    dz = Math.max(0, Math.abs(cell.mid.z - eye.z) - S / 2);
+  if (exact(dx, dz) > RANGE + 150) return;
+  pending.delete(k);
+  people(k, cell, what[1]);
+}
+function people(k, cell, D) {
+  later(() => {
+    if (cells.get(k) !== cell) return;
+    const roads = [...cell.cars.filter((L) => L.c > 0.5 && L.c < 4.5 && !(L.f & 4)), ...minor(D)],
+      used = plan(cell, D, roads);
+    const it = settle(cell, roads, used),
+      step = () => {
+        const t = performance.now();
+        while (cells.get(k) === cell) {
+          if (it.next().done) return;
+          if (performance.now() - t > 2.5) return later(step);
+        }
+      };
+    later(step);
+  });
 }
 
 // ---- who is drawn, and how finely ----
@@ -787,13 +795,14 @@ function where(a, i, clock) {
   at.look = giveWay(a, i, at);
   return at;
 }
+const whereNow = (a, i) => where(a, i, uni.uClock.value);
 function onRound(a, i, clock) {
   const m = a[i + 10];
   if (m > 1.5) return ((at[0] = a[i]), (at[1] = a[i + 1]), (at[2] = a[i + 2]), at);
   const dx = a[i + 4] - a[i],
     dy = a[i + 5] - a[i + 1],
     dz = a[i + 6] - a[i + 2],
-    L = Math.max(Math.hypot(dx, dz), 0.01),
+    L = Math.max(exact(dx, dz), 0.01),
     v = a[i + 7];
   let f = 0;
   if (m < 0.5) {
@@ -819,6 +828,7 @@ function onRound(a, i, clock) {
 }
 // what the camera sees, with a margin: enough for the turns and steps until the next look
 const planes = new Float32Array(20),
+  side = new Float64Array(4),
   PV = new THREE.Matrix4();
 function look(cam) {
   cam.updateMatrixWorld();
@@ -826,12 +836,16 @@ function look(cam) {
   for (let k = 0; k < 4; k++) {
     const s = k & 1 ? -1 : 1,
       r = k >> 1,
-      p = [0, 1, 2, 3].map((c) => e[c * 4 + 3] + s * e[c * 4 + r]),
-      l = Math.hypot(p[0], p[1], p[2]);
+      p = side;
+    for (let c = 0; c < 4; c++) p[c] = e[c * 4 + 3] + s * e[c * 4 + r];
+    const l = exact3(p[0], p[1], p[2]);
     for (let c = 0; c < 4; c++) planes[k * 4 + c] = p[c] / l;
   }
 }
-const inView = (x, y, z, r) => {
+const inView = (p, r) => {
+  const x = p[0],
+    y = p[1] + 0.9, // the middle of a body
+    z = p[2];
   for (let k = 0; k < 16; k += 4) if (planes[k] * x + planes[k + 1] * y + planes[k + 2] * z + planes[k + 3] < -r) return false;
   return true;
 };
@@ -891,14 +905,33 @@ export const strideOf = (pace, seed, who) => {
 };
 export const outfitOf = (seed, kind = 'stand', act = null) => dress(dice((seed * 1e6) | 0), kind, act);
 
-let near = [], // everyone who may be close by: numbers, index, numbers, index ...
-  nearAt = null,
+// a list of people that is filled again and again: whose numbers, index, distance. A plain list made anew leaves garbage in every picture
+class Found {
+  a = [];
+  i = new Int32Array(1024);
+  d = new Float64Array(1024);
+  n = 0;
+  put(a, i, d) {
+    if (this.n === this.i.length) {
+      const { i, d } = this;
+      (this.i = new Int32Array(i.length * 2)).set(i);
+      (this.d = new Float64Array(d.length * 2)).set(d);
+    }
+    this.a[this.n] = a;
+    this.i[this.n] = i;
+    this.d[this.n++] = d;
+  }
+}
+const near = new Found(), // everyone who may be close by
+  seen = new Found(), // of them those in the picture
+  list = new Found(); // for the farther levels
+let nearAt = null,
   midAt = null,
   farAt = null,
   midT = 0,
   farT = 0,
   thin = 0;
-const dirty = () => (nearAt = midAt = farAt = null);
+const dirty = () => ((nearAt = midAt = farAt = null), (seen.a.length = list.a.length = 0)); // and holds on to nobody who has gone
 const add = (s, a, i) => {
   if (s.g.instanceCount >= s.max) return false;
   const o = s.g.instanceCount++ * W,
@@ -921,7 +954,7 @@ function around(eye, R, f) {
     for (let i = 0; i < a.length; i += W) {
       const x = (a[i] + a[i + 4]) / 2 - eye.x,
         z = (a[i + 2] + a[i + 6]) / 2 - eye.z,
-        h = Math.hypot(a[i] - a[i + 4], a[i + 2] - a[i + 6]) / 2 + R + 1;
+        h = exact(a[i] - a[i + 4], a[i + 2] - a[i + 6]) / 2 + R + 1;
       if (x * x + z * z < h * h) f(a, i);
     }
   }
@@ -931,9 +964,9 @@ export const mind = { update: null };
 /** f(numbers, index, place now, distance) for all who are out within R (up to some 45 m) of the eye; numbers.key and index name somebody */
 export function nearby(eye, R, f) {
   const clock = sim.clock - epoch;
-  for (let k = 0; k < near.length; k += 2) {
-    const a = near[k],
-      i = near[k + 1];
+  for (let k = 0; k < near.n; k++) {
+    const a = near.a[k],
+      i = near.i[k];
     if (!out(a, i)) continue;
     const p = where(a, i, clock),
       d = dist(p, eye);
@@ -1020,7 +1053,7 @@ const within = (cap, span, from = 0) => {
   return span;
 };
 const LAP = 0.86; // two neighbouring levels are both drawn over the last part of a radius, one fading into the other
-const dist = (p, eye) => Math.hypot(p[0] - eye.x, p[1] + 1 - eye.y, p[2] - eye.z);
+const dist = (p, eye) => exact3(p[0] - eye.x, p[1] + 1 - eye.y, p[2] - eye.z);
 const dirWas = new THREE.Vector3(),
   dirMid = new THREE.Vector3(),
   dirFar = new THREE.Vector3();
@@ -1041,12 +1074,12 @@ export function update(dt, eye) {
     clock = sim.clock - epoch;
   uni.uClock.value = clock;
   if ((laneFor -= dt) < 0) lane.k = 0;
-  uni.uLane.value.set(...lane.a, ...lane.b);
+  uni.uLane.value.set(lane.a[0], lane.a[1], lane.b[0], lane.b[1]);
   uni.uLaneBy.value.set(lane.wide, lane.k);
   uni.uCrowd.value = HOURS[i] * (1 - f) + HOURS[(i + 1) % 24] * f;
   uni.uSunny.value = G && G.uSun.value.y > 0.55 && G.uSunCol.value.y > 2 && G.uRain.value < 0.05 ? 1 : 0;
   kick();
-  if (engine.alt() < 60 && tidy(store, eye, dt, epoch, (a, i) => where(a, i, clock))) dirty();
+  if (engine.alt() < 60 && tidy(store, eye, dt, epoch, whereNow)) dirty();
   if (mind.update && ready3) mind.update(dt, eye);
   const on = ready3 && engine.alt() < RANGE,
     guests = led.n;
@@ -1057,25 +1090,28 @@ export function update(dt, eye) {
   }
   crossings();
   const dir = camera.getWorldDirection(dirWas),
-    [R0, R1, R2, R3, R4] = LEVELS.map((l) => l[0]);
+    R2 = LEVELS[2][0],
+    R3 = LEVELS[3][0],
+    R4 = LEVELS[4][0];
   look(camera);
   // ---- near by, every frame ----
   if (!nearAt || nearAt.distanceTo(eye) > 6) {
     nearAt = eye.clone();
-    near = [];
-    around(eye, R2 + 7, (a, i) => near.push(a, i));
+    near.n = 0;
+    around(eye, R2 + 7, (a, i) => near.put(a, i, 0));
+    near.a.length = near.n;
   }
   bins.fill(0);
-  const seen = [];
+  seen.n = 0;
   const count = (a, i) => {
     if (!out(a, i)) return;
     const p = where(a, i, clock),
       d = dist(p, eye);
-    if (d > R2 || !inView(p[0], p[1] + 0.9, p[2], 1.3)) return;
+    if (d > R2 || !inView(p, 1.3)) return;
     bins[Math.min(BINS - 1, ((d / R2) * BINS) | 0)]++;
-    seen.push(a, i, d);
+    seen.put(a, i, d);
   };
-  for (let k = 0; k < near.length; k += 2) count(near[k], near[k + 1]);
+  for (let k = 0; k < near.n; k++) count(near.a[k], near.i[k]);
   for (let k = 0; k < guests; k++) count(led.a, k * W);
   // the radii follow the crowd gently, so that nobody changes in a blink; in still pictures at once
   let from = 0;
@@ -1087,11 +1123,13 @@ export function update(dt, eye) {
     from = s.R * LAP;
   }
   shade.g.instanceCount = 0;
-  const [r0, r1, r2] = sets.map((s) => s.R);
-  for (let k = 0; k < seen.length; k += 3) {
-    const a = seen[k],
-      i = seen[k + 1],
-      d = seen[k + 2];
+  const r0 = sets[0].R,
+    r1 = sets[1].R,
+    r2 = sets[2].R;
+  for (let k = 0; k < seen.n; k++) {
+    const a = seen.a[k],
+      i = seen.i[k],
+      d = seen.d[k];
     if (d < r0) add(sets[0], a, i);
     if (d < r1 && d > r0 * LAP - 0.05) add(sets[1], a, i);
     if (d < r2 && d > r1 * LAP - 0.05) add(sets[2], a, i);
@@ -1104,27 +1142,26 @@ export function update(dt, eye) {
     midAt = eye.clone();
     dirMid.copy(dir);
     midT = 0;
-    const s = sets[3],
-      list = [];
+    const s = sets[3];
+    list.n = 0;
     bins.fill(0);
     around(eye, R3 + 6, (a, i) => {
       if (!out(a, i)) return;
       const p = where(a, i, clock),
         d = dist(p, eye);
-      if (d > R3 + 5 || d < r2 * LAP - 5 || !inView(p[0], p[1] + 0.9, p[2], 2.5 + d * 0.17)) return;
+      if (d > R3 + 5 || d < r2 * LAP - 5 || !inView(p, 2.5 + d * 0.17)) return;
       bins[Math.min(BINS - 1, ((d / (R3 + 5)) * BINS) | 0)]++;
-      list.push(a, i, d);
+      list.put(a, i, d);
     });
     for (let k = 0; k < guests; k++) {
       const p = where(led.a, k * W, clock),
         d = dist(p, eye);
-      if (d < R3 + 5 && d > r2 * LAP && inView(p[0], p[1] + 0.9, p[2], 1.3))
-        bins[Math.min(BINS - 1, ((d / (R3 + 5)) * BINS) | 0)]++;
+      if (d < R3 + 5 && d > r2 * LAP && inView(p, 1.3)) bins[Math.min(BINS - 1, ((d / (R3 + 5)) * BINS) | 0)]++;
     }
     const want = Math.max(Math.min(R3, within(LEVELS[3][1], R3 + 5, r2 * LAP - 4) - 5), r2 * 1.2);
     s.R = dt && want > s.R * 0.75 ? s.R + (want - s.R) * 0.5 : want;
     s.g.instanceCount = 0;
-    for (let k = 0; k < list.length; k += 3) if (list[k + 2] < s.R + 4) add(s, list[k], list[k + 1]);
+    for (let k = 0; k < list.n; k++) if (list.d[k] < s.R + 4) add(s, list.a[k], list.i[k]);
     s.still = s.g.instanceCount;
     s.fresh = true;
   }
@@ -1134,22 +1171,21 @@ export function update(dt, eye) {
     dirFar.copy(dir);
     farT = 0;
     const s = sets[4],
-      list = [],
       pad = RANGE * 0.04 + 4;
+    list.n = 0;
     bins.fill(0);
     around(eye, R4 + pad, (a, i) => {
       if (!out(a, i)) return;
       const p = where(a, i, clock),
         d = dist(p, eye);
-      if (d > R4 + pad || d < r3 * LAP - pad || !inView(p[0], p[1] + 0.9, p[2], 3 + d * 0.17)) return;
+      if (d > R4 + pad || d < r3 * LAP - pad || !inView(p, 3 + d * 0.17)) return;
       bins[Math.min(BINS - 1, ((d / (R4 + pad)) * BINS) | 0)]++;
-      list.push(a, i, d);
+      list.put(a, i, d);
     });
     for (let k = 0; k < guests; k++) {
       const p = where(led.a, k * W, clock),
         d = dist(p, eye);
-      if (d < R4 && d > r3 * LAP && inView(p[0], p[1] + 0.9, p[2], 1.3))
-        bins[Math.min(BINS - 1, ((d / (R4 + pad)) * BINS) | 0)]++;
+      if (d < R4 && d > r3 * LAP && inView(p, 1.3)) bins[Math.min(BINS - 1, ((d / (R4 + pad)) * BINS) | 0)]++;
     }
     // beyond this distance every other one, then every fourth, and so on stays away
     let T = R4,
@@ -1161,9 +1197,9 @@ export function update(dt, eye) {
     }
     thin = T;
     s.g.instanceCount = 0;
-    for (let k = 0; k < list.length; k += 3) {
-      const d = Math.max(1, list[k + 2] - pad);
-      if (h1(F(F(list[k][list[k + 1] + 8]) * 517)) < (T * T) / (d * d)) add(s, list[k], list[k + 1]);
+    for (let k = 0; k < list.n; k++) {
+      const d = Math.max(1, list.d[k] - pad);
+      if (h1(F(F(list.a[k][list.i[k] + 8]) * 517)) < (T * T) / (d * d)) add(s, list.a[k], list.i[k]);
     }
     s.still = s.g.instanceCount;
     s.fresh = true;
@@ -1176,7 +1212,7 @@ export function update(dt, eye) {
     for (let k = 0; k < guests; k++) {
       const p = where(led.a, k * W, clock),
         d = dist(p, eye);
-      if (d < sets[l].R && d > sets[l - 1].R * LAP && inView(p[0], p[1] + 0.9, p[2], 1.3)) add(s, led.a, k * W);
+      if (d < sets[l].R && d > sets[l - 1].R * LAP && inView(p, 1.3)) add(s, led.a, k * W);
     }
     s.m.visible = s.g.instanceCount > 0;
     send(s, s.fresh ? 0 : from);

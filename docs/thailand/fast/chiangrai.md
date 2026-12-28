@@ -1,5 +1,32 @@
 # chiangrai: eleven places on a phone
 
+## Where it stands with everybody's work in it (28 Dec)
+Same tool, 10:00, one run each. Phone: limits 0.7 M and 200 calls. Computer (`WIDE=1`, 1600 x 900): limits 3 M and 500 calls. In front the middle frame, behind it the dearest of 30.
+
+| place | phone, M triangles | calls | own | MB | computer, M triangles | calls | own | MB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ming-mueang | 0.82 / 1.07 | 160 / 233 | 127k | 607 | 3.25 / 3.81 | 325 / 425 | 384k | 980 |
+| mae-salong-market | 0.69 / 0.91 | 132 / 177 | 83k | 722 | 1.82 / 2.04 | 180 / 300 | 188k | 1026 |
+| inthanon-summit | 0.69 / 0.89 | 99 / 132 | 85k | 704 | 2.32 / 2.76 | 163 / 195 | 277k | 992 |
+| inthanon | 0.64 / 0.64 | 109 / 111 | 83k | 607 | 2.53 / 3.78 | 201 / 272 | 283k | 924 |
+| blue-temple | 0.61 / 0.88 | 128 / 195 | 123k | 667 | 2.06 / 2.64 | 215 / 335 | 210k | 923 |
+| mae-hong-son | 0.60 / 0.87 | 137 / 197 | 150k | 662 | 2.01 / 3.89 | 220 / 429 | 318k | 927 |
+| phumin | 0.59 / 0.62 | 130 / 149 | 88k | 673 | 2.27 / 2.48 | 296 / 336 | 252k | 970 |
+| golden-triangle | 0.58 / 0.70 | 126 / 152 | 93k | 600 | 1.70 / 1.89 | 186 / 216 | 149k | 954 |
+| phu-chi-fa | 0.57 / 0.66 | 59 / 72 | 29k | 646 | 1.62 / 1.78 | 71 / 86 | 39k | 783 |
+| mae-salong | 0.50 / 0.67 | 106 / 123 | 74k | 790 | 1.71 / 2.12 | 141 / 223 | 130k | 1020 |
+| white-temple | 0.48 / 0.66 | 119 / 164 | 121k | 701 | 1.78 / 2.36 | 231 / 343 | 360k | 1093 |
+
+- Middle frame: ten of eleven are within the limits on both. **Ming Mueang is over: 0.82 and 0.87 M on a phone, 3.25 and 3.07 M on a computer (two runs).** It stands in the middle of a town;
+  of 3.07 M my temple is 198k and its shadows 213k, on the phone 125k of 0.87 M. The land, houses, trees and cables are the rest.
+- The dearest frame is over 0.7 M in five places on a phone (Ming Mueang also over 200 calls), and over 3 M in three on a computer: those are the frames that draw the shadows again.
+- MB after a clean-up: Mae Salong (790), its market (722), the summit (704) and the White Temple (701) were over 700 in this run; it scatters by some 60. The highest moment on a phone was 1023 to 1323 MB, over the 1000 everywhere.
+- Until everything stands: 92 to 113 s on a phone's page, 279 to 406 s on a computer's, on four cores without a graphics card. That says nothing about 8 s and 5 s on a real one: not measured.
+- The page's own work in milliseconds was not measured for the places either.
+- Pictures on a computer, old on the left: `chiangrai-computer.jpg` (Phumin, Blue Temple, Inthanon). Buildings, statues and beds the same. The bush on the right at Phumin is in blossom in one
+  and not in the other: that changes from one loading of the page to the next, in the old version too (tried five times, three versions), so it is no loss of this work; for whoever has the trees.
+
+## The first table, before the others' changes came in
 Emulated iPhone 14, packed page, `th/half` there, 10:00, standing where one arrives, 30 frames after everything has come:
 `WHAT=15 node tools/dev/memory/phone-places.cjs URL OUT ID`. Limits: 0.7 M triangles, 200 calls, 700 MB on foot.
 "Own" is the place alone in the main picture, without shadows. One run each. No graphics card here: seconds are this machine's, not a phone's.
@@ -32,7 +59,7 @@ of every one of these pictures, more than any place; at Ming Mueang my own part 
 - Copies behind one's back: built here too, but `kit` had the same at the same time, closer to the picture and with a test in every place (see kit.md). Theirs stands, mine is gone.
   The figures of Inthanon above and the third pair are from mine; theirs should save rather more.
 - Pairs, old on the left: `chiangrai-phumin-night.jpg`, `chiangrai-blue-temple.jpg`, `chiangrai-inthanon.jpg`. Other people and cars, a tree that had already come in finer; nothing else found.
-  Not looked at: a computer's page, and a fast turn of the head on a real phone.
+  Not looked at: a fast turn of the head on a real phone.
 
 - Phumin's murals were painted in two strips in one go each (`kit` measured 40 to 57 ms). Now in ten pieces, one a picture. On a bare page here: 13 to 22 ms before, 6 to 8 the longest piece now,
   three runs, and every dot of the canvas the same. The four images and the murals were compared from the floor of the hall as well.

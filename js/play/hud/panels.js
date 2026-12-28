@@ -292,18 +292,18 @@ export function panels({ me, S, ctx, hud }) {
       // the flight goes on until the street is found, and the way down begins where it was: leaving it would first go up over the roofs
       chosen = mode;
       let [E1, N1] = from();
-      want(E1 - 200, N1 - 200, E1 + 200, N1 + 200, 1.15); // so that the small map is there when they are
+      // the first time over Siam: where the first picture is a good one. That street is known, nobody waits until the worker has read the map
       const above = [E1, N1],
-        q = await desk.snap(E1, N1, 'car').catch(() => null),
+        start = first && Math.hypot(START[0] - E1, START[1] - N1) < 500;
+      if (start) [E1, N1] = START;
+      want(E1 - 200, N1 - 200, E1 + 200, N1 + 200, 1.15); // so that the small map is there when they are
+      const q = start ? null : await desk.snap(E1, N1, 'car').catch(() => null),
         then = chosen;
       chosen = null;
       if (then !== mode) return away(then)();
       if (me.out || open || body.contains('fly')) return; // they have gone elsewhere
-      // the first time over Siam: where the first picture is a good one
-      const start = first && Math.hypot(START[0] - E1, START[1] - N1) < 500;
       first = false;
-      if (start) [E1, N1] = START;
-      else if (q && q.d < 400) [E1, N1] = [q.E, q.N];
+      if (q && q.d < 400) [E1, N1] = [q.E, q.N];
       if (ctx.mods?.bird?.flying?.()) {
         play.hover?.(...toScene(E1, N1));
         ctx.mods.bird.leave();

@@ -269,13 +269,16 @@ function step(dt) {
     p.stir.step(dt, t, how);
   }
   // over the player's shoulder nobody stands in the picture between the lens and the body: they thin out while they pass
+  // (in a scene of a story the lens goes close to its people on purpose)
   const shoulder = me.on === 'foot' && !view.eyes,
+    filmed = !!play.story?.run?.ui.wide,
     // so near the lens one fills a quarter of the picture; as in js/traffic/gait.js
     lens = min(2.1, max(1.2, Math.hypot(me.x - eye.x, me.z - eye.z) * 0.7));
   for (const p of list) {
     const gone =
       shoulder &&
       !p.with &&
+      !(filmed && p.told) &&
       p.far < 6 &&
       (Math.hypot(p.x - eye.x, p.z - eye.z) < lens ||
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
@@ -284,7 +287,7 @@ function step(dt) {
   // their buffers, 12 MB on a phone, are made when somebody is near for the first time: who only flies never needs them
   // On a phone they wait until what stands around is made: both at once is where a page is closed for want of memory
   if (!close && Bodies && (due.length || list.some((p) => p.fit)) && (!phone() || E.idle() || (waited += dt) > 25))
-    close = new Bodies(phone() ? { big: 2, small: 10 } : { big: 4, small: 22 });
+    close = new Bodies(phone() ? { big: 2, small: 10, budget: 45000 } : { big: 4, small: 22 });
   close?.show(list, eye, dt);
   if (due.length && dt) sews();
   // ---- what they hold and what stands about ----

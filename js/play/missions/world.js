@@ -1547,6 +1547,7 @@ export async function init(c) {
   ctx = c;
   ({ mods } = await import('../../mods.js'));
   dark = document.createElement('div');
+  dark.id = 'curtain';
   dark.style.cssText = 'position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:4';
   document.body.append(dark);
   import('../../th/folk/index.js').then((m) => (folk = m.folk), () => {}); // prettier-ignore

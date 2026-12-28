@@ -2,7 +2,7 @@
 // body with the same painted detail, far ones a few faces. How far each reaches follows the crowd, so that a jam costs no more than a budget.
 import * as THREE from 'three';
 import { mat, scene, Q } from '../engine.js';
-import { later } from '../hooks.js';
+import { later, unseen } from '../hooks.js';
 import { MODELS } from './models.js';
 import { vehVS, vehFS } from './shade.js';
 import { sheet } from './ink.js';
@@ -66,6 +66,8 @@ const LOD = ['far', 'mid', 'near'],
   few = () => Q.slim || Q.near < 2000; // phones, and computers that have failed before
 let ms = 0; // spent on building the models
 export const cost = () => ms;
+// so few of them that nobody misses one in the first picture
+const RARE = new Set(['speedboat', 'kolae', 'jetski', 'rowboat', 'farmtruck', 'etan', 'peddler', 'soundtruck', 'bicycle', 'roadster']); // prettier-ignore
 function kind(k) {
   const T = MODELS[k],
     o = {},
@@ -86,21 +88,20 @@ function kind(k) {
       ms += performance.now() - t;
     }
   };
-  LOD.forEach((l, i) =>
-    later(() => {
-      // on a phone the better models are made when the first of their kind comes close enough: most never do
-      if (!i || !Q.slim) build(l, i);
-      if (i < 2) return;
-      o.id = lights.KIND[k];
-      o.big = T.big;
-      o.want = (l) => {
-        if (o.asked?.has(l)) return;
-        (o.asked ??= new Set()).add(l);
-        later(() => build(l, LOD.indexOf(l)));
-      };
-      kinds[k] = o;
-    }),
-  );
+  // from afar a street is made of these. The better ones a phone gets only when the first of their kind is close enough: most never are. (Computers
+  // build them all behind the loading screen: after it the first streets looked rougher)
+  (Q.slim && RARE.has(k) ? unseen : later)(() => {
+    build('far', 0);
+    o.id = lights.KIND[k];
+    o.big = T.big;
+    o.want = (l) => {
+      if (o.asked?.has(l)) return;
+      (o.asked ??= new Set()).add(l);
+      later(() => build(l, LOD.indexOf(l)));
+    };
+    kinds[k] = o;
+  });
+  if (!Q.slim) for (const i of [1, 2]) later(() => build(LOD[i], i));
 }
 // whether it could be drawn with that model; asks for it when it is not there yet
 const draw = (K, l, h) => (K[l] ? lay(K[l], h.a, h.col) : void K.want(l));

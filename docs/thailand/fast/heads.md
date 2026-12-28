@@ -100,6 +100,68 @@ Where it goes (runs with `--names`, which cost time themselves; mean ms a pictur
 The phone is well within the 4 ms for the whole page, but its worst pictures (10 to 40 ms) are not explained. On the computer `around` is the first to look at: it goes through every row of every street within reach, with a square root
 each, whenever the eye has gone 4 or 6 m or turned a little. The middle and reach of a row do not change until its round does and could be kept. Not done: js/mod/people.js has changes of `people` that are not pushed.
 
+## Garbage
+
+`node tools/dev/drive/ms.cjs CHECKOUT --go drive --garbage --top 500`, computer, driving in Bangkok, KB thrown away or kept a picture, three runs each, old and new in turn.
+
+| | before | after |
+|---|---|---|
+| the whole page | 2064, 2097, 1818 | 1683, 1787, 1594 |
+| js/mod/people.js, all functions | 131, 149, 136 | 34, 40, 32 |
+| js/th/folk/pose.js, all functions | 186, 199, 159 | 50, 52, 31 |
+| of that `fingers` | 41, 43, 33 | 2.3, 2.0, 1.1 |
+| js/th/folk/close.js | 58, 58, 48 | 33, 31, 26 |
+
+What did it:
+- `Math.hypot` leaves garbage with every call. js/play/len.js now also has `exact`, `exact3`, `exact4`: the sum of Chromium's own written out, the same to the last digit (five million random numbers each, none different).
+  The plain root of js/play/len.js differs in the last digit in four of ten: good for the eye, not for proving that nothing changed.
+- Numbers with a fraction handed to a function that is not inlined become objects: in `fingers` the turn is written out in the loop.
+- Lists made anew: `[a, b, c][j]`, `const [a, b] = m9`, `set(P, name, ...numbers)`, `for (const [k, v] of map)`, triples pushed onto a plain list (now `Found` in people.js: kept, whole numbers and distances in typed arrays).
+- Triangles of a piece on their way to the card (close.js) go through one kept array.
+
+That nothing changed: `same-pose.mjs`, 80,000 poses, every bone the same to the last bit; `same-crowd.cjs`, old and new people.js in one page with the same people, clock, eye, guests, lane and sleepers, 1500 steps on
+the phone (4034 people) and 1500 on the computer (12,438): every number meant for the card the same. With a last digit spoiled on purpose (`--spoil`) it reports 1045 of 1500 steps, so it does notice.
+
+Tried and taken out again: `rank()` written out inside `out()`, the distance left in a kept Float64Array instead of returned, and the awake told through `leadFrom()`. js/mod/people.js 34, 34, 31 before and 34, 33, 32 after
+(`update` fell by 9 KB, `dist` rose by 10); js/th/folk/index.js 17, 16, 16 before and 16, 17, 12 after. The same crowd to the last bit, but nothing won.
+
+Left: some 28 KB in `update` of people.js itself; where in it is not known. Milliseconds on foot in Yaowarat (`crowd.cjs`, phone, one run each): middle 1.2 before, 1.0 after, but the walker got stuck
+after 11 m in the second run (117 m in the first), so that is no proof of a gain. No real computer has been measured.
+
+## Triangles on phones
+
+`node tools/dev/heads/count.cjs before,heads`, phone, on foot at three corners of Siam at 13:00, 40 seconds each, one run. Triangles of all passers-by who have a body of their own, middle and most:
+
+| corner | before | after | people with such a body, middle |
+|---|---|---|---|
+| 1 | 137,820, 169,168 | 43,751, 50,249 | 10, now 8 |
+| 2 | 88,873, 101,459 | 43,337, 47,836 | 7, now 8 |
+| 3 | 65,338, 115,627 | 35,068, 40,465 | 6, now 7 |
+
+The player: 14,028 in the picture and 14,028 more in the shadow; now 6,499 and 2,999. At corner 1 the lens is at 2.6 m and the player fills more than half the height: there it stays 14,028, and only the shadow is less.
+`tools/dev/roadside/corners.sh` (13:00, one run) says of `close` 113 and 86 thousand before, 20 and 34 after, at corners two and three. The passers-by are not the same ones in both runs.
+
+What was done:
+- The player has a middle step of 6,500 triangles, `st-NAME-mid.bin`, 39 KB, fetched on phones only: tools/people/middle.py takes them out of the finest one, on the same corners, the head and hands weighted, seams to the shoes kept.
+  It is drawn when the figure fills less than half the height of the picture (back to the fine one at 0.54). The shadow is thrown by the 3,000 of the crowd's step. In swimming clothes all triangles stay (19 to 21 thousand).
+- Bodies of passers-by are thinned where they are sewn, in the worker (js/play/hero/thin.js): the finer to about 8,000, the plainer to about 4,900 (js/th/folk/close.js, `FEW`).
+- `budget` 45,000 for all of them: the nearest always gets the finer body, the second only if enough is left for the others; whoever is left over is drawn by the crowd. It counts with averages, and for a moment
+  both bodies of one person are there while they change: hence 50,249 at most.
+- Passers-by throw no real shadow, before or after, so there was nothing to save.
+
+Looks. `steps.cjs`, player, pose held still, dots of 780 x 1560 that differ by more than 8 and more than 24 of 255 (fine against fine: 0):
+
+| | 3 m | 4 m | 6 m | 12 m |
+|---|---|---|---|---|
+| four figures, front, back, side, day and dusk | 2105 to 8223, 305 to 1901 | 933 to 6238, 47 to 1538 | 513 to 1892, 16 to 242 | 82 to 477, 0 to 44 |
+
+Side by side, two of them at 3 m from the front and three from behind, no difference was seen. The sewn bodies, two of them (monk, market), against the full finer body: thinned to 7,000 to 8,000 they differ by 42,739 dots at 3 m,
+9070 at 6 m and 1609 at 12 m; the old plainer body with its 9,500 to 11,400 by 54,860, 11,989 and 2288. So the thinned finer one is nearer to the full one than the plainer one was, with fewer triangles.
+Looked at side by side at 3 and 6 m: folds of the robe are a little flatter, face and outline the same.
+
+Costs and gaps: thinning takes 70 to 300 ms a body in the worker on this machine, so a body comes that much later. Where the steps change is not hidden: the player's changes at about 3 m by the size in the picture,
+passers-by fade from one body to the other at 7 to 8 m as before. The change itself has not been watched in motion. No real phone has been measured.
+
 ## Tools
 
     node tools/dev/heads/crowd.cjs CHECKOUT [phone|desk] [--names] [--slow 4]
@@ -107,3 +169,8 @@ each, whenever the eye has gone 4 or 6 m or turned a little. The middle and reac
     node tools/dev/heads/card.cjs CHECKOUT
     node tools/dev/heads/first.cjs CHECKOUT[,CHECKOUT] [--runs 3]
     node tools/dev/heads/pair.cjs OUT CHECKOUT CHECKOUT
+    node tools/dev/heads/same-pose.mjs FOLDER_OF_THE_OTHER_CHECKOUT
+    node tools/dev/heads/same-crowd.cjs CHECKOUT OTHER [phone|desk] [--spoil]
+    node tools/dev/heads/count.cjs CHECKOUT[,CHECKOUT] [--hour 13] [--secs 40] [--out DIR]
+    node tools/dev/heads/steps.cjs OUT CHECKOUT
+    python3 tools/people/middle.py shirt blossom office blouse [--want 6500]

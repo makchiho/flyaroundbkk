@@ -86,3 +86,33 @@ So at the arrival only Nakhon Si Thammarat is proven to be lighter, by 80k. Else
 and at Hua Hin and Hin Ta the middle is even a little higher. What the grouping saves, it saves at the dearest spots within the grounds (table above), not at the gate.
 Calls are within the 200 in the middle frame everywhere; the card is over its 250 MB everywhere, of it 280 to 294 MB are textures of the page itself. After the jump the place
 stood after 2 to 26 s, all was done after 8 to 34 s: on this machine without a graphics card, so not to be read against the 3 and 8 s.
+
+### 28 December, 11:00: merged with th/next (copies behind the camera are no longer drawn: work of kit), the ten dearest
+
+Phone, packed page, arrival, the middle of three runs. Triangles: middle frame / dearest frame. The gain over the table before is mostly kit's; other people's work is in it too.
+
+| place | triangles | calls | card MB, of it models |
+| --- | --- | --- | --- |
+| hua-hin-night@20 | 699k / 1011k | 128 | 378, 93 |
+| maeklong | 676k / 1079k | 151 | 428, 131 |
+| amphawa@19 | 634k / 706k | 126 | 421, 135 |
+| floating-market | 621k / 855k | 115 | 417, 129 |
+| songkhla-old-town | 615k / 660k | 119 | 379, 84 |
+| mahathat-nakhon | 587k / 779k | 111 | 376, 86 |
+| sanctuary | 567k / 721k | 81 | 372, 91 |
+| pattaya@20 | 512k / 670k | 112 | 391, 100 |
+| hua-hin | 462k / 636k | 107 | 378, 82 |
+| samui | 441k / 581k | 74 | 355, 79 |
+
+So every one is within 0.7 M in the middle frame; the night market only just. The dearest frame, in which shadow maps are drawn anew, is still over in six.
+
+- Night market of Hua Hin: goods and grills under the canvas throw no shadow any more (`cast: false`). On this same state, three runs each: middle 700, 710, 707k -> 701, 697, 699k,
+  dearest 1108, 1115, 1118k -> 1019, 1010, 1011k. Pairs at 17:24 and 20:00, along the street and before a stall: alike but for who passes.
+
+Limit as read by the lead: 0.7 M for the middle frame, 1,050k for the dearest. Only Maeklong is over, with 1079k. What is left there are the shadows of goods, boards and
+stalls beside the rail, which one sees in the sun; nothing small to take away, so it stays.
+
+Pairs on a computer (1000 x 600, the source before and after ee4c70f35), the arrival of the eight places at 11:00 and 20:00, Maeklong by day at 13:00: alike but for traffic, boats,
+dogs, neon in another phase and who passes. On the phone the arrival was compared at one hour only (Pattaya 20:00, the others by day).
+
+The card: 277 to 295 MB of textures belong to the page.

@@ -906,7 +906,14 @@ export class Signs {
       this.g.dispose();
       delete this.g._maxInstanceCount;
       const across = (a, i) => Math.max(a[i + 4], a[i + 5]) * 1.5; // with its halo
-      this.list = new Afield(this.g, new Float32Array(this.rows.flat()), 20, ['iA', 'iB', 'iU', 'iC', 'iE'], across, true);
+      this.list = new Afield(
+        this.g,
+        new Float32Array(this.rows.flat()),
+        20,
+        ['iA', 'iB', 'iU', 'iC', 'iE'],
+        across,
+        (a, i) => a[i + 6],
+      );
       if (this.eye) this.list.update(this.eye); // no picture without them
     }
     this.mesh.visible = this.rows.length > 0;

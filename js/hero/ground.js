@@ -24,8 +24,9 @@ import { COMMON, PHONE } from '../shade/common.js';
 import { HERO_VS, HERO_FS, MARK_VS, MARK_FS } from '../shade/ground.js';
 
 // Phones paint this ground before the water: where it is painted no water may come, or a canal would lie on top of the streets that cross it.
-// The outline (FIRST alone) leaves the mark of the water as it is, for canals and pools lie open in it
-const OVER = { ...FIRST, stencilWriteMask: 97 };
+// The outline (FIRST alone) leaves the mark of the water as it is, for canals and pools lie open in it. And it alone keeps the city's streets out
+// (32): the underside of a bridge reaches over it by some metres, and there the street has to go on
+const OVER = { ...FIRST, stencilWriteMask: 65 };
 
 const v = (x) => ({ value: x });
 // Uniforms every ground and road shader reads to make room for the district; engine.js spreads G into each material it makes.
