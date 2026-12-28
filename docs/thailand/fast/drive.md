@@ -33,6 +33,10 @@ One step of the traffic in Node (`tools/dev/drive/ms-sim.mjs`): 2.4-2.7 -> 0.6 i
 ## What did it
 
 - Every vehicle has all its fields from birth. Fields added later made the browser keep vehicles as slow tables, with garbage for every number written.
+- The same for ways, lanes and streets (second step, after the table above and the packed runs): there were 13 shapes of ways, now one of each kind. One object
+  of another shape made the browser throw away the compiled step and run it slowly for some 15 steps. Node: 0.59 -> 0.46 middle, hundredth 2.2 -> 1.2, same sums.
+  Browser, two runs each: on foot 1.8-2.0 -> 1.5-1.6 middle, hundredth unchanged (3.9, 4.1); at 80 km/h 1.3-1.4 -> 1.0-1.1, over 8 ms 11 and 12 -> 7 and 9,
+  hundredth and worst unchanged (5.6, 5.7; 18, 19).
 - No closures, `Math.hypot`, or walks over a Set in the loops that run for every vehicle.
 - Parked cars are looked through again after 12 m, not all 2282 in every picture; what may be hit is gathered once a step.
 - Streets come in bit by bit, 2 ms a picture: ways, then crossings, then closings, then parked cars. The crossings are tied once for all squares that came
@@ -56,4 +60,6 @@ count. The models were left as they are: the picture is over its limits by other
 ## Did not help, or not done
 
 - Positions of the parked cars in a flat list: no more than the wavering.
-- Tying crossings together takes 3-5 ms, once 13, and cannot be cut in pieces yet. A step now and then takes 5-10 ms, once 22; the cause is not found.
+- Tying crossings together takes 3-5 ms, once 13, and cannot be cut in pieces yet.
+- Slow steps that are left, in Node: every 45 m of way who drives where is settled anew (3-4 ms, all streets are walked through), and the browser's sweeper
+  comes about every 40 steps (1.5-2 ms). Both are known and not yet cured.
