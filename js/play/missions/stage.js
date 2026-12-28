@@ -16,6 +16,8 @@ const { sin, cos, atan2, hypot, max, min, PI, exp, abs } = Math,
   mix = (a, b, t) => a + (b - a) * t;
 // shots in which the camera itself goes somewhere
 const MOVES = new Set(['crane', 'after', 'by']);
+/** whom a line is spoken to: the one named; who hands something over, the player; else whoever spoke before */
+export const spokenTo = (who, o = {}, before) => o.look ?? (o.act !== 'give' && before && before !== who ? before : 'you');
 export class Stage {
   /** w: { who(id) -> { E, N, y, yaw, tall } | null, place(name) -> { E, N, y } | null, high(E, N, y) -> ground, clear([E,N,y], [E,N,y]) -> 0..1, aspect() -> width to height of the screen } */
   constructor(w, spec = {}, lines = []) {
@@ -31,8 +33,13 @@ export class Stage {
   }
   /** a line begins: another picture, or the same one a little longer */
   line(n, [who, th, en, o = {}] = []) {
+    // (the first line is told twice: when the scene is set, and when it is spoken)
+    if (this.says !== who) this.before = this.says ?? this.spec.said;
     this.says = who;
+    const to_ = spokenTo(who, o, this.before);
     const asked = (Array.isArray(o.shot) ? o.shot : null) ?? this.spec.shots?.[n];
+    // a face is seen from where it looks
+    if (asked?.[0] === 'close' && !asked[2] && asked[1] === who && to_ !== who && this.w.who(to_)) return ((this.last = null), this.cut(['close', who, to_], n)); // prettier-ignore
     if (asked) return ((this.last = null), this.cut(asked, n));
     const here = this.w.who(who),
       to = o.look && this.w.who(o.look) ? o.look : this.other(who);
@@ -70,7 +77,9 @@ export class Stage {
     if (!this.side) {
       const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
         room = (s) => this.w.clear(m, [m[0] + sin(yaw + (s * PI) / 2) * 6, m[1] + cos(yaw + (s * PI) / 2) * 6, m[2] + 0.4]);
-      this.side = room(1) >= room(-1) ? 1 : -1;
+      // two who sit side by side and look the same way are seen from where they look to
+      const faces = cos((a[3] ?? 0) - yaw - PI / 2) + cos((b[3] ?? 0) - yaw - PI / 2);
+      this.side = room(1) + 0.4 * (faces > 0.6) >= room(-1) + 0.4 * (faces < -0.6) ? 1 : -1;
       this.first = yaw;
     }
     // the line may turn as people do: stay on the side of the first one
@@ -210,18 +219,29 @@ export class Stage {
   close(A, B, t) {
     // whoever sits in a boat or a car looks ahead, and does not turn round to those behind
     const rides = this.w.who(this.shot?.[1])?.rides,
-      to = !rides && hypot(A[0] - B[0], A[1] - B[1]) > 0.4 ? atan2(B[0] - A[0], B[1] - A[1]) : A[3],
+      // the head turns so far and no further: from beyond that one would see the back of it
+      far = !rides && hypot(A[0] - B[0], A[1] - B[1]) > 0.4 ? atan2(B[0] - A[0], B[1] - A[1]) - A[3] : 0,
+      to = A[3] + max(-1.1, min(1.1, far - 2 * PI * Math.round(far / (2 * PI)))),
       s = A === B ? 1 : this.across(A, B),
-      w = to + s * 0.55;
+      full = 1.75;
     if (A !== B) this.sided = true;
-    // somebody stands just there: nearer, then
-    if (t < 0.2 && this.tight?.shot !== this.shot) {
-      const free = [1.75, 1.35, 1.1].find(
-        (r) => !['you', ...this.cast].some((id) => this.near(id, [A[0] + sin(w) * r, A[1] + cos(w) * r])),
-      );
-      this.tight = { shot: this.shot, r: free ?? 1.75 };
+    // from beside whoever listens, not out of their head: settled as the shot begins
+    if (this.beside?.shot !== this.shot || this.beside.n !== this.n) {
+      const others = ['you', ...this.cast].filter((id) => id !== this.shot?.[1]).map((id) => this.head(id)).filter((h) => h && hypot(h[0] - A[0], h[1] - A[1]) > 0.3), // prettier-ignore
+        free = (o, r) => {
+          const e = [sin(to + s * o), cos(to + s * o)];
+          // nobody between the lens and the face, nor right beside the lens
+          return others.every((h) => { const d = [h[0] - A[0], h[1] - A[1]], k = max(0, min(r + 0.3, d[0] * e[0] + d[1] * e[1])); return hypot(d[0] - e[0] * k, d[1] - e[1] * k) > 0.48; }); // prettier-ignore
+        };
+      // (where there is no room to one side, nearer; only then from across the line)
+      const all = [full, 1.35, 1.1].flatMap((r) => [0.55, 0.8, 0.3, 1.05, 0].map((o) => [o, r])).concat([-0.3, -0.55, -0.85].map((o) => [o, full])), // prettier-ignore
+        line = atan2(B[0] - A[0], B[1] - A[1]),
+        same = ([o]) => A === B || sin(to + s * o - line) * s > 0.02,
+        [o, r] = all.find((q) => same(q) && free(...q)) ?? all.find((q) => free(...q)) ?? [0.55, full];
+      this.beside = { shot: this.shot, n: this.n, o, r };
     }
-    const r = (this.tight?.r ?? 1.75) - 0.03 * min(t, 6);
+    const w = to + s * this.beside.o;
+    const r = this.beside.r - 0.03 * min(t, 6);
     // an animal: from its own height, all of it above the words
     const small = (this.w.who(this.shot?.[1])?.tall ?? 1) < 0.8,
       u = to + s * (hypot(A[0] - B[0], A[1] - B[1]) < 2.8 ? 0.75 : 0.16); // not between the legs of whoever stands before it
