@@ -41,9 +41,22 @@ export function start(ctx, types) {
   TYPES = types;
   Tr.sim.told.hoot = (v) => play.tell('hoot', v.x, v.h + 1, -v.y, v);
 }
+/** does somebody of the traffic stand within a few metres of x, z that way? Then one waits behind them, and does not hang fast */
+export const ahead = (x, z, dx, dz) => {
+  for (const v of Tr?.sim.cars || []) {
+    const a = v.x - x,
+      b = -v.y - z,
+      f = a * dx + b * dz;
+    if (v.v < 1.5 && f > 0 && f < v.L + 7 && Math.abs(a * dz - b * dx) < 2.5) return true;
+  }
+  return false;
+};
+let began = 0; // the first drive of somebody new
 // next: the mode that is just beginning
 export function update(next = play.mode) {
   if (!Tr) return;
+  if (next === 'drive') began ||= performance.now();
+  Tr.sim.calm.on = !!play.newcomer?.() && (!began || performance.now() - began < 150e3);
   const { guests } = Tr.sim,
     i = guests.indexOf(me),
     here = next === 'foot' && play.body.mode !== 'swim' && play.body.mode !== 'dive';

@@ -182,6 +182,12 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   after the upload (`cardOnly` in js/traffic/fleet.js, also for the own vehicle), and on phones (`Q.slim`) the middle and near models are made when first
   wanted, the near ones within 14 m only. On Sukhumvit, phone emulated: 1.8 MB on the page and 4.4 on the card. What an own vehicle was built with (2 to 6 MB)
   goes at once. Pictures by script: the traffic chooses what lies in view when the game ticks, not in `E.frame` alone, so turn the camera before that.
+- Hanging fast: five seconds with the pedal down and not a metre further (`on.hung`, `loose()` in js/play/drive.js) puts one on the street beside it, along the
+  street; behind a standing car it takes five times as long, with the brake on it does not count.
+- Somebody new (`calm` in js/traffic/sim.js, set by js/play/around.js until 150 s after their first drive began): hardly any vehicles are sent into the streets
+  that end at a signal within 160 m, and no bus pulls in once they drive. From START to the first corner 21 to 53 s, before that more than 200 (six runs each,
+  16:30, the clock moved along with the game); 43 to 52 vehicles stand and drive within 70 m all the same. A shorter red would not do: on a full street only
+  one car a lane gets away with each green, the junction itself is what is full.
 - Known: junctions let few through from the side street at 17 h, since the next queue stands across them. More green after the people on foot was
   tried and measured (8 runs each): no gain, taken out again.
   Not tried: a person who walks.

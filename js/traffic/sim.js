@@ -663,7 +663,16 @@ function halt(w) {
 function calls(v, w, dt) {
   const h = halt(w);
   v.doors = false;
-  if (!h || h.lane !== v.lane || v.called === h || v.vr === 4 || v.own || v.quit || (!v.due && (v.sd * 37.7) % 1 > 0.6))
+  if (
+    !h ||
+    h.lane !== v.lane ||
+    v.called === h ||
+    v.vr === 4 ||
+    v.own ||
+    v.quit ||
+    (calm.on && driver.at && !v.stood) ||
+    (!v.due && (v.sd * 37.7) % 1 > 0.6)
+  )
     return 1e3;
   const s = h.p - v.p - v.nose;
   if (s > 45 || (!v.stood && (s < -2 || s < (v.v * v.v) / 7))) return 1e3;
@@ -677,11 +686,10 @@ function calls(v, w, dt) {
   return Math.max(s, 0.02);
 }
 // Where the player stands by a stop, no more than so many seconds pass without a bus: the next one is on its way, from where nobody looks
-let middle = null;
 const EVERY = 20; // and a red light or two on its way
 function summon(hidden, spot, first = false) {
   const me = middle; // of what is simulated: the eye
-  if (!stops.length || !me) return;
+  if (!stops.length || !me || (calm.on && driver.at)) return; // nor does a bus pull in right before their first ride
   let w = null,
     h = null,
     best = 160;
@@ -1022,7 +1030,11 @@ export function step(dt) {
 export const crawl = [];
 // out in the country roads are far emptier than between houses (128: no lamps, 8: not even asphalt)
 const EMPTY = (e) => (e.f & 8 ? 0.06 : e.f & 128 ? (e.c < 1.5 ? 0.45 : e.c < 2.5 ? 0.3 : 0.15) : 1);
+// For somebody new here (on, set by js/play/around.js) the queues at the lights round about stay short: one red light at most before the first corner
+export const calm = { on: false };
+const short = (w) => (calm.on && w.sig && middle && Math.hypot(w.sig.x - middle.x, w.sig.y - middle.y) < 160 ? 0.07 : 1);
 const thick = (w) =>
+  short(w) *
   (w.thick ??=
     mix(w)?.only === 'none'
       ? 0 // an island where nothing drives
@@ -1073,6 +1085,7 @@ const clearWay = (w) => {
   }
 };
 // wake the streets within R of a point (metres east and north), put the rest to sleep; gives how many were woken
+let middle = null;
 export function focus(x, y, R, dens) {
   middle = { x, y };
   live = [];
