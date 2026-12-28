@@ -18,6 +18,7 @@ A phone closes a page that takes too much, without a word. Measured on 27 Decemb
 - `process.cjs URL`: what the renderer process consists of, by the browser's own account.
 - `lost.cjs URL DIR [case ...]`: takes the graphics card away, or closes the page as a phone does, and checks that it goes on at the same place (js/again.js).
 - `trap.cjs URL DIR`: all places made by hand, from above and on foot, with a trap on every array that has been let go of.
+- `twice.cjs URL [block ...]`: builds every block of the district, takes it down and builds it again: the same to the last corner, and no list any longer than before.
 
 Goal: scripts and arrays together in flight at most 1.25 times the live site (447), on foot at most 1.6 times (573). Packed now 433 and 481; the measurements of one run differ by some 20.
 `node --expose-gc tools/test/memory.mjs --phone` is the guard: under two minutes, no browser, a limit for each of three places, 15 MB above what they took when it was set.
@@ -35,6 +36,16 @@ What keeps it small:
 What a block of the district from Siam to Ploenchit costs on a phone's page (28 December, collected after every 25 ms of building): alive at most 11 to 21 MB, Erawan 27;
 thrown away on the way 33 to 68 MB, Erawan 100 (it was 145; measured before `Row`, js/row.js). The styles, small
 models and signs they share take 2 MB. A difference between two pages taken at their highest moment is mostly what has not been collected yet: collect first.
+
+## Bangkok, while one is elsewhere (phones)
+
+As the scene leaves Bangkok's frame, before the new land is fetched, `Kit.fall()` takes down the nine blocks, Silom, Asok and the Elephant Building; the Skytrain of the district and
+the landmarks go with them (js/hero/index.js, js/hero/rail.js, js/lm/index.js, js/main.js). On return the same work builds them, nearest first, under the map. Siam to Mae Hong
+Son and back, 28 December, buffers on the card: 263 -> 132 MB away; page 345 -> 299. Five journeys: 113, 127, 126, 127 MB away, no growth. The way back takes as long as before (18 s
+here, 12 the second time), and all within 2.5 km stands when the map goes down.
+
+- What a block gives to something all share has to go through its kit (`k.site()`, signs, `k.prop()`), or it is there twice. Counters of a file start anew with the block: `twice.cjs` finds them.
+- Still there: Lumphini (some 14 MB), Wat Pho's distant shape (4), the ground of the district (some 6), Yaowarat, the river and the old town if one has been there.
 
 ## The start on a phone, 28 December
 
