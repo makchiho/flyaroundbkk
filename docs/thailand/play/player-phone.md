@@ -9,11 +9,25 @@ Played with `tools/dev/eyes/phone.mjs` (iPhone 14, real touches). How bad: 1 sto
 | In the air | Land often chose a roof, from which no stairs lead down | 2 | mended: a roof only where the ground is much further off (js/play/below.js) |
 | At the wheel | The stick pushed forward did nothing | 2 | mended: until the first press of a pedal the stick drives too (js/play/input.js) |
 | On foot | The small map, the only button that says where one is, vanished after 14 s of standing | 2 | mended for phones (play.css) |
-| At the wheel | Into the back of a waiting car at 50 km/h: stopped dead, and with the pedal held it never moves the car | 1 | drive |
+| At the wheel | Into the back of a waiting car at 50 km/h: stopped dead, and with the pedal held it never moves the car | 1 | mended by drive; played again: the pedal held pushes a bus on at 10 km/h |
 | At the wheel | The stamp lies over the name of the goal | 3 | hud |
-| Horn | Its sign looks like "sound", and while the sound is off it does nothing | 2 | open |
+| Horn | Its sign looks like "sound", and while the sound is off it does nothing | 2 | mended: the first press switches the sound on (js/play/hud/touch.js, test in firsttouch.mjs) |
 | Garage | Nothing says that one may also take a car from the street | 3 | hud |
 | Patong | Chosen as "Beach", one arrives with one's back to the sea | 3 | eyes |
-| In the air | White words without a ground (Map, Dive, Boost) over pale houses | 3 | hud |
+| In the air | White words without a ground (Map, Dive, Boost) over pale houses | 3 | mended: a dark ground (style.css); not yet looked at |
+| In the air | Map left the flight, and with it the running story | 1 | mended: the map lies over the flight, which hangs still and goes on (js/play/hud/panels.js) |
+| In the air | No menu to be reached | 2 | mended (play.css) |
+| Race the Canal Boat | Tapped within seconds of opening: an error, and Jit, who speaks first, was never there | 1 | mended (js/play/missions/world.js, test "race" in firsttouch.mjs) |
+| After any scene | The goal lay behind one's back, and one ran towards the camera without seeing where | 2 | mended: one looks towards the goal (engine.js, world.js) |
+| Race, sideways | "Get off" lay over "14 m behind" | 2 | mended (play.css) |
+| On foot | "Wave down the tuk-tuk" pressed, it could not stop any more, and nothing said so | 2 | mended: "It drove on. Wave to the next one" (js/th/transit/street.js); the words not yet seen in the game |
+| Parked cars, [picture](player-phone/parked.jpg) | Standing at their door offers nothing; bodies like folded paper on hard black slabs | 2 | walk (taking), eyes (looks) |
+| Motorbike knocked over, [picture](player-phone/rider.jpg) | Its rider flies through the camera and fills a quarter of the picture | 2 | drive |
+| The first story, [picture](player-phone/sit-station.jpg) | Upright: Pa Jaem's face behind her own umbrella as she speaks; "Come in" is said with nobody in the picture; the first shot is a bare roof, the second has a pole before the people | 2 | missions |
+| The first story at the hatch, [picture](player-phone/pa-jaem.jpg) | Pa Jaem fills the picture as the coarse figure of the crowd: on a phone `near()` in js/th/folk/drawn.js never fetches the fine one | 1 | people |
+| Sideways, [picture](player-phone/compass.jpg) | A road's name on two lines pushes "Ratchathewi, Bangkok" onto the compass; the goal's name lies under the pink button | 3 | hud |
+| At the wheel | No handbrake for the thumb | 2 | drive, hud |
 
-Not played yet: the first story, a car from the street, sideways, Quality, sound, leaving and coming back.
+Played: start screen, Drive, Walk, Fly, map, menu, Settings, garage, Patong, landing, the first story up to the hatch (upright); Drive, crashing, taking a bus from the
+queue, the race up to 240 m before its end (sideways).
+Not played yet: the end of the first story and of the race, Quality, sound, leaving and coming back, another town by car, a beach on foot, two and three fingers at once.
