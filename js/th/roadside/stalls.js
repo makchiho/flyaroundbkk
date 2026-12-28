@@ -98,8 +98,16 @@ export const near = (x, z, r = 30) =>
     .filter((q) => q[0] < r)
     .sort((a, b) => a[0] - b[0])
     .map((q) => q[1]);
+/** A car has driven into copy `row` of a set (loose.js), or it stands again: nothing is sold there, and whoever minds it goes */
+export function fell(key, row, down) {
+  const s = sets.get(key)?.find((q) => q.row === row);
+  if (!s) return;
+  s.down = down;
+  due = 0;
+  told.get(key)?.(sets.get(key));
+}
 const timely = (s) => hour >= s.open[0] && hour < s.open[1];
-export const isOpen = (s) => (s.late ? s.shown : timely(s)); // late: its hour has come, but somebody is looking
+export const isOpen = (s) => !s.down && (s.late ? s.shown : timely(s)); // late: its hour has come, but somebody is looking
 // Carts change their goods while nobody looks, and go under their sheets when the hour has come; each change costs a new list for the card
 const CLOSING = 8000, // ms
   KEEPERS = 14; // so many at once

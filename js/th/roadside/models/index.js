@@ -14,6 +14,7 @@ import { FISHING } from './fishing.js';
 import { SEAFRONT } from './seafront.js';
 import { EXPRESS } from './express.js';
 import { PLOTS } from './plots.js';
+import { BITS } from './bits.js';
 export const MODELS = {
   ...POSTS,
   ...STALLS,
@@ -31,4 +32,5 @@ export const MODELS = {
   ...SEAFRONT,
   ...EXPRESS,
   ...PLOTS,
+  ...BITS,
 };

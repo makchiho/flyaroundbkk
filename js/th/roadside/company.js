@@ -38,15 +38,20 @@ export function set(key, K, rows) {
   if (list.length) sets.set(key, list);
 }
 export const drop = (key) => sets.delete(key);
+/** Thing i of a cell has been knocked over (loose.js), or stands again: whoever sat there gets up and goes */
+export function fell(key, i, down) {
+  const o = sets.get(key)?.find((q) => q.i === i);
+  if (o) o.down = down;
+}
 export function shift(dx, dz) {
   for (const list of sets.values()) for (const o of list) ((o.x += dx), (o.z += dz));
 }
 const hoursOf = (kind) => KINDS.find((k) => k.name === kind).hours;
-function near(kind, x, z, r) {
+function near(kind, x, z, r, fallen = false) {
   const found = [];
   for (const list of sets.values())
     for (const o of list) {
-      if (o.kind !== kind) continue;
+      if (o.kind !== kind || (o.down && !fallen)) continue;
       const d = Math.hypot(o.x - x, o.z - z);
       if (d < r) found.push([d, o]);
     }
@@ -120,7 +125,7 @@ export function update(stands) {
       }
   }
   const ids = new Set(),
-    round = new Set(near('tables', me.x, me.z, NEAR));
+    round = new Set(near('tables', me.x, me.z, NEAR, true));
   for (const [o, people] of want)
     people.forEach((p, i) => {
       const id = `beside ${o.kind} ${Math.round(p.E * 2)}_${Math.round(p.N * 2)} ${i}`;
