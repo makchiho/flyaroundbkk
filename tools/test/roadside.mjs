@@ -163,7 +163,7 @@ for (const [lon, lat] of places) {
     for (const l of cell.roads)
       if (!l.h && !(l.f & 32)) for (let k = 1; k < l.x.length; k++) g.road(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.w / 2 - 0.8);
     const may =
-      /^(kerb|jersey|drain|manhole|walkway|festoon|pennants|fairArch|gate|bridgeRail|bougain|topiary|hedge|railEnd|tubeLight|lamp|banner|oil|puddle|litter)/;
+      /^(kerb|jersey|drain|manhole|walkway|festoon|festoonOut|pennants|fairArch|gate|bridgeRail|bougain|topiary|hedge|railEnd|tubeLight|lamp|banner|oil|puddle|litter)/;
     let bad = 0;
     for (let i = 0; i < o.K.length; i++) {
       const name = KINDS[o.K[i]].name,

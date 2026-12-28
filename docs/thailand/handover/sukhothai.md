@@ -188,7 +188,6 @@ Needs land squares `-3_22`, `-4_22` and map block `-2_11` in the samples.
 - **The page's process while one arrives on a phone** (packed page, 28 December, graphics side not counted): `node tools/dev/sukhothai/arriving.cjs URL OUT id|lon,lat ...`, with `WHO=1` also which worker holds it. Highest moment, some 25 s after leaving: Nakhon Pathom 1435 to 1630 MB in three runs, the Kwai 1410, Erawan 1202 to 1214, Sakae Krang 1154, Kamphaeng Phet 1108; before leaving some 700 to 770. The town of Nakhon Pathom 1.6 km from the chedi takes 1529 without the place: it is the town with its railway, not the chedi. The place's own worker holds 20 to 70 MB of it; page 400 to 450, land 120 to 210, roadside up to 180, rails up to 170, map tiles up to 270, all at once. `tools/dev/sukhothai/tiles-rest.patch` (not applied) lets the rails' worker go down from 104 to 20 MB when it rests; the highest moment did not change by it.
 - **The first look on a phone held upright**: `node tools/dev/sukhothai/upright.cjs URL OUT id ...` goes there as the map does. The picture is only some 27 degrees wide: what one comes for has to stand within 12 degrees of `arrive.yaw`. Nobody may arrive nearer than 40 cm to a railing: the game then takes another spot, at Sakae Krang once down in the river.
 - **`close: 0`** for a part whose finest model is not finer: else it is held twice. `node tools/dev/sukhothai/twice.mjs id ...` finds them (parts that follow the ground may differ in the game).
-- `tools/dev/sukhothai/copies-late.patch` is a proposal for js/th/kit/place.js, not applied: on phones the finest model of a row of copies comes only when somebody is near.
 - **The note of pads.mjs about Sa Si is no fault**: "pad 2" is the lake, and the fifth of it that is lifted out is the island of the temple.
 
 ## Needed from others
@@ -201,3 +200,22 @@ Needs land squares `-3_22`, `-4_22` and map block `-2_11` in the samples.
 2. Shafts of light at Erawan (by `SHAFT_FS`, with `sky`), and swallows of mist at level 7 in the morning.
 3. After any change of ground at Erawan: walk it again with `follow.mjs`. Pictures did not show that one could not get through.
 4. People who step into the bays when the train whistles (`transit` knows when it comes).
+
+## Thi Lo Su (28 December)
+
+- `js/th/thi-lo-su/steps.js` holds every fall as a step of Erawan's kind; rock, water, brook and mist are Erawan's (`rock.js`, `water.js`, `brook.js`, `mist.js`), with a few new words: `dense` (corners to the metre at each level), `form: 'wall'`, `ends`, `ragged`, `seeds` (which stream runs dry first), `skin(fish, [season, denser, older])`, `mist(…, size, far)`. When a step, a brook or the way moves: `node tools/dev/sukhothai/thi-lo-su-place.mjs`, then prettier.
+- **Known**: from Thai Wikipedia the three groups (left the broadest, in terraces; the middle sheer, nearly as high; right many streams over a lower wall), the forest of bamboo, the 1.5 km from the station; from the open map the brook, the shelter and the place of the view; from Copernicus the fall of the valley, some 130 m. **Worked out**: every single fall, the pools, the platform, the handrail, the signs. Sources say 200 to 300 m of height and 400 to 500 m of width and that nobody has surveyed it; ours is some 95 m high over the pool at its foot and some 290 m wide, as the land there allows.
+- **The season** (`season.js`): from the rains of `js/land/rains.js` with a memory of four months: January .74, April .29, July .99, October 1, today .83.
+- **The bow** (`rainbow.js`) is computed from the sun: 42 degrees round the shadow of one's head, the fainter one at 51 to 54 with its colours reversed. The wall looks east, so it stands there in the morning and never in the afternoon.
+- Pictures of another month in view.html: put `clock.date` of js/play/online/clock.js over with a function of your own before `hour()`.
+- The Mae Klong flows 7 km east of the falls: its rafts are a place of their own, see below.
+- `tools/dev/sukhothai/relief.mjs` draws a map of the land round any point; `phone.cjs` now also counts triangles.
+
+## The rafts of Umphang (28 December)
+
+- `js/th/umphang-rafts`: a camp on the inner side of a bend of the Mae Klong and a sandbank 360 m further down. The river (its line, 13 to 15 m of width, its fall of 0.6 m between the landings) is the land data's; **both landings and the camp are made up**. That people go to Thi Lo Su by raft is known; where they land is not from a source.
+- **The ride is `transit`'s**: route `umphang` in `water.json`, written by `node pipeline/country/transit_raft.mjs` (run it again after `transit_water.py` or `transit_piers.mjs`, and when `river.js` changes). One raft, five minutes down and five back, 70 s at each landing. New there: the kind `raft` in `TRADES`, which has no room to turn, so it comes back stern first; `step`, how finely a course follows its line; the model in `BOATS` comes from `umphang-rafts/raft.js`.
+- `bars.js` is the raft as a list of canes, for the one that runs and for those at the bank.
+- The raft's corners stay at least 0.7 m from the edge of the water all the way. Boarding by key was tried at both landings in the whole game, getting off at both too.
+- Seen: at the last seconds of a stay's first half every boat of `transit` still offers a ride "to" the pier it lies at (ride.js takes the way from the timetable). Not touched.
+

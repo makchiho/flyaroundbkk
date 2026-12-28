@@ -31,7 +31,7 @@ async function boot() {
   const parts = handmade().catch((e) => (console.error('extras', e.stack || e), [])); // on its way while the engine starts
   const coarse = matchMedia('(pointer:coarse)').matches;
   // each of them holds some three hundred megabytes while it unpacks a square: two at once and a phone throws the page away
-  if (coarse) (E.hands(1), (FIRST = 500), (apart.reach = FIRST + 20));
+  if (coarse) (E.hands(1), (FIRST = 500), (apart.reach = still ? 2600 : FIRST + 20)); // a still has no later
   if (!still) E.wake(coarse ? 1 : LIGHT ? 2 : 4);
   await surveyed;
   if (coarse) {

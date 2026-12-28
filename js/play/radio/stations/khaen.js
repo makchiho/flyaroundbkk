@@ -4,12 +4,12 @@
 import { Song } from '../song.js';
 import { SCALE, chart, tune, ladder, run, closest } from '../theory.js';
 export const slot = 176;
-export const names = { titles: [['ลมพัดทุ่ง', 'Wind on the Field']], bands: [['คนเป่าหลังม่าน', 'The one behind the curtain']] };
+export const names = { titles: [['เดี่ยวแคน', 'Khaen solo']], bands: [['เดี่ยวแคน', 'solo']] };
 const PIECES = [
-  [field, ['ลมพัดทุ่ง จบแล้ว', 'Wind on the Field, Finished']],
-  [ride, ['คนมาส่ง', 'The One Who Drove Me Home']],
-  [train, ['รถไฟช้าหนึ่งสถานี', 'One Station Late']],
-  [rain, ['ฝนอยู่บ้านโน้น', 'It Is Raining at the Neighbours’']],
+  [field, ['ลมพัดทุ่ง', 'Wind on the Field']],
+  [ride, ['นั่งรถกลับบ้าน', 'The Ride Home']],
+  [train, ['รถไฟมาช้า', 'The Late Train']],
+  [rain, ['รอฝน', 'Waiting for Rain']],
 ];
 export function compose(seed, n = seed) {
   const [play, title] = PIECES[((n % 4) + 4) % 4],

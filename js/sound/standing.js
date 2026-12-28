@@ -64,6 +64,8 @@ export const KINDS = {
   'giant bells': () => [go('dance.giants', ghosts)],
   // the candles of Ubon on their evenings: three long drums and small cymbals before every wagon; the place says on which days
   'candle drums': () => [go('dance.candles', (h) => (h > 17.6 && h < 22.2 ? 1 : 0))],
+  // the same drums before the rockets of honour of Yasothon, by day
+  'rocket drums': () => [go('dance.candles', (h) => (h > 9 && h < 17.6 ? 1 : 0))],
   school: () => [go('crowd.school', sum(about(7.8, 0.6), about(12.2, 1), about(15.6, 0.8)))],
   station: () => [now('station.speaker', 50, sum(open, evening)), now('station.chime', 100, sum(open, evening))],
   // water
@@ -79,7 +81,7 @@ export const KINDS = {
   fountain: () => [go('water.stream', always, 0.7)],
   surf: () => [now('sea.wave', 7, always, 0.8), go('water.lap', always, 0.6)],
   // a sea that lies too far off to see its waves: r reaches to where one listens
-  'far sea': () => [{ ...go('sea.far'), ref: 100 }],
+  'far sea': () => ['sea.far', 'sea.swell'].map((n) => ({ ...go(n), ref: 100 })),
   // rock full of holes: the wind over their rims, water that moves a little at the bottom, a drop now and then
   // what one walks on, for the steps of all: boards of js/play/solid.js sound as this within r (js/mod/sound.js)
   'bamboo floor': () => [],

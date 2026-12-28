@@ -20,6 +20,7 @@ import { here } from '../../sky/index.js';
 import { fullMoon } from './yipeng.js';
 import { next as ghosts } from '../dan-sai/feast.js';
 import { next as candles } from '../ubon-candles/day.js';
+import { next as rockets } from '../yasothon-rockets/day.js';
 const { hypot, max, min } = Math;
 export const HOUR = 19.5;
 const add = (o) => (([o.E, o.N] = geo(o.lon, o.lat)), o);
@@ -30,6 +31,7 @@ export const evenings = {
   'dan-sai': add({ lon: 101.1490774, lat: 17.2745174, town: 2500, hour: 16, name: { en: 'Phi Ta Khon', th: 'ผีตาโขน' }, say: { en: 'Go to the day of the ghosts', th: 'ไปวันงานผีตาโขน' }, line: { en: 'The feast of the masked ghosts', th: 'งานบุญหลวง' }, next: () => dated(ghosts()) }), // prettier-ignore
   'pha-taem': add({ lon: 105.50932, lat: 15.39765, town: 2500, hour: 6.15, name: { en: 'The first sunrise of the year', th: 'ตะวันแรกของปี' }, say: { en: 'Go to the first sunrise of the year', th: 'ไปรับตะวันแรกของปี' }, line: { en: 'New Year', th: 'ปีใหม่' }, next: () => dated(newYear(clock.date())) }), // prettier-ignore
   ubon: add({ lon: 104.861209, lat: 15.229938, town: 2500, hour: 18.6, name: { en: 'The candles of Ubon', th: 'แห่เทียนพรรษา' }, say: { en: 'Go to the evening of the candles', th: 'ไปคืนแห่เทียนพรรษา' }, line: { en: 'The full moon of July', th: 'คืนเพ็ญเดือนแปด' }, next: () => dated(candles()) }), // prettier-ignore
+  yasothon: add({ lon: 104.151825, lat: 15.782788, town: 2500, hour: 15.6, name: { en: 'The rockets of Yasothon', th: 'บุญบั้งไฟยโสธร' }, say: { en: 'Go to the day of the rockets', th: 'ไปวันงานบุญบั้งไฟ' }, line: { en: 'The middle of May', th: 'กลางเดือนพฤษภาคม' }, next: () => dated(rockets()) }), // prettier-ignore
 };
 const line = { en: 'The full moon of November', th: 'คืนเพ็ญเดือนสิบสอง' };
 for (const e of Object.values(evenings)) e.line ??= line;

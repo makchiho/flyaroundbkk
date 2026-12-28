@@ -9,6 +9,7 @@
 //   sides                     the side streets: { w, pts }
 //   signalPhase(i, t)         { state: 0 red 1 amber 2 green, left: seconds } for approach group i (junction * 2 + axis)
 //   lampUniforms              { tLamp, uLampAt } for the LAMPLIGHT snippet of shade/ground.js
+import { openRail } from './open-rail.js';
 import STAIRS from './stairs.js';
 import { grab } from '../data.js';
 import * as THREE from 'three';
@@ -20,6 +21,10 @@ import { ashore } from '../traffic/moving.js';
 import { given, hooks, later, spent } from '../hooks.js';
 import { COMMON, PHONE } from '../shade/common.js';
 import { HERO_VS, HERO_FS, MARK_VS, MARK_FS } from '../shade/ground.js';
+
+// Phones paint this ground before the water: where it is painted no water may come, or a canal would lie on top of the streets that cross it.
+// The outline (FIRST alone) leaves the mark of the water as it is, for canals and pools lie open in it
+const OVER = { ...FIRST, stencilWriteMask: 97 };
 
 const v = (x) => ({ value: x });
 // Uniforms every ground and road shader reads to make room for the district; engine.js spreads G into each material it makes.
@@ -84,6 +89,7 @@ export const ready = (
       const p = D.props[k]?.find((p) => Math.hypot(p.x - x, p.y - y) < 0.3);
       if (p) ((p.x = u), (p.y = v));
     }
+    D.rail = D.rail.flatMap((l) => openRail(l, D.props.shelter || []));
     // parked cars: x, y, heading; one in five is a pickup
     for (let i = 0; i < (D.bays || []).length; i += 3) {
       const k = (Math.imul(D.bays[i] ^ (D.bays[i + 1] << 9), 2654435761) >>> 16) % 64;
@@ -959,7 +965,7 @@ export async function init({ still }) {
   let letters = null;
   later(() => (letters = atlas()));
   later(() =>
-    meshes.push(S.mesh(HERO_VS, HERO_FS, { ...lampUniforms, uGrid: grid }, { side: 2, ...(PHONE && FIRST) }, PHONE ? -16 : -4.6)),
+    meshes.push(S.mesh(HERO_VS, HERO_FS, { ...lampUniforms, uGrid: grid }, { side: 2, ...(PHONE && OVER) }, PHONE ? -16 : -4.6)),
   );
   if (PHONE)
     later(() => {
