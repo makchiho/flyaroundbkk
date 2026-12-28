@@ -6,6 +6,8 @@ import {
   at,
   wrap,
   link,
+  linking,
+  untie,
   forget,
   addCell,
   adding,
@@ -1251,11 +1253,21 @@ const clearWay = (w) => {
 // wake the streets within R of a point (metres east and north), put the rest to sleep; gives how many were woken
 let middle = null;
 export function focus(x, y, R, dens) {
+  const all = focusing(x, y, R, dens);
+  let q;
+  while (!(q = all.next()).done);
+  return q.value;
+}
+/** The same a few streets at a time. Whoever breaks off in between has to call focus(). Until the end those that wake stand still, far away */
+export function* focusing(x, y, R, dens) {
   middle = { x, y };
-  live = [];
-  let woke = 0;
-  for (const list of edges.values())
+  const next = [];
+  let woke = 0,
+    n = 0;
+  for (const [key, list] of edges)
     for (const e of list) {
+      if (!(++n & 127)) yield;
+      if (edges.get(key) !== list) break; // let go meanwhile
       const m = e.X.length >> 1,
         d = dist(e.X[m] - x, e.Y[m] - y) - e.len * 0.5,
         on = d < (e.on ? R + 90 : R);
@@ -1267,11 +1279,14 @@ export function focus(x, y, R, dens) {
           on ? fill(w, dens) : clearWay(w);
         }
         if (on) woke++;
+        n |= 127; // enough for one go
       }
       if (!on) continue;
-      live.push(...e.ways);
-      for (const w of e.ways) w.far = d > 200 ? 2 + (live.length & 1) : 0;
+      next.push(...e.ways);
+      for (const w of e.ways) w.far = d > 200 ? 2 + (next.length & 1) : 0;
     }
+  yield;
+  live = next.filter((w) => !w.dead);
   // cars come in from the streets beyond
   gates = live.filter((w) => w.len > 8 && !w.e.shut && !w.e.still && !w.from.in.some((q) => q.on && q.e !== w.e));
   return woke;
@@ -1487,4 +1502,6 @@ export function exit(k, apart = false) {
   if (!apart) link();
 }
 export const relink = link;
+export const relinking = linking;
+export { untie };
 export const point = (w, p, o) => at(w, p, o, [0, 0, 0, 0]);
