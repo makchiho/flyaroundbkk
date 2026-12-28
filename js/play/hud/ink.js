@@ -31,6 +31,21 @@ const trace = (g, x, y, a, b, X, Y, fine) => {
     g.lineTo((px = qx), (py = qy));
   }
 };
+// Is a line in the picture at all, give or take `m` metres? A file holds the streets of 5 km, a square may show 300 m of them
+const inside = (r, E, N, side, m) => {
+  if (!r.box) {
+    let [a, b, c, d] = [1e12, 1e12, -1e12, -1e12];
+    for (let i = 0; i < r.x.length; i++) {
+      if (r.x[i] < a) a = r.x[i];
+      if (r.x[i] > c) c = r.x[i];
+      if (r.y[i] < b) b = r.y[i];
+      if (r.y[i] > d) d = r.y[i];
+    }
+    r.box = [a, b, c, d];
+  }
+  const [a, b, c, d] = r.box;
+  return c > E - m && a < E + side + m && b < N + m && d > N - side - m;
+};
 // where one district ends and the next begins; under the roads, so that those stay whole
 function limits(g, borders, X, Y, k, s) {
   g.lineJoin = 'round';
@@ -86,6 +101,7 @@ export function paint(g, at, D) {
     if (!W.length) continue;
     g.fillStyle = INK.water;
     g.beginPath();
+    // (no closePath() where something is only filled: it is not needed, and browsers go over the whole path at each)
     for (const w of W) for (let i = 0; i + 1 < w.rings.length; i++) trace(g, w.x, w.y, w.rings[i], w.rings[i + 1], X, Y, 0.8);
     g.fill('evenodd');
   }
@@ -120,6 +136,7 @@ export function paint(g, at, D) {
     if (r.c < 8 && !shown(r.c, k)) continue;
     if (r.f & 1 && k > 24) continue; // ramps
     const w = r.c < 8 ? Math.round(wide(r.c, r.w, k) * 2) / 2 : 1;
+    if (!inside(r, E, N, size * k, (w + 6) * k)) continue;
     (by[r.c].get(w) ?? by[r.c].set(w, []).get(w)).push(r);
   }
   const stroke = (list, width, colour) => {

@@ -142,6 +142,8 @@ function rails(C, l, a, b, side) {
     const s = a + 2 + i * 4,
       [x, y, t, long] = l.piece(s - 2, s + 2, side, l.half + 0.75);
     if (C.ground.look(x, y) !== 0 || !l.clear(s, 8) || (side < 0 && l.gapAt(s))) continue;
+    // open where the way of a place made by hand comes down to the road
+    if ([-1.6, 0, 1.6].some((u) => C.ground.shut?.(...from(x, y, t, u, 0)))) continue;
     // a bridge over a canal is not in that plan: no rail across it, not with an end either
     if ([-2.4, 0, 2.4].some((u) => meets(C, l, C.decks, ...from(x, y, t, u, 0)))) continue;
     C.put('rail', x, y, t, { size: [long / 4, 1, 1] });

@@ -40,6 +40,26 @@ for (const [i, o] of L.entries()) {
       }
   }
 }
+// every platform on a viaduct of the main lines has one: else whoever gets off there never comes down
+{
+  const { readLines } = await import('../../js/th/transit/lines.js'),
+    { slabbed } = await import('../../js/th/transit/way.js'),
+    read = async (f) => {
+      const b = await readFile(new URL('../../js/th/transit/data/' + f, import.meta.url));
+      return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+    };
+  let some = 0;
+  for (const l of (await readLines(read)).filter((l) => ['north', 'south'].includes(l.id))) {
+    await l.load(read);
+    for (const q of l.stations) {
+      if (!slabbed(l, q.s) || l.hand.gone?.includes(q.en)) continue;
+      some++;
+      const sides = (l.hand.lifts[q.en] || []).map((a) => a[0]).sort().join(); // prettier-ignore
+      if (sides !== '-1,1') fail(l.id, q.en, 'no lift to both platforms', sides);
+    }
+  }
+  if (some !== 8) fail('stations on the viaducts:', some);
+}
 const C = cabin();
 if (!C.at || HALF < 1) fail('no cabin');
 console.log(bad ? bad + ' faults' : `all well: ${n} lifts`);

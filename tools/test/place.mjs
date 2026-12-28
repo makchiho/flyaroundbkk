@@ -56,6 +56,15 @@ for (const name of only ? [] : names.length ? names : all) {
       assert.equal(P.live, P.told.live, name + ': build() finds other live things in the page than in the worker');
     P.live = was;
   }
+  // every board has its own words: all parts are made, the finest too where the sheet of the boards is getting full
+  {
+    const { Smith } = await import(root + 'js/th/kit/smith.js'),
+      S = new Smith(place, { flat: true });
+    await S.open(build);
+    for (const level of [1, 2]) if (level === 1 || S.P.signs.area > 0.4) for (const p of [...S.P.parts]) await S.part(p.k, level);
+    const { wrong } = S.P.signs;
+    if (wrong.length) console.error(`${name}: no room on the sheet for ${wrong.length} boards, they say what others say: ${wrong.slice(0, 5).join(', ')}`); // prettier-ignore
+  }
   P.moved();
   assert.ok([...P.meshes].every((m) => m.matrix.elements.every(Number.isFinite)));
   const { far, near, close, parts } = P.tally,
@@ -150,12 +159,18 @@ for (const name of only ? [] : names.length ? names : all) {
     assert.equal(work(), here.id, `phone in ${name}: the place a kilometre away is to be made, the one at eleven waits`);
     apart.reach = Infinity;
     assert.equal(work(), here.id + ',' + there.id);
+    // the rough shape of a place, to be seen from afar, does not wait
+    apart.reach = 2600;
+    done.length = 0;
+    const far = new Place({ id: name + 'far', name: '', lon, lat: lat + 0.1, reach: 6000 }, { flat: true, rough: true });
+    from(far.id, () => later(() => done.push(far.id)));
+    assert.equal(work(), far.id, `phone in ${name}: the rough shape of a place far off is to be made`);
   }
   apart.reach = Infinity;
   Object.assign(O, was);
 }
 // the loader: comes, survives a shift of the frame, goes, and comes back at once
-const L = names.length ? null : await import(root + 'js/th/index.js');
+const L = names.length && !only ? null : await import(root + 'js/th/index.js');
 if (L && !L.places.length) console.log('list.js is empty, so the loader was not tried: node tools/places.mjs');
 else if (L) {
   const { O } = await import(root + 'js/land/frame.js'),
@@ -195,7 +210,7 @@ else if (L) {
     bare = (o) => ['khao-chong-phran'].includes(o.spec.id), // a hill of pads: the ground is the sight, nothing is built there
     seen = (o) => o.state === 'on' && ([...o.meshes].some((m) => m.visible) || bare(o));
   let slow = 0;
-  for (const p of only && process.argv.includes('--few') ? L.places.slice(0, 6) : L.places) {
+  for (const p of only && process.argv.includes('--few') ? L.places.slice(0, 6) : L.places.filter((p) => !names.length || names.includes(p.id))) {
     const { E, N } = site(p),
       [x, z] = toScene(E, N),
       far = { x: x + p.reach * 0.8, y: 60, z },
@@ -223,8 +238,11 @@ else if (L) {
     world.known = true;
     await until(far, () => get() && seen(get()), p.id);
     const rough = get();
-    // (a street market is made of copies only, and tally.far does not count those; the diving rocks are the ground itself, with boats beside them)
-    assert.ok(rough.rough && (rough.tally.far > 0 || market || p.relief || bare(rough)), p.id + ' shows nothing from afar');
+    // (tally.far does not count copies, and the houses along a river are nothing else: there one has to be drawn from here. The stalls of a street
+    // market end nearer than this; the diving rocks are the ground itself, with boats beside them)
+    const copies = () => rough.sets.some((c) => c.count?.[0] > 0);
+    if (!(rough.tally.far > 0 || market || p.relief || bare(rough))) await until(far, () => get() !== rough || copies(), p.id + ' (its copies)');
+    assert.ok(rough.rough && (rough.tally.far > 0 || copies() || market || p.relief || bare(rough)), p.id + ' shows nothing from afar');
     const said = p.level,
       drawn = 5 + Math.sin(rough.at[0] * 0.01) * 2;
     assert.ok(Math.abs(rough.y0 - (said === undefined ? drawn : said > 2 ? Math.max(said, drawn) : said)) < 0.1, p.id + ' is not on the land that is drawn'); // prettier-ignore

@@ -366,7 +366,7 @@ varying vec3 vX, vY, vZ;
 flat varying vec4 vI;   // seed, lamplight, detail level of the picture, hidden share
 flat varying vec4 vF;   // picture a and picture b: column and row on the sheet
 flat varying vec4 vG;   // share of picture b, how a view from above is turned (cos, sin), crown radius
-flat varying float vS;  // kind
+flat varying float vS;  // kind; behind the point how thick the stem is, in crown radii, where the roots are left away
 flat varying float vRoot;
 void main() {
   float th = mod(aT.z, 256.), sl = mod(floor(aT.z / 256.), 32.), lamp = floor(aT.z / 8192.) / 7.;
@@ -374,6 +374,8 @@ void main() {
   float wd = .6 + .1 * mod(aT.w, 8.), s = floor(aT.w / 8.) / 8192.;
   vec3 z3 = uSize[int(sl)];
   vec3 o = vec3(uCell.x + aT.x / 65535. * uCell.z, aY, uCell.y - aT.y / 65535. * uCell.z);
+  float up = step(5e4, o.y);  // 100 km too high: plant() in trees.js says so that this one stands high up and has no roots
+  o.y -= 1e5 * up;
   if (uDig > .5) {
     vec4 dug = cutAt(o.xz, 0.);
     o.y += dug.x;
@@ -393,7 +395,7 @@ void main() {
   if (sl > 31.5) { at = vec2(0., 34. + row); top = vec2(8., 34.); }
   vF = row > 1.5 ? top.xyxy : vec4(at.x + mod(a0, 8.), at.y, at.x + mod(a0 + 1., 8.), at.y);
   vG = vec4(row > 1.5 ? 0. : smoothstep(.40, .60, az - a0), 1., 0., z3.x * k * wd);
-  vS = sl;
+  vS = sl + min(.034 * z3.y / (z3.x * wd), .4) * up;
   vec2 hs = vec2(z3.x * k * wd, z3.y * k * .5 * cos(ea) + z3.x * k * wd * sin(ea)) * 1.04 * keep;
   vec3 x = normalize(vec3(f.z, 0., -f.x) + vec3(1e-5, 0., 0.)), y = cross(f, x);
   if (row > 1.5) {
@@ -449,6 +451,7 @@ void main() {
   vec2 u = shotUv(g);
   vec4 A = textureLod(tShotA, u, vI.z);
   float gn = grain(vC + vI.x * 97., far);
+  if (fract(vS) > .01 && vP.y - vRoot < vG.w * fract(vS) * 3.4 && abs(vC.x) > vG.w * fract(vS)) discard;
   if (A.a < max(mix(.42, .24, vI.z * .25) - gn * .12, .12)) discard;
   vec4 B = textureLod(tShotB, u, max(0., vI.z - 1.));
   A.rgb /= A.a;

@@ -2,7 +2,7 @@
 import { back as lost } from '../../again.js';
 import { play } from '../index.js';
 import { START } from '../spot.js';
-import { hold, grab, release, onHand } from '../input.js';
+import { hold, grab, release, onHand, hands } from '../input.js';
 import { toScene, toCountry, geo } from '../../land/frame.js';
 import { FAMOUS } from './thailand.js';
 import { atlas } from '../map.js';
@@ -16,6 +16,7 @@ import { waiting, unmade, runJobs } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { cover } from '../../clouds.js';
 import { desk } from './desk.js';
+import { arriveAt } from './arrive.js';
 import { kept, keep } from './save.js';
 import { t, own, onTongue, dress } from './say.js';
 import { el, day } from './panes.js';
@@ -64,7 +65,9 @@ export function panels({ me, S, ctx, hud }) {
   // from the map into the world: the map goes down to the place while the world there is fetched, and gives way to it. Until then the
   // hands rest and nothing is written under it: the first keys are shown to somebody who can see where they are
   async function dive(E1, N1, how) {
-    let landed = false;
+    let landed = false,
+      whole = 0; // since when everything about the feet stands
+    [E1, N1, how] = better(E1, N1, how);
     open = hud.panel = 'dive';
     play.paused = false;
     if (how.mode !== 'fly' && ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
@@ -83,25 +86,47 @@ export function panels({ me, S, ctx, hud }) {
       // from here on there is ground underfoot; what is missing is what stands on it and the land up to the hills
       const near = waiting({ x, z }, 60) || unmade(x, z, 150) > 0,
         part = E.stands ? E.stands({ x, z, y: air ? 700 : 0 }) : near ? 0.5 : land.busy() ? 0.7 : 0.9;
+      if (near || air) whole = 0;
+      else whole ||= performance.now();
       return {
-        of: !near && (part > 0.995 || E.idle?.() !== false) ? 1 : Math.min(0.99, Math.max(0.3, part)),
+        // whoever stands in a street does not wait for the last hill on the horizon: two seconds, and the rest comes in sight
+        of:
+          !near && (part > 0.995 || E.idle?.() !== false || (whole && land.shown(x, z) && performance.now() - whole > 2000))
+            ? 1
+            : Math.min(0.99, Math.max(0.3, part)),
         what: !near && land.busy() ? 'comes_hills' : 'comes_life',
         foot: true,
       };
     };
     // first what lies round the place, the wide view once one stands there: it is some thirty megabytes
-    if (E.Q) E.Q.landing = true;
+    if (E.Q) E.Q.landing = E.Q.blind = true;
+    // before the map goes the world is drawn twice beneath it: the first picture hands everything to the card, which can take a while
+    const drawn = async () => {
+      if (!E.Q) return;
+      E.Q.blind = false;
+      const t = performance.now(),
+        n = (E.stat?.drawn || 0) + 2;
+      while ((E.stat?.drawn ?? n) < n && !document.hidden && performance.now() - t < 5000)
+        await new Promise((r) => setTimeout(r, 30));
+    };
     try {
-      await map.dive(E1, N1, how, share);
+      await map.dive(E1, N1, how, share, drawn);
     } finally {
-      if (E.Q) E.Q.landing = false;
+      if (E.Q) E.Q.landing = E.Q.blind = false;
     }
     if (open === 'dive') back();
+    hands.at = 0; // whoever has just come wants to know where they are, however long the way was
   }
   // ---- anywhere in the country ----
+  // a province, and a few famous places, have a better point for whoever walks than their own on the map
+  const better = (E1, N1, how) => {
+    const a = (how.mode || 'foot') === 'foot' && how.yaw === undefined ? arriveAt(E1, N1) : null;
+    return a ? [a.E, a.N, a.yaw === undefined ? how : { ...how, yaw: a.yaw, found: true }] : [E1, N1, how];
+  };
   let spots = null; // the famous places: [id, E, N]
   let asked = 0; // of several journeys asked for at once the last one counts, not the one whose street is found last
   async function jump(E1, N1, how = {}) {
+    [E1, N1, how] = better(E1, N1, how);
     const mode = how.mode || 'foot',
       roam = how.roam ?? how.yaw === undefined,
       turn = ++asked;

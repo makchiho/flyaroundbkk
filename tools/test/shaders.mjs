@@ -278,6 +278,8 @@ async function drive({ city, country, brief, skins, mains }) {
     await attempt('the game', async () => {
       for (let k = 0; k < 2000 && !mods.transit.update; k++) (runJobs(30, E.camera.position), await wait(10));
     });
+    // `lite` is no phone to the rain, so the phone's own way of drawing wet ground is asked for by name
+    if (brief) (await import('/js/shade/rain.js')).setSmall(true);
     for (const k of weather.KINDS) await attempt(k, async () => (weather.set(k, 0), tick(0.4), tick(0.4), tick(0.4)));
     // ash comes down in any month, but only near the ground
     await attempt(
@@ -350,6 +352,8 @@ async function drive({ city, country, brief, skins, mains }) {
       new Lanterns(E);
       const { Parade } = await import('/js/play/missions/parade.js');
       new Parade(E, null, {}, [[0, 0], [60, 0]]); // the stars along a story's way
+      new (await import('/js/play/missions/fleet.js')).Fleet(E, { boats: [[0, 0]], lit: 0 }); // the lamps of the boats lost in the storm
+      (await import('/js/th/bang-bao-light/beam.js')).beam({ id: 'bang-bao-light', at: [0, 0], y0: 6, state: 'near' });
       const { Rocket } = await import('/js/play/missions/rocket.js');
       new Rocket(E, null, {}); // the smoke of the rain festival's rocket
       const { smoke } = await import('/js/th/market/smoke.js'),

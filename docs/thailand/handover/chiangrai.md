@@ -102,20 +102,10 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - The kit is asked for nothing. New there: whatever lies under a roof gets dim, dry and warm by itself; up to 128 parts for a place.
 - The river and the lake meet the water of the land module: at Sop Ruak and Mae Hong Son check that the two surfaces do not flicker through each other (lake at -1.45 m of its place, river at -7.95 m).
 
-## Next ten steps
-1. `node tools/places.mjs`, links and `place.mjs`, then a page job for the white temple: morning, before the bridge, inside, night.
-2. Correct whites, gold and `glow` there; carry the numbers over to the other places.
-3. Mae Hong Son at dusk from the north shore; get the mirror right before anything else there.
-4. Golden Triangle with `&land=1`: bank, shelf of the road, hill, boats; then blue temple, Phumin, Inthanon, summit.
-5. White temple under 500k.
-6. Dirt, stains, moss and plants along every foot of a wall; worn steps; puddles on terraces.
-7. Life: mist that drifts over the Inthanon terraces and through the bog at dawn, fish that ring the pond of the white temple, monks' robes on a line, lamps on the lake of Mae Hong Son, swallows round the chedis.
-8. play.js through each place: gate, stair, hall, altar, back; and by boat past Sop Ruak.
-9. Look at every place from 2 km and from the air, in the streamed country, and at the steps between levels.
-10. The three postcards, as `docs/thailand/shots/chiangrai-1.jpg` to `-3.jpg`:
-    - Mae Hong Son in the blue hour: the zinc tiers with their strings of light doubled in the still lake, reeds near, mist on the hills.
-    - The white temple in low sun after rain: from the forecourt along the bridge, glass glittering, the hall upside down in the pond.
-    - Inthanon at sunrise: one chedi close with its flowers wet with dew, the other behind it above a sea of cloud.
+## Next steps
+1. A real phone: nobody has seen these places on one.
+2. Mist that drifts over the Inthanon terraces at dawn, monks' robes on a line, swallows round the chedis.
+3. Dirt, moss and plants along the feet of the walls that still look new; worn steps.
 
 `chiangrai-6.jpg` (White Temple, 18:33) is new again with the thin veined lily leaves and flowers of 17 narrow petals; `chiangrai-7.jpg` is the market of Mae Salong at 7:00 at its new place, `chiangrai-11.jpg` the same from over the garden at 7:36 (`h=7.6`, `eye(-14,13,44,6,1,0,60)`), `place=mae-salong-market&land=1&w=clear&h=7`, `eye(9.5,2.3,2.2,30,3.0,-1.6,62)`.
 
@@ -147,7 +137,7 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 - People come for the sunrise by hours: from 4:54 on, most are gone by 8:36.
 - The sea of mist is the sky's own (`js/sky/climate.js`, `js/sky/mist.js`) and needs no rule for this place: counted day by day, its strength at 6:30 is over 0.6 on 87 % of the mornings of November, 97 % in December, all of January, 68 % in February; it thins from 7:36 and is gone by ten. At Mae Hong Son 84 to 90 % from November to January, at Pai 97 to 100 %. The test tool starts with clear weather: say `W.set('live', true)` (js/mod/weather.js) or there is none. The bench has none.
 - Before the sun (4:24 to 6:30) people climb the path, every second one with a light: the copies `torches` follow the walkers through `rowsOf` and `roundOf` of js/mod/people.js, 24 numbers to a person. A tea stall stands at the edge of the meadow. Both guessed.
-- Open: the lawn round the tea stall takes no light from its lamp, while the earth and the people beside it do. `tools/dev/chiangrai/probe.mjs` tells who and what stands of a place in the running game.
+- The lawn round the tea stall takes the light of its lamp since the kit was mended; `chiangrai-22.jpg` shows it (`8; shot; 1 gas; shot`, the second picture). `tools/dev/chiangrai/probe.mjs` tells who and what stands of a place in the running game.
 - Seen in the game: arrival 6:54 (also emulated phone), 9:00; walked from the car park to the tip, nothing stuck. Not seen: rain, driving up the road, a real phone. Blades of grass still come through the path here and there outside the hill of rock.js.
 - `chiangrai-18.jpg` from the air at 7:09, `chiangrai-19.jpg` where one arrives at 7:00, `chiangrai-22.jpg` the tea stall at 5:15 (-129, 27, bearing 22), all from the game with its own weather, nothing forced.
 
@@ -175,3 +165,24 @@ Run from the checkout. `D=tools/dev/chiangrai`.
 ## Parked vehicles in walls
 - Wherever a place of mine takes roads away it now says `parked: true` too, else vehicles stay parked along the road that is gone. Phumin has a second outline 1.5 m beyond its wall for this alone.
 - `js/traffic.js` asked only whether the middle of the road lies in such an outline; now also where the vehicle stands. It acts on every place with `parked: true`. `parked()` of `tools/dev/chiangrai/probe.mjs` lists what is parked and drives near a point, in metres of the place.
+
+## What my places hold on a phone
+`node tools/dev/chiangrai/hold.cjs http://localhost:8800/NAME/index.html PLACE x z yaw [seconds] [shot.png]` opens the game with a phone's page, waits until the place stands, counts, takes the place
+out of the list and counts again; the difference is the place's own. `LONG=1` lists every worker and the largest textures with their maker. MB, one run each, scatter 1-2 MB (workers and textures more):
+
+| | scripts + arrays | smith | buffers on the card | textures | the whole page there: scripts + arrays / workers / buffers / textures |
+| --- | --- | --- | --- | --- | --- |
+| Mae Hong Son | 8.4 | 1.2 | 19.5 | 1.4 | 303 / 123 / 150 / 326 |
+| Ming Mueang | 1.9 | 0.1 | 12.3 | 0.1 | 323 / 114 / 154 / 325 |
+| Phumin | 3.0 | 0.3 | 11.4 | 0.3 | 315 / 112 / 144 / 334 |
+| White Temple | 5.8 | 1.2 | 9.8 | not clear | 284 / 217 / 125 / 303 |
+| Phrae (from the street) | 0.1 | 0.2 | 3.2 | 0.8, was 11.3 | 307 / 147 / 140 / 302 |
+
+- So the models are not what fills a phone. Leaving out twice as large details at middle distance would save only some 8 % of the triangles of my places; not done.
+- What was too much: the sheet of the boards, 1024 x 2048 for every place, 11 MB on the card and 8 MB of canvas on the page. 91 of 101 places with boards use less than 600 of its 2048 rows.
+  It is as tall as needed now and grows when more boards come (js/th/kit/lettering.js; js/th/kit/shade.js asks the picture for its height). Seen at Mae Salong's market and Patong.
+- Found on the way: on phones no place outside Bangkok's frame came at all, because js/th/kit/place.js told js/hooks.js its position in scene metres. Mended; Phumin, Ming Mueang, Mae Hong Son and the White Temple stand.
+- All thirteen places have come up on the phone page and were looked at there, one view each: Phrae, the White Temple, the Golden Triangle and the summit only from the road, Mae Hong Son only with a yard and its wall in view. Mae Salong's market holds most, 26 MB on the card: rows of copies keep all three levels as long as the place stands,
+  parts do not. Fetching the finest level of a row only when somebody is near would save 6.6 MB there, 12.6 at Kad Kong Ta, 8 at the other large street markets, next to nothing at most places; it is the kit's to decide.
+- `chiangrai-18.jpg` was taken again after the far trees were mended.
+- Not done: a real phone; what the page takes in the first seconds, while a place comes in.

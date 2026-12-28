@@ -169,7 +169,7 @@ function climbing(g) {
     g.both((g) => g.ink('glaze', 0xf0ead8).ball(0.05, 0.075, 0.07, 0.028, 0.028, 0.028, 7).ink('gilt').tube([[0.05, 0.07, -0.04, 0.018], [0.09, 0.17, -0.14, 0.013], [0.13, 0.2, -0.24, 0.003]], 5).tube([[0.05, 0.02, 0.22, 0.007], [0.14, 0.03, 0.27, 0.006], [0.2, -0.08, 0.25, 0.003]], 4, { smooth: 2 }).ink('glaze', GREEN).tube([[0.08, 0, -0.03, 0.04], [0.15, 0.02, -0.12, 0.008]], 5)); // prettier-ignore
   });
 }
-function hall(g, P) {
+function hall(g, P, name) {
   // the floor and its steps
   g.ink('granite', STONE, { age: 0.4 })
     .box(0, -1, -4.6, 11.4, 1.35, 9.2)
@@ -198,7 +198,7 @@ function hall(g, P) {
     .box(0, F + 3.1, -2.2, 2.9, 1.0, 0.25)
     .ink('teak', 0x5a1a12)
     .box(0, F + 3.02, -2.2, 3.1, 0.12, 0.36, { under: true });
-  if (P) g.at(0, F + 3.24, -2.0, 0, 1, (g) => g.tilt(8) && P.sign(g, ['定光堂', 'ศาลเจ้าแสงธรรม'], 2.3, 0.78, { back: 0x1a120e, ink: 0xe8c060, night: 0.6, thick: 0.07 })); // prettier-ignore
+  if (P) g.at(0, F + 3.24, -2.0, 0, 1, (g) => g.tilt(8) && P.sign(g, name.hall, 2.3, 0.78, { back: 0x1a120e, ink: 0xe8c060, night: 0.6, thick: 0.07 })); // prettier-ignore
   // pillars: two of stone with a dragon round each, two of lacquer
   g.both((g) => {
     g.ink('granite', STONE).box(1.95, F, -0.45, 0.56, 0.3, 0.56).round([[0.19, F + 0.3], [0.19, F + 3.9]], 12, { at: [1.95, -0.45] }).box(5.15, F, -0.45, 0.5, 0.25, 0.5); // prettier-ignore
@@ -230,15 +230,29 @@ function hall(g, P) {
       .ball(0, top + rise + 0.68, 0, 0.3, 0.07, 0.2, 8);
   });
 }
+/** the pillar of a town, in the place of the middle god: gilded wood with a bud for its head, silk of many colours and garlands about it */
+function cityPillar(g) {
+  const n = g.sides(18, 8);
+  g.ink('granite', STONE).round([[0.42, 0], [0.42, 0.1], [0.3, 0.16], [0.3, 0.2]], n); // prettier-ignore
+  g.ink('gilt').round([[0.2, 0.2], [0.24, 0.26], [0.16, 0.32], [0.15, 1.42], [0.21, 1.47], [0.21, 1.52], [0.13, 1.57], [0.17, 1.66], [0.13, 1.8], [0.05, 1.94], [0, 2.04]], n); // prettier-ignore
+  [0xc8281e, 0xe8b020, 0x2f8a50, 0x2a5aa0, 0xe07aa0].forEach((c, i) => {
+    const y = 0.52 + i * 0.13, m = 0.183 - i * 0.003; // prettier-ignore
+    g.ink('cloth', c, { glow: 0.2 }).round([[0.155, y], [m, y + 0.02], [m, y + 0.11], [0.155, y + 0.13]], n); // prettier-ignore
+  });
+  if (!g.close) return;
+  g.ink('cloth', 0xc8281e, { glow: 0.2 }).both((g) => g.at(0.07, 0.2, 0.19, 0, 1, (g) => g.box(0, 0, 0, 0.09, 0.36, 0.012))); // the ends of the silk
+  for (const [y, c] of [[1.24, 0xf0a020], [1.33, 0xf4efe2]]) for (let i = 0; i < 22; i++) { const a = (i / 22) * 2 * PI; g.ink('plain', c).ball(0.18 * cos(a), y - 0.05 * Math.max(0, sin(a)), 0.18 * sin(a), 0.028, 0.028, 0.028, 6); } // prettier-ignore
+}
 /** what one sees through the great door */
-function within(g) {
+function within(g, pillar) {
   if (!g.fine) return;
   const F = 0.36;
   g.at(0, F, 0, 0, 1, (g) => {
     // the niche with three gods, the table before it with its cloth, lights and gifts
     g.ink('lacquer', 0x5a1410).box(0, 0, -8.2, 5.4, 1.25, 1.2).ink('gilt').both((g) => g.box(2.5, 1.25, -7.75, 0.22, 2.3, 0.22).box(0.95, 1.25, -7.75, 0.1, 2.2, 0.1)).box(0, 3.45, -7.75, 5.6, 0.4, 0.3, { under: true }); // prettier-ignore
     g.ink('plain', 0x3a0f0c, { glow: 0.3 }).box(0, 1.25, -8.78, 5.2, 2.3, 0.05);
-    [[0, 1.25, 0xa8741c, 0x1c1614], [-1.75, 1.05, 0x2a5a4a, 0xc8c0b0], [1.75, 1.05, 0x2c4270, 0x1c1614]].forEach(([x, k, c, b]) => g.at(x, 1.25, -8.15, 0, k, (g) => god(g, c, b))); // prettier-ignore
+    [[0, 1.25, 0xa8741c, 0x1c1614], [-1.75, 1.05, 0x2a5a4a, 0xc8c0b0], [1.75, 1.05, 0x2c4270, 0x1c1614]].forEach(([x, k, c, b]) => (x || !pillar) && g.at(x, 1.25, -8.15, 0, k, (g) => god(g, c, b)));
+    if (pillar) g.at(0, 1.25, -8.05, 0, 1, cityPillar); // prettier-ignore
     g.ink('lacquer', RED)
       .box(0, 0.95, -6.4, 3.8, 0.1, 0.95, { under: true })
       .both((g) => g.box(1.75, 0, -6.4, 0.16, 0.95, 0.8));
@@ -300,7 +314,7 @@ function oven(g) {
     .ink('lamp', 0xff7a2a, { glow: 0.8 })
     .box(0, 0.66, 0.655, 0.36, 0.16, 0.01);
 }
-function gate(g, P) {
+function gate(g, P, name) {
   g.both((g) => {
     g.ink('granite', STONE)
       .box(1.9, -0.6, 0, 0.6, 0.95, 0.6)
@@ -312,20 +326,21 @@ function gate(g, P) {
     .box(0, 2.95, 0, 4.4, 0.3, 0.26, { under: true })
     .ink('gilt')
     .box(0, 3.25, 0, 4.5, 0.05, 0.3);
-  for (const a of P ? [0, 180] : []) g.at(0, 2.35, 0, a, 1, (g) => g.at(0, 0, 0.1, 0, 1, (g) => P.sign(g, ['ศาลเจ้าแสงธรรม', '定光堂 · SERENE LIGHT'], 2.6, 0.56, { back: 0x8a1f16, ink: 0xf2d890, night: 0.7, thick: 0.05 }))); // prettier-ignore
+  for (const a of P ? [0, 180] : []) g.at(0, 2.35, 0, a, 1, (g) => g.at(0, 0, 0.1, 0, 1, (g) => P.sign(g, name.gate, 2.6, 0.56, { back: 0x8a1f16, ink: 0xf2d890, night: 0.7, thick: 0.05 }))); // prettier-ignore
   swallow(g, 4.9, 1.9, 3.3, 0.6, 0.3);
 }
 
-/** the whole of it: at [x, z] the middle of the steps, `turn` the way the front looks */
-export function shrine(P, [cx, cz], turn) {
-  const a = (turn * PI) / 180, out = (x, z) => [cx + x * cos(a) + z * sin(a), cz - x * sin(a) + z * cos(a)], h = P.ground(...out(0, 2)) + 0.03; // prettier-ignore
-  const here = (g, f) => g.at(cx, h, cz, turn, 1, f);
-  P.part('shrine', { near: 110, close: 9 }, (g) => here(g, (g) => { hall(g, P); for (const m of [-1, 1]) g.at(m * 8.15, 0, 0, 0, 1, wing); })); // prettier-ignore
-  P.part('shrine within', { near: 34, close: 5 }, (g) => here(g, within));
+/** the whole of it: at [x, z] the middle of the steps, `turn` the way the front looks; `size` 1 = 21.6 m wide with its wings. name: what the boards
+ *  over the door and at the gate say; pillar: the pillar of a town stands in the niche; id: for the folk, once in the country */
+export function shrine(P, [cx, cz], turn, { size = 1, id = 'shrine', pillar = false, name = { hall: ['定光堂', 'ศาลเจ้าแสงธรรม'], gate: ['ศาลเจ้าแสงธรรม', '定光堂 · SERENE LIGHT'] } } = {}) {
+  const a = (turn * PI) / 180, out = (x, z) => [cx + size * (x * cos(a) + z * sin(a)), cz + size * (z * cos(a) - x * sin(a))], h = P.ground(...out(0, 2)) + 0.03; // prettier-ignore
+  const here = (g, f) => g.at(cx, h, cz, turn, size, f);
+  P.part('shrine', { near: 110, close: 9 }, (g) => here(g, (g) => { hall(g, P, name); for (const m of [-1, 1]) g.at(m * 8.15, 0, 0, 0, 1, wing); })); // prettier-ignore
+  P.part('shrine within', { near: 34, close: 5 }, (g) => here(g, (g) => within(g, pillar)));
   P.part('yard of the shrine', { near: 80, close: 7 }, (g) => {
     P.paving(g, [[-10.8, 0.2], [-10.8, 8.4], [10.8, 8.4], [10.8, 0.2]].map((p) => out(...p)), { mat: 'slabs', colour: 0xa89c88, ink: { age: 0.6 }, lift: 0.04 }); // prettier-ignore
     here(g, (g) => {
-      const on = (x, z, t, f) => g.at(x, P.ground(...out(x, z)) - h + 0.03, z, t, 1, f);
+      const on = (x, z, t, f) => g.at(x, (P.ground(...out(x, z)) - h + 0.03) / size, z, t, 1, f);
       on(0, 4, 0, (g) => { g.ink('granite', STONE).box(0, 0, 0, 1.3, 0.28, 1.3); g.at(0, 0.28, 0, 0, 1, (g) => urn(g, 0.52, 34, 1)); }); // prettier-ignore
       for (const m of [-1, 1]) on(m * 2.9, 1.5, 0, (g) => lion(g, m));
       on(8.4, 5.4, -30, oven);
@@ -337,7 +352,7 @@ export function shrine(P, [cx, cz], turn) {
             .box(0, 0.4, 0, 1.7, 0.06, 0.4, { under: true })
             .both((g) => g.box(0.7, 0, 0, 0.08, 0.4, 0.34)),
         );
-      on(0, 8.6, 0, (g) => gate(g, P));
+      on(0, 8.6, 0, (g) => gate(g, P, name));
       // tall candles in the open, a tree's worth of small lanterns on strings
       for (const m of [-1, 1]) on(m * 1.5, 3.6, 0, (g) => g.ink('gilt').round([[0.2, 0], [0.06, 0.08], [0.06, 0.5], [0.14, 0.56]], 9).ink('plain', 0xc02a1a, { glow: 0.5 }).round([[0.09, 0.56], [0.1, 1.5], [0, 1.52]], 9).ink('lamp', 0xffb050, { glow: 1 }).ball(0, 1.6, 0, 0.03, 0.08, 0.03, 6)); // prettier-ignore
       if (g.fine)
@@ -349,10 +364,10 @@ export function shrine(P, [cx, cz], turn) {
         }
     });
   });
-  const lamp = (x, y, z, s, c) => { const [X, Z] = out(x, z); P.lamp(X, h + y, Z, s, c, { spark: false }); }; // prettier-ignore
+  const lamp = (x, y, z, s, c) => { const [X, Z] = out(x, z); P.lamp(X, h + y * size, Z, s, c, { spark: false }); }; // prettier-ignore
   lamp(0, 3.0, -5.6, 0.45, 0xffc890), lamp(-3.5, 3.2, 0.3, 0.22, 0xffa070), lamp(3.5, 3.2, 0.3, 0.22, 0xffa070), lamp(0, 3, 5, 0.3, 0xffc090), lamp(-6.5, 3, 5, 0.2, 0xffb080), lamp(6.5, 3, 5, 0.2, 0xffb080); // prettier-ignore
   const [ux, uz] = out(0, 4), [ox, oz] = out(8.4, 5.4), [ix, iz] = out(0, -6.2); // prettier-ignore
-  P.smoke([[ux, h + 1.2, uz, 0.8, 2], [ox, h + 3.3, oz, 0.35, 2], [ix, h + 1.8, iz, 0.4, 2]]); // prettier-ignore
+  P.smoke([[ux, h + 1.2 * size, uz, 0.8, 2], [ox, h + 3.3 * size, oz, 0.35, 2], [ix, h + 1.8 * size, iz, 0.4, 2]]); // prettier-ignore
   // the lane stays outside
   P.sound('chinese shrine', ix, h + 1.2, iz, { r: 22 });
   P.sound('still', ...((p) => [p[0], h + 1, p[1]])(out(0, 0)), { r: 12 });
@@ -360,12 +375,12 @@ export function shrine(P, [cx, cz], turn) {
   // those who come of an evening: sticks held before the urn, somebody on the cushions, an old couple on a bench
   guests(P, [cx, cz], [7, 21.5], (folk, say) => {
     const put = (x, z, look, o) => { const [X, Z] = out(x, z); say({ ...country(P, X, o.on ?? P.ground(X, Z) + 0.05, Z, turn + look), ...o, on: undefined }); }; // prettier-ignore
-    put(-0.4, 5.3, 180, { id: 'shrine 1', act: 'before the urn' });
-    put(0.7, 5.5, 186, { id: 'shrine 2', act: 'before the urn' });
-    put(0, -4.55, 180, { id: 'shrine 3', act: 'pray', on: h + 0.47 });
-    put(-7.9, 0.72, 0, { id: 'shrine 4', act: 'sit', sit: 0.46 });
-    put(-8.6, 0.72, 0, { id: 'shrine 5', act: 'sit', sit: 0.46 });
-    put(7.6, 6.4, 40, { id: 'shrine 6', act: 'stand' });
+    put(-0.4, 5.3, 180, { id: id + ' 1', act: 'before the urn' });
+    put(0.7, 5.5, 186, { id: id + ' 2', act: 'before the urn' });
+    put(0, -4.55, 180, { id: id + ' 3', act: 'pray', on: h + 0.47 * size });
+    put(-7.9, 0.72, 0, { id: id + ' 4', act: 'sit', sit: 0.46 * size });
+    put(-8.6, 0.72, 0, { id: id + ' 5', act: 'sit', sit: 0.46 * size });
+    put(7.6, 6.4, 40, { id: id + ' 6', act: 'stand' });
   });
   return { out, h };
 }

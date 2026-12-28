@@ -90,7 +90,7 @@ export function build(P) {
   // ---- the great trees, whose feet stand on the way ----
   P.tree('fig', ...POOL.at(ROOT, 3.4), 21, { wide: 7, lamp: 0 });
   const GIANTS = [[-26, -4.6, 41, 0.85], [-33.5, 9.6, 38, 0.8], [-44, -3.6, 36, 0.7], [-15.5, 33, 37, 0.8], [23.5, 14, 42, 0.9], [9, -12, 39, 0.8], [18, 30, 40, 0.85], [-3, 38, 38, 0.8], [-14, -10, 34, 0.6], [30, -4, 37, 0.75], [-52, 9, 38, 0.8], [-66, -18, 40, 0.8]]; // prettier-ignore
-  GIANTS.forEach(([x, z, h], i) => P.tree('yang', x, z, h - 6, { turn: i * 71, wide: 7 }));
+  GIANTS.forEach(([x, z, h], i) => P.tree('yang', x, z, h, { turn: i * 71, wide: 7 }));
   P.copies('wings of wood', { near: 60, close: 14, far: 150, solid: true }, (g) => wings(g, 1.05, 4.6, 4, 6), GIANTS.map(([x, z, , s], i) => [x, y(x, z), z, i * 53, s * 1.15])); // prettier-ignore
   wood(P, y);
   // ---- signs, benches, the visitors' centre ----
