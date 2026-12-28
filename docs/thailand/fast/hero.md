@@ -104,3 +104,17 @@ not in the picture:
 
 What did not help: many signs on one canvas before it is handed over (the browser paints only when it is read, so the time is the lettering itself). What is left of mine on the slow phone: signs 1.1 s
 (could go to a helper, with the typefaces fetched there once more and some 30 MB for it at the fullest moment of the start: not done), shapes of the blocks about 1.5, railway 0.95.
+
+### The way back to Bangkok, after this
+
+`tools/dev/memory/back.cjs`, phone, from Mae Hong Son, unpacked page, highest moment of the whole process in MB:
+
+| | before | after |
+| --- | --- | --- |
+| start, until the city shows | 1062, 1051, 1058 | 1006, 1026 |
+| on the way back | 1305, 1198, 1163 | 1161, 1247 |
+| map goes after, s | 18.3, 16.3, 15.4 | 17.4, 16.7 |
+| unfinished then within 500 m / 2.5 km | 2 / 6 | 2 / 6 |
+
+**No gain on the way back, and still over the limit of 1000.** In between the railway came back in pieces there too: 23 unfinished instead of 6, and in two of three pictures the camera had not come down yet
+when the map went. So on the way back it is one place again and stands before the map goes.
