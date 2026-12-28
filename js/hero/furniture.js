@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { S, GX, GY, lamps } from '../engine.js';
 import { later } from '../hooks.js';
 import { Props, model } from '../props.js';
+import { Pack } from '../pack.js';
 import { LAMPLIGHT } from '../shade/ground.js';
 import { F, MODELS } from './streetmodels.js';
 export { F };
@@ -436,6 +437,9 @@ export async function init() {
   for (const p of P.booth || []) addPool(p.x, p.y, 5, [2.0, 1.9, 1.6]);
   for (const p of P.phone || []) addPool(p.x, p.y, 2.6, [1.2, 1.3, 1.4]);
   const uniforms = { ...lampUniforms, tSigns: { value: signSheet() }, uSig: SIG };
+  // one draw call for all kinds, and one for the small fittings: those are listed anew every few steps
+  const far = new Pack({ name: 'prop street', fs: FS, uniforms }),
+    near = new Pack({ name: 'prop street close', fs: FS, uniforms, shadow: false });
   for (const [name, [range, max, shadow, colours]] of Object.entries(SPEC)) {
     if (!P[name]?.length) continue;
     later(() => {
@@ -448,8 +452,7 @@ export async function init() {
           max: less ? max >> 1 : max,
           shadow,
           stands: !!shadow || ['cabinet', 'totem'].includes(name), // no shadow, and yet nobody walks through
-          fs: FS,
-          uniforms,
+          pack: range > 100 ? far : near,
         });
     });
     later(() => {
