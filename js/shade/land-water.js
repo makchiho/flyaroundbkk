@@ -19,6 +19,26 @@ float silted(vec2 xz, float still) {
   float off = length(max(max(uOld.xy - xz, xz - uOld.zw), 0.)), s = 1. - smoothstep(2000., 45000., off);
   return mix(s * s, 1. - smoothstep(300., 9000., off), still);  // up the rivers it ends sooner
 }
+// Pak Nam Pho, where the green Ping and the red Nan become the Chao Phraya: for a while they run side by side in one bed. uTwin: the tip of the
+// land between them. The line goes from there upstream over that land and down the middle of the river; it frays, and after a kilometre is gone
+uniform vec2 uTwin;
+const vec2 SEAM[10] = vec2[10](vec2(775., -2010.), vec2(875., -1210.), vec2(625., -510.), vec2(75., -40.), vec2(-175., 90.), vec2(-375., 290.), vec2(-550., 490.), vec2(-750., 690.), vec2(-975., 890.), vec2(-1300., 1140.));
+vec3 twins(vec2 xz, vec3 body) {
+  vec2 p = xz - uTwin;
+  float r = length(p);
+  if (r > 3400.) return body;
+  float run = max(-p.x + p.y, 0.) * .7071, fray = smoothstep(20., 900., run);
+  p += (vec2(textureLod(tNoise, p * .011, 0.).r, textureLod(tNoise, p * .011 + .37, 0.).g) - .5) * mix(6., 60., fray) + (vec2(textureLod(tNoise, p * .06, 0.).g, textureLod(tNoise, p * .06 + .61, 0.).r) - .5) * mix(3., 14., fray);
+  float near_ = 1e9, side = 1.;
+  for (int i = 0; i < 9; i++) {
+    vec2 a = SEAM[i], b = SEAM[i + 1] - a, q = p - a;
+    float d = length(q - b * clamp(dot(q, b) / dot(b, b), 0., 1.));
+    if (d < near_) near_ = d, side = sign(b.y * q.x - b.x * q.y);
+  }
+  float nan_ = smoothstep(-1., 1., side * near_ / mix(2.5, 45., fray));
+  vec3 c = mix(vec3(.024, .064, .038), vec3(.150, .071, .032), nan_);
+  return mix(body, c, (1. - smoothstep(700., 1700., run)) * (1. - smoothstep(2400., 3400., r)));
+}
 // what is left of the light that goes down to the bed and comes back, besides what the skin itself takes away
 vec3 bedLight(vec2 xz, float depth, float level) {
   vec3 k = mix(mix(uMurk[0], uMurk[2], andaman(xz)), uMurk[1], fresh(level));
@@ -230,6 +250,7 @@ void main() {
   vec3 murk = mix(mix(uMurk[0], uMurk[2], west), uMurk[1], still), body = mix(mix(uBody[0], uBody[2], west), uBody[1], still), seen = groundTint(vP.xz, max(foot, 80.));
   float lum = dot(body, vec3(.3, .5, .2)) / (dot(seen, vec3(.3, .5, .2)) + .004);
   body = mix(body, seen * clamp(lum, .3, 3.), .38) * (.82 + .36 * ns(p / 480. + t * .0004).r);
+  if (still > .5) body = twins(vP.xz, body);
   float silt = silted(vP.xz, still);
   murk = mix(murk, vec3(1.1, .9, 1.2), silt);
   body = mix(body, SILT * mix(1., .60 + .32 * ns(c_ * .0019 + t * .0004).r + .34 * ns(c_ * .013 + g * .4).g, home), silt);
