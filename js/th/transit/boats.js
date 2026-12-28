@@ -3,6 +3,7 @@ import { Shape } from './shape.js';
 import { K } from './kinds.js';
 import { BOLLARDS, DECK, HIGH } from './rope.js';
 import { bollard } from './snacks.js';
+import { RAFT } from '../umphang-rafts/raft.js';
 const DARK = 0x23211f,
   WOOD = 0x8c5a30;
 // Hull through frames [x, half beam at the deck, half beam at the water, height of the deck, depth]; colours from the livery: above the rubbing strake and below
@@ -644,6 +645,7 @@ export function slip(o) {
 }
 // long: how the boat lies at its pier; walk: [x0, z0, x1, z1, y]; door: where one steps aboard; draft
 export const BOATS = {
+  raft: RAFT,
   express: { make: express, half: 15.4, pitch: 31, side: 2.5, floor: 0.72, door: [-13.8, 1.9], walk: [[-14.6, -1.7, -11.6, 1.7, 0.72], [-11.6, -0.26, 8, 0.26, 0.72]] }, // prettier-ignore
   cross: { make: cross, half: 7.2, pitch: 14.6, side: 2.6, floor: 0.7, door: [3.6, 2.1], walk: [[-6.2, -1.7, 4, 1.7, 0.7]] }, // prettier-ignore
   car: { make: car, half: 30, pitch: 62, side: 7.6, floor: 6.15, door: [-20, 5], enter: [-24, 6.55], walk: [[-29, -1, -16.3, 1, 6.15], [-29, -6.9, -28.2, 6.9, 6.15], [-29, 6.2, 16.5, 6.9, 6.15], [-29, -6.9, 16.5, -6.2, 6.15], [14.7, -6.9, 16.6, 6.9, 6.15]] }, // prettier-ignore

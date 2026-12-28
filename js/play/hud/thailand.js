@@ -148,6 +148,7 @@ export const FAMOUS = [
   ['sangkhalok', 'Kilns of Sangkhalok', 'เตาสังคโลก บ้านเกาะน้อย', 99.75537, 17.47629, 'r', 300, 'Old ovens for making pottery.', 'เตาเผาเครื่องปั้นดินเผาโบราณ'],
   ['kamphaeng', 'Kamphaeng Phet ruins', 'อุทยานประวัติศาสตร์กำแพงเพชร', 99.5180, 16.4883, 'r', 600, 'Old temples with stone elephants.', 'วัดเก่ากับช้างหิน'],
   ['thi-lo-su', 'Thi Lo Su', 'น้ำตกทีลอซู', 98.7530, 15.9270, 'w', 600, 'The largest waterfall in Thailand, deep in the forest.', 'น้ำตกใหญ่ที่สุดในไทย อยู่ลึกในป่า'],
+  ['umphang-rafts', 'Mae Klong Raft Camp', 'แคมป์แพแม่กลอง อุ้มผาง', 98.8186, 15.9185, 'w', 300, 'Drift down a forest gorge on a bamboo raft.', 'นั่งแพไม้ไผ่ล่องแม่น้ำกลางป่า'],
   ['bhumibol-dam', 'Bhumibol Dam', 'เขื่อนภูมิพล', 98.9722, 17.2425, 'w', 600, 'A wall of 154 metres between two hills.', 'กำแพงสูง 154 เมตรระหว่างเขา'],
   ['lampang-luang', 'Wat Phra That Lampang Luang', 'วัดพระธาตุลำปางหลวง', 99.3893, 18.2174, 't', 250, 'An old wooden temple behind high walls.', 'วัดไม้เก่าหลังกำแพงสูง'],
   ['chaloem', 'Wat Chaloem Phra Kiat', 'วัดเฉลิมพระเกียรติ ลำปาง', 99.5434, 18.7419, 'm', 400, 'Small white towers on top of a cliff.', 'เจดีย์ขาวเล็กๆ บนยอดผา'],
