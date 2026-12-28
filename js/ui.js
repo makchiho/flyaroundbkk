@@ -274,7 +274,12 @@ export function ui(C, still = false) {
   function take(how) {
     if (!bird.flying() || !bird.state.auto) return;
     // beside the words of the start a touch on the picture is no wish: they would be gone, and "Fly" is one of them
-    if (how === 'press' && $('go')?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return; // in a story they are still in the page, but not to be seen
+    if (
+      how === 'press' &&
+      !body.contains('story') &&
+      $('go')?.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    )
+      return; // (in a story they are fading, or in the page unseen)
     // a key or a press on the picture is a wish to steer; a gamepad only once a stick has moved
     bird.steer();
   }
