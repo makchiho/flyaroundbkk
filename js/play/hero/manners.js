@@ -8,9 +8,11 @@
 //   manners.speaks(seconds): the player says something
 //   S.view: { x, y, z } from where the one who plays sees it
 //   S.camera: { x, y, z, shots } a camera that takes pictures, shots: how many so far; S.holy: a place for a wai, not for fingers in the air
+import { BONE } from './rig.js';
 import { abs, atan2, hypot, max, sin, ss } from './maths.js';
 
-const NEAR = 5.5, // how far off somebody is noticed, m
+const HEAD = BONE.head * 3,
+  NEAR = 5.5, // how far off somebody is noticed, m
   AGAIN = 40, // seconds until the same person is greeted once more
   POSES = ['peace', null, 'hip', 'wave', 'cheer'],
   QUIET = [null, 'clasp', 'wai']; // before a temple
@@ -20,7 +22,12 @@ const monk = (p) => p?.who?.role === 'monk',
 const turn = (a) => atan2(Math.sin(a), Math.cos(a));
 
 /** where the eyes of the other one are, lower when they sit */
-const eyes = (p) => [p.x, p.y + 1.52 - (p.seat || 0), p.z];
+const eyes = (p) => {
+  const b = p.body;
+  return b?.p && b.toScene && !p.fresh
+    ? b.toScene([b.p[HEAD], b.p[HEAD + 1] + 0.07, b.p[HEAD + 2]])
+    : [p.x, p.y + 1.52 - (p.seat || 0), p.z];
+};
 
 /** how far to the side of the way one faces, radians, to the right positive */
 const off = (at, p) => turn(atan2(p.x - at.x, -(p.z - at.z)) - at.yaw);
@@ -44,6 +51,21 @@ export class Manners {
     this.began = this.time;
     this.told = this.time + seconds;
     this.telling = seconds > 1.5; // a "Goodbye" needs no hands
+  }
+  /** in a scene of a story: at: () => a point or null, where to look for so many seconds, and how long one's own words last, 0: one listens */
+  attends(at, seconds, words = 0) {
+    this.scene = { at, till: this.time + seconds };
+    if (words) this.speaks(words);
+  }
+  /** lips that move with one's own words; out: what step() gives back */
+  words(out) {
+    const t = this.time;
+    // syllables, some four a second, no two alike; between them the lips hardly meet, only between words they close for a moment
+    const u = t - this.began,
+      open = 0.5 + 0.5 * sin(u * 25 - 1.2 + 1.6 * sin(u * 7.3)),
+      words = ss(-0.97, -0.75, sin(u * 3.4 + 0.3)) * ss(0, 0.12, u) * ss(0, 0.15, this.told - t);
+    out.jaw = (0.012 + (0.07 + 0.035 * sin(u * 9.1)) * open) * words;
+    out.smile = max(0, out.smile + 0.16 * sin(u * 11.3) * words); // wide for one sound, narrow for the next
   }
   /** face to face: the eyes on the other one, nods in the pauses of what they say, hands and lips when it is one's own turn */
   talk(p, at, dt, free) {
@@ -71,12 +93,7 @@ export class Manners {
       glad = p.mood === 'laugh' ? 0.95 : p.mood === 'glad' ? 0.7 : p.mood === 'cross' ? 0 : 0.35;
     out.smile = max(glad, 0.75 * ss(2.4, 1.2, t - this.since));
     if (mine) {
-      // syllables, some four a second, no two alike; between them the lips hardly meet, only between words they close for a moment
-      const u = t - this.began,
-        open = 0.5 + 0.5 * sin(u * 25 - 1.2 + 1.6 * sin(u * 7.3)),
-        words = ss(-0.97, -0.75, sin(u * 3.4 + 0.3)) * ss(0, 0.12, u) * ss(0, 0.15, this.told - t);
-      out.jaw = (0.012 + (0.07 + 0.035 * sin(u * 9.1)) * open) * words;
-      out.smile = max(0, out.smile + 0.16 * sin(u * 11.3) * words); // wide for one sound, narrow for the next
+      this.words(out);
       out.tell = this.telling && !monk(p) && !out.wai && this.told - t > 0.5;
     } else if (p.speak > 0) {
       this.nods -= dt;
@@ -113,6 +130,12 @@ export class Manners {
     this.time += dt;
     const t = this.time,
       standing = (S.mode ?? 'foot') === 'foot' && !S.act && hypot(S.vx ?? 0, S.vz ?? 0) < 1.8;
+    if (this.scene && t < this.scene.till) {
+      const out = { look: this.scene.at(), wai: false, smile: 0.3 };
+      if (t < this.told) this.words(out);
+      return out;
+    }
+    this.scene = null;
     // in a conversation one looks at the other, whatever else goes on
     for (const p of folk?.minds ?? [])
       if (p.with && hypot(p.x - at.x, p.z - at.z) < NEAR) return this.talk(p, at, dt, standing && !S.still);

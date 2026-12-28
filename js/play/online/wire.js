@@ -3,7 +3,7 @@
 // Places are country metres (js/land/frame.js) to the centimetre, times the shared clock (clock.js) in ms, angles radians, yaw 0 north and
 // clockwise. A state is { t, E, N, y, yaw, vE, vN, vy, turn, mode, bits, ... } as in EMPTY below. A walker or driver takes 25 bytes, with
 // pitch and roll 27, with a gesture 2 more, and 8 for each point of the path since the message before (at most three).
-export const VERSION = 2;
+export const VERSION = 3;
 export const MODES = ['foot', 'air', 'swim', 'dive', 'climb', 'sit', 'down', 'drive', 'boat', 'fly', 'aboard', 'away'];
 export const MODE = Object.fromEntries(MODES.map((m, i) => [m, i]));
 export const BIT = { run: 1, crouch: 2, horn: 4, lights: 8, brake: 16, back: 32, left: 64, right: 128, ground: 256, helmet: 512, umbrella: 1024, music: 2048, hail: 4096, engine: 8192, sits: 16384 }; // prettier-ignore
@@ -18,7 +18,7 @@ export const M = {
   ANSWER: 7, // yes or no to somebody who asked        -> ANSWER: yes or no, and why
   OFF: 8, //   I get off, or I let somebody off
   SEAT: 9, //                                          -> SEAT: who sits where
-  BUMP: 10, // I bumped into somebody                  -> BUMP: somebody bumped into you
+  BUMP: 10, // I bumped into somebody: speed, where    -> BUMP: somebody bumped into you
   PLAY: 11, // a race, a taxi ride, a photo, a goal    -> PLAY
   BLOCK: 12, // I want nothing more to do with somebody; number 0: let bygones be bygones, with everybody
   GONE: 13, //                                         -> GONE: somebody left or is out of sight

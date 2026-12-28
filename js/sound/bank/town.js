@@ -1,6 +1,7 @@
 // People, streets, markets, temples, trains and ships. Nobody says a word anybody could know. Entries as in wild.js.
 import { TAU, cl, mix, ss, secs, white, pink, brown, filter, filterLoop, sweep, shape, slow, add, addLoop, seam, modes, harmonics, drive, gain, rms } from '../dsp.js'; // prettier-ignore
 import { talk, sing, speak, Tracks, SIZE } from '../voice.js';
+import { SPANS } from './pace.js';
 import { series, round, cry, whistle } from './tools.js';
 const { sin, cos, exp, PI, pow, floor, max, min } = Math,
   VOICE = 24000, // speech needs no more
@@ -70,7 +71,12 @@ const slats = (sr, r, way) => {
     // no slat is like the next: bent, rusty, oiled; and thin steel hisses as it is struck
     tin = (len, a) =>
       add(
-        modes(0.14, sr, [...ring, ...ring].map((f, k) => [f * r.to(0.74, 1.3), len * [1, 0.8, 0.6, 0.4][k % 4], a[k % 4] * r.to(0.3, 0.8)]), 0.0004),
+        modes(
+          0.14,
+          sr,
+          [...ring, ...ring].map((f, k) => [f * r.to(0.74, 1.3), len * [1, 0.8, 0.6, 0.4][k % 4], a[k % 4] * r.to(0.3, 0.8)]),
+          0.0004,
+        ),
         shape(filter(pink(0.03 * sr, r), sr, 'band', r.to(2600, 4600), 0.5), (t) => exp(-t * 170), sr),
         0,
         0.9,
@@ -85,8 +91,28 @@ const slats = (sr, r, way) => {
   // in between they chatter in their hinges
   for (let i = 0; i < 90; i++) add(d, tin(0.014, [0.1, 0.4, 0.6, 0.5]), due(r()), r.to(0.05, 0.25));
   // and the drum hums along under it
-  add(d, shape(filter(brown(long * sr, r), sr, 'band', 210, 0.8), (t) => ss(0, 0.1, t) * ss(long, long - 0.2, t), sr), 0, 0.3);
-  return add(d, knock(sr, r, 0.45, [[r.to(120, 150), 0.14, 1], [ring[0], 0.2, 0.5], [ring[1], 0.16, 0.35]], 0.5), (way > 0 ? long + 0.02 : 0.01) * sr, way > 0 ? 1.3 : 0.7);
+  add(
+    d,
+    shape(filter(brown(long * sr, r), sr, 'band', 210, 0.8), (t) => ss(0, 0.1, t) * ss(long, long - 0.2, t), sr),
+    0,
+    0.3,
+  );
+  return add(
+    d,
+    knock(
+      sr,
+      r,
+      0.45,
+      [
+        [r.to(120, 150), 0.14, 1],
+        [ring[0], 0.2, 0.5],
+        [ring[1], 0.16, 0.35],
+      ],
+      0.5,
+    ),
+    (way > 0 ? long + 0.02 : 0.01) * sr,
+    way > 0 ? 1.3 : 0.7,
+  );
 };
 const horn = (sr, F, amps, wob = 0) => {
   // one second; whole hertz, so that it can be held for ever
@@ -105,6 +131,18 @@ const horn = (sr, F, amps, wob = 0) => {
   return d;
 };
 const REED = [1, 0.9, 0.85, 0.7, 0.6, 0.55, 0.4, 0.35, 0.25, 0.2, 0.16, 0.12, 0.1, 0.07];
+
+// one breath of voice: how high at its beginning, its middle and its end (semitones above the talk), and the vowel it goes from and to
+const gasp = (sr, r, who, sec, [a, b, c], vowels) => {
+  const T = new Tracks(sec + 0.1),
+    base = { man: 125, woman: 225 }[who] * r.to(0.92, 1.1),
+    [p, q, s] = [a, b, c].map((v) => v + r.to(-1.2, 1.2));
+  T.vowel(0, sec * 0.7, vowels[0], vowels[1]).vowel(sec * 0.7, sec + 0.1, vowels[1]);
+  T.put('f0', 0, sec + 0.1, (t) => base * pow(2, (t < 0.35 ? mix(p, q, t / 0.35) : mix(q, s, (t - 0.35) / 0.65)) / 12));
+  T.put('breath', 0, sec, (t) => 0.35 + 0.5 * exp(-t * 12)).put('voice', 0.02, sec, (t) => ss(0, 0.12, t) * ss(1, 0.55, t));
+  for (const [k, l] of [['f0', 0.014], ['f1', 0.014], ['f2', 0.016], ['f3', 0.016], ['voice', 0.008], ['breath', 0.008]]) T.smooth(k, l); // prettier-ignore
+  return speak(T, sr, r, { size: SIZE[who] * r.to(0.96, 1.04), soft: 0.3, rough: 0.02, sec: sec + 0.05 });
+};
 
 /* prettier-ignore */
 export const town = {
@@ -149,6 +187,13 @@ export const town = {
   'talk.man': { n: 8, level: -29, ref: 1.6, reach: 30, sr: VOICE, make: (sr, r) => talk(sr, r, { who: 'man', sec: r.to(1.4, 3.8), mood: r.to(0.25, 0.7) }) },
   'talk.woman': { n: 8, level: -29, ref: 1.6, reach: 30, sr: VOICE, make: (sr, r) => talk(sr, r, { who: 'woman', sec: r.to(1.4, 3.8), mood: r.to(0.3, 0.75) }) },
   'talk.child': { n: 5, level: -29, ref: 1.6, reach: 30, sr: VOICE, make: (sr, r) => talk(sr, r, { who: 'child', sec: r.to(1, 2.6), mood: r.to(0.6, 1) }) },
+  // whoever speaks to the player: k / 2 is the length (SPANS), two of each
+  ...Object.fromEntries(['man', 'woman', 'child'].map((who) => ['say.' + who, { n: SPANS.length * 2, level: -25, ref: 2, reach: 45, sr: VOICE, make: (sr, r, k) => talk(sr, r, { who, sec: SPANS[k >> 1], mood: 0.5, full: true, base: { man: 118, woman: 205, child: 285 }[who] }) }])),
+  // somebody who is knocked over is surprised, and somebody who jumps aside squeals: a vowel, no word, no pain
+  ...Object.fromEntries(['man', 'woman'].flatMap((who) => [
+    ['oh.' + who, { n: 4, level: -26, ref: 2, reach: 45, sr: VOICE, make: (sr, r) => gasp(sr, r, who, r.to(0.32, 0.5), [2, 7, -3], r.pick(['Oo', 'Ao', 'Au'])) }],
+    ['yelp.' + who, { n: 4, level: -27, ref: 2, reach: 45, sr: VOICE, make: (sr, r) => gasp(sr, r, who, r.to(0.2, 0.3), [3, 11, 8], r.pick(['ia', 'ua', 'Ea'])) }],
+  ])),
   'greet.man': { n: 4, level: -29, ref: 1.6, reach: 25, sr: VOICE, make: (sr, r) => hello(sr, r, 'man') },
   'greet.woman': { n: 4, level: -29, ref: 1.6, reach: 25, sr: VOICE, make: (sr, r) => hello(sr, r, 'woman') },
   'laugh.man': { n: 4, level: -30, ref: 2, reach: 30, sr: VOICE, make: (sr, r) => laugh(sr, r, 'man') },

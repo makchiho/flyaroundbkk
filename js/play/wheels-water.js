@@ -124,7 +124,8 @@ export class Boat extends Thing {
       tilt = -asin(cl(R[7], -1, 1)),
       roll = b.w[0] * R[0] + b.w[1] * R[1] + b.w[2] * R[2],
       sure = ss(1, 7, fast),
-      k = (cl(bank, -0.5, 0.5) * sure - tilt * mix(0.25, 1, sure)) * 16 - roll * mix(2.6, 6, sure),
+      heel = S.lean ? 30 : 22, // who sits astride throws their weight over
+      k = (cl(bank, -0.55, 0.55) * sure - tilt * mix(0.25, 1, sure)) * mix(16, heel, sure) - roll * mix(2.6, heel * 0.28, sure),
       // the crew's weight and the long hull keep the bow from standing up or digging in
       nose = asin(cl(R[1], -1, 1)),
       pitch = b.w[0] * R[6] + b.w[1] * R[7] + b.w[2] * R[8],

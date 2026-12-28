@@ -317,6 +317,12 @@ export const GUESTS = {
   }), // red lotus
   chanida: one('หมอชะนี', 'Dr. Gibbon', 'woman', 48, { top: ['field shirt', '56604a'], wear: ['headphones'] }), // gibbons
   jood: one('ยายจู๊ด', 'Yai Jood', 'woman', 79, { top: ['wetsuit', 'd13f7a'], hair: ['short', 'd6d2cc'] }), // jet-ski champion
+  khluen: one('น้องคลื่น', 'Khluen', 'boy', 12, {
+    tall: 1.42,
+    top: ['tee', '2f8fb0'],
+    low: ['shorts', '33486a'],
+    shoes: ['none', '3a2c22'],
+  }), // her grandson
   thien: one('เฮียเทียน', 'Hia Thien', 'man', 62, { top: ['shirt', 'f1ecd9'], wear: ['loupe'] }), // gems
   sri: one('ป้าศรี', 'Pa Sri', 'woman', 57, { top: ['tee', 'df7f34'], wear: ['apron:274f3a'] }), // railway market
   wichai: one('ผู้ใหญ่ชัย', 'Headman Chai', 'man', 68, { top: ['shirt', '33425c'] }), // the drowned village

@@ -87,6 +87,7 @@ export const blank = () => ({
   mission: null, // { id, name, line }
   goal: null, // ['ไทย', 'English']: the one thing to do now
   more: null, // a smaller line below it
+  press: null, // what "use" does here, in two languages: the key's name, or the button on the glass, comes with it
   marks: [], // [{ E, N, h, r, kind: go | who | ride | find | gate | rival | photo, at: a place's id, name: words, or whose it is }]
   route: null, // { E, N, by }: draw the way there
   clock: null, // { left, of }: seconds
@@ -324,6 +325,8 @@ export class Run {
       if (this.down > ui.again.of) this.retry();
       return;
     }
+    // the day turns to that of the feast behind closed eyes: the step begins when they open
+    if (W.turning?.()) return;
     this.t += dt;
     const s = this.step_,
       m = this.m;
@@ -770,6 +773,7 @@ export const DO = {
       const off = W.sees(o);
       ui.more = off < 0.35 ? ['ได้มุมแล้ว กดถ่าย', 'That’s the one. Take it.'] : ['หันกล้องหาให้เจอ', 'Turn until you see it'];
       run.mark(o, 'photo', 0, s.of);
+      if (off < 0.35) ui.press = ['ถ่ายรูป', 'Take the picture'];
       if (!(W.shot || W.use)) return;
       if (off < 0.35) return (W.cue('shutter'), true);
       ui.more = ['ยังไม่เข้าเฟรม', 'Not in the picture yet'];
@@ -911,6 +915,21 @@ export const DO = {
   meet: {
     start(run, s, m) {
       if (s.at) run.W.actor(s.who, s.at, { pose: s.pose, wait: true });
+      // who is with them from the first moment, not only once they speak: { who: [right, ahead, turn, pose] } of the place
+      for (const [id, [right, ahead, to = 0, pose]] of Object.entries(s.beside ?? {})) {
+        const p = run.W.at(s.at),
+          yaw = p.yaw ?? 0;
+        run.W.actor(
+          id,
+          {
+            ...p,
+            E: p.E + cos(yaw) * right + sin(yaw) * ahead,
+            N: p.N - sin(yaw) * right + cos(yaw) * ahead,
+            yaw: yaw + (to * Math.PI) / 180,
+          },
+          { pose, wait: true },
+        );
+      }
     },
     step(run, s, m, dt) {
       const { W } = run;

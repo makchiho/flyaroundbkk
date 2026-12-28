@@ -21,6 +21,9 @@ import { madeOf, madeRoofs, outside, rainOn, roofsAt } from '../../js/sound/roof
 import { form, seedOf } from '../../js/th/houses/rules.js';
 import { hoots, talk, warned } from '../../js/sound/railmarket.js';
 import { Rota } from '../../js/sound/rota.js';
+import { Tongue, fitting, lips, voiceOf } from '../../js/sound/tongue.js';
+import { SPANS } from '../../js/sound/bank/pace.js';
+import { Crash, READY, voice } from '../../js/sound/crash.js';
 import { Waking } from '../../js/sound/waking.js';
 import { engineOf } from '../../js/sound/underway.js';
 import { starts } from '../../js/sound/hall.js';
@@ -719,5 +722,116 @@ for (const fps of [60, 30, 144]) {
   frames.push([]);
   rota.tick(7);
   assert.equal(frames.at(-1).length, 8, 'after a pause everybody once');
+}
+// ---- what a car runs over ----
+{
+  const STUFF = ['plastic', 'wood', 'metal', 'glass', 'cloth', 'leaves', 'clay', 'water', 'something new'];
+  for (const event of ['knock', 'clatter'])
+    for (const stuff of STUFF) {
+      const at = (mass, speed) => voice(event, { stuff, mass, speed });
+      assert(BANK[at(8, 10).name], `${event} of ${stuff}: ${at(8, 10).name} can be played`);
+      assert(at(8, 20).gain > at(8, 5).gain && at(60, 10).gain > at(3, 10).gain, 'faster and heavier is louder');
+      assert(at(60, 10).pitch < at(3, 10).pitch, 'and heavier is deeper');
+      assert.equal(at(3, 0.05), null, 'who only leans on it makes no noise');
+      for (const v of [at(undefined, 9), at(NaN, 9), at(1e6, 1e6)]) assert(v.gain > 0 && v.gain <= 2.2 && v.pitch >= 0.5);
+    }
+  for (const name of READY) assert(BANK[name], name);
+  // through a market at 60 km/h: six things a frame for two seconds
+  for (const small of [false, true]) {
+    const heard = [],
+      c = new Crash((name, how) => heard.push({ name, ...how }), small);
+    let t = 0;
+    for (; t < 2; t += 1 / 60)
+      for (let i = 0; i < 6; i++) {
+        const before = heard.length;
+        if (c.hear('knock', { stuff: STUFF[((i * 5 + t * 60) % 8) | 0], x: i, y: 1, z: 2, mass: 40 / (i + 1), speed: 16 }, t))
+          heard[before].t = t;
+      }
+    const most = Math.max(...heard.map((q) => heard.filter((o) => o.t <= q.t && q.t - o.t < 0.29).length));
+    assert(most <= (small ? 4 : 7) && most > 2, `${most} at once`);
+    assert(new Set(heard.map((q) => q.name)).size > 4, 'one hears of what it is all made');
+    assert(
+      heard[0].t === 0 && c.hear('knock', { stuff: 'plastic', x: 0, y: 0, z: 0, mass: 3, speed: 9 }, t + 1),
+      'the first at once, and after a pause again',
+    );
+  }
+}
+{
+  const heard = [],
+    c = new Crash((name, how) => heard.push([name, how.k]));
+  const names = () =>
+    heard
+      .splice(0)
+      .map((q) => q[0])
+      .join(' ');
+  for (const [event, e, is] of [
+    ['crash', { speed: 3, mass: 1300, into: 'car' }, 'bump'],
+    ['crash', { speed: 14, mass: 1300, into: 'wall' }, 'bump.big glass'],
+    ['crash', { speed: 12, into: 'person' }, ''],
+    ['crash', { speed: 0.3, into: 'wall' }, ''],
+    ['crash', { into: 'fall' }, 'hit.plastic fall.metal'],
+    ['knock', { what: 'person', who: 'woman', x: 1, z: 1, speed: 9 }, 'body.fall oh.woman'],
+    ['dodge', { who: { sex: 'm' } }, 'yelp.man'],
+  ]) {
+    c.hear(event, { x: 0, y: 0, z: 0, ...e }, performance.now() / 1000 + 1e3 * heard.length);
+    c.begun = [];
+    c.last.clear();
+    assert.equal(names(), is, `${event} ${JSON.stringify(e)}`);
+  }
+  c.hear('struck', { who: 'man', x: 50, y: 0, z: 1, speed: 9 }, 5000);
+  c.hear('knock', { what: 'person', who: 'man', x: 50.3, y: 0, z: 1, speed: 9 }, 5000.1);
+  assert.equal(names(), 'body.fall oh.man', 'told twice, heard once');
+  // a row of scooters, 0.15 s apart: each is heard, and no two running are the same
+  for (let i = 0; i < 9; i++) c.hear('crash', { into: 'fall', x: i, y: 0, z: 0 }, 6000 + i * 0.15);
+  const row = heard.filter((q) => q[0] === 'fall.metal').map((q) => q[1]);
+  assert(row.length === 9 && row.every((k, i) => !i || k !== row[i - 1]), `${row.length} of 9 scooters`);
+}
+// ---- who speaks to the player ----
+{
+  // the last sound of a line comes when the lips close
+  for (const who of ['man', 'woman', 'child'])
+    for (const i of [0, 5, 11, 18])
+      for (const twin of [0, 1]) {
+        const { ch, sr } = render('say.' + who, i * 2 + twin, 24000),
+          top = ch[0].reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+        let e = ch[0].length;
+        while (Math.abs(ch[0][--e]) < top * 0.04);
+        assert(Math.abs(e / sr - SPANS[i]) < 0.2, `say.${who}: ${(e / sr).toFixed(2)} s for ${SPANS[i]}`);
+      }
+  for (let secs = 0.8; secs < 7; secs *= 1.03)
+    for (const pitch of [0.88, 1, 1.13]) {
+      const p = fitting(secs, pitch);
+      assert(Math.abs(SPANS[p.k >> 1] / p.pitch / secs - 1) < 0.04, `${secs.toFixed(2)} s at ${pitch}`);
+      assert(Math.abs(p.pitch / pitch - 1) < 0.051 && p.k < BANK['say.man'].n, 'and still the same voice');
+    }
+  assert.deepEqual(voiceOf({ sex: 'girl', age: 9 }).name, 'say.child');
+  assert.deepEqual(
+    voiceOf({ sex: 'woman', age: 71, seed: 0.3 }),
+    voiceOf({ sex: 'woman', age: 71, seed: 0.3 }),
+    'one voice for one person',
+  );
+  // a line begins, is skipped, the next one is stopped by a pause, and the scene ends
+  const log = [],
+    T = new Tongue({ shot: (name, how) => (log.push([name, how]), { stop: () => log.push('stop') }) }),
+    line = (n, t, more) => ({ who: 'jaem', th: 'ก', en: 'A line of some thirty letters.', of: 3, n, t, side: 'scene', ...more }),
+    at = () => [1, 2, 3];
+  T.cast = { jaem: { age: 71, look: { body: 'woman' } }, tok: { animal: 'dog' } };
+  for (let t = 0; t < 1; t += 0.02) T.follow(line(0, t), t, at);
+  assert.equal(log.length, 1, 'one line, one voice');
+  assert(log[0][0] === 'say.woman' && log[0][1].x === 1 && lips(line(0, 0)) === 2.2);
+  T.follow(line(1, 0), 1, at);
+  assert(
+    log[1] === 'stop' && log[2][0] === 'say.woman' && log[2][1].k !== log[0][1].k,
+    'skipped: the old one ends, the new one begins',
+  );
+  for (let t = 1; t < 2; t += 0.02) T.follow(line(1, 0.1), t, at);
+  assert(log[3] === 'stop' && log.length === 4, 'the game is stopped: silence');
+  T.follow(line(2, 0, { who: 'tok' }), 2, at);
+  T.follow(line(3, 0, { en: '(yawns)' }), 2.1, at);
+  assert(log[4][0] === 'dog.whine' && log.length === 6, 'a dog is a dog, and brackets are not spoken');
+  T.follow(line(4, 0, { side: 'radio' }), 2.2, at);
+  assert(log[6][1].x === undefined && log[6][1].cut < 4000, 'the radio is a small loudspeaker');
+  T.follow(null, 2.3, at);
+  assert(log[7] === 'stop' && log.length === 8, 'nothing goes on after the scene');
 }
 console.log('sound: ok,', n, 'sounds');

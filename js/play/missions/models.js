@@ -356,6 +356,19 @@ const brick = {
   },
 };
 
+// the same one where it belongs: in a wall of its own kind, without the letter, a finger's breadth out of line
+const homebrick = {
+  r: 1.5,
+  mid: 0.33,
+  draw(g) {
+    g.push().move(0, 0.33, 0).old(0.65);
+    g.ink('mud', 0xb4633f).sheet(lump(1.45, 0.32, 0.72, 0.09, 2), 60, 26, { wrap: false, E: false });
+    g.ink('leaf', 0x5d7a34);
+    for (let i = 0; i < 22; i++) g.ball(-1.2 + 0.7 * dice(i), 0.1 + 0.2 * dice(i + 3), 0.6 + 0.08 * dice(i + 7), 0.05 + 0.04 * dice(i + 11), 0.03, 0.03, 7); // prettier-ignore
+    g.pop();
+  },
+};
+
 const bell = {
   r: 1.6,
   mid: 1.35,
@@ -1039,8 +1052,7 @@ const shoes = {
     }
   },
 };
-export const MODELS = {
-  shoes, survivor, dragonjar, garland, leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
+export const MODELS = { shoes, homebrick, survivor, dragonjar, garland, leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
 
 /** the tag from the hatch: string round something at 0, 0, 0 and a slip of buff paper with a brass eye; lies in front, to the right */
 export function tag(g, board, no, town) {
