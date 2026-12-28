@@ -437,6 +437,7 @@ const HALLS = [
         m.put(s * (w / 2 - 0.42), 0, z, s > 0 ? -L : L, (m) => {
           if (q(1) < 0.45) for (let j = 0, k = 3 + Math.floor(q(2) * 4); j < k; j++) m.ink(pick([0xd9cdb0, 0xcfc4ae, 0xe3dcc8], q(3)), M.cloth, 30 + j * 11).block(0.03 * (j % 2), j * 0.2, 0, 0.66, 0.19, 0.5, 'd'); // prettier-ignore
           else for (let j = 0, y = 0; j < 4 && y < 1.7; j++) { const t = 0.34 + 0.16 * q(j + 2); m.put(0, y, 0, (q(j + 3) - 0.5) * 0.12, (m) => T.carton(m, 0.62, t, 0.5, q(j + 1), j < 3 && y + t < 1.7)); y += t; } // prettier-ignore
+          m.solid(-0.33, 0.33, -0.25, 0.25, 0, q(1) < 0.45 ? 0.8 : 1.5);
         });
       }
     back(m, R, 0, 0.36, rack(2.1, [CASES, RICE, CASES], 0.36, 0x6e4a2c)(w - 1.9));

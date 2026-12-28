@@ -24,7 +24,7 @@ await Q.slot(co + name);
 const b = await chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   }),
-  { defaultBrowserType, ...phone } = devices[side ? 'iPhone 13 landscape' : 'iPhone 13'],
+  { defaultBrowserType, ...phone } = devices[side ? 'iPhone 14 landscape' : 'iPhone 14'],
   x = await b.newContext(phone),
   p = await x.newPage(),
   cdp = await x.newCDPSession(p),
@@ -62,20 +62,27 @@ await p.addInitScript(() => {
       held = [];
       for (const f of now) f(clock);
     });
-  window.go = (n) => ((window.PLAY = n), new Promise((ok) => { const w = () => (window.PLAY <= 0 ? ok() : setTimeout(w, 5)); w(); })); // prettier-ignore
+  // (under a panel or the large map the page may ask for no pictures at all: then half a second without one is enough)
+  window.go = (n) => ((window.PLAY = n), new Promise((ok) => { let idle = 0; const w = () => ((idle = held.length ? 0 : idle + 1), window.PLAY <= 0 || idle > 100 ? ok() : setTimeout(w, 5)); w(); })); // prettier-ignore
 });
 await p.goto(`http://localhost:8800/${co}/index.html?${opt('query', '')}`);
-const loaded = p
-  .waitForFunction(() => document.querySelector('#load')?.classList.contains('done') || !document.querySelector('#load'), null, {
-    timeout: 900000,
-  })
-  .then(() =>
-    p.evaluate(() => {
-      window.TIMED = true;
-      window.PLAY = 0;
-    }),
-  )
-  .then(() => console.log(sec(), 'on show'));
+const onShow = () =>
+  p
+    .waitForFunction(
+      () => document.querySelector('#load')?.classList.contains('done') || !document.querySelector('#load'),
+      null,
+      {
+        timeout: 900000,
+      },
+    )
+    .then(() =>
+      p.evaluate(() => {
+        window.TIMED = true;
+        window.PLAY = 0;
+      }),
+    )
+    .then(() => console.log(sec(), 'on show'));
+const loaded = onShow();
 const touch = (type) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(fingers).map(([id, [X, Y]]) => ({ x: X, y: Y, id: +id })) }), // prettier-ignore
   // the browser lifts the finger that is named; one that is merely missing from the list stays down until the last one goes
@@ -126,16 +133,22 @@ async function one(cmd) {
       point = /^[\d.]+,[\d.]+$/.test(on) && on.split(',').map(Number);
     await p.evaluate(() => ((window.TIMED = false), (window.BLIND = false)));
     if (point) await p.touchscreen.tap(...point);
-    else await p.locator(on).locator('visible=true').first().tap({ timeout: 20000, force: true });
+    else {
+      const r = await p.locator(on).locator('visible=true').first().boundingBox({ timeout: 5000 }).catch(() => null); // prettier-ignore
+      if (r) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+      else said.push('NOT THERE: ' + on);
+    }
     await p.waitForTimeout(sec_ * 1000);
     await p.screenshot({ path: `${S}/shots/${name}-${shots++}.png`, timeout: 120000 });
     await p.evaluate(() => ((window.TIMED = true), (window.PLAY = 0)));
     return `st-${shots - 1} ` + (await state());
   }
+  // somebody closes the page and opens it again: what is kept is kept
+  if (what === 'reload') return (await p.reload({ waitUntil: 'commit' }), await onShow(), state());
   if (what === 'type') return (await p.keyboard.type(rest), 'typed');
   if (what === 'js') return JSON.stringify(await p.evaluate((c) => (0, eval)(`(async()=>{${c}})()`), rest));
   if (what === 'shot') {
-    await go(0.4, 1);
+    await go(+(process.env.DRAW || 0.17), 1); // DRAW seconds of pictures before it, five by default: each costs two seconds here
     const f = `${S}/shots/${name}-${shots++}.png`;
     await p.screenshot({ path: f, animations: 'allow', timeout: 120000 });
     return f + ' ' + rest + ' ' + (await state());
@@ -267,6 +280,35 @@ async function one(cmd) {
     if (held) await one('up 2');
     await one('up 1');
     return `${least.toFixed(0)} m from the end of the way, ` + (await state());
+  }
+  // in the air, one thumb: to the first mark of the story, or to X,Z,Y. fly SECONDS [X,Z,Y]
+  if (what === 'fly') {
+    const [secs, aim] = rest.split(' '),
+      [X, Y] = side ? [250, 200] : [180, 330];
+    let d = 0;
+    await one(`down 1 ${X},${Y}`);
+    for (let t = 0; t < +secs; t += 0.25) {
+      const q = await p.evaluate(async (aim) => {
+        const at = (f) => import(new URL(f, document.baseURI).href),
+          { play } = await at('js/play/index.js'),
+          { hud } = await at('js/play/hud/index.js'),
+          { toScene } = await at('js/land/frame.js'),
+          S = window.B.mods.bird.state;
+        if (play.mode !== 'fly') return null;
+        const m = hud.story?.ui.marks?.[0],
+          [x, z, y] = aim || (m ? [...toScene(m.E, m.N), m.y ?? S.p.y] : [S.p.x, S.p.z, S.p.y]),
+          off = Math.atan2(-(x - S.p.x), -(z - S.p.z)) - S.yaw,
+          d = Math.hypot(x - S.p.x, z - S.p.z);
+        return { off: Math.atan2(Math.sin(off), Math.cos(off)), d, up: Math.atan2(y - S.p.y, d) - S.gam };
+      }, aim?.split(',').map(Number)); // prettier-ignore
+      if (!q) break;
+      d = q.d;
+      fingers[1] = [X - Math.max(-70, Math.min(70, q.off * 110)), Y - Math.max(-60, Math.min(60, q.up * 90))];
+      await touch('touchMove');
+      await go(0.25);
+    }
+    if (fingers[1]) await one('up 1');
+    return `${d.toFixed(0)} m off, ` + (await state());
   }
   if (what === 'up') return (fingers[rest] && (await lift(rest)), await go(0.05), 'up');
   if (what === 'small')

@@ -187,7 +187,8 @@ export function* look({ x, y, z }, yaw, { x: vx, y: vy, z: vz } = { x: 0, y: 0, 
         continue;
       }
       if (g.ny < 0.95 || g.on || sacred(x, z, g.y)) continue;
-      list.push({ x, z, y: g.y, cost: cost + road(x, z, g.kind) * 3.5 + (g.y > solid.bare(x, z) + 2.6 ? 3 : 0) });
+      // a roof only where the ground is much further off: from there no stairs lead down
+      list.push({ x, z, y: g.y, cost: cost + road(x, z, g.kind) * 3.5 + (g.y > solid.bare(x, z) + 2.6 ? 14 : 0) });
     }
   }
   list.sort((a, b) => a.cost - b.cost);

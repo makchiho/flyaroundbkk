@@ -257,6 +257,19 @@ export const KINDS = [
   K('telBox', 300, 70),
   K('festoonOut', 300, 0, { wide: 3 }),
   K('tentOut', 560, 120),
+  // what things come apart into when a car drives through them (models/bits.js, loose.js)
+  K('tableBare', 160, 45),
+  K('bitCrate', 160, 40),
+  K('bitFruit', 70, 20),
+  K('bitBowl', 60, 20),
+  K('bitPot', 90, 25),
+  K('bitPlank', 120, 30),
+  K('bitSheet', 180, 40),
+  K('bitTarp', 180, 40),
+  K('bitPole', 140, 30),
+  K('bitFoam', 140, 30),
+  K('bitShard', 60, 20),
+  K('bollard', 140, 60),
 ];
 // Things with `hours` (hours.js): each comes and goes some minutes earlier or later than its like
 export const LATE = 0.6; // hours between the first and the last
