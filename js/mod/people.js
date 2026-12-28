@@ -703,6 +703,9 @@ export function init() {
     blending: THREE.CustomBlending,
     blendSrc: THREE.ZeroFactor,
     blendDst: THREE.OneMinusSrcAlphaFactor,
+    // the picture's own alpha says how a point moves (js/shade/post.js): hands off
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
     depthWrite: false,
   }); // prettier-ignore
   shade.m.name = 'people shade';

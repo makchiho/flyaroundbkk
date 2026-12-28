@@ -1681,7 +1681,7 @@
   }
 }
 /* a story may already be speaking over the opening flight: above the first words, and nothing else beside them */
-body:has(#go):not(.play, .fly) #hud > :is(.h-mini, .h-task, .h-turn, .h-menu, .h-photo, .h-say, .pads, .stick) {
+body:has(#go):not(.play, .fly, .story) #hud > :is(.h-mini, .h-task, .h-turn, .h-menu, .h-photo, .h-say, .pads, .stick) {
   opacity: 0;
   visibility: hidden;
 }
@@ -3139,7 +3139,7 @@ body:has(#go .chosen) {
 }
 
 /* the small map waits until the start has faded */
-body:has(#go) #hud.air > .h-mini {
+body:has(#go):not(.story) #hud.air > .h-mini {
   opacity: 0;
 }
 /* while the page says how one steers, no goal is named yet (js/play/hud/tour.js) */
