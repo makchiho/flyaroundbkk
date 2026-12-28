@@ -6,7 +6,7 @@ import { area } from '../kit/mesh.js';
 import { indented, lotus, octagon, square, step } from '../kit/outline.js';
 import * as ruins from '../kit/ruins.js';
 import { dice, stump } from '../kit/ruins.js';
-const { sin, cos, PI, max, min, round } = Math;
+const { sin, cos, PI, max, min, round, abs, hypot, sign } = Math;
 /** old brickwork, p: how much of the grey stucco is left on it, q: what grows in its joints */
 // the brick and laterite of Sukhothai are browner and greyer than those of the south
 export const BRICK = 0x835f4d;
@@ -241,6 +241,25 @@ export function lotusPatch(g, seed = 1, pink = 0xe58aa8, leaves = false) {
     });
   }
   return g.solid(true);
+}
+/** the same rows, but none so near the edge of the pond `plan` that its leaves lie on the bank: such a one goes in to where they have room */
+export function afloat(rows, plan) {
+  const side = plan.map((a, i) => [a, plan[(i + 1) % plan.length]]), area = side.reduce((s, [a, b]) => s + a[0] * b[1] - b[0] * a[1], 0); // prettier-ignore
+  return rows.map(([x, y, z, turn, size]) => {
+    const room = 1.55 * size;
+    for (let k = 0; k < 24; k++) {
+      let least = Infinity, u = 0, v = 0; // prettier-ignore
+      for (const [a, b] of side) {
+        const p = b[0] - a[0], q = b[1] - a[1], l = hypot(p, q), f = min(1, max(0, ((x - a[0]) * p + (z - a[1]) * q) / (l * l))); // prettier-ignore
+        const s = sign(area), away = ((z - a[1]) * p - (x - a[0]) * q) * s, d = hypot(x - a[0] - p * f, z - a[1] - q * f) * (away < 0 ? -1 : 1); // prettier-ignore
+        if (abs(d) < abs(least)) [least, u, v] = [d, (-q / l) * s, (p / l) * s];
+      }
+      if (least >= room) break;
+      x += u * min(room - least + 0.02, 1);
+      z += v * min(room - least + 0.02, 1);
+    }
+    return [x, y, z, turn, size];
+  });
 }
 /** lotus over part of a pond: rows for P.copies. keep(x, z): 0..1, how thick it stands there */
 export function lotusRows(P, plan, y, { every = 2.1, seed = 3, keep = () => 0.6 } = {}) {
