@@ -254,6 +254,33 @@ export function panels({ me, S, ctx, hud }) {
     [me.E, me.N] = toCountry(p.x, p.z);
     showMap();
   });
+  // in the air as on the ground: Esc is the menu, and "Map" the map. The page's own keys would throw one back to the start
+  const air = () => S.root.classList.contains('air') && !S.root.hidden && !open;
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (
+        e.key !== 'Escape' ||
+        e.repeat ||
+        !air() ||
+        /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) ||
+        document.querySelector('dialog[open], #go .chosen')
+      )
+        return;
+      if (document.body.classList.contains('clean')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showMenu();
+    },
+    true,
+  );
+  const leave = page('map').onclick;
+  page('map').onclick = (e) => {
+    if (!air()) return leave?.(e);
+    const { p } = ctx.mods.bird.state;
+    [me.E, me.N] = toCountry(p.x, p.z);
+    showMap();
+  };
   S.$('mini').onclick = () => showMap();
   S.$('menu').onclick = () => showMenu();
   S.$('photo').onclick = () => showPhoto();

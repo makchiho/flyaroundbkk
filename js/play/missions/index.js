@@ -369,6 +369,8 @@ function step(dt) {
   }
   // whoever gets off in the middle of the opening flight goes for a walk: it waits, unseen, until they fly again
   if (run.mission.self && run.i < 4 && !bird && !run.over) {
+    // also in the middle of the dark before it began
+    if (arrive) ((arrive = 0), W.fade(0, 0.5));
     if (hud.story) {
       hud.story = null;
       lanterns?.clear();

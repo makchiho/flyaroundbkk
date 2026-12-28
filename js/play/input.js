@@ -124,6 +124,8 @@ export function init(canvas) {
   document.addEventListener('pointerlockchange', () => {
     const was = hands.locked;
     hands.locked = document.pointerLockElement === el;
+    // caught too late: asked for on foot, and by now one flies, or reads the menu
+    if (hands.locked && (!hands.live || hands.held)) return release();
     // Esc gives the mouse back without telling anybody else: that is a wish for the menu
     if (was && !hands.locked && !freed && hands.live && !hands.held) tell('menu');
     freed = false;

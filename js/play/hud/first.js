@@ -31,6 +31,7 @@ let H = null, // { me, S, hud }
   waits = 0, // seconds at a red light
   sat = 0, // seconds at the wheel
   near = false, // it could be got into once
+  been = false, // one has stood beside it
   aim = null,
   said = ''; // the line that stands there because of show()
 // what is worth a first ride and is not in the list of famous places: English, Thai, longitude, latitude
@@ -48,6 +49,8 @@ export function begin(h) {
   H = h;
   if (!first.on) return;
   h.S.root.classList.add('first');
+  // a story teaches by itself, from the moment it is chosen
+  play.on('story', (what) => what === 'start' && over());
   play.on('place', () => {
     if (!first.on || first.placed || (play.mode !== 'foot' && play.mode !== 'drive')) return;
     first.placed = true;
@@ -139,11 +142,12 @@ function driver(s, kx, kz, hx, hz) {
 /** Nobody who has just got in is told how to get out */
 export const settling = () => first.on && driven < 30;
 /** Until the first ride is over only things to ride are offered: beside the tuk-tuk that one alone, and whoever walks past it to take a car out of the
- * traffic reads what E does there as well */
+ * traffic reads what E does there as well. Not where one begins, 11 m from it: a bus that stops there is not what the line speaks of */
 export const allowed = (o) => {
   if (!first.on || !!play.ride) return true;
   const d = tuk ? hypot(tuk.E - H.me.E, tuk.N - H.me.N) : 0;
-  return o?.id === 'in' && !!tuk && (d < 6 || d > 10);
+  if (d < 6) been = true;
+  return o?.id === 'in' && !!tuk && (d < 6 ? !o.of || o.of.v === tuk.s : d > (been ? 10 : 17));
 };
 
 // ---- which of the three is shown ----
@@ -233,7 +237,8 @@ export function tick(dt) {
   // now the button says it
   if (first.step === 'ride' && !near && allowed(play.offer)) ((near = true), S.line('', 0));
   // past it: said again, before one is lost
-  if (first.step === 'ride' && near && hypot(tuk.E - me.E, tuk.N - me.N) > 12 && !allowed(play.offer)) ((near = false), show('ride'));
+  if (first.step === 'ride' && near && hypot(tuk.E - me.E, tuk.N - me.N) > 12 && !allowed(play.offer))
+    ((near = false), show('ride'));
   // the driver looks up when one comes
   if (tuk?.driver && !tuk.seen && hypot(tuk.E - me.E, tuk.N - me.N) < 5) {
     tuk.seen = true;

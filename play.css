@@ -2211,7 +2211,7 @@ body:has(#go) #fly {
 }
 /* in the air the buttons are fewer, and the machine one flies stands in the middle of the picture */
 #hud.air[data-hand='touch'] .h-talk {
-  bottom: calc(var(--b) + 176px);
+  bottom: calc(var(--b) + 136px);
 }
 #hud[data-hand='touch'] .h-beat {
   bottom: calc(var(--b) + 262px);
@@ -3498,4 +3498,19 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
     rgba(5, 8, 12, 0.18) 65%,
     transparent
   );
+}
+
+/* the dark between two places (js/play/missions/world.js): after two seconds it says that it is not the end */
+#curtain p {
+  position: absolute;
+  inset: auto 0 14%;
+  margin: 0;
+  text-align: center;
+  color: #fff;
+  font-size: 17px;
+  opacity: 0;
+}
+#curtain.long p {
+  opacity: 0.86;
+  transition: opacity 0.5s 2s;
 }

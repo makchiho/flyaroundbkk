@@ -701,7 +701,7 @@ export function ui(C, still = false) {
       (m) => m.early(),
       (e) => console.error('first words', e),
     ); // the rest of the game is still on its way
-    if (opening) hint(coarse ? 'Touch and drag to fly.' : 'Click to fly. Esc for the map.', 9);
+    if (opening) hint(coarse ? 'Touch and drag to fly.' : 'Click to fly. Esc opens the menu.', 9);
     else if (!bird.flying?.())
       hint(
         coarse

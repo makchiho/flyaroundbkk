@@ -4,6 +4,7 @@ import { kept, keep } from './save.js';
 export const WORDS = {
   // the beginning
   story: ['Story', 'เรื่องราว'],
+  wait_dark: ['Loading', 'กำลังโหลด'],
   wait_story: ['Loading the story', 'กำลังโหลดเรื่อง'],
   wait_walk: ['Loading the street', 'กำลังโหลดถนน'],
   wait_drive: ['Loading your tuk-tuk', 'กำลังโหลดตุ๊กตุ๊ก'],

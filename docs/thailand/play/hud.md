@@ -24,9 +24,19 @@ place card, going to Chiang Mai, walking, looking, jumping, photo, landing.
 
 ## Computer (keys and mouse)
 
-Begun: start screen and the first step on foot are clear.
+| Played | What was wrong | How bad | Now |
+|---|---|---|---|
+| Story from the menu, Esc while it is still dark | The picture stayed black for ever; the start screen stood on black | 1 | Mended: the dark lifts. |
+| Story from the menu on a slow machine | Black for minutes, without a word (it waited for 900 pictures) | 1 | Mended: 40 s at the most, and "Loading" after two seconds. Seen |
+| Story from the menu, then flying | The mouse was still caught by the game on foot: clicks went nowhere | 1 | Mended: a catch that comes too late is let go. Seen |
+| Flying, Esc | Threw one out to the start screen, out of a story too | 2 | Mended: opens the menu, as on foot and at the wheel. Seen |
+| Flying on a phone, "Map" | Led to the start screen, not to the map | 2 | Mended. Not seen again yet |
+| First step, a bus stops beside one | "Get in: City bus" and "Walk to the tuk-tuk" at once | 2 | Mended: other vehicles only once one has been at the tuk-tuk |
+| Menu opened in the first seconds | No "Stories", no "Trains and boats" until it was opened again | 2 | Mended: they come while it is open |
+
+Played and good: start screen, first step, getting in, driving to the first sight, view from within, getting out, photo, map, menu, stories list.
 
 ## Not played yet
 
-Beginning a story and leaving it, trains and boats, tilt, one thumb, the rest on a computer, gamepad, turning the phone in the middle, very small and
+Leaving a story in the middle, trains and boats, tilt, one thumb, gamepad, turning the phone in the middle, very small and
 very wide windows, another tab, reload in the middle, storage switched off, slow and lost network.
