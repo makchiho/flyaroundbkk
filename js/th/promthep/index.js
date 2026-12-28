@@ -107,7 +107,7 @@ export function build(P) {
   put(4.72, 0.75, 34, 0.55, 0.2);
   put(6.2, 0.35, 38, 0.66, 0.5);
   put(8, 0.05, 36, 0.95, 0.3);
-  P.copies('elephant', { near: 26, close: 3, far: 150, solid: true }, (g) => !g.fine ? g.ink('stucco', COPY, { glow: 0.3, age: 0.35 }).box(0, 0, -0.1, 0.42, 1, 0.85, { no: 'Y' }).box(0, 0.35, 0.5, 0.34, 0.6, 0.35, { no: 'zY' }) : elephant(g, 1, { skin: 'stucco', colour: COPY, saddle: true, o: { glow: 0.3, age: 0.35 } }), herd); // prettier-ignore
+  P.copies('elephant', { ...(P.small ? { near: 9, close: 1.2 } : { near: 26, close: 3 }), far: 150, solid: true }, (g) => !g.fine ? g.ink('stucco', COPY, { glow: 0.3, age: 0.35 }).box(0, 0, -0.1, 0.42, 1, 0.85, { no: 'Y' }).box(0, 0.35, 0.5, 0.34, 0.6, 0.35, { no: 'zY' }) : elephant(g, 1, { skin: 'stucco', colour: COPY, saddle: true, o: { glow: 0.3, age: 0.35 } }), herd); // prettier-ignore
 
   // ---- the terrace over the sea, its wall to sit on ----
   const L = [

@@ -13,7 +13,7 @@ A phone closes a page that takes too much, without a word. Measured on 27 Decemb
 - `heap.cjs URL NAME`: this table, four times 12 s apart.
 - `start.cjs DIST OUT.json`: a phone's start, second by second: the process, the page and every worker.
 - `holders.cjs URL NAME [walk]`: a snapshot of the heap; for every array over 200 KB the way that leads to it, summed by way. On the unpacked page the names can be read.
-- `travel.cjs URL NAME [rounds] [seconds] [map|fly|foot] [round of the loss]`: ten places one after the other on the unpacked page, again and again: where the page says it is, what it holds there, lost shapes, errors; stops if it has not arrived. Can take the graphics card away in the middle.
+- `travel.cjs URL NAME [rounds] [seconds] [map|fly|foot] [round of the loss]`: ten places one after the other on the unpacked page, again and again: where the page says it is, what it holds there, lost shapes, errors; stops if it has not arrived. Can take the graphics card away in the middle. `TOUR=5`: only the five places of the long journeys, with the process after each; `GROW=60`: fails when the last round leaves more than that behind.
 - `who.cjs URL`: what every worker holds, and which canvases are still kept, by the line that made them.
 - `process.cjs URL`: what the renderer process consists of, by the browser's own account.
 - `lost.cjs URL DIR [case ...]`: takes the graphics card away, or closes the page as a phone does, and checks that it goes on at the same place (js/again.js).
@@ -34,7 +34,7 @@ What keeps it small:
 
 ## The start on a phone, 28 December
 
-Highest moment of the page's process, three runs each: 1384 to 1490 MB before, 1028 to 1061 after (limit in `phone.cjs`: 1110); on foot 717 to 790 (limit 850).
+Highest moment of the page's process, three runs each: 1384 to 1490 MB before, 1028 to 1061 after (limit in `phone.cjs`: 1110); on foot 717 to 879 (limit 920).
 What helped, and what to keep in mind when adding something:
 
 - What a typed array holds lies outside the heap. Setting `array = null` leaves it there until the next big cleaning: `scrap()` in js/row.js gives it back
@@ -44,3 +44,7 @@ What helped, and what to keep in mind when adding something:
 - Less garbage alone does not lower the highest moment: the browser then cleans up less often.
 - `Row` instead of a plain list for numbers that are only added to. Its numbers are in `.a`; `row[5]` throws.
 - Without `th/half` (tools/half.py) a phone opens the whole photographs: HALF in `start.cjs` lays a folder of them over it.
+
+What a block of the district from Siam to Ploenchit costs on a phone's page (28 December, collected after every 25 ms of building): alive at most 11 to 21 MB, Erawan 27;
+thrown away on the way 33 to 68 MB, Erawan 100 (it was 145; measured before `Row`, js/row.js). The styles, small
+models and signs they share take 2 MB. A difference between two pages taken at their highest moment is mostly what has not been collected yet: collect first.

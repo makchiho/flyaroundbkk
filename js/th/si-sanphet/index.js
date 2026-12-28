@@ -317,7 +317,7 @@ export function build(P) {
   });
   P.copies('tufts', { near: 22, far: 30 }, tuft, tufts([wall, around(16.9, 55.7, 0.2, 2.9), around(11.2, 32, -0.45, 102), around(33.6, 70.8, 0, -1.5), [[41, -118], [41, 150]], [[-48, -118], [-48, 150]]], 1.5)); // prettier-ignore
   P.copies('floodlight', { near: 30, far: 90 }, floodlight, housings(LIGHTS));
-  const posts = [[10, 157], [-14, 172], [24, 178], [-49, 20], [-60, 20], [48, 51], [60, 51], [-84, -56], [-84, -108], [-135, -56], [-118, -53.5], [-101, -53.5]]; // prettier-ignore
+  const posts = [[10, 157], [-14, 172], [24, 178], [-49, 20], [-60, 20], [48, 51], [60, 51], [-84, -56], [-81.8, -110], [-135, -56], [-118, -53.5], [-101, -53.5]]; // prettier-ignore
   P.copies(
     'lamp',
     { near: 60, far: 400 },

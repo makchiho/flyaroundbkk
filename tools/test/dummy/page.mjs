@@ -116,7 +116,7 @@ function element(tag = 'div') {
       },
       set src(v) {
         own.at = v;
-        setTimeout(() => (own.onload?.({ target: own }), (on.load || []).forEach((f) => f({ target: own }))), 1);
+        setTimeout(() => (own.onload?.({ target: own }), (on.load || []).forEach((f) => f.call(own, { target: own }))), 1);
       },
       get src() {
         return own.at;
@@ -158,7 +158,8 @@ export async function open(query, { ms = 900000 } = {}) {
   Object.assign(document, { baseURI: BASE, body: element('body'), documentElement: element('html'), head: element('head'), hidden: false, title: '', visibilityState: 'visible', cookie: '' }); // prettier-ignore
   document.querySelector = (q) => elements.get(q) || elements.set(q, element(q === '#c' ? 'canvas' : 'div')).get(q);
   document.getElementById = (q) => document.querySelector('#' + q);
-  document.createElement = document.createElementNS = (a, b) => element(b || a);
+  document.createElement = document.createElementNS = (a, b) =>
+    Object.assign(element(b || a), b === 'img' && { width: 256, height: 256 });
   document.createDocumentFragment = () => element('fragment');
   document.createTextNode = () => element('text');
   document.fonts = { load: async () => [], ready: Promise.resolve(), add() {}, check: () => true };
@@ -169,7 +170,7 @@ export async function open(query, { ms = 900000 } = {}) {
   put('navigator', { userAgent: 'test', hardwareConcurrency: 3, language: 'en', languages: ['en'], maxTouchPoints: 0, platform: '', getGamepads: () => [] }); // prettier-ignore
   put('Worker', Worker);
   put('Image', function () {
-    return element('img');
+    return Object.assign(element('img'), { width: 256, height: 256 });
   });
   for (const k of ['Audio', 'Path2D', 'FontFace', 'ResizeObserver', 'IntersectionObserver', 'MutationObserver', 'AudioContext', 'WebSocket', 'DOMMatrix']) put(k, function () { return any; }); // prettier-ignore
   put('HTMLCanvasElement', class {});

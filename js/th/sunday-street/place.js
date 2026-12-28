@@ -7,7 +7,7 @@ export const place = {
   yaw: 4.27, // x runs along the street
   level: 310.56, // the ground at the origin, said here because visitors arrive far from it
   arrive: { x: 536, z: 8.2, yaw: 270 }, // where a visitor stands first, and which way they look
-  reach: 950,
+  reach: 1500, // on phones three places stand at a time, those deepest within their reach: at the east end this one has to come before Chedi Luang
   street: 'ratchadamnoen', // stands while that one is closed to traffic (js/traffic/closed.js)
   lay: true, // no monks among the guests
   about:

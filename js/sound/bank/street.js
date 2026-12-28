@@ -50,7 +50,7 @@ function sheet(sr, r, write) {
   write(put, string);
   return d;
 }
-const all = { loop: true, sr: 24000, reach: 70 };
+const all = { loop: true, beat: true, sr: 24000, reach: 70 };
 export const street = {
   'street.trio': { ...all, level: -23, ref: 4, make: (sr, r) =>
     sheet(sr, r, (put, string) => {

@@ -619,8 +619,12 @@ export default [
           shots: {
             0: ['wide', 'loet'],
             1: ['screen', 'pilot'],
+            2: ['screen', 'blur'],
+            3: ['screen', 'land'],
             4: ['screen', 'counter'],
+            5: ['screen', 'low'],
             6: ['screen', 'fog'],
+            7: ['screen', 'dark'],
             8: ['close', 'loet'],
             12: ['two', 'loet', 'you'],
           },
