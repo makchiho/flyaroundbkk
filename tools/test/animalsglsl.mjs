@@ -17,6 +17,7 @@ if (!win) execFileSync(process.execPath, [process.argv[1], '--win', ...process.a
 globalThis.FORCE_WIN = win;
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.Worker = class {
+  terminate() {}
   postMessage() {}
 };
 globalThis.made = [];

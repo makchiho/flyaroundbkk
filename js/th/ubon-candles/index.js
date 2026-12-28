@@ -42,7 +42,7 @@ export function build(P) {
   }); // prettier-ignore
   P.tick((dt, eye, time, hour) => {
     if (hour < HOURS[0] || hour >= HOURS[1]) {
-      if (shown) for (const c of [...wagons, ropes, ...people]) c.rows.forEach((_, i) => c.set(i, GONE));
+      if (shown) for (const c of [...wagons, ropes, ...people]) for (let i = 0; i < c.n; i++) c.set(i, GONE);
       shown = false;
       tug?.let();
       return;

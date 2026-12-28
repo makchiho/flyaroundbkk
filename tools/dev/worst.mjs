@@ -44,6 +44,7 @@ registerHooks({
 globalThis.location = { search: '' };
 globalThis.matchMedia = () => ({ matches: process.argv.includes('--phone') });
 globalThis.Worker = class {
+  terminate() {}
   constructor(u) {
     if (/smith|th\/karst-worker/.test(u)) throw 1; // the page does that work itself then
   }

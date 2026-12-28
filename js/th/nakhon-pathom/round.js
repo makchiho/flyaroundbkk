@@ -84,7 +84,7 @@ function strings(P, HIGH) {
     lines.push(Array.from({ length: 15 }, (_, i) => p(i / 14)));
     for (let i = 1; i < 40; i++) bulbs.push([...p(i / 40), 0]);
   }
-  P.part('lines of bulbs', { near: 200, solid: false, cast: false }, (g) => {
+  P.part('lines of bulbs', { near: 200, solid: false, cast: false, close: 0 }, (g) => {
     g.ink('rope', 0x2a2622);
     for (const l of lines) for (let i = 1; i < l.length; i++) g.beam(l[i - 1], l[i], 0.025, 0.025);
     // each ends at a pole on the edge of the terrace
