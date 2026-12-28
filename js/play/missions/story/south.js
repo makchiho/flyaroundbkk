@@ -215,7 +215,7 @@ export default [
     after: ['south/bell'],
     at: 'khanom-beach',
     who: 'mali',
-    minutes: 13,
+    minutes: 10,
     online: { n: [1, 4], how: 'together' },
     items: ['krabi'],
     gives: { baht: 1400, stamp: 'two-seas' },
@@ -226,13 +226,15 @@ export default [
         ['mali', 'ฝั่งหนูพระอาทิตย์ขึ้น ไม่เคยเห็นมันลงน้ำเลย', 'Mine’s where it comes up. I’ve never seen it go into the water.', { look: 'you' }],
         ['tonkhao', 'หนึ่งร้อยยี่สิบกิโล ถนนข้ามเขา ถ้าออกเดี๋ยวนี้ทันก่อนตก', 'A hundred and twenty kilometres, over the hills. Leave now, beat the sunset.'],
         ['mali', 'บอกพระอาทิตย์ให้รอหน่อยได้ไหม', 'Could you ask the sun to wait?'],
-      ], { scene: { hour: 6.2, sky: 'clear', cast: { mali: null, tonkhao: [1.3, 0.8, 230, 'map'] } } }), // prettier-ignore
+      ], { scene: { hour: 6.45, sky: 'clear', at: 'khanom-beach', you: [0.75, 0, -70], cast: { mali: [-0.5, 0.35, 75], tonkhao: [1.75, 1.15, 215, 'map'] }, shots: {
+        0: ['spot', [-0.3, -4.2, 1.5], [0.55, 2, 1.05], 48, 0.2], 1: ['insert', 'bottle'], 2: ['spot', [-0.95, -1.5, 1.35], [0.55, 4, 1.2], 50, 0.1], 3: ['close', 'tonkhao'], 4: ['close', 'mali'],
+      } } }), // prettier-ignore
       ride('pickup', 'khanom-road', { as: 'seas', with: 'tonkhao' }),
       go('khanom-junction', {
         until: 0.3,
         by: 'pickup',
         r: 18,
-        time: 150,
+        time: 190,
         goal: ['ออกจากฝั่งตะวันออก', 'Leave the eastern shore'],
         music: 'drive',
         talk: [
@@ -280,8 +282,8 @@ export default [
       }),
       go('railay-water', {
         by: 'longtail',
-        r: 35,
-        time: 420,
+        r: 60,
+        time: 150,
         goal: ['ไปไร่เลย์ก่อนพระอาทิตย์แตะน้ำ', 'To Railay before the sun touches the water'],
         music: 'race',
         hour: 18.05,
@@ -308,8 +310,8 @@ export default [
           shots: {
             0: ['wide', 'mina'],
             2: ['insert', 'bottle'],
-            4: ['two', 'mina', 'tonkhao'],
-            6: ['crane', 'mina', 'sea', 2, 14],
+            4: ['spot', [-0.5, 4.6, 1.25], [-0.25, 1.4, 1], 40, 0.1],
+            6: ['spot', [-0.3, -4.6, 1.5], [-0.3, 6, 1.35], 38, 0.25],
           },
           music: 'dusk',
         },

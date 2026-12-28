@@ -145,7 +145,7 @@ export class Boat extends Thing {
     this.revs += (min(aimed, E.max * 1.05) - this.revs) * min(1, h * E.brisk);
     this.load = wet ? load : load * 0.2;
     b.move(h);
-    this.ashore(world, fast);
+    this.ashore(world, fast, h);
     this.beat ^= 1;
     this.scraping = this.aground ? min(1, fast / 5) : 0;
     this.walls(world, fast);
@@ -158,7 +158,7 @@ export class Boat extends Thing {
     return y === null || y === undefined ? super.level(world, p) : { y, nx: 0, ny: 1, nz: 0 };
   }
   // sand, stones and banks under the hull
-  ashore(world, fast) {
+  ashore(world, fast, h) {
     const b = this.body;
     this.aground = false;
     for (let i = this.beat; i < this.points.length; i += 2) {
@@ -170,6 +170,12 @@ export class Boat extends Thing {
       if (hard > 1.2 || (!this.aground && fast > 4)) this.tell('bump', max(hard, 1), P);
       this.aground = true;
       for (let k = 0; k < 3; k++) b.p[k] += [g.nx, g.ny, g.nz][k] * min(deep, 0.2) * 0.3;
+    }
+    // the more of it lies dry, the harder the keel ploughs into the sand: a boat at full speed is stopped by the beach, not by the houses behind it
+    if (this.aground) {
+      const stay = max(0, 1 - (16 * h * (1 - this.afloat) ** 2) / max(fast, 0.01));
+      b.v[0] *= stay;
+      b.v[2] *= stay;
     }
   }
 }

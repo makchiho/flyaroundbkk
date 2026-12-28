@@ -345,6 +345,18 @@ for (const id of LIST) {
   let far = 0;
   go(r, { ...sea(0), ...wallAt(120) }, 25, { steer: 0, gas: 1, back: 0 }, () => (far = Math.max(far, r.body.p[0])));
   check(id, 'meets a quay', far < 120 && sane(r), `${far.toFixed(2)} m`);
+  // up a beach that rises one in twelve out of the water at 200 m and goes on as a meadow two metres up: at full gas it runs up the sand and
+  // stays there, and with its stern in the water it comes off again backwards
+  const beach = { ...sea(0), ground: (x) => ({ y: Math.max(-4, Math.min(2, (x - 200) / 12)), nx: -0.083, ny: 0.9966, nz: 0, kind: 'sand' }), water: (x) => (x < 200 ? 0 : null) }; // prettier-ignore
+  r = boat();
+  far = 0;
+  go(r, beach, S.paddle ? 180 : 40, { steer: 0, gas: 1, back: 0 }, () => (far = Math.max(far, r.body.p[0])));
+  check(id, 'runs up a beach and stays', far > 192 && far < 220 && sane(r), `${(far - 200).toFixed(1)} m past the edge`);
+  r = boat();
+  go(r, beach, 200, (t) => ({ steer: 0, gas: r.body.p[0] < 185 - S.size[0] * 0.4 && !r.landed ? 0.35 : ((r.landed = 1), 0), back: 0 }));
+  const lay = r.body.p[0];
+  go(r, beach, 12, { steer: 0, gas: 0, back: 1 });
+  check(id, 'comes off again', r.body.p[0] < lay - 4, `from ${(lay - 200).toFixed(1)} m to ${(r.body.p[0] - 200).toFixed(1)} m`);
 }
 // cost of a second of driving
 if (!only) {

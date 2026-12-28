@@ -124,7 +124,8 @@ async function open() {
     window.story = B.mods.missions.story;
     // a still bakes the whole sky for every step of the clock, thirteen seconds each: here the hour jumps
     const { W } = await imp('js/play/missions/world.js');
-    W.clock = (h) => E.setHour(h);
+    const clock = W.clock; // with its own correction: the stories mean the sun of the day and the place
+    W.clock = (h) => clock(h, 0);
     document.body.classList.replace('clean', 'rest'); // as after a few seconds without a hand on the mouse
   });
   const js = (c) => p.evaluate((c) => (0, eval)(`(async()=>{${c}})()`), c),
