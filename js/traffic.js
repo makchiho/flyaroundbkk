@@ -246,7 +246,6 @@ export function init() {
     if (comes === c.key) coming = null;
     sim.exit(c.key);
   });
-  hooks.hour.push(() => (seen = null));
   // the lamps of the district's signals keep time with the cars
   heroReady.then(() => sim.stops.push(...(hero?.data?.props?.shelter || []).map(({ x, y }) => ({ x, y })))).catch(() => {});
   heroReady.then(() => hero && import('./hero/furniture.js').then((m) => m.setClock?.(() => sim.clock))).catch(() => {});
@@ -485,10 +484,9 @@ export function update(dt, eye) {
   // on the way new streets begin far off and even out by themselves: a run ahead would take 60 ms and move every car in sight
   if (fresh && leapt) sim.settle();
   hours(dt);
-  if (seen === null || Math.abs(dens - seen) > 0.08) {
-    if (!fresh) sim.regulate(dens, null, true);
-    seen = dens;
-  }
+  // the hour was set by hand: at once so many as there should be then. While the clock merely runs on they come and go by themselves, unseen
+  if (seen !== null && !fresh && Math.abs(dens - seen) > 0.08) sim.regulate(dens, null, true);
+  seen = dens;
   if (!rolled) roll(dt);
   rolled = false;
   const far2 = (reach * 0.8) ** 2,

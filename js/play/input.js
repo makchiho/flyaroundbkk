@@ -107,7 +107,11 @@ export function init(canvas) {
     }
     grab();
     drag = true;
-    el.setPointerCapture(e.pointerId);
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      // the mouse was caught whole in the meantime, which is better still
+    }
   });
   addEventListener('pointerup', () => (drag = false));
   addEventListener('pointermove', (e) => {
