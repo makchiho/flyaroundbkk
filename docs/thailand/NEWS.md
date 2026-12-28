@@ -1,5 +1,7 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Shops of ordinary towns close by trade and hour** (`roadside`, js/shade/opening.js): uniform `uShops`, in the workers `opening()`. A place made by hand whose street is busy at night in an
+  ordinary town: add its point and radius to `LIVELY` there. Nothing changes in Bangkok, Chiang Mai, Phuket's beaches and the other places on that list.
 - **Workers that ask for heights can hold much less** (`roadside`, js/land/height.js): `H.keep.far = false` leaves the sheet of the whole country (14 MB) away unless a tile is missing, `H.forget()` lets go of
   everything between two pieces of work. Only for a worker that calls `need()` before each of them and draws nothing far away.
 - **Pictures that fail are asked for again** (`roadside`, js/data.js): `again(get)` tries three times, `blob(url)` throws on 404 instead of handing on the server's page. "The source image
