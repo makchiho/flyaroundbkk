@@ -10,50 +10,46 @@
 //
 // A vehicle standing about (a "stand") keeps the look the traffic gave it: { id, k: its model there, x, y, z, a, pitch, roll,
 // look: { colour, variant, tone, seed } }. It is drawn by js/traffic.js with the rest, see strays there.
-import { SPECS, LIST } from "./vehicles-specs.js";
-import { MODELS, modelOf } from "../traffic/models.js";
-import { paintOf } from "./garage/index.js";
-import { play } from "./index.js";
-import * as solid from "./solid.js";
-import { among } from "./lanes.js";
-import { each } from "../traffic/about.js";
-import { land } from "../land/index.js";
-import { hooks } from "../hooks.js";
-import { toCountry, toScene } from "../land/frame.js";
-import { CITY } from "../city.js";
-import { KEEP } from "../place.js";
-import { dice } from "./online/clock.js";
-import { swell, sky, tick } from "./wheels-waves.js";
-import { now as weather } from "../mod/weather.js";
-import { view } from "./camera.js";
-import { veil } from "./between.js";
+import { SPECS, LIST } from './vehicles-specs.js';
+import { MODELS, modelOf } from '../traffic/models.js';
+import { paintOf } from './garage/index.js';
+import { play } from './index.js';
+import * as solid from './solid.js';
+import { among } from './lanes.js';
+import { each } from '../traffic/about.js';
+import { land } from '../land/index.js';
+import { hooks } from '../hooks.js';
+import { toCountry, toScene } from '../land/frame.js';
+import { CITY } from '../city.js';
+import { KEEP } from '../place.js';
+import { dice } from './online/clock.js';
+import { swell, sky, tick } from './wheels-waves.js';
+import { now as weather } from '../mod/weather.js';
+import { view } from './camera.js';
+import { veil } from './between.js';
 const { abs, hypot, min, max, sin, cos, atan2, asin, sign, PI } = Math,
   TAU = 2 * PI,
   wrap = (a) => a - TAU * Math.round(a / TAU);
 // my name of each model of the traffic, and the other way round
 const NAMES = { taxi: 'taxi', sedan: 'sedan', hatch: 'hatch', suv: 'suv', pickup: 'pickup', van: 'van', bus: 'bus', truck: 'lorry', tuk: 'tuktuk', moto: 'moped', scoot: 'scooter', peddler: 'samlor', farmtruck: 'etan' }, // prettier-ignore
   MODEL = {
-    tuktuk: "tuk",
-    scooter: "scoot",
-    moped: "moto",
-    motorbike: "roadster",
-    songthaew: "pickup",
-    lorry: "truck",
-    etan: "farmtruck",
+    tuktuk: 'tuk',
+    scooter: 'scoot',
+    moped: 'moto',
+    motorbike: 'roadster',
+    songthaew: 'pickup',
+    lorry: 'truck',
+    etan: 'farmtruck',
   }, // the rest are called the same
   SIX = { bus: 2, lorry: 1, soundtruck: 1, songthaew: 2, taxi: 1 }; // the variant that a new one has
 export { paintOf };
 export const modelFor = (id) => MODEL[id] || id;
 export const nameOf = (m, variant) =>
-  m === "pickup" && variant === 2
-    ? "songthaew"
-    : NAMES[m] || (SPECS[m] && m !== "etan" ? m : null);
-const PLAIN = { en: "Saloon", th: "รถเก๋ง" }; // the taxis' body without the sign
+  m === 'pickup' && variant === 2 ? 'songthaew' : NAMES[m] || (SPECS[m] && m !== 'etan' ? m : null);
+const PLAIN = { en: 'Saloon', th: 'รถเก๋ง' }; // the taxis' body without the sign
 /** One gets on it, not in: a saddle, no floor */
-export const astride = (id) =>
-  !!SPECS[id]?.two || id === "jetski" || id === "samlor";
-export const labelOf = (id, look) =>
-  id === "taxi" && look.variant !== 1 ? PLAIN : SPECS[id].label;
+export const astride = (id) => !!SPECS[id]?.two || id === 'jetski' || id === 'samlor';
+export const labelOf = (id, look) => (id === 'taxi' && look.variant !== 1 ? PLAIN : SPECS[id].label);
 let Tr = null,
   crowd = null; // js/mod/people.js draws the drivers who have got out
 
@@ -63,37 +59,13 @@ const MOST = 40;
 export function leave(o) {
   const S = SPECS[o.id],
     seed = o.look?.seed ?? Math.random(),
-    look = {
-      variant: SIX[o.id] || 0,
-      tone: o.id === "taxi" ? 1 : 0,
-      seed,
-      colour: paintOf(o.id, seed * 97),
-      ...o.look,
-    },
-    s = {
-      pitch: 0,
-      roll: 0,
-      vx: 0,
-      vz: 0,
-      va: 0,
-      dents: null,
-      dirt: 0,
-      ...o,
-      look,
-      k: modelFor(o.id),
-      S,
-      since: 0,
-    };
-  if (s.y === undefined)
-    s.y = S.water
-      ? (solid.wet(s.x, s.z) ?? 0)
-      : solid.ground(s.x, s.z, (play.me.y ?? 0) + 1).y;
+    look = { variant: SIX[o.id] || 0, tone: o.id === 'taxi' ? 1 : 0, seed, colour: paintOf(o.id, seed * 97), ...o.look },
+    s = { pitch: 0, roll: 0, vx: 0, vz: 0, va: 0, dents: null, dirt: 0, ...o, look, k: modelFor(o.id), S, since: 0 };
+  if (s.y === undefined) s.y = S.water ? (solid.wet(s.x, s.z) ?? 0) : solid.ground(s.x, s.z, (play.me.y ?? 0) + 1).y;
   stands.push(s);
   // the oldest one far away goes
   if (stands.length > MOST) {
-    const i = stands.findIndex(
-      (q) => q !== s && hypot(q.x - play.me.x, q.z - play.me.z) > 250,
-    );
+    const i = stands.findIndex((q) => q !== s && hypot(q.x - play.me.x, q.z - play.me.z) > 250);
     if (i >= 0) stands.splice(i, 1);
   }
   return s;
@@ -113,8 +85,7 @@ function parked(x, z) {
   for (const list of Tr.parked.values()) {
     const a = list[0];
     if (!a || abs(a.x - x) > 1900 || abs(a.z - z) > 1900) continue; // another cell
-    for (const v of list)
-      if (abs(v.x - x) < 60 && abs(v.z - z) < 60) stood.push({ v, list });
+    for (const v of list) if (abs(v.x - x) < 60 && abs(v.z - z) < 60) stood.push({ v, list });
   }
   at = [x, z];
   since = 0;
@@ -127,60 +98,25 @@ hooks.shift.push((dx, dz) => {
 });
 const box = (id, k, x, y, z, yaw, v, ride) => {
   const [L, W, H] = SPECS[ride.id]?.size || MODELS[k].size;
-  return {
-    x,
-    z,
-    y0: y - (SPECS[ride.id]?.water ? 0.6 : 0),
-    y1: y + H,
-    yaw,
-    hl: L / 2,
-    hw: W / 2,
-    v,
-    id,
-    ride,
-  };
+  return { x, z, y0: y - (SPECS[ride.id]?.water ? 0.6 : 0), y1: y + H, yaw, hl: L / 2, hw: W / 2, v, id, ride };
 };
 const modelIn = (v) => (v.m ??= modelOf(v.k, v.vr, v.tone, v.sd)),
   // the two on the bench of a tuk-tuk (variant 1) get off when you take it
-  lookOf = (v) => ({
-    colour: v.col,
-    variant: v.k === "tuk" ? 0 : v.vr,
-    tone: v.tone,
-    seed: v.sd,
-  });
+  lookOf = (v) => ({ colour: v.col, variant: v.k === 'tuk' ? 0 : v.vr, tone: v.tone, seed: v.sd });
 // everything within r of a place, as boxes; what you sit in yourself is left out
 export function solids(x, z, r, out = []) {
   if (!Tr) return out;
   for (const { v, list } of parked(x, z)) {
     if (abs(v.x - x) > r + 6 || abs(v.z - z) > r + 6 || v.taken) continue;
-    out.push(
-      box(v, modelIn(v), v.x, v.y || 0, v.z, v.a, 0, {
-        from: "parked",
-        v,
-        list,
-        id: nameOf(modelIn(v), v.vr),
-      }),
-    );
+    out.push(box(v, modelIn(v), v.x, v.y || 0, v.z, v.a, 0, { from: 'parked', v, list, id: nameOf(modelIn(v), v.vr) }));
   }
-  each(
-    x,
-    z,
-    r + 8,
-    (v) => {
-      if (v.rx === undefined || v.an === undefined || v.fade > 0.5) return;
-      out.push(box(v, modelIn(v), (v.x + v.rx) / 2, (v.h + v.rh) / 2, -(v.y + v.ry) / 2, v.an, v.v, { from: 'traffic', v, id: nameOf(modelIn(v), v.vr) })); // prettier-ignore
-    },
-    Tr.sim,
-  );
+  each(x, z, r + 8, (v) => {
+    if (v.rx === undefined || v.an === undefined || v.fade > 0.5) return;
+    out.push(box(v, modelIn(v), (v.x + v.rx) / 2, (v.h + v.rh) / 2, -(v.y + v.ry) / 2, v.an, v.v, { from: 'traffic', v, id: nameOf(modelIn(v), v.vr) })); // prettier-ignore
+  }, Tr.sim); // prettier-ignore
   for (const s of stands)
     if (!s.driven && abs(s.x - x) < r + 8 && abs(s.z - z) < r + 8)
-      out.push(
-        box(s, s.k, s.x, s.y, s.z, s.a, s.vx * cos(s.a) - s.vz * sin(s.a), {
-          from: "stand",
-          v: s,
-          id: s.id,
-        }),
-      );
+      out.push(box(s, s.k, s.x, s.y, s.z, s.a, s.vx * cos(s.a) - s.vz * sin(s.a), { from: 'stand', v: s, id: s.id }));
   return out;
 }
 // where one stands to get into it: beside the driver's place, on whichever side is free and nearer to x, z
@@ -207,35 +143,24 @@ function roundTo(b, x, z, px, pz) {
     s = sin(b.yaw),
     L = b.hl + 0.55,
     W = b.hw + 0.5,
-    inn = (X, Z) => [
-      (X - b.x) * c - (Z - b.z) * s,
-      (X - b.x) * s + (Z - b.z) * c,
-    ],
+    inn = (X, Z) => [(X - b.x) * c - (Z - b.z) * s, (X - b.x) * s + (Z - b.z) * c],
     from = inn(x, z),
     to = inn(px, pz),
     // does the straight line meet the vehicle?
     meets = ([u0, w0], [u1, w1]) => {
       for (let k = 0.05; k < 1; k += 0.1)
-        if (
-          abs(u0 + (u1 - u0) * k) < b.hl + 0.25 &&
-          abs(w0 + (w1 - w0) * k) < b.hw + 0.22
-        )
-          return true;
+        if (abs(u0 + (u1 - u0) * k) < b.hl + 0.25 && abs(w0 + (w1 - w0) * k) < b.hw + 0.22) return true;
       return false;
     },
     corner = (i) => [i & 1 ? L : -L, i & 2 ? W : -W],
-    ways = [[], [0], [1], [2], [3], [0, 2], [2, 0], [1, 3], [3, 1]].map((w) =>
-      w.map(corner),
-    );
+    ways = [[], [0], [1], [2], [3], [0, 2], [2, 0], [1, 3], [3, 1]].map((w) => w.map(corner));
   let best = [],
     short = 1e9;
   for (const w of ways) {
     const all = [from, ...w, to];
     let d = 0;
     for (let i = 1; i < all.length && d < 1e9; i++)
-      d += meets(all[i - 1], all[i])
-        ? 1e9
-        : hypot(all[i][0] - all[i - 1][0], all[i][1] - all[i - 1][1]);
+      d += meets(all[i - 1], all[i]) ? 1e9 : hypot(all[i][0] - all[i - 1][0], all[i][1] - all[i - 1][1]);
     if (d < short) ((short = d), (best = w));
   }
   return best.map(([u, w]) => [b.x + c * u + s * w, b.z - s * u + c * w]);
@@ -246,14 +171,7 @@ export function near(x, y, z, r = 4) {
   for (const b of solids(x, z, r + 2)) {
     const { ride } = b;
     // only what stands or nearly stands, not whoever drives by
-    if (
-      !ride.id ||
-      ride.v?.led ||
-      abs(b.v) > 0.5 ||
-      y < b.y0 - 2 ||
-      y > b.y1 + 1
-    )
-      continue;
+    if (!ride.id || ride.v?.led || abs(b.v) > 0.5 || y < b.y0 - 2 || y > b.y1 + 1) continue;
     const dx = x - b.x,
       dz = z - b.z,
       u = max(0, abs(dx * cos(b.yaw) - dz * sin(b.yaw)) - b.hl),
@@ -261,7 +179,7 @@ export function near(x, y, z, r = 4) {
       d = hypot(u, w);
     if (d >= r) continue;
     // your own goes before those of strangers
-    const first = d - (ride.from === "stand" && ride.v.mine ? r : 0);
+    const first = d - (ride.from === 'stand' && ride.v.mine ? r : 0);
     if (first < far) ((far = first), (best = b));
   }
   if (!best) return null;
@@ -274,38 +192,25 @@ export function near(x, y, z, r = 4) {
 /** Is what near() has offered still where its door was? Else it has driven on */
 export function still({ ride, door: [x, , z] }) {
   const { v } = ride,
-    [px, pz] =
-      ride.from === "traffic"
-        ? [(v.x + v.rx) / 2, -(v.y + v.ry) / 2]
-        : [v.x, v.z];
+    [px, pz] = ride.from === 'traffic' ? [(v.x + v.rx) / 2, -(v.y + v.ry) / 2] : [v.x, v.z];
   return (
     !v.driven &&
-    (ride.from === "traffic"
-      ? Tr.sim.cars.has(v)
-      : ride.from !== "stand" || stands.includes(v)) &&
+    (ride.from === 'traffic' ? Tr.sim.cars.has(v) : ride.from !== 'stand' || stands.includes(v)) &&
     hypot(px - x, pz - z) < SPECS[ride.id].size[0] / 2 + 2
   );
 }
 // ---- taking one ----
 /** Makes a stand of it, whatever it was: from now on it belongs to nobody but the player. */
 export function take(ride) {
-  if (ride.from === "stand") return ride.v;
+  if (ride.from === 'stand') return ride.v;
   const { v, id } = ride;
   let s;
-  if (ride.from === "parked") {
+  if (ride.from === 'parked') {
     const i = ride.list.indexOf(v);
     if (i >= 0) ride.list.splice(i, 1);
     v.taken = true;
     at = null;
-    s = leave({
-      id,
-      x: v.x,
-      z: v.z,
-      y: v.y || 0,
-      a: v.a,
-      roll: SPECS[id].two ? 0.12 : 0,
-      look: lookOf(v),
-    });
+    s = leave({ id, x: v.x, z: v.z, y: v.y || 0, a: v.a, roll: SPECS[id].two ? 0.12 : 0, look: lookOf(v) });
   } else {
     const h = (v.h + v.rh) / 2;
     s = leave({ id, x: (v.x + v.rx) / 2, z: -(v.y + v.ry) / 2, y: h + 0.04, a: v.an, pitch: Math.atan((v.h - v.rh) / v.wb), look: lookOf(v) }); // prettier-ignore
@@ -313,7 +218,7 @@ export function take(ride) {
     s.lights = true;
     Tr.sim.leave(v);
   }
-  ride.from = "stand";
+  ride.from = 'stand';
   ride.v = s;
   return s;
 }
@@ -321,8 +226,8 @@ export function hail(ride) {
   const was = ride.from,
     s = take(ride);
   s.asked = 14; // seconds that the driver waits for you to get in
-  if (was === "traffic") out(s);
-  play.tell("hail", s);
+  if (was === 'traffic') out(s);
+  play.tell('hail', s);
   return s;
 }
 // ---- the driver of a car you took: gets out, goes to the kerb and waits there ----
@@ -345,8 +250,7 @@ function out(s) {
     kx = q.x - q.dz * w + q.dx * go;
     kz = q.z + q.dx * w + q.dz * go;
     // the edge of the map's line may lie in the other carriageway: on until the cars end
-    for (let k = 0; k < 24 && among(kx, kz, s.y); k++)
-      ((kx -= q.dz * side * 0.5), (kz += q.dx * side * 0.5));
+    for (let k = 0; k < 24 && among(kx, kz, s.y); k++) ((kx -= q.dz * side * 0.5), (kz += q.dx * side * 0.5));
   }
   const [dx, dz] = spot(...S.door),
     front = spot(S.size[0] / 2 + 0.7, S.door[1] * 0.8),
@@ -355,7 +259,7 @@ function out(s) {
 }
 function people(dt) {
   const P = crowd;
-  for (let i = folk.length; i--; ) {
+  for (let i = folk.length; i--;) {
     const f = folk[i],
       far = hypot(f.x - play.me.x, f.z - play.me.z);
     if (far > 160) {
@@ -382,28 +286,13 @@ function people(dt) {
     } else {
       // stands and looks after you
       f.v = max(0, f.v - dt * 4);
-      f.a +=
-        wrap(atan2(-(play.me.z - f.z), play.me.x - f.x) - f.a) *
-        min(1, dt * 2.5);
+      f.a += wrap(atan2(-(play.me.z - f.z), play.me.x - f.x) - f.a) * min(1, dt * 2.5);
     }
     const g = solid.ground(f.x, f.z, f.y);
     f.y += (g.y - f.y) * min(1, dt * 12);
     const who = f.v > 0.1 ? f.who : f.idle;
-    f.step =
-      (f.step + (f.v * dt) / P.strideOf(max(f.v, 0.6), f.seed, who)) % 1000;
-    P.lead(
-      f.x,
-      f.y,
-      f.z,
-      f.a,
-      min(1, f.v / 1.2),
-      f.step,
-      max(f.v, 0.6),
-      0,
-      f.seed,
-      who,
-      0,
-    );
+    f.step = (f.step + (f.v * dt) / P.strideOf(max(f.v, 0.6), f.seed, who)) % 1000;
+    P.lead(f.x, f.y, f.z, f.a, min(1, f.v / 1.2), f.step, max(f.v, 0.6), 0, f.seed, who, 0);
   }
 }
 // nobody came: the driver gets in again and drives on
@@ -413,12 +302,7 @@ function goOn(s) {
     away = () => {
       if (!stands.includes(s) || s.driven) return;
       s.car = null;
-      if (
-        v.lane.way.dead ||
-        !v.lane.way.on ||
-        hypot(s.x - (v.x + v.rx) / 2, s.z + (v.y + v.ry) / 2) > 0.6
-      )
-        return;
+      if (v.lane.way.dead || !v.lane.way.on || hypot(s.x - (v.x + v.rx) / 2, s.z + (v.y + v.ry) / 2) > 0.6) return;
       gone(s);
       Tr.sim.join(v);
     };
@@ -435,14 +319,13 @@ function goOn(s) {
 export function shove(b, h) {
   const { ride } = b;
   if (!ride) return;
-  if (ride.from === "traffic") {
-    const k = 0.6 / SPECS[ride.id || "sedan"].mass;
+  if (ride.from === 'traffic') {
+    const k = 0.6 / SPECS[ride.id || 'sedan'].mass;
     Tr.sim.knock(b.id, h.dx + h.jx * k * 0.2, -(h.dz + h.jz * k * 0.2), h.hard);
     return;
   }
   if (!ride.id) return; // a street kitchen stays where it is
-  if (ride.from === "parked" && h.hard < 0.25 && hypot(h.dx, h.dz) < 0.004)
-    return;
+  if (ride.from === 'parked' && h.hard < 0.25 && hypot(h.dx, h.dz) < 0.004) return;
   const s = take(ride),
     m = s.S.mass;
   s.x += h.dx;
@@ -452,14 +335,11 @@ export function shove(b, h) {
   // off the middle it turns
   const rx = h.x - s.x,
     rz = h.z - s.z,
-    turn =
-      (rz * h.jx - rx * h.jz) /
-      (m * (s.S.size[0] ** 2 + s.S.size[1] ** 2) * 0.1);
+    turn = (rz * h.jx - rx * h.jz) / (m * (s.S.size[0] ** 2 + s.S.size[1] ** 2) * 0.1);
   s.va = max(-2.5, min(2.5, s.va + turn));
   s.asked = 0;
   if (s.car) s.car = null;
-  if (h.hard > 1.5)
-    dent(s, h.x, s.y + s.S.size[2] * 0.42, h.z, h.jx, h.jz, h.hard);
+  if (h.hard > 1.5) dent(s, h.x, s.y + s.S.size[2] * 0.42, h.z, h.jx, h.jz, h.hard);
 }
 /** A dent where it was hit; kept on the vehicle for as long as it stands about */
 export function dent(s, x, y, z, jx, jz, hard) {
@@ -498,10 +378,7 @@ function settle(s, dt) {
     s.vx = s.vz = s.va = 0;
     return;
   }
-  const slow = max(
-    0,
-    1 - ((S.water ? 0.5 * v + 0.1 : 5.5) * dt) / max(v, 0.001),
-  );
+  const slow = max(0, 1 - ((S.water ? 0.5 * v + 0.1 : 5.5) * dt) / max(v, 0.001));
   if (!S.water || solid.wet(s.x + s.vx * dt, s.z + s.vz * dt) !== null) {
     s.x += s.vx * dt;
     s.z += s.vz * dt;
@@ -536,12 +413,7 @@ function floats(S, x, z, a) {
     const px = x + c * u * S.size[0],
       pz = z - n * u * S.size[0],
       w = solid.wet(px, pz);
-    if (
-      w === null ||
-      solid.ground(px, pz, w + 1).water === null ||
-      solid.ground(px, pz, w + 1).y > w - 0.4
-    )
-      return false;
+    if (w === null || solid.ground(px, pz, w + 1).water === null || solid.ground(px, pz, w + 1).y > w - 0.4) return false;
     const o = solid.push(px, pz, r, w, 1.4, D);
     if (abs(o[0]) + abs(o[1]) > 0.02) return false;
   }
@@ -556,7 +428,7 @@ function moor(dt) {
   asked = 1.5;
   const [E, N] = toCountry(play.me.x, play.me.z);
   for (const [pe, pn] of [...(CITY.piers || []), ...piers]) {
-    const key = pe + "," + pn;
+    const key = pe + ',' + pn;
     if (moored.has(key) || hypot(pe - E, pn - N) > 230) continue;
     const [x, z] = toScene(pe, pn);
     if (!solid.ready(x, z, 30)) continue;
@@ -576,17 +448,9 @@ function moor(dt) {
       uz = l > 1 ? wz / l : 0,
       p = [Math.round(pe), Math.round(pn)];
     let first = 0;
-    while (first < 30 && solid.wet(x + ux * first, z + uz * first) === null)
-      first += 0.5;
+    while (first < 30 && solid.wet(x + ux * first, z + uz * first) === null) first += 0.5;
     for (let i = 0; i < 2; i++) {
-      const id =
-          i || dice(...p, 1) < 0.62
-            ? i
-              ? dice(...p, 2) < 0.5
-                ? "jetski"
-                : "speedboat"
-              : "longtail"
-            : "speedboat",
+      const id = i || dice(...p, 1) < 0.62 ? (i ? (dice(...p, 2) < 0.5 ? 'jetski' : 'speedboat') : 'longtail') : 'speedboat',
         S = SPECS[id],
         bank = atan2(-ux, -uz);
       // further out, or further along, until it has room
@@ -595,11 +459,7 @@ function moor(dt) {
           along = (i ? 1 : -1) * (3 + S.size[0] / 2 + (k >> 2) * 6),
           bx = x + ux * off - uz * along,
           bz = z + uz * off + ux * along;
-        if (
-          !floats(S, bx, bz, bank) ||
-          stands.some((s) => hypot(s.x - bx, s.z - bz) < 5)
-        )
-          continue;
+        if (!floats(S, bx, bz, bank) || stands.some((s) => hypot(s.x - bx, s.z - bz) < 5)) continue;
         // looks where there is more water, and there must be enough to get away
         const a = run(bx, bz, bank) > run(bx, bz, bank + PI) ? bank : bank + PI;
         if (run(bx, bz, a) < 25 || !clear(S, bx, bz, a)) continue;
@@ -625,10 +485,7 @@ function run(x, z, a) {
   let d = 0;
   while (d < 160 && solid.wet(x + cos(a) * d, z - sin(a) * d) !== null) d += 4;
   const y = (solid.wet(x, z) ?? 0) + 0.5;
-  return min(
-    d,
-    160 * solid.ray(x, y, z, x + cos(a) * 160, y, z - sin(a) * 160, 0),
-  );
+  return min(d, 160 * solid.ray(x, y, z, x + cos(a) * 160, y, z - sin(a) * 160, 0));
 }
 // room for the whole width of a boat on its first metres ahead: the thin line of run() slips past a corner of the bank
 function clear(S, x, z, a) {
@@ -637,15 +494,13 @@ function clear(S, x, z, a) {
     const px = x + cos(a) * d,
       pz = z - sin(a) * d,
       o = solid.push(px, pz, S.size[1] / 2 + 0.3, y, 1.4, D);
-    if (solid.wet(px, pz) === null || abs(o[0]) + abs(o[1]) > 0.02)
-      return false;
+    if (solid.wet(px, pz) === null || abs(o[0]) + abs(o[1]) > 0.02) return false;
   }
   return true;
 }
 function open(x, z) {
   let best = 0;
-  for (let i = 1; i < 24; i++)
-    if (run(x, z, (i / 24) * TAU) > run(x, z, best)) best = (i / 24) * TAU;
+  for (let i = 1; i < 24; i++) if (run(x, z, (i / 24) * TAU) > run(x, z, best)) best = (i / 24) * TAU;
   return best;
 }
 /** Where a boat lies so that somebody at x, z can step aboard: the nearest water with room for it, and enough ahead to get away. Or null */
@@ -658,8 +513,7 @@ export function berth(id, x, z, far = 40) {
       if (solid.wet(px, pz) === null) continue;
       for (let k = 0; k < 8; k++) {
         const a = (k / 8) * TAU;
-        if (floats(S, px, pz, a) && run(px, pz, a) > 30 && clear(S, px, pz, a))
-          return { x: px, z: pz, y: solid.wet(px, pz), a };
+        if (floats(S, px, pz, a) && run(px, pz, a) > 30 && clear(S, px, pz, a)) return { x: px, z: pz, y: solid.wet(px, pz), a };
       }
     }
   return null;
@@ -676,36 +530,16 @@ export function room(id, x, z, yaw = null, me = null) {
           pz = z + w * r,
           m = S.size[0] * 0.55;
         if ([[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => solid.wet(px + a, pz + b) === null)) continue; // prettier-ignore
-        const o = solid.push(
-          px,
-          pz,
-          S.size[0] * 0.4,
-          solid.wet(px, pz),
-          1.5,
-          D,
-        );
+        const o = solid.push(px, pz, S.size[0] * 0.4, solid.wet(px, pz), 1.5, D);
         if (abs(o[0]) + abs(o[1]) > 0.01) continue;
-        return {
-          x: px,
-          z: pz,
-          y: solid.wet(px, pz),
-          a: yaw === null ? open(px, pz) : PI / 2 - yaw,
-        };
+        return { x: px, z: pz, y: solid.wet(px, pz), a: yaw === null ? open(px, pz) : PI / 2 - yaw };
       }
     return null;
   }
   const q = solid.street(x, z, 60),
     free = (px, pz, a, y) => {
       for (const u of [-0.35, 0, 0.35]) {
-        const o = solid.push(
-          px + cos(a) * u * S.size[0],
-          pz - sin(a) * u * S.size[0],
-          S.size[1] / 2 + 0.15,
-          y + 0.4,
-          1.2,
-          D,
-          me,
-        );
+        const o = solid.push(px + cos(a) * u * S.size[0], pz - sin(a) * u * S.size[0], S.size[1] / 2 + 0.15, y + 0.4, 1.2, D, me);
         if (hypot(o[0], o[1]) > 0.02) return false;
       }
       return true;
@@ -726,16 +560,7 @@ export function room(id, x, z, yaw = null, me = null) {
         const l = S.size[0] / 2,
           b = S.size[1] / 2;
         // all four corners on the road
-        if (
-          [l, -l].some((u) =>
-            [b, -b].some(
-              (w) =>
-                abs(
-                  floor(px + c * u + s * w, pz - s * u + c * w, y + 0.6) - y,
-                ) > 0.8,
-            ),
-          )
-        )
+        if ([l, -l].some((u) => [b, -b].some((w) => abs(floor(px + c * u + s * w, pz - s * u + c * w, y + 0.6) - y) > 0.8)))
           continue;
         if (free(px, pz, a, y)) return { x: px, z: pz, y, a };
       }
@@ -744,12 +569,7 @@ export function room(id, x, z, yaw = null, me = null) {
     const to = yaw === null ? 1 : sign(q.dx * sin(yaw) - q.dz * cos(yaw)) || 1,
       ux = q.dx * to,
       uz = q.dz * to,
-      left =
-        KEEP *
-        min(
-          max(0, q.half - S.size[1] / 2 - 0.3),
-          q.half < 2.6 ? 0.4 : q.half * 0.5,
-        );
+      left = KEEP * min(max(0, q.half - S.size[1] / 2 - 0.3), q.half < 2.6 ? 0.4 : q.half * 0.5);
     for (const along of [0, 7, -7, 14, -14, 22, -22, 32]) {
       const px = q.x + ux * along + uz * left,
         pz = q.z + uz * along - ux * left,
@@ -761,19 +581,17 @@ export function room(id, x, z, yaw = null, me = null) {
   const g = solid.ground(x, z, level(x, z));
   return { x, z, y: g.y, a: yaw === null ? 0 : PI / 2 - yaw };
 }
-const say = (en, th) => play.tell("hint", { en, th }, 4);
+const say = (en, th) => play.tell('hint', { en, th }, 4);
 /** From the garage: beside you, or under you when you are driving */
 function bring(id) {
-  if (!SPECS[id]) return id === "flying" ? play.enter("fly", {}) : false;
+  if (!SPECS[id]) return id === 'flying' ? play.enter('fly', {}) : false;
   const { me } = play;
-  if (play.mode === "drive")
-    return play.enter("drive", { ride: id, again: true });
+  if (play.mode === 'drive') return play.enter('drive', { ride: id, again: true });
   const p = room(id, me.x, me.z);
-  if (!p) return (say("There is no water near here", "แถวนี้ไม่มีน้ำ"), false);
+  if (!p) return (say('There is no water near here', 'แถวนี้ไม่มีน้ำ'), false);
   leave({ id, ...p, mine: true });
-  play.tell("brought", id, p);
-  if (hypot(p.x - me.x, p.z - me.z) > 25)
-    say("It is waiting on the nearest street", "จอดรออยู่ที่ถนนใกล้ ๆ");
+  play.tell('brought', id, p);
+  if (hypot(p.x - me.x, p.z - me.z) > 25) say('It is waiting on the nearest street', 'จอดรออยู่ที่ถนนใกล้ ๆ');
   return true;
 }
 
@@ -788,16 +606,10 @@ function draw(show, eye, dt) {
   if (!play.paused) {
     for (const s of stands) {
       settle(s, dt);
-      if (
-        s.car &&
-        !s.driven &&
-        (s.asked -= dt) < 0 &&
-        !folk.some((f) => f.s === s && f.back)
-      )
-        goOn(s);
+      if (s.car && !s.driven && (s.asked -= dt) < 0 && !folk.some((f) => f.s === s && f.back)) goOn(s);
     }
     people(dt);
-    if (play.mode !== "map") moor(dt);
+    if (play.mode !== 'map') moor(dt);
   }
   for (const s of stands) {
     if (s.driven) continue;
@@ -827,7 +639,7 @@ function draw(show, eye, dt) {
   }
   tellTraffic();
   // whoever comes between the lens and your own is drawn thin
-  const out = own && !own.S.water && !view.eyes && play.mode === "drive";
+  const out = own && !own.S.water && !view.eyes && play.mode === 'drive';
   about.length = 0;
   veil(
     out ? solids(view.x, view.z, 9, about) : about,
@@ -842,21 +654,9 @@ const seen = [];
 function tellTraffic() {
   const { foreign } = Tr.sim;
   foreign.length = 0;
-  const put = (x, z, h, an, hl, hw, v) =>
-    foreign.push({ x, y: -z, h, an, hl, hw, v });
-  if (Tr.sim.driver)
-    Tr.sim.driver.at =
-      own && !own.S.water ? { x: own.x, y: -own.z, an: own.a, v: own.v } : null;
-  if (own && !own.S.water)
-    put(
-      own.x,
-      own.z,
-      own.y,
-      own.a,
-      own.S.size[0] / 2,
-      own.S.size[1] / 2,
-      own.v,
-    );
+  const put = (x, z, h, an, hl, hw, v) => foreign.push({ x, y: -z, h, an, hl, hw, v });
+  if (Tr.sim.driver) Tr.sim.driver.at = own && !own.S.water ? { x: own.x, y: -own.z, an: own.a, v: own.v } : null;
+  if (own && !own.S.water) put(own.x, own.z, own.y, own.a, own.S.size[0] / 2, own.S.size[1] / 2, own.v);
   for (const s of stands)
     if (!s.driven && !s.S.water && hypot(s.x - play.me.x, s.z - play.me.z) < 400) put(s.x, s.z, s.y, s.a, s.S.size[0] / 2, s.S.size[1] / 2, s.led ? s.v : 0); // prettier-ignore
   seen.length = 0;
@@ -871,27 +671,11 @@ export const list = LIST.map((id) => ({
   price: SPECS[id].price,
   top: top(SPECS[id]),
 }));
-list.splice(1, 0, {
-  id: "flying",
-  label: { en: "Flying tuk-tuk", th: "ตุ๊กตุ๊กบินได้" },
-  kind: "tuktuk",
-  price: 0,
-  top: 400,
-}); // js/mod/bird.js
+list.splice(1, 0, { id: 'flying', label: { en: 'Flying tuk-tuk', th: 'ตุ๊กตุ๊กบินได้' }, kind: 'tuktuk', price: 0, top: 400 }); // js/mod/bird.js
 export function start(ctx) {
   Tr = ctx.Tr;
-  import("../mods.js").then((m) => (crowd = m.mods.people));
+  import('../mods.js').then((m) => (crowd = m.mods.people));
   Tr.strays.push(draw);
-  play.vehicles = {
-    near,
-    still,
-    astride,
-    hail,
-    solids,
-    list,
-    bring,
-    stands,
-    piers,
-  };
+  play.vehicles = { near, still, astride, hail, solids, list, bring, stands, piers };
 }
 export { others };
