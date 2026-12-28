@@ -2,7 +2,7 @@
 // far(m) is what is always there; near(m, block) adds what stands below the roofs.
 import { BLOCKS, W, C, B, PITCH, sheds, caps } from './plan.js';
 import { COLOURS } from './colours.js';
-import { S } from './skin.js';
+import { S } from './surfaces.js';
 export const dice =
   (s = 1) =>
   () =>

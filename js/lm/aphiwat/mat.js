@@ -3,51 +3,11 @@ import * as THREE from 'three';
 import { spent } from '../../hooks.js';
 import { mat, moving } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
-import { Mk as Kit, rgb } from '../oldtown/mk.js';
+import { M, Mk, rgb, names } from './kit.js';
 import { geo } from '../shape.js';
 import { STEPS } from '../../th/transit/steps.js';
 import { MASTS, MAST_H, O, ANG, END, PLATFORMS, world } from './plan.js';
-export { rgb };
-export const M = {
-  concrete: 0, // panel.x: metres between joints, 0 none
-  roof: 1, // standing seams: panel.x their pitch (u runs across them), panel.y length of a sheet
-  glass: 2, // curtain wall; panel: width of a pane, height of a storey; second colour: light inside
-  strip: 3, // glazing between the shells: panel.x width of a pane
-  paving: 4, // panel: size of the slabs
-  track: 5, // u: metres from the middle of the track, v along it; panel.x: 1 where the ballast has ragged edges
-  platform: 6, // u across, panel.x: its width
-  paint: 7, // white steel and aluminium; panel: size of the sheets, 0 none
-  lamp: 8, // panel.x: strength by day, panel.y: strength by night
-  sheet: 9, // corrugated iron; panel.x: metres between frames; second colour: rust
-  room: 10, // opening with a lit hall behind; panel: width of a bay, height
-  green: 11,
-  dial: 12, // clock, u and v from -1 to 1
-  board: 13, // departures
-  body: 14, // side of a train: u along it from its middle, v above the rail; panel.x: half its length, panel.y: 1 for an end wall
-  text: 15, // lettering from the sheet below
-  rail: 16,
-  dark: 17,
-  ribbed: 18, // containers and wagon sides: panel.x pitch of the ribs
-  gravel: 19,
-  slab: 20, // bare viaduct: u along, v from its middle; panel.x: half its width. Rows of low blocks wait for rails
-  top: 21, // roof of a vehicle, u along it: clean on trains, sooty and rusty on old coaches and goods wagons
-  rake: 22, // a row of wagons far off: u along it, v 0 at the side's foot and 1 at its top; panel.x: length of one; second colour: seeds
-  grid: 23, // large slabs with grass between them; panel: their pitch
-  step: 24, // moving stairs: u metres across, v up the slope; panel.x: 1 they go up, -1 down
-}; // prettier-ignore
-// The kit of the old town with one thing more: `dim`, how much of the sky a surface sees. What lies below 1 is lit by lamps, day and night.
-export class Mk extends Kit {
-  dim = 1;
-  shade(d) {
-    this.dim = d;
-    return this;
-  }
-  v(...a) {
-    const i = super.v(...a);
-    this.d[i * 4 + 3] = this.dim * 255;
-    return i;
-  }
-}
+export { M, Mk, rgb };
 export const model = (f) => {
   const b = new Mk();
   f(b);
@@ -546,7 +506,7 @@ export function paint({ inst = false, band = [0, 0, 0, 0], runs = false } = {}) 
     m = mat(VS, COMMON + FS, u, o);
   return [runs ? moving(m) : m, mat(VS, DEPTH, u, o)];
 }
-// The lettering: name of the house in two scripts and a few plain signs. box(name) = [u0, v0, u1, v1, width / height]
+// The lettering: name of the house in two scripts and a few plain signs, see names in kit.js
 const SHEET = [
   ['th', 'สถานีกลางกรุงเทพอภิวัฒน์', 0, 0, 2048, 220, 170],
   ['en', 'KRUNG THEP APHIWAT CENTRAL TERMINAL', 0, 220, 2048, 130, 98],
@@ -569,8 +529,6 @@ const SHEET = [
   ]),
   ...Array.from({ length: 12 }, (_, i) => ['p' + (i + 1), String(i + 1), i * 160, 560, 160, 160, 130]),
 ];
-const at = {};
-export const box = (k) => at[k];
 const face = (px) => `500 ${px}px Kanit, Loma, 'Leelawadee UI', Thonburi, sans-serif`;
 /** where each stands on the sheet; the sheet itself, 12 MB, is painted when somebody comes near: letters() */
 export async function lettering() {
@@ -580,7 +538,7 @@ export async function lettering() {
     x.font = face(px);
     const wide = x.measureText(text).width,
       l = Math.min(wide, w - 16);
-    at[k] = [X / 2048, 1 - (Y + h) / SHEET_H, (X + l + 16) / 2048, 1 - Y / SHEET_H, (l + 16) / h];
+    names[k] = [X / 2048, 1 - (Y + h) / SHEET_H, (X + l + 16) / 2048, 1 - Y / SHEET_H, (l + 16) / h];
   }
 }
 export function letters() {

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { hooks } from '../../hooks.js';
 import { stay as add, shadowsDirty, Q } from '../../engine.js';
 import { split } from '../split.js';
-import { paint, S } from './skin.js';
+import { paint } from './skin.js';
 const SOFT = 0.76, // copies start to dissolve at this share of their reach
   CONE = 0.47; // cosine: well outside the corners of the picture
 const fixed = [], // { o: meshes, c: centre, r: radius, reach }
@@ -28,17 +28,14 @@ const flip = (o, on) => {
   return !!o.b;
 };
 // The fronts of the stalls are painted by a program of their own
-function stalls(o, m) {
-  const { array, itemSize } = o.g.attributes.aN;
-  return split(o, (i) => [S.stall, S.board].includes(Math.round(array[i * itemSize + 3])), m);
-}
+const stalls = (o, m) => split(o, null, m); // (sorted out in the yard)
 // a mesh that is there for good; near it may make way for something finer: from, to
 export function always(m, from = 0, to = 0) {
   const make = (o) => (to ? band(o, [0, 0, from, to]) : paint(o));
   return stalls(add(geo(m), ...make({})), () => make({ stall: true })[0]);
 }
 export function show(m, from, reach, shade = true) {
-  if (!m.i) return;
+  if (!m.tris) return;
   const [a, b] = band({}, [from, reach, 0, 0]),
     o = stalls(add(geo(m), a, shade ? b : null, -1), () => band({ stall: true }, [from, reach, 0, 0])[0]),
     s = o.g.boundingSphere;
@@ -46,10 +43,9 @@ export function show(m, from, reach, shade = true) {
   flip(o, false);
 }
 // rows: twelve numbers a copy: x y z turn, width height depth lean, r g b seed
-export function copies(m, list, reach, { shade = false, from = 0, walk = false } = {}) {
-  if (!list.length) return;
+export function copies(m, rows, reach, { shade = false, from = 0, walk = false } = {}) {
+  if (!rows.length) return;
   const src = geo(m),
-    rows = new Float32Array(list),
     g = new THREE.InstancedBufferGeometry(),
     buf = new THREE.InstancedInterleavedBuffer(new Float32Array(rows.length), 12).setUsage(THREE.DynamicDrawUsage);
   if (shade && !from && !walk) for (const f of hooks.copies) f(src, rows);

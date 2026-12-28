@@ -6,9 +6,8 @@ import * as THREE from 'three';
 import { hooks } from '../../hooks.js';
 import { stay as add, shadowsDirty, Q } from '../../engine.js';
 import { doze, awake } from '../../doze.js';
+import { FADE, WAGONS } from './reach.js';
 import { paint, model, uRakes } from './mat.js';
-export const FADE = [380, 520];
-export const WAGONS = 1500; // metres to which single wagons are drawn
 const SOFT = 0.78; // copies start to dissolve at this share of their reach
 const shown = [],
   pools = [],
@@ -45,37 +44,21 @@ export function showFar(b) {
   shadowsDirty();
 }
 export const showLod = (b) => hold(add(geo(b), ...band(false, [0, 0, ...FADE]), 0, 'aphiwat lod'), 1e9, FADE[0]);
-// Long things are cut into pieces of `size` metres, which share their corners, so that only those in reach are drawn
-function pieces(g, size) {
-  const I = g.index.array,
-    P = g.attributes.position.array,
-    by = new Map();
-  for (let i = 0; i < I.length; i += 3) {
-    const k = I[i] * 3,
-      key = Math.round(P[k] / size) + '_' + Math.round(P[k + 2] / size);
-    by.has(key) || by.set(key, []);
-    by.get(key).push(I[i], I[i + 1], I[i + 2]);
-  }
-  return [...by.values()].map((J) => {
-    const q = new THREE.BufferGeometry(),
-      box = new THREE.Box3(),
-      p = new THREE.Vector3();
-    for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
-    q.setIndex(new THREE.BufferAttribute(Uint32Array.from(J), 1));
-    for (const i of J) box.expandByPoint(p.fromArray(P, i * 3));
-    q.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    return q;
-  });
-}
-export const showNear = (b, { reach = FADE, shade = true, size = 0, name = 'near' } = {}) => {
-  if (!b.i) return;
+export const showNear = (b, { reach = FADE, shade = true, name = 'near' } = {}) => {
   const [m, s] = band(false, [...reach, 0, 0]),
     g = geo(b);
-  for (const q of size ? pieces(g, size) : [g]) hold(add(q, m, shade ? s : null, -1, 'aphiwat ' + name), reach[1]);
+  // long things come in pieces that share their corners
+  const cut = b.pieces?.map(({ i, ball }) => {
+    const q = new THREE.BufferGeometry();
+    for (const k in g.attributes) q.setAttribute(k, g.attributes[k]);
+    q.setIndex(new THREE.BufferAttribute(i, 1));
+    q.boundingSphere = new THREE.Sphere(new THREE.Vector3(...ball), ball[3]);
+    return q;
+  });
+  for (const q of cut ?? [g]) hold(add(q, m, shade ? s : null, -1, 'aphiwat ' + name), reach[1]);
 };
-function instanced(draw, max, usage) {
-  const src = model(draw),
-    g = new THREE.InstancedBufferGeometry(),
+function instanced(src, max, usage) {
+  const g = new THREE.InstancedBufferGeometry(),
     buf = new THREE.InstancedInterleavedBuffer(new Float32Array(max * 12), 12).setUsage(usage);
   g.setIndex(src.index);
   for (const k in src.attributes) g.setAttribute(k, src.attributes[k]);
@@ -83,13 +66,12 @@ function instanced(draw, max, usage) {
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
   return [g, buf];
 }
-// rows: twelve numbers a copy: x, y, z, turn, size x y z, kind, colour, seed. steps: [[model, from, to], ...] in metres from the eye
-export function copies(rows, steps, { shade = true, name = '' } = {}) {
-  rows = Float32Array.from(rows);
-  if (!rows.length) return;
-  if (shade) for (const f of hooks.copies) f(model(steps.at(-1)[0]), rows);
+// rows: twelve numbers a copy: x, y, z, turn, size x y z, kind, colour, seed. steps: [[model, from, to], ...] in metres from the eye;
+// solid: the model to bump into
+export function copies({ rows, solid, steps }, { shade = true, name = '' } = {}) {
+  if (solid) for (const f of hooks.copies) f(geo(solid), rows);
   steps.forEach(([draw, from, to, casts = shade]) => {
-    const [g, buf] = instanced(draw, rows.length / 12, THREE.DynamicDrawUsage),
+    const [g, buf] = instanced(geo(draw), rows.length / 12, THREE.DynamicDrawUsage),
       [m, s] = band(true, [to * SOFT, to, from * SOFT, from]),
       o = add(g, m, casts ? s : null, -1, name);
     show(o, false);
@@ -98,7 +80,7 @@ export function copies(rows, steps, { shade = true, name = '' } = {}) {
 }
 // Copies that move by themselves. Returns { set(i, x, y, z, yaw, ...), flush(n) }: i counts the copies drawn this frame
 export function runners(draw, max, name) {
-  const [g, buf] = instanced(draw, max, THREE.DynamicDrawUsage),
+  const [g, buf] = instanced(model(draw), max, THREE.DynamicDrawUsage),
     [m, s] = paint({ inst: true, runs: true }),
     o = add(g, m, s, -1, name),
     A = buf.array;

@@ -1,6 +1,6 @@
 // What the eye finds within a few hundred metres: frames of the great window, fins on the walls, gutters, lamps under the eaves,
 // doors, steps, planters and benches of the forecourt, the ways down to the underground railway.
-import { M, box } from './mat.js';
+import { M, box } from './kit.js';
 import { END, ARCH, arch, top, RIBS, DOORS, WEST, AJAR, RUN, FLIGHTS } from './plan.js';
 import { floor, wall, block } from './shape.js';
 import { WINGS, LINKS, PORCH, letters } from './wings.js';

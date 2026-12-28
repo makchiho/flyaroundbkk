@@ -1,6 +1,6 @@
 // Asphalt of the ring road and the lane, slabs under the canopies, floors under the roofs.
 import { BLOCKS, W, C } from './plan.js';
-import { S } from './skin.js';
+import { S } from './surfaces.js';
 import { LANE, rail, at } from './sheds.js';
 // the site: what lies outside is left as it is
 export const SITE = [

@@ -11,6 +11,8 @@ const SHOPS = {
   oldtown: () => import('./oldtown/yard.js'),
   pho: () => import('./pho/yard.js'),
   arun: () => import('./arun/yard.js'),
+  aphiwat: () => import('./aphiwat/shapes.js'),
+  chatuchak: () => import('./chatuchak/shapes.js'),
 };
 const open = new Map(); // number -> what was asked and by whom
 let worker = null,

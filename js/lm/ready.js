@@ -44,3 +44,16 @@ export function cut(all, own) {
   }
   return parts;
 }
+/** middle and radius of the ball round the box of the corners J of p, as getBoundingSphere() of three.js has it */
+export function ballOfBox(p, J) {
+  const a = [Infinity, Infinity, Infinity],
+    b = [-Infinity, -Infinity, -Infinity];
+  for (const j of J)
+    for (let k = 0; k < 3; k++) {
+      const v = p[j * 3 + k];
+      if (v < a[k]) a[k] = v;
+      if (v > b[k]) b[k] = v;
+    }
+  const d = b.map((v, k) => v - a[k]);
+  return [...a.map((v, k) => (v + b[k]) * 0.5), Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) * 0.5];
+}
