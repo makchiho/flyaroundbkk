@@ -151,6 +151,7 @@ function takeHeights(w, q, o) {
 }
 function takeCover(w, q, o) {
   if (!w.got(q)) return;
+  changes.cover++;
   const wide = q.r[2],
     n = cover.size;
   w.parts(q.r, (c, r, ww, hh, x, y) => {
@@ -195,6 +196,7 @@ export function pave(id, spots) {
   fresh.push(...l);
 }
 function cast(f) {
+  changes.cover++;
   const w = cover.layers[0],
     n = cover.size,
     T = w.step;

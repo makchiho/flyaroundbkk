@@ -68,3 +68,77 @@ Seen on the way, not touched: at Siam on a computer the plain boxes that cast th
 ## Not begun
 
 Triangles and calls by block on a computer.
+
+## Siam and the railway in the first picture: made beforehand, or not?
+
+Asked for: the blocks and the viaduct as finished numbers in a file. Measured first (phone, processor slowed four times), and the shapes are not where the time is:
+
+| before, ms | Siam Square, MBK, Paragon | |
+| --- | --- | --- |
+| painting signs | 1 375 | lettering: a file of it would be a picture, and not the same to the dot |
+| solids | 600 | 150 000 triangles: about as long on a line of 10 Mbit/s as it takes to make them |
+| clearing the walls of the lots | 450 | |
+| walls, parts, the rest | 900 | |
+
+The railway, 1 700 ms: packed at steps of 2 mm it is 0.57 MB, 0.46 s on that line. It would save the slow phone about 1 s and cost the ordinary one 0.1. So **no file**; instead less work, and none for what is
+not in the picture:
+
+- The railway is 20 pieces and 5 stations, each a place of its own, nearest first. The opening looks west: three stations and most of the viaduct are behind it and come after the
+  first picture. 1 700 -> 950 ms. National Stadium and Siam are in the picture and stay.
+- The map of lamplight and shade of the ground (750 ms) is made by a helper that goes when it is done (js/hero/lamplight-worker.js); by day the shade is needed too, so it cannot
+  wait for the lamps. The same to the last of 4 176 000 bytes. The page does it where a helper is not to be had.
+- Signs that nobody sees wait. That is little at the opening: 357 of 403 are in sight from 42 m up. After a return to Bangkok those in sight are painted first now.
+- Clearing: only the walls round about are gone through, not all of them for every surface. 450 -> 200 ms.
+- The triangles of `Build` are worked out in plain numbers, the solids of a block are not copied one by one, the queue asks once for every place whether it rests. Every corner of all nine
+  blocks, Yaowarat and Wat Pho is the same to the last bit (checksums).
+- The last step of a block, 44 ms and more (and 47 in `houses`' list), is cut in pieces: none over 8 ms but the last, which was 5 to 17 for the blocks that go up while one looks.
+
+`tools/dev/eyes/minute.cjs`, packed, 10 Mbit/s, six pairs in turns, seconds to the first picture, median (lowest to highest):
+
+| | before | after |
+| --- | --- | --- |
+| slow phone | 22.3 (20.8 - 23.1) | **20.7** (19.5 - 21.8), sooner in each of the six pairs |
+| ... until the district stands | 14.5 | 12.4 |
+| phone | 11.4 (10.9 - 11.8) | 11.5 (11.1 - 11.5): **no gain** |
+| ... until the district stands | 4.2 | 2.6; then it waits for squares and layers, which is the line |
+
+What did not help: many signs on one canvas before it is handed over (the browser paints only when it is read, so the time is the lettering itself). What is left of mine on the slow phone: signs 1.1 s
+(could go to a helper, with the typefaces fetched there once more and some 30 MB for it at the fullest moment of the start: not done), shapes of the blocks about 1.5, railway 0.95.
+
+### The way back to Bangkok, after this
+
+`tools/dev/memory/back.cjs`, phone, from Mae Hong Son, unpacked page, highest moment of the whole process in MB:
+
+| | before | after |
+| --- | --- | --- |
+| start, until the city shows | 1062, 1051, 1058 | 1006, 1026 |
+| on the way back | 1305, 1198, 1163 | 1161, 1247 |
+| map goes after, s | 18.3, 16.3, 15.4 | 17.4, 16.7 |
+| unfinished then within 500 m / 2.5 km | 2 / 6 | 2 / 6 |
+
+**No gain on the way back, and still over the limit of 1000.** In between the railway came back in pieces there too: 23 unfinished instead of 6, and in two of three pictures the camera had not come down yet
+when the map went. So on the way back it is one place again and stands before the map goes.
+
+### After that: signs in slices, the player's body, the jobs of the streets
+
+- The last piece of the three opening blocks was 65 to 212 ms: the signs of the first picture, drawn at one go. Now about 5 ms at a time, one sign being the least: longest 37 ms in one run (other work
+  beside it). All behind the loading screen, before and after.
+- **"Walk" tapped at once, phone: the player was not to be seen at first.** Shape first, then assembling, then its two pictures, one after the other. Now they are fetched together, and assembling
+  hands back every 6 ms instead of after each of its steps. From the first step until the body is there, packed, 10 Mbit/s, nothing drawn, three pairs: 1.50, 1.61, 1.23 s -> 1.05, 1.04, 1.15 s.
+  Still a second; the camera is on its way down for part of it. On the slow phone (before the change) it was there with the first step.
+- The way back to Bangkok: the land's helper sent home at once instead of after its last answers. Three pairs, MB: 1162, 1216, 1198 -> 1193, 1192, 1159. Within the scatter, so left as it was.
+
+Jobs that belong to no place, until the first picture, phone slowed four times, unpacked page, one run, 3.9 s in all:
+
+| ms | jobs | longest | what |
+| --- | --- | --- | --- |
+| 502 + 240 | 99 | 143 | js/mod/signs.js: 330 painting 65 signs, 97 sending the sheet, 65 the shops' insides (a second run) |
+| 419 + 372 | 72 | 139 | js/mod/people.js: figures |
+| 361 | 22 | 103 | given with sooner() or unseen(): not told apart |
+| 231 + 142 + 34 | 99 | 34 | js/hero/furniture.js |
+| 177 + 72 + 56 | 155 | 56 | js/hero/ground.js |
+| 168 | 10 | 126 | js/trees.js:145 |
+| 150 | 17 | 64 | js/traffic/fleet.js |
+
+Furniture: 407 -> 338 ms, one run each. Every row of all 228 cells is the same. The signs of js/mod/signs.js are NOT shortened: it is lettering, some 5 ms a sign, and only a helper with the typefaces would take it
+off the page. The same table's signs came to 724 + 247 in the second run without any change, so one run says little about a tenth of a second.

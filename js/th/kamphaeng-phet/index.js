@@ -2,6 +2,7 @@
 // them; the number of lions, images and elephants after what is written about the temples; every height is worked out from the plan.
 import { dice } from '../kit/ruins.js';
 import { bench } from '../kit/parts.js';
+import { groups } from '../groups.js';
 import { indented, lotus, square, step } from '../kit/outline.js';
 import * as S from '../sukhothai-mahathat/forms.js';
 import { guard, lime, offering, stone } from '../si-satchanalai/guard.js';
@@ -216,7 +217,7 @@ export function build(P) {
   // short pillars of the gallery
   const posts = round4(9, 14.2, 3.4, ([x, z], i) => [THAT + x, 0.55, 242.9 + z, i * 7, [0.62, 0.42 + 0.3 * r(), 0.62]]).filter(() => r() < 0.62); // prettier-ignore
   P.part('pool', { solid: false, near: 160 }, (g) => S.pond(P, g, [[-3, 335], [25, 335], [25, 342], [-3, 342]], -0.6)); // prettier-ignore
-  P.copies('lotus', { near: 22, far: 130, cast: false }, (g) => S.lotusPatch(g, 4), S.lotusRows(P, [[-1.5, 336.2], [23.5, 336.2], [23.5, 340.8], [-1.5, 340.8]], -0.58, { every: 1.9, seed: 8, keep: (x) => 0.4 + 0.4 * sin(x * 0.4) })); // prettier-ignore
+  P.copies('lotus', { near: 22, far: 130, cast: false }, (g) => S.lotusPatch(g, 4, undefined, true), S.afloat(S.lotusRows(P, [[-1.5, 336.2], [23.5, 336.2], [23.5, 340.8], [-1.5, 340.8]], -0.58, { every: 1.9, seed: 8, keep: (x) => 0.4 + 0.4 * sin(x * 0.4) }), [[-3, 335], [25, 335], [25, 342], [-3, 342]])); // prettier-ignore
 
   // ---- what there are many of ----
   for (const kind of ['bell', 'ring', 'corner', 'foot']) P.copies(`small chedi, ${kind}`, { near: 44, far: 600, close: 13, solid: true }, (g) => K.small(g, kind), SMALL.filter((q) => q[3] === kind).map(([x, z, w], i) => [x, 0, z, (i % 4) * 90, w / 4])); // prettier-ignore
@@ -236,8 +237,11 @@ export function build(P) {
 
   // ---- lamps, benches, boards, people ----
   for (const [x, z, y] of [[7, -54, 1.6], [-3, -54, 1.6], [9, 9, 1.2], [-9, -9, 1.2], [9, -9, 1.2], [-9, 9, 1.2], [6, -108, 1.2], [-8, -108, 1.2], [6, 82, 2.8], [-6, 82, 2.8], [THAT - 10, 254, 1.4], [THAT + 10, 254, 1.4], [THAT, 296, 1.5], [1, 27, 2.1], [-15, -26, 1.2]]) P.lamp(x, y, z, 0.5, 0xffb870, { spark: false }); // prettier-ignore
-  P.part('about', { near: 90 }, (g) => {
+  // in groups: from afar there is nothing of them, and as one part with the benches phones never drew the last
+  groups(P, 'rubble', { near: 90, within: 30 }, (g) => {
     for (const [x, z, R, n, s] of [[8, -106, 2, 14, 1], [-9, 6, 1.8, 12, 2], [9, 57, 2, 13, 3], [-14, 100, 2.4, 14, 4], [22, 258, 2.2, 14, 5], [-8, -72, 1.6, 10, 6]]) g.at(x, 0, z, 0, 1, (g) => S.rubble(g, R, n, { seed: s, mat: 'laterite', colour: 0x6f5344 })); // prettier-ignore
+  });
+  P.part('about', { near: 90 }, (g) => {
     for (const [x, z, a] of [[14.5, -48.5, 180], [-6.5, -48.5, 180], [16.5, 6, -90], [21.8, 246, -90], [-20, 131.5, 0]]) g.at(x, 0, z, a, 1, (g) => bench(g, 1.7, 'granite')); // prettier-ignore
     for (const [x, z, a, ...text] of [[7, 132, 0, 'วัดพระแก้ว', 'WAT PHRA KAEO'], [17.5, 325.5, 0, 'วัดพระธาตุ', 'WAT PHRA THAT'], [13.6, -44.4, 0, 'วัดพระแก้ว', 'WAT PHRA KAEO']]) g.at(x, 0, z, a, 1, (g) => (stone(g, 0.3).box(0, 0, 0, 3.2, 0.8, 0.55), P.sign(g.move(0, 0.85, 0), text, 2.8, 0.75, { back: 0x4e3626, ink: 0xf2e4c4 }))); // prettier-ignore
   });

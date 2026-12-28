@@ -221,6 +221,20 @@ export class Finder {
         k.c.length * 0.0006;
       hits.push([v, i, far]);
     }
+    // The list of businesses has the names of far beaches and islands in the middle of Bangkok, without a rank (0.6 of the size of rank 1, js/play/hud/known.js):
+    // however near, they come after one of a like name that has a rank
+    const wet = (i) => 'ib'.includes(this.P[i][5]),
+      loose = (i) => wet(i) && this.P[i][4] < (this.P[i][5] === 'b' ? 200 : 420),
+      real = hits.filter(([, i]) => wet(i) && !loose(i));
+    if (real.length)
+      for (const h of hits)
+        if (loose(h[1])) {
+          const a = this.key[h[1]];
+          for (const [v, i] of real) {
+            const b = this.key[i];
+            if (a.one && b.one && (a.one.includes(b.one) || b.one.includes(a.one))) h[0] = Math.min(h[0], v - 1e-6);
+          }
+        }
     hits.sort((a, b) => b[0] - a[0]);
     const out = [];
     for (const [, i, far] of hits) {

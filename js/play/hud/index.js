@@ -71,7 +71,7 @@ export async function init(c) {
   S.root.dataset.hand = hands.kind;
   onHand('kind', (k) => ((S.root.dataset.hand = k), hint(), hand()));
   play.on('mode', (m, was) => mode(m, was));
-  play.on('hint', (w, sec) => (first.on && !first.placed ? 0 : S.line(own(w), sec))); // on the first way down one sees that one is landing
+  play.on('hint', (w, sec) => S.line(own(w), sec));
   play.on('place', () => (falling = 0));
   play.on('brought', brought);
   // others first: what lies at hand is nearer than something that has yet to come

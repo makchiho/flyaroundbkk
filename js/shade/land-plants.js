@@ -19,8 +19,11 @@ ${PLACE_GLSL}
 attribute vec4 aH;  // hill: place in the square 0..1, two random numbers
 attribute vec4 aB;  // blade: how far up 0..1, side 0 or 1, two random numbers
 attribute vec3 iP;  // the square: west and south edge in the scene, side
+#ifdef SURVEY
+attribute vec2 iQ;  // its dot in the picture of all that are asked for
+#endif
 uniform vec4 uRing; // distances: nothing, all there, still all there, nothing
-uniform vec4 uHill; // metres between hills, blades in one, how much wider they are than real, metres to a dot of the picture at 1 m
+uniform vec4 uHill; // metres between hills, pieces of a blade, how much wider they are than real, metres to a dot of the picture at 1 m
 uniform vec2 uCorner;
 uniform sampler2D tFloor;
 uniform vec4 uOld; // Bangkok's own ground in the scene: west, north, east, south
@@ -135,6 +138,9 @@ void main() {
   float d = length(vec3(p.x - uCam.x, uCam.y - uLandY, p.y - uCam.z));
   // hills come and go one after the other
   float show = min(smoothstep(uRing.x, uRing.y, d + (r3 - .5) * (uRing.y - uRing.x)), 1. - smoothstep(uRing.z, uRing.w, d + (r3 - .5) * (uRing.w - uRing.z) * .6));
+#ifdef SURVEY
+  show = 1.;
+#endif
   if (show < .02) return;
   vec4 n1 = textureLod(tNoise, q / 48., 0.), n2 = textureLod(tNoise, q / 7.5, 0.), I = lush ? vec4(1., .3, 8., 0.) : groundInfo(p + fray(n1, n2));
   if (!lush && groundInfo(p).x > 25.5) return;  // edges are frayed, but not into concrete: pave() of js/land/stream.js
@@ -175,6 +181,12 @@ void main() {
   // not on roads, nor under houses; their banks are green down to the shoulder
   vec4 cut = lush ? vec4(0.) : cutAt(p, w.x);
   if (cut.y > .97 || cut.w > .1) return;
+#ifdef SURVEY
+  // js/land/survey.js: here something grows, and that is all it wants to know
+  gl_Position = vec4(iQ, 0., 1.);
+  gl_PointSize = 1.;
+  return;
+#endif
   w.x = cut.x;
   vec3 tint = lush ? vec3(.075, .10, .035) : ashore(groundTint(p, 2.), w.x - w.y);
   if (k == 3.) f.hi = mix(vec3(.185, .245, .052), f.hi, parched(tint));
@@ -201,7 +213,7 @@ void main() {
   float real = f.wid * (turned ? .1 + 1.1 * t : f.y0 > .3 || f.wid > .015 ? 4. * t * (1. - t) + .25 * (1. - t) : 1. - .85 * t * t), px = d * uHill.w,
         wid = max(real * uHill.z, px * .55 * (1. - .7 * t));
   if (leaf > .5) {
-    float room = uHill.z < 1.5 ? 1.12 : 2.04;  // so that the outline fits into the last piece, which ends in a point
+    float room = uHill.y > 2.5 ? 1.12 : 2.04;  // so that the outline fits into the last piece, which ends in a point
     wid = f.wid * mix(.75, 1.2, r2) * mix(1., 1.25, uHill.z - 1.) * room;
     vLf = vec4(t, side * room, leaf, fract(aB.w * 23. + r1));
   }

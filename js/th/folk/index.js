@@ -1,6 +1,7 @@
 // The people you meet. js/mod/people.js draws the crowd and walks it about; whoever comes near the player is woken here: given a mind
 // (mind.js), a moving body (stir.js), a figure one can look in the face (close.js) and something to say (talk.js). SEAMS.md tells the other
 // parts of the game what they can ask for. Loaded by js/mod/people.js once the city stands.
+import { LOW, STOOL } from './seats.js';
 import * as E from '../../engine.js';
 import * as people from '../../mod/people.js';
 import { play } from '../../play/index.js';
@@ -23,7 +24,7 @@ import * as traffic from '../../traffic.js';
 import { junctions } from '../../traffic/net.js';
 import { PROP } from './acts.js';
 import { regionOf, speech } from './who.js';
-import { townAt } from './local.js';
+import { locals, townAt } from './local.js';
 import * as talk from './talk.js';
 import * as places from './places.js';
 import { goodsOf, wares } from './goods.js';
@@ -38,16 +39,24 @@ let minds = null,
   company = null,
   things = null,
   aboard = null,
+  painted = null, // drawn.js: the crowd in the style of the player's own figures
   hot = 0;
 
 // ---- the world as the minds see it ----
 const me = { x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, on: '', size: [0.75, 1.6] },
   G = {};
-const height = (x, z, y) => {
+const height = (x, z, y, last = null) => {
+  // whoever has stopped on a stair while their round went on climbs from the step they stood on, not from where the round is by now
+  if (last !== null && abs(last - y) < 4) {
+    const h = solid.ground(x, z, last - 0.75, G).y; // it reaches 1.2 m up by itself: so no more than 0.45 m above the last step
+    if (abs(h - last) < 0.45) return h;
+  }
   const h = solid.ground(x, z, y + 0.05, G).y;
   // where nothing is known of a deck or a stair one keeps to the height of the round
   return abs(h - y) < 0.45 ? h : y;
 };
+// work that is seen from afar: the pose of the crowd's own bodies (people.lead)
+const WORK = { reap: 9, plant: 9, shovel: 10, squat: 3, chop: 3 };
 let here = { E: 1e9, N: 0, region: 'central', near: '', lon: 100, lat: 14 };
 function spot(x, z) {
   const [e, n] = toCountry(x, z);
@@ -113,9 +122,12 @@ const world = {
   wall,
   nearby: (eye, R, f) => people.nearby({ x: eye.x, y: eye.y + 1, z: eye.z }, R, f),
   round: people.roundOf,
+  clock: () => traffic.sim.clock,
   rows: people.rowsOf,
   wake: people.wake,
+  snaps: people.snaps,
   away: people.away,
+  skirted: people.skirted,
   steps: people.stepsOf,
   push: solid.push,
   height,
@@ -200,6 +212,7 @@ const outdoors = {
     );
   },
   site,
+  open: (E, N) => (locals(E, N)?.town ?? 1) < 0.5,
   // what stands about and is not walked through: [{ x, z, yaw, size: [half length, half width, height], y }]
   block: (key, list) => {
     if (!list) return void solid.remove('folk ' + key);
@@ -214,6 +227,7 @@ const outdoors = {
     for (let i = guests.length - 1; i >= 0; i--) if (guests[i].folk) guests.splice(i, 1);
     for (const q of list) guests.push({ x: q.x, y: -q.z, h: q.y, r: q.r, folk: true });
   },
+  skirt: people.skirt,
   forget: (p) => close?.forget(p),
   say: (p, line) => say(p, line),
   // somebody on the back of a pick-up shouts hello
@@ -252,7 +266,7 @@ function step(dt) {
   speech_(dt);
   list.length = 0;
   for (const p of minds) {
-    if (!p.stir) ready(p);
+    if (!p.stir || (!p.drawn && painted?.takes(p))) ready(p);
     p.far = hypot(p.x - eye.x, p.y + 1 - eye.y, p.z - eye.z);
     if (p.far < 30) list.push(p);
   }
@@ -284,20 +298,27 @@ function step(dt) {
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
   }
-  // their buffers, 12 MB on a phone, are made when somebody is near for the first time: who only flies never needs them
+  // their buffers are made when somebody is near for the first time: who only flies never needs them. Whoever is painted (drawn.js), or will be
+  // as soon as the figure has come, needs none; the few others (monks, dancers, scarves) take fewer places, on a phone 6 MB instead of 12.
   // On a phone they wait until what stands around is made: both at once is where a page is closed for want of memory
-  if (!close && Bodies && (due.length || list.some((p) => p.fit)) && (!phone() || E.idle() || (waited += dt) > 25))
-    close = new Bodies(phone() ? { big: 2, small: 10 } : { big: 4, small: 22 });
-  close?.show(list, eye, dt);
+  const sewn = painted ? list.filter((p) => !(p.model >= 0)) : list;
+  if (!close && Bodies && (due.length || sewn.some((p) => p.fit)) && (!phone() || E.idle() || (waited += dt) > 25))
+    close = new Bodies(
+      painted
+        ? phone() ? { big: 1, small: 5, keep: 8, budget: 32500 } : { big: 3, small: 12, keep: 40 }
+        : phone() ? { big: 2, small: 10, budget: 45000 } : { big: 4, small: 22 },
+    ); // prettier-ignore
+  close?.show(sewn, eye, dt);
+  if (painted) painted.sewn = close?.stats.tris ?? 0;
   if (due.length && dt) sews();
   // ---- what they hold and what stands about ----
   things.begin();
-  const bodies = list.filter((p) => p.fit && p.shown > 0.5 && !(p.thin > 0.5));
+  const bodies = list.filter((p) => (p.fit || p.drawn) && p.shown > 0.5 && !(p.thin > 0.5));
   for (const p of bodies) {
     if (company.held.has(p.id)) continue; // told by whoever put them there
     const wet = minds.wx === 'rain' || minds.wx === 'storm',
       has = PROP[wet && p.brolly && !p.dry ? 'brolly' : (p.act ?? p.base)] ?? PROP[p.base] ?? [];
-    for (let i = 0; i < has.length; i += 2) things.hold(has[i], p.body, has[i + 1] || 'belly', p.fit.tone);
+    for (let i = 0; i < has.length; i += 2) things.hold(has[i], p.body, has[i + 1] || 'belly', p.fit?.tone);
   }
   // a boy who plays the khaen stays the simple figure, but one sees what he plays
   for (const p of list) if (!p.fit && p.base === 'khaen' && p.body) things.hold('khaen', p.body, 'belly');
@@ -317,7 +338,7 @@ function step(dt) {
     const sit = p.seat > 0 || (p.mode > 2.5 && p.mode < 3.5);
     people.lead(
       p.x,
-      p.y,
+      p.y - (p.rise ?? 0),
       p.z,
       PI / 2 - p.yaw,
       p.go,
@@ -330,16 +351,27 @@ function step(dt) {
       sit
         ? p.base?.startsWith('mat ')
           ? KNEELS
-          : p.seat && p.seat < 0.2
-            ? 3
+          : p.seat && p.seat < LOW
+            ? 3.25
             : 7
         : p.kneels || (p.go < 0.1 && (p.base === 'pray' || p.base === 'lap'))
           ? KNEELS
           : !p.who.close && p.base === 'dance'
             ? 4 // children stay the simple figures: they hop as those of the aerobics do
-            : 0,
-      p.shown || 0,
+            : p.go < 0.3
+              ? (WORK[p.act ?? p.base] ?? 0)
+              : 0,
+      p.drawn ? 1 : p.shown || 0, // of the painted ones only the shade on the ground
     );
+  }
+}
+/** those awake whom drawn.js has a figure for */
+function drawAwake(D, dt) {
+  for (const p of minds) {
+    const posed = p.far < 30 && !p.leaving;
+    if (!p.drawn || (!posed && LIES.has(p.base))) continue;
+    p.alone = !p.a;
+    D.person(p, when % 5000, dt, posed);
   }
 }
 // the crowd's figure can only stand, walk, sit and kneel: whoever swims or lies on the sand would stand upright on the water or the towel.
@@ -384,6 +416,8 @@ function sews() {
   const q = due[0];
   if (!q.fit) {
     const p = company.made({ id: q.o.id, o: q.o, E: 0, N: 0, y: 0, yaw: 0, act: null });
+    // whoever has a painted figure needs none; asking sends for the figure
+    if (painted && (painted.takes(p) || p.model >= 0)) return void due.shift();
     q.fit = p.who.close ? fit(p.look, 0, p.who) : null;
     q.kinds = phone() ? ['small'] : ['small', 'big'];
     if (!q.fit) return void due.shift();
@@ -396,12 +430,15 @@ function sews() {
 }
 // a body for somebody who has just woken up
 function ready(p) {
-  p.fit = p.who.close ? fit(p.look, 0, p.who, p.kneels || p.indoors || inHall(p), p.base === 'lap') : null; // whoever kneels has the cloth tucked in at the knee
+  p.unshod = !!(p.kneels || p.indoors || inHall(p));
+  p.fit = p.who.close ? fit(p.look, 0, p.who, p.unshod, p.base === 'lap') : null; // whoever kneels has the cloth tucked in at the knee
   if (p.fit?.look.on?.face === 'shades' && (hourNow() < 6.3 || hourNow() > 18.6)) delete p.fit.look.on.face;
   p.brolly = floor(p.look[2] / 262144) % 2 > 0;
   p.under ??= p.a && p.mode > 2.5 && p.mode < 3.5 && roofed(p.x, p.y, p.z); // sits in a hall
-  if (p.a && p.mode > 2.5 && p.mode < 3.5) p.seat = 0.47;
-  p.stir = new Stir(p, p.fit?.look ?? { sex: p.who.sex }, p.who.size * 1.7);
+  if (p.a && p.mode > 2.5 && p.mode < 3.5) p.seat = p.high ?? STOOL;
+  p.drawn = !!painted?.takes(p);
+  if (p.drawn) close?.forget(p);
+  p.stir = new Stir(p, p.fit?.look ?? { sex: p.who.sex }, p.who.size * 1.7, p.drawn ? painted.rest(p) : null);
   p.body = p.stir.poser;
 }
 
@@ -522,7 +559,7 @@ function openings(p) {
   }
   w.ask = [...o.slice(0, 3), { key: 'bye', th: 'ไปก่อนนะครับ', en: 'Goodbye.' }];
 }
-const WHAT = { walker: ['คนผ่านทาง', 'passer-by'], keeper: ['ชาวบ้าน', 'villager'], office: ['พนักงานออฟฟิศ', 'office worker'], school: ['นักเรียน', 'pupil'], campus: ['นักศึกษา', 'student'], market: ['แม่ค้า', 'market seller'], cook: ['คนขายอาหาร', 'street cook'], monk: ['พระ', 'monk'], win: ['วินมอเตอร์ไซค์', 'motorbike taxi'], warden: ['อาสาจราจร', 'crossing volunteer'], rider: ['ไรเดอร์', 'delivery rider'], tuk: ['คนขับตุ๊กตุ๊ก', 'tuk-tuk driver'], guard: ['รปภ.', 'security guard'], tourist: ['นักท่องเที่ยว', 'visitor'], farmer: ['ชาวนา', 'farmer'], fisher: ['ชาวประมง', 'fisher'], hill: ['ชาวดอย', 'hill farmer'], staff: ['พนักงาน', 'staff'], flower: ['คนขายดอกไม้', 'flower seller'], lottery: ['คนขายลอตเตอรี่', 'lottery seller'], sweeper: ['พนักงานกวาดถนน', 'street sweeper'], builder: ['ช่างก่อสร้าง', 'builder'], police: ['ตำรวจจราจร', 'traffic officer'], runner: ['นักวิ่ง', 'runner'], musician: ['นักดนตรี', 'musician'] }; // prettier-ignore
+const WHAT = { guest: ['ลูกค้า', 'customer'], elder: ['นักดนตรีพื้นเมือง', 'folk musician'], walker: ['คนผ่านทาง', 'passer-by'], keeper: ['ชาวบ้าน', 'villager'], office: ['พนักงานออฟฟิศ', 'office worker'], school: ['นักเรียน', 'pupil'], campus: ['นักศึกษา', 'student'], market: ['แม่ค้า', 'market seller'], cook: ['คนขายอาหาร', 'street cook'], monk: ['พระ', 'monk'], win: ['วินมอเตอร์ไซค์', 'motorbike taxi'], warden: ['อาสาจราจร', 'crossing volunteer'], rider: ['ไรเดอร์', 'delivery rider'], tuk: ['คนขับตุ๊กตุ๊ก', 'tuk-tuk driver'], guard: ['รปภ.', 'security guard'], tourist: ['นักท่องเที่ยว', 'visitor'], farmer: ['ชาวนา', 'farmer'], fisher: ['ชาวประมง', 'fisher'], hill: ['ชาวดอย', 'hill farmer'], staff: ['พนักงาน', 'staff'], flower: ['คนขายดอกไม้', 'flower seller'], lottery: ['คนขายลอตเตอรี่', 'lottery seller'], sweeper: ['พนักงานกวาดถนน', 'street sweeper'], builder: ['ช่างก่อสร้าง', 'builder'], police: ['ตำรวจจราจร', 'traffic officer'], runner: ['นักวิ่ง', 'runner'], musician: ['นักดนตรี', 'musician'] }; // prettier-ignore
 
 export const folk = {
   carried: [], // f(dt, eye): moves guests of the Minds who are taken along by something
@@ -732,6 +769,9 @@ export const folk = {
   },
   stats: () => ({ awake: minds?.all.size ?? 0, guests: minds?.guests.size ?? 0, ...(close?.stats ?? {}) }),
   kinds: { Person },
+  get painted() {
+    return painted;
+  },
   get minds() {
     return minds;
   },
@@ -756,6 +796,13 @@ export function start() {
   company = new Company(Object.assign(outdoors, { minds, now }));
   aboard = new Aboard(outdoors, traffic.sim.cars, phone() ? 1 : 3);
   import('./close.js').then((m) => (Bodies = m.Close)).catch((e) => console.error('folk, close up:', e.stack || e));
+  if (!/[?&]folk=old/.test(globalThis.location?.search ?? ''))
+    import('./drawn.js')
+      .then((m) => {
+        painted = people.painted.by = new m.Drawn();
+        people.painted.persons = drawAwake;
+      })
+      .catch((e) => console.error('folk, painted:', e.stack || e));
   hooks.shift.push((dx, dz) => minds.shift(dx, dz));
   play.folk = folk; // js/play/hud draws the bubbles and the box to answer in
   play.use?.('talk', () => folk.offer());

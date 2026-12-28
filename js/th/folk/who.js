@@ -99,15 +99,32 @@ export function roleOf(spot, now, roll) {
   return 'walker';
 }
 
+// a village, or a small town round its temple, school or market
+const small = (s) => s.at === 'village' || (s.town < 0.6 && ['temple', 'school', 'market', 'junction', 'street'].includes(s.at));
 // scene -> how likely it is at a place that suits it (0..1), and for how many hours it stays
 const SCENES = {
-  noodles: [3, (s, n) => (s.at === 'street' || s.at === 'market' ? (s.at === 'market' ? 0.45 : 0.1 + 0.16 * s.town) * between(n.hour, 10, 23) : 0)],
-  alms: [1, (s, n) => (s.at === 'temple' || s.at === 'village' || s.at === 'street' ? (s.at === 'temple' ? 0.6 : 0.25) * between(n.hour, 5.8, 7, 0.25) : 0)],
+  noodles: [
+    3,
+    (s, n) =>
+      s.at === 'street' || s.at === 'market' ? (s.at === 'market' ? 0.45 : 0.1 + 0.16 * s.town) * between(n.hour, 10, 23) : 0,
+  ],
+  alms: [
+    1,
+    (s, n) =>
+      s.at === 'temple' || s.at === 'village' || s.at === 'street'
+        ? (s.at === 'temple' ? 0.6 : s.at === 'village' ? 0.4 : 0.25) * between(n.hour, 5.8, 7, 0.25)
+        : 0,
+  ],
   // before school and after it, over a street that cars use and that is not too wide
   crossing: [
     1,
     (s, n) =>
-      (s.at === 'school' || (s.at === 'street' && s.town > 0.3)) && s.half > 2.5 && s.half < 7.5 && n.weekday > 0 && n.weekday < 6 && !holiday(n)
+      (s.at === 'school' || (s.at === 'street' && s.town > 0.3)) &&
+      s.half > 2.5 &&
+      s.half < 7.5 &&
+      n.weekday > 0 &&
+      n.weekday < 6 &&
+      !holiday(n)
         ? (s.at === 'school' ? 0.45 : 0.06) * (between(n.hour, 6.9, 7.9, 0.2) + between(n.hour, 15.6, 16.8, 0.2))
         : 0,
   ],
@@ -122,8 +139,51 @@ const SCENES = {
     (s, n) =>
       s.near === 'sea' && (s.at === 'pier' || s.at === 'village' || s.at === 'beach') ? 0.5 * between(n.hour, 7, 17) : 0,
   ],
-  planting: [4, (s, n) => (s.at === 'field' && n.month >= 6 && n.month <= 8 ? 0.8 * between(n.hour, 6, 17) * noon(n) : 0)],
-  harvest: [4, (s, n) => (s.at === 'field' && (n.month >= 11 || n.month === 1) ? 0.8 * between(n.hour, 6.5, 17) * noon(n) : 0)],
+  planting: [4, (s, n) => (s.at === 'field' && n.month >= 6 && n.month <= 8 ? 0.35 * between(n.hour, 6, 17) * noon(n) : 0)],
+  harvest: [4, (s, n) => (s.at === 'field' && (n.month >= 11 || n.month === 1) ? 0.35 * between(n.hour, 6.5, 17) * noon(n) : 0)],
+  hoeing: [2, (s, n) => (s.at === 'field' ? 0.3 * (between(n.hour, 5.8, 9, 0.5) + between(n.hour, 15.8, 18.4, 0.5)) : 0)],
+  stove: [
+    2,
+    (s, n) => (s.at === 'village' && s.town > 0.06 ? 0.3 * (between(n.hour, 5.5, 8, 0.5) + between(n.hour, 16, 19, 0.5)) : 0),
+  ],
+  hammock: [4, (s, n) => (s.at === 'village' ? 0.32 * between(n.hour, 10.5, 16, 0.7) : 0)],
+  // the ordinary day outside the big city: few, but always somebody
+  sweeping: [
+    1,
+    (s, n) => (small(s) && s.town > 0.03 ? 0.4 * between(n.hour, 6, 10, 0.5) + 0.25 * between(n.hour, 15.5, 18.5, 0.5) : 0),
+  ],
+  bench: [2, (s, n) => (small(s) && s.town > 0.03 ? 0.4 * between(n.hour, 8, 20.5, 0.6) : 0)],
+  stopped: [1, (s, n) => (small(s) ? 0.2 * between(n.hour, 6.5, 20) + (s.town < 0.06 ? 0.2 * between(n.hour, 16.5, 20) : 0) : 0)], // the way home from the fields
+  doorway: [2, (s, n) => ((s.at === 'street' || s.at === 'market') && s.town < 0.8 ? 0.45 * between(n.hour, 7.5, 20.5) : 0)],
+  homeward: [
+    1,
+    (s, n) =>
+      (s.at === 'street' || s.at === 'village' || s.at === 'school') &&
+      s.town < 0.8 &&
+      s.half > 1 &&
+      n.weekday > 0 &&
+      n.weekday < 6 &&
+      !holiday(n)
+        ? 0.35 * between(n.hour, 15.4, 16.7, 0.15)
+        : 0,
+  ],
+  stroll: [2, (s, n) => (s.at === 'beach' ? 0.45 * (between(n.hour, 6, 10) + between(n.hour, 15.5, 19)) : 0)],
+  picnic: [3, (s, n) => (s.at === 'beach' ? 0.3 * between(n.hour, 9.5, 18.5) : 0)],
+  massage: [3, (s, n) => (s.at === 'beach' ? 0.18 * between(n.hour, 10, 18) : 0)],
+  rods: [
+    2,
+    (s, n) =>
+      (s.at === 'beach' || s.at === 'pier') && (s.near === 'sea' || s.near === 'river')
+        ? 0.3 * between(n.hour, 16.5, 20.5) + 0.12 * between(n.hour, 5.5, 8)
+        : 0,
+  ],
+  yard: [
+    1,
+    (s, n) =>
+      s.at === 'school' && n.weekday > 0 && n.weekday < 6 && !holiday(n)
+        ? 0.7 * (between(n.hour, 7.2, 8, 0.2) + between(n.hour, 11.6, 12.8, 0.2) + between(n.hour, 14.6, 15.6, 0.2))
+        : 0,
+  ],
   tea: [3, (s, n) => (s.region === 'north' && s.high > 750 && s.at === 'village' ? 0.6 * between(n.hour, 6, 18) : 0)],
   weaving: [
     4,
@@ -155,6 +215,13 @@ const DRY = new Set([
   'takraw',
   'planting',
   'harvest',
+  'hoeing',
+  'sweeping',
+  'stroll',
+  'picnic',
+  'massage',
+  'rods',
+  'yard',
   'dance',
   'drums',
   'musician',
@@ -164,11 +231,12 @@ const DRY = new Set([
 ]);
 export const scenes = Object.keys(SCENES);
 /** square: [a, b], whole numbers that name the place. The choice holds for some hours and then may change. */
-export function sceneOf(spot, now, square, day = 0) {
+export function sceneOf(spot, now, square, day = 0, not = null) {
   const s = { town: 0.5, near: '', high: 0, at: 'street', region: 'central', half: 3.5, ...spot },
     fit = [];
   let none = 1;
   for (let k = 0; k < scenes.length; k++) {
+    if (not?.has(scenes[k])) continue; // there is no room for it
     const [stay, how] = SCENES[scenes[k]];
     let p = how(s, now);
     if (!(p > 0)) continue;

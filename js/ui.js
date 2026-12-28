@@ -107,6 +107,9 @@ export function ui(C, still = false) {
   // out in the country it is the hour it is, with the weather of the place, the same for all players, unless the visitor has chosen
   mods.play?.play?.on('mode', (mode, was) => {
     if (mode === 'map' || mode === 'fly' || (was !== 'map' && was !== 'fly')) return;
+    // (a story keeps its own hour and its own weather when one lands in it)
+    const told = mods.play.play.story?.run;
+    if (told && !told.over) return;
     if (!own) byClock();
     if (!ownSky) sky('live', 6);
   });

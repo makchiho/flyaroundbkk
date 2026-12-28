@@ -94,7 +94,7 @@ async function boot() {
     const [x, y] = CITY.start.flight?.[0] || CITY.start.still?.at || [START[0], START[1]],
       to = CITY.start.flight?.[5]; // the way the flight looks
     E.Q.early = true; // all hands
-    E.fetchAhead(x, -y, to && [to[0] - x, y - to[1]]);
+    E.fetchAhead(x, -y, to && [to[0] - x, y - to[1]], true);
   });
   C = new Controls(E.camera, cv);
   C.there = () => E.stat.want === 0 && E.idle();
@@ -250,6 +250,12 @@ async function boot() {
     for (let i = 0; i < 3; i++) Tr.update(0.4, E.camera.position);
     C.ground();
     updateMods(0.001, E.camera.position);
+    // animals near by find their places and grow their bodies first, or they would be missing in the picture
+    for (const t = performance.now(); performance.now() - t < 6000 && mods.animals.pending?.();) {
+      E.stream(E.camera.position, C.t);
+      updateMods(0.001, E.camera.position);
+      await wait(10);
+    }
     const n = +(P.get('n') || 10);
     for (let i = 0; i < n; i++) E.frame(i ? 0 : 0.001, C.t, C.d);
     console.log('stat', JSON.stringify(E.stat));
@@ -356,11 +362,11 @@ async function boot() {
         E.Q.slim && kits[n]?.at
           ? !mods.hero.hero.first(n)
           : L?.length
-          ? beside(
-              L.flatMap((b) => b.foot || [b.c]),
-              0,
-            )
-          : beside(at, 500)
+            ? beside(
+                L.flatMap((b) => b.foot || [b.c]),
+                0,
+              )
+            : beside(at, at.wide ?? 500)
       )
         apart.after.add(name);
     }
@@ -449,7 +455,13 @@ async function boot() {
         k = (got / 3) * 0.2 + near * 0.3 + up * 0.3 + ready * 0.2;
       bar((high = Math.max(high, k * 0.95)), 'Building the city'); // never backwards; the rest is the first picture
       const placed =
-          got >= 3 && laid && E.stat.files >= Math.min(6, E.stat.first) && (LQ.length < 16 || !home()) && up === 1 && E.dressed(),
+          got >= 3 &&
+          laid &&
+          E.stat.files >= Math.min(6, E.stat.first) &&
+          (LQ.length < 16 || !home()) &&
+          up === 1 &&
+          E.dressed() &&
+          !mods.streets?.ground?.baking,
         now = spent;
       // a slow machine is given the time it needs for as long as it gets on with the work
       if (k > best + 0.004) ((best = k), (gain = now));

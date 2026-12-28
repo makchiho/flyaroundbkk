@@ -294,7 +294,15 @@ js/engine.js: `early` of a cell, five lines (pose(), the shadow of a deck, where
 - Speed (docs/thailand/fast/drive.md has the numbers): whatever js/traffic keeps by the thousand (vehicle, way, lane, street) gets ALL its fields where it is
   made, numbers with a fraction started with 0.5. A field added later on makes the browser throw away the compiled step. `tools/dev/drive/ms-sim.mjs` says what
   a step costs and prints a sum that must stay the same unless the driving itself was meant to change; `ms.cjs` measures it in the page, `tris.cjs` counts triangles
-- Streets come in bit by bit (`stream()` in js/traffic.js): `coming`, then `knot()`, then what is closed, then the parked ones; a jump does it all at once
+- Streets come in bit by bit (`stream()` in js/traffic.js), one thing at a time, 1.2 ms a picture: a square (`coming`), its crossings (`tying`), what is closed
+  (`shutter()`, only within 2.5 km of a closed street), its parked cars, and every 45 m who wakes and who sleeps (`waking`). A jump does it all at once. In
+  js/traffic/net.js and sim.js each of these is a generator beside the function that runs it through; tools/test/bits.mjs holds them to the same result
+- Models: those for afar are there with the first picture, the better ones and the ten rare kinds after it (`unseen()` in js/traffic/fleet.js), so are the figures
+  of the crowd (js/mod/people.js)
+
+- 28 December, by `walk` while `drive` rests: the garbage of js/traffic.js, sim.js, net.js, fleet.js, river.js and about.js (docs/thailand/fast/walk.md, "The traffic's garbage"). For whoever changes them: a new field of a
+  car, way or lane belongs into its constructor (`mould()` then sees to it), lists like `all`, `hot`, `near` are counted and not emptied, `meets` and `zebra` take and give their decimals in `walks` and `ask`.
+  `tools/dev/drive/same-pictures.mjs` says whether what is drawn is still the same, `ms-sim.mjs` whether the drive is.
 
 ## The next steps
 1. Somebody holds the keys on a real computer with sound: weight, camera, engines, frame time

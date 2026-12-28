@@ -1,6 +1,7 @@
 // Wat Chaiwatthanaram. Plan, bearing and sizes on the ground: outlines of the open map (OpenStreetMap through Overture). Built 1630, main prang 35 m, 120 seated
 // images in the gallery: Fine Arts Department signs and Wikipedia; the other heights are judged from the proportions in photographs.
 import { bench, lampPost, sema } from '../kit/parts.js';
+import { groups } from '../groups.js';
 import { COPY } from '../kit/mats.js';
 import { lotus, square } from '../kit/outline.js';
 import { dice, noise, old, tower, wallLine, whole, worn, wornColumn, wornStair, wornWall } from '../ayutthaya/index.js';
@@ -362,8 +363,11 @@ export function* build(P) {
   P.point({ id: 'across', name: 'The view from across the river', local: 'ชมวัดจากฝั่งตรงข้าม', x: -2, y: 0.42, z: 222.5, r: 4, kind: 'view', about: 'Come when the sun is low: it sets right behind the great prang, and the swifts come home.' }); // prettier-ignore
 
   // ---- small things ----
-  P.part('fallen bricks', { near: 70 }, (g) => {
-    heaps(g, [[-20, -18, 2], [19, 20, 2.4], [-19, 21, 2], [21, -19, 1.8], [-34, 36, 2], [36, -35, 2.2], [8, 40.5, 1.8], [-9, 46, 1.6], [-28, 84, 2.6], [-45, 95, 2.4], [47, 87, 2.2], [30, 50, 1.8], [-34, -36, 2.2], [70, 48, 2], [43, 40, 1.6], [58, 88, 2]]); // prettier-ignore
+  // in groups, for the board is all of it there is from afar: so far from that, phones never drew the heaps
+  groups(P, 'fallen bricks', { near: 70, within: 30 }, (g) => {
+    for (const [x, z, wide] of [[-20, -18, 2], [19, 20, 2.4], [-19, 21, 2], [21, -19, 1.8], [-34, 36, 2], [36, -35, 2.2], [8, 40.5, 1.8], [-9, 46, 1.6], [-28, 84, 2.6], [-45, 95, 2.4], [47, 87, 2.2], [30, 50, 1.8], [-34, -36, 2.2], [70, 48, 2], [43, 40, 1.6], [58, 88, 2]]) g.at(x, 0, z, 0, 1, (g) => heaps(g, [[0, 0, wide]], 800 + x * 31 + z * 7)); // prettier-ignore
+  });
+  P.part('benches and board', { near: 70 }, (g) => {
     for (const [x, z, a] of [[-30, 114, 0], [-44, 114, 0], [40, 118.4, 180], [52, 118.4, 180], [66, 41, 90]]) g.at(x, 0.03, z, a, 1, (g) => bench(g, 1.7, 'granite')); // prettier-ignore
     g.at(4.8, 0, 111, 10, 1, (g) => {
       g.ink('teak', 0x4a3424, { age: 0.6 }).both((g) => g.box(1.15, 0, 0, 0.12, 1.75, 0.12));
