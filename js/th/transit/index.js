@@ -18,7 +18,8 @@ import { AIRCRAFT } from './planes.js';
 import * as aloft from './aloft.js';
 import { world } from './axes.js';
 import { haze } from './haze.js';
-import { carried, theirs, slabbed, slabEnd } from './way.js';
+import { carried, theirs, slabbed, slabEnd, halted, WALK } from './way.js';
+import { bloom } from './bloom.js';
 import { LOW, HIGH, behind } from './places.js';
 import * as bed from './bed.js';
 import * as grade from './grade.js';
@@ -404,7 +405,7 @@ function ground(key, l, a, b) {
     l.course.at(s, Q);
     P.push(Q[0], Q[1], railTop(l, s) - down);
     l.course.at(e, Q);
-    P.push(Q[0], Q[1], railTop(l, e) - down, d + (bank ? 1.45 + bed.SHOULDER : 1.8));
+    P.push(Q[0], Q[1], railTop(l, e) - down, d + (bank ? 1.45 + bed.SHOULDER : halted(l, (s + e) / 2) ? WALK : 1.8));
     K.push(bank ? bed.BANK : bed.DECK);
   }
   for (const w of streams(l, a, b)) if (w.s >= a && w.s < b) hollow(l, w, P, K);
@@ -440,6 +441,7 @@ async function lay1(key, l, i) {
   later(() => {
     if (wanted.get(key) !== 'asked') return;
     if (!way.add(key, d, d.E - O.x, d.h, -d.N - O.z)) console.warn('transit: no room for more track');
+    if (d.solid) solid.add('transit ' + key, { x: d.E - O.x, y: d.h, z: -d.N - O.z, yaw: 0, ...d.solid });
     wanted.set(key, 'there');
     tieList.set(key, d.ties);
     E.shadowsDirty();
@@ -750,6 +752,7 @@ export async function init() {
     farHalls.shift(dx, dz);
     aloft.shift(dx, dz);
   });
+  parts.push(bloom({ line: () => transit.lines.find((l) => l.id === 'buayai'), slim: small() }));
   transit.ready = true;
   // for whoever plays: getting on, and flying oneself
   if (transit.play !== false)
