@@ -52,15 +52,23 @@ export async function init(ctx) {
     mods = await Promise.all(todo.map((n) => LOAD[n]()));
   // buildings that a block models although they stand in another block's list
   sys.claimed = new Set(mods.flatMap((m) => m.claims || []));
-  let left = todo.length;
-  todo.forEach((n, i) => {
+  const build = (n, i) => {
     const k = (hero.kits[n] = new Kit(n, data[n], sys)),
       L = data[n];
     k.at = [0, 1].map((c) => L.reduce((s, b) => s + b.c[c], 0) / L.length); // its middle, metres east and north
     // each block is a place of its own, so the nearest is finished before the next is begun
     places.set('siam ' + n, [k.at]);
-    from('siam ' + n, () => raise(k, mods[i].default, () => --left || (hero.ready = true)));
-  });
+    from('siam ' + n, () => raise(k, mods[i].default, () => todo.every((n) => hero.kits[n].stat) && (hero.ready = true)));
+  };
+  todo.forEach(build);
+  // Phones have no room for the blocks while one is elsewhere in the country: they go as the scene leaves Bangkok, before the new land is
+  // fetched, and wait to be built once more, by the same work as the first time. One that was never begun is still waiting anyway.
+  if (Q.slim)
+    hooks.shift.push(() => {
+      if (home()) return;
+      todo.forEach((n, i) => hero.kits[n].begun && (hero.kits[n].fall(), build(n, i)));
+      hero.ready = todo.every((n) => hero.kits[n].stat);
+    });
 }
 // Builds one block with its kit in small bites: f(k) or function*(k)
 export function raise(k, f, done) {
@@ -74,6 +82,7 @@ export function raise(k, f, done) {
   // everything a block queued runs before this comes round again
   const end = () =>
     later(() => {
+      if (k.gone) return;
       if (k.pending) return end();
       const t = performance.now();
       k.finish();

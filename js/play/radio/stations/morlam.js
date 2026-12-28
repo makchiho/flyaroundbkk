@@ -9,8 +9,8 @@ const BPM = 135,
   BARS = 126;
 export const slot = (BARS * 4 * 60) / BPM; // 224 seconds, and not one of them empty
 export const names = {
-  titles: [['รถแห่ผ่านหน้าวัด', 'Past the Temple Gate'], ['รถแห่เลี้ยวตลาด', 'Round the Market Corner'], ['ยายก็ลุก', 'Even Grandmother Got Up'], ['สะพานไม้ไหวไหม', 'Will the Wooden Bridge Hold?'], ['ไมค์ของแม่', 'My Mother’s Microphone'], ['ฝุ่นตลบหลังรถ', 'Dust Behind the Truck'], ['ตีสองยังบ่เลิก', 'Two in the Morning, Still Here'], ['แดดออกแล้วเด้อ', 'The Sun Is Up, You Know'], ['หมาก็เต้น', 'The Dog Is Dancing'], ['อีกเพลงเดียว', 'Just One More'], ['อีกเพลงเดียว (รอบที่สาม)', 'Just One More (Third Time)']],
-  bands: [['รถแห่แม่เอื้อย', 'Big Sister’s Truck'], ['คณะลำโพงสิบสองใบ', 'The Twelve Loudspeakers']],
+  titles: [['เพลงหมอลำซิ่ง', 'Fast mor lam song']],
+  bands: [['ร้องเดี่ยว', 'singer']],
 }; // prettier-ignore
 export const talk = () => null;
 export function compose(seed, n = seed) {

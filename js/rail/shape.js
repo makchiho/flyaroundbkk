@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import earcut from '../../lib/earcut.js';
 import { mat, here, scene, shadowScene, frugal, thin } from '../engine.js';
+import { fell } from '../fell.js';
 import { Row } from '../row.js';
 import { hooks } from '../hooks.js';
 import { COMMON } from '../shade/common.js';
@@ -290,6 +291,7 @@ export function slot(F, step, range = 160) {
   slots.push({ x: O[0], y: O[1], E, step, range });
   return slots.length;
 }
+export const still = () => (slots.length = 0); // nothing moves any more: the stations are gone
 let clock = 0;
 export const time = () => clock; // seconds since the start, for everything that moves about the stations
 export function slide(dt, eye) {
@@ -351,7 +353,7 @@ export function show(shape, { shadow = true, order = 0 } = {}) {
     p.renderOrder = 3;
     scene.add(here(p));
   }
-  thin({ a: m, b: s, g }, [0.4, 1.2], true);
+  const o = thin({ a: m, b: s, g }, [0.4, 1.2], true);
   return {
     mesh: m,
     shade: s,
@@ -359,6 +361,15 @@ export function show(shape, { shadow = true, order = 0 } = {}) {
     set visible(on) {
       m.visible = on;
       if (p) p.visible = on;
+    },
+    fall() {
+      if (p) {
+        p.userData.stays = false;
+        scene.remove(p);
+        p.parent = null;
+        p.geometry.dispose();
+      }
+      fell(o);
     },
   };
 }
