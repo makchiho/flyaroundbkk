@@ -79,10 +79,10 @@ export function build(P) {
   });
   // ---- the fence of standing stones ----
   const gates = [[1, -134.5, 2.2], [1, 128, 2.6], [-32.8, -45.8, 2, 90], [20, -45.8, 2, 90], [-32.8, 52.8, 2, 90], [20, 52.8, 2, 90]]; // prettier-ignore
-  P.part('fence north', { near: 90 }, (g) => K.fence(P, g, [[20, 128], [20, -134.5], [1, -134.5]], gates, 3)); // prettier-ignore
-  P.part('fence south', { near: 90 }, (g) => K.fence(P, g, [[1, -134.5], [-32.8, -134.5], [-32.8, 128], [20, 128]], gates, 5, 1.25, false)); // prettier-ignore
+  P.part('fence north', { near: 90, close: 0 }, (g) => K.fence(P, g, [[20, 128], [20, -134.5], [1, -134.5]], gates, 3)); // prettier-ignore
+  P.part('fence south', { near: 90, close: 0 }, (g) => K.fence(P, g, [[1, -134.5], [-32.8, -134.5], [-32.8, 128], [20, 128]], gates, 5, 1.25, false)); // prettier-ignore
   const inner = [[THAT, 213.5, 2.4], [THAT, 318.5, 2.8]]; // prettier-ignore
-  P.part('fence of the relic', { near: 90 }, (g) => K.fence(P, g, [[-28, 318.5], [48, 318.5], [48, 213.5], [-28, 213.5], [-28, 318.5]], inner, 7, 1.35)); // prettier-ignore
+  P.part('fence of the relic', { near: 90, close: 0 }, (g) => K.fence(P, g, [[-28, 318.5], [48, 318.5], [48, 213.5], [-28, 213.5], [-28, 318.5]], inner, 7, 1.35)); // prettier-ignore
 
   // ---- the chedi of the elephants, thirty-two once, eight to a side ----
   P.part('chedi of the elephants', { near: 420, close: 40 }, function* (g) {

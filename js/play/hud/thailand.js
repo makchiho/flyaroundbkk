@@ -61,7 +61,7 @@ export const PROVINCES = [
   [70, 'Ratchaburi', 'ราชบุรี', 99.8134, 13.5283, 'w', 'Clay jars with dragons, and floating markets.', 'โอ่งมังกรและตลาดน้ำ'],
   [71, 'Kanchanaburi', 'กาญจนบุรี', 99.5328, 14.0228, 'w', 'A famous railway bridge, and green waterfalls.', 'สะพานรถไฟที่มีชื่อเสียงและน้ำตกสีเขียว'],
   [72, 'Suphan Buri', 'สุพรรณบุรี', 100.1177, 14.4745, 'w', 'A hundred-year-old market and country songs.', 'ตลาดร้อยปีและเพลงลูกทุ่ง'],
-  [73, 'Nakhon Pathom', 'นครปฐม', 100.0602, 13.8196, 'w', 'The tallest temple tower in Thailand.', 'เจดีย์ที่สูงที่สุดในไทย'],
+  [73, 'Nakhon Pathom', 'นครปฐม', 100.0626, 13.8199, 'w', 'The tallest temple tower in Thailand.', 'เจดีย์ที่สูงที่สุดในไทย'],
   [74, 'Samut Sakhon', 'สมุทรสาคร', 100.2744, 13.5475, 'w', 'Fishing boats and a train through the harbour.', 'เรือประมงและรถไฟมหาชัย'],
   [75, 'Samut Songkhram', 'สมุทรสงคราม', 100.0023, 13.4098, 'w', 'A market on the railway line.', 'ตลาดบนรางรถไฟ'],
   [76, 'Phetchaburi', 'เพชรบุรี', 99.9469, 13.1119, 'w', 'Palm sugar, and a hill with temples.', 'น้ำตาลโตนดและเขาที่มีวัด'],

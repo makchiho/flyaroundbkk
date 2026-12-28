@@ -28,6 +28,7 @@ export const FIRST = {
   64: 'sukhothai',
   71: 'kwai',
   72: { E: -45050, N: 80502, yaw: 27 },
+  73: 'pathom-chedi',
   75: 'maeklong',
   80: 'wat-mahathat-nst',
   81: 'railay',
