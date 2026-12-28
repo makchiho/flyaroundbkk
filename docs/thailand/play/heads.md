@@ -16,6 +16,8 @@ below), and `tools/dev/heads/alive.cjs`, seven expressions of one face on the sm
 | monks, whoever wears a scarf | an open mouth was a hole through the head: the wall behind showed in it | 1 | mended: js/play/hero/face.js, test folkclose.mjs |
 | Mina, Nasrin, Farida from afar | the headscarf was black whatever its colour, on the beach it read as a beard; the cheeks came through its edge | 1 | mended: js/play/missions/bodies.js, js/traffic/gait.js, test folkclose.mjs |
 | monks, whoever wears a scarf | wedges of shade beside nose and eyes, blotches, folds at the corners of the mouth, shut eyes without lashes: a wax face among painted ones | 2 | mended: CALM in js/th/folk/close.js |
+| scarf wearers on a phone | dark splinters round the face: the inner fold of the scarf came through | 2 | mended: js/play/hero/gear.js |
+| scarf wearers on a phone | light marks under the eyes and at the corners of the mouth, where two nets meet | 3 | open |
 | anybody in the heat | wiping the forehead, the hand lay across eyes and cheek | 2 | mended: `sweat` in js/th/folk/acts.js |
 | a long journey through 35 scenes, phone | once: `Cannot read properties of null (reading 'byteLength')` from three.js, from Bangkok's ledger on in seven of the next scenes; not when that scene is played alone | 1 | open, cause unknown: faces.cjs now names the mesh when it happens |
 | children | the hair is a cap with a comb's edge, the body is simpler than that of the grown-ups | 2 | open: needs a figure of its own |
@@ -29,4 +31,4 @@ out of memory in the East. The open game: Hua Lamphong at 13:00 (computer) and 1
 
 ## Not seen yet
 
-The other half of the scenes on a phone; most of dusk on the computer; the player's own face in this round; Farida close by on a phone after the last change.
+The other half of the scenes on a phone; most of dusk on the computer; the player's own face in this round.

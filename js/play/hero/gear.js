@@ -177,7 +177,13 @@ export function gear(C, STUFF, SLOT, tools) {
       },
       open = (x, y, z) => (z < 0.0 ? 0.1 : (hypot(x / 0.063, (y - H + 0.031) / 0.0905) - 1) * 0.06);
     cloth(
-      { solid: hang, hems: [open, (x, y, z) => y - 1.375 + 0.085 * ss(0.02, 0.1, z) * ss(0.13, 0.02, abs(x)) + 0.05 * ss(-0.02, -0.1, z)], thick: 0.0022, back: 0.012, girth: 0.09 }, // prettier-ignore
+      {
+        solid: hang,
+        hems: [open, (x, y, z) => y - 1.375 + 0.085 * ss(0.02, 0.1, z) * ss(0.13, 0.02, abs(x)) + 0.05 * ss(-0.02, -0.1, z)],
+        thick: near ? 0.0022 : 0.006,
+        back: 0.012,
+        girth: 0.09,
+      }, // prettier-ignore; on a coarse net a thin fold comes out through the front
       X(0.2, 0.011),
       lines(1.27, H + 0.15, 0.011 * s),
       lines(-0.17, 0.17, 0.011 * s),
