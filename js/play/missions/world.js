@@ -764,14 +764,14 @@ const LOOSE = {
     m.stand = { y };
     m.tall = caught ? 0.42 : 0.52;
     if (caught) {
-      if (m.sat) return onNose('glasses', m.g);
+      if (m.sat) return m.bare || onNose('glasses', m.g);
       off(m);
       m.turned = atan2(me.E - m.E, me.N - m.N);
       m.sat = m.g = play.animals?.put?.({ kind: 'macaque', id: 'story/runaway', E: m.E, N: m.N, y, yaw: PI / 2 - m.turned, pose: 'sit', scale: 1.15, seed: 77 }); // prettier-ignore
       if (m.g) m.g.beast.chin = 0.95;
       return m.g?.look('me');
     }
-    if (m.sat) (off(m), (m.g = m.sat = null));
+    if (m.sat) (off(m), (m.g = m.sat = m.bare = null));
     m.g ??= play.animals?.puppet?.({ kind: 'macaque', id: 'story/runaway', scale: 1.15, seed: 77 });
     m.turned = (m.turned ?? m.yaw) + turn(m.yaw - (m.turned ?? m.yaw)) * 0.12;
     m.g?.put(x, y, z, PI / 2 - m.turned, m.v, min(0.1, (now - (m.at ?? now - 16)) / 1000));
@@ -809,7 +809,7 @@ function onNose(id, g) {
 // the same before the eyes of a person
 function onFace(id, { body: b, fresh }) {
   if (fresh || !b?.p || !isFinite(b.p[BONE.head * 3])) return things.wear(id, null);
-  const [o, front, top] = [[0, 1.6, 0.1], [0, 1.6, 1.1], [0, 2.6, 0.1]].map((v) => b.point(BONE.head, ...v)),
+  const [o, front, top] = [[0, 1.515, 0.1], [0, 1.515, 1.1], [0, 2.515, 0.1]].map((v) => b.point(BONE.head, ...v)),
     size = b.scale || 1,
     [f, u] = [front, top].map((q) => q.map((v, i) => (v - o[i]) / size)),
     R = [0, 1, 2].flatMap((i) => { const [j, k] = [(i + 1) % 3, (i + 2) % 3]; return [f[i], u[i], f[j] * u[k] - f[k] * u[j]]; }); // prettier-ignore
@@ -967,6 +967,8 @@ function scene(spec, run) {
     W.stage = framed = null;
     KEY.uKeyCol.value.set(0, 0, 0);
     home = [me.E, me.N];
+    // whoever was caught has given back what it took
+    for (const m of movers.values()) if (m.sat && !m.bare) ((m.bare = true), things.wear('glasses', null));
     things.show(null);
     if (ctx.C.pilot === shoot) {
       ctx.C.pilot = before_;

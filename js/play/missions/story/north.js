@@ -112,7 +112,7 @@ export default [
         ['yao', 'ใครน่ะ เข้ามาใกล้ ๆ ...ใกล้อีก', 'Who’s there? Come closer. ...Closer.'],
         ['yao', 'แว่นฉันหายบนรถไฟเมื่อหกปีก่อน ฉันก็อยู่ของฉันได้', 'Lost my glasses on the train six years ago. I manage.'],
         ['you', '(ยื่นแว่น)', '(holds out the glasses)', { act: 'give', wait: 1.6, shot: ['insert', 'glasses'] }],
-        ['crowd', '(มือเล็ก ๆ ขนเยอะ ๆ หยิบไปก่อน)', '(a small hairy hand takes them first)', { wait: 3.4, walk: ['monkey', [[-3.2, 1.5], [-0.35, 0.75], [-7, 6]], { v: 4, takes: 'glasses' }], shot: ['wide', 'yao'] }],
+        ['crowd', '(มือเล็ก ๆ ขนเยอะ ๆ หยิบไปก่อน)', '(a small hairy hand takes them first)', { wait: 4, walk: ['monkey', [[-3.2, 1.5], [-0.35, 0.75], [-7, 6]], { v: 4, takes: 'glasses' }], shot: ['spot', [2.5, 0.1, 0.8], [-0.6, 0.95, 0.12], 46] }],
         ['yao', 'ขอบใจนะ ...อ้าว ไหนล่ะ', 'Thank you, dear. ...Well? Where are they?'],
       ], { scene: { hour: 9 } }), // prettier-ignore
       chase('monkey', ['lop-prang', 'lop-lawn-w', 'lop-lawn-n', 'lop-lawn-e', 'lop-lawn-s'], {
@@ -175,7 +175,7 @@ export default [
       scene(
         {
           at: 'lop-prang',
-          cast: { yao: [0.4, 1.9, 195, 'sit'], monkey: null },
+          cast: { yao: [0.4, 1.9, 195, 'sit'] },
           you: [-0.5, 0, 15],
           shots: {
             0: ['close', 'yao'],
@@ -437,7 +437,7 @@ export default [
         r: 18,
         goal: ['ขึ้นดอยสุเทพ อย่าให้ข้าวซอยหก', 'Up Doi Suthep. Mind the khao soi.'],
         carry: 'khaosoi',
-        time: 250,
+        time: 340,
         talk: [
           [['crowd', 'โค้งหนึ่ง! ...สอง! ...เบา ๆ น้ำข้าวซอย!', 'Bend one! ...Two! ...Gently! The soup!', { at: 0.15 }]],
           [
