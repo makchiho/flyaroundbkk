@@ -124,3 +124,6 @@ more by 0.28 M triangles less than its processor loses, nobody has measured. `be
 Is anything missing? `tools/dev/fast/veil.cjs` stops the clock while somebody walks and draws the same moment with and without: 0.000 % of the dots at 14 moments in Siam, 3 in Yaowarat in the evening, and 9 more after the
 last change; on a computer (2) no more than the drawing wavers by itself. It found what counting had not at first: fronts counted from their wrong side, and shops missing behind the hall of Siam Center.
 `tools/test/behind.mjs` asks the same of made-up towns. Pairs against th/next, two in Siam and two from the air: only cars and people differ. The change to a lighter copy was not watched in motion.
+
+Yaowarat at eye level, one place, by day: 902 thousand, 196 calls, 197 thousand seen; the skyline takes away only 17. The rows there are ordinary houses, not hand-made fronts: 155 thousand triangles of boxes drawn, 2 seen.
+**Next, if wanted**: the ordinary houses of the squares nearby as fronts too. Their boxes are upright walls from the ground up, but on foot js/th/houses/near.js puts others in their place, with passages one can look through; those must not count.
