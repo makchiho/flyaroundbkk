@@ -222,7 +222,6 @@ const unfold = (a) => {
   return out;
 };
 let seen = null;
-const spotted = [0, 0, 0, 0];
 const density = () => sim.busy((day.h = hour)) * (Q.near < 2000 ? 0.5 : 1);
 export function init() {
   lights.init();
@@ -425,6 +424,14 @@ function around(eye) {
   return about;
 }
 const fwd = new THREE.Vector3();
+// would nobody notice what comes or goes at x, y (north)? Far enough off, or behind the lens and not so near that it was there a moment ago
+const lens = new Float64Array(5), // x, y, where it points, and how far is far enough, squared
+  unseen = (x, y) => {
+    const dx = x - lens[0],
+      dy = y - lens[1],
+      d = dx * dx + dy * dy;
+    return d > lens[4] || (d > sim.seen.NEAR ** 2 && dx * lens[2] + dy * lens[3] < 0);
+  };
 // Whatever is not of the simulation and stands or drives about all the same: vehicles that players left or steer (js/play/vehicles.js).
 // f(show, eye, dt) is asked every frame and calls show(model, d2, x, y, z, heading, colour, variant + 8 * tone, pitch, roll, spin, flags + seed,
 // clear metres ahead + v / 30, bare): bare gives light and shadow only, for what draws itself
@@ -481,6 +488,12 @@ export function update(dt, eye) {
   const L = (lights.uni.uLights.value = Math.max(rise(0.12, 0.6, night), 0.75 * weather.rain));
   lights.uni.uMist.value = 0.012 * night + 0.1 * weather.rain + 0.05 * weather.haze;
   renderer.getDrawingBufferSize(lights.RES.value);
+  lens[0] = eye.x;
+  lens[1] = -eye.z;
+  lens[2] = fwd.x;
+  lens[3] = -fwd.z;
+  lens[4] = Math.max(reach * 0.8, sim.seen.NEAR) ** 2;
+  sim.seen.not = unseen;
   const dens = density(),
     fresh = stream(eye, dens) > sim.alive() * 0.15;
   // on the way new streets begin far off and even out by themselves: a run ahead would take 60 ms and move every car in sight
@@ -491,21 +504,13 @@ export function update(dt, eye) {
   seen = dens;
   if (!rolled) roll(dt);
   rolled = false;
-  const far2 = (reach * 0.8) ** 2,
-    hidden = (w, p) => {
-      net.at(w, p, 0, spotted);
-      const x = spotted[0] - eye.x,
-        y = -spotted[1] - eye.z,
-        d = x * x + y * y;
-      return d > far2 || (d > 8100 && x * fwd.x + y * fwd.z < -15);
-    };
   // right behind the back of somebody on foot, who does not stand there
   const spot = (x, y, h) =>
     sim.guests.length > 0 &&
     Math.abs(h - eye.y) < 9 &&
     (x - eye.x) * fwd.x + (-y - eye.z) * fwd.z < -3 &&
     sim.guests.every((u) => Math.hypot(u.x - x, u.y - y) > 14);
-  if (reach) sim.regulate(dens, hidden, false, Math.min(dt, 1.2), spot);
+  if (reach) sim.regulate(dens, null, false, Math.min(dt, 1.2), spot);
   mouths.tick(Math.min(dt, 0.2));
   express.tick(Math.min(dt, 0.2), eye);
 
