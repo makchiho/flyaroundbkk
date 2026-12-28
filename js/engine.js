@@ -2558,6 +2558,7 @@ class Quarter {
       z = -(GY + j * n * 5000);
     this.n = n;
     this.sets = [];
+    this.room = new THREE.Box3(); // nothing built yet: the page may measure anew before that
     this.u = {
       uCell: v(new V3(x, z, n * 5000)),
       tPhoto: noTex,

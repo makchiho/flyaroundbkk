@@ -181,7 +181,7 @@ export class Minds {
     p.t += dt;
     p.calm = max(0, p.calm - dt);
     p.held = max(0, p.held - dt);
-    if (p.act && LAST[p.act] && p.t > LAST[p.act]) p.act = null;
+    if (p.act && p.t > (LAST[p.act] ?? (p.told && p.act !== p.base ? 6 : 1e9))) p.act = null; // in a story nobody goes on sweeping for ever
     if (p.ridden) {
       // on the back of a pick-up (aboard.js), which takes them along
       if (this.sign === 'wave' && !p.answered && p.d < 18 && !p.act)
@@ -269,8 +269,17 @@ export class Minds {
       }
       if ((p.with || p.facing) && p.go < 0.6) to = atan2(me.x - p.x, -(me.z - p.z));
       else if (p.speed > 0.5 && (p.ring || p.roof || !rounds) && s > 0.3) to = atan2(mx, -mz);
+      // somebody of a story who stands there turns to whom they look at, as far as the neck does not reach easily, and stays so: with every line
+      // to and fro would be a weathercock
+      const quiet = p.told && !p.seat && !p.base && p.go < 0.1;
+      if (quiet && p.eyes) {
+        const at = atan2(p.eyes[0] - p.x, -(p.eyes[2] - p.z)),
+          off = turnTo(at - (p.stand ?? p.home));
+        if (abs(off) > 0.8) p.stand = at - Math.sign(off) * 0.35;
+      } else if (!quiet || p.fresh) p.stand = null;
+      if (quiet && !p.facing && !p.with) to = p.stand ?? to;
       if (p.fresh) p.yaw = to;
-      p.yaw = turnTo(p.yaw + clamp(turnTo(to - p.yaw) * ease(6, dt), -5 * dt, 5 * dt));
+      p.yaw = turnTo(p.yaw + clamp(turnTo(to - p.yaw) * ease(6, dt), (quiet ? -2.2 : -5) * dt, (quiet ? 2.2 : 5) * dt));
       p.steps += (p.speed * dt) / max(0.5, p.stride || 1.35);
       p.fresh = false;
     }

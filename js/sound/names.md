@@ -560,6 +560,19 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 ## rocket
 - `rocket.fizz` n 1, -28 at 12 m, to 260 m
 
+## hit
+- `hit.plastic` n 4, -23 at 4 m, to 110 m
+- `hit.wood` n 4, -21 at 4 m, to 130 m
+- `hit.metal` n 4, -21 at 4 m, to 160 m
+- `hit.clay` n 3, -22 at 4 m, to 110 m
+- `hit.cloth` n 3, -28 at 4 m, to 60 m
+- `hit.leaves` n 3, -26 at 4 m, to 80 m
+
+## fall
+- `fall.plastic` n 4, -30 at 3 m, to 60 m
+- `fall.wood` n 4, -29 at 3 m, to 70 m
+- `fall.metal` n 4, -28 at 3 m, to 90 m
+
 ## engines
 
 `sound.engine(kind)`: scooter, bigbike, tuktuk, car, taxi, sports, suv, pickup, songthaew, van, bus, truck, etan, longtail, speedboat, jetski, ferry, loco, electric, bicycle, samlor, rowboat
