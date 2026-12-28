@@ -3,6 +3,7 @@
 //   world.ground(x, z, y) -> { y, nx, ny, nz, kind, grip? }                  the highest surface not more than 1.2 m above y
 //   world.push(x, z, r, y, h, out)                                           out of walls and posts, see js/play/solid.js
 //   world.others(x, z, r) -> [{ x, z, a, hl, hw, y0, y1, vx, vz, m, hit? }]  vehicles as boxes: heading, half length, half width, mass
+//   world.bodies(x, z, r) -> people, see bodies() in wheels-thing.js
 //   world.water(x, z) -> height or null;   world.wet 0..1
 // The numbers of each vehicle are in js/play/vehicles-specs.js.
 import { G, cl, mix, ss, table } from './wheels-body.js';
@@ -201,9 +202,9 @@ export class Rig extends Thing {
     b.F[0] -= air * b.v[0];
     b.F[1] -= air * b.v[1] + S.mass * G + (S.wing && on ? S.wing * vv * vv : 0);
     b.F[2] -= air * b.v[2];
-    if (this.walk && on && v > -1) {
-      b.F[0] -= R[0] * this.walk * S.mass * 1.2;
-      b.F[2] -= R[2] * this.walk * S.mass * 1.2;
+    if (this.walk && on && v > -1.6) {
+      b.F[0] -= R[0] * this.walk * S.mass * 2.4;
+      b.F[2] -= R[2] * this.walk * S.mass * 2.4;
     }
     if (on) {
       if (this.air > 0.3) this.tell('land', min(2, this.air), b.p);
@@ -256,11 +257,12 @@ export class Rig extends Thing {
       drift = v > 3 ? atan2(side + yaw * (S.wheels[0].x - S.cg[0]), v) : 0,
       peak = S.peak || 0.12,
       most = min(S.lock, atan((this.base * mu * G) / max(v * v, 1)) + peak * 0.7), // no more lock than the tyres can use,
-      lock = mix(S.lock / (1 + fast * 0.05), most, this.assist), // all of it as the help fades
+      lock = (this.locked = mix(S.lock / (1 + fast * 0.05), most, this.assist)), // all of it as the help fades
       // into the slide, as a driver would
       against = abs(drift) > 0.03 ? drift * mix(0.5 + 0.45 * this.assist, 0.45, this.loose) : 0,
-      aim = cl(this.want * lock + against, -S.lock, S.lock),
-      rate = (abs(this.want) < 0.05 ? 5.2 : 3.6 / (1 + fast * 0.022)) * quick * (S.quick || 1) * S.lock;
+      aim = cl(this.along(this.want * lock) + against, -S.lock, S.lock),
+      // from the middle to full lock in a tenth of a second at any speed, and never slower than the hands of a good driver
+      rate = max(lock * 11.5, 3 * S.lock) * quick * (S.quick || 1);
     this.steer += cl(aim - this.steer, -rate * h, rate * h);
     // A hand on its shoulder. It may turn as fast as the bend that the tyres hold, and not run sideways; behind the hand brake it is
     // only kept from going round like a top.
@@ -278,10 +280,13 @@ export class Rig extends Thing {
       }
     }
     if (v < 4) return;
-    const bend = min(abs(v * tan(this.want * lock)) / this.base, (mu * G) / v) * sign(this.want),
+    const go = this.along(this.want),
+      bend = min(abs(v * tan(go * lock)) / this.base, (mu * G) / v) * sign(go),
       extra = sign(yaw) === sign(yaw - bend) ? yaw - bend : 0,
       askew = atan2(side, v), // to the right
-      held = -extra * 6 + sign(askew) * max(0, abs(askew) - 0.09) * 9,
+      // the nose comes round at once, and does not wait until the tyres have made up their minds
+      eager = extra || fast < 4 || !this.wheels[0].on ? 0 : cl(bend - yaw, -0.6, 0.6) * (S.eager ?? 5),
+      held = -extra * 6 + sign(askew) * max(0, abs(askew) - 0.09) * 9 + eager,
       spin = abs(yaw) > 1.7 ? -(yaw - sign(yaw) * 1.7) * 6 : 0,
       k = -mix(held, spin, this.loose) * b.I[1] * this.assist;
     for (let i = 0; i < 3; i++) b.T[i] += R[3 + i] * k;
@@ -342,7 +347,9 @@ export class Rig extends Thing {
       aim = cut ? max(rpm, slips) : max(E.idle, mix(rpm, E.idle + this.gas * E.max * 0.6, 0.35));
     this.revs += (min(aim, E.max * 1.02) - this.revs) * min(1, h * (E.brisk || 12));
     const over = rpm > E.max,
-      t = over ? 0 : table(E.torque, this.revs) * this.gas * (1 - 0.8 * this.assist * ss(0.7, 1.6, this.spun)),
+      // it pulls harder than the real one while it is slow: nobody waits eleven seconds for a hundred in a game
+      zip = mix(S.zip || 1, 1, ss(0.45, 1, fast / (S.zipTo || 40))),
+      t = over ? 0 : table(E.torque, this.revs) * this.gas * zip * (1 - 0.8 * this.assist * ss(0.7, 1.6, this.spun)),
       // the engine drags when nobody feeds it
       drag =
         (1 - this.gas) *
@@ -401,13 +408,13 @@ export class Rig extends Thing {
     const vl = V[0] * fx + V[1] * fy + V[2] * fz,
       vs = V[0] * rx + V[1] * ry + V[2] * rz,
       // a tyre pressed twice as hard does not hold twice as well
-      top = max(0.1, w.mu * (1 - 0.07 * (w.N / w.load - 1)) * (hand && !S.two ? 0.88 : 1)) * w.N,
+      top = max(0.1, w.mu * (1 - 0.07 * (w.N / w.load - 1)) * (hand ? (S.two ? 0.7 : (S.tail ?? 0.88)) : 1)) * w.N,
       m = (S.mass * w.N) / max(sum, 1), // the part of the vehicle that this wheel has to hold
       gl = -G * fy, // what the slope pulls
       gs = -G * ry,
       helped = this.assist > 0.3;
     // ---- along ----
-    const locks = hand ? S.mass * G * (S.two ? 0.26 : 0.45) : 0;
+    const locks = hand ? S.mass * G * (S.two ? 0.3 : 0.45) : 0;
     let brake = this.brakes * S.brake * (w.brake ?? 1 / this.wheels.length) + locks,
       ask = Td / w.r - g.s.drag * w.N * cl(vl * 2, -1, 1);
     if (helped && !hand) {
@@ -475,8 +482,8 @@ export class Rig extends Thing {
       // how far it may lean here: by the grip, and by how tight the bars turn
       hold = min(T.lean, atan(mu * mix(1.05, 0.88, this.assist))),
       most = min(tan(hold) * G, (v * v * tan(S.lock * 0.8)) / this.base),
-      aim = v > 0 ? atan((this.want * most) / G) : 0,
-      rate = T.quick * quick * (0.55 + 0.45 * ss(2, 12, fast)),
+      aim = v > 0 ? atan((this.along(this.want) * most) / G) : 0,
+      rate = T.quick * quick * (0.9 + 0.7 * ss(2, 12, fast)),
       off = aim - this.lean;
     this.tilt = -asin(cl(R[7], -1, 1)); // to the right
     this.lean += cl(off, -rate * h, rate * h) * min(1, 0.25 + abs(off) * 3);
@@ -484,14 +491,14 @@ export class Rig extends Thing {
     const bend = (G * tan(cl(this.tilt, -1, 1))) / max(v * v, 4),
       turns = -(b.w[0] * R[3] + b.w[1] * R[4] + b.w[2] * R[5]),
       side = R[6] * b.v[0] + R[7] * b.v[1] + R[8] * b.v[2],
-      slow = this.want * S.lock,
+      slow = this.along(this.want) * S.lock,
       carve = atan(bend * this.base) + (v > 4 ? cl(bend * v - turns, -1, 1) * 0.1 + atan2(side, v) * 0.7 : 0);
     this.steer += (cl(mix(slow, carve, ss(1.5, 5, fast)), -S.lock, S.lock) - this.steer) * min(1, h * 14);
   }
   hold(h, on) {
     const { R, w, T, I } = this.body,
       roll = w[0] * R[0] + w[1] * R[1] + w[2] * R[2],
-      k = on ? 7.5 : 3.5,
+      k = on ? 11 : 3.5,
       // the balance answers for all of the rolling; what tyres and weight do to it is the rider's business
       need = (k * k * (this.lean - this.tilt) - 1.9 * k * roll) * I[0] - (T[0] * R[0] + T[1] * R[1] + T[2] * R[2]);
     for (let i = 0; i < 3; i++) T[i] += R[i] * need;
@@ -515,7 +522,7 @@ export class Rig extends Thing {
       if (deep <= 0) continue;
       const N = [g.nx, g.ny, g.nz],
         hard = b.meet(P, N, 0.12, 0.5);
-      if (hard > 1.2) this.tell('bump', hard, P);
+      if (hard > 1.2) this.tell('bump', hard, P, 'ground');
       this.scraping = max(this.scraping, min(1, hypot(b.v[0], b.v[2]) / 12));
       for (let k = 0; k < 3; k++) b.p[k] += N[k] * min(deep, 0.25) * 0.3;
     }
@@ -536,10 +543,10 @@ export class Rig extends Thing {
     if (this.S.two && !this.down && (abs(this.tilt) > 1.25 || up < 0.2)) this.fall(2);
     if (this.down) {
       this.lying += h;
-      if (this.lying > 2.2 && v < 0.8) this.right();
+      if (this.lying > 1.5 && (v < 1.5 || this.lying > 2.1)) this.right();
     } else if (up < 0.35 || (up < 0.75 && !on)) {
-      this.over += v < 1.2 ? h : h * 0.2;
-      if (this.over > 2.4) this.right();
+      this.over += v < 2 ? h : h * 0.45;
+      if (this.over > 1.3) this.right();
     } else this.over = 0;
     const w = world.water?.(b.p[0], b.p[2]) ?? null,
       was = this.wading;
