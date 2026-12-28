@@ -36,6 +36,17 @@ for (const ride of ['taxi', 'tuktuk', 'scooter', 'van']) {
     tick(1);
     check(ride, 'is here from the first picture on', born < 25, `${born.toFixed(0)} m off`);
     check(ride, 'is at the wheel', play.mode === 'drive' && play.ride);
+    if (ride !== 'scooter') {
+      // set down on the bare ground before the street was there, which then comes to lie over it
+      const low = play.me.y,
+        top = low + 1.6,
+        late = (x, z, y) => (y > top - 1.2 ? { y: top, kind: 'asphalt' } : null);
+      solid.layers.push(late);
+      tick(1.5);
+      check(ride, 'comes up out of the street', Math.abs(play.me.y - top) < 0.15, `${(play.me.y - low).toFixed(2)} m`);
+      solid.layers.splice(solid.layers.indexOf(late), 1);
+      tick(2);
+    }
     tick(1.5, { gas: 1 });
     const gone = Math.hypot(play.me.x - q.x, play.me.z - q.z);
     check(ride, 'drives off', gone > 1, `${gone.toFixed(1)} m`);

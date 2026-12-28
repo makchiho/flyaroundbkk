@@ -28,6 +28,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `party street`: crowd.night, laugh.woman every 9 s, laugh.man every 11 s, shout.man every 40 s, shout.woman every 60 s, crowd.cheer every 50 s
 - `kitchen`: fry, wok.clank every 8 s, mortar every 14 s, knife every 9 s
 - `river kitchen`: water.lap, crowd.night, fry, plates every 5 s, talk.woman every 9 s, talk.man every 11 s, wok.clank every 13 s, laugh.woman every 37 s, laugh.man every 53 s
+- `shadow play`: 
 - `northern band`: band.north
 - `ghost drums`: dance.ghosts
 - `ghost bells`: dance.bells
@@ -540,6 +541,13 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## clap
 - `clap.few` n 3, -30 at 3 m, to 50 m
+
+## shadow
+- `shadow.pi` goes on, -26 at 6 m, to 170 m
+- `shadow.band` goes on, -21 at 6 m, to 170 m
+- `shadow.clown` n 12, -20 at 5 m, to 75 m
+- `shadow.hermit` n 3, -22 at 5 m, to 75 m
+- `shadow.giant` n 3, -20 at 5 m, to 75 m
 
 ## engines
 
