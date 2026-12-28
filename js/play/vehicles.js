@@ -14,6 +14,7 @@ import { SPECS, LIST } from './vehicles-specs.js';
 import { MODELS, modelOf } from '../traffic/models.js';
 import { paintOf } from './garage/index.js';
 import { play } from './index.js';
+import { bank } from './bank.js';
 import * as solid from './solid.js';
 import { among } from './lanes.js';
 import { each } from '../traffic/about.js';
@@ -689,6 +690,11 @@ export function room(id, x, z, yaw = null, me = null) {
         a = atan2(-uz, ux);
       if (free(px, pz, a, g.y)) return { x: px, z: pz, y: g.y, a };
     }
+  }
+  // no street, and only water here: on the bank then, not at the bottom
+  if (solid.wet(x, z) !== null) {
+    const dry = bank(x, z, S, me);
+    if (dry) return dry;
   }
   const g = solid.ground(x, z, level(x, z));
   return { x, z, y: g.y, a: yaw === null ? 0 : PI / 2 - yaw };
