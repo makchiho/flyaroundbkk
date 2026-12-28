@@ -58,20 +58,15 @@ export function build(P) {
     g.ink('wash', WHITE, { age: 0.5, glow: 0.5 }).box(0, 0, 90, 36, LOW, 16, { no: 'Y' });
     g.ink('slabs', 0xb9b0a0, { age: 0.4 }).flat([[-18, 83], [-18, 98], [18, 98], [18, 83]], LOW + 0.01); // prettier-ignore
   });
-  P.part('stairs', { near: 190, close: 26 }, (g) => {
-    P.steps(g, { x: 0, z: 98, w: 24, y: LOW, rise: 0.165, tread: 0.34, mat: 'granite', cheeks: 0.7 });
-    for (const a of [90, 180, 270]) g.at(0, 0, 0, a, 1, (g) => flight(g, TERRACE + 0.5, LOW, 9)); // prettier-ignore
-    for (const a of SIDES)
-      g.at(
-        0,
-        LOW,
-        0,
-        a,
-        1,
-        (g) =>
-        g.at(0, 0, 76 + 16 * 0.34, 0, 1, (g) => nagaStair(g, 16, a ? 7 : 11, { rise: (HIGH - LOW) / 16, tread: 0.34, r: 0.32, head: 2.3, mat: 'granite', colour: 0x3a7a4c })), // prettier-ignore
-      );
-  });
+  // the great stair in the north, and one on every other side: a part for each, for nobody sees two of them from near
+  for (const a of SIDES)
+    P.part('stair ' + a, { near: 120, close: 26 }, (g) => {
+      if (!a) P.steps(g, { x: 0, z: 98, w: 24, y: LOW, rise: 0.165, tread: 0.34, mat: 'granite', cheeks: 0.7 });
+      g.at(0, 0, 0, a, 1, (g) => {
+        if (a) flight(g, TERRACE + 0.5, LOW, 9);
+        g.at(0, LOW, 76 + 16 * 0.34, 0, 1, (g) => nagaStair(g, 16, a ? 7 : 11, { rise: (HIGH - LOW) / 16, tread: 0.34, r: 0.32, head: 2.3, mat: 'granite', colour: 0x3a7a4c })); // prettier-ignore
+      });
+    });
   // white balustrades along both edges and round the block of the stair
   const rail = [
     ...round4(TERRACE - 0.4, 2.6, 6).filter((a) => sin((a * PI) / 180) * 87 > 19 || sin((a * PI) / 180) * 87 < -19 || cos((a * PI) / 180) < 0).map((a) => [...at(TERRACE - 0.4, a), LOW, a]), // prettier-ignore

@@ -3,7 +3,9 @@
 const { chromium, devices } = require('playwright');
 const [url, ...ids] = process.argv.slice(2);
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = await chromium.launch({
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  });
   const c = await b.newContext({ ...devices['iPhone 15'], viewport: { width: 170, height: 96 }, deviceScaleFactor: 1 }),
     p = await c.newPage(),
     base = new URL('.', url).pathname;
@@ -17,10 +19,16 @@ const [url, ...ids] = process.argv.slice(2);
     const wrap = (k, f) => { const was = G[k]; G[k] = function (...a) { f.call(this, a); return was.apply(this, a); }; }; // prettier-ignore
     wrap('bindBuffer', ([t, q]) => (bound[t] = q));
     wrap('deleteBuffer', ([q]) => size.delete(q));
-    wrap('bufferData', ([t, d, , , n]) => bound[t] && size.set(bound[t], typeof d === 'number' ? d : n ? n * (d.BYTES_PER_ELEMENT || 1) : (d?.byteLength ?? 0)));
+    wrap(
+      'bufferData',
+      ([t, d, , , n]) =>
+        bound[t] && size.set(bound[t], typeof d === 'number' ? d : n ? n * (d.BYTES_PER_ELEMENT || 1) : (d?.byteLength ?? 0)),
+    );
   });
   await p.goto(url);
-  await p.waitForFunction(() => window.B?.E && document.querySelector('#load')?.classList.contains('done'), null, { timeout: 500000 });
+  await p.waitForFunction(() => window.B?.E && document.querySelector('#load')?.classList.contains('done'), null, {
+    timeout: 500000,
+  });
   await p.evaluate(async (base) => {
     const { play } = await import(base + 'js/play/index.js'),
       T = await import(base + 'js/th/index.js'),
@@ -64,13 +72,28 @@ const [url, ...ids] = process.argv.slice(2);
       const own = new Set(), map = new Set(); // prettier-ignore
       let shapes = 0, pictures = 0; // prettier-ignore
       for (const m of P?.meshes ?? []) {
-        for (const a of [...Object.values(m.geometry.attributes), m.geometry.index]) { const q = a?.isInterleavedBufferAttribute ? a.data : a; if (q && !own.has(q)) (own.add(q), (shapes += q.count * (q.stride ?? q.itemSize) * (q.array?.BYTES_PER_ELEMENT ?? { Uint16: 2, Int16: 2, Uint8: 1, Int8: 1 }[q.kind] ?? 4))); } // prettier-ignore
+        for (const a of [...Object.values(m.geometry.attributes), m.geometry.index]) { const q = a?.isInterleavedBufferAttribute ? a.data : a; if (q && !own.has(q)) (own.add(q), (shapes += q.count * (q.stride ?? q.itemSize) * (q.elementSize ?? q.array?.BYTES_PER_ELEMENT ?? 4))); } // prettier-ignore
         for (const u of [m.material].flat().flatMap((q) => Object.values(q?.uniforms ?? {}))) { const t = u?.value; if (t?.isTexture && !map.has(t)) (map.add(t), (pictures += (t.image?.width ?? 0) * (t.image?.height ?? 0) * (t.image?.depth ?? 1) * 4)); } // prettier-ignore
       }
       by.shapes = mb(shapes);
       by.pictures = mb(pictures);
-      by.parts_ = (P?.parts ?? []).length;
-      return { card: mb(window.__card()), slim: window.B.E.Q.slim, by, stand: [...T.standing.values()].map((o) => o.id + ' ' + o.state + (o.rough ? ' rough' : '')).join(', ') };
+      // which parts and rows of copies have the most triangles there now, and how full the pages of the pool are
+      const T3 = {}; // prettier-ignore
+      let used = 0, room = 0; // prettier-ignore
+      for (const g of P?.pool?.pages ?? []) {
+        for (const e of [...g.near, ...g.far]) { const n = (e.set?.name ?? P.parts[e.k]?.name) + ' ' + e.level; T3[n] = (T3[n] ?? 0) + e.count / 3; } // prettier-ignore
+        const all = g.q.attributes.position.count;
+        room += all;
+        used += all - g.corners.free.reduce((a, f) => a + f[1], 0);
+      }
+      by.full = +(used / room).toFixed(2);
+      by.top = Object.entries(T3).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, n]) => `${k}: ${(n / 1000).toFixed(1)}k`).join(', '); // prettier-ignore
+      return {
+        card: mb(window.__card()),
+        slim: window.B.E.Q.slim,
+        by,
+        stand: [...T.standing.values()].map((o) => o.id + ' ' + o.state + (o.rough ? ' rough' : '')).join(', '),
+      };
     };
   }, base);
   const s = await c.newCDPSession(p);
