@@ -363,8 +363,12 @@ function clear(left, sec) {
 }
 /** is a worker there at the moment? */
 export const busy = () => !!(staff.maker || staff.radio);
-/** what lies ready, the greatest first: [[name, MB], ...] */
-export const stock = () => [...store].filter(([, s]) => s.buffer).map(([k, s]) => [k, +(s.bytes / 1e6).toFixed(2)]).sort((a, b) => b[1] - a[1]); // prettier-ignore
+/** what lies ready, the greatest first: [[name, MB, seconds since it was last heard; 0: it sounds], ...] */
+export const stock = () =>
+  [...store]
+    .filter(([, s]) => s.buffer)
+    .map(([k, s]) => [k, +(s.bytes / 1e6).toFixed(2), s.busy ? 0 : Math.ceil(ctx.currentTime - s.used)])
+    .sort((a, b) => b[1] - a[1]);
 export function need(key, message, then, soon = false) {
   let s = store.get(key);
   if (!s) {

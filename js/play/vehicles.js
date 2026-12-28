@@ -113,7 +113,7 @@ export function solids(x, z, r, out = []) {
   each(x, z, r + 8, (v) => {
     if (v.rx === undefined || v.an === undefined || v.fade > 0.5) return;
     out.push(box(v, modelIn(v), (v.x + v.rx) / 2, (v.h + v.rh) / 2, -(v.y + v.ry) / 2, v.an, v.v, { from: 'traffic', v, id: nameOf(modelIn(v), v.vr) })); // prettier-ignore
-  });
+  }, Tr.sim); // prettier-ignore
   for (const s of stands)
     if (!s.driven && abs(s.x - x) < r + 8 && abs(s.z - z) < r + 8)
       out.push(box(s, s.k, s.x, s.y, s.z, s.a, s.vx * cos(s.a) - s.vz * sin(s.a), { from: 'stand', v: s, id: s.id }));

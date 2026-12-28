@@ -3,6 +3,7 @@
 // URL: a packed page (node tools/build.mjs) for the numbers. --names: takes a profile as well and says which functions the time went to, all in all and in
 // every task over 50 ms; for that the URL of an unpacked checkout, or the names are those of the packer. The profile itself costs time: its numbers are not
 // for the table.
+// The version that is online (branch main) knows no feet and no car: there --only bangkok,fly. Over Bangkok both fly 110 m high.
 // This machine has no graphics card, so nothing is drawn once the page is open: every order to draw is counted and dropped. What is left is the page's own
 // work, scripts and what they hand to the card. frame: milliseconds of all that runs in a frame's callbacks, middle, slowest hundredth, slowest;
 // Whether water is in sight is asked of the card, which says no here: reflections are not in these numbers (none of the ways runs along water).
@@ -76,10 +77,11 @@ const before = () => {
 };
 
 // in the page: takes somebody along the way. The hands are the player's own: play.read fills play.input as the keys would
-const begin = async ({ kind, line, ref, geo }) => {
+const begin = async ({ kind, line, ref, geo, high }) => {
   const R = window.__fast,
     { B } = window,
-    { play } = B.mods.play,
+    old = !B.mods.play, // the city as it was before anybody could walk: only the bird
+    play = B.mods.play?.play ?? { me: { y: 0 }, mode: 'fly' },
     { hypot, atan2, PI, min, max, abs } = Math,
     wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
     scene = (E, N) => {
@@ -89,8 +91,8 @@ const begin = async ({ kind, line, ref, geo }) => {
   const P = [];
   for (let i = 0; i < line.length; i += 2) P.push([line[i], line[i + 1]]);
   const yaw0 = atan2(P[1][0] - P[0][0], P[1][1] - P[0][1]);
-  await play.jump(P[0][0], P[0][1], { mode: 'foot', yaw: yaw0, found: true });
-  for (let i = 0; i < 200 && play.mode !== 'foot'; i++) await new Promise((r) => setTimeout(r, 300));
+  if (!old) await play.jump(P[0][0], P[0][1], { mode: 'foot', yaw: yaw0, found: true });
+  for (let i = 0; i < 200 && !old && play.mode !== 'foot'; i++) await new Promise((r) => setTimeout(r, 300));
   R.go = false;
   const S = (R.state = { i: 1, back: 0, way: 0, top: 0, stuck: 0, was: null });
   const bird = B.mods.bird;
@@ -100,7 +102,12 @@ const begin = async ({ kind, line, ref, geo }) => {
     for (let i = 0; i < 200 && !play.ride; i++) await new Promise((r) => setTimeout(r, 200));
   }
   if (kind === 'fly') {
-    play.enter('fly', { sudden: true });
+    if (old) {
+      bird.enter({});
+      const [x, z] = scene(...P[0]);
+      bird.state.p.set(x, high, z);
+      bird.state.yaw = -yaw0;
+    } else play.enter('fly', { sudden: true });
     for (let i = 0; i < 100 && !bird.flying?.(); i++) await new Promise((r) => setTimeout(r, 200));
   }
   // the next point of the way that is further off than `ahead`
@@ -147,8 +154,9 @@ const begin = async ({ kind, line, ref, geo }) => {
       s.v = 30;
       s.gam = 0;
       S.floor = low;
-      s.p.y = max(s.p.y, (S.high ??= s.p.y + 60));
-      if (B.E.alt && B.E.alt() < 70) S.high += 25 * dt;
+      s.p.y = max(s.p.y, (S.high ??= high || s.p.y + 60));
+      if (high) s.p.y = high;
+      if (!high && B.E.alt && B.E.alt() < 70) S.high += 25 * dt;
     }
     const q = kind === 'fly' ? bird.state.p : play.me;
     if (S.was && !(S.was.frame !== (S.was.frame = scene(0, 0)[0]))) {
@@ -231,20 +239,20 @@ function told(profile, from, to, most) {
       p.on('console', (m) => m.type() === 'error' && wrong.push(m.text().slice(0, 160)));
       await p.addInitScript(before);
       await p.goto(url, { waitUntil: 'commit' });
-      await p.waitForFunction(() => window.B?.mods?.play?.play?.jump && document.querySelector('#load')?.classList.contains('done'), null, { polling: 500 }); // prettier-ignore
+      await p.waitForFunction(() => (window.B?.mods?.play?.play?.jump || (window.B?.mods?.bird && !window.B.mods.play)) && document.querySelector('#load')?.classList.contains('done'), null, { polling: 500 }); // prettier-ignore
       await p.evaluate(() => (window.__fast.still = true)); // from here on nothing is drawn
       const cdp = await c.newCDPSession(p);
       await cdp.send('Profiler.enable');
       await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
       for (const kind of names) {
-        const on = await p.evaluate(begin, { kind, line: kind === 'walk' ? W.foot : W.car, ref: REF[place], geo: geo(...REF[place]) }); // prettier-ignore
+        const on = await p.evaluate(begin, { kind, line: kind === 'walk' ? W.foot : W.car, ref: REF[place], geo: geo(...REF[place]), high: place === 'bangkok' ? 110 : 0 }); // prettier-ignore
         // the arrival itself is another table: until everything stands, 45 s at the most
         await p.evaluate(async () => {
           const { E } = window.B,
             t = performance.now();
           for (let calm = 0; calm < 8 && performance.now() - t < 45000;) {
             await new Promise((r) => setTimeout(r, 250));
-            calm = E.stat.want === 0 && E.idle() ? calm + 1 : 0;
+            calm = E.stat.want === 0 && (!E.idle || E.idle()) ? calm + 1 : 0;
           }
           window.__fast.go = true;
         });
@@ -271,7 +279,7 @@ function told(profile, from, to, most) {
             { frames, long, state } = R;
           R.on = false;
           R.steer = null;
-          return { frames, long, state: { ...state }, mode: window.B.mods.play.play.mode };
+          return { frames, long, state: { ...state }, mode: window.B.mods.play?.play.mode ?? 'fly' };
         });
         const row = { who: kindOf, place, kind, mode: r.mode, ride: on.ride, way: Math.round(r.state.way), back: r.state.back };
         const ms = up(r.frames.map((f) => f.ms)),
