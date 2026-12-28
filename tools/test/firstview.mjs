@@ -32,13 +32,19 @@ if (!isMainThread) {
 } else if (process.env.PART === undefined) {
   const all = names.length ? names : readdirSync(dir).filter((n) => n !== 'kit' && existsSync(new URL(n + '/place.js', dir))),
     n = Math.min(all.length, cpus().length, 4),
+    so = [], // what has come so far
+    word = setInterval(() => {
+      const r = so.join('').split('\n').filter((l) => l.startsWith('{') && l.endsWith('}')).map((l) => JSON.parse(l)); // prettier-ignore
+      console.log(`... ${r.length} arrivals so far; nearest things: ${r.sort((a, b) => b.worst - a.worst).slice(0, 5).map((q) => `${q.name} ${Math.round(q.worst * 100)} %`).join(', ')}`); // prettier-ignore
+    }, 60000),
     out = await Promise.all(
       Array.from({ length: n }, (_, i) => all.filter((_, k) => k % n === i)).map(
         (l) =>
           new Promise((ok) => {
             const p = spawn(process.execPath, [self, ...l], { env: { ...process.env, PART: 1 } });
             let s = '';
-            p.stdout.on('data', (d) => (s += d));
+            const k = so.push('') - 1; // prettier-ignore
+            p.stdout.on('data', (d) => ((s += d), (so[k] += d)));
             p.stderr.on('data', (d) => (s += d));
             p.on('close', () => ok(s));
           }),
@@ -47,6 +53,7 @@ if (!isMainThread) {
     lines = out.join('\n').split('\n').filter(Boolean),
     rows = lines.filter((l) => l.startsWith('{')).map((l) => JSON.parse(l)).sort((a, b) => b.worst - a.worst), // prettier-ignore
     say = (v) => `${Math.round(v.near * 100)} % near, ${Math.round(v.own * 100)} % of it shows the place`;
+  clearInterval(word);
   for (const l of lines) if (!l.startsWith('{')) console.log(l);
   let bad = lines.length - rows.length;
   for (const r of rows) {
