@@ -98,6 +98,8 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   tells how wide the pavement of a line is: no crash barrier (unless the land falls away), no guide post stands on one. Models in `models/plots.js`.
 - `walks.js` comes last and only fills: where nothing stands for some 10 m of a town's pavement, a bench between tubs, bins, scooters or the cabinet of
   the telephone (`telBox`, models/plots.js). Not in Bangkok.
+- `strings.js`: the bulbs over a market and in its tents go off half an hour after its last stand (kinds `festoonOut`, `tentOut`: the same without light).
+  Who minds a stand goes home when it is under its sheet (stalls.js), and the tables beside it empty with it (company.js).
 - Shops by the hour: `js/shade/opening.js`, one sum for the painted walls, the near houses, the goods and light before the doors and the upright signs. Three
   turns of trades (`TURN`); in an ordinary town about half are shut at nine, noodles and the corner store last. `LIVELY` lists where the evening is long:
   there, and in Bangkok, the older rule holds number for number (`calm()` is 0).

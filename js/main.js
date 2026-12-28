@@ -11,7 +11,8 @@ import { ui } from './ui.js';
 import { SPOTS, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
-import { sheets, waiting, queue, hold, making, apart } from './hooks.js';
+import { sheets, waiting, queue, hold, hooks, making, apart } from './hooks.js';
+import { fell } from './fell.js';
 import { stayAwake } from './doze.js';
 import { setAvenues } from './lightmap.js';
 import './townlight.js';
@@ -195,6 +196,15 @@ async function boot() {
         console.error('landmark', l.name, e.message);
       }
   };
+  // Phones let go of them while one is elsewhere in the country, and build them again on return, the nearest first
+  hooks.shift.push(() => {
+    if (!E.Q.slim) return;
+    if (home()) {
+      const e = E.camera.position,
+        d = (l) => Math.hypot(l.x - e.x, l.y + e.z);
+      LQ.sort((a, b) => d(a) - d(b));
+    } else for (const l of landmarks) if (l.o) (fell(l.o), (l.o = null), LQ.push(l));
+  });
   making.push((x, z, reach) => LQ.filter((l) => Math.hypot(l.x - x, l.y + z) < reach + 600).length);
   Tr.init();
   const about = { E, C, Tr, ll, still };
