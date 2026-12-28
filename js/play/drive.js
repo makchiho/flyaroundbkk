@@ -17,6 +17,7 @@ import * as fx from './wheels-fx.js';
 import { play } from './index.js';
 import { furnished, wheel } from './spot.js';
 import * as solid from './solid.js';
+import * as roadside from '../th/roadside/loose.js';
 import * as rear from './rear.js';
 import { view as eye, cut } from './camera.js';
 import { ahead } from './around.js';
@@ -318,6 +319,7 @@ function step(dt) {
   look(rig.body.p[0], rig.body.p[2]);
   rig.assist = play.assist;
   const h0 = rig.body.heading;
+  roadside.strike(rig, S, dt, I);
   rig.step(dt, I, world);
   on.turned = -wrap(rig.body.heading - h0);
   for (const e of rig.events) happened(e);
@@ -376,6 +378,7 @@ const lit = () => on.lamp ?? (E.G.uNight.value > 0.25 || weather.rain > 0.3 || w
 
 // ---- the last good places, for when it ends in a canal ----
 const good = [];
+let land = null; // the last of them of all, kept when the others are used up: for one that sinks far from any bank
 function safety(dt, i, v, fast) {
   const { rig, S } = on,
     b = rig.body,
@@ -386,6 +389,7 @@ function safety(dt, i, v, fast) {
     on.since = 0;
     const [E1, N1] = toCountry(x, z);
     good.push({ E: E1, N: N1, y: y - S.cg[1] + 0.1, a: b.heading, id: on.id });
+    land = S.water ? land : good.at(-1);
     if (good.length > 8) good.shift();
   }
   // the pedal down for four seconds and not a metre further (a wall is worked round by itself after one, see swing() in wheels-thing.js): on an island, against a wall, over a kerb. Behind another car one waits
@@ -420,20 +424,45 @@ function loose() {
   rig.place(p.x, p.y + 0.05, p.z, p.a);
   cut(PI / 2 - p.a);
 }
+// in the middle of a river, and no good place is known: the nearest street on a bank. null: it is not in the water, or there is none
+function ashore(x, z) {
+  if (solid.wet(x, z) === null) return null;
+  for (let r = 15; r < 600; r += 15)
+    for (let i = 0, n = Math.ceil(r / 4); i < n; i++) {
+      const px = x + cos((i / n) * 2 * PI) * r,
+        pz = z + sin((i / n) * 2 * PI) * r,
+        q = solid.wet(px, pz) === null && solid.street(px, pz, 14);
+      if (q && solid.wet(q.x, q.z) === null) return [q.x, q.z];
+    }
+  return null;
+}
+// (not where it drove before a jump to another end of the country)
+const close_ = (g, far = 400) => {
+  const [x, z] = toScene(g.E, g.N);
+  return hypot(x - play.me.x, z - play.me.z) < far;
+};
+// where it can stand near by; null: there is only water, and it has been on dry land
+function place() {
+  const { rig, id, S } = on,
+    [x, y, z] = Number.isFinite(rig.body.p[0]) ? rig.body.p : [play.me.x, play.me.y, play.me.z],
+    to = rig.body.heading || 0,
+    dry = S.water ? null : ashore(x, z),
+    p = vehicles.room(id, ...(dry || [x, z]), PI / 2 - to, on.stand) || { x, y, z, a: to };
+  return !S.water && land && close_(land, 3000) && (solid.wet(p.x, p.z) ?? -1e9) - p.y > 1 ? null : p;
+}
 function back() {
-  const { rig, id } = on;
+  const { rig, id, S } = on;
   let g = null;
   // a little way back, not just before the edge
-  for (let k = max(0, good.length - 3); k >= 0 && !g; k--) if (good[k]?.id === id) g = good[k];
+  for (let k = max(0, good.length - 3); k >= 0 && !g; k--) if (good[k]?.id === id && close_(good[k])) g = good[k];
   good.length = 0;
   on.sunk = 0;
+  const p = g ? null : place();
+  if (!g && !p) g = land;
   if (g) {
     const [x, z] = toScene(g.E, g.N);
     rig.place(x, g.y, z, g.a);
   } else {
-    const [x, y, z] = Number.isFinite(rig.body.p[0]) ? rig.body.p : [play.me.x, play.me.y, play.me.z],
-      to = rig.body.heading || 0,
-      p = vehicles.room(id, x, z, PI / 2 - to, on.stand) || { x, y, z, a: to };
     rig.place(p.x, p.y + 0.05, p.z, p.a);
   }
   cut(PI / 2 - rig.body.heading);
@@ -783,6 +812,7 @@ function camera() {
       S.two || S.water ? null : { x: p[0], z: p[2], yaw: b.heading, hl: S.size[0] / 2, hw: S.size[1] / 2, y1: p[1] + S.size[2] },
     roll: S.two ? tilt * 0.1 : 0,
     view: 'chase',
+    come: on.phase === 'in' ? 3.5 / on.took : 0, // behind it by the time the engine runs, whichever side one came from
     clear: S.water, // no blur behind it
     swing: v < -1 ? 0.25 : 1,
   };

@@ -1,6 +1,7 @@
 // node tools/test/shunt.mjs [-v]: what was hit slides, spins and stops, does not go through walls; a row of parked scooters falls over one after the
 // other; and a car that stands askew after it finds its own way back into the lane
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { SPECS } from '../../js/play/vehicles-specs.js';
 import { knock, slide, home, pick, lies } from '../../js/play/shunt.js';
 const loud = process.argv.includes('-v'),
@@ -85,4 +86,6 @@ for (const [z, turn] of [
     console.log(`from ${z} m, ${((turn * 180) / PI).toFixed(0)} degrees: ${how} after ${t.toFixed(1)} s, ${s.x.toFixed(0)} m on`);
   assert.equal(how, 'there', `from ${z} m, ${turn}`);
 }
+// what lies is itself something one can step on (js/play/solid.js): it must not climb up its own side
+assert.match(readFileSync(new URL('../../js/play/vehicles.js', import.meta.url), 'utf8'), /ground: \(x, z, y\) => solid\.ground\(x, z, y, (?:FIXED|\{ fixed: true \})\)/); // prettier-ignore
 console.log('shunt ok');

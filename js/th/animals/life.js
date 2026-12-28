@@ -218,7 +218,9 @@ export class Beast {
     )
       return this.place(tx, tz, I, w);
     if (K.flies) return this.bird(c, tx, tz, far);
-    if (this.kind === 'rooster' && this.fence(c)) return;
+    const car = this.climbs > 0 ? null : this.danger(c.fast ?? c.cars, c);
+    if (car && this.trip) stop(this);
+    if (this.kind === 'rooster' && (!car || this.high) && this.fence(c)) return;
     const now = c.T,
       dx = me.x - this.x,
       dz = me.z - this.z,
@@ -227,7 +229,13 @@ export class Beast {
     this.d = d;
     this.tame = max(0, this.tame - dt);
     // ---- far from where it belongs, before somebody's eyes: a macaque goes there on its own feet ----
-    if (h.nests && this.kind === 'macaque' && (this.trip || (this.mode === 'calm' && (off > 1.6 || this.nest !== I.nest)))) {
+    if (
+      h.nests &&
+      !car &&
+      this.mode !== 'dodge' &&
+      this.kind === 'macaque' &&
+      (this.trip || (this.mode === 'calm' && (off > 1.6 || this.nest !== I.nest)))
+    ) {
       const on = this.trip && this.trip.path ? this.trip.path[this.trip.i] : null;
       if (this.trip && this.mode !== 'calm') stop(this);
       else if (this.trip && d < shy && this.tame <= 0 && !(on && on[3] !== 'walk')) (stop(this), this.flee(c, dx, dz));
@@ -269,10 +277,11 @@ export class Beast {
       }
     }
     // ---- what happens? ----
-    const car = this.danger(c.fast ?? c.cars);
     if (car) {
-      if (!K.big) ((this.mode = 'dodge'), (this.till = now + 0.7), (this.goal = car));
-      else if (this.mode === 'calm') ((this.mode = 'alarm'), (this.till = now + 1.5));
+      // out of the way, a look after it, and back
+      if (this.mode !== 'dodge' && dice(s, floor(now), 77) < 0.4 && t.voice && now > (this.cried || 0))
+        ((this.cried = now + 8), c.say(this.kind === 'elephant' ? 'elephant.trumpet' : t.voice[0], this, 1));
+      ((this.mode = 'dodge'), (this.till = now + 1.3 + 1.8 * this.seed), (this.goal = car), (this.home = false));
     } else if (h.lead) {
       // sent by a story: neither afraid nor distracted
     } else if (
@@ -330,6 +339,13 @@ export class Beast {
       [gx, gz] = this.goal;
       want = t.run;
       act = 'go';
+      if (this.mode === 'dodge') {
+        want = this.haste;
+        if (hypot(gx - this.x, gz - this.z) < 0.12) {
+          ((want = 0), (act = 'stand'));
+          if (this.threat) face = atan2(-(this.threat.z - this.z), this.threat.x - this.x);
+        }
+      }
     } else if (this.mode === 'snatch') {
       ((gx = me.x), (gz = me.z), (want = t.run), (act = 'go'));
       if (d < 1.1) ((this.loot = now + 16), c.snatch?.(this), this.flee(c, dx, dz));
@@ -381,6 +397,8 @@ export class Beast {
       else if (act === 'eat' && !want && this.kind === 'macaque')
         ((act = 'hold'), (this.found = now + 0.5), (this.fruit ??= fruit(s, 0)));
     }
+    if (this.barred > now && this.mode === 'calm' && !h.lead)
+      ((want = 0), (gx = this.x), (gz = this.z), act === 'go' && (act = 'stand'));
     if (this.mode === 'away') {
       [gx, gz] = this.goal;
       const e = hypot(gx - this.x, gz - this.z);
@@ -390,9 +408,9 @@ export class Beast {
       if (this.loot < now) this.mode = 'calm';
     }
     // it has to get up before it can go
-    if (want > 0 && this.up > 0.25) want = 0;
+    if (want > 0 && this.up > 0.25 && this.mode !== 'dodge') want = 0;
     const low = !want && LOW.has(act);
-    this.up += ((low ? 1 : 0) - this.up) * min(1, dt * (low ? 1.6 : this.mode === 'calm' ? 2 : 6));
+    this.up += ((low ? 1 : 0) - this.up) * min(1, dt * (low ? 1.6 : this.mode === 'calm' ? 2 : this.mode === 'dodge' ? 11 : 6));
     this.steer(c, gx, gz, want, face, far);
     this.act = act;
     this.sound(c, act);
@@ -536,26 +554,132 @@ export class Beast {
     this.p.set(poseOf(this.B, I.act === 'go' ? 'stand' : I.act));
     this.body?.feet?.put(x / this.scale, this.y / this.scale, z / this.scale, this.yaw, (a, b) => this.floor(a, b, w));
   }
-  // a vehicle that would reach it within two seconds: the place to leap to, away from its path
-  danger(cars) {
+  // A vehicle on its way here, in a bend as well: the place to leap to, or null. The slower the animal and the wider the vehicle, the earlier.
+  danger(cars, c) {
+    if (!cars.length) return null;
+    const { K } = this.h,
+      { t } = this,
+      long = this.B.size * 0.5 * this.scale,
+      run = max(1.4, t.run);
+    let first = 1e9,
+      by = null;
     for (const q of cars) {
       const v = abs(q.v || 0);
-      if (v < 1.2 || q.beast) continue;
+      if (v < 0.3 || q.beast) continue;
       const rx = this.x - q.x,
-        rz = this.z - q.z;
+        rz = this.z - q.z,
+        // as long as it takes to notice, to get up and to be gone
+        early = q.runner ? 0.3 : (K.big ? 1.3 : 0.75) + 0.25 * this.seed + (this.up > 0.3 ? 0.25 : 0),
+        reach = q.hl + q.hw + 0.5 + long;
       // most are far away
-      if (abs(rx) + abs(rz) > 1.5 * (q.hl + 2 + v * 2.1 + q.hw + 0.5 + this.B.size * this.scale)) continue;
-      const k = q.v < 0 ? -1 : 1,
-        fx = cos(q.yaw) * k,
-        fz = -sin(q.yaw) * k,
-        a = rx * fx + rz * fz,
-        b = rx * -fz + rz * fx, // to its right
-        r = q.hw + 0.5 + this.B.size * this.scale * 0.35;
-      if (a < -q.hl || a > q.hl + (q.runner ? 1 + v * 0.45 : 2 + v * 2.1) || abs(b) > r || abs(q.y0 - this.y) > 3) continue;
-      const side = (b < 0 ? -1 : 1) * (r + 1.3 - abs(b));
-      return [this.x - fz * side + fx * 0.4, this.z + fx * side + fz * 0.4];
+      if (abs(rx) + abs(rz) > 1.5 * (reach + v * (early + (2 * reach) / run))) continue;
+      if (q.y0 - this.y > 2.5 || this.y > q.y1 + 0.2) continue;
+      const a = q.course ?? (q.v < 0 ? q.yaw + PI : q.yaw),
+        fx = cos(a),
+        fz = -sin(a),
+        // skidding it takes more room
+        u = abs(cos(q.yaw - a)),
+        o = abs(sin(q.yaw - a)),
+        hl = q.hl * u + q.hw * o,
+        bend = abs(q.turn || 0) > 0.002 ? q.turn : 0,
+        hw = q.hw * u + q.hl * o + (hl * hl * abs(bend)) / (2 * v), // in a bend its corners reach further out
+        r = hw + (q.runner ? 0.35 : 0.45) + long;
+      // where it would go straight on: how far, and how far to its right; which way right is, here
+      let on = rx * fx + rz * fz,
+        b = rz * fx - rx * fz,
+        other = b,
+        nx = -fz,
+        nz = fx;
+      if (bend) {
+        const R = v / bend, // to the left: more than 0
+          g = R < 0 ? -1 : 1,
+          X = rx - fz * R, // from the middle of the bend
+          Z = rz + fx * R,
+          D = hypot(X, Z) || 1;
+        ((nx = (X / D) * g), (nz = (Z / D) * g), (b = (D - abs(R)) * g));
+        on = abs(R) * atan2(X * fx + Z * fz, X * -fz * g + Z * fx * g);
+        // whoever steers may let go again: a little apart, both ways have to be clear
+        if (abs(other - b) > 1) other = b;
+      }
+      if (on < -hl - long * 0.5 || (abs(b) > r && abs(other) > r)) continue;
+      const left = max(0, on - hl - long) / v,
+        right = r - min(b, other), // so far to its right, so far to its left
+        wrong = r + max(b, other);
+      if (left > first || left > early + (max(right, wrong) / run) * 1.25) continue;
+      // in good time, and earlier where a wall leaves it only the long way round
+      if (left > early + (min(right, wrong) / run) * 1.25) {
+        const T = (this.tight ??= { id: null, till: 0, is: false });
+        if (T.id !== q.id || c.T > T.till) {
+          const s = right < wrong ? 1 : -1,
+            far = min(right, wrong) + 0.25;
+          T.is = this.free(c.w, nx * s, nz * s, far) < far * 0.95;
+          ((T.id = q.id), (T.till = c.T + 1));
+        }
+        if (!T.is) continue;
+      }
+      first = left;
+      by = { q, nx, nz, right, wrong, left, run };
     }
-    return null;
+    if (!by) return void (this.mode !== 'dodge' && (this.threat = null));
+    return this.aside(by, c);
+  }
+  // how much of that way is free, for its whole length
+  free(w, ex, ez, far) {
+    const own = this.B.size * 0.4 * this.scale,
+      long = far + own,
+      k = w.way(this.x, this.y, this.z, this.x + ex * long, this.z + ez * long);
+    if (k < 0.97) return max(0, k * long - own);
+    return w.dry(this.x + ex * far, this.z + ez * far, this.h.K) ? far : far * 0.5;
+  }
+  // to which side: the nearer one, unless a wall or water is there
+  aside(o, c) {
+    const { q, nx, nz, left, run } = o,
+      free = (s, far) => this.free(c.w, nx * s, nz * s, far);
+    if (this.threat?.id !== q.id || !this.threat || this.mode !== 'dodge') {
+      const s = o.wrong < o.right ? -1 : 1,
+        near = min(o.right, o.wrong) + 0.25,
+        a = free(s, near);
+      this.side = s;
+      this.room = a;
+      if (a < near * 0.95) {
+        const other = max(o.right, o.wrong) + 0.25,
+          e = free(-s, other);
+        // over to the other side only when there is time for it
+        if (e > other * 0.95 && other / (run * 1.6) + 0.3 < left) ((this.side = -s), (this.room = e));
+      }
+      this.from = [this.x, this.z];
+    }
+    ((this.threat ??= {}), (this.threat.id = q.id), (this.threat.x = q.x), (this.threat.z = q.z));
+    const far = min(
+      max(0, 0.25 + (this.side > 0 ? o.right : o.wrong)),
+      max(0, this.room - hypot(this.x - this.from[0], this.z - this.from[1])),
+    );
+    // no faster than it must, but fast enough
+    this.haste = max(run * 0.8, min(run * 1.7, ((far + 0.2) / max(0.12, left - 0.25)) * 1.15));
+    return [this.x + nx * this.side * far, this.z + nz * this.side * far];
+  }
+  // a vehicle stands in its way or in its place: it waits beside it
+  beside(c) {
+    if (this.barred && c.T > this.barred) this.barred = 0;
+    for (const q of c.cars) {
+      if (abs(q.x - this.x) + abs(q.z - this.z) > 9 && abs(q.x - this.x) + abs(q.z - this.z) > (q.hl + q.hw) * 1.5) continue;
+      if (q.beast || q.runner || q.y0 - this.y > 1.5 || this.y > q.y1 - 0.2 || abs(q.v || 0) > 1.2) continue;
+      const e = cos(q.yaw),
+        f = -sin(q.yaw),
+        X = this.x - q.x,
+        Z = this.z - q.z,
+        a = X * e + Z * f,
+        b = X * -f + Z * e,
+        r = this.B.size * 0.3 * this.scale,
+        u = q.hl + r - abs(a),
+        v = q.hw + r - abs(b);
+      if (u <= 0 || v <= 0) continue;
+      const k = min(1, 6 * c.dt),
+        s = u < v ? u * (a < 0 ? -1 : 1) * k : 0,
+        o = u < v ? 0 : v * (b < 0 ? -1 : 1) * k;
+      ((this.x += e * s - f * o), (this.z += f * s + e * o));
+      this.barred = c.T + 3 + 3 * this.seed;
+    }
   }
   flee(c, dx, dz) {
     this.home = false;
@@ -599,9 +723,21 @@ export class Beast {
     let v = this.v;
     if (t.run && K === KIND.frog) v = this.hop(dt, v);
     const g = this.yaw - (K.sideways ? PI / 2 : 0);
-    this.x += cos(g) * v * dt;
-    this.z -= sin(g) * v * dt;
+    if (this.mode === 'dodge') {
+      // a leap aside goes where it must, whichever way it is looking, and it turns that way meanwhile
+      const q = this.rush || 0,
+        to = min(want, d * 7);
+      v = this.rush = q + cl(to - q, -40 * dt, (K.big ? 9 : 26) * dt);
+      const k = d > 1e-4 ? min(1, (v * dt) / d) : 0;
+      ((this.x += dx * k), (this.z += dz * k), (this.v = v));
+      if (K === KIND.frog) this.open = v > 0.2 ? 1 : 0;
+    } else {
+      this.rush = 0;
+      this.x += cos(g) * v * dt;
+      this.z -= sin(g) * v * dt;
+    }
     if (!far && v > 0) w.push(this, this.B.trunk?.[1] ?? 0.1);
+    this.beside(c);
     // the ground under it, and how it slopes
     const I = this.I,
       high = this.mode === 'calm' ? I.h || 0 : this.h.K.up ? I.h : 0,
@@ -966,18 +1102,31 @@ export class Beast {
         dz = cz - me.z,
         d = hypot(dx, dz),
         shy = (me.v > 2.4 ? t.shy[1] : me.still > 3 ? t.shy[0] * 0.5 : t.shy[0]) * (this.tame ? 0.3 : 1) + K.r,
-        near = c.cars.some((q) => !q.runner && abs(q.v || 0) > 2 && hypot(q.x - cx, q.z - cz) < K.r + 3);
-      if ((d < shy && abs(me.y - this.y) < 8 && I.air < 0) || (near && I.air < 0)) {
-        const a = atan2(dz, dx) + (dice(h.seed, 90, floor(now)) - 0.5) * 1.6,
-          far_ = 12 + shy;
-        ((S.ox = S.x), (S.oz = S.z), (S.x += cos(a) * far_), (S.z += sin(a) * far_), (S.t = now));
+        near = I.air < 0 ? this.comes(c.fast ?? c.cars, cx, cz) : null;
+      if ((d < shy && abs(me.y - this.y) < 8 && I.air < 0) || near) {
+        const a0 = near ? near.away : atan2(dz, dx) + (dice(h.seed, 90, floor(now)) - 0.5) * 1.6,
+          far_ = 12 + shy,
+          y = w.ground(cx, cz, this.y) + 0.6;
+        ((S.ox = S.x), (S.oz = S.z), (S.t = now), (S.quick = !!near));
+        // off to where neither a house nor water is in the way
+        for (const o of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, PI]) {
+          const u = cos(a0 + o) * (far_ + K.r),
+            v = sin(a0 + o) * (far_ + K.r);
+          if (w.way(cx, y, cz, cx + u, cz + v) < 0.97 || !w.dry(cx + u, cz + v, K)) continue;
+          ((S.x += (u * far_) / (far_ + K.r)), (S.z += (v * far_) / (far_ + K.r)));
+          // in wide bends only where there is room for them
+          S.wide = [0.4, -0.4].every((q) => w.way(cx, y, cz, cx + cos(a0 + o + q) * far_, cz + sin(a0 + o + q) * far_) > 0.97)
+            ? 1
+            : 0;
+          break;
+        }
         if (hypot(S.x, S.z) > 90) S.x = S.z = 0;
         c.say('bird.flap', this, 1.3);
       } else if ((S.x || S.z) && d > 55 && hypot(tx - me.x, tz - me.z) > 40)
         ((S.ox = S.x), (S.oz = S.z), (S.x = S.z = 0), (S.t = now));
     }
     if (h.host && (this.m === 0 || h.host.site?.mire) && !S.x && !S.z && this.ride(c)) return;
-    const u = cl((now - S.t - this.seed * 0.7) / (3.2 + this.seed * 1.2)),
+    const u = cl((now - S.t - this.seed * (S.quick ? 0.25 : 0.7)) / (3.2 + this.seed * 1.2)),
       e = u * u * (3 - 2 * u),
       sx = S.ox + (S.x - S.ox) * e,
       sz = S.oz + (S.z - S.oz) * e,
@@ -988,12 +1137,16 @@ export class Beast {
       y = w.ground(x, z, this.y) + (I.h || 0);
     const wet = w.water(x, z);
     if (wet !== null) y = max(y, wet - (K.wade ? 0.16 * this.scale : 0));
+    // whom a wheel would reach goes straight up first, and hangs in the air until it has gone by
+    const under = this.low(c.fast ?? c.cars, y);
+    this.leap = under ? min(6.5, max(this.leap || 0, this.y - y) + 9 * dt) : max(0, (this.leap || 0) - 2.2 * dt);
+    y += this.leap;
     // it flies until it has really come down
-    const fly = I.air >= 0 || u < 1 || (this.act === 'fly' && hypot(x - this.x, y - this.y, z - this.z) > 0.12);
+    const fly = I.air >= 0 || u < 1 || this.leap > 0 || (this.act === 'fly' && hypot(x - this.x, y - this.y, z - this.z) > 0.12);
     if (u < 1)
       ((y += sin(PI * u) * (4 + 4 * this.seed)),
-        (x += sin(TAU * u) * 3 * (this.seed - 0.5)),
-        (z += sin(TAU * u) * 3 * (this.seed - 0.3)));
+        (x += sin(TAU * u) * 3 * (this.seed - 0.5) * (S.wide ?? 1)),
+        (z += sin(TAU * u) * 3 * (this.seed - 0.3) * (S.wide ?? 1)));
     if (fly) {
       const vx = (x - this.x) / max(dt, 1e-3),
         vz = (z - this.z) / max(dt, 1e-3),
@@ -1008,7 +1161,9 @@ export class Beast {
       const jump = hypot(x - this.x, y - this.y, z - this.z),
         fast = this.lit && u >= 1 ? (I.air < 0 ? 3.5 : 10) : 14, // down from a back it only hops, or flies after the others
         k = jump > 0.05 + fast * dt ? (0.05 + fast * dt) / jump : 1;
-      ((this.x += (x - this.x) * k), (this.y += (y - this.y) * k), (this.z += (z - this.z) * k));
+      ((this.x += (x - this.x) * k), (this.z += (z - this.z) * k));
+      // up as fast as it can, however far it still has to go
+      this.y += this.leap > 0 && y > this.y ? min(y - this.y, 10 * dt) : (y - this.y) * k;
       this.v = 0;
       this.act = 'fly';
       this.walks = false;
@@ -1035,6 +1190,40 @@ export class Beast {
       this.bank = this.rise = 0;
     }
     this.airs(c, fly);
+  }
+  // a vehicle that will be among the flock at x, z in a moment: which way is off its path
+  comes(cars, x, z) {
+    const { r } = this.h.K;
+    for (const q of cars) {
+      const v = abs(q.v || 0);
+      if (q.runner || q.beast || v < 1.2) continue;
+      const a = q.course ?? (q.v < 0 ? q.yaw + PI : q.yaw),
+        rx = x - q.x,
+        rz = z - q.z,
+        on = rx * cos(a) - rz * sin(a),
+        b = rx * sin(a) + rz * cos(a);
+      if (on < -q.hl - r || on > q.hl + r + 2 + v * 1.7 || abs(b) > q.hw + r + 0.7 || abs(q.y0 - this.y) > 4) continue;
+      // to its side and a little forward
+      return { away: atan2(cos(a) * (b < 0 ? -1 : 1) - sin(a) * 0.4, sin(a) * (b < 0 ? -1 : 1) + cos(a) * 0.4) };
+    }
+    return null;
+  }
+  // is this bird itself, on the ground or low over it, in the way of a wheel?
+  low(cars, y) {
+    for (const q of cars) {
+      const v = abs(q.v || 0);
+      if (q.runner || q.beast || v < 0.3) continue;
+      const rx = this.x - q.x,
+        rz = this.z - q.z;
+      if (abs(rx) + abs(rz) > 1.5 * (q.hl + q.hw + 1 + v * 1.2) || y > q.y1 + 1 || q.y0 - y > 3) continue;
+      const a = q.course ?? (q.v < 0 ? q.yaw + PI : q.yaw),
+        on = rx * cos(a) - rz * sin(a),
+        b = rx * sin(a) + rz * cos(a),
+        // in a bend it may come over
+        side = q.hw + 0.7 + max(0, on) * max(0, on) * 0.5 * abs((q.turn || 0) / max(v, 1));
+      if (on > -q.hl - 0.6 && on < q.hl + 0.6 + v * (q.y1 - q.y0 > 2.5 ? 1 : 0.7) && abs(b) < side) return true;
+    }
+    return false;
   }
   // wings, and the posture of a bird
   airs(c, fly) {

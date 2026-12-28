@@ -54,7 +54,7 @@ export function gull(g, l, w = 7, h = 3.7, colour = 0xf2f1ec) {
 }
 /** a post at a bay of the rank: number and where the car goes. It is read from -z, from the hall */
 export function bay(g, P, no, th, en) {
-  g.ink('steel', 0x4a5458).box(0, 0, 0, 0.1, 2.5, 0.1);
+  g.ink('steel', 0x4a5458).box(0, 0, 0, 0.1, 2.5, 0.1).solid(false); // the board over the heads is in nobody's way, or the camera climbs over it
   for (const f of [180, 0])
     g.at(0, 1.75, 0, f, 1, (g) => {
       g.ink('paint', 0xf2c230, { age: 0.1, glow: 0.4 }).box(-0.62, 0, 0.05, 0.44, 0.78, 0.06, { under: true }).ink('paint', 0x17333c, { glow: 0.4 }).box(0.2, 0, 0.05, 1.2, 0.78, 0.06, { under: true }); // prettier-ignore
@@ -62,6 +62,7 @@ export function bay(g, P, no, th, en) {
       P.sign(g.pop().push().move(0.2, 0.06, 0.085), [th, en], 1.12, 0.66, { back: 0x17333c, ink: 0xffffff, night: 1 });
       g.pop();
     });
+  g.solid(true);
 }
 /** a bed with a stone rim, l by w, planted with flowers; the palms are the caller's */
 export function bed(g, l, w, flower = 0xe8557a) {
@@ -130,7 +131,9 @@ export function welcome(g, P, l, words, { colour = 0x2a7f96, back = words } = {}
 }
 /** what somebody holds up who has come to fetch a stranger; it looks to +z */
 export function board(g, P, words) {
-  g.ink('paint', 0xf6f4ee, { glow: 0.3 }).box(0, 0, 0, 0.62, 0.36, 0.015, { under: true });
-  P.sign(g.push().move(0, 0.03, 0.012), words, 0.56, 0.3, { back: 0xf6f4ee, ink: 0x1b1d20, night: 0.4 });
+  // on a slim foot: whoever waits beside it can turn round and step aside
+  g.ink('steel', 0x9aa2a8).box(0, 0, 0, 0.34, 0.025, 0.26).box(0, 0.02, -0.012, 0.026, 1.12, 0.018);
+  g.ink('paint', 0xf6f4ee, { glow: 0.3 }).box(0, 1.08, 0, 0.62, 0.36, 0.015, { under: true });
+  P.sign(g.push().move(0, 1.11, 0.012), words, 0.56, 0.3, { back: 0xf6f4ee, ink: 0x1b1d20, night: 0.4 });
   g.pop();
 }

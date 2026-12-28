@@ -52,11 +52,11 @@ export default [
         hour: 17.75,
         title: ['ฝากจักรยานไว้ที่ท่า', 'Bicycles stay ashore', 'แม่น้ำเจ้าพระยา อยุธยา / the river at Ayutthaya'],
       }),
-      go('ayu-chai-water', { until: 0.5, by: 'longtail', r: 28, goal: ['ข้ามไปวัดไชยวัฒนาราม', 'Across to Wat Chaiwatthanaram'], hour: 18.6, stop: true, talk: [
+      go('ayu-chai-water', { until: 0.5, by: 'longtail', r: 28, goal: ['ข้ามไปวัดไชยวัฒนาราม', 'Across to Wat Chaiwatthanaram'], hour: 17.95, stop: true, talk: [
         ['nid', 'สี่ร้อยปีก่อน แม่น้ำนี้มีเรือจากทั่วโลก', 'Four hundred years ago there were ships here from all over the world.'],
         ['nid', 'ตอนนี้มีเรา กับอิฐหนึ่งก้อน', 'Tonight there’s us, and one brick.'],
       ] }), // prettier-ignore
-      leap('ayu-chai-bank', { by: 'foot', hour: 18, title: ['ขึ้นฝั่ง', 'Ashore', 'วัดไชยวัฒนาราม / Wat Chaiwatthanaram'] }),
+      leap('ayu-chai-bank', { by: 'foot', hour: 18.05, title: ['ขึ้นฝั่ง', 'Ashore', 'วัดไชยวัฒนาราม / Wat Chaiwatthanaram'] }),
       sneak('ayu-chai-wall', {
         past: ['ayu-dog-1', 'ayu-dog-2', 'ayu-dog-3'],
         dogs: true,
@@ -66,16 +66,32 @@ export default [
       scene(
         {
           at: 'ayu-chai-wall',
-          cast: { nid: [0.8, 1.4, 200, 'kneel'] },
-          you: [-0.5, 0.3, 20, 'kneel'],
-          shots: { 0: ['insert', 'brick'], 1: ['two', 'nid', 'you'], 4: ['crane', 'nid', 'ayu-chai', 2, 22] },
+          cast: { nid: [0.95, 1.4, -30, 'kneel'] },
+          you: [-0.45, 1.25, 25, 'kneel'],
+          lies: ['homebrick', [0.28, 2.2, 0.5, 0]],
+          shots: {
+            0: ['spot', [-0.15, 0.75, 0.95], [0.3, 2.2, 0.46], 40],
+            1: ['spot', [-2.6, -0.5, 1.15], [0.3, 1.7, 0.55], 40],
+            2: ['spot', [-0.9, 0.2, 0.95], [0.95, 1.5, 0.75], 30],
+            4: ['spot', [1, 10, 4.2], [1.5, -16, 3.6], 52, 0.25],
+          },
           music: 'home',
         },
-        ['nid', '(เสียงอิฐเข้าที่ เบามาก)', '(the sound of a brick going home; very small)', { wait: 3 }],
-        ['nid', 'พอดี', 'There.', { wait: 1.8 }],
-        ['nid', 'กำแพงมันไม่โกรธหรอก มันรอมาสามร้อยกว่าปี', 'The wall isn’t angry. It’s been waiting three hundred years.'],
-        ['nid', 'รอเด็กคนหนึ่งอีกสามสิบปี สบายมาก', 'Thirty more for one schoolgirl was nothing.', { look: 'you' }],
-        ['nid', 'บอกเขาด้วยว่าเลขน่ะ โทษอิฐไม่ได้แล้วนะ', 'Do tell her she can’t blame the brick for the maths any more.'],
+        ['nid', '(เสียงอิฐเข้าที่ เบามาก)', '(the sound of a brick going home; very small)', { wait: 3, mood: 'soft' }],
+        ['nid', 'พอดี', 'There.', { wait: 1.8, mood: 'soft' }],
+        [
+          'nid',
+          'กำแพงมันไม่โกรธหรอก มันรอมาสามร้อยกว่าปี',
+          'The wall isn’t angry. It’s been waiting three hundred years.',
+          { mood: 'soft' },
+        ],
+        ['nid', 'รอเด็กคนหนึ่งอีกสามสิบปี สบายมาก', 'Thirty more for one schoolgirl was nothing.', { look: 'you', mood: 'soft' }],
+        [
+          'nid',
+          'บอกเขาด้วยว่าเลขน่ะ โทษอิฐไม่ได้แล้วนะ',
+          'Do tell her she can’t blame the brick for the maths any more.',
+          { wait: 5, mood: 'glad' },
+        ],
       ),
     ],
   },
@@ -159,17 +175,22 @@ export default [
       scene(
         {
           at: 'lop-prang',
-          cast: { yao: [0.4, 1.9, 195, 'sit'] },
+          cast: { yao: [0.4, 1.9, 195, 'sit'], monkey: null },
           you: [-0.5, 0, 15],
           shots: {
             0: ['close', 'yao'],
-            2: ['over', 'yao', 'you'],
+            2: ['spot', [2.5, 0.35, 1.2], [0, 1.0, 0.95], 44],
             4: ['spot', [1.9, -1.5, 0.85], [0.85, 1.9, 0.4], 42],
             5: ['close', 'you'],
-            6: ['spot', [1.6, -0.7, 0.8], [0.85, 1.9, 0.48], 38],
+            6: ['spot', [1.9, -1.1, 0.85], [0.95, 1.85, 0.45], 42],
           },
         },
-        ['yao', '(ใส่แว่น) โอ้โฮ เธอหน้าตาแบบนี้เอง', '(puts them on) Well now. So that’s what you look like.', { act: 'wear' }],
+        [
+          'yao',
+          '(ใส่แว่น) โอ้โฮ เธอหน้าตาแบบนี้เอง',
+          '(puts them on) Well now. So that’s what you look like.',
+          { act: 'wear', wears: 'glasses' },
+        ],
         ['yao', 'ดีแล้ว เสียงไม่ตรงเลย', 'Good. The voice didn’t match at all.'],
         ['yao', 'มานี่ จะแนะนำแมวฉันให้รู้จัก เลี้ยงมาหกปี', 'Come and meet my cat. Six years I’ve had her.', { act: 'beckon' }],
         ['yao', 'เหมียว เหมียว', 'Puss, puss.'],

@@ -24,7 +24,7 @@ await Q.slot(co + name);
 const b = await chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   }),
-  { defaultBrowserType, ...phone } = devices[side ? 'iPhone 13 landscape' : 'iPhone 13'],
+  { defaultBrowserType, ...phone } = devices[side ? 'iPhone 14 landscape' : 'iPhone 14'],
   x = await b.newContext(phone),
   p = await x.newPage(),
   cdp = await x.newCDPSession(p),
@@ -62,7 +62,8 @@ await p.addInitScript(() => {
       held = [];
       for (const f of now) f(clock);
     });
-  window.go = (n) => ((window.PLAY = n), new Promise((ok) => { const w = () => (window.PLAY <= 0 ? ok() : setTimeout(w, 5)); w(); })); // prettier-ignore
+  // (under a panel or the large map the page may ask for no pictures at all: then half a second without one is enough)
+  window.go = (n) => ((window.PLAY = n), new Promise((ok) => { let idle = 0; const w = () => ((idle = held.length ? 0 : idle + 1), window.PLAY <= 0 || idle > 100 ? ok() : setTimeout(w, 5)); w(); })); // prettier-ignore
 });
 await p.goto(`http://localhost:8800/${co}/index.html?${opt('query', '')}`);
 const loaded = p
@@ -126,7 +127,13 @@ async function one(cmd) {
       point = /^[\d.]+,[\d.]+$/.test(on) && on.split(',').map(Number);
     await p.evaluate(() => ((window.TIMED = false), (window.BLIND = false)));
     if (point) await p.touchscreen.tap(...point);
-    else await p.locator(on).locator('visible=true').first().tap({ timeout: 20000, force: true });
+    else
+      await p
+        .locator(on)
+        .locator('visible=true')
+        .first()
+        .tap({ timeout: 5000, force: true })
+        .catch((e) => said.push('NOT PRESSED: ' + on));
     await p.waitForTimeout(sec_ * 1000);
     await p.screenshot({ path: `${S}/shots/${name}-${shots++}.png`, timeout: 120000 });
     await p.evaluate(() => ((window.TIMED = true), (window.PLAY = 0)));
@@ -135,7 +142,7 @@ async function one(cmd) {
   if (what === 'type') return (await p.keyboard.type(rest), 'typed');
   if (what === 'js') return JSON.stringify(await p.evaluate((c) => (0, eval)(`(async()=>{${c}})()`), rest));
   if (what === 'shot') {
-    await go(0.4, 1);
+    await go(+(process.env.DRAW || 0.17), 1); // DRAW seconds of pictures before it, five by default: each costs two seconds here
     const f = `${S}/shots/${name}-${shots++}.png`;
     await p.screenshot({ path: f, animations: 'allow', timeout: 120000 });
     return f + ' ' + rest + ' ' + (await state());

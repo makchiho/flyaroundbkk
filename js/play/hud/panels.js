@@ -133,7 +133,7 @@ export function panels({ me, S, ctx, hud }) {
       roam = how.roam ?? how.yaw === undefined,
       turn = ++asked;
     spots ??= FAMOUS.map((f) => [f[0], ...geo(f[3], f[4])]);
-    const spot = mode === 'foot' && how.yaw === undefined ? ctx.mods?.places?.arrival?.(E1, N1, spots) : null;
+    const spot = mode === 'foot' && how.yaw === undefined ? ctx.mods?.places?.arrival?.(E1, N1, spots, how.name?.en) : null;
     if (spot) (([E1, N1] = [spot.E, spot.N]), (how = { ...how, yaw: spot.yaw, found: true }));
     // to a pier: on to it, looking over the water, not on to the road behind it
     const pier = mode === 'foot' && how.yaw === undefined && how.name ? play.transit?.pierAt?.(E1, N1, how.name.en) : null;
