@@ -4,7 +4,7 @@ const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], 
 export default [
   side({
     id: 'side/rayong',
-    name: ['ปี่ที่ทำให้หลับ', 'The Flute That Puts You to Sleep'],
+    name: ['เป่าปี่ที่เกาะเสม็ด', 'Play a Flute on Koh Samet'],
     about: [
       'ในวรรณคดี ปี่เลานี้เป่าแล้วยักษ์หลับ ในชีวิตจริง ข้างบ้านร้องเรียน',
       'In the old poem this flute sends giants to sleep. In life, the neighbours complain.',
@@ -39,7 +39,7 @@ export default [
   }),
   side({
     id: 'side/chumphon',
-    name: ['บินกับเหยี่ยว', 'In Company of Hawks'],
+    name: ['บินไปกับฝูงเหยี่ยว', 'Fly With Hawks'],
     about: [
       'ห่วงขานกหนึ่งวง เบอร์ 0077 กับเหยี่ยวแสนตัวที่ผ่านมาทุกตุลา',
       'Bird ring 0077, and the hundred thousand hawks that pass each October.',
@@ -68,7 +68,7 @@ export default [
   }),
   side({
     id: 'side/satun',
-    name: ['หินดำก้อนเดียว', 'The Black Pebble'],
+    name: ['คืนหินให้เกาะหินงาม', 'Return a Stone to Its Island'],
     about: ['หินจากเกาะหินงาม กับจดหมายขอโทษ ลายมือคุ้น ๆ', 'A stone from Koh Hin Ngam, and an apology in a hand we’ve seen before.'],
     at: 'lipe-pier',
     who: 'han',
@@ -117,7 +117,7 @@ export default [
   }),
   side({
     id: 'side/songkhla',
-    name: ['ติ่มซำร้อยเข่ง', 'A Hundred Baskets'],
+    name: ['ส่งติ่มซำร้อยเข่ง', 'Deliver 100 Dim Sum Baskets'],
     about: ['เข่งติ่มซำหนึ่งใบ เจ้าของกำลังจะส่งอีกเก้าสิบเก้า', 'One bamboo steamer. The owner is about to send out the other ninety-nine.'],
     at: 'dimsum-shop',
     who: 'timsam',
@@ -165,7 +165,7 @@ export default [
   }),
   side({
     id: 'side/trang',
-    name: ['หัวกบ', 'Frog-Headed'],
+    name: ['ขับตุ๊กตุ๊กหัวกบรับคนที่ตรัง', 'Drive a Tuk-Tuk Taxi in Trang'],
     about: [
       'ไฟหน้าของตุ๊กตุ๊กหัวกบเมืองตรัง และผู้หญิงที่เคยยืมเก้าอี้',
       'A headlamp off a frog-nosed tuk-tuk. And a woman who once borrowed a stool.',
@@ -223,7 +223,7 @@ export default [
   }),
   side({
     id: 'side/narathiwat',
-    name: ['ว่าววงเดือน', 'The Moon Kite'],
+    name: ['เล่นว่าววงเดือน', 'Fly a Moon Kite'],
     about: [
       'ว่าววงเดือนตัวใหญ่ สายขาดเมื่อสองปีก่อน เจ้าของยังมองฟ้าอยู่',
       'A great moon kite whose string broke two years ago. Its maker still looks up.',
@@ -250,7 +250,7 @@ export default [
   }),
   side({
     id: 'side/nakhonsi',
-    name: ['เล็บโนรา', 'Golden Fingernails'],
+    name: ['หัดรำโนรา', 'Learn the Nora Dance'],
     about: ['เล็บยาวสีทองห้านิ้ว ของครูโนราที่เมืองคอน', 'Five long golden fingernails that belong to a Nora dancer.'],
     at: 'nakhonsi-square',
     who: 'nora',

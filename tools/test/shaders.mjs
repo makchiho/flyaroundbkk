@@ -278,6 +278,8 @@ async function drive({ city, country, brief, skins, mains }) {
     await attempt('the game', async () => {
       for (let k = 0; k < 2000 && !mods.transit.update; k++) (runJobs(30, E.camera.position), await wait(10));
     });
+    // `lite` is no phone to the rain, so the phone's own way of drawing wet ground is asked for by name
+    if (brief) (await import('/js/shade/rain.js')).setSmall(true);
     for (const k of weather.KINDS) await attempt(k, async () => (weather.set(k, 0), tick(0.4), tick(0.4), tick(0.4)));
     // ash comes down in any month, but only near the ground
     await attempt(
