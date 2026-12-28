@@ -200,6 +200,18 @@ export default `
 ขับดี ๆ หน่อยสิ{q} | Do drive properly! | cross
 เสื้อเพิ่งซักนะเนี่ย | I'd only just washed this shirt. | cross
 ถนนอยู่ทางโน้น{k} | The road is over there. | cross
+โอ๊ย กางเกงตัวใหม่ | Ow! These trousers were new! | cross
+ไม่เป็นไร ไม่เป็นไร แค่ฝุ่น | I'm fine, I'm fine. Only dust. | laugh
+เบรกมีไว้ทำอะไร | What do you think brakes are for? | shout
+เห็นดาวกลางวันแสก ๆ | I can see stars, in broad daylight. | laugh
+ตาอยู่ไหน | Where do you keep your eyes? | shout
+ตีลังกาสวยไหม | How was my somersault? | laugh
+ฉันมาก่อนนะ | I was here first! | cross
+วันนี้ดวงไม่ดีเลย | This is not my lucky day. | cross
+ก็บอกแล้วว่าวันนี้ควรอยู่บ้าน | I should have stayed at home today. | cross
+ทีหลังบีบแตรก่อน | Next time, use the horn first. | cross
+คะแนนเต็มสิบให้เท่าไหร่ | Out of ten, what do I get for that? | laugh
+เดี๋ยวฟ้องแม่ | I'm telling your mother! | cross
 
 # miss
 เฮ้ย ขับดี ๆ หน่อย | Oi! Watch how you drive! | shout

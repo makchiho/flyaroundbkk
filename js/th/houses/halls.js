@@ -483,10 +483,8 @@ export function shed(m, b, env, detail) {
         h[3],
         z,
       );
-      if (edge < 1.2) {
-        m.solid(h[0], h[1], z - 0.05, z, edge, h[3]);
-        continue;
-      }
+      if (edge < h[3] - 0.1) m.solid(h[0], h[1], z - 0.05, z, edge < 0.4 ? 0 : edge, h[3]);
+      if (edge < 1.2) continue;
       // what stands inside, as far as the light reaches
       const sky = m.sky,
         d = Math.min(9, (b.tris ? b.W : w.face < 2 ? b.L : b.W) - 1),

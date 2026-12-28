@@ -7,6 +7,7 @@ const { chromium } = require('playwright'),
 const args = process.argv.slice(2),
   opt = (k, d) => (args.includes('--' + k) ? args.splice(args.indexOf('--' + k), 2)[1] : d),
   PHONE = args.includes('--phone') && !!args.splice(args.indexOf('--phone'), 1),
+  WIN = args.includes('--win') && !!args.splice(args.indexOf('--win'), 1), // the slim shaders
   HOUR = +opt('hour', 16),
   FAR = +opt('far', 0.9),
   TURN = +opt('turn', 90),
@@ -23,12 +24,13 @@ const args = process.argv.slice(2),
   p.setDefaultTimeout(400e3);
   p.on('pageerror', (e) => console.log('ERROR', e.message.slice(0, 400)));
   p.on('console', (m) => /rror|folk:/.test(m.text()) && console.log(m.text().slice(0, 900)));
-  await p.goto(`http://localhost:8800/${co}/js/th/folk/test.html?phone=${PHONE ? 1 : 0}`);
+  await p.goto(`http://localhost:8800/${co}/js/th/folk/test.html?phone=${PHONE ? 1 : 0}${WIN ? '&win=1' : ''}`);
   await p.waitForFunction(() => document.title === 'ready');
   const names = await p.evaluate(
     async ([who, phone, hour]) => {
       const imp = (f) => import(new URL(f, document.baseURI).href),
-        { CAST } = await imp('js/play/missions/cast.js'),
+        { CAST: known, GUESTS } = await imp('js/play/missions/cast.js'),
+        CAST = { ...GUESTS, ...known },
         { body } = await imp('js/play/missions/bodies.js');
       if (phone) window.E.Q.near = 1100;
       window.E.setHour(hour);
@@ -51,6 +53,7 @@ const args = process.argv.slice(2),
       ); // prettier-ignore
       for (let i = 0; i < 100; i++) (S.step(0.05), await new Promise((r) => setTimeout(r, 50)));
       window.HEAD = (await imp('js/play/hero/rig.js')).BONE.head;
+      window.FACE = (await imp('js/th/folk/pose.js')).AT.face;
       window.crowd = [...S.folk.minds].sort((a, b) => a.x - b.x);
       return window.crowd.map((q) => [q.model, q.fit ? 'sewn' : 'painted', q.x.toFixed(2)]);
     },
@@ -85,6 +88,7 @@ const args = process.argv.slice(2),
                 f.look_(...a);
                 f.poser.gazes = set[0];
                 f.face = set.slice(1);
+                if (!q.drawn) f.P[window.FACE + 4] = set[0]; // a child
               };
               const g = f.poser;
               g.set_ ??= g.set;
