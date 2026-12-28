@@ -52,7 +52,7 @@ before a column dead ahead was driven round, the second after it. One motorbike 
 | saloon | 0 | 1 | 4 | |
 
 On the phone, two minutes each by `clumsy.py --phone`: tuk-tuk, taxi (twice, other traffic each time), motorbike, pick-up, frog, bus, scooter, sports car, moped.
-Carried off: taxi 3 and 0, sports car 1, moped 1, the others 0. On the river by Yaowarat with keys, two minutes each: long-tail 1 (between the bank and a
+Carried off: taxi 3 and 0, sports car 1, the others 0. On the river by Yaowarat with keys, two minutes each: long-tail 1 (between the bank and a
 corner), speedboat 0, jet-ski 0, rowing boat 1 (the fault above).
 
 ## Not played
