@@ -1,4 +1,4 @@
-// node --import ./tools/dev/drive/hook-game.mjs tools/test/kerb.mjs [seconds] [-c: by the corners] [-m: in the middle of a lane] [-v]: somebody on foot stands on the kerb, half a step from the carriageway,
+// node --import ./tools/dev/drive/hook-game.mjs tools/test/kerb.mjs [seconds] [--seed=n] [-c: by the corners] [-m: in the middle of a lane] [-v]: somebody on foot stands on the kerb, half a step from the carriageway,
 // by streets of every width in town and at Bang Bua Thong. Does the traffic pass without touching them, and without stopping for nothing?
 import assert from 'node:assert/strict';
 import { city } from '../dev/drive/game.mjs';
@@ -10,7 +10,11 @@ const D = new URL('../../js/', import.meta.url).href,
   ROAD = process.argv.includes('-m'),
   loud = process.argv.includes('-v'),
   H = 0.1,
+  SEED = +(process.argv.find((a) => a.startsWith('--seed='))?.slice(7) || 11),
   R = 0.28; // half as wide as the shoulders
+// the same dice every time: with other ones, --seed=, it must hold as well
+let dice = SEED * 7919 + 1;
+Math.random = () => ((dice = (dice * 48271) % 2147483647), dice / 2147483647);
 let [touched, passed, stopped, places] = [0, 0, 0, 0];
 const dens = sim.busy(17);
 for (const [name, id, N] of [

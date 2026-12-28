@@ -1,6 +1,7 @@
 export const place = {
   id: 'hot-waterfall',
   name: 'Hot Waterfall, Khlong Thom',
+  names: ['Khlong Thom Hot Spring Waterfall', 'Khlong Thom Hot Waterfall'],
   local: 'น้ำตกร้อน คลองท่อม',
   lon: 99.2042,
   lat: 7.9313,

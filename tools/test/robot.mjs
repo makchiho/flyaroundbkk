@@ -174,7 +174,8 @@ export function play(mission, o = {}) {
               name: s.kind ?? [].concat(s.by).find((b) => b !== 'foot'),
               damage: 0,
             };
-          if (mark.kind === 'photo' && d < (mark.r || 1e9)) W.shot = true;
+          // it does what it is told, and only that: without a word that names the key nobody knows how to take the picture
+          if (ui.press) W.shot = true;
         }
       }
     }

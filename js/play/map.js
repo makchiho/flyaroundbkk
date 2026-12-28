@@ -421,18 +421,24 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
       sort: desk.sort,
     });
   };
+  // Enter before the answer is there counts as soon as it is, and never for the answer to fewer letters
+  let enter = false,
+    answered = 0;
   const search = async () => {
     const q = input.value.trim(),
       n = ++turn;
     sel = 0;
-    if (!q) return ((found = []), list());
+    enter = false;
+    if (!q) return ((answered = n), (found = []), list());
     const what = daily(q),
       [near, r] = await Promise.all([what ? everyday(what) : [], desk.find(q, me.E, me.N, 8).catch(() => [])]);
     if (n !== turn) return;
+    answered = n;
     // an everyday word: what is there of that kind, then what has the word itself in its name
     const named = what ? r.filter((p) => (' ' + p.name.toLowerCase() + ' ').includes(' ' + q.toLowerCase() + ' ')) : r;
     found = [...near, ...named.filter((p) => !near.some((o) => o.name === p.name))].slice(0, 8);
     list();
+    if (enter) choose(0);
   };
   const choose = (i) => {
     const p = found[i];
@@ -454,7 +460,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp')
       (e.preventDefault(), (sel = cl(sel + (e.key === 'ArrowDown' ? 1 : -1), 0, max(0, found.length - 1))), list());
-    else if (e.key === 'Enter') choose(sel);
+    else if (e.key === 'Enter') answered === turn ? choose(sel) : (enter = true);
   });
   input.addEventListener('blur', () => setTimeout(() => (hits.hidden = true), 150));
   input.addEventListener('focus', () => input.value && list());

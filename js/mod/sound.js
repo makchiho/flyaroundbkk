@@ -64,6 +64,7 @@ import { standing } from '../th/index.js';
 import { Radio } from '../play/radio/index.js';
 import { Under } from '../play/radio/under.js';
 import { Rota } from '../sound/rota.js';
+import { Crash, READY } from '../sound/crash.js';
 import { BIN, came, houses, spot, trees, ways } from '../sound/around.js';
 const { sin, cos, exp, max, min, hypot, random, PI, pow, abs, floor } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
@@ -137,6 +138,7 @@ const wood = (e) => {
 
 // ---- what happens in the game and makes a noise ----
 const HOOT = { bus: 'bus', truck: 'truck', tuk: 'tuktuk', moto: 'scooter' };
+let crash = null;
 function listen() {
   game.on('hoot', (x, y, z, car) => hoots(car) && play('horn.' + (HOOT[car?.k] || 'car'), { x, y, z, gain: 0.8 }));
   const body =
@@ -145,6 +147,12 @@ function listen() {
       play(name, { ...feet(0.4), gain, bus: 'own' });
   game.on('splash', body('splash'));
   game.on('bubbles', () => play('breath.under', { gain: 0.9, bus: 'own', vary: 0.15 }));
+  for (const event of ['knock', 'clatter'])
+    game.on(
+      event,
+      (e) => playing && (crash ??= new Crash(play, desk.limits().hrtf === 0)).hear(event, e, performance.now() / 1000),
+    );
+  game.on('mode', (mode) => mode === 'drive' && playing && READY.forEach((name) => desk.fetch(name)));
   game.on('climb', body('body.climb'));
   game.on('jump', body('body.jump', 0.8));
   game.on('fall', body('body.fall'));

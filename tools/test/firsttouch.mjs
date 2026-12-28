@@ -101,6 +101,11 @@ const CASES = {
       () => PL.mode === 'drive' && PL.ride && document.querySelector('#hud > .stick')?.checkVisibility(),
       'at the wheel',
     );
+    // nobody has touched a pedal yet: the stick pushed forward drives too
+    await p.evaluate(() => (window.WAS = [PL.me.x, PL.me.z]));
+    await drag(put, ...(await middle(p, '#hud > .stick')), 0, -50);
+    await until(p, () => Math.hypot(PL.me.x - WAS[0], PL.me.z - WAS[1]) > 0.5, 'Drive: the stick alone drives', 3);
+    await put('touchEnd');
     const [x, y] = await middle(p, '#hud .p-gas');
     await p.evaluate(() => (window.WAS = [PL.me.x, PL.me.z]));
     await put('touchStart', x, y);

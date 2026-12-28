@@ -12,7 +12,7 @@ import { here as sky } from '../../sky/index.js';
 import { sunTimes } from '../../sky/almanac.js';
 import { geo, toCountry, toScene } from '../../land/frame.js';
 import { place as YARD, STOCKS } from '../../th/kolae-yard/place.js';
-import { hooks, waiting } from '../../hooks.js';
+import { buildLater, calm, hooks, waiting } from '../../hooks.js';
 import { purse, kept, keep } from '../hud/save.js';
 import { SPECS } from '../vehicles-specs.js';
 import P from './places.js';
@@ -26,6 +26,7 @@ import { BONE } from '../hero/rig.js';
 import { who as cast, whereabouts } from './cast.js';
 import { body, does, sits } from './bodies.js';
 import { Stage } from './stage.js';
+import { mouthTime, readTime } from './steps.js';
 import { eye } from '../../th/fire-boat/state.js';
 import { CLOTH, told as borrowed } from '../../th/nang-talung/play.js';
 import { among } from '../lanes.js';
@@ -107,6 +108,7 @@ export const W = {
     mods.sound?.cue?.(name, where);
   },
   fade(k, sec = 0.8) {
+    calm.dark = k > 0; // what is still to be built is built now
     dark.style.transition = `opacity ${sec}s ease`;
     dark.style.opacity = k;
   },
@@ -329,8 +331,9 @@ function move(to, o = {}) {
   const open = pin && (pin.of.point || pin.of.deck !== undefined);
   if (pin && !open && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))
     ((how.y = p.y ?? high(p.E, p.N)), (pin = null));
-  // across the country the frames have to come along first
-  if (far > 2500 && play.jump) {
+  // across the country the frames have to come along first. Whoever is on their way still and is sent on (into the scene that a story is taken
+  // up again with) goes the same way: the last journey counts, or the first would end after it, in the old seat
+  if ((far > 2500 || travels()) && play.jump) {
     const mine = (under = Date.now()),
       there = () => under === mine && (under = 0);
     Promise.resolve(
@@ -446,6 +449,7 @@ function walkers(dt) {
   for (const [id, a] of actors) {
     a.api?.step?.();
     if (a.wears && a.api?.beast) onNose(a.wears, a.api.beast());
+    else if (a.wears && a.api?.person) onFace(a.wears, a.api.person);
     // an animal's head is higher when it sits and near the ground when it sleeps or grazes: the camera has to know
     const b = a.api?.beast?.()?.beast,
       r = b?.here && b.body?.rig;
@@ -738,7 +742,7 @@ function mover(key, o) {
     return;
   }
   // the one that took it is the one that runs
-  if (LOOSE[o.kind] && actors.get(key)?.extra) actor(key, null);
+  if (LOOSE[o.kind] && actors.has(key)) actor(key, null);
   if (!m && LOOSE[o.kind]) return void movers.set(key, { kind: o.kind, stand: null, loose: LOOSE[o.kind], away: () => (things.wear(o.kind, null), things.wear('glasses', null), m_(key).bath ? bathers.push(m_(key).g) : off(m_(key))) }); // prettier-ignore
   if (!m) movers.set(key, { id: RIDES[o.kind].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]), kind: o.kind, who: o.who, n: o.n, stand: null }); // prettier-ignore
 }
@@ -877,6 +881,15 @@ function onNose(id, g) {
   const q = [0.294 - r.at[h * 3], 0.403 - r.at[h * 3 + 1], 0],
     p = [0, 1, 2].map((k) => r.X[h * 3 + k] + r.R[h * 9 + k * 3] * q[0] + r.R[h * 9 + k * 3 + 1] * q[1]);
   things.wear(id, { x: b.x + p[0] * b.scale, y: b.y + p[1] * b.scale, z: b.z + p[2] * b.scale, R: r.R, o: h * 9, size: 0.72 * b.scale, hold: [0, 0.029, 0.03], twist: 20 }); // prettier-ignore
+}
+// the same before the eyes of a person
+function onFace(id, { body: b, fresh }) {
+  if (fresh || !b?.p || !isFinite(b.p[BONE.head * 3])) return things.wear(id, null);
+  const [o, front, top] = [[0, 1.6, 0.1], [0, 1.6, 1.1], [0, 2.6, 0.1]].map((v) => b.point(BONE.head, ...v)),
+    size = b.scale || 1,
+    [f, u] = [front, top].map((q) => q.map((v, i) => (v - o[i]) / size)),
+    R = [0, 1, 2].flatMap((i) => { const [j, k] = [(i + 1) % 3, (i + 2) % 3]; return [f[i], u[i], f[j] * u[k] - f[k] * u[j]]; }); // prettier-ignore
+  things.wear(id, { x: o[0], y: o[1], z: o[2], R, o: 0, size, hold: [0, 0.029, 0.03], twist: 20 });
 }
 // what is known by its colour
 const PAINT = {
@@ -1028,8 +1041,9 @@ function scene(spec, run) {
   });
   if (!spec) {
     W.stage = framed = null;
+    buildLater(false);
     KEY.uKeyCol.value.set(0, 0, 0);
-    crowd?.spare([]);
+    home = [me.E, me.N];
     things.show(null);
     if (ctx.C.pilot === shoot) {
       ctx.C.pilot = before_;
@@ -1090,7 +1104,17 @@ function scene(spec, run) {
       if (a) ((a.extra = true), (a.on = at.point || at.deck !== undefined ? at : null));
     }
   }
-  if (!at && play.mode === 'foot') apart(Object.keys(spec.cast ?? {}));
+  if (!at && play.mode === 'foot') {
+    apart(Object.keys(spec.cast ?? {}));
+    // who stands turns all of themselves to whoever has come, not only the head: the camera counts on their face
+    for (const id in spec.cast ?? {}) {
+      const a = actors.get(id);
+      if (!a || a.sits || a.with || cast(id)?.animal) continue;
+      const to = atan2(me.E - a.E, me.N - a.N),
+        off = turn(to - (a.yaw ?? to));
+      if (abs(off) > 0.4) a.turns = to - Math.sign(off) * 0.15;
+    }
+  }
   const s = new Stage(eyeOf, { ...spec, cast: spec.cast ?? {} }, lines);
   W.stage = s;
   if (spec.pass) railway();
@@ -1205,17 +1229,22 @@ function apart(cast) {
     if (q) return move(q, { ride: null, yaw: q.yaw });
   }
 }
+// how high over their place somebody's eyes are, also of who sits
+const gazeOf = (t) => t.eyes ?? t.tall * 0.92 * (t.sits ? (t.sits < 0.2 ? 0.52 : 0.76) : 1);
 // somebody says something: a new picture, a gesture, heads turn
 function spoken(line, how, n) {
   const [who, th, en, o = {}] = line;
   if (how === 'scene' && W.stage)
     (W.stage.line(n, line), W.stage.spec?.pass?.n === n && passes(W.stage.spec.pass, W.stage.spec.at));
-  const p = person(who);
+  const p = person(who),
+    long = o.wait ?? readTime(th, en),
+    words = mouthTime(en, long);
   if (p) {
-    p.speak = 1 + en.length * 0.04;
+    p.speak = words;
     p.mood = o.mood ?? 'plain';
     const act = o.act && does(o.act);
     if (act) p.do(act);
+    if (o.wears && actors.has(who)) actors.get(who).wears = o.wears; // spectacles, put on while they speak
     const seat = o.act && o.act !== 'eat' ? sits(o.act) : 0,
       a = actors.get(who);
     // who sits down in the middle of a talk stays down
@@ -1236,9 +1265,20 @@ function spoken(line, how, n) {
           [ax, az] = toScene(a.E, a.N);
         [x, z] = [x - (z - az) * 0.55, z + (x - ax) * 0.55];
       }
-      q.see(x, t.y + t.tall * 0.92, z, 9);
+      q.see(x, t.y + gazeOf(t), z, 9);
     };
   look(who, to);
+  // the player listens as well, or speaks
+  play.hero?.self?.().manners?.attends?.(
+    () => {
+      const t = eyeOf.who(who === 'you' ? to : who);
+      if (!t || (who === 'you' && to === 'you')) return null;
+      const [x, z] = toScene(t.E, t.N);
+      return [x, t.y + gazeOf(t), z];
+    },
+    long + 0.4,
+    who === 'you' ? words : 0,
+  );
   // spoken to somebody by name who stands behind them: then the whole body turns, not only the head
   const me_ = actors.get(who),
     t = o.look && how === 'scene' && me_ && !me_.sits && !me_.with && eyeOf.who(o.look);
@@ -1288,7 +1328,9 @@ function sends([id, way, { v = 1.6, then = 'sit', takes, to } = {}]) {
 // Nobody of the crowd stands among those who talk, or between them and the camera: seen to at every cut
 let cooking = false,
   framed = null,
-  crowd = null;
+  crowd = null,
+  // where the last scene was: whoever was sent off for it comes back once one is too far away to see them do so
+  home = null;
 import('../../mod/people.js').then((m) => (crowd = m), () => {}); // prettier-ignore
 function clear_(s, f) {
   const line = (a, b, r) => [...toScene(a[0], a[1]), ...toScene(b[0], b[1]), r],
@@ -1297,6 +1339,7 @@ function clear_(s, f) {
     past = [0, 1].map((k) => f.at[k] + ((f.at[k] - f.eye[k]) / (hypot(f.at[0] - f.eye[0], f.at[1] - f.eye[1]) || 1)) * 2.2),
     L = [line(f.eye, past, 0.9)];
   for (const p of all) if (hypot(p.E - me.E, p.N - me.N) < 12) L.push(line([p.E, p.N], [me.E, me.N], 1.9));
+  home = null;
   crowd?.spare(L);
 }
 // moves the picture while a scene is on; the city goes on behind it
@@ -1306,7 +1349,9 @@ function shoot(dt) {
     f = s?.frame(dt);
   if (!f) return;
   things.show(s.thing?.id, s.thing);
-  if (framed !== s.shot) {
+  const cut = framed !== s.shot;
+  globalThis.B?.gov?.still(true, cut);
+  if (cut) {
     framed = s.shot;
     clear_(s, f);
     if (borrowed.on && s.shot?.[0] === 'screen') borrowed.act = s.shot[1];
@@ -1390,6 +1435,7 @@ export function read(dt) {
   walkers(dt);
   amble(dt);
   beastly(dt);
+  if (home && hypot(home[0] - me.E, home[1] - me.N) > 150) ((home = null), crowd?.spare([]));
   if (blown) {
     const b = blown,
       long = hypot(b.to[0] - b.from[0], b.to[1] - b.from[1]),
@@ -1482,11 +1528,19 @@ export function painted(share) {
 }
 /** What a step has the player carry in both arms (`load`), or what lies there to be picked up (`lies`: [what, where]) */
 let burden = null;
+// at: a place, or [right, ahead, up, turned] of the place of the scene, for what is set into a wall there
 function lug(what, at) {
   walk.manner.lug = !!what && !at && play.mode === 'foot';
   if (burden && burden !== what) things.wear(burden, null);
   burden = what;
   if (!what) return;
+  if (Array.isArray(at)) {
+    const p = W.stage?.spec.at && W.at(W.stage.spec.at);
+    if (!p) return things.wear(what, null);
+    const [e, n] = side(p.yaw, at[0], at[1]),
+      [x, z] = toScene(p.E + e, p.N + n);
+    return things.wear(what, { x, y: high(p.E, p.N, p.y) + at[2], z, turn: [0, PI - p.yaw + (at[3] ?? 0) * RAD, 0], size: 1 });
+  }
   if (at) {
     const p = W.at(at),
       [x, z] = toScene(p.E, p.N);
@@ -1561,11 +1615,25 @@ export function clear() {
   if (W.stage) scene(null);
 }
 /** The day of a feast, on any day (js/th/lanna/evening.js): it stays until one leaves the town, sleeps or begins another story */
-W.feast = (id) =>
-  import('../../th/lanna/evening.js').then((e) => e.go(id, { quiet: true })).catch((e) => console.error('feast', id, e.message));
+let dusk = 0; // since when the eyes are closed for it: until they open nobody walks, and nobody speaks unseen
+W.feast = (id) => {
+  dusk = Date.now();
+  import('../../th/lanna/evening.js')
+    .then((e) => e.go(id, { quiet: true }))
+    .catch((e) => console.error('feast', id, e.message))
+    .then(() => (dusk = 0));
+};
+W.turning = () => dusk > 0 && Date.now() - dusk < 20e3;
 /** Steps that change how one gets about: down from the saddle, up into the air */
+let staged = null; // the stage nothing is built behind
 export function ease(run, dt) {
-  const s = run.step_;
+  const s = run.step_,
+    up = calm.dark ? null : W.stage;
+  if (up !== staged) {
+    staged = up;
+    buildLater(false);
+    buildLater(!!up);
+  }
   if (!s || run.over) return raise(false);
   walk.manner.soft = s.do === 'sneak' && run.m.ear > 0.02 && !W.stage; // out of earshot one walks as always
   // they lie there before anybody creeps past them
@@ -1585,7 +1653,8 @@ export function ease(run, dt) {
     cooking = s.do === 'cook';
     const [x, z] = toScene(me.E, me.N),
       c = E.camera.position;
-    crowd?.spare(cooking ? [[x, z, x, z, 2.4], [c.x, c.z, x, z, 1.2]] : []); // prettier-ignore
+    home = cooking ? null : [me.E, me.N];
+    if (cooking) crowd?.spare([[x, z, x, z, 2.4], [c.x, c.z, x, z, 1.2]]); // prettier-ignore
   }
   const fly = play.mode === 'fly',
     ground = s.do === 'off' || s.by === 'foot' || (s.do === 'meet' && !s.sit) || s.do === 'cook' || s.do === 'sneak';
@@ -1624,7 +1693,7 @@ export async function init(c) {
   dark.id = 'curtain';
   dark.style.cssText = 'position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:4';
   document.body.append(dark);
-  import('../../th/folk/index.js').then((m) => (folk = m.folk), () => {}); // prettier-ignore
+  import('../../th/folk/index.js').then((m) => m.folk.up.then(() => (folk = m.folk)), () => {}); // prettier-ignore
   import('../vehicles.js').then((m) => (veh = m), () => {}); // prettier-ignore
   play.on('bump', (p) => (shook = max(shook, p)));
   play.on('photo', () => (shot = true));

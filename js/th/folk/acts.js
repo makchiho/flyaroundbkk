@@ -5,36 +5,12 @@
 //   ACTS[name](P, k, t, w)     t: seconds since it began; w: the same as for gait(), with w.seed
 //   LAST[name]                 how many seconds it goes on for; nothing: until it is stopped
 //   PROP[name]                 what is in the hand: [thing, 'L' | 'R', ...]
-import { AT, clamp, mix, slow, ss, h1 } from './pose.js';
+import { clamp, mix, slow, ss, h1 } from './pose.js';
+import { face, GRIP, hand, plus, to } from './reach.js';
+import { GESTURES, speak, TIMES } from './gestures.js';
 
 const { sin, cos, abs, max, floor, PI } = Math,
   TAU = 2 * PI;
-// moves the numbers of one slot towards v by k; null leaves one alone
-const to = (P, name, k, ...v) => {
-  const i = AT[name];
-  for (let j = 0; j < v.length; j++) if (v[j] !== null) P[i + j] = mix(P[i + j], v[j], k);
-};
-const plus = (P, name, k, ...v) => {
-  const i = AT[name];
-  for (let j = 0; j < v.length; j++) P[i + j] += v[j] * k;
-};
-const GRIP = { open: [0.1, 0.05, 0.05, 0.08, 0.1], easy: [0.2, 0.25, 0.32, 0.38, 0.42], fist: [0.8, 0.95, 1, 1, 1], stick: [0.75, 0.7, 0.78, 0.82, 0.85], point: [0.6, 0, 0.9, 0.95, 1], pinch: [0.55, 0.42, 0.5, 0.35, 0.3], phone: [0.35, 0.45, 0.5, 0.52, 0.5], cup: [0.45, 0.5, 0.52, 0.55, 0.55] }; // prettier-ignore
-/** a hand: where the wrist goes, where the fingers point, where the palm looks, how it is closed, how far out the elbow. x to the own side */
-function hand(P, s, k, at, dir, palm, grip = 'easy', out = 0.3) {
-  const m = s === 'L' ? 1 : -1;
-  const was = P[AT['want' + s]],
-    i = AT['hand' + s],
-    n = was + k * (1 - was);
-  // a hand that was free starts from where it is wanted, one that was busy moves over
-  const u = was > 0.001 ? k : 1;
-  P[AT['want' + s]] = n;
-  for (const [o, v, f] of [[i, at, m], [AT['dir' + s], dir, m], [AT['palm' + s], palm, m]])
-    for (let j = 0; j < 3; j++) P[o + j] = mix(P[o + j], v[j] * (j ? 1 : f), u); // prettier-ignore
-  P[AT['out' + s]] = mix(P[AT['out' + s]], out, u);
-  to(P, 'grip' + s, k, ...(Array.isArray(grip) ? grip : GRIP[grip]));
-}
-const face = (P, k, smile = null, open = null, brow = null, shut = null, aside = null, down = null) =>
-  to(P, 'face', k, smile, open, brow, shut, aside, down);
 // sitting: hips at height h, seat behind the feet; feet flat, a little apart
 function seat(P, k, h, { apart = 0.13, ahead = 0.36, lean = 0.08, knee = 0.1 } = {}) {
   to(P, 'hip', k, 0, h, 0);
@@ -73,25 +49,6 @@ function tailor(P, k, lean = 0.12) {
   to(P, 'footR', k, 0.1, 0.07, 0.3, -0.5, 0.9);
   to(P, 'knee', k, 0.95, 0.95);
 }
-// somebody who talks: hands that say it too, in phrases with rests between them
-function speak(P, k, t, sd) {
-  const p = t * 0.42 + sd * 31,
-    n = Math.floor(p),
-    f = p - n,
-    on = ss(0, 0.18, f) * (1 - ss(0.68, 0.95, f)),
-    kind = h1(n * 0.37 + sd * 100),
-    beat = sin(t * 7.3 + sd * 9) * 0.02;
-  const s = h1(n * 1.7 + sd * 10) < 0.6 ? 'R' : 'L',
-    o = s === 'R' ? 'L' : 'R';
-  if (kind < 0.35) hand(P, s, on * k, [0.17, -0.2 + beat, 0.3], [0.15, 0.25, 0.95], [-0.25, 0.95, -0.1], 'open', 0.35);
-  else if (kind < 0.6)
-    for (const q of [s, o]) hand(P, q, on * k, [0.2, -0.24 + beat, 0.28], [0.1, 0.2, 0.97], [-0.9, 0.35, 0], 'open', 0.4);
-  else if (kind < 0.78) hand(P, s, on * k, [0.1, -0.1 + beat * 1.5, 0.27], [-0.2, 0.8, 0.5], [-0.6, -0.2, 0.75], 'pinch', 0.35);
-  else if (kind < 0.88) hand(P, s, on * k, [0.05, -0.17, 0.16], [-0.75, 0.3, -0.35], [0, 0, -1], 'open', 0.35); // "me?"
-  const syll = max(0, sin(t * 11.3 + sin(t * 2.1) * 2)) * (0.5 + 0.5 * slow(t * 1.3 + sd * 5));
-  face(P, k, null, 0.12 + 0.5 * max(0, syll), 0.25 * slow(t * 0.9 + sd));
-  plus(P, 'head', k, 0.05 * sin(t * 2.6 + sd * 7), 0.04 * slow(t * 0.8), 0.06 * slow(t * 1.1));
-}
 /** the wok at time t: how the left hand moves (y, z, tip), whether the ladle keeps off, how high the food is, 0..1, for the bit that leaves `late` */
 export const TOSS = 4.6; // seconds from one round of tosses to the next
 export function toss(t, late = 0) {
@@ -107,6 +64,7 @@ export function toss(t, late = 0) {
   return { y: 0.085 * up - 0.03 * back - 0.045 * dip, z: 0.07 * back - 0.06 * up, tip: -0.2 * back + 0.42 * up, up, off: ss(1.55, 1.9, t % TOSS) * (1 - ss(4.1, 4.5, t % TOSS)), high: 4 * fly * (1 - fly), fly }; // prettier-ignore
 }
 export const ACTS = {
+  ...GESTURES,
   talk(P, k, t, w) {
     speak(P, k, t, w.seed);
   },
@@ -114,45 +72,20 @@ export const ACTS = {
     plus(P, 'head', k, 0.07 * max(0, sin(t * 3.4)) * ss(0.4, 0.8, slow(t * 0.35 + w.seed * 9)), 0.05, 0);
     face(P, k, 0.3);
   },
-  wai(P, k, t) {
+  wai(P, k, t, w) {
     const u = k * ss(0, 0.45, t) * (1 - ss(1.5, 2.1, t)),
       bow = u * ss(0.3, 0.75, t) * (1 - ss(1.15, 1.7, t));
     for (const s of ['L', 'R'])
-      hand(P, s, u, [0.013, -0.02 + 0.07 * bow, 0.2], [0, 0.93, 0.32], [-1, 0, 0], [0.12, 0, 0, 0, 0], 0.28);
+      hand(P, s, u, [0.013 + (w.palm ?? 0), -0.02 + 0.07 * bow, 0.2], [0, 0.93, 0.32], [-1, 0, 0], [0.12, 0, 0, 0, 0], 0.28);
     plus(P, 'chest', bow, 0.2);
     to(P, 'head', u, 0.12 + 0.5 * bow, 0, 0);
     face(P, u, 0.55, 0, 0.1, 0.55 * bow, 0, 0.3);
-  },
-  wave(P, k, t) {
-    const u = k * ss(0, 0.35, t) * (1 - ss(2.2, 2.8, t)),
-      a = sin(t * 9.5) * 0.35;
-    hand(P, 'R', u, [0.3 + a * 0.06, 0.17, 0.2], [a, 0.95, 0.05], [0, 0.05, 1], 'open', 0.55);
-    face(P, u, 0.85, 0.25, 0.4);
-  },
-  point(P, k, t, w) {
-    // towards w.aim: [x, z] in the space of the body
-    const u = k * ss(0, 0.4, t) * (1 - ss(3, 3.6, t)),
-      [x, z] = w.aim || [0, 1],
-      s = x > 0 ? 'L' : 'R',
-      a = clamp(Math.atan2(abs(x), z), 0, 1.9);
-    hand(P, s, u, [0.17 + sin(a) * 0.38, -0.02, cos(a) * 0.42 + 0.02], [sin(a), 0.06, cos(a)], [0, -0.95, 0.1], 'point', 0.35);
-    plus(P, 'chest', u, 0, 0, (s === 'L' ? 1 : -1) * a * 0.3);
-    to(P, 'head', u * (0.5 + 0.5 * sin(t * 1.9)), 0, 0, (s === 'L' ? 1 : -1) * Math.min(a, 1.1));
   },
   fist(P, k, t) {
     const u = k * ss(0, 0.25, t) * (1 - ss(2, 2.5, t));
     hand(P, 'R', u, [0.24, 0.13 + 0.05 * sin(t * 15), 0.24 + 0.04 * sin(t * 15)], [0.05, 0.9, 0.35], [-0.5, 0, 0.6], 'fist', 0.5);
     plus(P, 'chest', u, 0.12);
     face(P, u, -0.7, 0.35 + 0.3 * sin(t * 12), -0.9);
-  },
-  laugh(P, k, t) {
-    const u = k * ss(0, 0.3, t) * (1 - ss(2.4, 3, t)),
-      b = abs(sin(t * 8.5)) * (1 - ss(1.6, 2.8, t));
-    plus(P, 'chest', u, 0.16 + 0.03 * b);
-    plus(P, 'shrug', u, 0.12 * b, 0.12 * b);
-    plus(P, 'head', u, -0.12 + 0.05 * b);
-    hand(P, 'L', u * 0.9, [0.02, -0.33, 0.17], [-0.9, 0, 0.1], [0, 0, -1], 'easy', 0.45);
-    face(P, u, 1, 0.55 + 0.25 * b, 0.4, 0.5);
   },
   startle(P, k, t) {
     // both hands up, weight back
@@ -244,7 +177,7 @@ export const ACTS = {
     const u = ss(0.86, 0.9, (t * 0.05 + w.seed) % 1) * (1 - ss(0.94, 0.99, (t * 0.05 + w.seed) % 1));
     kneel(P, k, 0.1 + 0.3 * u);
     for (const s of ['L', 'R'])
-      hand(P, s, k, [0.013, -0.09 + 0.09 * u, 0.2], [0, 0.93, 0.32], [-1, 0, 0], [0.12, 0, 0, 0, 0], 0.28);
+      hand(P, s, k, [0.013 + (w.palm ?? 0), -0.09 + 0.09 * u, 0.2], [0, 0.93, 0.32], [-1, 0, 0], [0.12, 0, 0, 0, 0], 0.28);
     to(P, 'head', k, 0.15 + 0.3 * u, 0, 0);
     face(P, k, 0.15, 0, 0, 0.3 + 0.5 * u, 0, 0.35);
   },
@@ -441,14 +374,11 @@ export const ACTS = {
     to(P, 'head', k, 0.42, 0.04, 0.05 * slow(t * 0.3));
     face(P, k, 0.05, 0, -0.25 + 0.4 * go, 0.1, 0, 0.4);
   },
-  watch(P, k, t, w) {
+  watch(P, k) {
     // looking on with the arms behind the back
-    for (const s of ['L', 'R']) {
-      to(P, 'arm' + s, k, -0.42, 0.1, -0.5, 0.75, 0.4);
-    }
-    plus(P, 'chest', k, 0.06);
-    to(P, 'head', k, 0.25, null, null);
-    (void t, w);
+    GESTURES.behind(P, k);
+    plus(P, 'chest', k, 0.04);
+    to(P, 'head', k, 0.1, null, null);
   },
   // rate: strokes a second, for who plays to a song
   drum(P, k, t, w) {
@@ -742,12 +672,10 @@ export const ACTS = {
   },
 };
 export const LAST = {
+  ...TIMES,
   offer: 3.3,
   wai: 2.1,
-  wave: 2.8,
-  point: 3.6,
   fist: 2.5,
-  laugh: 3,
   startle: 1.6,
   bumped: 1.5,
   sweat: 2.2,

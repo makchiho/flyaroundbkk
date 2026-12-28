@@ -4,10 +4,10 @@ import { O, toCountry } from '../../land/frame.js';
 import { MODE, BIT, EMPTY, wrap } from './wire.js';
 import { ACTS, GESTURES } from './words.js';
 import * as craft from './craft.js';
-const { hypot, atan2, asin, abs, exp } = Math,
+const { hypot, atan2, asin, abs, exp, max, min } = Math,
   ON_FOOT = new Set(['foot', 'air', 'swim', 'dive', 'climb', 'sit', 'down']),
   me = { ...EMPTY },
-  slow = { E: 0, N: 0, y: 0, vE: 0, vN: 0, vy: 0, wrong: 0, way: 0, turn: 0, fresh: true };
+  slow = { E: 0, N: 0, y: 0, vE: 0, vN: 0, vy: 0, wrong: 0, way: 0, turn: 0, pace: 1, fresh: true };
 // a gesture from the wheel, also while sitting in something: play.act() moves one's own body, this tells the others
 const act = { n: 0, from: 0, till: 0 };
 export function gesture(name, seconds = GESTURES.find((g) => g[0] === name)?.[3] ?? 3) {
@@ -114,6 +114,15 @@ export function mine(dt, { bird, aboard } = NOBODY) {
     d = hypot(E - slow.E, N - slow.N);
   let vE = vx || 0,
     vN = -vz || 0;
+  // A page that makes fewer than ten pictures a second plays slower than the clock (js/main.js). Told at full speed the others would see me far
+  // ahead, and jump back again and again
+  const t = performance.now(),
+    real = (t - (slow.t ?? t)) / 1000;
+  slow.t = t;
+  if (real > 0.11 && real < 3 && real > dt && !aboard) {
+    slow.pace += (dt / real - slow.pace) * (1 - exp(-2.5 * real));
+  } else slow.pace += (1 - slow.pace) * (1 - exp(-2.5 * dt));
+  if (slow.pace < 0.97) ((vE *= slow.pace), (vN *= slow.pace), (vy = (vy || 0) * slow.pace), (dt = max(dt, min(3, real))));
   me.jump = slow.fresh || d > 40 + hypot(vE, vN) * dt * 4;
   if (me.jump || !dt) Object.assign(slow, { vE, vN, vy: vy || 0, wrong: 0, turn: 0, way: atan2(vE, vN) });
   else {
