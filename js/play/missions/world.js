@@ -438,6 +438,10 @@ function company(id, on) {
     b = actor(id, a ? { E: a.E, N: a.N, yaw: a.yaw } : { E: me.E + e, N: me.N + n, yaw: me.yaw });
   b.with = true;
 }
+const wades = (E, N) => {
+  const [x, z] = toScene(E, N);
+  return solid.wet(x, z) !== null;
+};
 function walkers(dt) {
   let k = 0;
   for (const [id, a] of actors) {
@@ -505,14 +509,18 @@ function walkers(dt) {
       a.api.move(a.E, a.N, -500, 0);
     }
     if (inside) continue;
-    const [e, n] = side(me.yaw, k % 2 ? 1.2 : -1.2, -1 - 0.7 * k),
-      d = hypot(me.E + e - a.E, me.N + n - a.N);
-    if (d > 25) ((a.E = me.E + e), (a.N = me.N + n), a.api.move(a.E, a.N, null, me.yaw));
+    // whoever has brought an elephant walks at her shoulder, the others behind the player
+    const her = [...movers.values()].find((m) => m.kind === 'elephant' && m.at_)?.at_,
+      q_ = her ?? me,
+      [e, n] = her ? side(her.yaw, 1.75, 1.1) : side(me.yaw, k % 2 ? 1.2 : -1.2, -1 - 0.7 * k),
+      d = hypot(q_.E + e - a.E, q_.N + n - a.N);
+    if (her && wades(q_.E + e, q_.N + n)) continue; // he stays on the bank
+    if (d > 25) ((a.E = q_.E + e), (a.N = q_.N + n), a.api.move(a.E, a.N, null, q_.yaw));
     else if (d > 1.6) {
-      const v = min(max(1.2, me.v * 1.05), 5, d * 1.6);
-      a.E += ((me.E + e - a.E) / d) * v * dt;
-      a.N += ((me.N + n - a.N) / d) * v * dt;
-      if ((a.due = (a.due ?? 0) - dt) < 0) ((a.due = 0.25), a.api.walk([[a.E, a.N], [me.E + e, me.N + n]], v)); // prettier-ignore
+      const v = min(max(1.2, (her ? 1.7 : me.v) * 1.05), 5, d * 1.6);
+      a.E += ((q_.E + e - a.E) / d) * v * dt;
+      a.N += ((q_.N + n - a.N) / d) * v * dt;
+      if ((a.due = (a.due ?? 0) - dt) < 0) ((a.due = 0.25), a.api.walk([[a.E, a.N], [q_.E + e, q_.N + n]], v)); // prettier-ignore
     }
   }
 }
@@ -752,6 +760,60 @@ function pose(key, e, n, yaw, v) {
   s.vz = -v * sin(s.a);
   helm(m, key);
 }
+// the elephant one walks beside: her own pace and her own feet, the bell at her throat; at the end of the way she goes on into the water and bathes
+function amble(dt) {
+  for (const m of movers.values()) {
+    if (m.kind !== 'elephant' || m.E === undefined) continue;
+    const from = m.at_ ?? { E: m.E, N: m.N, yaw: m.yaw },
+      led = (m.idle = m.led ? 0 : (m.idle ?? 0) + dt) < 0.5;
+    m.led = false;
+    if (!m.bath) {
+      const k = min(1, dt * 3),
+        [x0, z0] = toScene(from.E, from.N);
+      from.E += (m.E - from.E) * k;
+      from.N += (m.N - from.N) * k;
+      const [x, z] = toScene(from.E, from.N),
+        v = hypot(x - x0, z - z0) / max(dt, 1e-3);
+      // she turns slowly, and stops with her feet
+      m.v_ = (m.v_ ?? 0) + (v - (m.v_ ?? 0)) * min(1, dt * 4);
+      if (m.v_ > 0.15) from.yaw += max(-0.7 * dt, min(0.7 * dt, turn(m.yaw - from.yaw)));
+      m.y = high(from.E, from.N, m.y ? m.y + 1 : null);
+      m.at_ = from;
+      m.g ??= play.animals?.puppet?.({ kind: 'elephant', id: 'story/elephant', scale: 0.98, seed: 5212 });
+      m.g?.put(x, m.y, z, PI / 2 - from.yaw, m.v_ > 0.06 ? m.v_ : 0, min(0.1, dt));
+      if (!led && m.g) {
+        const to = deep(from.E, from.N);
+        if (to) {
+          m.g.gone();
+          m.bath = m.g = play.animals.put({ kind: 'elephant', id: 'story/elephant', scale: 0.98, seed: 5212, E: from.E, N: from.N, yaw: PI / 2 - from.yaw }); // prettier-ignore
+          m.g.gone = m.g.remove;
+          m.g.walk([to], { v: 1.5, then: 'douse' });
+        }
+      }
+    }
+    if (m.bath) ((from.E = m.g.E), (from.N = m.g.N), (from.yaw = PI / 2 - m.g.beast.yaw));
+    const b = m.g?.beast,
+      R = b?.body?.rig,
+      i = R?.no.neck1;
+    if (i === undefined || !b.here || !(b.near > 0)) things.wear('bell', null);
+    else {
+      const q = [1.0 - R.at[i * 3], 1.36 - R.at[i * 3 + 1], 0],
+        p = [0, 1, 2].map((k) => R.X[i * 3 + k] + R.R[i * 9 + k * 3] * q[0] + R.R[i * 9 + k * 3 + 1] * q[1]);
+      things.wear('bell', { x: b.x + p[0] * b.scale, y: b.y + p[1] * b.scale, z: b.z + p[2] * b.scale, turn: [0.12 * sin(b.beat), -b.yaw, 0.1 * sin(b.beat * 0.5)], size: 1.6 }); // prettier-ignore
+    }
+  }
+}
+// where the water near a bank is deep enough to bathe in
+function deep(E, N) {
+  for (let r = 6; r < 60; r += 3)
+    for (let a = 0; a < 24; a++) {
+      const [e, n] = [E + sin(a * 0.2618) * r, N + cos(a * 0.2618) * r],
+        [x, z] = toScene(e, n),
+        wet = solid.wet(x, z);
+      if (wet !== null && wet - bare(e, n) > 0.9 && wet - bare(e, n) < 1.9) return [e, n];
+    }
+  return null;
+}
 const m_ = (key) => movers.get(key),
   off = (m) => (m?.g?.gone ?? m?.g?.remove)?.();
 // what is chased and is no vehicle
@@ -777,6 +839,9 @@ const LOOSE = {
     m.g?.put(x, y, z, PI / 2 - m.turned, m.v, min(0.1, (now - (m.at ?? now - 16)) / 1000));
     m.at = now;
     if (m.g) onNose('glasses', m.g);
+  },
+  elephant(m) {
+    m.stand = { y: m.y }; // she is moved in amble()
   },
   // a straw hat in the wind: rolls on its brim, hops, and turns over
   hat(m) {
@@ -1329,6 +1394,7 @@ export function read(dt) {
     }
   park();
   walkers(dt);
+  amble(dt);
   beastly(dt);
   if (blown) {
     const b = blown,

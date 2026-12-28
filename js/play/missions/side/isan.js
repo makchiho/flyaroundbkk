@@ -280,7 +280,7 @@ export default [
     about: ['กระดิ่งช้างหนึ่งใบ เจ้าของสูงสองเมตรครึ่ง ใจดี เดินช้า', 'An elephant’s bell. The owner is eight feet tall, kind, and slow.'],
     at: 'surin-village',
     who: 'bunlai',
-    minutes: 9,
+    minutes: 5,
     items: ['surin'],
     gives: { baht: 600, stamp: 'surin' },
     steps: [
@@ -289,13 +289,16 @@ export default [
         ['bunlai', 'บ้านเราไม่ขี่แล้ว เราเดินข้าง ๆ เขาเลือกทางเอง', 'We don’t ride any more. We walk beside. She picks the way.', { mood: 'soft' }],
         ['bunlai', 'ไปอาบน้ำที่แม่น้ำด้วยกัน อย่าเดินหน้า อย่าชิด อย่ารีบ', 'Come down to the river for her bath. Not in front, not too close, no hurry.'],
       ], { scene: { hour: 15.8 } }), // prettier-ignore
-      follow('elephant', ['surin-village', 'surin-path-1', 'surin-river'], { kind: 'elephant', driver: 'elephant', by: 'foot', pace: 1.6, start: 9, shy: 3.5, lose: 60, goal: ['เดินไปกับพังบุญมี', 'Walk along with Bun Mi'], music: 'quiet', talk: [
-        [['bunlai', 'หยุดดมต้นนั้นทุกวัน เพื่อนเขาเคยอยู่ตรงนั้น', 'She stops at that tree every day. A friend of hers used to stand there.', { at: 0.15 }]],
+      follow('elephant', ['surin-village', 'surin-path-1', 'surin-river'], { kind: 'elephant', driver: 'elephant', with: 'bunlai', by: 'foot', pace: 1.6, start: 9, stops: [[0.3, 7]], shy: 3.5, lose: 60, goal: ['เดินไปกับพังบุญมี', 'Walk along with Bun Mi'], music: 'quiet', talk: [
+        [['bunlai', 'หยุดดมต้นนั้นทุกวัน เพื่อนเขาเคยอยู่ตรงนั้น', 'She stops at that tree every day. A friend of hers used to stand there.', { at: 0.27 }]],
         [['bunlai', 'หูโบกแปลว่าสบายใจ หูกางแปลว่าเราควรสบายใจน้อยลง', 'Ears flapping: she’s content. Ears wide: we should be less so.', { at: 0.45 }]],
         [['bunlai', 'เห็นไหม นำแล้ว ...ได้ยินกระดิ่งไหม', 'There. She’s leading. ...Do you hear the bell?', { at: 0.8 }]],
       ], oops: { seen: ['ชิดไป เขาขอที่หายใจหน่อย', 'Too close. She’d like some room.'] } }), // prettier-ignore
-      say(
-        ['bunlai', '(เสียงน้ำ เสียงดังมาก)', '(a splash, a very large one)', { wait: 2.6, cue: 'splash' }],
+      scene(
+        { at: 'surin-river', hour: 16.4, you: [1.2, 2.2, 0], cast: { bunlai: [-0.7, 2.6, 0] }, shots: {
+          0: ['spot', [3.4, -4.6, 2.2], [-2.5, 24, 1], 46, 0.12], 1: ['two', 'bunlai', 'you'],
+        } }, // prettier-ignore
+        ['bunlai', '(เสียงน้ำ เสียงดังมาก)', '(a splash, a very large one)', { wait: 5.5, cue: 'splash' }],
         ['bunlai', '...เธอเปียกแล้ว แปลว่าเขาชอบ', '...You’re soaked. That means she likes you.'],
       ),
     ],

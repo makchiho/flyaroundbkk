@@ -74,7 +74,7 @@ export function auto(id, o = {}) {
           } else if (play.mode === 'foot') {
             if ((queue -= dt) > 0 && K.kind === 'ride'); // on the way to its door: a step now would call that off
             else if (K.kind === 'ride' && d < 5.5 && ['in', 'fly'].includes(play.offer?.id)) ((H.use = true), (queue = 5));
-            else if (d > (K.kind === 'who' ? 1.5 : 1)) {
+            else if (d > (s.shy ? s.shy + 2 : K.kind === 'who' ? 1.5 : 1)) {
               camera.view.yaw = yaw;
               H.move = [0, 1];
               H.run = d > 6 && r.step_.do !== 'sneak' && !r.step_.hush;
@@ -142,6 +142,7 @@ export function auto(id, o = {}) {
             stuck = (queue += dt) < 20 ? Math.min(stuck, 3) : stuck; // in a queue one waits
           else queue = 0;
           last = q;
+          if (s.shy && d < s.shy + 6) stuck = still = 0; // it waits because whoever it goes with waits
           if (
             stuck > 4 ||
             still >
