@@ -150,6 +150,29 @@ for (const p of people) {
     for (const t of C.tables)
       assert.deepEqual([...t.image.data.subarray(o, o + 32 * 4)], [...p.fit.sheet.subarray(0, 32 * 4)], 'their colours');
   }
+  // somebody new is written piece by piece, never more than one piece in a picture, and is not shown before they are whole
+  for (const q of C.places) q.key = null;
+  let pieces = 0;
+  const write = C.write;
+  C.write = (all) => {
+    const w = C.writing && { ...C.writing };
+    write.call(C, all);
+    if (!w) return;
+    pieces++;
+    const now = C.writing ?? { v: w.mesh.pos.length / 3 };
+    assert.ok(now.v - w.v <= 4000, 'more than a piece at once');
+    if (C.writing) assert.ok(!w.place.who && !w.place.key, 'shown before it is whole');
+  };
+  for (let i = 0; i < 40; i++) frame([]);
+  await wait(people, () => people.every((p) => p.shown >= 1) && people[0].places.big?.t >= 1);
+  assert.ok(loads >= people.length && pieces > loads);
+  for (const q of C.places)
+    if (q.who) {
+      const { mesh } = C.shapes.get(q.kind + q.key);
+      assert.deepEqual(C.at.pos.array.subarray(q.v * 3, q.v * 3 + mesh.pos.length), mesh.pos, 'a piece is missing');
+      for (let i = 0; i < mesh.index.length; i++) assert.equal(C.g.index.array[q.i + i], mesh.index[i] + q.v);
+    }
+  delete C.write;
   // at 60 km/h past somebody: the crowd's figure does. Riding along with them, or on foot, they are dressed
   const by = (speed) => {
     for (let i = 0; i < 40; i++) frame([]);

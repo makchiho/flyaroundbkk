@@ -1,7 +1,7 @@
 # Fast: the traffic
 
 Before = 8be54fad2, after = this branch. Milliseconds of JavaScript a picture, in this machine's Chromium, no other program running. The page is the
-unpacked one (`tools/dev/drive/ms.cjs`); the packed page has not been measured, nor has a real phone.
+unpacked one (`tools/dev/drive/ms.cjs`); the packed one is further down. No real phone has been measured.
 
 | traffic alone | before: middle / hundredth / worst | after |
 |---|---|---|
@@ -16,6 +16,18 @@ The two "before" runs at 80 km/h lie far apart: the machine wavers. Between runs
 Everything the page does itself, Siam on foot: 11.6 -> 7.7-8.0 in the middle, still above the 4 ms of FAST.md. On the slowed phone settings 31 -> 26:
 the traffic is a sixth of that, the rest is not the traffic's.
 
+## The whole page, packed (`tools/dev/fast/bench.cjs`, `--secs 20 --only bangkok,drive`)
+
+Milliseconds a frame, middle / hundredth / worst; before = 8be54fad2, after = 868325b14, between them only this work. Three runs, turn about.
+
+| | before | after |
+|---|---|---|
+| phone | 16.7 / 39.5 / 48, 15.9 / 38.8 / 47, 14.4 / 29.1 / 86 | 13.2 / 27.4 / 38, 13.8 / 32.3 / 71, 12.8 / 26.1 / 39 |
+| computer | 26.4 / 44.3 / 129, 25.8 / 52.9 / 64, 23.2 / 38.7 / 65 | 20.1 / 38.6 / 57, 21.4 / 53.5 / 93, 19.1 / 57.5 / 88 |
+
+The middle is lower in every run, by some 2.5 ms on the phone and 5 on the computer. The slowest hundredth on the computer and the tasks over 50 ms are not
+proven better: they waver more than they differ (over 50 on the computer: 6, 17, 4 before; 3, 19, 14 after). No two drives are the same length.
+
 One step of the traffic in Node (`tools/dev/drive/ms-sim.mjs`): 2.4-2.7 -> 0.6 in the middle; along Rama I 3.4 -> 0.9.
 
 ## What did it
@@ -26,6 +38,9 @@ One step of the traffic in Node (`tools/dev/drive/ms-sim.mjs`): 2.4-2.7 -> 0.6 i
 - Streets come in bit by bit, 2 ms a picture: ways, then crossings, then closings, then parked cars. The crossings are tied once for all squares that came
   together. After a jump all at once, as before.
 - What stands along the expressways (up to 20 ms a square) is laid out 2 ms at a time.
+- Whether a point lies in Bangkok's measured district (js/hero/ground.js, asked for every vehicle in sight and every wheel) is remembered by squares of
+  16 m: 266 -> 56 ns a question, the same answer for two million points by chance.
+- With `--names` the bench gives the traffic 1.5 ms a frame on the computer; `frames` had measured 3.4 to 3.7.
 
 ## Does it look the same
 

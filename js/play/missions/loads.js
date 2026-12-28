@@ -123,6 +123,38 @@ export const LOADS = {
     for (const s of [-1, 1]) for (let k = 0; k < 8; k++) g.ink('cloth', k % 2 ? 0xd8442e : 0xf0e8d0).quad([-1.75, FLOOR + 1.38 + 0.01 * k, s * 0.5], [-1.75, FLOOR + 1.36 + 0.01 * k, s * 0.56], [-1.8 - 0.05 * k, FLOOR + 0.8, s * (0.42 + 0.05 * k)], [-1.8 - 0.05 * k, FLOOR + 0.8, s * (0.38 + 0.05 * k)], { two: true }); // prettier-ignore
   },
   // ---- what stands in fields and lies on rails: metres, the ground at 0 ----
+  /** a moon kite, about the knot of its string, its face to +z: two horns of a moon below, wings, a small head; paper cut in vines, laid on both
+   *  sides; a bow on its back that hums. 2.4 m from tip to tip */
+  moonkite(g) {
+    const leaf = (w, y, up, down, n = 14) => { const P = []; for (let i = 0; i <= n; i++) { const u = -1 + (2 * i) / n; P.push([u * w, y + up * (1 - Math.abs(u) ** 1.7) + 0.05 * u * u]); } for (let i = n - 1; i > 0; i--) { const u = -1 + (2 * i) / n; P.push([u * w, y - down * (1 - Math.abs(u) ** 1.5) + 0.05 * u * u]); } return P; }, // prettier-ignore
+      // a moon lying on its back: outer circle r about y, the bite q about y + h
+      moon = (y, r, q, h, n = 20) => { const P = [], a = Math.asin(Math.max(-1, Math.min(1, (r * r - q * q + h * h) / (2 * h * r)))), b = Math.atan2(r * sin(a) - h, r * cos(a)); for (let i = 0; i <= n; i++) { const t = PI - a + ((PI + 2 * a) * i) / n; P.push([r * cos(t), y + r * sin(t)]); } for (let i = 1; i < n; i++) { const t = b - ((PI + 2 * b) * i) / n; P.push([q * cos(t), y + h + q * sin(t)]); } return P; }, // prettier-ignore
+      disc = (x, y, r, n = 10) => Array.from({ length: n }, (_, i) => [x + r * cos((i / n) * 2 * PI), y + r * sin((i / n) * 2 * PI)]), // prettier-ignore
+      flower = (x, y, r, c, e) => { for (let k = 0; k < 6; k++) g.ink('plain', c).plate(disc(x + r * 0.62 * cos(k * 1.047), y + r * 0.62 * sin(k * 1.047), r * 0.36, 8), 0, 0.026); g.ink('gold', 0xe8b83a).plate(disc(x, y, r * 0.34, 8), 0, 0.03); }; // prettier-ignore
+    // the paper, one colour laid over the other
+    g.ink('plain', 0x14161c).plate(leaf(1.22, 0.36, 0.3, 0.27), 0, 0.008);
+    g.ink('plain', 0xb3202a).plate(leaf(1.12, 0.365, 0.26, 0.23), 0, 0.012);
+    g.ink('gold', 0xe0ac34).plate(leaf(0.86, 0.36, 0.2, 0.17), 0, 0.016);
+    g.ink('plain', 0x17683f).plate(leaf(0.8, 0.36, 0.175, 0.145), 0, 0.02);
+    g.ink('plain', 0x14161c).plate(moon(-0.5, 0.64, 0.5, 0.3), 0, 0.008);
+    g.ink('plain', 0xb3202a).plate(moon(-0.505, 0.59, 0.52, 0.27), 0, 0.012);
+    g.ink('gold', 0xe0ac34).plate(moon(-0.52, 0.53, 0.53, 0.2), 0, 0.016);
+    g.ink('plain', 0x17683f).plate(moon(-0.535, 0.495, 0.525, 0.175), 0, 0.02);
+    // the body between them, and the head
+    const body = [[-0.05, 0.2], [-0.1, 0.02], [-0.07, -0.2], [0, -0.32], [0.07, -0.2], [0.1, 0.02], [0.05, 0.2]], head = [[-0.05, 0.6], [-0.17, 0.72], [-0.12, 0.86], [0, 1.04], [0.12, 0.86], [0.17, 0.72], [0.05, 0.6]]; // prettier-ignore
+    for (const P of [body, head]) { const m = P.reduce((s, p) => s + p[1], 0) / P.length; g.ink('plain', 0x14161c).plate(P, 0, 0.008).ink('gold', 0xe0ac34).plate(P.map(([x, y]) => [x * 0.78, m + (y - m) * 0.82]), 0, 0.012).ink('plain', 0xb3202a).plate(P.map(([x, y]) => [x * 0.58, m + (y - m) * 0.66]), 0, 0.016); } // prettier-ignore
+    for (const [x, y, r, c] of [[0, 0.38, 0.13, 0xf2e8d2], [0.34, 0.38, 0.1, 0xe86a8a], [-0.34, 0.38, 0.1, 0xe86a8a], [0.6, 0.385, 0.066, 0xf2e8d2], [-0.6, 0.385, 0.066, 0xf2e8d2], [0, -1.0, 0.075, 0xf2e8d2], [0.24, -0.945, 0.062, 0xe86a8a], [-0.24, -0.945, 0.062, 0xe86a8a], [0.42, -0.8, 0.045, 0xf2e8d2], [-0.42, -0.8, 0.045, 0xf2e8d2]]) flower(x, y, r, c); // prettier-ignore
+    // its bones, on the back
+    g.ink('bamboo', 0xc8a868).tube([[0, -1.13, -0.016, 0.009], [0, 1.02, -0.016, 0.007]], 6);
+    for (const [y, k] of [[0.36, 0.3], [0.36, -0.27]]) g.tube(Array.from({ length: 9 }, (_, i) => { const u = -1 + i / 4; return [u * 1.2, y + k * (1 - Math.abs(u) ** 1.7) + 0.05 * u * u, -0.014, 0.006]; }), 5); // prettier-ignore
+    // the bow that sings, and tassels at the tips of the wings
+    g.tube(Array.from({ length: 9 }, (_, i) => { const u = -1 + i / 4; return [u * 0.62, 0.78 - 0.11 * u * u, -0.05 - 0.07 * (1 - u * u), 0.008]; }), 6).ink('rope', 0xe8dcc0).tube([[-0.62, 0.67, -0.05, 0.004], [0.62, 0.67, -0.05, 0.004]], 4); // prettier-ignore
+    for (const s of [-1, 1]) for (let k = 0; k < 5; k++) g.ink('cloth', k % 2 ? 0xe0ac34 : 0xb3202a).quad([s * 1.2 + 0.014 * (k - 2) - 0.008, 0.41, 0.006 * k], [s * 1.2 + 0.014 * (k - 2) + 0.008, 0.41, 0.006 * k], [s * 1.2 + 0.03 * (k - 2) + 0.008, 0.16, 0.012 * k - 0.01], [s * 1.2 + 0.03 * (k - 2) - 0.008, 0.16, 0.012 * k - 0.01]); // prettier-ignore
+  },
+  /** what it leans on */
+  kitepole(g) {
+    g.ink('bamboo', 0xb39a60).tube([[0, -0.15, -1.15, 0.022], [0, 1.95, -0.42, 0.017]], 7, { cap: true }); // prettier-ignore
+  },
   /** a rocket of the rain festival, about its middle: the pipe wound with paper, small pipes round it, a tail of bamboo */
   bangfai(g) {
     const R = 0.13;

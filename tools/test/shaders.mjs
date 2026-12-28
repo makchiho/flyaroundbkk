@@ -359,6 +359,8 @@ async function drive({ city, country, brief, skins, mains }) {
       (await import('/js/th/bang-bao-light/beam.js')).beam({ id: 'bang-bao-light', at: [0, 0], y0: 6, state: 'near' });
       const { Rocket } = await import('/js/play/missions/rocket.js');
       new Rocket(E, null, {}); // the smoke of the rain festival's rocket
+      const { Kite } = await import('/js/play/missions/kite.js');
+      new Kite(E, null, {}).string.visible = true; // the string of the moon kite
       const { smoke } = await import('/js/th/market/smoke.js'),
         { materials } = await import('/js/th/kit/shade.js');
       smoke({ id: 'smoke', look: materials('smoke'), pose() {} }, [[0, 0, 0]]);
