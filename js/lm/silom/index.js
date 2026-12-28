@@ -78,7 +78,7 @@ export default function* fine(k) {
 let close = false;
 export function update(dt, eye) {
   const k = hero.kits?.silom;
-  if (!k?.stat) return;
+  if (!k?.stat) return void (close = false);
   const d = Math.hypot(at[0] - eye.x, at[1] + eye.z),
     now = d < (close ? 6600 : 6000);
   if (now === close && !landmarks.some((l) => l.o && l.o.a.visible === close)) return;

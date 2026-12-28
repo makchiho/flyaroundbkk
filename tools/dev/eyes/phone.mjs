@@ -186,7 +186,10 @@ async function one(cmd) {
           solid = await at('js/play/solid.js'),
           { me } = play,
           { toScene } = await at('js/land/frame.js'),
-          F = way.route?.line || [],
+          // as it is drawn on the road: beside a median that is another place than on the map
+          F = way.drawn?.length > 1 ? way.drawn.flatMap((p) => [p[0], p[1]]) : way.route?.line || [],
+          G = way.route?.line || [0, 0],
+          goal = toScene(...G.slice(-2)),
           L = Array.from({ length: F.length / 2 }, (_, i) => toScene(F[2 * i], F[2 * i + 1]));
         if (play.mode !== 'drive' || L.length < 2) return null;
         // the nearest stretch, then so many metres on from there
@@ -220,7 +223,7 @@ async function one(cmd) {
           v,
           free,
           far,
-          end: Math.hypot(L.at(-1)[0] - me.x, L.at(-1)[1] - me.z),
+          end: Math.hypot(goal[0] - me.x, goal[1] - me.z),
         };
       });
       if (!q) break;

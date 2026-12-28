@@ -558,12 +558,16 @@
 }
 /* what else one can do there: quieter, over it */
 .pad.use.also {
+  width: max-content;
   margin-bottom: 58px;
   border-color: rgba(255, 255, 255, 0.4);
   background: rgba(12, 16, 22, 0.5);
 }
 /* a phone on its side: beside the camera, not on it */
 @media (max-height: 480px) {
+  .pad.use.also {
+    margin: 0 var(--beside, 94px) 0 0; /* left of the first, whose width touch.js says */
+  }
   .for-drive .use,
   .for-boat .use {
     right: 48px;
