@@ -260,14 +260,15 @@ function lay(E0, N0, high = 0) {
           bare = !slab && old(Q[0], Q[1]) && carried(l, s) === 'deck';
         if (slab) keep.add(key + ' slab');
         if (!whole) keep.add(key);
-        if (d > r || bare || !owns(l, s) || !graded(l, s - 80, s + 80)) continue;
+        if (d > r || bare || !(owns(l, s) || (slab && owns(l, b))) || !graded(l, s - 80, s + 80)) continue;
         if (slab && !wanted.has(key + ' slab')) {
           const lie = (x, way) => [way * l.apart(x), slabbed(l, x) ? railTop(l, x) : -1],
-            q = bedOf(l, a, Math.min(b, slabEnd(l)), 10, lie, (x) => x < l.hand.roof);
+            // they begin where the line leaves the one it came with
+            q = bedOf(l, l.same(a)?.[2][1] ?? a, Math.min(b, slabEnd(l)), 10, lie, (x) => x < l.hand.roof);
           if (q)
             list.push([d, key + ' slab', () => stand(key + ' slab', 'iron', { ...q.how, narrow: true }, q.E, q.N, 0, 0, way)]);
         }
-        if (whole || wanted.has(key)) continue;
+        if (whole || wanted.has(key) || !owns(l, s)) continue;
         list.push([d, key, () => lay1(key, l, i)]);
       }
     for (const q of l.stations) {
