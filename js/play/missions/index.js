@@ -265,9 +265,7 @@ function known() {
 }
 // whoever stands at the beginning of a story: walk up to them and it begins
 let next = [],
-  asked = 0,
-  idle = 0, // seconds on foot without a story
-  told = false;
+  asked = 0;
 function board(dt) {
   if ((asked -= dt) > 0) return;
   asked = 1;
@@ -281,16 +279,10 @@ function board(dt) {
     play.spot('story/' + m.id, { E: p.E, N: p.N, r: 4, id: 'talk', say: words([`เริ่ม "${m.name[0]}"`, `Begin “${m.name[1]}”`]), go: () => story.start(m.id) }); // prettier-ignore
     hud.marks.push({ E: p.E, N: p.N, kind: 'job', story: m.id, label: words(m.name) });
   }
-  // the nearest who has something to tell; and whoever has walked about for a minute without a story hears of it, once
+  // the nearest who has something to tell. They stand there for whoever walks up to them; nobody is called: the world is free to roam
   const m = next.toSorted((a, b) => far(a) - far(b))[0],
     p = m && W.at(m.at);
   story.giver = m ? { E: p.E, N: p.N, label: words(m.name), id: m.id } : null;
-  idle = play.mode === 'foot' ? idle + 1 : idle;
-  if (idle < 60 || told || play.mode !== 'foot' || !m || far(m) > 700) return;
-  told = true;
-  const name = who(m.who)?.name,
-    d = Math.max(10, Math.round(far(m) / 10) * 10);
-  play.tell('hint', { th: `อีก ${d} ม. ${name?.[0] ?? 'มีคน'} กำลังโบกมือเรียกคุณ`, en: `${name?.[1] ?? 'Somebody'} is waving at you, ${d} m from here` }, 7); // prettier-ignore
 }
 const drop = (m) => {
   const i = hud.marks.findIndex((q) => q.story === m.id);

@@ -123,11 +123,11 @@ try {
   for (const mode of ['foot', 'fly'])
     for (const came of [false, true])
       await test(`alone, ${came ? 'invited, ' : ''}${mode}`, { came, mode }, async (g) => {
-        await g.press('Play alone');
+        await g.press('Singleplayer');
         const { alone, room } = await g.how();
         assert.deepEqual({ alone, room }, { alone: true, room: null });
         // and may think better of it
-        await g.p.getByRole('switch', { name: 'Play alone' }).click();
+        await g.p.getByRole('switch', { name: 'Singleplayer' }).click();
         await g.press('Play together');
         assert.equal((await g.how()).alone, false);
       });

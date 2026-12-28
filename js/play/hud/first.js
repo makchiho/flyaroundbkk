@@ -1,5 +1,5 @@
 // The first minute of somebody who has never been here. Three things, each shown until it is done and then gone: to walk, to go to the tuk-tuk
-// that stands at the kerb ahead, to drive it to the nearest sight. One line says each of them in plain words. Until that ride is over nothing else is written: no stamp, no names of
+// that stands at the kerb ahead, to drive it wherever one likes. One line says each of them in plain words. Until that ride is over nothing else is written: no stamp, no names of
 // streets and districts, no weather, no button that is not needed yet (play.css, #hud.first). Whoever begins a story learns it there instead.
 //
 //   first.on       it is under way: the others keep quiet      first.step   'walk' | 'ride' | 'go'
@@ -10,12 +10,11 @@ import { leave, take, stands, solids } from '../vehicles.js';
 import { START } from '../spot.js';
 import { SPECS } from '../vehicles-specs.js';
 import { hands } from '../input.js';
-import { toCountry, geo } from '../../land/frame.js';
+import { toCountry } from '../../land/frame.js';
 import { KEEP } from '../../place.js';
-import { FAMOUS } from './thailand.js';
-import { way, lead, stop } from './way.js';
+import { way } from './way.js';
 import { kept, once } from './save.js';
-import { t, own } from './say.js';
+import { t } from './say.js';
 const { sin, cos, hypot, atan2, sign, min, PI } = Math;
 export const first = {
   on: !kept.told.first && !kept.last && !Object.keys(kept.stamps).length && !Object.keys(kept.told).length,
@@ -32,19 +31,8 @@ let H = null, // { me, S, hud }
   sat = 0, // seconds at the wheel
   near = false, // it could be got into once
   been = false, // one has stood beside it
-  aim = null,
   said = ''; // the line that stands there because of show()
-// what is worth a first ride and is not in the list of famous places: English, Thai, longitude, latitude
-// (to the shrine it is two long lights and a turn across the traffic, two minutes and more; to the square one light and to the left)
-const NEAR = [
-  ['Siam Square', 'สยามสแควร์', 100.5325, 13.7455],
-  ['Erawan Shrine', 'ศาลท้าวมหาพรหม เอราวัณ', 100.5404, 13.7444],
-];
 const TUK = { en: 'Tuk-tuk', th: 'ตุ๊กตุ๊ก' };
-const SIGHTS = [...NEAR, ...FAMOUS.map((p) => [p[1], p[2], p[3], p[4]])].map(([en, th, lon, lat]) => {
-  const [E, N] = geo(lon, lat);
-  return { en, th, E, N };
-});
 export function begin(h) {
   H = h;
   if (!first.on) return;
@@ -66,8 +54,6 @@ export function begin(h) {
   // one mark at a time, with its name
   h.hud.over.add('first', () => {
     if (h.hud.story) return [];
-    // the aim keeps its name until one is there, also when all the rest has come
-    if (play.ride && aim && way.goal?.E === aim.E) return [{ E: aim.E, N: aim.N, h: 9, kind: 'go', words: aim }];
     if (!first.on || play.ride) return [];
     return tuk ? [{ E: tuk.E, N: tuk.N, h: 2.5, kind: 'go', words: TUK }] : [];
   });
@@ -160,7 +146,7 @@ function show(step) {
   S.root.classList.toggle('show-walk', step === 'walk');
   S.root.classList.toggle('show-gas', step === 'go');
   // it stays until the tuk-tuk can be got into, and until it drives
-  if (step === 'go') said = t(how === 'touch' ? 'first_hold' : aim ? 'first_ride' : 'first_drive', { name: aim ? own(aim) : '' });
+  if (step === 'go') said = t(how === 'touch' ? 'first_hold' : 'first_drive');
   else said = tuk ? t('first_walk') : '';
   S.line(said, LONG);
   S.keys(null);
@@ -178,13 +164,6 @@ function show(step) {
 export const hand = () => first.on && first.placed && show(first.step);
 function ride() {
   const { me } = H;
-  let least = 3000;
-  // out and in again, or into another one: it stays the same place
-  for (const s of aim ? [] : SIGHTS) {
-    const d = hypot(s.E - me.E, s.N - me.N);
-    if (d > 250 && d < least) ((least = d), (aim = s));
-  }
-  if (aim) lead(aim.E, aim.N, { en: aim.en, th: aim.th }, me, 'tuktuk', { near: 60, quiet: true });
   if (tuk?.driver) (tuk.driver.act(null), tuk.driver.face(me.E, me.N));
   driven = waits = sat = 0;
   show('go');
@@ -214,17 +193,16 @@ export function tick(dt) {
     if (play.mode !== 'drive' || play.ride.way < 1) return;
     driven += me.speed * min(dt, 0.2);
     if (driven > 4 && S.root.classList.contains('show-gas')) (S.root.classList.remove('show-gas'), S.line('', 0));
-    // There, or a good stretch driven, or a minute gone, or at the first red light: that is half a minute with nothing to do, just the time for a stamp, a name
-    // and the radio. The way to the sight goes on being shown
+    // A good stretch driven, or a minute gone, or at the first red light: that is half a minute with nothing to do, just the time for a stamp, a name
+    // and the radio.
     sat += min(dt, 0.2);
     waits = me.speed < 0.6 ? waits + min(dt, 0.2) : 0;
-    if ((aim && !way.goal && driven > 4) || driven > 300 || sat > 60 || (driven > 50 && waits > 3)) over();
+    if (driven > 300 || sat > 60 || (driven > 50 && waits > 3)) over();
     return;
   }
   if (first.step === 'go') {
     // out again: after a few metres it was a mistake, else that was the ride
-    if (driven > 60) return (aim && way.goal && stop(), over());
-    if (way.goal) stop();
+    if (driven > 60) return over();
     if (tuk?.s) [tuk.E, tuk.N] = toCountry(tuk.s.x, tuk.s.z);
     return show('ride');
   }
