@@ -53,7 +53,9 @@ const SHELLS = new Set([0, 2, 6]);
 export class Survey {
   // D: { a, b, ag, poly: { p, n, a, ag, i }, roads: [{ x, y, w, c, h }] }; S: side of the cell; town(x, z): in Bangkok's old town?
   // dozen: which names its guest houses take
-  constructor(D, S, town = () => false, dozen = 0) {
+  // kept(x, z): do the map's houses stay there, or does a place made by hand want the ground (js/th/pads.js)?
+  constructor(D, S, town = () => false, dozen = 0, kept = null) {
+    this.kept = kept;
     this.town = town;
     this.dozen = dozen;
     this.D = D;
@@ -144,6 +146,10 @@ export class Survey {
     // look out from the middle and from both ends
     let free = FAR;
     for (const t of [-0.35, 0, 0.35]) free = Math.min(free, this.plan.free(x + nz * l * t, z - nx * l * t, nx, nz, FAR));
+    // no car port, jar or bench on the path of such a place
+    if (this.kept)
+      for (const t of [-0.45, 0, 0.45])
+        for (let d = 0.4; d < free; d += 0.6) if (!this.kept(x + nz * l * t + nx * d, z - nx * l * t + nz * d)) free = d - 0.4;
     return {
       x,
       z,

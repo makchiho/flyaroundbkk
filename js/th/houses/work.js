@@ -5,6 +5,7 @@
 import { build, Survey } from './build.js';
 import { dozenOf } from './names.js';
 import { here } from './things.js';
+import { kept } from '../pads.js';
 import { ways } from '../../traffic/isles.js';
 import { TOWN } from '../../shade/low.js';
 const cells = new Map();
@@ -16,7 +17,7 @@ export function answer(m) {
     // surveyed when the first square of it is asked for
     return void cells.set(m.survey, {
       ways: ways(east, north),
-      make: () => new Survey(m.D, m.S, town, dozenOf(east, north, m.S)),
+      make: () => new Survey(m.D, m.S, town, dozenOf(east, north, m.S), (x, z) => kept(east + x, north - z, 'house')),
     });
   }
   try {

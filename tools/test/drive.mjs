@@ -354,6 +354,22 @@ if (!only) {
   const ms = (performance.now() - t) / 60 / 50;
   console.log(`${ms.toFixed(3)} ms a frame at 50 pictures a second, ${1 / STEP} steps a second`);
 }
+// two wheels turn while the key is down and not after it: a short press at the pace of a bicycle, how much of the bend is still to come half a second later
+for (const id of ['bicycle', 'scooter', 'motorbike']) {
+  const r = new Rig(SPECS[id]),
+    flat = { ground: () => ({ y: 0, nx: 0, ny: 1, nz: 0, kind: 'concrete' }), others: () => [], wet: 0 },
+    go = (steer, secs, f) => {
+      for (let t = 0; t < secs; t += 1 / 60)
+        (r.step(1 / 60, { steer, gas: r.speed < 4 ? 1 : 0, back: 0, brake: false, kind: 'keys' }, flat), f?.());
+      return r.body.heading;
+    };
+  r.place(0, 0.02, 0, 0);
+  const a = go(0, 5),
+    at = go(1, 0.3) - a,
+    soon = go(0, 0.25) - a,
+    all = go(0, 2) - a;
+  check(id, 'answers a short press', at / all > 0.35 && soon / all > 0.85 && Math.abs(all) < 0.5, `${((at / all) * 100).toFixed(0)} % while it is down, ${((soon / all) * 100).toFixed(0)} % a quarter of a second later, ${Math.abs(all * 57.3).toFixed(0)} degrees`); // prettier-ignore
+}
 // whoever stands on a slope stands there after two minutes as well, along it and across, also when the pictures stutter
 for (const id of LIST) {
   if (SPECS[id].water || (only && only !== id)) continue;

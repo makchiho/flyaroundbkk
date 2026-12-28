@@ -48,6 +48,16 @@ for (const [, D] of cells.slice(0, 3)) {
     }
   }
   assert(!doors || differ > doors * 0.2, 'nobody shuts');
+  // nothing of a yard reaches onto ground that a place made by hand wants: here every second strip of five metres
+  const kept = (x) => Math.floor(x / 5) % 2 === 0,
+    w = new Survey({ ...D, roads: [...(D.cars || []), ...(D.lanes || [])] }, 1250, undefined, 0, kept);
+  let less = 0;
+  for (const q of squares)
+    for (const b of w.houses(q))
+      for (const p of b.walls)
+        for (const t of [-0.45, 0, 0.45])
+          for (let d = 0.4; d < p.free; d += 0.6) (assert(kept(p.x + p.nz * p.l * t + p.nx * d), 'a yard on the ground of a place'), less++);
+  assert(less > 100, 'no yards at all');
   // by type, and whether the way in is free of walls
   for (const q of squares)
     for (const b of v.houses(q)) {

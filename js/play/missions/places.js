@@ -69,7 +69,7 @@ export default {
   'bangpu-pier': [13433.6, -25609.4, 'field', 192.5],
   'bangpu-gulls': [13392.4, -25619.7, 'water'],
   'kret-stupa': [-4453.2, 18644.5, 'path', 35],
-  'kret-bike': [-4454.1, 18638, 'path', 35],
+  'kret-bike': [-4454.1, 18638, 'path', 188],
   'kret-kiln': [-4588.6, 18191.6, 'path', 35],
   // centre
   'salt-hut': [-45280.5, -27558, 'path', 180],

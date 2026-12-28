@@ -2,4 +2,4 @@
 // places of js/th/ what they need. Read by the workers: numbers only.
 import { place } from '../../th/koh-kret/place.js';
 import { E0, N0 } from '../../th/koh-kret/way.js';
-export default place.clear.map((c) => c.map(([x, z]) => [E0 + x, N0 - z]));
+export default place.clear.map((c) => (c.poly ?? c).map(([x, z]) => [E0 + x, N0 - z]));

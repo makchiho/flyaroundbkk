@@ -18,7 +18,10 @@ export const place = {
   ],
   clear: [
     box(-1, 1, 9, 9),
-    ...Array.from({ length: Math.ceil(LONG / 24) }, (_, i) => strip(i * 24, Math.min(LONG, i * 24 + 25), -2.1, 2.1, 6)),
+    ...Array.from({ length: Math.ceil(LONG / 24) }, (_, i) => ({
+      poly: strip(i * 24, Math.min(LONG, i * 24 + 25), -2.1, 2.1, 6),
+      parked: true,
+    })), // nor does anybody park on it
     ...[[300, 5.2], [352, -5.2]].map(([s, o]) => strip(s - 5, s + 5, Math.min(o - 3, o + 3), Math.max(o - 3, o + 3), 5)), // prettier-ignore
     box(X, Z, 16, 14),
   ],

@@ -484,21 +484,29 @@ export class Rig extends Thing {
       most = min(tan(hold) * G, (v * v * tan(S.lock * 0.8)) / this.base),
       aim = v > 0 ? atan((this.along(this.want) * most) / G) : 0,
       rate = T.quick * quick * (0.9 + 0.7 * ss(2, 12, fast)),
-      off = aim - this.lean;
+      off = aim - this.lean,
+      up = abs(aim) < abs(this.lean) || aim * this.lean < 0; // the key is let go: it comes up at once, or most of the bend comes after it
     this.tilt = -asin(cl(R[7], -1, 1)); // to the right
-    this.lean += cl(off, -rate * h, rate * h) * min(1, 0.25 + abs(off) * 3);
+    this.lean += cl(off, -rate * h, rate * h) * (up ? 2.4 : 1) * min(1, 0.25 + abs(off) * (up ? 9 : 3));
     if (abs(v) < 0.6 && !this.gas) this.lean += (-0.07 - this.lean) * min(1, h * 4); // the left foot is down
-    const bend = (G * tan(cl(this.tilt, -1, 1))) / max(v * v, 4),
+    // at the pace of a bicycle the bars follow what the rider wants, faster on what the body does
+    const bend = (G * tan(cl(mix(this.lean, this.tilt, 0.35 + 0.65 * ss(5, 11, fast)), -1, 1))) / max(v * v, 4),
       turns = -(b.w[0] * R[3] + b.w[1] * R[4] + b.w[2] * R[5]),
       side = R[6] * b.v[0] + R[7] * b.v[1] + R[8] * b.v[2],
       slow = this.along(this.want) * S.lock,
       carve = atan(bend * this.base) + (v > 4 ? cl(bend * v - turns, -1, 1) * 0.1 + atan2(side, v) * 0.7 : 0);
     this.steer += (cl(mix(slow, carve, ss(1.5, 5, fast)), -S.lock, S.lock) - this.steer) * min(1, h * 14);
+    // thin tyres turn it a good quarter of a second after the bars: too late for a narrow path. It comes round with them
+    if (this.assist > 0 && this.wheels[0].on && !this.down && fast > 0.8) {
+      const goes = min(abs(tan(this.steer) * v) / this.base, (mu * G) / fast) * sign(this.steer) * sign(v),
+        need = -(goes - turns) * 11 * this.assist * b.I[1];
+      for (let i = 0; i < 3; i++) b.T[i] += R[3 + i] * need;
+    }
   }
   hold(h, on) {
     const { R, w, T, I } = this.body,
       roll = w[0] * R[0] + w[1] * R[1] + w[2] * R[2],
-      k = on ? 11 : 3.5,
+      k = on ? 15 : 3.5,
       // the balance answers for all of the rolling; what tyres and weight do to it is the rider's business
       need = (k * k * (this.lean - this.tilt) - 1.9 * k * roll) * I[0] - (T[0] * R[0] + T[1] * R[1] + T[2] * R[2]);
     for (let i = 0; i < 3; i++) T[i] += R[i] * need;

@@ -95,6 +95,13 @@ export function build(P) {
     for (let s = BANK[0]; s < BANK[1] - 2; s += 2.6) {
       if (s > 63 && s < 72) continue;
       const [p, q] = [beside(s, -HALF - 0.08), beside(s + 2.6, -HALF - 0.08)];
+      g.bar(
+        [
+          [p[0], 0, p[1]],
+          [q[0], 0, q[1]],
+        ],
+        0.95,
+      ); // or one cycles through it into the river
       for (const y of [0.35, 0.72]) g.tube([[p[0], y, p[1], 0.025], [q[0], y, q[1], 0.025]], 5); // prettier-ignore
     }
   });

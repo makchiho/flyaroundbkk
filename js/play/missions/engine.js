@@ -536,6 +536,7 @@ export class Run {
     else {
       const R = RIDES[want];
       this.ui.goal = [`กลับไปขึ้น${R.th}`, `Back to the ${R.en}`];
+      this.ui.route = at ? { E: at.E, N: at.N, by: 'foot' } : null; // the line leads there too, not on to where one was riding
       if (at && (R.water || R.air || gap(at, this.W.me) < 600)) this.mark(at, 'ride', 3, null, undefined, [R.th, R.en]);
       else if (this.t > (this.m.sent === undefined ? 1.5 : this.m.sent + 12)) {
         // it is brought to you; on a way that no map knows onto the way itself, or it would lie in the ditch beside it

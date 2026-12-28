@@ -390,7 +390,7 @@ export const SPECS = {
     brake: 560,
     area: 0.52,
     reverse: false,
-    two: { lean: 0.55, quick: 2.2, wheelie: 0.06, falls: 4.6 },
+    two: { lean: 0.38, quick: 2.2, wheelie: 0.06, falls: 4.6 },
     wheels: [
       { x: 0.53, z: 0, r: 0.34, w: 0.045, steer: 1, brake: 0.55, sag: 0.025, bump: 0.03 },
       { x: -0.52, z: 0, r: 0.34, w: 0.045, drive: 1, brake: 0.45, sag: 0.025, bump: 0.03 },
