@@ -245,11 +245,11 @@ export default [
         music: 'market',
         lines: {
           'chan-table-1': [
-            ['crowd', 'ก้อนนี้เหรอ หินรองตู้ปลา ...ให้ห้าร้อย', 'That? Fish-tank gravel. ...I’ll give you five hundred.'],
+            ['dealer', 'ก้อนนี้เหรอ หินรองตู้ปลา ...ให้ห้าร้อย', 'That? Fish-tank gravel. ...I’ll give you five hundred.'],
             ['tonkhao', 'หินรองตู้ปลาราคาห้าร้อย เขากลัวเรารู้', 'Five hundred for gravel. He’s afraid we know.'],
           ],
           'chan-table-2': [
-            ['crowd', 'สองหมื่น สดเดี๋ยวนี้ ไม่ต้องถามใคร', 'Twenty thousand. Cash, now. No need to ask anyone.'],
+            ['dealer', 'สองหมื่น สดเดี๋ยวนี้ ไม่ต้องถามใคร', 'Twenty thousand. Cash, now. No need to ask anyone.'],
             ['tonkhao', '"ไม่ต้องถามใคร" แปลว่าให้ถาม', '“No need to ask anyone” means ask someone.'],
           ],
         },

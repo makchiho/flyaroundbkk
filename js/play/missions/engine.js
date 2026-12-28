@@ -729,7 +729,11 @@ export const DO = {
           d = gap(W.me, p);
         if (s.all || n === m.hit) near = min(near, d);
         if (!s.warm) run.mark(p, 'find', r, n);
-        if (d < r && (!s.by || run.aboard(s))) {
+        const there = d < r && (!s.by || run.aboard(s));
+        // reached while they still speak at the last one: it counts, and has its turn when they are done
+        if (there && run.talk && !s.all) m.due ??= n;
+        if (m.due ? m.due === n && !run.talk : there) {
+          m.due = null;
           m.left = m.left.filter((q) => q !== n);
           if (s.all) {
             W.cue('found');
