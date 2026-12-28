@@ -298,7 +298,8 @@ export function walkway(key, pts, { width = 3, perMetre = 0.3, who } = {}) {
 // snap: { share, hours: [from, to] }: between these hours that share of them now and then holds up a phone for a picture of what they look at
 function snapping(o, snap) {
   if (!snap) return;
-  const code = Math.max(1, Math.round(snap.hours[0] * 10)) * 1000 + Math.round(snap.hours[1] * 10);
+  const [from, to] = snap.hours ?? [0, 24], // (without hours: whenever they are there)
+    code = Math.max(1, Math.round(from * 10)) * 1000 + Math.round(to * 10);
   for (let i = 0; i < o.length; i += W)
     if (o[i + 10] > 1.5 && !o[i + 11] && h1(F(o[i + 8] * 53)) < (snap.share ?? 0.5)) o[i + 11] = code;
 }
@@ -1172,9 +1173,22 @@ export function spare(lines) {
 export const skirted = (a, i, x, z) => (a.roles?.[i / W] === 'monk' ? null : spotNear(x, z, 3));
 /** whether somebody is sent home just now */
 export function away(a, i) {
-  for (const [ax, az, bx, bz, r] of spared) if (apart(ax, az, bx, bz, a[i], a[i + 2], a[i + 4], a[i + 6]) < r) return true;
-  return false;
+  if (!spared.length) return false;
+  // a round and the lines stay the same from cut to cut: each is measured once, not in every picture
+  if (a.sent?.by !== spared || a.sent.length * W < a.length)
+    a.sent = Object.assign(new Uint8Array(Math.ceil(a.length / W)), { by: spared });
+  const k = i / W;
+  return (a.sent[k] ||= near_(a[i], a[i + 2], a[i + 4], a[i + 6]) ? 2 : 1) === 2;
 }
+const near_ = (x, z, X, Z) =>
+  spared.some(
+    ([ax, az, bx, bz, r]) =>
+      Math.min(x, X) - r < Math.max(ax, bx) &&
+      Math.max(x, X) + r > Math.min(ax, bx) &&
+      Math.min(z, Z) - r < Math.max(az, bz) &&
+      Math.max(z, Z) + r > Math.min(az, bz) &&
+      apart(ax, az, bx, bz, x, z, X, Z) < r,
+  );
 // how near two stretches of way come to each other on the ground
 const off = (x, z, ax, az, bx, bz) => {
   const dx = bx - ax,

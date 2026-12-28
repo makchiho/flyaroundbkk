@@ -3,6 +3,7 @@ import { PI, TAU, clamp, cos, max, min, mix, qmul, sin, spin, ss, turn, unit } f
 import { BONE, SIDES } from './rig.js';
 import { get, set } from './pose.js';
 import { add_, clasp, clasped, grip, tuck } from './limbs.js';
+import { at, fall, figure, settle } from './tumble.js';
 
 const X = [1, 0, 0],
   Y = [0, 1, 0],
@@ -520,8 +521,7 @@ export const ACTS = {
     bow(p, 0.42 * k);
   } }, // prettier-ignore
   roll: { time: 0.75, whole: true, do: tumble },
-  knock: { time: 1.35, whole: true, do: knocked },
-  up: { time: 1.6, whole: true, do: rise },
+  knock: { time: 9, whole: true, do: knocked }, // down and up again, see tumble.js
   sitfloor: { time: 1.2, loops: true, whole: true, do: floor },
   kneel: { time: 1.2, loops: true, whole: true, do: kneeling },
   in: { time: 1.1, do() {} },
@@ -567,48 +567,6 @@ function hold(m, p, w, c, tap) {
 }
 
 // ---- with the whole body ----
-/** a pose from a few angles: hips [x, y, z] and their turn, back, arms and legs; what falling, lying and getting up are made of */
-export function figure(m, p, F, w = 1) {
-  const at = p.at.slice(),
-    mixQ = (n, q) => set(p, n, w >= 1 ? q : slerp_(get(p, n), q, w)),
-    H = m.rest[0];
-  p.at = at.map((q, i) => mix(q, F.at[i] - H[i], w));
-  mixQ('hips', F.hips);
-  ['spine1', 'spine2', 'chest'].forEach((n) => mixQ(n, euler(F.back[0] / 3, F.back[1] / 3, F.back[2] / 3)));
-  mixQ('neck', euler(F.neck[0] * 0.45, F.neck[1] * 0.45, F.neck[2] * 0.45));
-  mixQ('head', euler(F.neck[0] * 0.55, F.neck[1] * 0.55, F.neck[2] * 0.55));
-  const was = w < 1 ? p.q.slice() : null;
-  for (const s of SIDES) {
-    const q = s === 'L' ? 1 : -1,
-      a = F['arm' + s],
-      l = F['leg' + s];
-    m.c.arm(p, s, { flex: a[0], out: a[1], roll: a[2], elbow: a[3], twist: a[4] ?? 0, hand: [a[5] ?? 0, 0] });
-    set(p, 'clav' + s, spin(Z, 0));
-    grip(p, s, F.grip ?? 0.3);
-    // thigh: forward, outwards, about its length; knee; foot
-    set(p, 'thigh' + s, qmul(spin(X, -l[0]), qmul(spin(Z, q * l[1]), spin(Y, q * (l[2] ?? 0)))));
-    set(p, 'shin' + s, spin(X, l[3]));
-    set(p, 'foot' + s, spin(X, l[4] ?? 0));
-    set(p, 'toe' + s, spin(X, l[5] ?? 0));
-    if (was) for (const n of ['arm', 'fore', 'hand', 'clav', 'thigh', 'shin', 'foot', 'toe']) {
-        const i = BONE[n + s] * 4;
-        p.q.set(slerp_([was[i], was[i + 1], was[i + 2], was[i + 3]], [p.q[i], p.q[i + 1], p.q[i + 2], p.q[i + 3]], w), i);
-      } // prettier-ignore
-  }
-  settle(m, p, (F.touch ?? 0) * w);
-  m.free = true;
-  m.stiff = true;
-}
-const PARTS = [['head', 0.1, [0, 0.07, -0.02]], ['hips', 0.105, [0, -0.02, -0.02]], ['chest', 0.115], ['shinL', 0.05], ['shinR', 0.05], ['footL', 0.045, [0, -0.035, -0.02]], ['footR', 0.045, [0, -0.035, -0.02]], ['toeL', 0.018], ['toeR', 0.018], ['foreL', 0.04], ['foreR', 0.04], ['handL', 0.03], ['handR', 0.03]]; // prettier-ignore
-/** nothing goes through the ground; touch 1: and the lowest part lies on it */
-function settle(m, p, touch) {
-  let low = 9;
-  for (const [n, r, off] of PARTS) {
-    const B = m.c.of(p, n);
-    low = min(low, B.p[1] + (off ? turn(B.r, off)[1] : 0) - r);
-  }
-  p.at[1] -= low < 0 ? low : low * touch;
-}
 const slerp_ = (a, b, t) => {
   let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
   const s = d < 0 ? -1 : 1,
@@ -627,79 +585,35 @@ const between_ = (A, B, k) => {
           : mix(A[n], B[n], k);
   return o;
 };
-/** through several figures in time: [[seconds, figure], ...] */
-const through = (K, t) => {
-  let i = 0;
-  while (i < K.length - 2 && t > K[i + 1][0]) i++;
-  return between_(K[i][1], K[i + 1][1], ss(0, 1, clamp((t - K[i][0]) / (K[i + 1][0] - K[i][0]))));
-};
 const STAND = { touch: 0, at: [0, 0.945, 0], hips: [0, 0, 0, 1], back: [0, 0, 0], neck: [0, 0, 0], armL: [0.1, 0.12, 0.1, 0.3, 0, 0], armR: [0.1, 0.12, 0.1, 0.3, 0, 0], legL: [0.02, 0.0, 0, 0.04, 0, 0], legR: [0.02, 0.0, 0, 0.04, 0, 0], grip: 0.25 }; // prettier-ignore
 export const FIG = {
   stand: STAND,
   // on the back, one knee drawn up, an arm thrown out
   back: { touch: 1, at: [0, 0.115, 0], hips: euler(-1.5, 0, 0.04), back: [0.06, 0.05, 0.05], neck: [0.12, 0.35, 0], armL: [0.12, 0.95, 0.3, 0.75, 0.4, 0], armR: [0.25, 0.5, 0.1, 1.1, -0.2, 0], legL: [0.62, 0.12, 0.25, 1.15, 0.45, 0], legR: [0.06, 0.12, 0.35, 0.12, 0.55, 0], grip: 0.35 }, // prettier-ignore
-  front: { touch: 1, at: [0, 0.125, 0], hips: euler(1.5, 0, 0.03), back: [-0.08, 0.05, 0.05], neck: [-0.12, 0.85, 0], armL: [2.35, 0.55, 0.4, 1.25, 0, 0], armR: [0.35, 0.75, 0.9, 0.9, 0, 0], legL: [0.35, 0.28, 0.3, 0.55, 0.75, 0], legR: [-0.05, 0.07, 0.25, 0.1, 0.95, 0], grip: 0.3 }, // prettier-ignore
-  thrownBack: { touch: 0, at: [0, 0.62, -0.12], hips: euler(-0.72, 0, 0.1), back: [0.35, 0.1, 0], neck: [0.5, 0, 0], armL: [1.25, 0.65, 0, 0.55, 0, 0], armR: [1.05, 0.85, 0, 0.75, 0, 0], legL: [0.95, 0.12, 0, 0.75, 0.1, 0], legR: [0.55, 0.12, 0, 0.35, 0.1, 0], grip: 0.12 }, // prettier-ignore
-  thrownFront: { touch: 0, at: [0, 0.6, 0.14], hips: euler(0.85, 0, -0.08), back: [-0.2, 0, 0], neck: [-0.45, 0.2, 0], armL: [1.9, 0.3, 0.1, 0.55, 0, 0.5], armR: [1.75, 0.35, 0.1, 0.7, 0, 0.5], legL: [-0.2, 0.08, 0, 0.6, 0.6, 0], legR: [0.25, 0.1, 0, 0.95, 0.4, 0], grip: 0.05 }, // prettier-ignore
-  // propped on an arm, then one knee and one foot
-  prop: { touch: 1, at: [0, 0.14, 0.02], hips: euler(-0.3, 0.3, -0.1), back: [0.12, -0.2, 0.08], neck: [0.15, -0.1, 0], armL: [0.95, 0.2, 0.2, 0.75, 0, 0], armR: [-0.6, 0.42, -0.5, 0.18, 0.2, -1.0], legL: [2.12, 0.05, 0.1, 2.0, 0.12, 0], legR: [1.78, 0.28, 0.3, 0.8, 0.3, 0], grip: 0.1 }, // prettier-ignore
-  fours: { touch: 1, at: [0, 0.46, -0.1], hips: euler(1.05, 0, 0), back: [0.1, 0, 0], neck: [-0.35, 0, 0], armL: [1.5, 0.12, 0.2, 0.2, 0, -1.1], armR: [1.5, 0.12, 0.2, 0.2, 0, -1.1], legL: [1.0, 0.1, 0, 1.55, 0.55, 0], legR: [1.05, 0.1, 0, 1.6, 0.55, 0], grip: 0.05 }, // prettier-ignore
+  // one knee and one foot
   knee: { touch: 1, at: [0, 0.5, 0.02], hips: euler(0.35, 0, 0), back: [0.35, 0, 0], neck: [-0.25, 0, 0], armL: [0.75, 0.15, 0.25, 0.85, 0, 0], armR: [0.35, 0.18, 0.2, 0.75, 0, 0], legL: [1.72, 0.08, 0, 1.72, -0.28, 0], legR: [0.28, 0.06, 0, 1.72, 0.45, -0.7], grip: 0.3 }, // prettier-ignore
   ball: { touch: 0, at: [0, 0.36, 0], hips: euler(0.4, 0, 0), back: [1.35, 0, 0], neck: [0.85, 0, 0], armL: [1.35, 0.3, 0.5, 1.35, 0, 0], armR: [1.35, 0.3, 0.5, 1.35, 0, 0], legL: [2.0, 0.12, 0, 2.2, 0.2, 0], legR: [2.0, 0.12, 0, 2.2, 0.2, 0], grip: 0.4 }, // prettier-ignore
   // legs crossed on the floor
   crossed: { touch: 1, at: [0, 0.105, -0.05], hips: euler(-0.1, 0, 0), back: [0.3, 0, 0], neck: [0, 0, 0], armL: [0.55, 0.3, 0.55, 0.95, -0.3, 0], armR: [0.55, 0.3, 0.55, 0.95, -0.3, 0], legL: [1.42, 0.82, 0.72, 2.15, 0.35, 0], legR: [1.32, 0.86, 0.8, 2.3, 0.35, 0], grip: 0.3 }, // prettier-ignore
 };
-const backwards = (m) => {
-  // which way the push goes against the way the person faces; remembered for the getting up
-  const k = m.S.knock;
-  if (k) m.fell = k[0] * Math.sin(m.W.yaw) - k[1] * Math.cos(m.W.yaw) > 0 ? 'front' : 'back';
-  return m.fell ?? 'back';
-};
+// S.fall: as begun by js/play/walk.js; of others one only knows how fast and which way they are carried
 function knocked(m, p, t) {
-  const way = backwards(m),
-    F = FIG[way],
-    A = way === 'front' ? FIG.thrownFront : FIG.thrownBack,
-    K = [
-      [0, STAND],
-      [0.24, A],
-      [0.62, F],
-      [1.4, F],
-    ],
-    f = through(K, t),
-    hit = t - 0.55;
-  // it bounces once, and arms and legs come down after the rest
-  if (hit > 0) f.at = [f.at[0], f.at[1] + 0.05 * Math.exp(-hit * 7) * Math.abs(sin(hit * 13)), f.at[2]];
-  const late = 0.32 * Math.exp(-max(hit, 0) * 6) * ss(0.1, 0.5, t);
-  for (const n of ['armL', 'armR']) f[n] = [f[n][0] + (way === 'front' ? 0.3 : 0.9) * late, f[n][1] + late, ...f[n].slice(2)];
-  f.neck = [f.neck[0] + (way === 'front' ? -0.6 : 0.7) * late, f.neck[1], f.neck[2]];
-  figure(m, p, f, ss(0, 0.1, t));
-  m.shut = ss(0.5, 0.6, t);
-  m.jaw = 0.1;
+  const { S, W } = m;
+  if (S.fall) m.fell = S.fall;
+  else if (!m.fell || t < m.fellT || m.act.fell !== m.fell)
+    m.fell = fall(S.knock ?? [S.vx ?? 0, S.vz ?? 0], W.yaw, { quick: true });
+  m.act.fell = m.fell;
+  m.fellT = t;
+  const q = at(m.fell, t, W.yaw);
+  if (!q.fig || q.share <= 0) return;
+  figure(m, p, q.fig, q.share);
+  if (q.share < 1 && t > 1) ((m.free = false), (m.stiff = false));
+  m.shut = q.shut;
+  m.jaw = 0.1 * ss(m.fell.lies, m.fell.land, t);
 }
-function rise(m, p, t) {
-  const way = m.fell ?? 'back',
-    K =
-      way === 'front'
-        ? [
-            [0, FIG.front],
-            [0.5, FIG.fours],
-            [1.0, FIG.knee],
-            [1.6, STAND],
-          ]
-        : [
-            [0, FIG.back],
-            [0.5, FIG.prop],
-            [1.02, FIG.knee],
-            [1.6, STAND],
-          ],
-    w = ss(1.6, 1.3, t);
-  if (w <= 0) return;
-  figure(m, p, through(K, t), w);
-  if (t > 1.3) ((m.free = false), (m.stiff = false));
-}
-/** lying still, as the last push has left it */
+/** lying still on the back */
 export function lie(m, p) {
-  const f = { ...FIG[m.fell ?? 'back'] },
+  const f = { ...FIG.back },
     b = 0.012 * sin(m.time * 1.9);
   f.back = [f.back[0] + b, f.back[1], f.back[2]];
   figure(m, p, f);

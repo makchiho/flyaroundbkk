@@ -187,17 +187,19 @@ export default `
 เดินดูทางหน่อยสิ{q} | Look where you're going. | cross
 ตกใจหมดเลย | You gave me a fright. | shy
 
-# miss
-เฮ้ย ขับดี ๆ หน่อย | Oi! Watch how you drive! | shout
-โอ๊ย เกือบไปแล้ว | Whoa, that was close! | shout
-จะรีบไปไหน | What's the hurry? | shout
-นี่ทางเท้านะ ไม่ใช่สนามแข่ง | This is a pavement, not a race track! | shout
-คุณพระช่วย | Heavens above! | shout age=old
-ใบขับขี่ได้มายังไงเนี่ย | How did you ever get a licence? | shout
-หัวใจจะวาย | You nearly gave me a heart attack! | shout
-แม่ช่วย | Mummy! | shout age=child
+# shock
+โอ๊ย เป็นอะไรไหม{q} | Oh no! Are you all right? | shout
+คุณพระช่วย | Heavens above! | shout
+เฮ้ย ขับรถยังไงเนี่ย | Hey! What sort of driving is that? | shout
+ระวัง! | Look out! | shout
+ลุกไหวไหม{q} | Can you get up? | shout
 
-# fallen
+# knocked
+ไม่เป็นไร ๆ ยังอยู่ครบ | I'm fine, I'm fine. All in one piece. | plain
+โอ๊ย ก้นฉัน | Ow, my backside. | cross
+ขับดี ๆ หน่อยสิ{q} | Do drive properly! | cross
+เสื้อเพิ่งซักนะเนี่ย | I'd only just washed this shirt. | cross
+ถนนอยู่ทางโน้น{k} | The road is over there. | cross
 โอ๊ย กางเกงตัวใหม่ | Ow! These trousers were new! | cross
 ไม่เป็นไร ไม่เป็นไร แค่ฝุ่น | I'm fine, I'm fine. Only dust. | laugh
 เบรกมีไว้ทำอะไร | What do you think brakes are for? | shout
@@ -210,6 +212,16 @@ export default `
 ทีหลังบีบแตรก่อน | Next time, use the horn first. | cross
 คะแนนเต็มสิบให้เท่าไหร่ | Out of ten, what do I get for that? | laugh
 เดี๋ยวฟ้องแม่ | I'm telling your mother! | cross
+
+# miss
+เฮ้ย ขับดี ๆ หน่อย | Oi! Watch how you drive! | shout
+โอ๊ย เกือบไปแล้ว | Whoa, that was close! | shout
+จะรีบไปไหน | What's the hurry? | shout
+นี่ทางเท้านะ ไม่ใช่สนามแข่ง | This is a pavement, not a race track! | shout
+คุณพระช่วย | Heavens above! | shout age=old
+ใบขับขี่ได้มายังไงเนี่ย | How did you ever get a licence? | shout
+หัวใจจะวาย | You nearly gave me a heart attack! | shout
+แม่ช่วย | Mummy! | shout age=child
 
 # horn
 ได้ยินแล้ว{k} ไม่ต้องบีบก็ได้ | I heard you. No need to honk. | cross

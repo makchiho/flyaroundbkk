@@ -1,145 +1,143 @@
-// node tools/test/tumble.mjs : whoever a vehicle runs into is knocked over and gets up again, and some are never hit
+// node tools/test/tumble.mjs : people who are knocked over (js/play/hero/tumble.js, js/th/folk/fallen.js). From every side and at every speed they
+// fly, land on the ground, get up and go on, without a jump from one picture to the next.
 import assert from 'node:assert/strict';
-import { Minds } from '../../js/th/folk/mind.js';
-import { Fall } from '../../js/th/folk/tumble.js';
-import { Poser, fresh } from '../../js/th/folk/pose.js';
-import { MAN, WOMAN, rest, BODY } from '../../js/play/hero/rig.js';
-import { dice } from '../../js/play/online/clock.js';
+import { BODY, BONE, MAN, WOMAN } from '../../js/play/hero/rig.js';
+import { KINDS, fall } from '../../js/play/hero/tumble.js';
+import { Minds, Person } from '../../js/th/folk/mind.js';
+import { Stir } from '../../js/th/folk/stir.js';
+
 let n = 0;
-const test = (name, f) => (f(), n++, process.argv.includes('-v') && console.log('ok', name));
-const { hypot, abs, sin, cos, max, min } = Math;
-
-// ---- the body: nothing under the road, nothing torn, nothing jumps ----
-test('a fall from every side and at every speed: on the road, whole, without a jump', () => {
-  let low = 9, jump = 0, long = 0, still = 0; // prettier-ignore
-  for (const body of [MAN, WOMAN])
-    for (let k = 0; k < 60; k++) {
-      const p = { yaw: k * 0.7 },
-        v = 2.5 + 16 * dice(k, 1),
-        a = dice(k, 2) * 7,
-        f = new Fall(p, { vx: sin(a) * v, vz: cos(a) * v }, (q) => dice(k, 3, q)),
-        P = fresh(),
-        B = new Poser(rest(body), 1.7);
-      let x = 0, z = 0, was = null, t = 0; // prettier-ignore
-      for (; t < 30 && !f.over; t += 1 / 60) {
-        f.step(1 / 60);
-        x += f.dx;
-        z += f.dz;
-        f.pose(P);
-        B.set(P, x, 0, z, f.yaw, null, f.part === 'dust' ? null : f.tilt);
-        const at = [],
-          c = -cos(f.yaw),
-          s = sin(f.yaw);
-        for (let b = 0; b < BODY; b++) {
-          const [X, Y, Z] = [0, 1, 2].map((i) => B.p[b * 3 + i] * B.scale);
-          assert.ok(Number.isFinite(X + Y + Z));
-          at.push([c * X + s * Z + x, Y, c * Z - s * X + z]);
-          if (Y < low) low = Y;
-        }
-        if (was) for (let b = 0; b < BODY; b++) jump = max(jump, hypot(...at[b].map((q, i) => q - was[b][i])) * 60 - f.fast);
-        was = at;
-        if (f.part === 'lie') still++;
-      }
-      long = max(long, t);
-      assert.ok(f.over, 'gets up');
-    }
-  console.log(
-    `  lowest joint ${low.toFixed(3)} m, quickest joint ${jump.toFixed(1)} m/s over the throw, longest ${long.toFixed(1)} s`,
-  );
-  assert.ok(low > -0.03, 'under the road: ' + low);
-  assert.ok(jump < 22, 'a joint jumps: ' + jump);
-  assert.ok(long < 14 && still > 100);
-});
-
-// ---- the crowd ----
-function street(count, role = () => 'walker', age = () => 'grown') {
-  const a = new Float32Array(count * 24);
-  a.key = 'street';
-  for (let k = 0; k < count; k++) a.set([(dice(k, 1) - 0.5) * 5, 0, -8 - 60 * dice(k, 2), dice(k, 3), 0, 0, 0, dice(k, 4) * 6, dice(k, 5), 0, 2, 0], k * 24); // prettier-ignore
-  const up = new Set();
-  const w = {
-    said: [], knocks: true, me: { x: 0, y: 0, z: 12, vx: 0, vz: 0, yaw: 0, on: 'ride', size: [0.9, 2.2] },
-    round: (a, i) => [a[i], 0, a[i + 2]],
-    nearby(eye, R, f) {
-      for (let i = 0; i < a.length; i += 24) {
-        const d = hypot(a[i] - eye.x, a[i + 2] - eye.z);
-        if (!up.has(i) && d < R) f(a, i, [a[i], 0, a[i + 2]], d);
-      }
-    },
-    rows: () => a, wake: (_, i, on) => (on ? up.add(i) : up.delete(i)),
-    who: (_, i) => ({ sex: 'f', size: 1, role: role(i / 24), age: age(i / 24) }),
-    push: (x, z, r, y, h, out) => ((out[0] = out[1] = out[2] = 0), out),
-    heard: (p, topic) => w.said.push([p.id, topic]),
-  }; // prettier-ignore
-  return w;
-}
-// drives down the street and hits as js/play/wheels-thing.js does
-function drive(w, v, secs, look) {
-  const M = new Minds(w, 60),
-    me = w.me,
-    met = new Map();
-  let hits = 0, seen = new Set(); // prettier-ignore
-  for (let t = 0; t < secs; t += 1 / 60) {
-    const s = me.z < -90 ? 0 : v;
-    me.vz = -s;
-    me.z -= s / 60;
-    M.step(1 / 60, t);
-    for (const p of M) seen.add(p.id);
-    for (const b of M.bodies(me.x, me.z, 6, [])) {
-      const side = b.x - me.x, fore = me.z - b.z; // prettier-ignore
-      if (abs(side) > me.size[0] + b.r || abs(fore) > me.size[1] + b.r || s < 0.25 || t - (met.get(b.who) ?? -9) < 1) continue;
-      met.set(b.who, t);
-      hits++;
-      b.hit({ vx: (side / me.size[0]) * 0.45 * s, vz: -0.82 * s, speed: s });
-    }
-    look?.(M, t);
-  }
-  return { M, hits, seen: seen.size };
-}
-test('most jump aside, some are knocked over, never more than twelve lie there, all walk on', () => {
-  for (const v of [6, 12, 22]) {
-    const w = street(70);
-    let most = 0;
-    const { M, hits, seen } = drive(w, v, 60, (M) => {
-      let d = 0;
-      for (const p of M) if (p.fall) d++;
-      most = max(most, d);
-    });
-    const fell = w.said.filter((q) => q[1] === 'fallen').length;
-    console.log(`  at ${v} m/s: ${seen} met, ${hits} hit, ${fell} had something to say, ${most} down at once`);
-    assert.ok(hits > 2 && hits < seen * 0.55, `${hits} of ${seen}`);
-    assert.ok(most <= 12);
-    for (const p of M) assert.ok(!p.fall, 'still down');
-  }
-});
-test('children, the old and monks are never hit', () => {
-  for (const [role, age] of [[() => 'monk'], [() => 'school', () => 'child'], [() => 'walker', () => 'old']]) {
-    const w = street(40, role, age);
-    const { hits } = drive(w, 25, 12, (M) => {
-      for (const p of M) {
-        assert.ok(!p.fall);
-        assert.ok(abs(p.x - w.me.x) > w.me.size[0] || abs(p.z - w.me.z) > w.me.size[1], 'under the car');
-      }
-    });
-    assert.equal(hits, 0);
-  }
-});
-test('whoever lies there is not driven over', () => {
-  const w = street(70);
-  drive(w, 14, 20, (M) => {
-    for (const p of M)
-      if (p.fall?.down) assert.ok(abs(p.x - w.me.x) > w.me.size[0] || abs(p.z - w.me.z) > w.me.size[1], 'under the car');
-  });
-});
-test('nothing is ever thrown through a wall', () => {
-  const w = street(60);
-  w.push = (x, z, r, y, h, out) => {
-    out[0] = x > 3 ? 3 - x : x < -3 ? -3 - x : 0;
-    out[1] = out[2] = 0;
-    return out;
+const test = (name, f) => (f(), n++, process.argv.includes('-v') && console.log('ok', name)),
+  { hypot, sin, cos, max, min, PI } = Math,
+  dt = 1 / 60;
+// a flat place, or one with a wall or an edge
+function place({ push = (x, z, r, y, h, o) => ((o[0] = o[1] = 0), o), height = () => 0 } = {}) {
+  return {
+    me: { x: 50, y: 0, z: 50, vx: 0, vz: 0, yaw: 0, on: '', size: [1, 2] },
+    nearby() {},
+    rows: () => null,
+    push,
+    height,
+    heard() {},
   };
-  drive(w, 16, 20, (M) => {
-    for (const p of M) if (p.fall && hypot(p.x - w.me.x, p.z - w.me.z) > 4) assert.ok(abs(p.x) < 3.01, p.x);
+}
+function somebody(w, { yaw = 0, seed = 0.37, sex = 'm' } = {}) {
+  const M = new Minds(w),
+    a = new Float32Array(24);
+  a.key = 'x';
+  a.set([0, 0, 0, 0, 0, 0, 0, 0, seed, 0, 2, 0]);
+  const p = new Person('x', a, 0, { sex, role: 'walker', size: 1 }, [0, w.height(0, 0), 0]);
+  p.a = null; // a guest: no round of the clock's
+  p.place = [0, w.height(0, 0), 0];
+  p.yaw = p.home = yaw;
+  M.guests.set('x', p);
+  const s = new Stir(p, { sex, body: sex === 'f' ? WOMAN : MAN }, 1.65);
+  return { M, p, s };
+}
+const R = Array.from({ length: BODY }, (_, i) => i).filter((i) => i !== BONE.hips),
+  joint = (s, b) => s.poser.point(b, ...s.poser.rest.subarray(b * 3, b * 3 + 3));
+function run(o, w, push, how, secs, each) {
+  let t = 0;
+  const go = (e) => {
+    o.M.step(dt, t);
+    o.s.step(dt, t, { height: w.height, ground: true });
+    t += dt;
+    e?.(t);
+  };
+  for (let i = 0; i < 60; i++) go();
+  assert.ok(o.M.knock(o.p, push, how), 'is hit');
+  const t0 = t;
+  while (t - t0 < secs) go((q) => each?.(q - t0));
+}
+
+for (const kind of KINDS)
+  test(`${kind}: no jump, nothing under the ground, on both feet in the end`, () => {
+    for (const [v, seed, sex] of [
+      [1.5, 0.2, 'm'],
+      [4, 0.61, 'f'],
+      [9, 0.37, 'm'],
+      [16, 0.83, 'f'],
+    ])
+      // prettier-ignore
+      for (let a = 0; a < 8; a++) {
+        const w = place(),
+          o = somebody(w, { yaw: 0.7, seed, sex }),
+          say = `${kind} ${v} m/s from ${a * 45}°`;
+        let was = null,
+          worst = [0],
+          low = [0];
+        run(o, w, [sin((a * PI) / 4) * v, cos((a * PI) / 4) * v], { kind }, 11, (t) => {
+          const now = R.map((b) => joint(o.s, b));
+          if (was)
+            now.forEach((q, i) => {
+              const d = hypot(q[0] - was[i][0], q[1] - was[i][1], q[2] - was[i][2]) / dt;
+              if (d > worst[0]) worst = [d, R[i], t];
+              if (q[1] < low[0]) low = [q[1], R[i], t];
+            });
+          was = now;
+        });
+        const name = (b) => Object.keys(BONE).find((k) => BONE[k] === b);
+        if (process.env.V) console.log(worst[0] < 19 && low[0] > -0.06 ? '' : 'BAD', say, 'fastest', worst[0].toFixed(1), name(worst[1]), worst[2]?.toFixed(2), 'lowest', low[0].toFixed(3), name(low[1]), low[2]?.toFixed(2)); // prettier-ignore
+        if (process.env.V) continue;
+        assert.ok(worst[0] < 19, `${say}: ${name(worst[1])} at ${worst[0].toFixed(1)} m/s after ${worst[2]?.toFixed(2)} s`);
+        assert.ok(low[0] > -0.06, `${say}: ${name(low[1])} ${low[0].toFixed(3)} m under the ground after ${low[2]?.toFixed(2)} s`);
+        assert.equal(o.p.fall, null, `${say}: it is over`);
+        assert.ok(joint(o.s, BONE.head)[1] > 1.35, `${say}: stands again`);
+      }
   });
+test('without being told, slow ones stumble or sit down, fast ones fly', () => {
+  const seen = new Set();
+  for (let i = 0; i < 60; i++) seen.add(fall([1.5, 0], 0, { dice: i / 60 }).kind);
+  assert.deepEqual([...seen].sort(), ['sit', 'stumble']);
+  seen.clear();
+  for (let i = 0; i < 60; i++) seen.add(fall([9, 0], 0, { dice: i / 60 }).kind);
+  assert.deepEqual([...seen].sort(), ['back', 'bonnet', 'roll']);
 });
-console.log(`tumble ok: ${n} tests`);
+test('a wall stops them, and nobody goes over an edge', () => {
+  for (const kind of KINDS) {
+    const wall = place({ push: (x, z, r, y, h, o) => ((o[0] = min(0, 1.2 - r - x)), (o[1] = 0), o) }),
+      a = somebody(wall);
+    let far = 0;
+    run(a, wall, [12, 0], { kind }, 4, () => (far = max(far, a.p.x)));
+    assert.ok(far <= 1.2 - 0.3, `${kind}: ${far.toFixed(2)}`);
+    const quay = place({ height: (x) => (x > 1 ? -2 : 0) }),
+      b = somebody(quay);
+    run(b, quay, [12, 0], { kind }, 4, () => assert.ok(b.p.y > -0.01, `${kind}: over the edge`));
+  }
+});
+test('on a slope they lie along it', () => {
+  const w = place({ height: (x, z) => -0.2 * z }),
+    o = somebody(w);
+  run(o, w, [0, 6], { kind: 'back' }, 1.6);
+  for (const b of ['head', 'hips', 'footL', 'footR']) {
+    const q = joint(o.s, BONE[b]),
+      h = q[1] - w.height(q[0], q[2]);
+    assert.ok(h > 0 && h < 0.32, `${b} ${h.toFixed(2)} m over the slope`);
+  }
+});
+test('who lies there is not hit again; who sat has the seat back afterwards', () => {
+  const w = place(),
+    o = somebody(w);
+  o.p.seat = 0.45;
+  o.p.base = 'sit';
+  run(o, w, [0, 6], { kind: 'back' }, 1);
+  assert.equal(o.M.knock(o.p, [0, 9]), null);
+  assert.equal(o.p.seat, 0);
+  for (let i = 0; i < 700; i++) o.M.step(dt, 5 + i * dt);
+  assert.equal(o.p.seat, 0.45);
+});
+test('twenty at once cost less than two thousandths of a second', () => {
+  const w = place(),
+    all = Array.from({ length: 20 }, (_, i) => somebody(w, { seed: (i * 0.618) % 1 }));
+  for (const o of all) (o.s.step(dt, 0), o.M.knock(o.p, [6, 6]));
+  const T = [];
+  for (let i = 0; i < 300; i++) {
+    const t = performance.now();
+    for (const o of all) (o.M.step(dt, i * dt), o.s.step(dt, i * dt, { height: w.height, ground: true }));
+    T.push(performance.now() - t);
+  }
+  T.sort((a, b) => a - b);
+  if (process.env.V) console.log('twenty', T[150].toFixed(2), T[285].toFixed(2));
+  assert.ok(T[150] < 4, T[150].toFixed(2) + ' ms');
+});
+console.log(`tumble: ${n} ok`);

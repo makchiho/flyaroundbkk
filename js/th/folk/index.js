@@ -13,12 +13,13 @@ import { hooks } from '../../hooks.js';
 import { land, KIND } from '../../land/index.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { Minds, Person, REACH } from './mind.js';
+import { bodies } from './crash.js';
 import { whoIs, dressFor } from './cast.js';
 import { KNEELS } from './temple.js';
 import { fit } from './fit.js';
 import { Stir } from './stir.js';
 import { lamps } from './lamps.js';
-import { Company } from './company.js';
+import { Company, covers } from './company.js';
 import { Things } from './things.js';
 import { Aboard } from './aboard.js';
 import * as traffic from '../../traffic.js';
@@ -132,20 +133,22 @@ const world = {
   steps: people.stepsOf,
   push: solid.push,
   height,
-  // drive.js asks play.bodies whom it runs into; only the painted figures have a body for it, the others get out of the way
-  knocks: !!play.bodies,
-  falls: (p) => !!p.drawn,
   who: (a, i) => whoIs(a, i + 12, a[i + 8], a.roles?.[i / 24] ?? null, spot(me.x, me.z).region),
   heard: (p, topic) => {
     remark(p, topic);
     if (topic === 'bump' && me.on === 'foot') trip();
   },
+  // somebody jumps out of the way: js/sound/crash.js has a yelp for it
+  dodges: (p) =>
+    play.tell('dodge', { x: p.x, y: p.y + 1.55 * (p.who.size ?? 1), z: p.z, who: p.who.sex === 'f' ? 'woman' : 'man' }),
   // before the camera or behind it
   seen: (x, z) => {
     const e = E.camera.matrixWorld.elements;
     return (x - e[12]) * -e[8] + (z - e[14]) * -e[10] > 0;
   },
 };
+// what was sat on or at when a vehicle threw it over: js/th/roadside/loose.js tells of it
+const SAT = new Set(['stool', 'stools', 'tables', 'tableBare', 'bench', 'umbrella']);
 // the player has run into somebody: half of the speed is gone and the body lurches, but nobody is a wall
 function trip() {
   const b = walk.body;
@@ -168,6 +171,7 @@ function sense(dt) {
     const s = play.ride.size; // [width, height, length]
     me.size[0] = s ? s[0] / 2 : 0.8;
     me.size[1] = s ? s[2] / 2 : 1.7;
+    me.high = s ? s[1] : 1.6;
     if (play.input.horn) minds.sign !== 'horn' && minds.gesture('horn', true);
     else if (minds.sign === 'horn') minds.gesture('horn', false);
   }
@@ -305,8 +309,7 @@ function step(dt) {
   for (const p of list) {
     const gone =
       shoulder &&
-      !p.with &&
-      !(filmed && p.told) &&
+      covers(p, filmed) &&
       p.far < 6 &&
       (Math.hypot(p.x - eye.x, p.z - eye.z) < lens ||
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
@@ -483,12 +486,14 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x),
   nameFor = (p) => ({ th: p.who.name[0], en: p.who.name[1] }),
   roll = (p, ...n) => dice(p.dice, floor(clock.time() / 20), ...n);
 let quiet = 0;
+const LOUD = new Set(['miss', 'wai', 'bump', 'knocked']);
 // something has happened that people have a word for; not everybody says it, and never all at once
 function remark(p, topic) {
   if (p.with) return;
   const often =
-    { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 1, stare: 0.3, gather: 0.35, fallen: 1 }[topic] ?? 0.4;
-  if ((quiet > 0 && topic !== 'miss' && topic !== 'wai' && topic !== 'bump' && topic !== 'fallen') || roll(p, 3) > often) return;
+    { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 1, shock: 1, knocked: 0.85, stare: 0.3, gather: 0.35 }[topic] ??
+    0.4;
+  if ((quiet > 0 && !LOUD.has(topic)) || roll(p, 3) > often) return;
   quiet = 2.2;
   const l = talk.say(topic, p.who, now(), {}, roll(p, 4));
   if (l) lines.push({ at: 0.35, p, l });
@@ -725,6 +730,12 @@ export const folk = {
     return p ? [p.x, (p.stir?.high ?? p.y) + (p.mode > 2.5 && p.mode < 3.5 ? 1.35 : p.who.size * 1.7) + 0.24, p.z] : null;
   },
   gesture: (what, on = true) => minds?.gesture(what, on),
+  /** somebody awake (or their id) is knocked over by what comes with push = [vx, vz], metres a second in the scene. They fly, land, get up, dust
+   * themselves off and go on; p.fall.phase: air, lie, sit, up, brush. how: { kind } as in KINDS of js/play/hero/tumble.js */
+  knock(who, push, how) {
+    const p = typeof who === 'object' ? who : minds?.get(who);
+    return p && !p.ridden ? minds.knock(p, push, how) : null;
+  },
   /** somebody of your own, see SEAMS.md */
   put: (o) => company.put(o),
   /** the same words as for put(): they will be put there soon, so that their bodies are ready by then */
@@ -809,6 +820,9 @@ const word = (p, topic) => {
 export function start() {
   if (minds) return folk;
   minds = new Minds(world, phone() ? 16 : 30);
+  // whoever drives into them: js/play/wheels-thing.js
+  (play.bodies ??= []).push((x, z, r, out) => bodies(minds, x, z, r, out));
+  play.on('knock', (e) => SAT.has(e.what) && minds.unseat(e.x, e.z, 1.4));
   things = new Things(phone() ? 90 : 170);
   company = new Company(Object.assign(outdoors, { minds, now }));
   risen();

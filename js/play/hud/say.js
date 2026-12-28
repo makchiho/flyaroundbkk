@@ -4,6 +4,7 @@ import { kept, keep } from './save.js';
 export const WORDS = {
   // the beginning
   story: ['Story', 'เรื่องราว'],
+  wait_dark: ['Loading', 'กำลังโหลด'],
   wait_story: ['Loading the story', 'กำลังโหลดเรื่อง'],
   wait_walk: ['Loading the street', 'กำลังโหลดถนน'],
   wait_drive: ['Loading your tuk-tuk', 'กำลังโหลดตุ๊กตุ๊ก'],
@@ -37,6 +38,7 @@ export const WORDS = {
   gas: ['Go', 'เร่ง'],
   back: ['Brake', 'เบรก'],
   horn: ['Horn', 'แตร'],
+  hand: ['Handbrake', 'เบรกมือ'],
   view: ['View', 'มุมมอง'],
   lights: ['Lights', 'ไฟ'],
   steer: ['Steer', 'เลี้ยว'],
@@ -85,7 +87,8 @@ export const WORDS = {
   fly_to: ['Fly to {name}', 'บินไป{name}'],
   flown_to: ['{name}. {line}', '{name} {line}'],
   no_goal: ['Hide', 'ซ่อน'],
-  f_roof: ['Too high to land. Come lower.', 'ยังสูงเกินไป ลดระดับลงอีกหน่อย'],
+  f_roof: ['No room to land here. Fly on a little.', 'ตรงนี้ไม่มีที่จอด บินต่อไปอีกหน่อย'],
+  f_down: ['Coming down', 'กำลังลดระดับลง'],
   f_off: ['Space takes off.', 'กด Space เพื่อขึ้นบิน'],
   f_off_touch: ['Tap Boost to take off.', 'แตะเร่งเพื่อขึ้นบิน'],
   f_map: ['Map', 'แผนที่'],
@@ -113,6 +116,7 @@ export const WORDS = {
   sky: ['Time and weather', 'เวลาและอากาศ'],
   resume: ['Back to the game', 'กลับไปเล่นต่อ'],
   overview: ['Fly over the city', 'ชมเมืองจากมุมสูง'],
+  above: ['See the city from above', 'ดูเมืองจากด้านบน'],
   close: ['Close', 'ปิด'],
   // map
   find: ['Find a place', 'ค้นหาสถานที่'],
@@ -186,6 +190,8 @@ export const WORDS = {
   sound: ['Sound', 'เสียง'],
   radio: ['Radio', 'วิทยุ'],
   radio_off: ['Radio off', 'ปิดวิทยุ'],
+  radio_start: ['Turn it on', 'เปิดวิทยุ'],
+  radio_stop: ['Turn it off', 'ปิดวิทยุ'],
   loud: ['Volume', 'ความดัง'],
   h_radio: ['radio', 'วิทยุ'],
   language: ['Language', 'ภาษา'],

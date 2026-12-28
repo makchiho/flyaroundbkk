@@ -111,3 +111,8 @@ export function flatten(steps) {
 const marks = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g; // Thai vowels and tones above and below take no room
 export const width = (s) => s.replace(marks, '').length;
 export const readTime = (th, en) => Math.min(7.5, 1.15 + Math.max(width(th), en.length * 0.92) * 0.052);
+/** seconds a mouth moves for a line that stays for `long`: what stands in brackets is done, not said, and nobody says "..." */
+export const mouthTime = (en, long) => {
+  const n = en.replace(/\([^)]*\)/g, '').replace(/[^\p{L}\p{N}]/gu, '').length;
+  return n ? Math.min(long * 0.88, 0.6 + n * 0.09) : 0;
+};

@@ -206,11 +206,28 @@ export class Net {
     if (this.riding?.on === o) this.unseat();
     this.tell('leave', o);
   }
+  // Not heard of for too long: not drawn any more. But the server takes them for known and will not introduce them again, so who they are is kept for
+  // the moment they are heard again
+  miss(l, o) {
+    const n = o.lines.get(l),
+      { tag, look, friend } = o;
+    this.lose(l, o);
+    if (n !== undefined) (l.away ??= [])[n] = { tag, look, friend };
+  }
+  again(l, n) {
+    const q = l.away?.[n];
+    if (!q?.look) return null;
+    const fresh = !this.others.has(q.tag),
+      o = Object.assign(this.who(l, n, q.tag), { look: q.look, friend: q.friend });
+    if (fresh) this.tell('join', o);
+    return o;
+  }
   // ---- what comes in ----
   who(l, slot, tag) {
     let o = this.others.get(tag);
     const old = l.slots[slot];
     if (old && old !== o) this.lose(l, old);
+    if (l.away) l.away[slot] = undefined;
     if (!o) this.others.set(tag, (o = new Other(tag)));
     l.slots[slot] = o;
     o.lines.set(l, slot);
@@ -222,7 +239,8 @@ export class Net {
       now = this.clock.now();
     if (what === M.MOVE) {
       while (r.left) {
-        const o = l.slots[r.u8()],
+        const slot = r.u8(),
+          o = l.slots[slot] ?? this.again(l, slot),
           n = moveLength(b, r.n);
         if (o) {
           const s = readMove(new In(b.subarray(r.n, r.n + n)), now);
@@ -267,8 +285,10 @@ export class Net {
       const sent = r.u32();
       this.stamp(r.f64(), (Math.round(steady()) - sent) >>> 0);
     } else if (what === M.GONE) {
-      const o = l.slots[r.u8()];
+      const slot = r.u8(),
+        o = l.slots[slot];
       if (o) this.lose(l, o);
+      if (l.away) l.away[slot] = undefined;
     } else if (what === M.SAY) {
       const o = l.slots[r.u8()],
         n = r.u8();
@@ -296,7 +316,7 @@ export class Net {
       this.tell('answer', r.u8());
     } else if (what === M.BUMP) {
       const o = l.slots[r.u8()];
-      if (o) this.tell('bump', o, r.i8() / 4, r.i8() / 4);
+      if (o) this.tell('bump', o, r.i8() / 4, r.i8() / 4, r.i8() / 100, r.i8() / 100);
     } else if (what === M.PLAY) {
       const o = l.slots[r.u8()];
       if (o) this.tell('play', o, readPlay(r, now));
@@ -354,18 +374,20 @@ export class Net {
   // message for each would be more than the server lets anybody send (server/limits.js), and it would hang up in the middle of a race
   shoves = new Map(); // Other -> what it has not been told yet
   shoved = -1e9;
-  bump(o, x, z) {
+  // along, side: where on their vehicle, -1 .. 1 of its half length and half width (from tail to nose, from left to right)
+  bump(o, x, z, along = 0, side = 0) {
     const w = this.shoves.get(o) ?? [0, 0];
-    this.shoves.set(o, [w[0] + x, w[1] + z]);
+    this.shoves.set(o, [w[0] + x, w[1] + z, along, side]);
     this.shove(steady());
   }
   shove(t) {
     if (!this.shoves.size || t - this.shoved < 600) return;
     this.shoved = t;
-    const [o, [x, z]] = this.shoves.entries().next().value,
-      q = (v) => Math.round(Math.max(-15, Math.min(15, v)) * 4);
+    const [o, [x, z, along, side]] = this.shoves.entries().next().value,
+      q = (v) => Math.round(Math.max(-15, Math.min(15, v)) * 4),
+      c = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 100);
     this.shoves.delete(o);
-    if (q(x) || q(z)) this.to(o, (n) => new Out().u8(M.BUMP).u8(n).i8(q(x)).i8(q(z)));
+    if (q(x) || q(z)) this.to(o, (n) => new Out().u8(M.BUMP).u8(n).i8(q(x)).i8(q(z)).i8(c(along)).i8(c(side)));
   }
   play = (p) => this.all(writePlay(new Out().u8(M.PLAY), p));
   block = (o) => this.to(o, (n) => new Out().u8(M.BLOCK).u8(n));
@@ -448,7 +470,7 @@ export class Net {
       if (o.d < 60) n++;
       // moving, but not heard of for long: it left unseen
       const moving = o.track.L.length && !o.track.L[o.track.L.length - 1].rest;
-      if (moving && now - o.heard > (o.d < 2000 ? 25e3 : 90e3)) for (const l of [...o.lines.keys()]) this.lose(l, o);
+      if (moving && now - o.heard > (o.d < 2000 ? 25e3 : 90e3)) for (const l of [...o.lines.keys()]) this.miss(l, o);
     }
     Object.assign(this.near, { d, n, pace: this.pace });
   }
