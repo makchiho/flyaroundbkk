@@ -95,7 +95,6 @@ export function early() {
     if (word === 'go_on') b.className = 'small';
     if (LATE.includes(b.dataset.go)) b.classList.add('later'); // it can be pressed from the first picture on, and is done when it can be
     b.onclick = () => {
-      if (!['fly', 'anywhere'].includes(b.dataset.go)) figure();
       b.blur();
       press(b);
       wish = can && !b.classList.contains('later') ? null : b;
@@ -109,11 +108,6 @@ export function early() {
   return box;
 }
 // on the way there; afterwards they are all alike again, for whoever comes back to the view from above
-// The files of whoever will stand down there are fetched from now on, while the rest of js/play/hero/ is still being set up
-const figure = () =>
-  Promise.all([import('../hero/figures.js'), import('./who.js')])
-    .then(([f, { who }]) => who(f).look.figure && f.files(who(f).look.figure))
-    .catch(() => {}); // js/play/hero/ asks again and says what is wrong
 const go = (b) =>
   Promise.resolve(can[b.dataset.go](b.dataset.id)).finally(() =>
     setTimeout(() => b.classList.contains('chosen') && press(null), 1500),

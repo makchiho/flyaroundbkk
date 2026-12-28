@@ -161,18 +161,19 @@ Tried on that and **taken back**, seven runs each in shuffled order, put down af
 Whatever is no longer waited for only makes room for the next thing: the time is the sum of the work, not one late piece. Fewer than seven runs said the opposite twice (8.6 against 10.6 s at
 50 Mbit/s, three pairs): do not believe three runs here.
 
-**The player was missing.** On the laptop one stood in the street 0.3 to 2.3 s before one's own body was there (7 of 10 runs). The nine pieces it has been made in since the evening waited for each other with
-timers, and from the fifth in a row a timer waits 4 ms at least, misses its turn and with it a whole picture: 3 s for half a second of work. Now they pass a message, and the body's two files are asked for at the tap.
+**The player was missing.** On the laptop one stood in the street 0.3 to 2.3 s before one's own body was there (7 of 10 runs). The nine pieces it has been made in since the evening each waited for a whole
+picture: 3 s for half a second of work. Another part of the team had found the same and mended it first (js/play/hero/figures.js and index.js: no pause after tiny pieces, the pictures come together with the
+shape). That one is in use. Tried here on top of it and **dropped**, ten runs each, shuffled:
 
-| ten runs each, shuffled | before | after |
+| | that alone | and pieces that pass a message instead of a timer, files asked for at the tap |
 | --- | --- | --- |
-| laptop: body missing after the way down | 7 of 10, up to 1.9 s | 1 of 10, 0.5 s |
-| laptop: in the street and to be seen, mean | 8.5 s | 7.8 s |
-| laptop: put down, median (spread) | 6.6 s (5.3 - 9.0) | 7.3 s (5.7 - 9.3) |
-| phone: put down, median | 2.9 s | 2.9 s |
-| laptop: still, ms, middle / 1 in 10 / worst | 253 / 386 / 547 | 255 / 457 / 583 |
+| laptop: body missing after the way down | 3 of 10, up to 1.2 s | 0 of 10 |
+| laptop: in the street and to be seen, mean | 8.7 s | **9.3 s** |
+| phone: the same | 3.8 s | 3.6 s |
 
-So the way down itself did not get shorter, rather a little longer. Making the body from the tap on, not only fetching it, cost the street 0.8 to 1.1 s and was dropped. Not seen in a picture: where pictures are
-drawn here, one takes more than a second, and the body still comes some ten pictures late.
+What comes earlier for the body comes later for the street. Not seen in a picture: where pictures are drawn here one takes more than a second, and the body still came some ten pictures late (seen before that merge).
+
+This machine grew slower during the evening: the very same build took 7.3 s, later 8.1. Compare only what was run in turns. The state after merging `th/next` against the one before, nine runs each:
+laptop 8.6 against 8.2 s on average, phone 3.5 and 3.5; within the noise.
 
 On the way down the stick and the buttons of a phone are hidden: there is nothing to steer yet (seen, packed page). "Loading the street" and "Landing ..." were seen there too, phone and computer.

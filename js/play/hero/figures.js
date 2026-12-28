@@ -242,17 +242,7 @@ function* making(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face, li
   if (face?.jaw) smoothed(A.pos, A.whole.normal, A.index);
   return A;
 }
-// A message, not a timer: after the fifth in a row a timer waits 4 ms at least, misses its turn and with it a whole picture. On a slow laptop the
-// body took three seconds that way instead of half a one, and whoever was set down there was not to be seen yet
-const breath = () =>
-  new Promise((go) => {
-    const { port1, port2 } = new MessageChannel();
-    port1.onmessage = () => (port1.close(), go());
-    port2.postMessage(0);
-  });
 const kept = new Map();
-/** its two files, asked for ahead: making the body as early as that would hold up the street */
-export const files = (name) => Promise.all([H.file(FIGURES[name].file), H.file(FIGURES[name].moves)]);
 /** the addresses of its pictures, known before its shape is there */
 export function painted(name) {
   const at = (q) => H.HERE + FIGURES[name].file + q + '.webp';
@@ -262,12 +252,13 @@ export function painted(name) {
 export function figure(name) {
   if (!kept.has(name)) {
     const F = FIGURES[name],
-      p = files(name).then(async ([h, moves]) => {
+      p = Promise.all([H.file(F.file), H.file(F.moves)]).then(async ([h, moves]) => {
         const M = making(h, moves, F);
         let step,
           t = performance.now();
         // The picture goes on in between, but not after every little step: on a page with much to do each time costs a whole picture
-        while (!(step = M.next()).done) if (performance.now() - t > 6) (await breath(), (t = performance.now()));
+        while (!(step = M.next()).done)
+          if (performance.now() - t > 6) (await new Promise((go) => setTimeout(go)), (t = performance.now()));
         const A = step.value;
         A.whole.pictures = painted(name);
         if (PHONE)
