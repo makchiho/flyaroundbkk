@@ -121,6 +121,8 @@ export const SITES = [
   S('shoal', 99.81491, 10.11649, 60, { schools: OVER(-1.9) }), // Ko Nang Yuan, the Japanese gardens in the eastern bay
   // Similan, in the bay itself, and along the edge of the reef
   S('shoal', 97.64705, 8.66647, 60, { schools: LOW }),
+  // Emerald Cave of Ko Muk, the little water between the tunnel and the sand; js/th/morakot
+  S('shoal', 99.287326, 7.374217, 20, { schools: [['sergeant', 26, [-0.8, 0, -0.9], 2.2, 1.6, 0.6, 0.5, 1]] }),
   S('shoal', 97.64675, 8.66638, 60, {
     schools: [
       ['fusilier', 170, [0, 0, -3.6], 9, 34, 1.4, 1.8, 0.5],

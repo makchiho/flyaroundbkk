@@ -320,6 +320,36 @@ for (const kind of ['dog', 'cat', 'hen']) {
   }
   ok(most === 1 && had.size === 17, `${most} macaque at a time reaches for the fruit, ${had.size} of 17 had a turn`);
 }
+// bats in a cave: a tunnel of rock with one dome, open at its end
+{
+  const { dorm, moved, colony } = await import('../../js/th/animals/cave.js');
+  const roof = (x, z) => 3.2 + 1.4 * Math.exp(-((x - 14) ** 2 + z * z) / 6),
+    line = [[0, 0, 0, 3], [10, 0, 0, 3], [20, 0, 0, 3], [30, 0, 0, 3], [40, 0, 0, 3]], // prettier-ignore
+    said = [], rock = { f: (x, y, z) => (x > 42 ? -1 : y > roof(x, z) || abs(z) > 3 ? 1 : -1) }; // prettier-ignore
+  const L = dorm({ point: (o) => said.push(o) }, rock, line, [[45, 2.6, 0], [47, 9, 0], [48, 40, 0]]); // prettier-ignore
+  ok(L.length > 12 && L.every(([x, y, z]) => abs(y - roof(x, z)) < 0.03), `${L.length} bats hang from the rock`);
+  ok(
+    L.some(([x]) => abs(x - 14) < 1),
+    'some of them in the dome',
+  );
+  ok(dorm({ brief: true, point: () => ok(false, 'brief') }, rock, line, []) === null, 'nothing is looked for twice');
+  moved('x', said[0], { toCountry: (x, z) => [x, -z] }, 0);
+  const at = (hour) => {
+    const out = [];
+    colony({ x: 20, y: 1.5, z: 0 }, hour, 7000 + hour * 3600, (E, N) => [E, -N], (look, x, y, z, yaw, pitch, bank, flap, open) => out.push([x, y, z, open])); // prettier-ignore
+    return out;
+  };
+  ok(at(12).length === L.length && at(12).every((q) => q[3] < 0.5), 'by day all of them are asleep');
+  let most = 0,
+    hits = 0;
+  for (let h = 18.2; h < 18.4; h += 1 / 3600) {
+    const F = at(h).filter((q) => q[3] === 1);
+    most = max(most, F.length);
+    for (const [x, y, z] of F) if (rock.f(x, y, z) > 0 && L.every((q) => hypot(q[0] - x, q[2] - z) > 1.5)) hits++;
+  }
+  ok(most >= 1 && most <= 9 && hits === 0, `at dusk up to ${most} on the wing at a time, ${hits} times in the rock`);
+  ok(at(21).length < L.length && at(21).length > L.length / 2, 'some are out at night');
+}
 // for a phone every body is a small one: three levels, none of them heavy, and all of its bones still there
 {
   const { KINDS: Ks } = await import('../../js/th/animals/kinds/index.js');
