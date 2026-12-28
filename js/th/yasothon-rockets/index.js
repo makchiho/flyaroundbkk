@@ -270,6 +270,26 @@ function fair(P) {
     shed(g, 6, 9, { h: 3, colour: 0xd8a020, posts: 3, age: 0.2 });
     g.ink('cloth', 0xf2ede0).box(0, 0, -1.4, 0.9, 0.76, 6.4).ink('cloth', 0xb0281e).box(0, 0.76, -1.4, 0.96, 0.02, 6.5); // prettier-ignore
   })); // prettier-ignore
+  // whole villages have come: shades with mats under them, families in groups on the grass, and rows along the road for the wagons
+  const SHADES = [
+    [-52, 66, -25],
+    [8, 82, 3],
+    [52, 44, 38],
+    [66, 12, 58],
+    [-66, 30, -48],
+  ]; // x, z, which way: towards the ramp, more or less // prettier-ignore
+  P.part('shades', { near: 110, close: 24 }, (g) => SHADES.forEach(([x, z, t], i) => g.at(x, P.ground(x, z), z, t, 1, (g) => {
+    shed(g, 8, 5, { h: 2.7, colour: [0x3a78b0, 0xd8d4c4, 0xc8503a, 0x3a8a60, 0xd0a030][i], posts: 3, age: 0.3 });
+    if (g.level) for (const [u, c] of [[-2.4, 0xb04a3a], [0.1, 0x4a7a9a], [2.5, 0xc09a3a]]) g.ink('carpet', c, { age: 0.3 }).box(u, 0.01, -0.2, 2.2, 0.025, 3); // prettier-ignore
+  }))); // prettier-ignore
+  for (const [x, z, t] of SHADES) {
+    const a = (t * PI) / 180;
+    P.crowd(x - 0.8 * sin(a), z - 0.8 * cos(a), 7, 2.2, { turn: t + 180, hours: HOURS });
+  }
+  for (const [x, z, c] of [[-34, 52, 5], [-9, 58, 5], [14, 66, 5], [38, 50, 4], [52, 26, 5], [-54, 44, 5], [-4, 76, 5]]) P.crowd(x, z, c, 2.2, { turn: atan2(RAMP[0] - x, RAMP[1] - z) * deg, hours: HOURS, snap: { share: 0.2, hours: HOURS } }); // prettier-ignore
+  // on the inner side of the road, their backs to the field: s from where the wagons come to where they leave the southern bend
+  for (let i = 0; i < 12; i++) { const [x, z, t] = lane(270 + i * 27, -6.8); P.crowd(x, z, 5, 1.9, { turn: t + 90, hours: HOURS, snap: { share: 0.4, hours: HOURS } }); } // prettier-ignore
+  P.crowd(-44.5, 50.4, 4, 1.1, { turn: atan2(RAMP[0] + 44, RAMP[1] - 51) * deg, hours: HOURS });
   // where the hose is
   P.part('screen of bamboo', { near: 60, close: 12 }, (g) => g.at(SCREEN[0], P.ground(...SCREEN), SCREEN[1], 0, 1, (g) => {
     g.ink('bamboo', undefined, { age: 0.4 }).box(-0.8, 0, -1.9, 0.05, 1.9, 4.2).box(1.2, 0, -4, 4, 1.9, 0.05).box(1.2, 0, 0.2, 4, 1.9, 0.05); // prettier-ignore
