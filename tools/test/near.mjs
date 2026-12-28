@@ -40,10 +40,10 @@ for (const [, D] of cells.slice(0, 3)) {
     differ = 0;
   for (const q of squares) {
     const [a, b] = [0.7, 0.2].map((k) => build(v, q, { ...env, shops: [k, k, k, 0] }, 2)?.rolls || []);
-    assert(a.length === b.length && a.length % 12 === 0, 'other roller doors at another hour in square ' + q);
+    assert(a.length === b.length && a.length % 13 === 0, 'other roller doors at another hour in square ' + q);
     for (let i = 0; i < a.length; i++) {
-      if (i % 12 === 0) doors++;
-      if (i % 12 === 5) differ += a[i] > b[i] + 0.15 ? 1 : 0;
+      if (i % 13 === 0) doors++;
+      if (i % 13 === 5) differ += a[i] > b[i] + 0.15 ? 1 : 0;
       else assert(Math.abs(a[i] - b[i]) < 1e-6, 'a roller door that has moved to another place');
     }
   }

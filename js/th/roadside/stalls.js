@@ -18,6 +18,7 @@ import { GOODS, BOARDS } from './goods.js';
 import { ROW, turn, print, ready } from './pile.js';
 import { watched } from './hours.js';
 import * as company from './company.js';
+import * as homeward from './homeward.js';
 const sets = new Map(), // key of the cell -> stalls
   staffed = new Map(), // id -> who minds it
   told = new Map(), // key -> what to call when a stand there opens or shuts
@@ -99,8 +100,9 @@ export const near = (x, z, r = 30) =>
     .map((q) => q[1]);
 const timely = (s) => hour >= s.open[0] && hour < s.open[1];
 export const isOpen = (s) => (s.late ? s.shown : timely(s)); // late: its hour has come, but somebody is looking
-// Carts change their goods or go under their sheets while nobody looks.
-// carts go under their sheets when the hour has come; a few cells at a time, as each change costs a new list for the card
+// Carts change their goods while nobody looks, and go under their sheets when the hour has come; each change costs a new list for the card
+const CLOSING = 8000, // ms
+  KEEPERS = 14; // so many at once
 let looked = 0,
   waiting = false;
 function hours() {
@@ -119,10 +121,19 @@ function dress(key, list, shy = false) {
     s.late = false;
     if (!other && timely(s) === s.shown) continue;
     // nor before its cart is here: ready() asks for it
-    if (shy && (watched(s.x, s.z) || (early !== s.n && !ready(s.trades[early][0])))) {
+    const seen = shy && watched(s.x, s.z);
+    // before somebody's eyes: the guests get up, a moment later the sheet goes over it and the keeper leaves
+    if (seen && !other && s.shown && (staffed.has(s.id) || Math.hypot(s.x - play.me.x, s.z - play.me.z) > 15)) {
+      s.closing ??= performance.now();
+      if (performance.now() - s.closing < CLOSING) {
+        s.late = waiting = true;
+        continue;
+      }
+    } else if (seen || (shy && other && !ready(s.trades[early][0]))) {
       s.late = waiting = true;
       continue;
     }
+    s.closing = undefined;
     if (other) {
       dismiss(s);
       trade(s, early);
@@ -195,10 +206,25 @@ function staff() {
   const { folk, me } = play;
   if (!folk?.stall) return;
   // whoever has covered the cart goes home
-  for (const [id, who] of staffed) if (!round.some((s) => s.id === id && isOpen(s))) (who.remove?.(), staffed.delete(id));
-  for (const s of round) {
-    if (staffed.size >= 14) break;
-    if (staffed.has(s.id) || !ready(s.kind) || Math.hypot(s.x - me.x, s.z - me.z) > SERVED) continue;
+  for (const [id, who] of staffed)
+    if (!round.some((s) => s.id === id && isOpen(s))) {
+      if (round.some((s) => s.id === id)) homeward.goHome(who, id.length + id.charCodeAt(id.length - 1));
+      else who.remove?.();
+      staffed.delete(id);
+    }
+  // the nearest ones have somebody: whoever was there first makes room when the player has walked on, while nobody looks
+  const first = round.filter((s) => isOpen(s) && ready(s.kind) && minder(s) && Math.hypot(s.x - me.x, s.z - me.z) < SERVED);
+  if (first.length > KEEPERS) {
+    first.length = KEEPERS;
+    for (const [id, who] of staffed) {
+      if (staffed.size < KEEPERS) break;
+      const s = !first.some((q) => q.id === id) && round.find((q) => q.id === id);
+      if (s && Math.hypot(s.x - me.x, s.z - me.z) > 15 && !watched(s.x, s.z)) (who.remove?.(), staffed.delete(id));
+    }
+  }
+  for (const s of first) {
+    if (staffed.size >= KEEPERS) break;
+    if (staffed.has(s.id)) continue;
     const who = minder(s);
     if (!who) continue;
     const { x, z, yaw, kind, sit, role } = who,
@@ -236,6 +262,7 @@ export function update() {
   const { me } = play;
   round = play.mode === 'map' ? [] : near(me.x, me.z, SERVED + 12);
   staff();
-  company.update(round.filter(isOpen));
+  company.update(round.filter((s) => isOpen(s) && !s.closing));
+  homeward.update();
 }
 hooks.stalls = { tables: company.tables, near, all, byKind, isOpen, buy };
