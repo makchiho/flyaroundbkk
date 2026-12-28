@@ -14,7 +14,7 @@ import { bank, station, tower } from './corner.js';
 import { stall } from '../kit/houses.js';
 import { worn, SKIN } from './worn.js';
 export { place } from './place.js';
-const { hypot, atan2, sin, cos, PI, floor, round, max, min } = Math;
+const { hypot, atan2, sin, cos, PI, floor, round, max, min, abs } = Math;
 const chance = (a, b = 0) => { const x = sin(a * 127.1 + b * 311.7) * 43758.5453; return x - floor(x); }; // prettier-ignore
 
 // ---- colours: wall, trim, wood, stucco flowers ----
@@ -163,7 +163,7 @@ export function build(P) {
     for (let i = 0; i < L.length; i += n) {
       const some = L.slice(i, i + n);
       P.part(`${name} ${i / n + 1}`, { near: 62, close: 6.5 }, function* (g) {
-        for (const h of some) {
+        const draw = (g, h) =>
           g.at(h.x, h.y, h.z, h.turn, 1, (g) => {
             // each house fine for itself; its neighbours too, or one sees their patterned floors turn plain four metres away
             g.nook((g) => {
@@ -172,6 +172,11 @@ export function build(P) {
               if (g.fine) (before(P, g, h, out), worn(g, h));
             }, 14);
           });
+        // on a phone two and two come in full when one stands before them, not the whole row (one and one: more parts than a place may have).
+        // On a large screen the plain floors and shelves of the medium model would show
+        for (let j = 0; j < some.length; j += 2) {
+          const two = (g) => some.slice(j, j + 2).forEach((h) => draw(g, h));
+          P.small ? g.nook(two, 9) : two(g);
           yield;
         }
       });
@@ -274,7 +279,11 @@ function furnish(P, H, out) {
   const W = H.filter((h) => h.row === 'west'), E = H.filter((h) => h.row === 'east'), N = H.filter((h) => h.row === 'north'), S = H.filter((h) => h.row === 'south'); // prettier-ignore
   for (const h of W) { const o = across(h, E); if (hypot(o.x - h.x, o.z - h.z) < 13) string([h.x, h.z], [o.x, o.z], h.y + 6.3 + 0.3 * (h.n % 2), 4); } // prettier-ignore
   N.forEach((h, i) => { if (i % 3 !== 1) return; const o = across(h, S); string([h.x, h.z], [o.x, o.z], h.y + 6.9, 5); }); // prettier-ignore
-  P.part('lanterns', { near: 70, ...(P.small && { close: 0 }), solid: false, cast: false }, (g) => {
+  // in stretches of seventy metres, so that the far ones hang there with fewer sides
+  const hung = new Map(), of = (x, z) => { const k = abs(x) < 14 && z < 20 ? 'l' + floor(z / 70) : 'r' + floor(x / 70); return hung.get(k) || hung.set(k, { lamps: [], strings: [] }).get(k); }; // prettier-ignore
+  for (const l of lamps) of(l[0], l[2]).lamps.push(l);
+  for (const s of strings) of((s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2).strings.push(s);
+  for (const [k, { lamps, strings }] of hung) P.part('lanterns ' + k, { near: 40, ...(P.small && { close: 0 }), solid: false, cast: false }, (g) => {
     for (const [x, y, z, a, k, colour] of lamps) g.at(x, y, z, a, k, (g) => {
       const n = g.fine ? 9 : 4;
       if (!g.fine) return void g.ink('lamp', colour, { glow: 0.5 }).round([[0.1, -0.5], [0.27, -0.28], [0.1, -0.06]], n);
@@ -306,7 +315,7 @@ function furnish(P, H, out) {
       [2.4, -72, -100, 'cloth', 'awning', 0x2f6a9a, 4],
     ])
       // prettier-ignore
-      g.at(x, P.ground(x, z), z, a, 1, (g) => stall(g, 1.9, { goods, cover, colour, seed: s }));
+      g.nook((g) => g.at(x, P.ground(x, z), z, a, 1, (g) => stall(g, 1.9, { goods, cover, colour, seed: s })), P.small ? 12 : 18);
     // tables of a café out on the stones
     for (const [x, z, a] of [
       [1.6, -64.4, 20],

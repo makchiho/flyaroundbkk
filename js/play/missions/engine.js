@@ -542,12 +542,12 @@ export const DO = {
       run.mark(p, 'ride', 3, s.at, undefined, [RIDES[s.kind].th, RIDES[s.kind].en]);
       if (s.way && !m.way) W.path([s.way, s.at], null, (way) => (m.way = way)); // as in go
       run.ui.route = { E: p.E, N: p.N, by: 'foot', line: m.way };
-      run.ui.goal = s.goal ?? [`ขึ้น${RIDES[s.kind].th}`, `Get into the ${RIDES[s.kind].en}`];
+      run.ui.goal = s.goal ?? [`ขึ้น${RIDES[s.kind].th}`, `Get ${RIDES[s.kind].astride ? 'on' : 'into'} the ${RIDES[s.kind].en}`];
     },
   },
   off: {
     step(run, s) {
-      run.ui.goal = s.goal ?? ['ลงจากรถ', 'Get out'];
+      run.ui.goal = s.goal ?? ['ลงจากรถ', RIDES[run.W.me.ride?.name ?? run.W.me.ride?.id]?.astride ? 'Get off' : 'Get out'];
       return !run.W.me.ride;
     },
   },

@@ -40,8 +40,8 @@ second run (other people came along: bodies 18.0 and 31.4 MB, loads 11 and 35). 
 
 - `tools/dev/heads/card.cjs`: people come and go for 400 pictures, and after each both tables are read back from the card: 1547 rows, and 1499 rows of the picture before, none wrong. The same for the old version.
 - `tools/dev/heads/pair.cjs`: eight people in both versions, moving, still, near, by day and by night. Not the same to the dot, but neither is the old version against itself (hands are held a
-  little differently each time). Dots that differ by more than 8 of 255, old against new / old against old: day 1148 / 160, 599 / 643, 1763 / 1126; night 318 / 336, 335 / 345, 441 / 545. The first, moving by
-  day, stands out; most of it is one light spot half hidden behind an arm. Not explained; the rows on the card were right.
+  little differently each time). Dots that differ by more than 8 of 255 in the first run, old against new / old against old: day 1148 / 160, 599 / 643, 1763 / 1126; night 318 / 336, 335 / 345, 441 / 545.
+  The first stood out, so moving by day was taken twice more: old against old 334 to 2786, old against new 328 to 2550. That is chance, not the change.
 - What does change by intent: at speed fewer passers-by turn into the finer figure for their last second (on average 1.1 people before and 0.4 after on the phone in Bangkok, 2.5 and 1.0 on the computer).
 
 Not tried: a real graphics card, the packed page.

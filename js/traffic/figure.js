@@ -964,6 +964,7 @@ export const HATS = {
   // of a hero on the stage: gilt, in steps, up to a point
   crown: () => [hat([[0.001, 1.93], [0.017, 1.855], [0.05, 1.805], [0.043, 1.795], [0.086, 1.745], [0.078, 1.735], [0.107, 1.685], [0.122, 1.652], [0.106, 1.64]], round)],
   backcap: () => [hat(CAP, behind)], // the peak keeps the sun off the neck
+  kapiyoh: () => [hat([[0.001, 1.742], [0.06, 1.74], [0.088, 1.727], [0.1, 1.69], [0.1055, 1.664], [0.1055, 1.66], [0.1, 1.661]], round)], // of the Malay south: white, no brim
 }; // prettier-ignore
 // a folded collar: up the neck, over, and down to its points
 const collar = (o) =>

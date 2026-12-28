@@ -3,6 +3,8 @@
 // URL: a packed page (node tools/build.mjs) for the numbers. --names: takes a profile as well and says which functions the time went to, all in all and in
 // every task over 50 ms; for that the URL of an unpacked checkout, or the names are those of the packer. The profile itself costs time: its numbers are not
 // for the table.
+// --js "code": run in the page before the first way, to compare with something switched off:
+//   --js "(await import(new URL('js/stretch.js', document.baseURI).href)).stretches.on = false" (unpacked checkout)
 // The version that is online (branch main) knows no feet and no car: there --only bangkok,fly. Over Bangkok both fly 110 m high.
 // This machine has no graphics card, so nothing is drawn once the page is open: every order to draw is counted and dropped. What is left is the page's own
 // work, scripts and what they hand to the card. Triangles, calls and stretches (pieces of one call, WEBGL_multi_draw) are counted at the card's door:
@@ -18,6 +20,7 @@ const args = process.argv.slice(2),
 const SECS = +opt('secs', 60),
   ONLY = opt('only', '').split(',').filter(Boolean),
   OUT = opt('out', ''),
+  JS = opt('js', ''),
   NAMES = flag('names'),
   [url, who = 'both'] = args;
 const WAYS = JSON.parse(fs.readFileSync(path.join(__dirname, 'ways.json'))),
@@ -37,7 +40,12 @@ const before = () => {
   window.requestAnimationFrame = (f) =>
     raf((t) => {
       const last = R.frames.at(-1);
-      if (R.on && last?.t !== t) R.steer?.(t); // whoever holds the wheel is not counted
+      if (R.on && last?.t !== t)
+        try {
+          R.steer?.(t); // whoever holds the wheel is not counted, and does not stop the page either
+        } catch (e) {
+          console.error('steer', e.message);
+        }
       if (R.on && last?.t !== t) R.tris = R.calls = R.bits = 0;
       const a = performance.now();
       f(t);
@@ -201,7 +209,8 @@ const begin = async ({ kind, line, ref, geo, high }) => {
           left -= go;
           if (go === d) S.i++;
         }
-        if (kind === 'drive') play.ride?.put(x, play.me.y + 0.3, z, PI / 2 - yaw);
+        if (kind === 'drive' && play.ride?.put) play.ride.put(x, play.me.y + 0.3, z, PI / 2 - yaw);
+        else if (kind === 'drive') play.enter('drive', { ride: 'sedan', x, z, yaw });
         else play.enter('foot', { x, z, yaw, again: true, sudden: true });
       }
     }
@@ -269,6 +278,7 @@ function told(profile, from, to, most) {
       await p.goto(url, { waitUntil: 'commit' });
       await p.waitForFunction(() => (window.B?.mods?.play?.play?.jump || (window.B?.mods?.bird && !window.B.mods.play)) && document.querySelector('#load')?.classList.contains('done'), null, { polling: 500 }); // prettier-ignore
       await p.evaluate(() => (window.__fast.still = true)); // from here on nothing is drawn
+      if (JS) await p.evaluate(`(async () => {${JS}})()`);
       const cdp = await c.newCDPSession(p);
       await cdp.send('Profiler.enable');
       await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
