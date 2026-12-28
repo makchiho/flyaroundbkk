@@ -186,6 +186,10 @@ for (const [m, screen] of [1.78, 0.46].flatMap((a) => MISSIONS.map((m) => [m, a]
     const f = S.frame(0.1);
     if (f.eye[1] < 0.3) wrong.push(`a close shot shows the back of the head ${JSON.stringify(o)}`);
   }
+  // three of them, no picture asked for: whoever speaks is seen from beside the one spoken to
+  const T = new Stage(w, { cast: { a: 1, b: 1 } });
+  T.line(0, ['a', '', 'I lent it to somebody with a standing ticket, all the way to the end.']);
+  if (!T.shot.includes('you')) wrong.push(`a word to the player is filmed as ${T.shot}`);
   if (
     spokenTo('a', { act: 'give' }, 'b') !== 'you' ||
     spokenTo('a', {}, 'b') !== 'b' ||

@@ -3,7 +3,7 @@
 //
 //   tables(x, z, r) -> [{ x, y, z, yaw, from, to, there, E, N }]   where food for the monks stands, nearest first: scene metres, yaw as three.js
 //                      turns (its front, + z, looks at the street), from .. to: the hours it is there, there: now
-import { hour } from '../../engine.js';
+import { hour, Q } from '../../engine.js';
 import { toCountry } from '../../land/frame.js';
 import { clock } from '../../play/online/clock.js';
 import { play } from '../../play/index.js';
@@ -13,8 +13,10 @@ import { ROW } from './pile.js';
 import { there } from './hours.js';
 import { goHome } from './homeward.js';
 
-const NEAR = 26, // metres within which they are there
-  MOST = { alms: 2, schoolKerb: 2, tables: 3, iceTruck: 1, greenTruck: 1, sandTable: 4 },
+const NEAR = 150, // metres within which they are there
+  MOST = Q.slim
+    ? { alms: 2, schoolKerb: 2, tables: 9, iceTruck: 1, greenTruck: 1, sandTable: 6 }
+    : { alms: 4, schoolKerb: 3, tables: 30, iceTruck: 1, greenTruck: 1, sandTable: 14 },
   FED = new Set(['noodle', 'porridge', 'dough', 'curry', 'roti', 'somtam', 'oldcoffee']),
   STOOLS = [[-0.28, 0.58], [0.28, 0.6], [-0.26, -0.6], [0.3, -0.57]]; // prettier-ignore
 const NUMBER = new Map(Object.keys(MOST).map((k) => [KINDS.findIndex((q) => q.name === k), k]));
@@ -47,23 +49,28 @@ export function shift(dx, dz) {
   for (const list of sets.values()) for (const o of list) ((o.x += dx), (o.z += dz));
 }
 const hoursOf = (kind) => KINDS.find((k) => k.name === kind).hours;
-function near(kind, x, z, r, fallen = false) {
-  const found = [];
+// what stands within r metres, by kind, nearest first; with what has been knocked over
+function gather(x, z, r) {
+  const found = Object.fromEntries(Object.keys(MOST).map((k) => [k, []]));
   for (const list of sets.values())
     for (const o of list) {
-      if (o.kind !== kind || (o.down && !fallen)) continue;
-      const d = Math.hypot(o.x - x, o.z - z);
-      if (d < r) found.push([d, o]);
+      const dx = o.x - x,
+        dz = o.z - z;
+      if (dx * dx + dz * dz < r * r) found[o.kind].push([Math.hypot(dx, dz), o]);
     }
-  return found.sort((a, b) => a[0] - b[0]).map((q) => q[1]);
+  for (const k in found) found[k] = found[k].sort((a, b) => a[0] - b[0]).map((q) => q[1]);
+  return found;
 }
+const standing = (o) => !o.down;
 export function tables(x, z, r = 60) {
   const h = hoursOf('alms');
-  return near('alms', x, z, r).map((o) => {
-    const [E, N] = toCountry(o.x, o.z);
-    const late = (o.seed - 0.5) * LATE;
-    return { x: o.x, y: o.y, z: o.z, yaw: o.yaw, E, N, from: h[0] + late, to: h[1] + late, there: there(o.key, o.i) };
-  });
+  return gather(x, z, r)
+    .alms.filter(standing)
+    .map((o) => {
+      const [E, N] = toCountry(o.x, o.z);
+      const late = (o.seed - 0.5) * LATE;
+      return { x: o.x, y: o.y, z: o.z, yaw: o.yaw, E, N, from: h[0] + late, to: h[1] + late, there: there(o.key, o.i) };
+    });
 }
 // a place u to the right and w to the front of a thing; look: radians to turn away from its front
 function spot(o, u, w, look = 0) {
@@ -76,16 +83,18 @@ function spot(o, u, w, look = 0) {
 export function update(stands) {
   const { folk, me } = play;
   if (!folk?.put) return;
-  const want = new Map();
+  const want = new Map(),
+    all = gather(me.x, me.z, NEAR),
+    near = (kind) => all[kind].filter(standing);
   if (play.mode !== 'map') {
     let n = 0;
-    for (const o of near('alms', me.x, me.z, NEAR))
+    for (const o of near('alms'))
       if (n < MOST.alms && there(o.key, o.i)) {
         n++;
         want.set(o, [{ ...spot(o, 0, -0.62), role: 'giver', act: 'clasp' }]);
       }
     n = 0;
-    for (const o of near('schoolKerb', me.x, me.z, NEAR + 8))
+    for (const o of near('schoolKerb'))
       if (n < MOST.schoolKerb && there(o.key, o.i)) {
         n++;
         want.set(o, [{ ...spot(o, 0.1, 0.42), role: 'warden', prop: ['paddle', 'R'] }]);
@@ -93,13 +102,13 @@ export function update(stands) {
     n = 0;
     // whoever brings the ice lifts it off; the greengrocer waits by the pickup, and a neighbour chooses
     for (const kind of ['iceTruck', 'greenTruck']) {
-      const o = near(kind, me.x, me.z, NEAR + 6).find((q) => there(q.key, q.i));
+      const o = near(kind).find((q) => there(q.key, q.i));
       if (!o) continue;
       if (kind === 'iceTruck') want.set(o, [{ ...spot(o, -3.25, -0.1, Math.PI / 2), role: 'win' }]);
       else want.set(o, [{ ...spot(o, -0.6, -1.5, Math.PI), role: 'market' }, { ...spot(o, -2.1, -1.65), role: 'keeper' }]); // prettier-ignore
     }
     n = 0;
-    for (const o of near('sandTable', me.x, me.z, NEAR + 6)) {
+    for (const o of near('sandTable')) {
       if (n >= MOST.sandTable) break;
       if (hour < 15 || !there(o.key, o.i) || o.seed < 0.35) continue;
       n += 2;
@@ -109,10 +118,10 @@ export function update(stands) {
     n = 0;
     const open = stands.filter((s) => FED.has(s.sells));
     if (open.length)
-      for (const o of near('tables', me.x, me.z, NEAR)) {
+      for (const o of near('tables')) {
         if (n >= MOST.tables) break;
         const by = open.find((s) => Math.hypot(s.x - o.x, s.z - o.z) < 10);
-        const guests = by ? Math.min(MOST.tables - n, Math.floor(o.seed * 3.2)) : 0; // some tables wait for somebody
+        const guests = by ? Math.min(MOST.tables - n, 3, Math.floor(o.seed * 3.2)) : 0; // some tables wait for somebody
         if (!guests) continue;
         n += guests;
         want.set(
@@ -125,7 +134,7 @@ export function update(stands) {
       }
   }
   const ids = new Set(),
-    round = new Set(near('tables', me.x, me.z, NEAR, true));
+    round = new Set(all.tables);
   for (const [o, people] of want)
     people.forEach((p, i) => {
       const id = `beside ${o.kind} ${Math.round(p.E * 2)}_${Math.round(p.N * 2)} ${i}`;

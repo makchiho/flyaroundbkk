@@ -7,7 +7,8 @@ first table has not been played.
 | --- | --- | --- |
 | Jet-Ski Race at Koh Larn (east/champion) | computer | all of it: both scenes line by line, the walk to the jet-ski and the race with real keys (won by 28 m); resumed at the last scene |
 | Durians to Chanthaburi (east/pebble) | computer | the tables on foot, both scenes, the load lost on purpose twice; 3 km of the 8 km drive with real keys |
-| A Storm (east/light) | computer | the first and the last scene, the whole voyage and the landing with real keys; the bulb broken on purpose, the time run out on purpose |
+| A Storm (east/light) | computer | the first and the last scene, the whole voyage and the landing with real keys; the bulb broken on purpose, the time run out on purpose; to the card |
+| A Flute on Koh Samet (side/rayong) | computer | from the first word to the card with real keys |
 
 | where | what was wrong | kind | |
 | --- | --- | --- | --- |
@@ -35,3 +36,6 @@ first table has not been played.
 | every story | a second try on foot began with one's back to the goal | 2 | mended, `retry` in engine.js |
 | light, whoever gets out at a pier | the second try began in the water beside the pier | 2 | mended, `step` in engine.js: the place is noted once one stands |
 | light, and everywhere | "E Climb up" did nothing (Space did) | 1 | mended by another part, came with th/next of 23:00 |
+| rayong, and every scene with a sky of its own | began in the storm of the story before, the sun came out in mid-sentence | 2 | mended, `enter` in engine.js: the sky is part of the cut |
+| rayong, pole, bell, seas | boats set down on open water looked away from the goal | 2 | mended, `leap` in engine.js: the bow points to where it goes on |
+| cooking and music | the note with a dot named no key | 2 | mended, "E" on a keyboard (hud/story.js) |

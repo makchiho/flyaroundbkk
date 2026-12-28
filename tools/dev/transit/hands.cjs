@@ -39,7 +39,7 @@ function inPage() {
     veil = (o, n) => {
       const was = o[n];
       o[n] = function (...a) {
-        if (!window.BLIND || large * tall < 100000 || (large === 1024 && tall === 1024)) return was.apply(this, a);
+        if (!window.BLIND || large * tall < 100000 || large >= tall * 4 || (large === 1024 && tall === 1024)) return was.apply(this, a);
       };
     };
   G.viewport = function (x, y, w, h) {

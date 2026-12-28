@@ -22,6 +22,8 @@ Kind 1: breaks the game or the picture. 2: one sees at once that something is wr
 | the same | who works bare-chested in a story wore a black shirt | 3 | mended: an old shirt in a quiet colour |
 | from `player-phone`: Pa Jaem in close-up on a phone | a coarse face without eyes | 1 | mended by `heads`; seen again on a phone page in the open, not in the scene itself |
 | Pa Jaem writing | the hands lie at the thighs, no pen or pad | 3 | open, mine |
+| from `hud`: the network cut while people load | whoever was half loaded stayed black for good | 2 | mended: simple figures stand in, the paint is asked for until it comes (`patient` in js/data.js, `sheet` in js/th/folk/drawn.js); seen before and after; tools/test/again.mjs |
+| the same, the stand-ins | the simple figure of Bandit, a man, has long hair and a blouse | 3 | open, mine |
 | a full market street for a film | somebody close before the lens dissolves in dots | 3 | as it is meant: they would cover the player |
 
 Not played yet: the other 84 of the cast close by, the real scenes with tools/dev/missions/live.cjs, any of this on a
