@@ -575,10 +575,10 @@ quiet, home, dusk, dawn, garden, lotus, lake, light, stars, wonder, krathong, be
 - `lofi` เพลงฟังสบาย (Calm Music), 104.7: slow and quiet
 - `southern` เพลงพื้นบ้านใต้ (Southern Folk), 89.9: drums and dances of the south
 - `news` ข่าวและจราจร (News and Traffic), 106.1: news and traffic
-- `77.7` คลื่น 77.7 (77.7), 77.7: a voice reads out lost things at night. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `forest` เทปจากเขาใหญ่ (The Forest Tape), 88.1: sounds of the forest. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `morlam` รถแห่ไม่มีดับ (The Truck That Never Stops), 90.6: fast dance music from the northeast. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `baba` ร้านกาแฟโกปี๊ (The Kopi Shop), 94.3: old dance music. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `i-saew` พ่อเพลงแม่เพลง (Duel in Rhyme), 97.0: two singers answer each other. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `khaen` หลังม่าน (Behind the Curtain), 93.5: a bamboo mouth organ. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `77.7-live` คลื่น 77.7 สด (77.7, live), 77.7: a voice reads out found things. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `77.7` ประกาศของหาย 77.7 (Lost and Found 77.7), 77.7: a voice reads out lost things at night. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `forest` เสียงป่าเขาใหญ่ (Khao Yai Forest Sounds), 88.1: sounds of the forest. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `morlam` หมอลำซิ่ง (Mor Lam Dance Songs), 90.6: fast dance music from the northeast. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `baba` เพลงเต้นรำยุคเก่า (Old Dance Music), 94.3: old dance music. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `i-saew` เพลงอีแซว ร้องโต้กัน (Singing Contest), 97.0: two singers answer each other. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `khaen` เดี่ยวแคน (Khaen Mouth Organ), 93.5: a bamboo mouth organ. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `77.7-live` ประกาศของที่ได้คืน 77.7 (Found Things 77.7), 77.7: a voice reads out found things. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
