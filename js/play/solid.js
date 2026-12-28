@@ -20,7 +20,7 @@ import { land, KIND } from '../land/index.js';
 import { O } from '../land/frame.js';
 import { old } from '../land/height.js';
 import { pool as pond } from '../th/pads.js'; // ponds and canals the places draw themselves
-import { hooks, later } from '../hooks.js';
+import { hooks, later, awaited } from '../hooks.js';
 import { NONE, Box, Wall, Post, Tri, Lid, Water } from './shapes.js';
 import { CellSource, WildSource, StoneSource } from './cells.js';
 const SIDE = 8, // of a square
@@ -231,12 +231,18 @@ export function near(x, z, aloft = false) {
     idle = 0;
     todo = [];
     fresh = false;
+    // (what is being made firm for somebody who is about to come down stays, however far from there the flight still is)
+    const at = awaited.at,
+      kept = (x0, z0, side) => at && away(x0, z0, side, at.x + O.x, at.z + O.z) < 60;
     for (const s of sources.values())
-      for (const [k, b] of s.blocks)
-        if (away(s.x0 + (k % s.n) * s.side, s.z0 + Math.floor(k / s.n) * s.side, s.side, X, Z) > keep) {
+      for (const [k, b] of s.blocks) {
+        const x0 = s.x0 + (k % s.n) * s.side,
+          z0 = s.z0 + Math.floor(k / s.n) * s.side;
+        if (away(x0, z0, s.side, X, Z) > keep && !kept(x0, z0, s.side)) {
           clear(b);
           s.blocks.delete(k);
         }
+      }
   }
   // (what waits for its outlines tells nobody when they come)
   if (busy || (idle && idle++ % 20)) return;

@@ -142,3 +142,49 @@ Jobs that belong to no place, until the first picture, phone slowed four times, 
 
 Furniture: 407 -> 338 ms, one run each. Every row of all 228 cells is the same. The signs of js/mod/signs.js are NOT shortened: it is lettering, some 5 ms a sign, and only a helper with the typefaces would take it
 off the page. The same table's signs came to 724 + 247 in the second run without any change, so one run says little about a tenth of a second.
+
+## Solids and walls of Siam's blocks on a phone (28 December)
+
+Asked for: the street in Siam from 1.34 M triangles under 0.9 M. **Not reached: 1.31 M.** And it cannot be reached here: at five spots along Rama I Road solids and walls together were
+118 to 237 thousand triangles, everything else 0.93 to 1.04 M. With no block drawn at all it would still be more than 0.9.
+
+Where they lie, thousands of triangles in view at full detail (`tools/dev/hero/hidden.cjs`; what the page draws is less, from its lighter copies). "Hidden": in stretches of 128 of which not one
+dot is seen, behind other hand-made blocks alone:
+
+| solids + walls | 0-60 m | 60-200 | 200-600 | beyond | of all this seen | under 2 dots | hidden |
+|---|---|---|---|---|---|---|---|
+| Rama I west | 0.1 | 6.7 | 50.2 | 351.5 | 2.1 | 303 | 370 |
+| Siam Square | 0.4 | 11.6 | 53.0 | 267.4 | 1.6 | 246 | 302 |
+| below Siam | 0.2 | 5.3 | 46.4 | 194.9 | 2.8 | 168 | 201 |
+| Henri Dunant | 0.1 | 9.1 | 70.1 | 35.1 | 1.7 | 59 | 92 |
+| Ratchaprasong | 0.4 | 10.0 | 28.0 | 58.2 | 2.1 | 49 | 69 |
+
+One cut made: walls had no lighter copies at all, now they have four (1.2, 2.4, 3.6 and 6 m of detail left out; js/worker.js `records` keeps the corners of two walls apart), solids one more (2.4 m).
+In play walls change from some 530 m on, solids as before; nothing nearer.
+
+| drawn, thousands | solids before, after | walls before, after |
+|---|---|---|
+| Rama I west | 115, 105 | 108, 61 |
+| Siam Square | 140, 113 | 97, 63 |
+| below Siam | 121, 116 | 89, 60 |
+| Henri Dunant | 91, 91 | 27, 27 |
+| Ratchaprasong | 50, 47 | 63, 56 |
+
+Walk through Siam as a phone, old and new in turn (`bench.cjs --only bangkok,walk --secs 40 --rung 0`):
+
+| | before | after |
+|---|---|---|
+| triangles, M, middle | 1.34, 1.33, 1.31, 1.34, 1.31, 1.31 | 1.32, 1.29, 1.30, 1.31, 1.31, 1.31 |
+| calls, middle | 247, 245, 248, 245, 242, 242 | 249, 242, 247, 250, 251, 248 |
+| ms a frame, middle | 10.3, 9.8, 9.5, 10.5, 9.1, 8.6 | 10.2, 10.7, 9.4, 11.1, 9.1, 9.5 |
+| tasks over 50 ms | 2, 2, 1, 1, 4, 2 | 0, 7, 1, 0, 0, 0 |
+| MB | 1056, 1153, 1102, 1086, 1097, 1134 | 1070, 1088, 1126, 1128, 1163, 1104 |
+
+So on this walk about 1 % of the triangles (1.32 to 1.31 on average), and no difference in time or memory that this machine can show. Standing at the west end, where the far blocks lie one behind the
+other, it is 58 thousand. Why one run had seven long tasks is not known; the three runs after it had none.
+
+Pictures: four spots in the street and two from the air, old and new switched within one page and with the coarse levels of play forced into a sharp picture: 0.00 to 0.13 % of the dots differ by more than 12,
+old against itself 0.00 to 0.18 %. One pair walking in play: only traffic and the stride differ. The moment of a change was not watched in motion.
+
+What is left: by the first table seven to nine tenths of the rest are hidden, reckoned 0.07 to 0.16 M. Not begun: it takes a test for "behind something" that is never late, or towers pop at corners, and that belongs
+into js/stretch.js, where the other layers, the larger part, could use it as well.
