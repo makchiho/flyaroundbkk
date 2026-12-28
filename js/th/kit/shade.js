@@ -113,7 +113,7 @@ void main() {
     if (c.r > .99 && c.g < .01 && c.b > .99) c = C.rgb;
     age = clamp(age + C.a, 0., 1.);
     seed = fract(seed + B.w);
-    foot = foot * B.y + A.y;
+    foot = foot < -1000. ? foot + 1400. : foot * B.y + A.y; // the first: see grounded() in smith.js
     float d = distance(A.xyz, uEyeL) / max(B.x, max(B.y, B.z));
     s = clamp(smoothstep(reach.y, reach.x, d) + smoothstep(reach.w, reach.z, d), 0., 2.);
     if (level < .5) s = max(s, smoothstep(head.x * .85, head.x, d) * 1.001);
