@@ -8,6 +8,8 @@
 //   ... follow SECONDS "until" [/abs/prefix --every 2]   the robot decides where to, the keys or thumbs go down for real; until: an expression
 //   ... film SECONDS /abs/prefix [--every 1] ["until"]   nobody touches anything; a picture every so many game seconds
 //   ... story ID /abs/prefix [--every 8] [--dense 1.5] [--from STEP] [--to STEP] [--pick n] [--most SECONDS]   all of a story like that: dense in the scenes
+//   ... walk ID "x,z[,y] x,z ..." /abs/prefix [--every 3] [--run 1]   jumps to the first mark, in the metres of place ID, and walks to the others with real
+//         keys or a thumb; says what held it up for three seconds, and where it stood at each mark ("-": from where one is)
 //   ... close
 let clock = 9, // seconds played, and when use was pressed last: nobody presses it ten times a second
   used = 0;
@@ -63,6 +65,7 @@ async function open() {
       E.camera.updateMatrixWorld();
       T.t += dt;
     };
+    T.n = 0;
     T.run = async (sec, until = 'false', dt = 1 / 30) => {
       const f = new Function('return ' + until),
         n = Math.max(1, Math.round(sec / dt));
@@ -70,6 +73,8 @@ async function open() {
       for (; k < n && !f(); k++) {
         T.step(dt);
         if (k % 6 === 5) await new Promise((r) => setTimeout(r, E.stat.want > 3 ? 20 : 0));
+        // nothing is drawn between two pictures; what goes to the card would lie there by the gigabyte, and the browser dies of it
+        if (++T.n % 45 === 0) (E.frame(0, C.t, C.d), E.renderer.getContext().finish());
       }
       return k * dt;
     };
@@ -200,6 +205,52 @@ async function open() {
       const r = await film(+s, pre, pre ? +(q.every ?? 2) : +s, go, u);
       await (o.phone ? thumbs({}) : keys([]));
       return r + '\n' + (await js('const l = AUTO.log.slice(T.shown ?? 0); T.shown = AUTO.log.length; return l.join("\\n")'));
+    },
+    async walk([id, marks, pre], q) {
+      const M = marks.split(' ').map((m) => (m === '-' ? null : m.split(',').map(Number))),
+        out = [];
+      await js(`const { place } = await import(new URL('js/th/${id}/place.js', document.baseURI).href), { site } = await import(new URL('js/th/site.js', document.baseURI).href),
+        F = await import(new URL('js/land/frame.js', document.baseURI).href); T.at = site(place); T.of = (x, z) => F.toScene(...T.at.toCountry(x, z)); T.is = () => T.at.toPlace(...F.toCountry(play.me.x, play.me.z));`);
+      if (M[0]) {
+        const [a, b] = [M[0], M[1] ?? [M[0][0], M[0][1] - 1]];
+        await js(`const p = T.at.toCountry(${a[0]}, ${a[1]}), n = T.at.toCountry(${b[0]}, ${b[1]}); play.jump(...p, { mode: 'foot', yaw: Math.atan2(n[0] - p[0], n[1] - p[1]), look: 0, found: true });
+          for (let i = 0; i < 40 && (play.mode !== 'foot' || i < 6); i++) (await T.run(0.5), await new Promise((r) => setTimeout(r, 300)));
+          ${a[2] !== undefined ? `const [x, z] = T.of(${a[0]}, ${a[1]}); play.enter('foot', { x, z, y: ${a[2]}, yaw: Math.atan2(n[0] - p[0], n[1] - p[1]) });` : ''} await T.run(1);`);
+      }
+      let n = 0,
+        next = 0,
+        t = 0;
+      const see = async (w) => (await shot(`${pre}-${String(n++).padStart(3, '0')}.jpg`), out.push(`${n - 1} ${t.toFixed(0)}s ${w}`));
+      await see('start');
+      for (const m of M.slice(1)) {
+        let best = 1e9,
+          stuck = 0;
+        for (let k = 0; k < 900; k++) {
+          const w = await p.evaluate(([x, z]) => {
+            const [X, Z] = T.of(x, z), e = B.camera ?? E.camera, d = e.getWorldDirection(e.position.clone()), a = Math.atan2(X - play.me.x, -(Z - play.me.z)) - Math.atan2(d.x, -d.z);
+            return { d: Math.hypot(X - play.me.x, Z - play.me.z), a, y: play.me.y, is: T.is().map((v) => +v.toFixed(1)), mode: play.mode };
+          }, m); // prettier-ignore
+          if (w.d < 0.7) {
+            out.push(`   ${t.toFixed(0)}s at ${m} y ${w.y.toFixed(2)}`);
+            break;
+          }
+          if (w.d < best - 0.15) ((best = w.d), (stuck = 0));
+          else if ((stuck += 0.2) > 3) {
+            await see(`HELD at ${w.is} y ${w.y.toFixed(2)}, ${w.d.toFixed(1)} m before ${m}, ${w.mode}`);
+            break;
+          }
+          const c = [Math.sin(w.a), Math.cos(w.a)];
+          if (o.phone) await thumbs({ stick: c, names: q.run ? ['run'] : [] });
+          else await keys([c[0] > 0.38 && 'KeyD', c[0] < -0.38 && 'KeyA', c[1] > 0.38 && 'KeyW', c[1] < -0.38 && 'KeyS', q.run && 'ShiftLeft'].filter(Boolean));
+          await plain(0.2);
+          t += 0.2;
+          if ((next -= 0.2) <= 0) ((next = +(q.every ?? 3)), await see(w.is + ' y ' + w.y.toFixed(1)));
+        }
+      }
+      await (o.phone ? thumbs({}) : keys([]));
+      await plain(1);
+      await see('end');
+      return out.join('\n');
     },
     async story([id, pre], q) {
       await js(
