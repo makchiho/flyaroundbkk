@@ -36,26 +36,31 @@ function start() {
     if (!q) return;
     if (data.fault) {
       console.warn('yard', q.shop, q.what, 'is made in the page:', data.fault.split('\n')[0]);
+      q.here = true;
       here(q);
     } else answer(q, data.o);
     // what it has fetched and worked out goes when there is nothing more to build
     clearTimeout(idle);
     idle = setTimeout(() => open.size || worker?.rest(), 20e3);
   };
-  worker.onerror = (e) => {
-    e.preventDefault?.();
-    broken = true;
-    worker?.terminate();
-    worker = null;
-    for (const q of [...open.values()]) if (!q.here) ((q.here = true), here(q));
-  };
+  worker.onerror = lost;
   return worker;
+}
+// no worker to be had: everything that is still open is made in the page
+function lost(e) {
+  e?.preventDefault?.();
+  broken = true;
+  worker?.terminate();
+  worker = null;
+  for (const q of [...open.values()]) if (!q.here) ((q.here = true), here(q));
 }
 export function ask(shop, what, a, at, f) {
   const q = { id: ++n, shop, what, a, at, f, of: owned(), here: false };
   open.set(q.id, q);
-  if (start()) worker.postMessage({ id: q.id, shop, what, a });
-  else ((q.here = true), here(q));
+  try {
+    if (start()) return worker.postMessage({ id: q.id, shop, what, a });
+  } catch {}
+  lost();
 }
 /** the same functions in the page, for pictures that wait until everything stands (?still) */
 export const shop = (name) => SHOPS[name]();
