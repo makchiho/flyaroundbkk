@@ -3,7 +3,7 @@
 // function is called.
 import * as THREE from 'three';
 import { land } from '../land/index.js';
-import { shadowsAt } from '../shadows.js';
+import { shadowsAt, drew, giveWay } from '../shadows.js';
 import * as E from '../engine.js';
 import { G, mat, rt, pass, dbg } from '../engine.js';
 import { COMMON, COVER } from './common.js';
@@ -875,7 +875,7 @@ const draw = (c, s, t) => {
 };
 
 // ---- what hangs overhead ----
-const roof = { t: null, cam: null, at: new V3(1e9, 0, 0), files: -1, ver: -1, when: 0 };
+const roof = { t: null, cam: null, at: new V3(1e9, 0, 0), files: -1, ver: -1, when: 0, waits: 0 };
 /** Once, before anything is drawn: a shadow sampler must never be left without its texture */
 export function openRoofMap() {
   const n = small ? 256 : 512,
@@ -890,15 +890,23 @@ export function openRoofMap() {
   E.renderer.setRenderTarget(roof.t);
   E.renderer.clear();
 }
-/** Redraw the map of roofs and decks around the eye when it has moved on or more of the city has arrived */
+/** Redraw the map of roofs and decks around the eye when it has moved on or more of the city has arrived. Only while the ground is wet or
+ *  something drifts in the air, and never in a picture that has drawn shadows: those are the dearest there are, so it takes the next one */
 export function lookUp(eye) {
   const C = G.uCover.value;
   const floor = G.uHere.value.y;
   C.w = G.uWet.value > 0.004 || roof.wanted ? 1 - THREE.MathUtils.smoothstep(eye.y - floor, 70, 130) : 0;
   if (!C.w) return;
   const now = performance.now(),
-    fresh = roof.ver === shadowsAt() || now - roof.when < 3000; // awnings go up and come down too
-  if (Math.hypot(eye.x - roof.at.x, eye.z - roof.at.z) < 12 && roof.files === E.stat.files && fresh) return;
+    dry = G.uWet.value <= 0.004, // only for the leaves in the air, all of them near the eye: the map serves for longer
+    fresh = roof.ver === shadowsAt() || now - roof.when < (dry ? 20000 : 3000); // awnings go up and come down too
+  if (Math.hypot(eye.x - roof.at.x, eye.z - roof.at.z) < (dry ? 45 : 12) && roof.files === E.stat.files && fresh) return;
+  // (shadows in every single picture, as when the hours fly past: after forty of them it goes along all the same)
+  if (drew && ++roof.waits < 40) {
+    if (roof.waits > 5) giveWay();
+    return;
+  }
+  roof.waits = 0;
   roof.ver = shadowsAt();
   roof.when = now;
   roof.at.copy(eye);
@@ -1154,6 +1162,14 @@ export const shelter = (matrix, [x, y, z] = [0, 1, 0], [a, b, c] = [2, 1, 0.9]) 
 export const setDrip = (x) => (U.uDrip.value = x);
 export const setDrops = (x) => (U.uDrops.value = x);
 export const setSmall = (x) => (small = x);
+/** the scene is measured from another point: the map lies where it lay, until it is drawn again */
+export function shiftRoofs(dx, dz) {
+  const C = G.uCover.value;
+  C.x += dx;
+  C.y += dz;
+  roof.at.x += dx;
+  roof.at.z += dz;
+}
 /** the map of what hangs overhead is wanted although it is dry, by whatever else falls from the sky */
 export const needRoofs = (on) => (roof.wanted = on);
 /** something with a roof has come or gone near the eye */

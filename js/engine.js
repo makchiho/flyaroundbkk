@@ -934,7 +934,7 @@ class Cell {
     if (this.deck) {
       const far = this.plainer && d > (mirror ? 250 : PLAIN_DECK);
       this.deck.a.visible = on && !far && !inland && !this.early;
-      this.flat = !this.plainer || (far && !on) || inland ? -1 : +far;
+      this.flat = !this.plainer || (far && !on) || inland || (mirror && d > 500 && camera.position.y < 60) ? -1 : +far;
     }
     if (this.tree) this.tree.a.visible = on && (mirror ? d < 900 : thinTrees(this.cx + '_' + this.cy, d));
   }
@@ -1423,6 +1423,7 @@ export function rest() {
 }
 let held = false, // the squares about the feet of whoever has jumped are still on their way: everything else waits
   streamed = 0,
+  landed = 0, // when the eye last came down into the street
   dark = 0, // when Q.blind began
   high = 0; // of the eye above the ground
 /** How high the eye is above the ground under it, in metres: what decides how much detail is worth drawing */
@@ -1509,12 +1510,18 @@ export function stream(eye, focus) {
   // Where pictures take long to draw, building gets its share of that time too, or a place would stand half built for minutes. While
   // somebody hangs in the air until their street is finished it is the same for every picture: they look on, and a share of long pictures makes them longer
   awaited.most = Q.slim ? 8 : 28; // (measured with tools/dev/hud/firststep.mjs: a phone is there no later with 8, a computer would be about 2 s later)
+  // Whoever has just come down into the street looks round and sets off: for twenty seconds the picture counts for more than anything far off. (A share of
+  // long pictures makes them longer: a laptop showed 8 to 10 a second.) And there the streets come before places one cannot see from them
   const now = performance.now(),
-    share = awaited.at ? awaited.most : Math.min(80, (now - streamed) * (waiting(eye, 3000) ? 0.2 : 0.1));
+    low = !Q.early && !Q.blind && high < 40;
+  if (!low || awaited.at) landed = now;
+  const share = awaited.at
+    ? awaited.most
+    : Math.min(low && now - landed < 20000 ? 6 : 80, (now - streamed) * (waiting(eye, 3000) ? 0.2 : 0.1));
   streamed = now;
   // beneath a map that covers everything building gets nearly all of it, once the flight on that map is over
   if (!Q.blind) dark = now;
-  runJobs(Math.max(Q.jobs, share, now - dark > 1800 ? 50 : 0), eye, Q.jobs >= 30); // behind the loading screen the streets come first
+  runJobs(Math.max(Q.jobs, share, now - dark > 1800 ? 50 : 0), eye, Q.jobs >= 30, low ? 1500 : Infinity); // behind the loading screen the streets come first
   sendAhead(Q.jobs > 5 ? 8e6 : 2e6);
   warm(Q.jobs > 5 ? 6 : 3);
   for (const c of cells.values()) c.lod(eye);
@@ -2071,8 +2078,8 @@ function clipBelow(cam, y) {
 const LEVEL = /^(lumphini (turf|lotus|lotus far|ripples|mats|ground|lane))$/; // (and the boxes of air conditioners on a wall)
 // For an eye near the water: what only stands far off, behind the trees and houses of the other bank, or is thin as a wire. Left out one by one at
 // Lumphini's lake and by the river, day and night, none of it changed the picture: docs/thailand/fast/trees.md
-const BEHIND = /^(cell slab|road cables \d|transit far halls|aphiwat far|stadium)$/,
-  BLOCKS = /^hero (solids|walls)$/; // the hand-made district: only for water beside it
+const BEHIND = /^(road cables \d|transit far halls)$/,
+  BLOCKS = /^(hero (solids|walls)|aphiwat far|stadium)$/; // whole districts and large buildings: only for water beside them
 // metres over the map from the eye to the box round a shape
 function gap(o, e) {
   const { boundingBox: b, boundingSphere: s } = o.geometry,

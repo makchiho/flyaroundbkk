@@ -63,18 +63,30 @@ frames a second". The driving and flying runs of n were made half an hour after 
 
 ## The computer over Bangkok: live against now
 
-Flying, computer page, packed, 30 s, five runs each in turns, the middle one (the same build swings by more than 2 ms). Now is th/next of 28 December, about 08:15.
+Flying, computer page, packed, 30 s, five runs each in turns, both held on the best rung (`--rung 0`): the middle one, and from to. Now is 76ee3a6c5,
+28 December, about 11:30.
 
-| | live | now, before the strips |
+| | live | now |
 | --- | --- | --- |
-| ms middle / slowest 1/100 | 13.8 / 30.4 | 13.4 / 39.1 |
-| pieces of work over 50 ms | 6 (3 to 6) | 12 (9 to 21) |
-| M triangles middle, calls | 3.32, 635 | 2.62, 455 |
-| MB, the most in the 30 s | 1275 | 1854 |
+| ms middle | 17.7 (17.0 to 20.5) | 13.7 (13.2 to 15.2) |
+| ms slowest 1/100 | 40.1 (32.7 to 53.7) | 28.5 (27.6 to 32.8) |
+| pieces of work over 50 ms | 3 (3 to 20) | 4 (3 to 4) |
+| the longest of them, ms | 95 (91 to 117) | 135 (121 to 155) |
+| M triangles middle, calls | 3.95, 672 | 3.29, 541 |
+| MB, the most in the 30 s | 1253 | 1817 |
+
+Two things that made earlier tables of this flight worthless. Left alone, the ladder of js/govern.js puts two runs on different rungs. And until 28 December,
+14:00 the bench dropped what is drawn, but not copies, clears and mipmaps: the card made of software here fell behind, and the page stood still for up to
+six seconds until its queue was empty. A real card does that work beside the page. What such a card needs for a picture cannot be measured here at all.
+
+The longest piece left is one picture: the reliefs of js/th/kit/shade.js sent whole (54 ms) and a program asked before it is ready (42 ms).
+The second is this machine's: its browser has no KHR_parallel_shader_compile, three.js calls every program ready then, and warm() in js/engine.js cannot wait
+for it. The first is not.
 
 Who holds it up (three profiled minutes, unpacked): whole pictures handed to the card in one go (the letters of Yaowarat, 2048 x 4096: 90 ms; the signs of
 Chatuchak, 2048 x 2048: 45 ms), the text of a program's log at its first use (up to 46 ms), plan() in js/mod/people.js reading its picture back (26 to 32 ms,
-38 to 40 with the drawing), garbage (up to 26 ms). One piece of 220 to 370 ms a minute has no function of ours in it: not explained.
+38 to 40 with the drawing), garbage (up to 26 ms). The pieces of 220 to 370 ms without a function
+of ours are gone since the card of software has nothing to do any more; one that was traced had waited for it.
 
 `js/strips.js` hands such a picture over 256 lines at a time, one job each; both signs above use it. `tools/dev/fast/strips.cjs` reads both ways back from the
 card: 0 of 24 million values differ, in every size. The longest upload in flight went from 89 to 11 ms.

@@ -118,3 +118,27 @@ What did not help: many signs on one canvas before it is handed over (the browse
 
 **No gain on the way back, and still over the limit of 1000.** In between the railway came back in pieces there too: 23 unfinished instead of 6, and in two of three pictures the camera had not come down yet
 when the map went. So on the way back it is one place again and stands before the map goes.
+
+### After that: signs in slices, the player's body, the jobs of the streets
+
+- The last piece of the three opening blocks was 65 to 212 ms: the signs of the first picture, drawn at one go. Now about 5 ms at a time, one sign being the least: longest 37 ms in one run (other work
+  beside it). All behind the loading screen, before and after.
+- **"Walk" tapped at once, phone: the player was not to be seen at first.** Shape first, then assembling, then its two pictures, one after the other. Now they are fetched together, and assembling
+  hands back every 6 ms instead of after each of its steps. From the first step until the body is there, packed, 10 Mbit/s, nothing drawn, three pairs: 1.50, 1.61, 1.23 s -> 1.05, 1.04, 1.15 s.
+  Still a second; the camera is on its way down for part of it. On the slow phone (before the change) it was there with the first step.
+- The way back to Bangkok: the land's helper sent home at once instead of after its last answers. Three pairs, MB: 1162, 1216, 1198 -> 1193, 1192, 1159. Within the scatter, so left as it was.
+
+Jobs that belong to no place, until the first picture, phone slowed four times, unpacked page, one run, 3.9 s in all:
+
+| ms | jobs | longest | what |
+| --- | --- | --- | --- |
+| 502 + 240 | 99 | 143 | js/mod/signs.js: 330 painting 65 signs, 97 sending the sheet, 65 the shops' insides (a second run) |
+| 419 + 372 | 72 | 139 | js/mod/people.js: figures |
+| 361 | 22 | 103 | given with sooner() or unseen(): not told apart |
+| 231 + 142 + 34 | 99 | 34 | js/hero/furniture.js |
+| 177 + 72 + 56 | 155 | 56 | js/hero/ground.js |
+| 168 | 10 | 126 | js/trees.js:145 |
+| 150 | 17 | 64 | js/traffic/fleet.js |
+
+Furniture: 407 -> 338 ms, one run each. Every row of all 228 cells is the same. The signs of js/mod/signs.js are NOT shortened: it is lettering, some 5 ms a sign, and only a helper with the typefaces would take it
+off the page. The same table's signs came to 724 + 247 in the second run without any change, so one run says little about a tenth of a second.

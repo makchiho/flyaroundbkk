@@ -1,8 +1,8 @@
 // What a step of the traffic costs, in milliseconds, without a browser; and whether a change has altered what anybody does:
-//   [CO=checkout] node --import ./tools/dev/drive/hook-game.mjs tools/dev/drive/ms-sim.mjs [seconds 40] [seed 7] [wheel]
+//   [CO=checkout] node --import ./tools/dev/drive/hook-game.mjs tools/dev/drive/ms-sim.mjs [seconds 40] [seed 7] [wheel] [car]
 // Siam at six in the evening as somebody on foot has it (430 m round about), thirty steps a second, chance taken from a seed. `sum` is made of
 // where everybody stands at the end: the same number before and after a change means the same drive, to the last bit. wheel: the eye moves
-// on along Rama I at 50 km/h, as from a car. Runs three times; the machine must be idle.
+// on along Rama I at 50 km/h, as from a car. car: a player's car stands on the street that is nearest, and its driver waits in the jam. Runs three times; the machine must be idle.
 const now = performance.now.bind(performance);
 let ms = 1.8e12;
 Date.now = performance.now = () => ms;
@@ -13,7 +13,8 @@ const D = (process.env.CO ? 'file://' + process.env.CO : new URL('../../..', imp
   sim = await import(D + 'traffic/sim.js'),
   net = await import(D + 'traffic/net.js'),
   secs = +(process.argv[2] || 40),
-  wheel = process.argv.includes('wheel');
+  wheel = process.argv.includes('wheel'),
+  car = process.argv.includes('car');
 for (const id of ['5_5', '5_6', '4_5', '4_6'])
   for (const [c, d] of await city.tile(id)) sim.enter({ ...c, key: c.cx + '_' + c.cy, cars: d.cars || [] }, net.minor(d));
 sim.stops.push({ x: 528, y: 20 }, { x: 531, y: 40 });
@@ -29,13 +30,25 @@ for (let r = 0; r < 3; r++) {
   sim.focus(1e5, 1e5, 430, dens); // everything to sleep
   sim.focus(x, y, 430, dens);
   sim.settle();
-  let last = x;
+  let last = x,
+    mine = null;
   for (let k = 0; k < secs * 30; k++) {
     ms += 1000 / 30;
     if (wheel) x -= 13.9 / 30;
     const t = now();
     if (Math.abs(x - last) > 45) sim.focus((last = x), y, 430, dens);
     sim.guests.length = 0;
+    if (car) {
+      if (!k) {
+        let best = 1e9;
+        for (const v of sim.cars)
+          if (Math.hypot(v.x - x, v.y - y) < best)
+            ((best = Math.hypot(v.x - x, v.y - y)), (mine = { x: v.x, y: v.y, h: v.h, an: v.an, hl: 2.2, hw: 0.9, v: 0 }));
+      }
+      sim.foreign.length = 0;
+      sim.foreign.push(mine);
+      sim.driver.at = mine;
+    }
     if (!wheel) sim.guests.push({ x, y, h: 0, r: 0.45, vx: 0, vy: 0, care: false });
     sim.regulate(dens, hidden, false, 1 / 30);
     sim.step(1 / 30);

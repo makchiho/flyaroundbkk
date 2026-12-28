@@ -173,6 +173,8 @@ function* hang(P, body, F, seed, every, keep = () => true, rock = 0.8, grain = 6
         let Y = y;
         for (let t = 0; t < 8 && F.f(X, Y, Z) > 0; t++) Y -= 0.3;
         for (let t = 0; t < 8 && F.f(X, Y + 0.3, Z) < 0; t++) Y += 0.3;
+        // still in the rock from root to tip: nobody would ever see it
+        if (F.f(X, Y, Z) > 0 && F.f(X, Y - l * 0.5, Z) > 0 && F.f(X, Y - l, Z) > 0) continue;
         if (!(l > 0.05) || F.f(X, Y + 0.5, Z) < 0 || Y - l < 1.2 || !keep(X, Z, Y) || !held(X, Y + 1, Z)) continue;
         S[floor(r * 3)].push([X, Y + 0.3, Z, r * 3600, [w, l, w]]);
       }

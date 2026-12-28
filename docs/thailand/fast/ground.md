@@ -47,3 +47,6 @@ waves still move a little). Samila air 19 to 74 against 26 to 136, Samila car 60
 all (a version for this test only) 1220, 1158, 1208. So the 40 (Phi Phi) and 35 (Thi Lo Su) pictures unpacked in an arrival cost time, not the peak. Tried
 on the recorded questions: keeping more or smaller pieces in the same memory saves 5 to 10 of the 40. Not built.
 At the peak (`account.cjs`, 65 s, 986 MB): arrays 376, scripts' heaps 263 with 89 in use, malloc 126, webgl 55. The land's worker holds 100 to 135 of the arrays.
+
+Garbage while driving in Bangkok (`tools/dev/drive/ms.cjs ground --go drive --garbage`): js/land/boulders.js 31 KB in every picture before, below the 25 largest and
+out of the list after: it looks round again only when the eye has moved six metres or something is missing. Ko Nang Yuan: 246 boulders before and after, same places.
