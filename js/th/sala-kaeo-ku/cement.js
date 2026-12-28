@@ -14,6 +14,8 @@ export const skin = (g, body, h, k = 0, age) => lay(g, body, cells(g, h), [[() =
 export function crown(g, r, h, k = 0) {
   cement(k, 0.9)(g, 'hair');
   const P = [[1.08, 0], [1.16, 0.05], [1.02, 0.09], [0.98, 0.13], [1.06, 0.16], [0.82, 0.21], [0.76, 0.27], [0.84, 0.3], [0.58, 0.36], [0.54, 0.42], [0.6, 0.45], [0.36, 0.52], [0.3, 0.6], [0.34, 0.63], [0.16, 0.74], [0.05, 0.94], [0, 1]]; // prettier-ignore
+  // from afar a broad foot, a step and the spire: the same outline as near by
+  if (!g.level) return void g.round([[1.16, 0], [0.8, 0.3], [0.38, 0.42]].map(([a, b]) => [a * r, b * h]), 7).round([[0.38, 0.42], [0.2, 0.68], [0, 1]].map(([a, b]) => [a * r, b * h]), 7); // prettier-ignore
   g.round(
     (g.fine ? P : P.filter((_, i) => i % 3 === 0 || i > 14)).map(([a, b]) => [a * r, b * h]),
     g.sides(18, 7),
