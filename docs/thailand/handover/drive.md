@@ -193,6 +193,11 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   aR, read as `vM`). Some 57 % more points for the asphalt of a dense town (tools/test/mouth.mjs). Bangkok's squares are as they were.
 - What windscreens, wipers and headlamps cost: by the software renderer, heavy rain at night, 960 wide, six turns each with and without: nothing that
   stands out of the noise of 3 %. So phones keep them. Not measured on a real phone.
+- Bus stops, people and doors (picture drive-bus-stop.jpg): `v.ajar` (0 to 1) is how far the doors are open; it goes to the shader as the fraction of the
+  variant (0.45 at most, so that rounding still finds the variant). js/traffic/boarding.js, called by js/play/around.js: within 85 m of a stop up to
+  three people wait (one on phones), get in at the front door, one to three get out at the middle one, new ones come along the pavement. They are people of
+  js/th/folk (`put`, `walk`), beside the crowd that stands there anyway. The kerb railing is open 6 m to either side of a shelter (js/hero/open-rail.js).
+  Tests: tools/test/boarding.mjs, halts.mjs. Coaches (look 4) do not open, the old red ones (1) always stand open.
 - Known: junctions let few through from the side street at 17 h, since the next queue stands across them. More green after the people on foot was
   tried and measured (8 runs each): no gain, taken out again.
   Not tried: a person who walks.

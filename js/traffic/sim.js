@@ -657,13 +657,28 @@ function halt(w) {
       if (m < best) ((best = m), (p = d));
     }
     // two shelters side by side are one stop, and the bus goes up to the one in front
-    if (p > 6 && p < w.len - 6 && (!w.halt || p > w.halt.p)) w.halt = { lane: l, p: p + 2.5, last: w.halt?.last ?? -99 };
+    if (p > 6 && p < w.len - 6 && (!w.halt || p > w.halt.p)) {
+      // E, N, a: the shelter and which way the road runs there
+      const a = at(w, p, l.o, near)[3];
+      w.halt = {
+        lane: l,
+        p: p + 2.5,
+        last: w.halt?.last ?? -99,
+        E: s.x,
+        N: s.y,
+        a,
+        key: Math.round(s.x) + '_' + Math.round(s.y),
+      };
+    }
   }
   return w.halt;
 }
-/** metres to where it stops for those who wait there; 1e3: goes by. Opens and shuts its doors (v.doors), which others may show and sound */
+/** the stops on the streets that are simulated */
+export const halts = () => (stops.length ? live.map(halt).filter(Boolean) : []);
+/** metres to where it stops for those who wait there; 1e3: goes by. Opens and shuts its doors (v.doors, and v.ajar from 0 to 1 how far; v.stop: where), which others may show and sound */
 function calls(v, w, dt) {
   const h = halt(w);
+  v.ajar = Math.max(0, Math.min(1, (v.ajar || 0) + (v.doors ? dt / 0.9 : -dt / 1.1)));
   v.doors = false;
   if (
     !h ||
@@ -681,9 +696,10 @@ function calls(v, w, dt) {
   if (v.v < 0.1 && (s < 2.5 || v.stood)) {
     const stay = 10 + ((v.sd * 91.3) % 1) * 5;
     v.stood = (v.stood || 0) + dt;
+    v.stop = h;
     v.doors = v.stood > MOTION[0] && v.stood < MOTION[0] + stay;
     h.last = clock;
-    if (v.stood > MOTION[0] + stay + MOTION[1]) ((v.called = h), (v.stood = 0), (v.due = false));
+    if (v.stood > MOTION[0] + stay + MOTION[1]) ((v.called = h), (v.stood = 0), (v.due = v.served = false));
   }
   return Math.max(s, 0.02);
 }

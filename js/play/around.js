@@ -2,6 +2,9 @@
 // that they stop, wait and hoot (js/traffic/sim.js, guests). When js/play/vehicles.js is there it knows them all itself (solids).
 import { play } from './index.js';
 import { hooks } from '../hooks.js';
+import { Q } from '../engine.js';
+import { O, toCountry } from '../land/frame.js';
+import * as boarding from '../traffic/boarding.js';
 let TYPES = null,
   Tr = null,
   stood = [], // parked near by
@@ -56,6 +59,10 @@ let began = 0; // the first drive of somebody new
 export function update(next = play.mode) {
   if (!Tr) return;
   if (next === 'drive') began ||= performance.now();
+  if (play.folk && Tr.sim.stops.length) {
+    const [E, N] = toCountry(play.me.x, play.me.z);
+    boarding.tick(Tr.sim, play.folk, { E, N }, Q.slim, O);
+  }
   Tr.sim.calm.on = !!play.newcomer?.() && (!began || performance.now() - began < 150e3);
   const { guests } = Tr.sim,
     i = guests.indexOf(me),
