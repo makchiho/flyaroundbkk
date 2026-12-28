@@ -243,7 +243,7 @@ const outdoors = {
   hold: (list) => {
     const { guests } = traffic.sim;
     for (let i = guests.length - 1; i >= 0; i--) if (guests[i].folk) guests.splice(i, 1);
-    for (const q of list) guests.push({ x: q.x, y: -q.z, h: q.y, r: q.r, folk: true });
+    for (const q of list) guests.push({ x: q.x, y: -q.z, h: q.y, r: q.r, care: q.care, folk: true });
   },
   skirt: people.skirt,
   forget: (p) => close?.forget(p),
