@@ -143,10 +143,13 @@ function level(x, z, y) {
     }
   return null;
 }
+// where one stood, exactly, after the page has begun anew: on that floor, or if it is not there (not yet, or the note does not know the height) on what
+// lies there under the open sky. null: water, or something solid, and nothing beside it
+const again = (x, z, y) => level(x, z, y) || level(x, z, solid.ground(x, z, solid.bare(x, z) + 1.5).y);
 function arrive({ x, z, how }) {
   hush();
   let s;
-  const same = Number.isFinite(how.stood) ? level(x, z, how.stood) : null;
+  const same = Number.isFinite(how.stood) ? again(x, z, how.stood) : null;
   if (how.y !== undefined) s = { x, z, y: how.y, yaw: how.yaw ?? 0 };
   // the page has begun anew (js/again.js), or one comes to a friend: right where one stood, or where they do, unless the floor has not come yet
   else if (same) s = { ...same, sure: true, yaw: how.yaw };
@@ -284,12 +287,19 @@ play.mode_('foot', {
       } else return;
     }
     // it began before the ground made by hand was there: once that has come, up on to it
-    if (early && !aloft && laid(body.x, body.z) && solid.ready(body.x, body.z)) {
+    // (there, not where one was put for the time being, which may be a street some way off)
+    const due = late || body;
+    if (early && !aloft && laid(due.x, due.z) && solid.ready(due.x, due.z)) {
       early = false;
       // where a place wants its visitors there may be a deck or a bridge by now: once more, unless they have walked off
       const l = late;
       late = null;
-      if (l && Math.hypot(l.from[0] - body.x, l.from[1] - body.z) < 4) return arrive(l);
+      if (l && Math.hypot(l.from[0] - body.x, l.from[1] - body.z) < 4) {
+        const s = Number.isFinite(l.how.stood) ? again(l.x, l.z, l.how.stood) : null;
+        if (!s || Math.hypot(s.x - body.x, s.z - body.z) > 0.6) return arrive(l);
+        body.y = s.y; // the right spot already: the view stays as it is
+        return stand();
+      }
       const g = solid.ground(body.x, body.z, body.y + 2.5);
       // set down before anybody knew where the kerbs are, and still standing there: not in the lane, among the cars
       const still = landed && Math.hypot(body.x - landed.x, body.z - landed.z) < 1.5;

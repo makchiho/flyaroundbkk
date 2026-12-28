@@ -1,5 +1,11 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **The camera stays under every roof** (`walk`): thatch and ceilings of which only the underside is drawn stopped nobody, the camera neither, so it rose into them (huts, beach bars, the
+  pier of Rawai, some thirty places). The kit now works out `lids` (js/th/kit/solids.js): solid for `solid.ray()` alone, not for feet and shoulders. By hand: `P.bump({ lids: [[nine numbers a triangle]] })`.
+  Nobody has to change anything. Cloth and `solid(false)` stay as they were: the shader leaves them out before the lens. Test over all places, one minute:
+  `node tools/test/overhead.mjs [PLACE ...]`, run it when you have built a roof.
+- **After a restart one stands exactly where one stood** (`walk`, js/play/index.js): on a phone whose page began anew one was put 17 to 50 m off when the place came late. Measure, with a picture:
+  `node tools/dev/walk/restart.cjs CHECKOUT OUT PLACE ...` (NODE_PATH=$(npm root -g)).
 - **Wish of `roadside` to `people`: a gesture for who gives food to the monks**. The `giver` behind the alms table (js/th/roadside/company.js) stands with `act: 'clasp'`.
   Right would be: shoes off, a spoon of rice from a bowl into the monk's bowl, then joined hands and a bowed head while he goes on. When the new crowd has it,
   name the `act` here and `roadside` sets it.
