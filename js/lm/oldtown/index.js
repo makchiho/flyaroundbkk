@@ -9,7 +9,7 @@ import { tArt } from './mat.js';
 import { showFar, showNear, showCopies, rest, watch } from './stage.js';
 import { footing, C as HILL, TURN } from './mount.js';
 import { avenue } from './avenue.js';
-import { inOrder } from '../steps.js';
+import { PAUSE, inOrder } from '../steps.js';
 import { ask, shop } from '../yard.js';
 import { grounds, lights } from './grounds.js';
 export const at = [-2880, 1060];
@@ -47,5 +47,6 @@ export default (k) => inOrder(k, fine(k));
 function* fine(k) {
   yield* grounds(k);
   lights(k);
+  yield PAUSE;
   yield* avenue(k);
 }

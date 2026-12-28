@@ -52,7 +52,7 @@ function* through(parts) {
     yield;
   }
 }
-export default (k) => inOrder(k, fine(k));
+export default (k) => inOrder(k, fine(k), true);
 function* fine(k) {
   const put = shelf(k);
   yield* through([() => houses.styles(k), () => named.near(k), () => houses.near(k), () => nearTemple(k, put)]);
@@ -60,7 +60,7 @@ function* fine(k) {
   if (laid) return yield* rest();
   k.pending++; // not finished before that is there as well
   waiting.push(() => {
-    walk(k, () => inOrder(k, rest()));
+    walk(k, () => inOrder(k, rest(), true));
     k.pending--;
   });
 }

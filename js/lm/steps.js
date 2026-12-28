@@ -27,45 +27,77 @@ export function all(it) {
 }
 /** what a function* below inOrder() yields where it only gives way: nothing else of the kit runs meanwhile. A plain yield lets the kit's steps go first */
 export const PAUSE = Symbol('pause');
+// what the kit is told to do and gives no answer to
+const CALLS =
+  'wall tower skin wallTo shell flat slope ring roof solid part sign letters screen board beacon lamp glow wash coolingTower coolingCell chiller tank duct pipes plantRoom liftOverrun stairHut solar skylight poolDeck garden helipad mast pole dish gondola tree palm shrub fence bulbs'.split(' '); // prettier-ignore
 /**
  * Runs it, the builder of a whole site, and all the steps it asks the kit for, as the kit would: a step waits until everything asked for before it is
- * done. But here the builder may pause in the middle of anything without a later step slipping in. That matters, since the kit numbers its parts as they
- * come, and what stands on a roof hangs on its number
+ * done. But here a piece need not be done in one go. The builder may pause in the middle of anything without a later step slipping in; and what a piece
+ * tells the kit to do is noted down first and then done a few calls at a time (not with whole = true, where a piece changes something for the time of a
+ * call). All in the order it always had: the kit numbers its parts as they come, and what stands on a roof hangs on its number
  */
-export function* inOrder(k, it) {
+export function* inOrder(k, it, whole = false) {
   const line = [it],
+    names = CALLS.filter((n) => typeof k[n] === 'function'),
+    own = names.map((n) => k[n]),
+    kits = k.step,
     hold = (g) => line.push(g),
     due = pace();
-  k.step = hold;
-  due(); // the clock runs from here
-  try {
-    while (line.length) {
-      const g = line.shift();
-      let paused = false;
-      if (g !== it)
-        try {
-          g();
-        } catch (e) {
-          console.error('hero', k.name, e.stack || e);
-        }
-      else {
-        const { done, value } = it.next();
-        paused = value === PAUSE;
-        if (!done) paused ? line.unshift(it) : line.push(it);
+  let calls = [];
+  const note = names.map(
+      (n, i) =>
+        (...a) => (calls.push([own[i], a]), k),
+    ),
+    set = (how) => names.forEach((n, i) => (k[n] = how[i])),
+    safe = (g) => {
+      try {
+        g();
+      } catch (e) {
+        console.error('hero', k.name, e.stack || e);
       }
-      if (!paused && !due()) continue;
-      delete k.step; // the kit's own, by which this goes on
-      yield;
-      k.step = hold;
-      due(true);
+    },
+    // f, and then what it told the kit to do
+    piece = function* (f) {
+      if (whole) return f();
+      calls = [];
+      set(note);
+      try {
+        f();
+      } finally {
+        set(own);
+      }
+      for (const [g, a] of calls.splice(0)) {
+        safe(() => g.apply(k, a));
+        if (due()) yield;
+      }
+    },
+    work = (function* () {
+      while (line.length) {
+        const g = line.shift();
+        if (g !== it) yield* piece(() => safe(g));
+        else {
+          let r;
+          yield* piece(() => (r = it.next()));
+          if (r.value === PAUSE) line.unshift(it);
+          else if (!r.done) line.push(it);
+        }
+        if (due()) yield;
+      }
+    })();
+  // between the steps the kit has its own step() again: this itself goes on by it
+  for (let end = false; !end;) {
+    k.step = hold;
+    due(true);
+    try {
+      end = work.next().done;
+    } finally {
+      k.step = kits;
     }
-  } finally {
-    delete k.step;
+    if (!end) yield;
   }
 }
 /** f(t) puts a building up with one call of t after another, t.on(what each does): they are noted down first and then done a few at a time */
 export function* slowly(t, f) {
-  const due = pace();
   t.todo = [];
   let list;
   try {
@@ -75,6 +107,6 @@ export function* slowly(t, f) {
   }
   for (const g of list) {
     g();
-    if (due()) yield PAUSE;
+    yield PAUSE;
   }
 }
