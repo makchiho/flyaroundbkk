@@ -4,7 +4,7 @@ The server is up since 28 December, in your account at Cloudflare, for rooms by 
 address stands in the page, and that comes once playing together has been tried out. The ten things to know:
 
 1. **What is switched on:** a small server at Cloudflare that passes on where players are, so that friends see each other in the same Thailand. The game itself stays where it is.
-2. **Who meets whom:** only people who have the link or the code of the same room, 16 at most. Strangers do not meet. An open world for everybody exists, but it is a second switch, and it stays off.
+2. **Who meets whom:** only people who have the link or the code of the same room, 16 at most. Since 28 December, evening, the second switch is on as well: everybody who is online meets in one Thailand, 60 at the same moment at most, and whoever does not want that presses "Singleplayer".
 3. **What they can do together:** ride in one vehicle, train or ferry, drive in a row, race, take one picture together, play a story for two, go to the evening of the lanterns.
 4. **10 visitors a day:** $0. It uses about 1 % of what Cloudflare gives away each day.
 5. **100 visitors a day:** $0, about 5 to 10 %.
