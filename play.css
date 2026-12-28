@@ -418,7 +418,7 @@
   transition-duration: 1.4s;
 }
 /* (on the glass the map is a button, the only one that says where one is: who stands about there is looking for it) */
-#hud.quiet[data-hand='touch'] > .h-mini {
+#hud.quiet[data-hand='touch']:not(.wide) > .h-mini {
   opacity: 1;
 }
 /* in the air the page speaks for itself; the small map comes along */
@@ -524,10 +524,16 @@
   right: 118px;
   bottom: 84px;
 }
+.for-drive .p-hand {
+  width: 64px;
+  height: 64px;
+  right: 84px;
+  bottom: 88px;
+}
 .for-drive .p-horn,
 .for-boat .p-horn {
-  right: 124px;
-  bottom: 88px;
+  right: 160px;
+  bottom: 92px;
 }
 .for-drive .p-view,
 .for-boat .p-view {
@@ -536,8 +542,16 @@
 }
 .for-drive .p-lights,
 .for-boat .p-lights {
-  right: 72px;
-  bottom: 146px;
+  right: 76px;
+  bottom: 166px;
+}
+/* a very narrow screen: the horn above the eye, clear of the stick */
+@media (max-width: 350px) {
+  .for-drive .p-horn,
+  .for-boat .p-horn {
+    right: 10px;
+    bottom: 190px;
+  }
 }
 .for-swim .p-view {
   right: 102px;
@@ -561,7 +575,7 @@
 }
 .for-drive .use,
 .for-boat .use {
-  bottom: 210px;
+  bottom: 232px;
 }
 /* a thumb's width, also under a short word */
 @media (pointer: coarse) {
@@ -584,6 +598,11 @@
   .for-drive .use,
   .for-boat .use {
     right: 48px;
+  }
+  /* a job stands there in words, three or four lines of them: under those, left of the lamps */
+  #hud:has(.h-task.on) :is(.for-drive, .for-boat) .use {
+    right: 138px;
+    bottom: 162px;
   }
 }
 #hud[data-hand='touch'] {
@@ -1543,7 +1562,7 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  padding: calc(var(--t) + 34px) 24px 24px; /* the way out stays free above the picture */
+  padding: calc(var(--t) + 48px) 24px 24px; /* the way out stays free above the picture and its word */
   background: rgba(8, 11, 16, 0.78);
   cursor: default;
 }
@@ -2200,7 +2219,7 @@ body:has(#go) #fly {
 }
 /* in the air the buttons are fewer, and the machine one flies stands in the middle of the picture */
 #hud.air[data-hand='touch'] .h-talk {
-  bottom: calc(var(--b) + 176px);
+  bottom: calc(var(--b) + 136px);
 }
 #hud[data-hand='touch'] .h-beat {
   bottom: calc(var(--b) + 262px);
@@ -3194,7 +3213,7 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
   opacity: 0;
   visibility: hidden !important;
 }
-#hud.first .pads :is(.p-run, .p-jump, .p-view, .p-horn, .p-lights) {
+#hud.first .pads :is(.p-run, .p-jump, .p-view, .p-horn, .p-hand, .p-lights) {
   opacity: 0;
   pointer-events: none;
 }
@@ -3336,6 +3355,39 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
   left: 14px;
   top: 12px;
 }
+/* come by a friend's link: that and the ways of going about, nothing else */
+#go.invited {
+  display: block;
+}
+#go.invited .cards {
+  display: none;
+}
+#go .invite {
+  width: min(560px, 100%);
+  margin-bottom: 22px;
+}
+#go .invite p {
+  margin: 0 0 14px;
+  font-size: clamp(24px, 3.4vw, 34px);
+  line-height: 1.25;
+}
+#go .invite button {
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 6px;
+  font-size: 21px;
+  font-weight: 500;
+  color: #10151c;
+  background: #fff;
+  text-shadow: none;
+}
+#go .invite button::after {
+  display: none;
+}
+#go .invite button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
 @media (max-width: 680px) {
   #go.pictures {
     transform: none; /* it stays where it is: words that sink after some seconds put a card under the finger that meant "Walk" */
@@ -3455,6 +3507,7 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
 }
 #hud.bright .p-lights,
 #hud.no-view .p-view,
+#hud.no-hand .p-hand,
 #hud.no-horn .p-horn {
   opacity: 0;
   pointer-events: none;
@@ -3486,4 +3539,19 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
     rgba(5, 8, 12, 0.18) 65%,
     transparent
   );
+}
+
+/* the dark between two places (js/play/missions/world.js): after two seconds it says that it is not the end */
+#curtain p {
+  position: absolute;
+  inset: auto 0 14%;
+  margin: 0;
+  text-align: center;
+  color: #fff;
+  font-size: 17px;
+  opacity: 0;
+}
+#curtain.long p {
+  opacity: 0.86;
+  transition: opacity 0.5s 2s;
 }

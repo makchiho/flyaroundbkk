@@ -159,7 +159,7 @@ export class Thing {
       if (!c) continue;
       const Q = [c.x, mix(y, b.p[1], 0.9), c.z],
         // the pedal down against it for a moment: then it is pushed out of the way, whatever it weighs
-        m = (o.m || 1e9) * ((this.press || 0) > 0.5 && o.m < 1e5 ? 0.3 : 1),
+        m = (this.press || 0) > 0.5 && o.m < 1e5 ? min(o.m * 0.3, S.mass * 1.2) : o.m || 1e9,
         // the traffic never moves whoever stands: only what one drives into it oneself counts, and otherwise it is the other that gives way
         soft = o.soft,
         mine = -(b.v[0] * c.nx + b.v[2] * c.nz),
@@ -237,8 +237,8 @@ export class Thing {
       if (this.met.size > 60) this.met.clear();
       this.met.set(key, this.clock);
       const m = o.mass ?? 65,
-        // what one of them costs is under five in a hundred, and even a small bike keeps most of what it had
-        cost = min((m / (m + S.mass)) * 0.7, S.two || S.mass < 300 ? 0.14 : 0.045) * min(1, hard / max(speed, 0.1)),
+        // what one of them costs is three in a hundred, so that ten in a row do not stop it, and even a small bike keeps most of what it had
+        cost = min((m / (m + S.mass)) * 0.7, S.two || S.mass < 300 ? 0.14 : 0.03) * min(1, hard / max(speed, 0.1)),
         off = cl(w / wide, -1, 1), // to the right of the middle
         out = front ? off * 0.45 * speed + (off < 0 ? -0.4 : 0.4) : 0,
         k = front ? 0.82 : 0.55,
@@ -317,22 +317,38 @@ export class Thing {
       }
       return;
     }
-    const n = Math.ceil(hypot(p[0] - F[0], p[2] - F[2]) / 0.06),
-      y = min(foot, F[1]) + 0.35;
-    for (let i = 1; i <= n; i++) {
-      const x = mix(F[0], p[0], i / n),
-        z = mix(F[2], p[2], i / n);
-      world.push(x, z, 0.08, y, 0.2, OUT);
-      if (hypot(OUT[0], OUT[1]) < 1e-4) continue;
-      const k = (i - 1) / n;
-      p[0] = mix(F[0], p[0], k);
-      p[2] = mix(F[2], p[2], k);
-      // what drives it into the wall is spent there, what runs along it stays
-      const d = hypot(OUT[0], OUT[1]),
-        a = (v[0] * OUT[0] + v[2] * OUT[1]) / d;
-      if (a < 0) ((v[0] -= (OUT[0] / d) * a), (v[2] -= (OUT[1] / d) * a));
-      break;
+    const y = min(foot, F[1]) + 0.35;
+    let [x0, , z0] = F,
+      [x1, , z1] = p;
+    // three goes: straight on, then along what is in the way there, then along the next. It was held where it touched a thin post, at any speed
+    for (let go = 0; go < 3; go++) {
+      const n = Math.ceil(hypot(x1 - x0, z1 - z0) / 0.06);
+      let hit = false;
+      for (let i = 1; i <= n && !hit; i++) {
+        world.push(mix(x0, x1, i / n), mix(z0, z1, i / n), 0.08, y, 0.2, OUT);
+        const d = hypot(OUT[0], OUT[1]);
+        if (d < 1e-4) continue;
+        hit = true;
+        const nx = OUT[0] / d,
+          nz = OUT[1] / d,
+          k = (i - 1) / n,
+          // what drives it into the wall is spent there, what runs along it stays: of the speed as of the way
+          a = min(0, v[0] * nx + v[2] * nz),
+          sx = mix(x0, x1, k),
+          sz = mix(z0, z1, k),
+          c = min(0, (x1 - sx) * nx + (z1 - sz) * nz);
+        v[0] -= nx * a;
+        v[2] -= nz * a;
+        x1 += nx * (0.02 - c);
+        z1 += nz * (0.02 - c);
+        if (go === 2) ((x1 = sx), (z1 = sz));
+        x0 = sx;
+        z0 = sz;
+      }
+      if (!hit) break;
     }
+    p[0] = x1;
+    p[2] = z1;
     F[0] = p[0];
     F[2] = p[2];
     // the ground may fall or climb, but nobody gets over a wall by lying on it

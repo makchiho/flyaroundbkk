@@ -180,7 +180,7 @@ async function open() {
             if (wheel && y > 0) names.push('gas');
             if (wheel && y < 0) names.push('back');
             if (w.run && !wheel) names.push('run');
-            if (w.use && w.offer) names.push('use');
+            if (w.use && (w.offer || w.mode === 'drive')) names.push('use');
             await thumbs({ stick: Math.hypot(x, wheel ? 0 : y) > 0.1 ? [x, wheel ? 0 : y] : null, names });
           } else {
             const k = [];
