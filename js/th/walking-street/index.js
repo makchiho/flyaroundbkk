@@ -190,6 +190,7 @@ export function market(
   if (edge) for (const [x, s] of gaps) hot.push([...put(x + 0.55, s * edge, s > 0 ? 180 : 0), of(x)]);
   copies(GOODS, 'grills', { near: 26, close: 5, far: 60 }, (g) => g.fine && barbecue(g), hot.map((h) => h.slice(0, 4)), hot.map((h) => h[4])); // prettier-ignore
   let air = null;
+  for (const [x, y, z, t, k] of hot) sections[k].boxes.push([x, z, t, 0.38, 0.24, y, y + 0.84]); // nobody walks through the embers
   for (const [x, y, z, , k] of hot) { sections[k].fires.push([fires.length, x, y + 0.95, z]); fires.push([x, y + 0.95, z, 0.8, 1]); } // prettier-ignore
   copies(FRAME, 'tables', { near: 28, close: 7, far: 130 }, supper, tables.map(([x, z, t], i) => [x, P.ground(x, z) + 0.02, z, t, 1, [0xc8382c, 0x2a62a8, 0x2f8a4a][i % 3]]), tables.map((t) => t[3])); // prettier-ignore
   for (const [x, z, t, k] of tables) { const y = P.ground(x, z); sections[k].boxes.push([x, z, t, 0.42, 0.42, y, y + 0.75]); } // prettier-ignore
