@@ -167,7 +167,7 @@ function bank(P, lots, here, tables) {
     const n = Math.ceil(Q.long / [16, 6, 6][g.level]), c = (i, o, h) => on((i * Q.long) / n, o, h).slice(0, 3); // prettier-ignore
     for (let i = 0; i < n; i++) {
       const a = (i * Q.long) / n, b = ((i + 1) * Q.long) / n; // prettier-ignore
-      g.ink('slabs', 0xb8aa94, { age: 0.5 }).quad(c(i, -W), c(i, W), c(i + 1, W), c(i + 1, -W), { U: [[-W, a], [W, a], [W, b], [-W, b]] }); // prettier-ignore
+      g.ink('slabs', 0xb8aa94, { age: 0.5 }).quad(c(i, -W, 0.01), c(i, W, 0.01), c(i + 1, W, 0.01), c(i + 1, -W, 0.01), { U: [[-W, a], [W, a], [W, b], [-W, b]] }); // prettier-ignore
       if (!g.level) continue;
       g.ink('granite', undefined, { age: 0.4 }).quad(c(i, W, 0.05), c(i, W + 0.15, 0.05), c(i + 1, W + 0.15, 0.05), c(i + 1, W, 0.05)).quad(c(i, W + 0.15, -0.5), c(i + 1, W + 0.15, -0.5), c(i + 1, W + 0.15, 0.05), c(i, W + 0.15, 0.05)); // prettier-ignore
     }
