@@ -42,7 +42,7 @@ function hut(g) {
   g.ink('thatch', 0x8a7347, { age: 0.6 }).tube([[-L - 0.62, RIDGE + 0.05, 0, 0.1], [0, RIDGE + 0.03, 0, 0.11], [L + 0.62, RIDGE + 0.05, 0, 0.1]], g.fine ? 8 : 4); // prettier-ignore
   if (!g.close) return;
   // what one brings along: a water jar in the shade
-  g.ink('clay', 0x8a5a3c, { age: 0.3 });
+  g.ink('stucco', 0x8a5a3c, { age: 0.3 });
   g.at(1.05, FLOOR + 0.02, -0.7, 0, 1, (g) => g.round([[0.0, 0], [0.12, 0.0], [0.19, 0.12], [0.18, 0.24], [0.1, 0.33], [0.12, 0.37], [0.0, 0.37]], 14)); // prettier-ignore
 }
 export function build(P) {

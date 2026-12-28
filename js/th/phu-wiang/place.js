@@ -24,11 +24,11 @@ export const place = {
   reach: 2600,
   pads: [
     { poly: [[-11, -8], [11, -8], [11, 12], [-11, 12]], y: 0, soft: 9, soil: 6 }, // prettier-ignore
-    { poly: [[-6.1, -3.4], [6.1, -3.4], [6.1, 3.4], [-6.1, 3.4]], y: -1.35, soft: 0.5, soil: 7 }, // prettier-ignore
+    { poly: [[-6.7, -4], [6.7, -4], [6.7, 4], [-6.7, 4]], y: -1.9, soft: 0.5, soil: 7 }, // prettier-ignore
   ],
   clear: [
     { poly: [[-12, -9], [13, -9], [13, 34], [-12, 34]], grass: false }, // prettier-ignore
-    ...[NECK, HUNTER].map(([x, z]) => [[x - 11, z - 11], [x + 11, z - 11], [x + 11, z + 11], [x - 11, z + 11]]), // prettier-ignore
+    ...[NECK, HUNTER].map(([x, z]) => ({ poly: [[x - 12, z + 12], [x + 12, z + 12], [x + 12, z - 10], [x - 30, z - 48], [x - 46, z - 34]], grass: true })), // prettier-ignore
   ],
   replaces: [],
   about:

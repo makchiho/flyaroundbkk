@@ -29,7 +29,7 @@ export function tea(
     if (typeof document === 'undefined' || !document.baseURI) return; // a test without a page
     let play, walk, E, pay; // prettier-ignore
     try {
-      [{ play }, walk, E, { eaten: pay }] = await Promise.all(['play/index.js', 'play/walk.js', 'engine.js', 'play/hud/todo.js'].map((f) => import(new URL('../../' + f, import.meta.url).href))); // prettier-ignore
+      [{ play }, walk, E, { eaten: pay }] = await Promise.all([import('../../play/index.js'), import('../../play/walk.js'), import('../../engine.js'), import('../../play/hud/todo.js')]); // prettier-ignore
     } catch (e) {
       return console.error('tea', P.id, e.message);
     }

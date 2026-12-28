@@ -1,5 +1,6 @@
 // Bali Hai pier: three hundred metres of concrete out into the bay, stages for small boats at its sides, a head with five arms for the ferries.
 // Its plan is that of the open map; roofs, lamps and boats are my own.
+import { groups } from '../groups.js';
 import { dice } from '../kit/ruins.js';
 import { pyramid } from '../kit/roof.js';
 import { stall } from '../kit/houses.js';
@@ -113,7 +114,7 @@ export function pier(P) {
       g.ink('lamp', 0xfff0d0).box(0, 4.9, 0, 8, 0.06, 0.2, { under: true }).box(-14, 3.4, 0, 12, 0.06, 0.2, { under: true }).box(14, 3.4, 0, 12, 0.06, 0.2, { under: true }); // prettier-ignore
     });
   });
-  P.part('pier stalls', { near: 90, close: 16 }, (g) => {
+  groups(P, 'pier stalls', { near: 90, close: 16, within: 12 }, (g) => {
     for (const [i, z, s] of [[0, -31, 1], [1, -39, -1], [2, -47, 1], [3, -55, -1], [4, -66, 1], [5, -76, -1]]) // prettier-ignore
       g.at(stemAt(z) + s * 2.5, Y, z, s * -90 + 4, 1, (g) => stall(g, 1.9, { goods: ['fruit', 'food', 'cloth', 'food', 'fruit', 'flowers'][i], cover: 'parasol', colour: BANDS[i], seed: i })); // prettier-ignore
   });
