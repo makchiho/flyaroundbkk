@@ -488,16 +488,32 @@ export function sleep(q) {
     { en: q.en, th: q.th },
   );
 }
+// the outer end of a pier, looking over the water
+const head = (q) => {
+  const r = q.jetty + (q.line.kind === 'car' ? -4 : HEAD - 2.6);
+  return { E: q.E0 + cos(q.out) * r, N: q.N0 + sin(q.out) * r, yaw: PI / 2 - q.out, y: level(q.E, q.N) + 0.7 };
+};
+/** the pier of that name near E, N (the map has it a street further back), or null: { E, N, yaw, y } */
+function pierAt(E, N, name) {
+  const word = (name || '').toLowerCase();
+  let best = null,
+    d = 300;
+  for (const l of transit.boats || [])
+    for (const q of l.stations) {
+      const e = hypot(q.E - E, q.N - N);
+      if (q.jetty !== undefined && e < d && (word.startsWith(q.en.toLowerCase()) || (e < 60 && /\bpier\b/.test(word))))
+        ((best = q), (d = e));
+    }
+  return best && head(best);
+}
 /** on foot to the platform or pier of a station */
 export function put(q) {
   let E = q.E,
     N = q.N,
     yaw = 0,
     y = 0;
-  if (q.line?.water) {
-    const r = q.jetty + (q.line.kind === 'car' ? -4 : HEAD - 2.6);
-    ((E = q.E0 + cos(q.out) * r), (N = q.N0 + sin(q.out) * r), (yaw = PI / 2 - q.out), (y = level(q.E, q.N) + 0.7));
-  } else {
+  if (q.line?.water) ({ E, N, yaw, y } = head(q));
+  else {
     const l = q.line,
       p = [0, 0, 0, 0, 0];
     l.course.at(q.s, p);
@@ -842,7 +858,7 @@ function menu() {
     .concat(toLake(s))
     .concat(coaches);
 }
-Object.assign(transit, { fly, flight, board: departures, around, menu, doorNear, aboard, me, riding: () => (me.trip ? { trip: me.trip, at, now } : null) }); // prettier-ignore
+Object.assign(transit, { fly, flight, board: departures, around, pierAt, menu, doorNear, aboard, me, riding: () => (me.trip ? { trip: me.trip, at, now } : null) }); // prettier-ignore
 play.transit = transit;
 /** once a frame, also when nobody rides */
 // The name of the stop stays for three seconds after one has got off, and goes at once when one walks on. The page itself gives words more time
