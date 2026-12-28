@@ -142,6 +142,31 @@ export function tight(parts, index) {
     index: short(ix, at.length),
   };
 }
+/** The same triangles in the order of where they lie, squares of 6 m beside one another: js/stretch.js draws a shape in stretches as they come, and
+ *  a stretch strewn over a whole block is never out of sight. p: corners, the numbers of a corner in steps of k */
+export function inPlace(ix, p, k = 3) {
+  const n = ix.length / 3,
+    key = new Float64Array(n), // the square, and behind the point which triangle: alike they keep their order
+    spread = (v) => {
+      v = (v | (v << 8)) & 0x00ff00ff;
+      v = (v | (v << 4)) & 0x0f0f0f0f;
+      v = (v | (v << 2)) & 0x33333333;
+      return (v | (v << 1)) & 0x55555555;
+    },
+    at = (t, q) =>
+      Math.max(0, Math.min(4095, Math.floor((p[ix[t] * k + q] + p[ix[t + 1] * k + q] + p[ix[t + 2] * k + q]) / 18) + 2048));
+  for (let t = 0; t < n; t++) key[t] = (spread(at(t * 3, 0)) + 2 * spread(at(t * 3, 2))) * 2097152 + t;
+  key.sort();
+  const o = new ix.constructor(ix.length);
+  for (let t = 0; t < n; t++) {
+    const a = (key[t] % 2097152) * 3;
+    o[t * 3] = ix[a];
+    o[t * 3 + 1] = ix[a + 1];
+    o[t * 3 + 2] = ix[a + 2];
+  }
+  scrap(ix);
+  return o;
+}
 function short(ix, n) {
   if (n > 65535) return ix;
   const o = new Uint16Array(ix);

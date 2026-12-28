@@ -5,7 +5,7 @@ import { table, blob, again } from './data.js';
 import earcut from '../lib/earcut.js';
 import { wood } from './species.js';
 import { squeeze, fitted } from './texels.js';
-import { coarse, tight, pack } from './coarse.js';
+import { coarse, tight, pack, inPlace } from './coarse.js';
 import { piers, row, Field, PART } from './piers.js';
 import { typify, purpose, beside, mapped } from './th/houses/rules.js';
 import { peaceful } from './th/houses/trades.js';
@@ -559,7 +559,7 @@ function lighter({ coarse: steps, parts, index, names, kept }) {
   const levels = [!kept && tight(parts, index), ...steps.map((s) => coarse(parts, index, s, what, glow))].map(
       (l) =>
         l && {
-          index: l.index,
+          index: inPlace(l.index, l.parts[0][0], l.parts[0][1]),
           parts: l.parts.map(([a, k], i) => {
             const q = pack([a, k, parts[i][2]], names[i]);
             if (q[0] !== a) scrap(a);
