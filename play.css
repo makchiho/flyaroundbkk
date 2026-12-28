@@ -3574,7 +3574,7 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
 }
 
 /* the dark between two places (js/play/missions/world.js): after two seconds it says that it is not the end */
-#curtain p {
+:is(#curtain, .cloth) p {
   position: absolute;
   inset: auto 0 14%;
   margin: 0;
@@ -3583,7 +3583,7 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
   font-size: 17px;
   opacity: 0;
 }
-#curtain.long p {
+:is(#curtain, .cloth).long p {
   opacity: 0.86;
   transition: opacity 0.5s 2s;
 }
