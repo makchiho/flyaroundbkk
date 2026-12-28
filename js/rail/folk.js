@@ -2,7 +2,7 @@
 // before a platform door, aboard when the train comes; others get off and leave the same way. They are drawn with the people of the streets
 // (../mod/people.js); the simple figure at the top rides in the trains.
 import * as engine from '../engine.js';
-import { lead, outfitOf, strideOf } from '../mod/people.js';
+import { leadFrom, outfitOf, strideParts } from '../mod/people.js';
 import { ACT } from '../traffic/wardrobe.js';
 import { time } from './shape.js';
 export const moving = engine.moving || ((m) => m); // lets the antialiasing know that these things move
@@ -150,26 +150,51 @@ export const ending = (F, ang, t, P) => {
   return K;
 };
 export { span };
-const crowds = new Map(); // station -> { x, y, half, who: [{ K, T, clock, off, seed, who: outfit, li }] }
+// Moved in every picture, hundreds of them: all numbers lie in kept lists, and none is handed to a function or back, which would leave an object behind
+// each time.
+const crowds = new Map(), // station -> { x, y, half, who: [{ K, n, C, clock, who: outfit, i }], clocks: [functions], told: their times in this picture }
+  rows = []; // the same, for going through
+// of one person, C:
+const YAW = 0,
+  STEP = 1,
+  SEED = 2,
+  LIGHT = 3,
+  ROUND = 4, // T, the route starts again after so many seconds
+  OFF = 5,
+  SIZE = 6, // these three: strideParts()
+  ROOT = 7,
+  SWAY = 8,
+  POSE = 9;
 // T = the route starts again after so many seconds; clock() tells the time on that round, otherwise the station's own clock plus off
 export function add(S, K, { T = span(K), clock = null, off = 0, li = 0.8, seed = 0.5, phone = 0, sit = 0 } = {}) {
-  crowds.has(S) || crowds.set(S, { x: S.x, y: S.y, half: S.half, who: [] });
-  const who = outfitOf(Math.abs((Math.sin(seed * 9187.3) * 43758.5453) % 1), sit ? 'sit' : 'walk', phone ? ACT.phone : null);
-  crowds.get(S).who.push({ K: Float64Array.from(K), n: K.length / 6, T, clock, off, li, seed, who, sit, i: 0 });
+  crowds.has(S) ||
+    (crowds.set(S, { x: S.x, y: S.y, half: S.half, who: [], clocks: [], told: null, stands: false }), rows.push(crowds.get(S)));
+  const c = crowds.get(S),
+    who = outfitOf(Math.abs((Math.sin(seed * 9187.3) * 43758.5453) % 1), sit ? 'sit' : 'walk', phone ? ACT.phone : null),
+    { size, root, sway } = strideParts(seed, who);
+  // many share the clock of their platform: it is read once
+  let k = clock ? c.clocks.indexOf(clock) : -1;
+  if (clock && k < 0) ((k = c.clocks.push(clock) - 1), (c.told = new Float64Array(k + 1)));
+  c.who.push({ K: Float64Array.from(K), n: K.length / 6, C: Float64Array.of(NaN, seed, seed, li, T, off, size, root, sway, sit ? 7 : 0), clock: k, who, i: 0 }); // prettier-ignore
 }
-export const count = () => [...crowds.values()].reduce((n, c) => n + c.who.length, 0);
+export const count = () => rows.reduce((n, c) => n + c.who.length, 0);
 
-const built = new Set(); // the stations that stand: before that nobody is to be seen in them
-export const build = (S) => built.add(S);
-export const fall = () => (crowds.clear(), built.clear());
+// a station's people are not to be seen before it stands
+export const build = (S) => crowds.has(S) && (crowds.get(S).stands = true);
+export const fall = () => (crowds.clear(), (rows.length = 0));
 export const stats = { shown: 0 };
-const P = [0, 0, 0, 0, 0];
-// where a person is at time t of the round: x, y, h, heading, carried; false while out of sight
-function at(w, t) {
-  const { K, n } = w;
-  const end = K[(n - 1) * 6];
-  if (t > end) t -= w.T;
-  if (t < K[0]) t += w.T;
+// what at() is asked and tells: x, y, h, heading, carried, the time
+const P = new Float64Array(6),
+  L = new Float64Array(10); // what leadFrom() wants
+// where a person is at time P[5] of the round; false while out of sight
+function at(w) {
+  const K = w.K,
+    n = w.n,
+    T = w.C[ROUND],
+    end = K[(n - 1) * 6];
+  let t = P[5];
+  if (t > end) t -= T;
+  if (t < K[0]) t += T;
   if (t > end) return false;
   let i = w.i;
   if (K[i * 6] > t) i = 0;
@@ -184,20 +209,32 @@ function at(w, t) {
 }
 export function update(dt, eye, range, share) {
   stats.shown = 0;
-  if (!built.size) return;
-  const now = time();
-  for (const [S, c] of crowds) {
-    if (!built.has(S) || Math.hypot(c.x - eye.x, eye.y - 15, c.y + eye.z) > c.half + range) continue;
+  const now = time(),
+    ex = eye.x,
+    ey = eye.y,
+    ez = eye.z;
+  for (let q = 0; q < rows.length; q++) {
+    const c = rows[q];
+    if (!c.stands) continue;
+    const far = c.half + range,
+      cx = c.x - ex,
+      cy = ey - 15,
+      cz = c.y + ez;
+    if (cx * cx + cy * cy + cz * cz > far * far) continue;
+    for (let k = 0; k < c.clocks.length; k++) c.told[k] = c.clocks[k]();
     const m = Math.floor(c.who.length * share);
     for (let j = 0; j < m; j++) {
       const w = c.who[j],
-        t = w.clock ? w.clock() : (now + w.off) % w.T;
+        C = w.C,
+        t = w.clock >= 0 ? c.told[w.clock] : (now + C[OFF]) % C[ROUND];
       // a look a little ahead and a little back rounds the corners and gives heading and pace
-      if (!at(w, t + 0.35)) continue;
+      P[5] = t + 0.35;
+      if (!at(w)) continue;
       const x1 = P[0],
         y1 = P[1],
         h1 = P[2];
-      if (!at(w, t)) continue;
+      P[5] = t;
+      if (!at(w)) continue;
       const still = P[3],
         ride = P[4];
       let x = P[0],
@@ -205,21 +242,33 @@ export function update(dt, eye, range, share) {
         h = P[2];
       const dx = x1 - x,
         dy = y1 - y,
-        pace = Math.hypot(dx, dy) / 0.35;
+        pace = Math.sqrt(dx * dx + dy * dy) / 0.35;
       x += dx * 0.5;
       y += dy * 0.5;
       h += (h1 - h) * 0.5;
       const yaw = pace > 0.25 ? Math.atan2(dy, dx) : still,
-        d = Math.hypot(x - eye.x, h + 1 - eye.y, y + eye.z);
-      if (d > range) continue;
-      if (w.yaw === undefined || pace > 6) w.yaw = yaw;
-      let turn = ((yaw - w.yaw + 9.42478) % 6.28319) - 3.14159;
+        X = x - ex,
+        Y = h + 1 - ey,
+        Z = y + ez;
+      if (X * X + Y * Y + Z * Z > range * range) continue;
+      if (C[YAW] !== C[YAW] || pace > 6) C[YAW] = yaw; // (NaN: never seen yet)
+      let turn = ((yaw - C[YAW] + 9.42478) % 6.28319) - 3.14159;
       if (turn < -3.14159) turn += 6.28319;
-      w.yaw += turn * 0.12;
+      C[YAW] += turn * 0.12;
       const walk = ride || pace > 6 ? 0 : Math.min(1, pace / 0.7),
         v = Math.min(pace, 2);
-      w.step = ((w.step ?? w.seed) + (walk * v * dt) / strideOf(v, w.seed, w.who)) % 64;
-      lead(x, h, -y, w.yaw, walk, w.step, v, w.li, w.seed, w.who, w.sit ? 7 : 0);
+      C[STEP] = (C[STEP] + (walk * v * dt) / ((0.6 + (0.58 * v) / C[ROOT]) * C[SIZE] * C[SWAY])) % 64;
+      L[0] = x;
+      L[1] = h;
+      L[2] = -y;
+      L[3] = C[YAW];
+      L[4] = walk;
+      L[5] = C[STEP];
+      L[6] = v;
+      L[7] = C[LIGHT];
+      L[8] = C[SEED];
+      L[9] = C[POSE];
+      leadFrom(L, w.who);
       stats.shown++;
     }
   }

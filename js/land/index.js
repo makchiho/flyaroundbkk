@@ -39,6 +39,7 @@ export const levels = STEPS.map((step, l) =>
     wet: new Uint8Array(32 * 32), // 1: water stands in it, 2: the ground can be seen, 4, 8: js/land/stream.js
   }),
 );
+export const changes = { ground: 0, beds: 0 }; // counted, for whoever keeps what follows from the heights and the roads
 export const C = { E: 0, N: 0 }; // the middle of all windows, country metres
 // what covers the ground close by, on a grid of its own
 export const cover = Object.assign(new Window(1024, 1.220703125, 128), { a: null, stage: null }); // stage: of the crop, 0 to 255 (js/land/paint.js)

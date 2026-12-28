@@ -2,7 +2,6 @@
 // lost by it. The rim always keeps all of its corners, so two neighbours fit whatever their middles are, and no crack can open between them.
 import { land, levels, C } from './index.js';
 import { O } from './frame.js';
-import { laid } from './quadtree.js';
 import { STEPS, M, W } from './squares.js';
 import { cutLand, cutShare } from '../cut.js';
 import { PULL } from '../engine.js';
@@ -106,11 +105,14 @@ export function coarse(x, z, s, n, r, d, y) {
     far = Math.max(Math.abs(E + s / 2 - C.E), Math.abs(N + s / 2 - C.N));
   let l = 0;
   while (l < 4 && far >= levels[l].reach) l++;
-  const bed = d < 2700 ? laid(E, N, n) : 0,
-    key = `${Math.round(E * 8)} ${Math.round(N * 8)} ${n}`,
+  const bed = d < 2700 ? r[4] : 0,
     sig = r[0] + r[1] * 3.7 + bed * 1e4 + l * 1e8;
-  let k = known.get(key);
+  // r stays the same as long as nothing changes: what is known hangs on it
+  let k = r.lost;
   if (k?.sig !== sig) {
+    const key = (Math.round((E + 2e6) / 39.0625) * 2 ** 18 + Math.round((N + 2e6) / 39.0625)) * 16 + n;
+    k = known.get(key);
+    if (k?.sig === sig) return pick((r.lost = k).e, d, y, r, bed);
     if (job && (job.key !== key || job.sig !== sig)) return -1;
     const t = performance.now();
     if (job) job.idle = 0;

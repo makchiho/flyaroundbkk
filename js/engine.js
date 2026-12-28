@@ -1326,15 +1326,19 @@ export function fetchAhead(x, z, look = null, much = 6) {
     unpack(w, first[n], null, first.length);
   }
   // Those come one after the other, the nearest first. All at once they shared the line, a megabyte each, and arrived together when the last of them
-  // did: a phone, which unpacks them one by one, had nothing to do until then. js/static.js has the line when the last is there
-  const line = new BroadcastChannel('squares');
+  // did: a phone, which unpacks them one by one, had nothing to do until then. js/static.js has the line when the last is there.
+  // One that hangs holds up the next for four seconds and no longer
+  const line = new BroadcastChannel('squares'),
+    all = [];
   let before = Promise.resolve();
   for (const k of first.slice(n)) {
-    const got = before.then(() => grab(tileURL(k))).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
-    before = got.catch(() => 0).then(() => line.postMessage(first.length)); // the worker asks again itself
+    const got = before.then(() => grab(tileURL(k))).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))),
+      done = got.catch(() => 0).then(() => line.postMessage(first.length)); // the worker asks again itself
+    before = before.then(() => Promise.race([done, new Promise((ok) => setTimeout(ok, 4000))]));
+    all.push(done);
     ahead.set(k, got);
   }
-  before.then(() => line.close());
+  Promise.all(all).then(() => line.close());
 }
 // among: how many come at the same time at the start, for js/static.js
 let lastNo = 0;
