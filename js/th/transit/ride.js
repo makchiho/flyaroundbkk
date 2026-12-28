@@ -4,6 +4,7 @@
 //
 //   aboard(trip, { part, x, z, seat })   trip: what train() or boat() make
 //   transit.menu(), transit.board(id), transit.around(x, z, r)   for the page "Trains and boats" of the interface
+import { t as say } from '../../play/hud/say.js';
 import { len } from '../../play/len.js';
 import { play, solid, camera } from '../../play/index.js';
 import * as feet from '../../play/walk.js';
@@ -447,10 +448,16 @@ function curtain(dark) {
   if (!cloth && dark && typeof document !== 'undefined') {
     cloth = document.createElement('div');
     cloth.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4;transition:opacity .7s';
+    cloth.className = 'cloth';
+    cloth.append(document.createElement('p'));
     document.body.append(cloth);
     void cloth.offsetWidth;
   }
-  if (cloth) cloth.style.opacity = dark ? 1 : 0;
+  if (!cloth) return;
+  cloth.style.opacity = dark ? 1 : 0;
+  // where it takes longer it says that something is coming (play.css)
+  cloth.classList.toggle('long', !!dark);
+  if (dark) cloth.firstChild.textContent = say('wait_dark');
 }
 /** closes the eyes, does something, and opens them again when everything there has arrived */
 //   until: asked in every frame whether one may open them; after half a minute one does anyway

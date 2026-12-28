@@ -159,8 +159,9 @@ export async function go(id, { quiet = false, with: friends = false } = {}) {
   }
   busy = true;
   try {
-    lids(1, 1.6);
-    await wait(1.7);
+    // in a story it is a cut, not a sunset
+    lids(1, quiet ? 0.6 : 1.6);
+    await wait(quiet ? 0.7 : 1.7);
     const far = () => ((q) => hypot(q[0] - e.E, q[1] - e.N))(toCountry(play.me.x, play.me.z));
     set(id, quiet);
     if (play.mode === 'map' || play.mode === 'fly' || far() > 400) {
@@ -173,14 +174,14 @@ export async function go(id, { quiet = false, with: friends = false } = {}) {
       }
     }
     // the sky is painted anew and the people of the evening come, behind closed eyes
-    await wait(2);
+    await wait(quiet ? 1.6 : 2);
     // the first steps on foot of a visit start the clock of everyday (js/ui.js): the evening has the last word
     if (E.following() || here.day !== on.day) (E.setHour(hourOf(on.id)), E.setDay(on.day));
     on.sure = performance.now() + 5000;
-    lids(0, 3);
+    lids(0, quiet ? 1 : 3);
     if (!quiet) words(on?.date ?? nextOf(id).date, e);
   } finally {
-    lids(0, 3);
+    lids(0, quiet ? 1 : 3);
     busy = false;
   }
   tell(!friends);

@@ -7,6 +7,7 @@
 //        gx, gz: slope of the ground along the copy's own x and z; with sy negative: how far it leans instead (metres a metre)
 //        gx 100: it floats, and rocks on the water
 //   pile.drop(key)
+//   pile.air                     what has been knocked over and flies or lies about (loose.js), drawn with the rest: [{ no, row, awake }]
 import { helper } from '../../turns.js';
 import * as THREE from 'three';
 import { mat, scene, shadowScene, renderer, Q, shadowsDirty } from '../../engine.js';
@@ -32,6 +33,9 @@ let verts = null,
   at = null,
   ver = -1,
   dirty = false;
+/** what is not where it was set: { no: its kind, row: ROW numbers with gx = 200 + the turn (shade.js), awake: it moves } */
+export const air = [];
+export let news = 0; // changes when things have come or gone
 export const stats = { copies: 0, tris: 0, ms: 0, fills: 0, rows: 0 };
 
 function list(max, size, uniforms, shadow) {
@@ -52,7 +56,7 @@ function list(max, size, uniforms, shadow) {
   m.matrixAutoUpdate = false;
   m.frustumCulled = false;
   m.name = shadow ? 'roadside shadow' : 'roadside';
-  const L = { g, buf, m, max, size, n: 0, coarse: 0 };
+  const L = { g, buf, m, max, size, n: 0, coarse: 0, fixed: 0 }; // fixed: so many are of what stands, the rest of what flies
   if (shadow) {
     m.cast = (texel) => (texel > 0.3 ? L.coarse : L.n) || false;
     shadowScene.add(m);
@@ -127,6 +131,7 @@ hooks.shift.push((dx, dz) => {
       b.z += dz;
     }
   }
+  for (const t of air) ((t.row[0] += dx), (t.row[2] += dz));
   at = null;
 });
 // The worker is gone and has left questions unanswered: the models are asked for again with the next filling, three times at most, and whoever waits
@@ -214,6 +219,7 @@ export function set(key, { kinds: K, rows, blocks = null }) {
     blocks = [{ x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2, from: 0, to: K.length, range }];
   }
   cells.set(key, { rows, kinds: K, blocks });
+  news++;
   dirty = true;
 }
 /** Gives copy i of a set another cell of the printed sheet */
@@ -232,7 +238,7 @@ export function turn(key, i, name) {
   dirty = true;
 }
 export function drop(key) {
-  if (cells.delete(key)) dirty = true;
+  if (cells.delete(key)) ((dirty = true), news++);
 }
 /** Where the copies of a kind stand now, [[x, z, yaw, y], ...] in scene metres: for pictures and tests */
 export function places(name) {
@@ -261,6 +267,45 @@ export function hide(key, i, gone) {
   (c.gone ??= new Uint8Array(c.kinds.length))[i] = gone ? 1 : 0;
   dirty = true;
 }
+/** Copy i of a set is no longer where it was, from this very picture on, or it is again. The lists are not made anew for that: it is struck out */
+export function take(key, i, off) {
+  const c = cells.get(key);
+  if (!c) return;
+  (c.off ??= new Uint8Array(c.kinds.length))[i] = off ? 1 : 0;
+  if (!off) return void (dirty = true);
+  const o = i * ROW,
+    [x, y, z, yaw] = c.rows.subarray(o, o + 4);
+  for (const L of lists) {
+    const a = L.buf.array;
+    let from = -1,
+      n = 0;
+    for (let k = 0, end = L.fixed * ROW; k < end; k += ROW)
+      if (a[k] === x && a[k + 2] === z && a[k + 1] === y && a[k + 3] === yaw) {
+        a[k + 15] = 0;
+        if (from < 0) from = k;
+        n = k + ROW - from;
+      }
+    if (n) L.buf.addUpdateRange(from, n);
+    if (n) L.buf.needsUpdate = true;
+  }
+  shadowsDirty();
+}
+/** is copy i of this set where it was set down, and there at this hour */
+export const there = (key, i) => {
+  const c = cells.get(key);
+  return !!c && !c.off?.[i] && !c.gone?.[i];
+};
+/** f(key, i, number of its kind, rows, where its numbers begin) for all that stands within r metres */
+export function near(x, z, r, f) {
+  for (const [key, c] of cells)
+    for (const b of c.blocks) {
+      if (Math.hypot(b.x - x, b.z - z) > b.r + r) continue;
+      for (let i = b.from, o = i * ROW; i < b.to; i++, o += ROW)
+        if (Math.abs(c.rows[o] - x) < r && Math.abs(c.rows[o + 2] - z) < r) f(key, i, c.kinds[i], c.rows, o);
+    }
+}
+/** how large a kind is: { lo, hi }, once its model is here */
+export const size = (n) => (kinds[n].levels ? kinds[n] : null);
 /** Is the model of this kind here? If not, it is asked for */
 export function ready(name) {
   const n = kind(name);
@@ -327,7 +372,7 @@ function fill(eye, up) {
         z = R[i + 2] - eye.z,
         d = Math.sqrt(x * x + y * y + z * z),
         range = k.range * far;
-      if (d > range || c.gone?.[j]) continue;
+      if (d > range || c.gone?.[j] || c.off?.[j]) continue;
       if (!k.levels) {
         want(k, no);
         if (d < close) ((close = d), (missing = no));
@@ -361,9 +406,9 @@ function fill(eye, up) {
     put(SA, R, i, l.at, l.big, BIG, s);
     put(SB, R, i, l.at + l.big * BIG, l.small, SMALL, s);
   }
+  for (const L of lists) L.fixed = L.n;
+  loose(eye);
   for (const L of lists) {
-    L.g.instanceCount = L.n;
-    L.m.visible = L.n > 0;
     L.buf.clearUpdateRanges();
     L.buf.addUpdateRange(0, L.n * ROW);
     L.buf.needsUpdate = true;
@@ -376,6 +421,50 @@ function fill(eye, up) {
   else if (all < PLENTY * 0.7) ease = Math.min(1, ease / 0.95);
   stats.fills++;
   stats.ms = performance.now() - t0;
+}
+// what flies or lies about, after all that stands
+function loose(eye) {
+  const [A, B, SA, SB] = lists,
+    far = Q.slim ? 0.6 : 1;
+  for (const L of lists) L.n = L.fixed;
+  for (const t of air) {
+    const k = kinds[t.no],
+      R = t.row;
+    if (!k.levels) {
+      want(k, t.no);
+      continue;
+    }
+    const d = Math.hypot(R[0] - eye.x, R[1] - eye.y, R[2] - eye.z),
+      range = k.range * far;
+    if (d > range) continue;
+    const s = far * ease,
+      q = d < STEPS[0] * s ? 0 : d < STEPS[1] * s ? 1 : d < STEPS[2] * s ? 2 : 3,
+      shrink = Math.min(1, ((range - d) / range) * 7 + 0.02),
+      l = k.levels[q];
+    put(A, R, 0, l.at, l.big, BIG, shrink);
+    put(B, R, 0, l.at + l.big * BIG, l.small, SMALL, shrink);
+    if (t.awake || d > k.shade) continue; // the maps of the shadows are not drawn anew with every picture
+    const m = k.levels[Math.min(3, q + 1)];
+    put(SA, R, 0, m.at, m.big, BIG, shrink);
+    put(SB, R, 0, m.at + m.big * BIG, m.small, SMALL, shrink);
+  }
+  for (const L of lists) {
+    L.g.instanceCount = L.n;
+    L.m.visible = L.n > 0;
+  }
+}
+/** Something of `air` has moved, come or gone; settled: one of them has come to rest or is new, so that the shadows change */
+export function moved(eye, settled) {
+  if (!verts || !at) return;
+  const was = lists.map((L) => L.n);
+  loose(eye);
+  lists.forEach((L, i) => {
+    if (i > 1 && !settled) return;
+    const n = L.n - L.fixed;
+    if (n || was[i] !== L.n) L.buf.addUpdateRange(L.fixed * ROW, Math.max(1, n) * ROW);
+    if (n) L.buf.needsUpdate = true;
+  });
+  if (settled) shadowsDirty();
 }
 /** What it holds, in MB: arrays of the page; the lists, which the card has as well; and the models on the card */
 export function held() {

@@ -13,11 +13,12 @@ import { Together, fare } from './together.js';
 import * as others from './others.js';
 import * as solid from '../solid.js';
 import * as ride from './ride.js';
+import { Knocks, Answer, turn } from './crash.js';
 import { beds } from '../sleep.js';
 
 // ---- where the server is ----
-// Empty: there is none, everybody plays alone and the menu does not mention it. Once server/ is deployed: 'wss://...workers.dev'
-export const SERVER = '';
+// Empty: there is none, everybody plays alone and the menu does not mention it. No line is opened before somebody presses "Play together"
+export const SERVER = 'wss://flyaroundbkk-online.pk-code-pk.workers.dev';
 const query = new URLSearchParams(globalThis.location?.search ?? '').get('online'),
   here = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname ?? ''),
   url = query === 'no' ? '' : here && /^\d+$/.test(query ?? '') ? `ws://127.0.0.1:${query}` : SERVER;
@@ -76,7 +77,6 @@ let ctx = null,
   done = false, // everybody has been put in place for this picture
   question = null,
   said = null,
-  pushed = 0,
   visiting = null, // { o, till }: whom I have asked whether I may come
   asked = 0, // when I last asked the others for something
   dressed = '',
@@ -285,6 +285,7 @@ function comeAlong(g) {
   if (Math.hypot(g.by.s.E - me.E, g.by.s.N - me.N) > 15 || play.mode !== 'foot') come(g.by);
   shut = clock.now() + 2500;
 }
+const knocks = new Knocks(); // crashes between two of us, each counted once
 let beside = null; // { g, till, landed }: to whom I still have to be brought, once it is known where they are and I have landed
 play.on('place', () => beside && (beside.landed = true));
 function toThem(now) {
@@ -339,7 +340,7 @@ function visits(o, w) {
     o.wished = now;
     if (S.quiet || question || hud?.story || play.mode === 'map' || no.has(o.tag) || !o.look || now < (o.hush ?? 0)) return;
     const n = nameOfOther(o);
-    question = { visit: true, by: o, name: n, words: words(`${n.en} wants to come to you`, `${n.th} ขอมาหาคุณ`), till: now + 15000, answer: (yes) => (yes ? ((question = null), net.visit(o, 1)) : refuse()) }; // prettier-ignore
+    question = { visit: true, by: o, name: n, words: words(`${n.en} wants to come to you`, `${n.th} ขอมาหาคุณ`), till: now + 25000, answer: (yes) => (yes ? ((question = null), net.visit(o, 1)) : refuse()) }; // prettier-ignore
   } else if (visiting?.o === o) {
     const late = now > visiting.till;
     visiting = null;
@@ -580,12 +581,16 @@ export const online = {
   visit(id) {
     const o = known(id);
     if (!o?.friend || no.has(o.tag)) return false;
-    if (visiting && clock.now() < visiting.till - 9000) return (hint('One moment', 'แป๊บนึงนะ', 2), true);
-    visiting = { o, till: clock.now() + 20000 };
+    if (visiting && clock.now() < visiting.till - 19000) return (hint('One moment', 'แป๊บนึงนะ', 2), true);
+    visiting = { o, till: clock.now() + 30000 };
     net.visit(o);
     const n = nameOfOther(o);
     hint(`${n.en} is asked whether you may come`, `กำลังถาม ${n.th} ว่าไปหาได้ไหม`);
     return true;
+  },
+  /** the name of the friend who is being asked just now, or null */
+  get asking() {
+    return visiting && clock.now() < visiting.till ? nameOfOther(visiting.o) : null;
   },
   /** a seat in the vehicle of somebody, the first that is free */
   sit(id) {
@@ -597,9 +602,21 @@ export const online = {
   /** does somebody sit on this seat of mine? */
   seated: (seat) => net && [...net.others.values()].some((o) => o.host === 'me' && o.seat === seat),
   solids: (x, z, r, out) => others.solids(x, z, r, out),
-  bump(id, ix, iz) {
+  // ix, iz: the speed they get from it; at: { along, side } where on their vehicle, -1 .. 1; mine: [x, z] the speed I got from it
+  bump(id, ix, iz, at, mine) {
     const o = known(id);
-    if (o) net.bump(o, ix, iz);
+    if (!o) return;
+    const t = performance.now();
+    net.bump(o, ix, iz, at?.along, at?.side);
+    if (mine) knocks.mine(o.tag, mine[0], mine[1], t);
+    // here they give way at once, until their own page says what became of them
+    if (o.view?.id && !o.host) {
+      const [hl, hw] = others.halfOf(o.view.id),
+        a = Math.PI / 2 - o.view.yaw,
+        [l, s] = [(at?.along ?? 0) * hl, (at?.side ?? 0) * hw],
+        w = turn(ix, iz, l * Math.cos(a) + s * Math.sin(a), s * Math.cos(a) - l * Math.sin(a), hl * 2, hw * 2);
+      (o.answer ??= new Answer()).knock(ix, iz, t, (net.took ?? 200) + (o.track.delay ?? 200), w);
+    }
   },
   // for trains, ferries and planes that are at the same place for everybody: carrier(id) -> Matrix4 to scene metres or null;
   // aboard() -> null or { id: whole number, x, y, z, yaw } where I am in there, in its own axes
@@ -800,7 +817,12 @@ export async function init(c) {
   games = new Together({ net, clock, tell: told, fits });
   play.online = online;
   play.on('evening', evening);
-  others.init({ play, Tr: c.Tr, push: (o, ix, iz) => net.bump(o, ix, iz) });
+  others.init({
+    play,
+    Tr: c.Tr,
+    push: (o, ix, iz) => net.bump(o, ix, iz),
+    passes: (o) => knocks.passes(o.tag, performance.now()),
+  });
   ride.init({ net, step: people, left: () => games.of('story')?.by !== 'me' && games.of('story') && games.leave(games.of('story')) }); // prettier-ignore
   room = read(tab, 'flyaround.room');
   if (room && !cleanCode(room.code)) room = null;
@@ -863,15 +885,17 @@ export async function init(c) {
     if (w) hint(...w);
   });
   // somebody ran into me: a little push, and whoever makes a sport of it goes through me from then on
-  net.on('bump', (o, x, z) => {
+  net.on('bump', (o, x, z, along, side) => {
     const t = performance.now();
     o.pushes = (o.pushes ?? 0) * Math.exp((o.pushed ?? t) / 20e3 - t / 20e3) + 1;
     o.pushed = t;
-    if (o.pushes > 5) o.ghost = true;
-    if (o.ghost || no.has(o.tag) || t - pushed < 250 || play.mode !== 'drive') return;
-    pushed = t;
-    const k = Math.min(1, 4 / Math.max(0.01, Math.hypot(x, z)));
-    play.tell('pushed', x * k, z * k, 'player' + o.tag);
+    // (friends may bang about as they like)
+    if (o.pushes > (o.friend ? 60 : 5)) o.ghost = true;
+    if (o.ghost || no.has(o.tag) || play.mode !== 'drive') return;
+    const rest = knocks.told(o.tag, x, z, t);
+    if (!rest) return;
+    const k = Math.min(1, (o.friend ? 15 : 4) / Math.max(0.01, Math.hypot(...rest)));
+    play.tell('pushed', rest[0] * k, rest[1] * k, 'player' + o.tag, { along, side });
   });
   // a seat beside a friend is offered like any other door
   play.use?.('player', (m, reach) => {

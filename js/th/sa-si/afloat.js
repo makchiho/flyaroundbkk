@@ -2,7 +2,8 @@
 // water and watch it go. In the page only (index.js fetches this file at its first tick). In metres of the place.
 import { play } from '../../play/index.js';
 import { view } from '../../play/camera.js';
-import { ACTS, FIG, figure } from '../../play/hero/acts.js';
+import { ACTS, FIG } from '../../play/hero/acts.js';
+import { figure } from '../../play/hero/tumble.js';
 import * as hero from '../../play/hero/index.js';
 import { grip } from '../../play/hero/limbs.js';
 import { mix, spin, ss } from '../../play/hero/maths.js';

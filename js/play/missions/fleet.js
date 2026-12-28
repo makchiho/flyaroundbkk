@@ -156,7 +156,7 @@ export class Fleet {
       b.men = [0, 1].map((k) => {
         const q = k || !C ? body(`squid ${b.i} ${k}`, { body: 'man', age: 28 + ((b.i * 7 + k * 13) % 30) }) : body(who, C.look),
           name = k || !C ? undefined : { th: C.name[0], en: C.name[1] };
-        q.api = folk.put({ id: `story squid ${b.i} ${k}`, E: b.E, N: b.N, y: 0.5, yaw: b.yaw, row: q.row, role: q.role, name, act: k ? 'mend' : 'listen', mute: true }); // prettier-ignore
+        q.api = folk.put({ id: `story squid ${b.i} ${k}`, E: b.E, N: b.N, y: 0.5, yaw: b.yaw, row: q.row, seed: q.seed, role: q.role, name, act: k ? 'mend' : 'listen', mute: true }); // prettier-ignore
         return q;
       });
     }

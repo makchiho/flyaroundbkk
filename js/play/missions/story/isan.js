@@ -17,13 +17,13 @@ export default [
     gives: { baht: 900, stamp: 'korat' },
     steps: [
       meet('khrop', 'korat-warehouse', ['ไปตามคำเชิญของคุณครบ', 'Accept Khun Khrop’s invitation'], [
-        ['khrop', 'เชิญครับ เก้าอี้ตัวนั้นปี 2498 นั่งได้ แต่นั่งเบา ๆ', 'Do sit. That chair is from 1955. You may. Gently.'],
-        ['khrop', 'ผมชื่อครบ แปลว่าไม่ขาดอะไร พ่อแม่มองโลกในแง่ดี', 'My name means complete. My parents were optimists.', { act: 'pour' }],
-        ['khrop', 'นี่ห้องเด็กผู้ชายปี 2510 ครบทุกชิ้น ลูกข่าง ว่าว รองเท้า', 'A boy’s room, 1967. Entire. Spinning tops, kites, shoes.', { act: 'point', shot: ['wide', 'khrop'] }],
-        ['you', 'ห้องของคุณครบเหรอ', 'Is it yours?', { look: 'khrop' }],
+        ['khrop', 'ยินดีต้อนรับครับ กระเบื้องที่คุณเหยียบอยู่ปี 2498 เหยียบได้ แต่เบา ๆ', 'Welcome. The slab you’re standing on is from 1955. You may. Gently.'],
+        ['khrop', 'ผมชื่อครบ แปลว่าไม่ขาดอะไร พ่อแม่มองโลกในแง่ดี', 'My name means complete. My parents were optimists.'],
+        ['khrop', 'หลังผนังนี้คือห้องเด็กผู้ชายปี 2510 ครบทุกชิ้น ลูกข่าง ว่าว รองเท้า', 'Behind this wall: a boy’s room, 1967. Entire. Tops, kites, shoes.', { act: 'point', shot: ['wide', 'khrop'] }],
+        ['you', 'ห้องของคุณครบเหรอ', 'Is it yours?', { look: 'khrop', shot: ['two', 'you', 'khrop'] }],
         ['khrop', 'ไม่ใช่ครับ ...ผมซื้อมา', 'No. ...I bought it.', { mood: 'soft', wait: 2.6, shot: ['close', 'khrop'] }],
         ['khrop', 'ของผมหายบนรถไฟ ไม่มีใครเชื่อว่าหาย', 'Mine was lost on a train. Nobody believed me.'],
-        ['khrop', 'ตั้งแต่นั้นผมเก็บทุกอย่าง มีใบเสร็จทุกใบ ทานข้าวครับ', 'Since then I keep everything. With receipts. Shall we eat?', { act: 'smile' }],
+        ['khrop', 'ตั้งแต่นั้นผมเก็บทุกอย่าง มีใบเสร็จทุกใบ เข้าไปทานข้าวกันครับ', 'Since then I keep everything. With receipts. Shall we go in and eat?', { act: 'smile' }],
       ], { scene: { hour: 18.8 } }), // prettier-ignore
       leap('korat-yard', { by: 'foot', hour: 21.4, title: ['หลังข้าวเย็น', 'After dinner', 'ลานหลังโกดัง / The yard behind'] }),
       say(
@@ -63,7 +63,7 @@ export default [
         at: 'korat-crate',
         still: true,
         lies: ['crate', 'korat-nine'],
-        goal: ['ยกลังขึ้นช้า ๆ', 'Lift the crate. Slowly.'],
+        goal: ['ยืนนิ่ง ๆ แล้วยกลังขึ้นช้า ๆ', 'Stand still and lift the crate. Slowly.'],
         bar: ['ยก', 'Lifting'],
       }),
       sneak('korat-gate', {
@@ -71,7 +71,7 @@ export default [
         ear: 13,
         dogs: true,
         load: 'crate',
-        goal: ['ออกทางประตูหลัง', 'Out by the back gate'],
+        goal: ['ย่องออกไปที่ถนน', 'Now out to the street, just as softly'],
       }),
       scene(
         {
@@ -97,11 +97,14 @@ export default [
         ['ploy', 'หนึ่ง', 'One.', { wait: 1.3 }],
       ),
       go('korat-road', { load: 'crate', by: 'foot', r: 4, time: 12, goal: ['วิ่ง!', 'Run!'], music: 'chase' }),
-      say(
-        ['tonkhao', 'ในลังมีอะไร', 'What’s in it?'],
-        ['you', 'นาฬิกา หัวจรวด ไมโครโฟน แหวน แล้วก็...', 'A watch. A rocket’s nose. A microphone. A ring. And...'],
-        ['you', 'อะไรไม่รู้ แวววาว ใหญ่เท่าจาน', '...I don’t know. Something shiny. As big as a plate.'],
-      ),
+      {
+        load: 'crate',
+        ...say(
+          ['tonkhao', 'ในลังมีอะไร', 'What’s in it?'],
+          ['you', 'นาฬิกา หัวจรวด ไมโครโฟน แหวน แล้วก็...', 'A watch. A rocket’s nose. A microphone. A ring. And...'],
+          ['you', 'อะไรไม่รู้ แวววาว ใหญ่เท่าจาน', '...I don’t know. Something shiny. As big as a plate.'],
+        ),
+      },
     ],
   },
   {
@@ -358,10 +361,10 @@ export default [
     steps: [
       meet('aeow', 'roiet-lake', ['คืนไมโครโฟนให้แอ๋ว', 'Give Aeow her microphone'], [
         ['aeow', 'หา! ว่าหยังนะ! รอแป๊บ!', 'WHAT! SAY AGAIN! HANG ON!'],
-        ['aeow', '(ปิดเครื่องเสียง) ...ว่ามา', '(switches off the wall of speakers) ...Yes?', { wait: 2 }],
+        ['aeow', '(ปิดเพลง) ...ว่ามา', '(switches the music off) ...Yes?', { wait: 2 }],
         ['you', '(ยื่นไมค์)', '(holds out a microphone)', { act: 'give', wait: 1.6, shot: ['insert', 'mic'] }],
         ['aeow', 'ไมค์แม่! แม่ร้องตัวนี้ตั้งแต่ข้อยอยู่ในท้อง', 'Mum’s microphone! She sang into this when I was inside her!', { act: 'hug' }],
-        ['aeow', 'มื้อนี้งานบุญ มีคนรอฟ้อนอยู่ริมบึงห้าร้อยคน', 'There’s a merit fair tonight. Five hundred people waiting to dance.'],
+        ['aeow', 'มื้อนี้งานบุญริมบึง ข้อยบ่ไป เขาเริ่มบ่ได้', 'There’s a merit fair by the lake tonight. They can’t start without me.'],
         ['aeow', 'ปัญหาคือ ไดชาร์จเสีย รถหยุด ไฟดับ เพลงดับ', 'The trouble is the alternator. Truck stops, power stops, music stops.'],
         ['aeow', 'แล้วเพลงดับ แม่ใหญ่หนูก็นั่ง ถ้านั่งแล้วลุกบ่ขึ้น', 'And if the music stops, Granny sits down. And Granny doesn’t get up.', { look: 'you' }],
         ['aeow', 'เจ้าขับ ข้อยร้อง ห้ามต่ำกว่าสิบห้า ห้ามเกินสี่สิบ', 'You drive. I sing. Not under fifteen. Not over forty.', { act: 'point' }],
@@ -389,7 +392,7 @@ export default [
         by: 'soundtruck',
         r: 26,
         keep: [15, 40],
-        goal: ['คนเต็มริมบึงแล้ว ช้าได้ หยุดไม่ได้', 'People all along the shore. Slow is fine. Stopped is not.'],
+        goal: ['ไปเรื่อย ๆ ริมบึง ช้าได้ หยุดไม่ได้', 'On along the shore. Slow is fine. Stopped is not.'],
         talk: [
           [
             [
@@ -409,7 +412,7 @@ export default [
         by: 'soundtruck',
         r: 24,
         keep: [15, 40],
-        goal: ['พาหมอลำไปถึงเวที', 'Get the mor lam to the stage'],
+        goal: ['พาหมอลำไปถึงงานบุญ', 'Get the singer to the fair'],
         talk: [
           [
             [
@@ -419,16 +422,29 @@ export default [
               { at: 0.1, wait: 3.4, cue: 'khaen' },
             ],
           ],
-          [['aeow', 'เห็นปลั๊กบ่! ข้างเวที! จอดให้ชิด!', 'See that socket? By the stage? Park RIGHT next to it!', { at: 0.6 }]],
+          [['aeow', 'เห็นปลั๊กบ่! ตรงเสาไฟ! จอดให้ชิด!', 'See that socket? On the lamp post? Park RIGHT next to it!', { at: 0.6 }]],
         ],
       }),
       scene(
         {
           at: 'roiet-fair',
           hour: 18.1,
-          cast: { aeow: [0.6, 2, 190, 'sing'], boem: [-1.1, 2.3, 170, 'khaen'] },
+          cast: {
+            aeow: [0.6, 2, 190, 'sing'],
+            boem: [-1.1, 2.3, 170, 'khaen'],
+            local1: [3.1, 1.5, 230, 'dance'],
+            local3: [-3.2, 1.3, 130, 'dance'],
+            local4: [2.5, -1.9, 330, 'dance'],
+          },
           you: [0, 0, 5],
-          shots: { 0: ['crane', 'aeow', 'crowd', 2, 12], 1: ['wide', 'yai'], 2: ['close', 'aeow'], 4: ['two', 'aeow', 'boem'] },
+          shots: {
+            0: ['crane', 'aeow', 'crowd', 2, 12],
+            1: ['wide', 'yai'],
+            2: ['over', 'you', 'aeow'],
+            4: ['two', 'aeow', 'boem'],
+            5: ['over', 'boem', 'aeow'],
+            6: ['two', 'aeow', 'boem'],
+          },
           music: 'morlam',
         },
         ['aeow', '(เสียบปลั๊ก) ...ยังดังอยู่! ยังดังอยู่!', '(plugs in) ...Still loud! STILL LOUD!', { wait: 2.6 }],

@@ -22,6 +22,16 @@ const height = (x, y, up) => {
   const land = cutLand(x, -y);
   return up > land + 1.5 ? up : land;
 };
+// Of two carriageways the right edge of one can lie on the other: nobody puts a post there
+const driven = (e, x, y) => {
+  for (const l of net.edges.values())
+    for (const q of l) {
+      if (q === e || Math.abs(q.X[0] - x) > q.len + 20 || Math.abs(q.Y[0] - y) > q.len + 20) continue;
+      const r = net.on(q, x, y);
+      if (r && Math.abs(r.o) < q.w / 2 - 0.2) return true;
+    }
+  return false;
+};
 function place(eye) {
   at = { x: eye.x, z: eye.z };
   known = net.junctions;
@@ -34,6 +44,7 @@ function place(eye) {
     kinds = [];
   const put = (kind, way, p, o, slot) => {
     const [x, y, up, t] = net.at(way, p, o);
+    if (kind === 'signal2' && driven(way.e, x, y)) return;
     kinds.push(pile.kind(kind));
     rows.push(x, height(x, y, up), -y, t, 1, 1, 1, slot, 1, 1, 1, 0.5, 0, 0, 0, 0);
   };

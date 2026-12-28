@@ -46,6 +46,13 @@ class Table {
     t.needsUpdate = true;
     return at;
   }
+  /** row i at another height: what a car has run into goes under the ground (js/th/roadside/sets.js) */
+  raise(i, y) {
+    const t = this.t.value;
+    t.image.data[i * 12 + 1] = y;
+    t.addLayerUpdate(Math.floor(i / EACH));
+    t.needsUpdate = true;
+  }
   empty() {
     this.n = 0;
     this.age++;
@@ -261,6 +268,7 @@ export class Field {
       };
     s.make(put);
     s.make = null;
+    const cast = new Map(); // whose shadows start where
     // shadows of the bigger parts are cast by plain boxes and drums of the same size
     for (const [k, a] of [...L]) {
       const p = this.pools.get(k);
@@ -269,6 +277,7 @@ export class Field {
       const { min, max } = p.box;
       let o = L.get('*' + p.shape);
       if (!o) L.set('*' + p.shape, (o = []));
+      cast.set(k, ['*' + p.shape, o.length]);
       for (let i = 0; i < a.length; i += 12) {
         const c = Math.cos(a[i + 3]),
           q = Math.sin(a[i + 3]),
@@ -293,6 +302,10 @@ export class Field {
       }
     }
     s.rows = [...L].map(([k, a]) => ({ p: this.pools.get(k), a: new Float32Array(a), at: 0, age: -1 })); // at: where in the table, while age is the table's
+    for (const own of s.rows) {
+      const c = [...cast].find(([k]) => this.pools.get(k) === own.p)?.[1];
+      if (c) own.cast = [s.rows.find((q) => q.p === this.pools.get(c[0])).a, c[1]];
+    }
   }
   // refill after the eye has moved; ms limits how long new sites may take to make
   update(eye, ms = 2) {
@@ -388,6 +401,35 @@ export class Field {
         z = a[i + 2] - eye.z;
       if (x * x + y * y + z * z > q * q || !p.room(1)) continue;
       for (let j = 0, k = p.n++ * 12; j < 12; j++) p.arr[k + j] = a[i + j];
+    }
+  }
+  /** f(name, own, i) for every copy of the kinds in `names` within r metres; own.a holds their rows from i on, in Bangkok's metres */
+  each(x, z, r, names, f) {
+    for (const s of this.sites) {
+      if (!s.rows || Math.abs(s.x - x) > r + s.r || Math.abs(s.z - z) > r + s.r) continue;
+      for (const own of s.rows)
+        if (names.has(own.p.name))
+          for (let i = 0; i < own.a.length; i += 12)
+            if (Math.abs(own.a[i] - x) < r && Math.abs(own.a[i + 2] - z) < r) f(own.p.name, own, i);
+    }
+  }
+  /** one copy by dy metres up or down, with its shadow, at once and for all that is filled later */
+  shift(own, i, dy) {
+    const { a, cast } = own;
+    a[i + 1] += dy;
+    if (own.age === this.parts.rows.age) this.parts.rows.raise(own.at + i / 12, a[i + 1]);
+    if (!cast) return;
+    const [b, from] = cast,
+      k = from + i;
+    b[k + 1] += dy;
+    for (const p of this.pools.values()) {
+      if (!(p instanceof Shade)) continue;
+      for (let j = 0; j < p.n * 12; j += 12)
+        if (p.arr[j] === b[k] && p.arr[j + 2] === b[k + 2] && p.arr[j + 4] === b[k + 4] && p.arr[j + 5] === b[k + 5]) {
+          p.arr[j + 1] = b[k + 1];
+          p.buf.addUpdateRange(j, 12);
+          p.buf.needsUpdate = true;
+        }
     }
   }
   /** a kind that is put away for a while, umbrellas in the dry */

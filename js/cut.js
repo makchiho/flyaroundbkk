@@ -81,8 +81,37 @@ function mark(Q, c) {
       if (into(Q, i, E, M)) m += 1 + Math.abs(Math.sin(Q[i] * 1.7 + Q[i + 1] * 2.3 + Q[i + 2] * 5.1 + Q[i + 3] * 3.7 + Q[i + 4] * 4.9 + Q[i + 5] * 7.3 + Q[i + 6])); // prettier-ignore
   return m;
 }
-hooks.cell.push((cell) => cell.wild && version++);
-hooks.drop.push((cell) => cell.wild && version++);
+// A road belongs to the cell of its middle and may be kilometres long: the cells it runs through ask for it too, or a motorway lies under the grass
+const spans = new WeakMap(); // cell -> how far its flat roads go from its middle: [west, south, east, north]
+function span(cell) {
+  let b = spans.get(cell);
+  if (!b) {
+    spans.set(cell, (b = [0, 0, 0, 0]));
+    for (const L of [...(cell.plan?.cars || []), ...(cell.plan?.lanes || [])])
+      if (L.g && !(L.f & TUNNEL) && L.c <= 8.5)
+        for (let i = 0; i < L.x.length; i++) {
+          b[0] = Math.min(b[0], L.x[i]);
+          b[1] = Math.min(b[1], L.y[i]);
+          b[2] = Math.max(b[2], L.x[i]);
+          b[3] = Math.max(b[3], L.y[i]);
+        }
+  }
+  return b;
+}
+const OUT = S / 2 + WIDEST + 10, // with half the width of the widest
+  enters = (c, cell) => {
+    const [w, s, e, n] = span(c),
+      dx = midE(c) - midE(cell),
+      dy = midN(c) - midN(cell);
+    return c !== cell && c.wild && w + dx < OUT && e + dx > -OUT && s + dy < OUT && n + dy > -OUT;
+  };
+function changed(cell) {
+  if (!cell.wild) return;
+  version++;
+  for (const c of cells.values()) if (c.wild && enters(cell, c)) beds.delete(c);
+}
+hooks.cell.push(changed);
+hooks.drop.push(changed);
 // Everything in flat arrays: a list for each square, grown one by one, took ten milliseconds in a dense cell
 function sort(cell) {
   let n = 0,
@@ -104,26 +133,34 @@ function sort(cell) {
     P[i + 6] = half;
     K[n++] = kind;
   };
-  for (const L of [...(cell.plan.cars || []), ...(cell.plan.lanes || [])]) {
-    if (!L.g || L.f & TUNNEL || L.c > 8.5) continue;
-    if (L.h) {
-      // a low bridge along a hillside: the ground is taken away where it stands above the deck, and never filled up
-      for (let i = 1; i < L.x.length; i++)
-        if (Math.min(L.h[i - 1], L.h[i]) < 4)
-          put(L.x[i - 1], L.y[i - 1], L.g[i - 1] + L.h[i - 1] - 0.4, L.x[i], L.y[i], L.g[i] + L.h[i] - 0.4, L.w / 2 + SHOULDER, -1); // prettier-ignore
-      continue;
+  // the roads of cell c, dx and dy from this one's middle; of another cell's only what comes in here
+  const roads = (c, dx, dy) => {
+    const add = (L, i, up, half, kind) => {
+      const [ax, ay, bx, by] = [L.x[i - 1] + dx, L.y[i - 1] + dy, L.x[i] + dx, L.y[i] + dy];
+      if (c !== cell && (Math.max(ax, bx) < -OUT || Math.min(ax, bx) > OUT || Math.max(ay, by) < -OUT || Math.min(ay, by) > OUT)) return;
+      put(ax, ay, L.g[i - 1] + (up ? L.h[i - 1] - 0.4 : 0), bx, by, L.g[i] + (up ? L.h[i] - 0.4 : 0), half, kind);
+    };
+    for (const L of [...(c.plan?.cars || []), ...(c.plan?.lanes || [])]) {
+      if (!L.g || L.f & TUNNEL || L.c > 8.5) continue;
+      if (L.h) {
+        // a low bridge along a hillside: the ground is taken away where it stands above the deck, and never filled up
+        for (let i = 1; i < L.x.length; i++) if (Math.min(L.h[i - 1], L.h[i]) < 4) add(L, i, true, L.w / 2 + SHOULDER, -1);
+        continue;
+      }
+      if (L.f & (4 | BRIDGE)) continue;
+      for (let i = 1; i < L.x.length; i++) add(L, i, false, L.w / 2 + SHOULDER, L.f & (8 | 128) || L.c > 6.5 ? 0 : 1);
     }
-    if (L.f & (4 | BRIDGE)) continue;
-    for (let i = 1; i < L.x.length; i++)
-      put(L.x[i - 1], L.y[i - 1], L.g[i - 1], L.x[i], L.y[i], L.g[i], L.w / 2 + SHOULDER, L.f & (8 | 128) || L.c > 6.5 ? 0 : 1);
-  }
+  };
+  roads(cell, 0, 0);
   const E = midE(cell),
     M = midN(cell);
   for (const Q of more.values())
     for (let i = 0; i < Q.length; i += 7)
       if (into(Q, i, E, M)) put(Q[i] - E, Q[i + 1] - M, Q[i + 2], Q[i + 3] - E, Q[i + 4] - M, Q[i + 5], Q[i + 6], 0);
+  const own = n * 7; // what comes from other cells they have told the land themselves
+  for (const c of cells.values()) if (enters(c, cell)) roads(c, midE(c) - E, midN(c) - M);
   P = P.slice(0, n * 7);
-  for (let i = 0; i < P.length; i += 7) {
+  for (let i = 0; i < own; i += 7) {
     const R = P[i + 6] + WIDEST;
     gives(E + Math.min(P[i], P[i + 3]) - R, M + Math.min(P[i + 1], P[i + 4]) - R, E + Math.max(P[i], P[i + 3]) + R, M + Math.max(P[i + 1], P[i + 4]) + R, Math.min(P[i + 2], P[i + 5]), Math.max(P[i + 2], P[i + 5])); // prettier-ignore
   }

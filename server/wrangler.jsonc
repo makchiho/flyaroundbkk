@@ -12,6 +12,9 @@
       { "name": "GATE", "class_name": "Gate" },
       { "name": "HALL", "class_name": "Hall" },
     ],
+    // A new upload reaches those who are in at once: the line breaks and their page knocks again by itself. Left out, Cloudflare may take
+    // 300 seconds, and so long OPEN = no would leave people in
+    "code_update_strategy": { "mode": "immediate" },
   },
   "exports": {
     "Gate": { "type": "durable-object", "storage": "sqlite" },
@@ -21,7 +24,7 @@
   "ratelimits": [{ "name": "DOOR", "namespace_id": "8791", "simple": { "limit": 20, "period": 60 } }],
   "vars": {
     // the pages that may connect (here on this machine dev.sh adds localhost), and a switch to close the world at once: "no" (it can be set on the dashboard as well)
-    "ORIGINS": "https://flyaroundbkk.vercel.app",
+    "ORIGINS": "https://flyaroundbkk-test.pk-code-pk.workers.dev https://flyaroundbkk.vercel.app",
     "OPEN": "yes",
     // "yes": an open world as well, where strangers meet. "no": only rooms, for those who have the link (docs/thailand/SAFETY.md)
     "WORLD": "no",
