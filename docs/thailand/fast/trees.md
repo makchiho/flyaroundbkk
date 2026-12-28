@@ -59,6 +59,8 @@ Dots that differ by more than 24: the same picture taken twice (wind, waves, peo
 836 / 895, 356 / 461, 21 / 22, 534 / 538, 654 / 661. So leaving them out cannot be seen. The fewer pieces move edges by a dot (up to 3,291 dots of
 518,400 at Khao Yai); looked at side by side, enlarged 2.5 times, no difference was found.
 
+The pair from Khao Yai, before above and after below: docs/thailand/shots/trees-grass-pair.jpg.
+
 The stubble field has nothing to leave out: a tuft stands in nearly every square.
 
 Its own cost on this machine, in a frame that asks: 0.3 ms in the middle, 0.8 ms at most, for each of the two (grass, crowns). Standing still it
