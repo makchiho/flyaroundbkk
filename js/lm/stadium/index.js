@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { later } from '../../hooks.js';
-import { paint } from './skin.js';
+import { paint, parts } from './skin.js';
 import { ground as turf } from './turf.js';
 import { ground } from './ground.js';
 import { evening, U } from './light.js';
@@ -34,11 +34,13 @@ let built = false,
   still = false,
   people = false;
 // The far mesh is in three parts: ribs, stairs and small things, left out from afar; the bowl; plain blocks, left out once the kit has built the real ones.
-let far, thin, ours, kit, remote;
+let far, kit, remote; // far: the shapes by program, each with where its small things end (thin) and the plain blocks begin (ours)
 function trim() {
   if (!far) return;
-  const from = remote ? thin : 0;
-  far.g.setDrawRange(from, kit ? ours - from : Infinity);
+  for (const { o, thin, ours } of far) {
+    const from = remote ? thin : 0;
+    o.g.setDrawRange(from, kit ? ours - from : Infinity);
+  }
   E.shadowsDirty();
 }
 function show(o, on) {
@@ -66,6 +68,7 @@ function run(gen, m, done) {
 }
 export function init(ctx) {
   still = ctx.still;
+  let thin, ours;
   run(
     function* (m) {
       frame.ribs(m);
@@ -92,7 +95,10 @@ export function init(ctx) {
     },
     bowl.site(),
     (m) => {
-      far = E.stay(m.geo(), ...paint({ band: [0, 0, ...FADE] }), 0, 'stadium');
+      far = parts(m.geo()).map(({ g, of, at }) => {
+        const marks = { thin: at(thin), ours: at(ours) };
+        return { o: E.stay(g, ...paint({ band: [0, 0, ...FADE], of }), 0, 'stadium'), ...marks };
+      });
       trim();
     },
   );
@@ -111,10 +117,12 @@ export function init(ctx) {
 const put =
   (band, needs, shade, wide = 0) =>
   (m) => {
-    const [a, b] = paint({ band }),
-      o = E.stay(m.geo(), a, shade ? b : null, 0, 'stadium near');
-    show(o, false);
-    near.push({ o, reach: band[1] + wide, needs });
+    for (const { g, of } of parts(m.geo())) {
+      const [a, b] = paint({ band, of }),
+        o = E.stay(g, a, shade ? b : null, 0, 'stadium near');
+      show(o, false);
+      near.push({ o, reach: band[1] + wide, needs });
+    }
   };
 function build() {
   const seats = [...FADE, 0, 0],

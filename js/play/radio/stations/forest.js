@@ -5,14 +5,14 @@ import { Song } from '../song.js';
 import { SCALE, chart, over, tune, ladder, voice, closest } from '../theory.js';
 import { bed } from '../air.js';
 export const slot = 168;
-export const names = { titles: [['เทปจากเขาใหญ่', 'The Forest Tape']], bands: [['เทปคาสเซ็ต ปี 2541', 'A cassette, 1998']] };
+export const names = { titles: [['เสียงป่าเขาใหญ่', 'Forest sounds']], bands: [['ธรรมชาติ', 'nature']] };
 export const talk = () => null; // whoever holds the microphone keeps quiet
 const SIDES = [dawn, stream, night, noon];
 const TITLES = [
-  ['แม่ทองคำเริ่ม แล้วอีกตัวก็ตอบ', 'She Begins, He Answers'],
-  ['ลำธารหลังฝน', 'The Stream After Rain'],
-  ['ตีสามในป่า', 'Three in the Morning'],
-  ['เที่ยงวันบนยอดไม้', 'Noon in the Treetops'],
+  ['ชะนีร้องตอนเช้า', 'Gibbons at Dawn'],
+  ['ลำธารหลังฝน', 'Stream After Rain'],
+  ['ป่าตอนกลางคืน', 'The Forest at Night'],
+  ['ป่าตอนเที่ยง', 'The Forest at Noon'],
 ];
 export function compose(seed, n = seed) {
   const k = ((n % 4) + 4) % 4,

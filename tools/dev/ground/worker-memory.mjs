@@ -1,8 +1,10 @@
 // node --expose-gc tools/dev/ground/worker-memory.mjs [lon,lat ...]: what js/land/worker.js holds on to on a phone, where one worker does both the
 // heights and the colours: the pieces round a place asked for in the order of js/land/stream.js. Pictures are empty ones of the true size.
-// `held`: what is still in use after a job (Mbyte of tables), `peak`: the most there was at once without a tidy machine.
-import { readFileSync } from 'node:fs';
+// `sum`: a checksum of all pieces, to see that a change leaves the land as it was, byte for byte. RAW=1: no cleaning by hand in between, so that `held` and
+// `peak` are what the engine lets lie. `held`: what is still in use after a job (Mbyte of tables), `peak`: the most there was at once without a tidy machine.
+import { readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 globalThis.fetch = async (u) => {
   try {
     return new Response(readFileSync(fileURLToPath(String(u).split('?')[0])));
@@ -10,16 +12,29 @@ globalThis.fetch = async (u) => {
     return new Response(null, { status: 404 });
   }
 };
+// (the picture of the whole country has another size)
+const dots = (b) => (b.size === FAR ? { width: 1976, height: 3504, close() {} } : { width: 2048, height: 2048, close() {} }),
+  FAR = statSync(new URL('../../../th/land/far.webp', import.meta.url)).size;
 globalThis.createImageBitmap = async (b, x, y, w, h, how) =>
-  typeof x === 'number'
-    ? { width: how?.resizeWidth ?? w, height: how?.resizeHeight ?? h, close() {} }
-    : { width: x?.resizeWidth ?? 2048, height: x?.resizeHeight ?? 2048, close() {} };
+  typeof x === 'number' ? { width: how?.resizeWidth ?? w, height: how?.resizeHeight ?? h, close() {} } : dots(b);
+// dots that say where in the picture they lie
 globalThis.OffscreenCanvas = class {
   constructor(w, h) {
     Object.assign(this, { width: w, height: h });
   }
   getContext() {
-    return { drawImage() {}, getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) };
+    let [X, Y, W] = [0, 0, 0];
+    return {
+      canvas: this,
+      drawImage: (p, x, y) => ([X, Y, W] = [-x, -y, p.width]),
+      getImageData(x, y, w, h) {
+        const data = new Uint8ClampedArray(w * h * 4);
+        for (let r = 0, q = 0; r < h; r++)
+          for (let c = 0; c < w; c++)
+            for (let k = 0; k < 4; k++, q++) data[q] = (((c + X) * 31 + (r + Y) * 57 + k * 83 + W) * 7919) >> 6;
+        return { data };
+      },
+    };
   }
 };
 globalThis.onmessage = null;
@@ -45,6 +60,7 @@ for (const at of process.argv.slice(2).length ? process.argv.slice(2) : ['98.295
   let held = 0,
     peak = 0,
     jobs = 0;
+  const sum = createHash('sha256');
   const by = {},
     t0 = Date.now();
   for (;;) {
@@ -70,9 +86,10 @@ for (const at of process.argv.slice(2).length ? process.argv.slice(2) : ['98.295
       k ? { do: l ? 'tint' : 'close', step: w.step, fine: l < 3, month: 11, r: q.r } : { do: 'heights', l, step: w.step, r: q.r },
     );
     if (o.err) throw new Error(o.err);
+    for (const v of Object.values(o)) if (ArrayBuffer.isView(v)) sum.update(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
     peak = Math.max(peak, mb());
     w.got(q);
-    globalThis.gc();
+    if (!process.env.RAW) globalThis.gc();
     const now = mb(),
       name = (k ? 'colours ' : 'heights ') + l;
     held = Math.max(held, now);
@@ -88,6 +105,8 @@ for (const at of process.argv.slice(2).length ? process.argv.slice(2) : ['98.295
     Math.round(held),
     'peak',
     Math.round(peak),
+    'sum',
+    sum.digest('hex').slice(0, 16),
     JSON.stringify(by),
   );
 }

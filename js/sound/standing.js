@@ -31,6 +31,8 @@ const { min, max, floor, cos, PI, abs } = Math,
 export const KINDS = {
   // temples
   bell: () => [now('temple.bell', 45, sum(0.55, about(17.5, 2)), 0.7)],
+  // a great bell in a tower by a river, heard on the other bank: as loud as the others beside it, but it carries (give it r: 160)
+  'far bell': () => [{ ...now('temple.bell', 45, sum(0.55, about(17.5, 2)), 0.8), ref: 60 }],
   bells: () => [go('temple.chimes')],
   'beach bar': () => [], // the radio of the bar and its bottles (beach.js), from half past nine in the morning to one at night
   'street music': () => [], // guitars in the evening, { n: 3 } with a drum or one alone (buskers.js)
@@ -79,7 +81,7 @@ export const KINDS = {
   fountain: () => [go('water.stream', always, 0.7)],
   surf: () => [now('sea.wave', 7, always, 0.8), go('water.lap', always, 0.6)],
   // a sea that lies too far off to see its waves: r reaches to where one listens
-  'far sea': () => [{ ...go('sea.far'), ref: 100 }],
+  'far sea': () => ['sea.far', 'sea.swell'].map((n) => ({ ...go(n), ref: 100 })),
   // rock full of holes: the wind over their rims, water that moves a little at the bottom, a drop now and then
   // what one walks on, for the steps of all: boards of js/play/solid.js sound as this within r (js/mod/sound.js)
   'bamboo floor': () => [],

@@ -2,6 +2,8 @@
 // what grows where. Nothing grows on a road or in a house, and round a house the earth is trodden.
 import { mapIndex, mapTile, has } from './mapfiles.js';
 import * as H from './height.js';
+import { drop } from './spent.js';
+import { scrap } from '../row.js';
 import { strip } from '../th/houses/strip.js';
 import { kept, covers, soil } from '../th/pads.js';
 const { WEST, SOUTH } = H;
@@ -11,6 +13,10 @@ export const NEAR = 1, // twenty steps from a house: whatever the map says, no j
   TRACK = 4,
   ROAD = 5,
   HOUSE = 6;
+// a map tile that has been read out
+const spent = (T) => {
+  for (const k in T) scrap(T[k]);
+};
 const SIDE = 5000,
   N = 2048,
   Q = N / SIDE,
@@ -117,7 +123,13 @@ function edges(a, b) {
   const k = a + '_' + b;
   let t = leaving.get(k);
   if (!t) {
-    t = has(a, b) ? mapTile(a, b).then((T) => (T ? over(T) : [])) : Promise.resolve([]);
+    t = has(a, b)
+      ? mapTile(a, b).then((T) => {
+          const out = T ? over(T) : [];
+          spent(T);
+          return out;
+        })
+      : Promise.resolve([]);
     t.catch(() => leaving.delete(k));
   }
   leaving.delete(k);
@@ -153,6 +165,7 @@ async function whole(a, b) {
   strip(T, w, s, { at: H.at, kind: H.kind });
   const o = draw(T),
     next = [];
+  spent(T);
   for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) next.push([i * SIDE, j * SIDE, edges(a + i, b + j)]);
   for (const [X, Y, e] of next)
     for (const [ax, ay, bx, by, r, f] of await e.catch(() => [])) {
@@ -167,7 +180,11 @@ function table(a, b) {
   if (t === undefined) t = has(a, b) ? whole(a, b) : null;
   tables.delete(k);
   tables.set(k, t);
-  while (tables.size > keep.most) tables.delete(tables.keys().next().value);
+  while (tables.size > keep.most) {
+    const old = tables.keys().next().value;
+    drop(tables.get(old));
+    tables.delete(old);
+  }
   return t;
 }
 /**
@@ -203,7 +220,7 @@ export async function built(E0, N0, E1, N1) {
             y0 = SOUTH + (b + v) * SIDE;
           if (E1 < x0 - FAR || E0 > x0 + SIDE + FAR || N1 < y0 - FAR || N0 > y0 + SIDE + FAR) continue;
           const k = u + '_' + v;
-          if (!t.next.has(k)) t.next.set(k, mapTile(a + u, b + v).then((q) => q && roads(t, q, u * SIDE, v * SIDE), () => {})); // prettier-ignore
+          if (!t.next.has(k)) t.next.set(k, mapTile(a + u, b + v).then((q) => (q && roads(t, q, u * SIDE, v * SIDE), spent(q)), () => {})); // prettier-ignore
           await t.next.get(k);
         }
     }),

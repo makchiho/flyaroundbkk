@@ -96,6 +96,13 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
 - `plots.js` the empty plots of a town: 9 to 70 m between two houses or lanes get a wall of blocks, old roofing iron or posts and wire behind the pavement,
   one piece left open, now and then a board (land for sale, to let). Longer gaps stay open (a park or a field, the map does not say which). `paved(C, l)`
   tells how wide the pavement of a line is: no crash barrier (unless the land falls away), no guide post stands on one. Models in `models/plots.js`.
+- `walks.js` comes last and only fills: where nothing stands for some 10 m of a town's pavement, a bench between tubs, bins, scooters or the cabinet of
+  the telephone (`telBox`, models/plots.js). Not in Bangkok.
+- `strings.js`: the bulbs over a market and in its tents go off half an hour after its last stand (kinds `festoonOut`, `tentOut`: the same without light).
+  Who minds a stand goes home when it is under its sheet (stalls.js), and the tables beside it empty with it (company.js).
+- Shops by the hour: `js/shade/opening.js`, one sum for the painted walls, the near houses, the goods and light before the doors and the upright signs. Three
+  turns of trades (`TURN`); in an ordinary town about half are shut at nine, noodles and the corner store last. `LIVELY` lists where the evening is long:
+  there, and in Bangkok, the older rule holds number for number (`calm()` is 0).
 - `glow.js` pools of lamplight on open ground, one draw call; lamps that stand close share the ground. `addLamps` alone only draws the points of light seen from afar.
   A pool follows the ground: slope, bend along both axes and twist from eight heights, within 8 cm on the slopes of Samet; as a flat disc it was cut off hard.
 - `terrain.js` keeps two tiles of land at most (up to 18 MB each) and nothing four seconds after the last cell. The sheet of the whole country (14 MB) comes only

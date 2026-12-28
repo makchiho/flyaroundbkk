@@ -109,6 +109,7 @@ export class Place {
     this.passed = false; // has it given all of them?
     this.level = null; // viewer: everything at this level whatever the distance
     this.eye = [0, 1e6, 0];
+    this.pace = 0;
     this.clock = 0;
     this.state = 'new';
     this.tally = { far: 0, near: 0, close: 0, parts: 0 }; // triangles at levels 0, 1 and 2
@@ -868,7 +869,8 @@ export class Place {
     let size = 0;
     for (let i = 0; i < c.n; i++)
       size += max(a[(c.first + i) * WORDS + 4], a[(c.first + i) * WORDS + 5], a[(c.first + i) * WORDS + 6]) / c.n;
-    const near = c.near * (this.small ? 0.6 : 1), close = this.small ? min(c.close * 0.6, FINEST / max(size, 0.5)) : c.close; // prettier-ignore
+    c.size = max(size, 0.5);
+    const near = c.near * (this.small ? 0.6 : 1), close = this.small ? min(c.close * 0.6, FINEST / c.size) : c.close; // prettier-ignore
     c.r = [near, near * 1.12, close, close * 1.12];
     // on phones the finer ones come and go: see fetch()
     const levels = this.rough ? [0] : this.small ? (c.solid ? [0, 1] : [0]) : c.close ? [0, 1, 2] : [0, 1];
@@ -891,10 +893,11 @@ export class Place {
   // nearest: metres to the nearest of the row, as for a thing of size 1, less what the eye may go meanwhile
   comeAndGo(c, nearest) {
     if (!c.done) return;
+    const lead = (this.pace * 1.5) / c.size; // what the eye covers in the time a phone may take to make one
     for (const level of c.close ? [1, 2] : [1]) {
       const r = c.r[level * 2 - 1];
-      if (!c.got[level] && nearest < r * 1.15) this.fetch(c, level);
-      if (c.got[level] !== 2 || nearest < r * 1.4 + 6) continue;
+      if (!c.got[level] && nearest < r * 1.15 + lead) this.fetch(c, level);
+      if (c.got[level] !== 2 || nearest < r * 1.4 + 6 + lead) continue;
       if (c.lists[level]) this.pool.drop(c.lists[level].m);
       c.lists[level] = null;
       c.got[level] = 0;
@@ -962,7 +965,10 @@ export class Place {
     if (this.state !== 'on') return;
     const [x, z] = this.toLocal(eye.x, eye.z),
       y = eye.y - this.y0,
-      leap = hypot(x - this.eye[0], y - this.eye[1], z - this.eye[2]) > 60;
+      far = hypot(x - this.eye[0], y - this.eye[1], z - this.eye[2]),
+      leap = far > 60;
+    // metres a second, falling slowly: whoever comes fast needs the finer copies earlier, see comeAndGo()
+    if (dt > 0) this.pace = leap ? 0 : max(min(far / dt, 40), this.pace * (1 - min(1, dt)));
     this.eye = [x, y, z];
     this.look.u.uEyeL.value.set(x, y, z);
     if (!this.lived && !this.hidden) {

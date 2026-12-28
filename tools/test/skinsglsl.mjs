@@ -19,6 +19,7 @@ if (!names.length) throw new Error('no such place');
 // places whose files make a material of their own, beside the kit's: each has to be made in page() below
 const OWN = [
     'erawan-falls/mist.js',
+    'thi-lo-su/rainbow.js',
     'lanna/yipeng.js',
     'market/smoke.js',
     'hot-waterfall/rings.js',
@@ -158,6 +159,7 @@ async function page({ names, loud }) {
     [[0, 0, 0, 1, 0, 1]],
     [[0, 0, 0, 1]],
   );
+  (await import('/js/th/thi-lo-su/rainbow.js')).rainbow({ id: 'bow', look: materials('bow'), pose() {} }, [[0, 0, 9, 1], [9, 0, 9, 1]], 0, [1, 0, 0]); // prettier-ignore
   (await import('/js/th/nakhon-pathom/bulbs.js')).bulbs({ id: 'bulbs', look: materials('bulbs'), pose() {} }, [[0, 0, 0]]);
   (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible = true;
   (await import('/js/th/yasothon-rockets/trail.js'))

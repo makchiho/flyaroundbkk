@@ -207,6 +207,24 @@ export function plan(course, stations, rules) {
     back: rules.single || rules.free ? n : 0, // turns from setting out to setting out again
   };
 }
+/**
+ * The timetable of a train that runs on the rails of others and has to fit in between them: for each kind its stops from end to end,
+ * [{ s, meet, dwell, station }], meet: at how many half turns it is there, null for stops in between. At the last one it turns and goes back as it came.
+ */
+export function given(course, kinds, lists, rules) {
+  const half = rules.H / 2,
+    lim = limits(course, rules.top, rules.side, rules.slow);
+  const tables = kinds.map((k, i) => {
+    const stops = lists[i],
+      T = table(lim, stops, half, k.top);
+    T.T[T.T.length - 1] = stops.at(-1).meet * half;
+    return { ...T, stops, id: k.id };
+  });
+  const meets = lists[0]
+    .filter((q) => q.meet !== null)
+    .map((q) => ({ s: q.s, n: q.meet, station: q.station, end: q.meet === 0 }));
+  return { H: rules.H, tables, meets, phase: rules.phase, order: rules.order, total: rules.back * half, back: rules.back };
+}
 // A voyage from the first of these stops to the last: [{ s, dwell, station }], ends included -> a table that starts at 0 and lasts `total`
 export function voyage(course, stops, rules) {
   const lim = limits(course, rules.top, rules.side, null, 1.6, rules.step),

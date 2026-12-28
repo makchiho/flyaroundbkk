@@ -400,7 +400,7 @@ export class Beast {
       this.dish = dish(h.site.food, x, I.top ?? this.y, z, c.hour, w.scene, this.s);
     }
     if (!this.dish) return null;
-    const q = course(this.s, c.T, (this.meal ??= {}));
+    const q = course(this.s, this.m, c.T, (this.meal ??= {}));
     q.yaw = atan2(-(this.dish[2] - z), this.dish[0] - x);
     if (this.piece !== q.n) ((this.piece = q.n), (this.fruit = fruit(this.s, q.n)));
     return q;
