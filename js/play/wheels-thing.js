@@ -237,8 +237,8 @@ export class Thing {
       if (this.met.size > 60) this.met.clear();
       this.met.set(key, this.clock);
       const m = o.mass ?? 65,
-        // what one of them costs is under five in a hundred, and even a small bike keeps most of what it had
-        cost = min((m / (m + S.mass)) * 0.7, S.two || S.mass < 300 ? 0.14 : 0.045) * min(1, hard / max(speed, 0.1)),
+        // what one of them costs is three in a hundred, so that ten in a row do not stop it, and even a small bike keeps most of what it had
+        cost = min((m / (m + S.mass)) * 0.7, S.two || S.mass < 300 ? 0.14 : 0.03) * min(1, hard / max(speed, 0.1)),
         off = cl(w / wide, -1, 1), // to the right of the middle
         out = front ? off * 0.45 * speed + (off < 0 ? -0.4 : 0.4) : 0,
         k = front ? 0.82 : 0.55,
