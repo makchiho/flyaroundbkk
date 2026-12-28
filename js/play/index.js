@@ -944,8 +944,9 @@ export function update(dt) {
       use = play.input.use;
     spent = false;
     play.step(Math.min(dt, 0.1));
-    // whoever has just got in: until its first step a vehicle is not drawn, nor who sits in it, and both would blink
-    if (play.ride && play.ride !== had) {
+    // whoever has just got in: until its first step a vehicle is not drawn, nor who sits in it, and both would blink. Whoever has just got out
+    // is already on the bank, and the body would sit in the boat for one more picture
+    if (play.ride !== had && (play.ride || play.mode === 'foot')) {
       play.input.use = false; // that press is spent: else who gets on beside the door is off again at once
       play.step(1 / 240);
     }
