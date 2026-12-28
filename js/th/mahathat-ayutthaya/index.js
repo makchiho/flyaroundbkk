@@ -54,7 +54,7 @@ export function* build(P) {
     // tiers of laterite below, brick above; steep flights at the ends of the arms
     g.push().move(0, T2, 0);
     old(g, 0.04, 0.35, 0.9, 'laterite', 0x8a5a44);
-    yield* worn(g, CROSS, [[0, 0], [0, 0.5], [-0.35, 0.7], [-0.35, 1.5], [-0.1, 1.75], [-0.1, 2.2], [-0.9, 2.3]], { seed: 3, wear: 0.24, lid: false, holes: 0.24 }); // prettier-ignore
+    yield* worn(g, CROSS, [[0, -0.08], [0, 0.5], [-0.35, 0.7], [-0.35, 1.5], [-0.1, 1.75], [-0.1, 2.2], [-0.9, 2.3]], { seed: 3, wear: 0.24, lid: false, holes: 0.24 }); // prettier-ignore
     old(g, 0.07, 0.4, 0.85);
     yield* worn(g, CROSS, [[-1, 2.2], [-1, 2.7], [-1.35, 2.9], [-1.35, 3.9], [-1.1, 4.1], [-1.1, 4.6], [-2, 4.7]], { seed: 4, wear: 0.24, holes: 0.26 }); // prettier-ignore
     const top = broken(5, 5, 9, { side: 200, tilt: 0.5, lobes: 1.6, step: 0.6 });
@@ -76,7 +76,7 @@ export function* build(P) {
     }
   });
   // ---- towers round it: four at the corners, a ring of small ones, four at the corners of the court ----
-  many('corner towers', [[-11.6, 12.7, 3.6, 0.52, 'bell', 1.5, 40], [11.9, 12.6, 3.7, 1, 'bell', 2.2, 120], [-11.8, -12.3, 3.7, 0.7, 'bell', 1.2, 250], [11.7, -12.4, 3.7, 0.43, 'bell', 0.8, 10]].map((q) => [...q, { y: T2, h: 15.5, cell: 1.7 }]), { near: 180 }); // prettier-ignore
+  many('corner towers', [[-11.6, 12.7, 3.6, 0.52, 'bell', 1.5, 40], [11.9, 12.6, 3.7, 1, 'bell', 2.2, 120], [-11.8, -12.3, 3.7, 0.7, 'bell', 1.2, 250], [11.7, -12.4, 3.7, 0.43, 'bell', 0.8, 10]].map((q) => [...q, { y: T2 - 0.05, h: 15.5, cell: 1.7 }]), { near: 180 }); // prettier-ignore
   const small = [[-19.6, 20.8, 0.38], [-11.6, 21, 0.55], [-3.3, 20.9, 0.22], [4.7, 21.1, 0.3], [12.9, 20.9, 0.72], [19.8, 20.6, 0.42], [-19.6, 13, 0.3], [-19.6, 5.3, 0.6], [-19.6, -4.9, 0.36], [-19.6, -12.7, 0.2], [-19.7, -20.1, 0.5], [-12.4, -20.3, 0.28], [-4.9, -20.4, 0.62], [4.6, -20.2, 0.34], [12, -20.4, 0.46], [19.7, -20.3, 0.25], [19.8, -5.1, 0.66], [19.9, -12.9, 0.4], [19.9, 5.1, 0.24], [19.9, 12.8, 0.52]]; // prettier-ignore
   const ringed = ([x, z, left], i) => [
     x,
