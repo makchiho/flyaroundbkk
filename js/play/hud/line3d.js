@@ -6,6 +6,7 @@ import { hooks } from '../../hooks.js';
 import { ground, ready } from '../solid.js';
 import { land } from '../../land/index.js';
 import { ONEWAY } from '../route.js';
+import { clear } from './clear.js';
 import { kept } from './save.js';
 import { play } from '../index.js';
 const { abs, hypot, min, max, floor, ceil, exp } = Math,
@@ -95,7 +96,7 @@ export class Line {
     this.n = 0;
     this.i = 0;
     this.run = 0; // metres along the route at point i of its line
-    this.pts = []; // E, N, height or null
+    this.pts = []; // E, N, height or null, one metre to the left where traffic goes both ways
     this.first = -1;
   }
   more(upTo) {
@@ -118,7 +119,13 @@ export class Line {
       let part = parts?.[0];
       for (const p of parts || []) if (p.at <= s) part = p;
       const lane = !part || part.f & ONEWAY ? 0 : LANE[part.c] || 0;
-      this.pts.push([line[i] + dx * l * f - dy * lane, line[i + 1] + dy * l * f + dx * lane, null]);
+      this.pts.push([
+        line[i] + dx * l * f - dy * lane,
+        line[i + 1] + dy * l * f + dx * lane,
+        null,
+        lane ? -dy : 0,
+        lane ? dx : 0,
+      ]);
       this.n++;
     }
   }
@@ -130,7 +137,16 @@ export class Line {
       g = ground(x, z, y + 0.6, FIXED),
       h = g ? g.y : land.at(x, z);
     // for good once the streets there have arrived. To ask is dear, and they arrive from here outwards: after a no nobody asks further on
-    if (this.asks > 0) ready(x, z) ? ((p[2] = h), this.asks--) : (this.asks = 0);
+    if (this.asks > 0 && !ready(x, z)) this.asks = 0;
+    if (this.asks > 0) {
+      p[2] = h;
+      this.asks--;
+      if (p[3] || p[4]) {
+        const d = clear((E, N) => ground(E - O.x, -N - O.z, h + 0.6, FIXED)?.kind, p[0], p[1], p[3], p[4]);
+        p[0] += p[3] * d;
+        p[1] += p[4] * d;
+      }
+    }
     return h;
   }
   /** now: way of way.js; me; ring: { E, N, r } to stand the light on instead of the goal, or null */
@@ -140,6 +156,7 @@ export class Line {
     u.uEx.value = this.E.sky?.uEx.value ?? 1;
     u.uTime.value = (u.uTime.value + dt) % 1000;
     if (r !== this.route) r ? this.follow(r) : (this.route = null);
+    way.drawn = r ? this.pts : null;
     band.visible = !!r;
     if (r) {
       const foot = me.by === 'foot',

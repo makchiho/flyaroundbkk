@@ -2756,7 +2756,10 @@ export function frame(dt, focus, dist) {
     const k = land.on ? Math.min(1, off / 12000) : 0;
     AIR.uEdge?.value.set(7000 + 38000 * k, 15000 + 20000 * k);
   }
-  camera.near = Math.max(camera.closest || 0.5, Math.min(30, Math.min(high, dist, Math.max(0, e.y)) * 0.06)); // (over deep water the surface is nearer than the bed)
+  camera.near = Math.max(
+    camera.closest || 0.5,
+    Math.min(30, Math.min(high, dist, Math.max(0, e.y - ((country.on && land.water?.(e.x, e.z)) || 0))) * 0.06),
+  ); // (over deep water the surface is nearer than the bed, also on a lake in the hills)
   camera.far = 90000;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();

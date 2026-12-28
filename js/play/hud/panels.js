@@ -277,8 +277,8 @@ export function panels({ me, S, ctx, hud }) {
   let chosen = null,
     first = true; // nobody has come down yet
   // At Siam, where the first flight goes, the nearest lane lies in the shade under the skytrain. Chosen by hand instead: open sky, the sun of
-  // the afternoon on the houses ahead and a free road. East, north, heading
-  const LANE = [483, -327, 0.14];
+  // the afternoon on the houses ahead and a free road, past the last side street that keeps the traffic waiting: 250 m to the first corner. East, north, heading
+  const LANE = [505.2, -170, 0.148];
   const away = (mode) => async () => {
     if (chosen) return void (chosen = mode); // changed their mind on the way
     // on foot in one movement, down behind the player (js/play/descent.js); into a seat there is no such way, so that is done in a blink

@@ -270,6 +270,16 @@
   font-size: 19px;
   opacity: 0;
 }
+/* the second key is another thing to do, not the next word */
+.h-ask span + kbd {
+  margin-left: 18px;
+}
+/* in a small window the passing word lies over the street's name: that one waits */
+@media (max-width: 1000px) {
+  #hud:not([data-hand='touch']):has(.h-line.on) > .h-road {
+    opacity: 0;
+  }
+}
 .h-line {
   left: 50%;
   bottom: calc(var(--b) + 64px);
@@ -548,12 +558,16 @@
 }
 /* what else one can do there: quieter, over it */
 .pad.use.also {
+  width: max-content;
   margin-bottom: 58px;
   border-color: rgba(255, 255, 255, 0.4);
   background: rgba(12, 16, 22, 0.5);
 }
 /* a phone on its side: beside the camera, not on it */
 @media (max-height: 480px) {
+  .pad.use.also {
+    margin: 0 var(--beside, 94px) 0 0; /* left of the first, whose width touch.js says */
+  }
   .for-drive .use,
   .for-boat .use {
     right: 48px;
@@ -1263,6 +1277,8 @@
   border-top: var(--thin);
 }
 .cards b {
+  display: block;
+  text-wrap: balance;
   font-weight: 500;
   font-size: 17px;
 }
@@ -1362,7 +1378,7 @@
   }
   .m-page {
     display: none;
-    padding: 12px var(--r) calc(var(--b) + 20px) var(--l);
+    padding: calc(env(safe-area-inset-top) + 6px) var(--r) calc(env(safe-area-inset-bottom) + 44px) var(--l);
   }
   #menu.on-page .m-page {
     display: block;
@@ -1370,11 +1386,14 @@
   #menu.on-page .m-words {
     display: none;
   }
-  .m-back {
+  .m-page .m-back {
     display: block;
-    min-width: 44px;
+    position: relative;
+    z-index: 1; /* the title reaches up into it */
+    min-width: 48px;
+    min-height: 48px;
     text-align: left;
-    font-size: 14px;
+    font-size: 16px;
     text-decoration: underline;
     text-underline-offset: 5px;
   }
@@ -1798,6 +1817,11 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 #hud[data-hand='touch']:has(.h-slip.on) :is(.h-road, .h-dial, .h-turn, .h-task, .h-money, .h-say) {
   opacity: 0;
 }
+@media (max-width: 380px) {
+  #hud[data-hand='touch'] .h-slip h3 {
+    font-size: 16px;
+  }
+}
 @media (max-height: 480px) {
   #hud[data-hand='touch'] .h-slip {
     right: calc(var(--r) + 116px);
@@ -1882,7 +1906,8 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 }
 /* the other words at the foot of the picture stand down meanwhile */
 /* one thing to read at a time: the keys wait for a passing word, and nothing lies over the pan while something is cooked */
-#hud:has(.h-line.on) > .h-keys,
+/* (in the first minute the line says where to and the keys under it how) */
+#hud:not(.first):has(.h-line.on) > .h-keys,
 #hud:has(.h-keys.on) > .h-road,
 #hud:has(.h-beat.on) > :is(.h-ask, .h-line, .h-keys, .h-road, .h-caption, .h-mini) {
   opacity: 0;
@@ -2098,7 +2123,7 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 .h-card h3 {
   margin: 0 0 10px;
   font-weight: 300;
-  font-size: 32px;
+  font-size: clamp(26px, 7.4vw, 32px);
   line-height: 1.12;
   text-wrap: balance;
 }
@@ -2621,21 +2646,24 @@ body:has(#go) #fly {
   left: 0;
   right: auto;
   bottom: 40px;
-  max-width: calc(100vw - var(--l) - var(--mini) - 84px);
+  max-width: calc(100vw - var(--l) - var(--mini) - 64px);
   opacity: 0;
   transition: opacity 0.35s;
 }
 #hud[data-hand='touch'] .h-radio.on .names {
   opacity: 1;
 }
-#hud[data-hand='touch'] .names b {
-  font-size: 18px;
+/* one name is enough here: the one the reader can read. The second is empty for readers of Thai */
+#hud[data-hand='touch'] .names :is(b, span) {
+  font-size: clamp(13px, 3.8vw, 18px);
+  font-weight: 400;
   line-height: 1.2;
 }
-#hud[data-hand='touch'] .names span {
+#hud[data-hand='touch'] .names :is(span:empty, b:has(+ span:not(:empty))) {
   display: none;
 }
 #hud[data-hand='touch'] .names small {
+  font-weight: 300;
   font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2732,6 +2760,20 @@ body:has(#go) #fly {
   opacity: 1;
   visibility: visible;
 }
+/* what the names are for: somebody who sees this for the first time does not know that they are the way there */
+.a-ask {
+  position: absolute;
+  left: var(--l);
+  top: calc(var(--t) + 46px);
+  margin: 0;
+  font-size: 17px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.a-wish.on + .a-ask {
+  opacity: 1;
+}
 .a-wish button {
   position: absolute;
   left: 0;
@@ -2796,10 +2838,26 @@ body:has(#go) #fly {
   .a-wish.on ~ .a-side {
     bottom: calc(var(--b) + 150px);
   }
+  .a-ask {
+    top: auto;
+    bottom: calc(var(--b) + 160px);
+    max-width: 50vw;
+    line-height: 1.25;
+  }
 }
 @media (max-height: 480px) and (min-width: 761px) {
   .a-wish b {
     font-size: 19px;
+  }
+  .a-ask {
+    display: none; /* no room, and the lines say it */
+  }
+  .a-wish button {
+    min-height: 44px;
+    padding: 8px 0;
+  }
+  .a-wish button:nth-child(3n) {
+    display: none;
   }
   .a-wish span {
     display: none;
