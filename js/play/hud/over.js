@@ -35,26 +35,35 @@ export class Over {
   apart(o, put) {
     const words = own(o.words) || '',
       [half, tall] = this.sizes.get(words) ?? [max(34, min(115, words.length * 4.3)), words ? 62 : 42],
-      // never beyond the edge
-      sx = max(half, min(size.w - half, o.sx)),
       gap = 6,
-      L = this.shut.filter((t) => sx > t.left - half && sx < t.right + half);
-    if (o.edge || o.d > 60)
-      for (const q of put) if (abs(q.sx - sx) < q.half + half) L.push({ top: q.sy - q.tall + 8, bottom: q.sy - 8 });
-    const free = (y) => L.every((t) => y - tall >= t.bottom || y <= t.top),
-      was = this.side.get(words) || 0;
-    if (!free(o.sy)) {
-      let best = null,
-        least = 1e9;
-      for (const t of L)
-        for (const y of [t.bottom + tall + gap, t.top - gap]) {
-          // on the side where it stood in the last picture, or it would jump to and fro between the two
-          const far = abs(y - o.sy) + (was && Math.sign(y - o.sy) !== was ? 40 : 0);
-          if (y - tall > 4 && y < size.h - 4 && far < least && free(y)) ((least = far), (best = y));
-        }
-      if (best !== null) (this.side.set(words, Math.sign(best - o.sy)), (o.sy = best));
-    } else if (was) this.side.delete(words);
-    ((o.tall = tall), (o.half = half), (o.sx = sx));
+      least = half,
+      most = max(half, size.w - half), // never beyond the edge
+      X = max(least, min(most, o.sx)),
+      was = this.side.get(words) || 0,
+      inward = X > size.w / 2 ? -1 : 1;
+    let best = null,
+      cost = 1e9;
+    // where it belongs, and, where buttons fill the whole edge, further in
+    for (let k = 0; k < 6 && !best; k++) {
+      const sx = X + inward * k * 34;
+      if (sx < least || sx > most) break;
+      const L = this.shut.filter((t) => sx > t.left - half && sx < t.right + half);
+      if (o.edge || o.d > 60)
+        for (const q of put) if (abs(q.sx - sx) < q.half + half) L.push({ top: q.sy - q.tall + 8, bottom: q.sy - 8 });
+      const free = (y) => L.every((t) => y - tall >= t.bottom || y <= t.top);
+      if (free(o.sy)) best = [sx, o.sy];
+      else
+        for (const t of L)
+          for (const y of [t.bottom + tall + gap, t.top - gap]) {
+            // on the side where it stood in the last picture, or it would jump to and fro between the two
+            const far = abs(y - o.sy) + (was && Math.sign(y - o.sy) !== was ? 40 : 0);
+            if (y - tall > 4 && y < size.h - 4 && far < cost && free(y)) ((cost = far), (best = [sx, y]));
+          }
+    }
+    const [sx, y] = best ?? [X, o.sy];
+    if (y !== o.sy) this.side.set(words, Math.sign(y - o.sy));
+    else if (was) this.side.delete(words);
+    ((o.tall = tall), (o.half = half), (o.sx = sx), (o.sy = y));
     put.push(o);
   }
   draw(me) {
@@ -111,6 +120,7 @@ export class Over {
         o.ok = true;
       }
       // a look at the page costs, and the words seldom change
+      if (this.wide !== size.n) ((this.wide = size.n), (this.look = 0)); // a phone was turned: everything stands elsewhere
       if (this.look-- <= 0 && L.some((o) => o.ok && o.kind === 'go')) {
         this.shut = [...this.root.querySelectorAll(THERE)]
           .filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
