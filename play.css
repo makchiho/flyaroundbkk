@@ -2733,6 +2733,20 @@ body:has(#go) #fly {
   opacity: 1;
   visibility: visible;
 }
+/* what the names are for: somebody who sees this for the first time does not know that they are the way there */
+.a-ask {
+  position: absolute;
+  left: var(--l);
+  top: calc(var(--t) + 46px);
+  margin: 0;
+  font-size: 17px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.a-wish.on + .a-ask {
+  opacity: 1;
+}
 .a-wish button {
   position: absolute;
   left: 0;
@@ -2796,6 +2810,12 @@ body:has(#go) #fly {
   }
   .a-wish.on ~ .a-side {
     bottom: calc(var(--b) + 150px);
+  }
+  .a-ask {
+    top: auto;
+    bottom: calc(var(--b) + 160px);
+    max-width: 50vw;
+    line-height: 1.25;
   }
 }
 @media (max-height: 480px) and (min-width: 761px) {

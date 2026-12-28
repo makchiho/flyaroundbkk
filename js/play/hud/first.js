@@ -7,6 +7,7 @@
 import { play } from '../index.js';
 import * as solid from '../solid.js';
 import { leave, take, stands, solids } from '../vehicles.js';
+import { START } from '../spot.js';
 import { SPECS } from '../vehicles-specs.js';
 import { hands } from '../input.js';
 import { toCountry, geo } from '../../land/frame.js';
@@ -51,6 +52,9 @@ export function begin(h) {
     first.placed = true;
     if (play.story?.run) return over();
     if (play.mode === 'drive') return; // at the wheel from the first second: tick() sees the ride and begins with it
+    // chosen on the map: that is somewhere, and it has a name; nobody is sent to a tuk-tuk there
+    const [E, N] = toCountry(play.me.x, play.me.z);
+    if (hypot(E - START[0], N - START[1]) > 600) return over();
     tuk = kerb(play.me);
     from = null;
     show('walk');

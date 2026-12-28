@@ -79,10 +79,12 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
     (p) => fly(p),
     () => (dirty = true),
   );
-  $('.a-map').after(wish.box);
+  const ask = Object.assign(document.createElement('p'), { className: 'a-ask' });
+  $('.a-map').after(wish.box, ask);
   const words = () => {
     dress(root);
     wish.words();
+    ask.textContent = t('where_to');
     input.placeholder = t('find');
     input.setAttribute('aria-label', t('find'));
     c.setAttribute('aria-label', t('map'));
