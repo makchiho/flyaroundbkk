@@ -108,7 +108,7 @@ export class Company {
     if (o.wear) looks = redress(looks, o.wear);
     if (o.hat) looks = redress(looks, { hat: o.hat === 'hardhat' ? 'cap' : o.hat });
     row.set(looks, 12);
-    row[8] = dice(n, 2);
+    row[8] = o.seed ?? dice(n, 2); // the same seed and row for several of a troupe: one body is sewn for all of them, and they are there sooner
     if (o.dry) row[14] = under(row[14]);
     row[10] = o.sit ? 3 : 2;
     row[7] = PI / 2 - q.yaw;

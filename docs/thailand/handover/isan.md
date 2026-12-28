@@ -219,11 +219,11 @@ Three evenings a year, 17:36 to 22:12: the eve of the full moon of July, that da
 
 - road.js: the way, 110 m of Luang Road down one side and back along the other, 250 m round; 38 s they go, 16 s they stand and dance. Everything follows from the shared clock.
 - wagons.js: serpent, elephant with three heads, swan, king of toads, lions. They are copies that move, no `P.moves`; the cart is that of the temple's own wagon (thung-si-mueang/wagon.js).
-- index.js: 18 people with every wagon; the nearest 26 (8 on phones) within 24 m (13) are people of js/th/folk, the others doubles.
+- index.js: 18 people with every wagon; the nearest 20 (9 on phones) within 20 m (14) are people of js/th/folk (more get no place at the fine figure there, and stand without their pose), the others doubles.
 - dance.js: steps, hands on the rope, clothes. tug.js: the free place on each rope for the player, and the push that moves whoever stands before a wagon out of its way. Only one player sees himself on the rope.
 - `tools/dev/isan/candles.mjs` puts a wagon where one wants it for a picture.
 
-Made up: all five wagons, the order, the numbers, the ring (the real procession goes once through the town, by day as well), the strings of bulbs. No photograph was compared. Weak: no music of its own yet, only the voices of a night market; at the two ends the wagons turn on the spot more sharply than such a wagon could; a double is seen for a moment where a person is still being dressed.
+Made up: all five wagons, the order, the numbers, the ring (the real procession goes once through the town, by day as well), the strings of bulbs. No photograph was compared. Weak: no music of its own yet, only the voices of a night market; at the two ends the wagons turn on the spot more sharply than such a wagon could; somebody whose figure is still being sewn stands without the pose until it is there. A troupe shares few bodies (`seed` in js/th/folk/company.js), so that this is short.
 
 ## Phones
 
