@@ -2558,6 +2558,7 @@ class Quarter {
       z = -(GY + j * n * 5000);
     this.n = n;
     this.sets = [];
+    this.room = new THREE.Box3(); // nothing built yet: the page may measure anew before that
     this.u = {
       uCell: v(new V3(x, z, n * 5000)),
       tPhoto: noTex,
@@ -2623,7 +2624,8 @@ class Quarter {
   move(dx, dz) {
     this.u.uCell.value.x += dx;
     this.u.uCell.value.y += dz;
-    for (const { box } of [...this.sets, { box: this.room }]) for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
+    // the room is measured when it is built, and that may still be to come
+    for (const { box } of this.room ? [...this.sets, { box: this.room }] : this.sets) for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
     const c = this.o?.g.boundingSphere.center;
     if (c) ((c.x += dx), (c.z += dz));
   }
