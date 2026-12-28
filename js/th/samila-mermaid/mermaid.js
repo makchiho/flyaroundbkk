@@ -3,7 +3,7 @@
 const { sin, cos, PI, exp, abs, hypot, floor, min, max } = Math;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; // prettier-ignore
 /** A smooth skin over f(u, v) -> [x, y, z], u and v from 0 to 1; its outside is where du x dv points */
-function sheet(g, f, nu, nv, warp = (u) => u) {
+export function sheet(g, f, nu, nv, warp = (u) => u) {
   const id = [], e = 1e-3; // prettier-ignore
   for (let j = 0; j <= nv; j++)
     for (let i = 0; i <= nu; i++) {
@@ -18,7 +18,7 @@ function sheet(g, f, nu, nv, warp = (u) => u) {
 }
 const bell = (x, w) => exp(-((x / w) ** 2)), step = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; // prettier-ignore
 // the head, its middle at 0, the face to +z: an egg with a brow, closed lids, nose, lips and chin
-function head(u, v) {
+export function head(u, v) {
   const t = (u - 0.5) * 2 * PI, y0 = -cos(v * PI), r = sin(v * PI), jaw = 1 - 0.3 * step(0.05, -0.95, y0); // prettier-ignore
   const x = 0.08 * r * sin(t) * jaw, y = 0.115 * y0 + 0.004, front = cos(t), back = front < 0 ? 1 : 0.94, X = abs(x); // prettier-ignore
   let z = 0.096 * r * cos(t) * back * (front > 0 ? 1 - 0.12 * step(0.1, -1, y0) : 1);
@@ -39,7 +39,7 @@ function head(u, v) {
   return [x, y, z];
 }
 // most of the columns stand where the face is
-const facing = (u) => { const s = u * 2 - 1; return 0.5 + 0.5 * s * (0.3 + 0.7 * s * s); }; // prettier-ignore
+export const facing = (u) => { const s = u * 2 - 1; return 0.5 + 0.5 * s * (0.3 + 0.7 * s * s); }; // prettier-ignore
 export function mermaid(g) {
   const fine = g.fine, near = g.close, B = 0x6a4c28, skin = () => g.ink('bronze', B, { age: 0.3 }), dark = () => g.ink('bronze', 0x4a3420, { age: 0.35 }), hollow = () => g.ink('bronze', 0x46503a, { age: 0.75 }); // prettier-ignore
   const n = near ? 22 : fine ? 14 : 8, sm = fine ? 4 : 2; // prettier-ignore

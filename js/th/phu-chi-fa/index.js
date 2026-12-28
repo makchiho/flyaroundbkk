@@ -6,22 +6,50 @@ import { stall } from '../kit/houses.js';
 import { bench } from '../kit/parts.js';
 import { boulder } from '../erawan-falls/rock.js';
 import { bush, tussock } from '../phu-kradueng/low.js';
+import { bowl, tea } from '../mae-salong/tea.js';
+import { country, guests } from '../andaman-life.js';
 import { MEADOW, PATHS, RIM, TIP, WAY_UP, height, rim, trod } from './rock.js';
 export { place } from './place.js';
 const { sin, cos, PI, hypot, atan2, ceil, min } = Math;
 const EAST = 70; // where the sun of the cool months comes up, as a turn: east-south-east
 const PARK = -124;
+const SOLD = [4.5, 18.5]; // the tea
+const BENCHES = [
+  [-127.4, 39.8, 60],
+  [-120, 36.7, 55],
+]; // prettier-ignore // x, z, turn: where one sits and looks over the edge
 const DARK = [4.4, 6.5],
-  TEA = [-122, 8]; // when people climb with lights; where the tea is sold // prettier-ignore
+  TEA = [-130, 27.5]; // when people climb with lights; where the tea is sold // prettier-ignore
 export function build(P) {
   const on = (x, z) => height(x, z, true);
-  // ---- the rope: posts of wood two or three metres inside the edge, from where the path comes near it to where the grass ends ----
+  // ---- hot tea from the stall, and benches at the rope to drink it on ----
+  let host = null;
+  tea(P, {
+    at: [TEA[0] + 1.3, on(TEA[0] + 1.3, TEA[1] + 2.2), TEA[1] + 2.2], hours: SOLD, by: () => host, cup: bowl, top: 0.5, reach: 0.62, r: 2,
+    dish: { id: 'hot-tea', en: 'hot tea', th: 'ชาร้อน', baht: 20 },
+    ask: { en: 'A hot tea, please.', th: 'ขอชาร้อนหนึ่งแก้ว' },
+    answer: { en: 'Careful, hot! Take a bench by the rope.', th: 'ร้อนนะ ระวัง ไปนั่งที่ม้านั่งริมเชือกได้เลย' },
+    seats: BENCHES.flatMap(([x, z, t]) => [-0.5, 0.5].map((s) => [x + s * cos((t * PI) / 180), on(x, z) + 0.42, z - s * sin((t * PI) / 180), t, 0.42])),
+  }); // prettier-ignore
+  guests(P, TEA, SOLD, (folk, say) => (host = say({ ...country(P, TEA[0] - 0.4, on(TEA[0] - 0.4, TEA[1] - 0.7), TEA[1] - 0.7, 0), id: P.id + ' tea', role: 'market' })), null); // prettier-ignore
+  P.part('benches', { near: 60, close: 10, solid: true }, (g) => {
+    for (const [x, z, t] of BENCHES)
+      g.at(x, on(x, z), z, t, 1, (g) => {
+        for (const s of [-0.62, 0.62]) g.ink('bark', 0x6a5640, { age: 0.6 }).push().move(s, 0.12, 0).tube([[0, 0, -0.2, 0.13], [0, 0, 0.2, 0.13]], g.sides(9, 5)).pop(); // prettier-ignore
+        g.ink('teak', 0x8c7452, { q: 1, age: 0.7 }).box(0, 0.24, 0, 2.1, 0.18, 0.36, { under: true });
+        // a stump before it, for the cup
+        g.ink('bark', 0x6a5640, { age: 0.6 }).push().move(0, 0, 0.62);
+        for (const s of [-0.5, 0.5]) g.push().move(s, 0, 0).ink('bark', 0x6a5640, { age: 0.6 }).round([[0.15, -0.3], [0.13, 0.49]], g.sides(11, 6)).ink('teak', 0xb09468, { age: 0.5 }).round([[0.13, 0.49], [0.12, 0.5], [0, 0.5]], g.sides(11, 6)).pop(); // prettier-ignore
+        g.pop();
+      });
+  });
+  // ---- the rope: posts of wood two or three metres inside the edge, nearer where one arrives and sits, or the lawn would hide the valley, from where the path comes near it to where the grass ends ----
   const posts = [];
   for (let i = 4; i < 15; i++) {
     const [ax, az] = RIM[i], [bx, bz] = RIM[i + 1], u = bx - ax, v = bz - az, l = hypot(u, v), n = ceil(l / 3.4); // prettier-ignore
     for (let k = 0; k < n; k++) {
-      const x = ax + (u * k) / n + (v / l) * 3.4, z = az + (v * k) / n - (u / l) * 3.4, last = posts.at(-1); // prettier-ignore
-      if (rim(x, z).d > 2.4 && (!last || hypot(last[0] - x, last[2] - z) > 2.2)) posts.push([x, on(x, z), z]);
+      const e = 3.4 - 2.3 * Math.max(0, 1 - (hypot(ax + (u * k) / n + 130, az + (v * k) / n - 44) / 13) ** 4), x = ax + (u * k) / n + (v / l) * e, z = az + (v * k) / n - (u / l) * e, last = posts.at(-1); // prettier-ignore
+      if (rim(x, z).d > e - 1 && (!last || hypot(last[0] - x, last[2] - z) > 2.2)) posts.push([x, on(x, z), z]);
     }
   }
   P.copies('posts', { near: 60, close: 0, far: 200, solid: true }, (g) => g.ink('teak', 0x7a624a, { q: 1, age: 0.8 }).tube([[0, -0.4, 0, 0.055], [0, 0.94, 0, 0.05]], g.sides(8, 5)).ball(0, 0.94, 0, 0.05, 0.02, 0.05, 6), posts.map(([x, y, z], i) => [x, y, z, i * 77, 0.94 + 0.12 * hash(i, 3)])); // prettier-ignore
@@ -64,13 +92,13 @@ export function build(P) {
   const stones = [], tufts = [], shrubs = []; // prettier-ignore
   for (let i = 0; i < 2600 && tufts.length < 620; i++) {
     const x = -200 + 300 * hash(i, 1), z = -70 + 135 * hash(i, 2), d = rim(x, z).d; // prettier-ignore
-    if (d < 0.5 || d > MEADOW(x, z) || trod(x, z) < 1.9 || hypot(x - 1, z - 47) < 9) continue;
+    if (d < 0.5 || d > MEADOW(x, z) || trod(x, z) < 1.9 || hypot(x - 1, z - 47) < 9 || hypot(x + 130, z - 42) < 15) continue;
     if (hash(i, 4) > min(1, 0.22 + 5 / (d + 2)) * (0.6 + 0.9 * noise(x / 9, z / 9, 31))) continue; // thickest along the edge, in drifts
     tufts.push([x, on(x, z) - 0.04, z, 360 * hash(i, 5), 0.75 + 0.75 * hash(i, 6)]);
   }
   for (let i = 0; i < 150; i++) {
     const k = 3 + ((hash(i, 11) * 10) | 0), t = hash(i, 12), [ax, az] = RIM[k], [bx, bz] = RIM[k + 1], l = hypot(bx - ax, bz - az), o = 0.4 + 3.4 * hash(i, 13) ** 2, x = ax + (bx - ax) * t + ((bz - az) / l) * o, z = az + (bz - az) * t - ((bx - ax) / l) * o; // prettier-ignore
-    if (rim(x, z).d < 0.3 || trod(x, z) < 2 || hypot(x + 128, z - 44) < 13) continue; // nothing stands before the first look
+    if (rim(x, z).d < 0.3 || trod(x, z) < 2 || hypot(x + 128, z - 44) < 17) continue; // nothing stands before the first look
     if (i % 3) stones.push([x, on(x, z) - 0.12, z, 360 * hash(i, 14), 0.35 + 0.9 * hash(i, 15) ** 2]);
     else shrubs.push([x, on(x, z) - 0.05, z, 360 * hash(i, 14), 0.8 + 0.7 * hash(i, 15)]);
   }
@@ -133,7 +161,7 @@ export function build(P) {
     }),
   );
   P.lamp(TEA[0] + 1, on(...TEA) + 2, TEA[1] + 1.5, 0.45, 0xffc27a);
-  P.part('earth before the tea', { near: 120, solid: false }, (g) => P.paving(g, [[-125, 6], [-119, 5.4], [-116.6, 10], [-117.4, 18], [-122.6, 18.6], [-124.6, 12]], { mat: 'mud', colour: 0x5c4632, lift: 0.06, cell: 1.2 })); // prettier-ignore
+  P.part('earth before the tea', { near: 120, solid: false }, (g) => P.paving(g, [[-3, -2], [3, -2.6], [4.6, 2], [3.4, 5.4], [-0.6, 5.8], [-2.6, 4]].map(([x, z]) => [TEA[0] + x, TEA[1] + z]), { mat: 'mud', colour: 0x5c4632, lift: 0.1, cell: 0.8 })); // prettier-ignore
   P.crowd(TEA[0] + 1.6, TEA[1] + 2.6, 5, 1.5, { hours: [4.7, 9.5], snap: { share: 0.2 } });
   const MOST = 16, OFF = [0, -500, 0, 0, 0.001]; // prettier-ignore
   const torches = P.copies('torches', { near: 30, far: 700 }, (g) => g.solid(false).ink('lamp', 0xfff0d0, { glow: 1 }).ball(0, 0, 0, 0.075, 0.075, 0.075, 7), Array.from({ length: MOST }, () => OFF)); // prettier-ignore
@@ -155,6 +183,7 @@ export function build(P) {
     });
   });
   P.sound('birds', -60, -10, -40, { r: 90, gain: 0.6 });
+  P.point({ id: 'benches', name: 'Benches by the rope', local: 'ม้านั่งริมผา', x: -126, y: on(-126, 40), z: 38.6, r: 3, kind: 'seat', about: { en: 'People buy a hot tea, sit down here and wait for the sun.', th: 'ซื้อชาร้อน นั่งลง แล้วรอดูพระอาทิตย์ขึ้น' } }); // prettier-ignore
   P.point({ id: 'tip', name: 'Phu Chi Fa', local: 'ภูชี้ฟ้า', x: TIP[0] - 13, z: TIP[1] - 24, r: 6, kind: 'view', about: { en: 'The last metres of Thailand. Below the edge lies Laos, and on a cold morning from November to January the valleys there are filled with mist to the brim. The sun comes up straight ahead.', th: 'ปลายสุดของแผ่นดินไทย ใต้หน้าผาคือประเทศลาว เช้าที่อากาศหนาวช่วงพฤศจิกายนถึงมกราคม ทะเลหมอกจะเต็มหุบเขา และพระอาทิตย์ขึ้นตรงหน้า' } }); // prettier-ignore
   P.point({ id: 'park', name: 'The way up', local: 'ทางขึ้นภูชี้ฟ้า', x: -640, z: -58, r: 7, kind: 'view', about: 'A path of earth, 750 metres long and steep at the end. Whoever wants to see the sun rise leaves here in the dark, with a lamp and everything warm there is.' }); // prettier-ignore
 }

@@ -7,6 +7,7 @@
 //        gx, gz: slope of the ground along the copy's own x and z; with sy negative: how far it leans instead (metres a metre)
 //        gx 100: it floats, and rocks on the water
 //   pile.drop(key)
+import { helper } from '../../turns.js';
 import * as THREE from 'three';
 import { mat, scene, shadowScene, renderer, Q, shadowsDirty } from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
@@ -91,7 +92,11 @@ export function init(uniforms) {
     list(3500 * less, BIG, u, true),
     list(6000 * less, SMALL, u, true),
   ];
-  worker = new Worker(new URL('js/th/roadside/worker.js', document.baseURI), { type: 'module', name: 'roadside' });
+  worker = helper(
+    'roadside',
+    3,
+    () => new Worker(new URL('js/th/roadside/worker.js', document.baseURI), { type: 'module', name: 'roadside' }),
+  );
   worker.onerror = (e) => console.error('roadside', e.message);
   worker.onmessage = ({ data }) => (data.model !== undefined ? arrived(data) : ears.get(data.id)?.(data));
 }

@@ -116,6 +116,18 @@ export function load(A, B) {
   p.catch(() => (tiles.delete(k), ready?.()));
   return p;
 }
+/** Is all there that need() with the same box brings? */
+export function held([E0, N0, E1, N1]) {
+  const m = 1500,
+    [a0, b0] = tileOf(E0 - m, N0 - m),
+    [a1, b1] = tileOf(E1 + m, N1 + m);
+  for (let b = b0; b <= b1; b++)
+    for (let a = a0; a <= a1; a++) {
+      const t = tiles.get(name(a, b));
+      if (t !== null && !t?.h) return false;
+    }
+  return true;
+}
 export async function need(E0, N0, E1, N1) {
   const m = 1500, // places made by hand take their height from their own middle, which may lie outside
     [a0, b0] = tileOf(E0 - m, N0 - m),

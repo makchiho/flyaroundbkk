@@ -176,6 +176,12 @@ export function* build(P) {
   const V = VIEW,
     top = yield* rocks(P, 'boulders', [[429, -617.5, 5, 3.4, 1.2], [438, -616, 5, 4, 1.6], [412.5, -634, 3.4, 5, 1.3], [411, -645, 4, 5, 1.6], [422, -619.5, 2.4, 1.9, 0.6]].map(([x, z, a, b, h], i) => ({ plan: Array.from({ length: 10 }, (_, k) => [x + a * (1 + 0.16 * Math.sin(i * 2 + k * 1.9)) * Math.cos(k * 0.628), z + b * (1 + 0.16 * Math.cos(i * 3 + k * 2.3)) * Math.sin(k * 0.628)]), h: V.y + h, foot: V.y - 6, seed: 110 + i, notch: 0, ledges: 0, drip: 0, rough: 0.22, hollow: 0.2, lean: 0, shoulder: 0.996, round: 0.9 })), { near: 200, close: 30, cells: [3, 1, 0.5] }); // prettier-ignore
   void top;
+  // along the edge below it shrubs, too low to stand in the picture
+  if (!P.flat)
+    for (let i = 0; i < 34; i++) {
+      const a = ((188 + i * 2.35 + 3 * Math.sin(i * 2.7)) * Math.PI) / 180, d = 35 + 4.5 * Math.abs(Math.sin(i * 1.9)), x = V.x + Math.sin(a) * d, z = V.z - Math.cos(a) * d; // prettier-ignore
+      P.tree(i % 5 === 2 ? 'fern' : 'shrub', x, z, Math.min(1.5, 160.35 - P.ground(x, z)) * (0.7 + 0.3 * Math.abs(Math.sin(i * 4.1))), { lamp: 0 });
+    }
   P.part('viewpoint', { near: 200 }, (g) => {
     g.at(V.x + 10, V.y, V.z - 6, 0, 1, (g) => {
       g.ink('slabs').box(0, -0.6, 0, 16, 0.68, 12);
