@@ -513,8 +513,12 @@ export function* plan(cell, D, roads) {
       for (let i = 0; i < L.x.length; i++) c[i ? 'lineTo' : 'moveTo'](L.x[i], L.y[i]);
       c.stroke();
     }
-    const px = c.getImageData(0, 0, N, STRIP).data;
-    for (let i = 0, o = top * N; i < px.length; i += 4) is[o++] = (px[i] > 90 ? 1 : 0) + (px[i + 1] > 90 ? 2 : 0);
+    const px = new Uint32Array(c.getImageData(0, 0, N, STRIP).data.buffer);
+    // most of it is black (alpha alone): neither house nor road
+    for (let i = 0, o = top * N; i < px.length; i++) {
+      const v = px[i];
+      if (v !== 0xff000000) is[o + i] = ((v & 255) > 90 ? 1 : 0) + (((v >> 8) & 255) > 90 ? 2 : 0);
+    }
     yield;
   }
   return (x, y) => {
@@ -836,12 +840,14 @@ function settleIn(what, k) {
   if (!cell.full) return;
   const dx = Math.max(0, Math.abs(cell.mid.x - eye.x) - S / 2),
     dz = Math.max(0, Math.abs(cell.mid.z - eye.z) - S / 2);
-  if (exact(dx, dz) > RANGE + 150) return;
+  const d = exact(dx, dz);
+  if (d > RANGE + 150) return;
   pending.delete(k);
-  people(k, cell, what[1]);
+  // beyond where the crowd ends nobody is seen: such squares do not hold up the first picture
+  people(k, cell, what[1], d > RANGE ? unseen : later);
 }
-function people(k, cell, D) {
-  later(() => {
+function people(k, cell, D, queue) {
+  queue(() => {
     if (cells.get(k) !== cell) return;
     const roads = [...(cell.cars ?? []).filter((L) => L.c > 0.5 && L.c < 4.5 && !(L.f & 4)), ...minor(D)],
       it = (function* () {

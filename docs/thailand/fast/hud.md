@@ -97,3 +97,36 @@ the shops' signs (js/hero/sign.js, js/hero/pathum/hospital.js), the print of the
   one picture of 100 ms also came with nothing opened, so single long ones there are not surely the menu's. Measured once each, with a script that is not in the repository.
 - Driving along a way, phone, `cost.mjs --only drive`: 0.27 ms of script a picture for all that is written over it, 0.2 ms styles, 0.17 ms layout, paint and layers. The small map is the
   dearest single thing with 0.05 to 0.08 ms. What the graphics card pays for it cannot be measured here.
+
+### Until the tap is taken up (28 December, night)
+
+**A correction.** "3 s pass on the laptop before the game has taken the tap up" was measured with the 126 single files of the checkout, each level of which waits for a picture. A visitor has
+the packed page. There (`tools/build.mjs`, laptop size, nothing drawn, files local) it was 0.5 to 1.2 s, and 0.2 to 0.3 s on the phone. The 5 to 6 s between `shown` and `foot` of
+`tools/dev/eyes/minute.cjs` are not the game's either: the browser that tests presses 4.7 to 5.4 s after the first picture; from the press to `foot` it was 0.15 to 0.4 s (50 Mbit/s, four runs).
+Nothing single holds the page: pictures of 150 to 500 ms on this machine, and between them the parts of the game set up one after the other.
+
+- `hud`, which takes up the tap, is set up before `online` (js/mods.js): packed laptop 0.6, 0.6, 0.9 s (was 1.0, 1.1, 0.5), phone 0.17, 0.19, 0.22 s (was 0.29, 0.24, 0.20).
+  A small gain, partly within the noise.
+- What is being done ("Loading the street") stands under the word in the next picture, not after four seconds, and "Landing ..." from the first quarter of a second of the way down, not
+  after three and on the first way down never. From tap to first step there is always a word now.
+- Packed, tap to first step, three runs each in turns: laptop 7.0 s before (6.5 - 7.6), 7.6 after (6.5 - 8.7), phone 3.1 before, 2.7 after. **The laptop is no faster by this**: what it
+  waits for is the street, not the tap.
+
+### The large single jobs after Walk: tried, and left as they were (28 December, night)
+
+Packed page, nothing drawn, files local, tap in the first seconds, builds in turns. "Still" is how long the picture stood: middle / one time in ten / worst, ms.
+
+| laptop size | put down after | still |
+| --- | --- | --- |
+| as it is (6 runs) | 7.5 s | 247 / 454 / 590 |
+| roadside print to the card in strips (6 runs) | **8.6 s** | 222 / 394 / 656 |
+| as it is (5 runs, another round) | 6.9 s | 218 / 391 / 565 |
+| strips, and the signs of js/hero painted within `awaited.most` (5 runs) | 7.9 s | 232 / 444 / 622 |
+
+- The print (2048 x 2384) does take 113 to 144 ms whole and 13 to 23 ms a strip. But the strips take the queue's whole share for some five pictures, and all else that is waited for stands still
+  meanwhile: a second on this machine, where a picture takes 200 ms. Where pictures are quick it would be some 80 ms (reckoned, not measured), so with a real card it is worth another look.
+- The signs of js/hero, painted later, came on top of the queue's share, and on a phone 1 to 11 of 750 were still missing when one stood there, in 4 of 6 runs.
+- New shaders on the way down: 9 to 14 (dust and spray, tracks, roadside, its fumes and glow, person, transit, some without a name). All but one small one already go ahead through `warm()` of js/engine.js
+  and stay hidden until they are ready. The 30 to 97 ms seen here come from this browser: it has no KHR_parallel_shader_compile, so three.js takes every program for ready at once.
+- How late a tap is heard: sent straight to the browser (CDP `Input.dispatch...`) 1 to 3 s after the first picture it was heard after 14, 185, 40 ms (laptop) and 399, 426, 289 ms (phone), and answered on the
+  screen after 0.5 to 0.7 and 0.4 to 0.7 s. `locator.click()` of the testing tool on the same laptop page: heard after 3.5 s. It waits for the page several times before it presses.

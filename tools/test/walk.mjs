@@ -291,4 +291,21 @@ solid.add('hollow', { x: X, y: 0, z: Z + 380, yaw: 0, walls: [-6, -6, 6, -6, 0, 
 solid.load(X, Z + 380);
 const out = walk.pavement(X, Z + 380);
 assert(Math.max(Math.abs(out.x - X), Math.abs(out.z - Z - 380)) > 6 || out.y > 2, 'arriving in a closed hollow');
+// whoever holds forward goes round a cabinet, but not along a house front, not off a quay, and not where both sides are shut
+const thing = (z, boxes, extra) => (solid.add('thing' + z, { x: X, y: 0, z: Z + z, boxes, ...extra }), solid.load(X, Z + z));
+thing(420, block(3, 0, 0.75, 0.4, 1.5));
+for (const off of [-0.6, -0.3, -0.05, 0, 0.05, 0.3, 0.6]) {
+  at(0, 420 + off);
+  go(5, { move: [0, 1] });
+  assert(b.x > X + 9, `round the cabinet from ${off}: ${(b.x - X).toFixed(1)}`);
+  near(b.z, Z + 420, 1.2, 'and not far off the way');
+}
+thing(460, block(3, 0, 0.5, 9, 6));
+at(0, 460.2);
+go(6, { move: [0, 1] });
+near(b.z, Z + 460.2, 0.05, 'stands before a house front');
+thing(500, [...block(3, 0, 0.75, 0.4, 1.5), ...block(3, -1.2, 0.75, 0.4, 1.5), ...block(3, 1.2, 0.75, 0.4, 1.5)]);
+at(0, 500);
+go(6, { move: [0, 1] });
+assert(b.x < X + 3 && Math.abs(b.z - Z - 500) < 0.05, 'three side by side are a wall');
 console.log('walk ok');

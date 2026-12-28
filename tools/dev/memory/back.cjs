@@ -1,4 +1,4 @@
-// NODE_PATH=$(npm root -g) node tools/dev/memory/back.cjs DIST OUT.json [rounds] : the way back to Bangkok on a phone's page, from a page in ~/thai/DIST.
+// NODE_PATH=$(npm root -g) node tools/dev/memory/back.cjs DIST OUT.json [rounds] : the way back to Bangkok on a phone's page, from a page in ~/thai/DIST (unpacked: it asks js/ for its parts).
 // From Siam to Mae Hong Son by the map and home again, as a visitor goes. Every quarter of a second: the process, the page and every worker (MB: used /
 // taken / arrays), which work was done and for how long (ms, by place), and what stands. Prints the highest moments and the way back in steps of half a second.
 // Needs th/half (tools/half.py), or the large photographs hide everything else. PIC=folder/ for pictures of the arrival; TABLE=0: only the highest moments

@@ -23,8 +23,8 @@ export const stats = {
 };
 export const trains = train.list;
 export { line };
-let turn = 0, // how many times it was taken down
-  stands = false;
+let turn = 0; // how many times it was taken down
+const open = new Map(); // the pieces that do not stand yet: name -> plan points on each
 export async function init(ctx) {
   const street = !!mods.streets?.ground, // the detailed streets bring their own walkway, and stairs at two of the stations
     timed = (f, n = turn) =>
@@ -46,36 +46,50 @@ export async function init(ctx) {
   // the sheet waits for its typeface; nothing else has to
   const sheet = draw().then((t) => (uniforms.tSheet.value = t));
   if (ctx.still) await sheet;
+  // Every piece of the viaduct and every station is a place of its own the first time: they go up nearest first, and what lies beside or behind the eye
+  // waits until the first picture is there (js/main.js). None is left out for being far away, for the line is seen along the whole of Rama I: that is
+  // what the ~ says (js/hooks.js). Where a phone comes back to Bangkok the line is one place, and stands from end to end before the map goes: pieces
+  // that came later were seen coming, and held up the first steps
   const build = () => {
-    [...viaduct.build({ walkway: street }), ...station.build(street)].forEach((f) => timed(f));
-    timed(() => viaduct.finish().forEach((f) => timed(f)));
-    timed(() => {
-      folk.build();
-      stats.people = folk.count();
-      later(() => (stands = true)); // after the last of the viaduct
-    });
+    const pieces = [...viaduct.build({ walkway: street }), ...station.build(street)],
+      put = (place, list) => {
+        const at = list.flatMap((q) => q.at);
+        places.set(place, Object.assign(at, { wide: WIDE }));
+        open.set(place, at);
+        from(place, () => {
+          for (const q of list) q.jobs.forEach((f) => timed(f));
+          timed(() => {
+            open.delete(place);
+            stats.people = folk.count();
+          });
+        });
+      };
+    if (turn) put('rail', pieces);
+    else for (const q of pieces) put(`rail ${q.name}~`, [q]);
   };
   build();
-  // Phones have no room for it while one is elsewhere in the country (see js/hero/index.js). The first time it is built with the streets, from
-  // then on as a place of its own, nearest first with the blocks
+  // Phones have no room for it while one is elsewhere in the country (see js/hero/index.js)
   if (!small()) return;
-  places.set('siam railway', viaduct.stops.map((S) => [S.x, S.y])); // prettier-ignore
   let gone = false;
   hooks.shift.push(() => {
     if (home()) {
-      if (gone) from('siam railway', build);
+      if (gone) build();
       gone = false;
     } else if (!gone) {
       gone = true;
-      stands = false;
       turn++;
+      for (const name of [...places.keys()]) if (/^rail( |$)/.test(name)) places.delete(name);
+      open.clear();
       viaduct.fall();
       station.fall();
       folk.fall();
     }
   });
 }
-making.push((x, z, reach) => +(turn > 0 && !stands && viaduct.stops.some((S) => Math.hypot(S.x - x, S.y + z) < reach + 100)));
+const WIDE = 30; // metres that a piece reaches beyond its points
+making.push((x, z, reach) =>
+  turn ? [...open.values()].filter((at) => at.some(([e, n]) => Math.hypot(e - x, n + z) < reach + WIDE)).length : 0,
+);
 export function update(dt, eye) {
   const s = small();
   slide(dt, eye);

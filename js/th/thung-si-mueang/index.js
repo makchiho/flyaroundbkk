@@ -64,11 +64,11 @@ function pond(P) {
     }
   });
   const lily = lotusRows(P, [[-15.6, -8.2], [12, -9], [12, 11.4], [-15.8, 12]], WATER, { seed: 5, every: 1.7, keep: (x, z) => (Math.abs(z - WAY) < 2 && x > 0 ? 0 : Math.abs(x) < 5.6 && Math.abs(z) < 5 ? 0 : x < -7 ? 0.62 : z > 7 ? 0.5 : 0.1) }); // prettier-ignore
-  P.copies('lotus', { near: 22, far: 120 }, (g) => lotusPatch(g, 4), lily.filter((_, i) => i % 3).slice(0, 128));
+  P.copies('lotus', { near: 22, far: 120 }, (g) => lotusPatch(g, 4, undefined, true), lily.filter((_, i) => i % 3).slice(0, 128));
   P.copies(
     'white lotus',
     { near: 22, far: 120 },
-    (g) => lotusPatch(g, 9, 0xf4e6ea),
+    (g) => lotusPatch(g, 9, 0xf4e6ea, true),
     lily.filter((_, i) => !(i % 3)),
   );
 }
