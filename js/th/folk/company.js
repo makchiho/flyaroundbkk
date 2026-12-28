@@ -96,6 +96,13 @@ export class Company {
     return q.api;
   }
   come(q) {
+    const p = this.made(q);
+    q.p = p;
+    this.w.minds.guests.set(q.id, p);
+    this.hold(p, q.act, q.o);
+  }
+  /** the person somebody will be, not among the others yet */
+  made(q) {
     const { o } = q,
       n = text(q.id),
       r = roller(n, 1),
@@ -103,7 +110,15 @@ export class Company {
       kind = role === 'cook' || role === 'market' ? 'cart' : role === 'win' ? 'win' : 'stand',
       row = new Float32Array(24);
     // dress: like another role; wear: changes to it, as redress() of cast.js takes them
-    let looks = o.row ?? dressFor(r, o.dress ?? role, kind, o.act?.startsWith?.('mat ') ? (n % 2 ? ACT.chat : ACT.clasp) : null, role === 'giver' ? role : o.act); // at dinner nobody looks at a phone
+    let looks =
+      o.row ??
+      dressFor(
+        r,
+        o.dress ?? role,
+        kind,
+        o.act?.startsWith?.('mat ') ? (n % 2 ? ACT.chat : ACT.clasp) : null,
+        role === 'giver' ? role : o.act,
+      ); // at dinner nobody looks at a phone
     if (o.indoors && role !== 'monk') looks = modest(looks);
     if (o.wear) looks = redress(looks, o.wear);
     if (o.hat) looks = redress(looks, { hat: o.hat === 'hardhat' ? 'cap' : o.hat });
@@ -120,9 +135,7 @@ export class Company {
     if (o.name) who.name = [o.name.th ?? o.name[0], o.name.en ?? o.name[1]];
     Object.assign(p, { a: null, place: [x, y, z], home: q.yaw, yaw: q.yaw, base: q.act, lines: o.lines ?? null, asks: o.ask ?? null, goods: o.goods ?? null, same: o.same, star: o.star, under: o.dry, seat: o.sit ?? 0, mute: o.mute, mud: o.mud ?? 0, indoors: !!o.indoors }); // prettier-ignore
     p.steps = p.seed;
-    q.p = p;
-    this.w.minds.guests.set(q.id, p);
-    this.hold(p, q.act, o);
+    return p;
   }
   hold(p, act, o = {}) {
     const h = [];

@@ -1,5 +1,19 @@
 // Who drives where: lanes, following distances, red lights, motorbikes filtering to the front.
-import { edges, light, redFor, at, wrap, link, forget, addCell, dropCell, busyZebra, tight, clear as aside } from './net.js';
+import {
+  edges,
+  light,
+  redFor,
+  at,
+  wrap,
+  link,
+  forget,
+  addCell,
+  adding,
+  dropCell,
+  busyZebra,
+  tight,
+  clear as aside,
+} from './net.js';
 import { TYPES, MODELS } from './models.js';
 import { CITY } from '../city.js';
 import { KEEP } from '../place.js';
@@ -1356,6 +1370,8 @@ export function enter(cell, small) {
   addCell(cell, small);
   link();
 }
+/** the same bit by bit; whoever calls ties the streets together afterwards, relink(), before the next focus() */
+export const entering = adding;
 /** A street made by hand has no ways of the traffic, or few (js/th/chiang-khan): the lanes to it end a little before its line. While it is closed
  * those have a barrier as well (mouths.js) and nobody drives there: [street, its end] of each */
 export function loose() {
@@ -1423,14 +1439,14 @@ export function close(test) {
   gates = gates.filter((w) => !w.e.shut && !w.e.still);
   return changed;
 }
-export function exit(k) {
+export function exit(k, apart = false) {
   const l = edges.get(k);
   if (!l) return;
   for (const e of l) for (const w of e.ways) clearWay(w);
   live = live.filter((w) => w.e.cell.key !== k);
   gates = gates.filter((w) => w.e.cell.key !== k);
   dropCell(k);
-  link();
+  if (!apart) link();
 }
 export const relink = link;
 export const point = (w, p, o) => at(w, p, o, [0, 0, 0, 0]);

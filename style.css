@@ -627,6 +627,11 @@ dialog :focus-visible {
   background: linear-gradient(90deg, #fff0, #ffffffb0, #fff0);
   animation: alive 1.8s linear infinite;
 }
+/* loaded: nothing runs on unseen, or the browser goes over the styles of the page at every frame of the game */
+#load.done i::after {
+  content: none;
+  animation: none;
+}
 @keyframes alive {
   from {
     transform: translateX(-100%);

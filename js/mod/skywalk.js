@@ -6,6 +6,7 @@ import { hooks, later } from '../hooks.js';
 import EDGES from '../hero/edges.js';
 import { COMMON } from '../shade/common.js';
 import { HERO_VS, LAMPLIGHT } from '../shade/ground.js';
+import { sparing } from '../stretch.js';
 import { Sheet, fill, walkLine, along, lengthOf, swell, lampUniforms, DECK_Y, RAISED, ready, addPool } from '../hero/ground.js';
 
 const FS =
@@ -430,6 +431,7 @@ export async function init() {
     for (const o of [body, rail]) for (const f of hooks.shape) f(o.geometry, 'skywalk');
     shade = new THREE.Mesh(body.geometry, mat(HERO_VS, 'void main(){gl_FragColor=vec4(1.);}', {}, { side: 2 }));
     shade.matrixAutoUpdate = false;
+    sparing(shade);
     body.userData.thin.b = shade;
     shadowScene.add(here(shade));
   });

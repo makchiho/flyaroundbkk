@@ -231,7 +231,7 @@ export function walkway(
       g.ink(mat === 'teak' ? 'bark' : 'concrete', mat === 'teak' ? 0x6a5a48 : undefined, { age: 0.8 });
       for (const s of [-1, 1]) {
         const p = at(i, s * (w / 2 - 0.15), -thick), d = down(p[0], p[2]); // prettier-ignore
-        if (p[1] > d) g.tube([[p[0], d, p[2], pile / 2], [p[0], p[1], p[2], pile / 2]], 6); // prettier-ignore
+        if (p[1] > d) g.tube([[p[0], d, p[2], pile / 2], [p[0], p[1], p[2], pile / 2]], 6, { caps: false }); // prettier-ignore
       }
     }
   }

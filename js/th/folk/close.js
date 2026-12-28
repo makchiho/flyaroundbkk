@@ -35,7 +35,9 @@ const PLACE = {
     wet: 41,
   }, // sheet: 32 colours
   WIDE = OWN + 42,
-  FADE = 0.35; // seconds
+  FADE = 0.35, // seconds
+  SOON = 1, // seconds: whoever is out of the picture before that is not dressed any more,
+  FAST = 8; // when they go by faster than this, metres a second: on foot nothing changes
 // ---- shaders: the player's own, with a table instead of uniforms ----
 // what the fragment stage knows about one person -> texel of their row
 const WHO = {
@@ -157,7 +159,7 @@ export class Close {
       i = 0;
     for (const [kind, n] of [['big', big], ['small', small]])
       for (let k = 0; k < n; k++) {
-        places.push({ row: places.length, kind, v, i, who: null, groups: null, t: 0 });
+        places.push({ row: places.length, kind, v, i, who: null, groups: null, t: 0, key: null, left: 0 });
         v += PLACE[kind].v;
         i += PLACE[kind].i;
       } // prettier-ignore
@@ -199,12 +201,19 @@ export class Close {
     g.setIndex(new THREE.BufferAttribute(new Uint32Array(i), 1).setUsage(THREE.DynamicDrawUsage));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
     // ---- the table ----
-    this.data = new Float32Array(WIDE * places.length * 4);
-    this.table = new THREE.DataTexture(this.data, WIDE, places.length, THREE.RGBAFormat, THREE.FloatType);
+    // two of them take turns: what was the present picture is the last one next time, and the card has it already. Only the rows of those who
+    // are there are sent (send())
+    this.tables = [0, 1].map(() => {
+      const t = new THREE.DataTexture(new Float32Array(WIDE * places.length * 4), WIDE, places.length, THREE.RGBAFormat, THREE.FloatType); // prettier-ignore
+      t.needsUpdate = true; // whole only once
+      return Object.assign(t, { rows: new Set() }); // those the card does not have yet
+    });
+    [this.table, this.was] = this.tables;
+    this.data = this.table.image.data;
+    this.turn = 0;
     this.uni = { ...LAMPS, tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 },
       // the last picture: its bones, the point they were measured from (from the present one), and whether there is any way to tell
       tWas: { value: null }, uWasFrom: { value: new THREE.Vector3() }, uWasVP: { value: new THREE.Matrix4() }, uGo: { value: 0 }, uSize: { value: new THREE.Vector2(1, 1) }, ...KEY }; // prettier-ignore
-    this.was = new THREE.DataTexture(this.data.slice(), WIDE, places.length, THREE.RGBAFormat, THREE.FloatType);
     this.uni.tWas.value = this.was;
     this.eye = new THREE.Vector3();
     this.drawn = 0; // the picture that these bones have been drawn in, 0 not yet
@@ -230,6 +239,7 @@ export class Close {
         `gl_FragColor.a = WHO(${T.part}).z > .5 ? .96 : mark(vWas, vNow, uSize);`,
       ).replace('void main()', `varying vec3 vWas, vNow;\nuniform vec2 uSize;\n${E.MARK}void main()`); // prettier-ignore
       m.onBeforeRender = (r, _, cam) => {
+        this.send(r);
         const e = cam.matrixWorld.elements,
           t = r.getRenderTarget();
         this.uni.uWasVP.value.copy(E.wasVP).multiply(shift.makeTranslation(e[12], e[13], e[14])); // measured from the eye, or far from 0, 0 it would tremble
@@ -297,6 +307,51 @@ export class Close {
     s.used = performance.now();
     return s.state === 'here' ? s : null;
   }
+  // the rows that have changed, to the card. By hand: three.js would send the whole table
+  send(r) {
+    for (const t of this.tables) {
+      if (!t.rows.size) continue;
+      const on = r.properties.get(t);
+      if (!on.__webglTexture)
+        r.initTexture(t); // the first time: all of it
+      else {
+        const gl = r.getContext(),
+          rows = [...t.rows].sort((a, b) => a - b);
+        r.state.bindTexture(gl.TEXTURE_2D, on.__webglTexture);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        for (let i = 0, k; i < rows.length; i = k) {
+          for (k = i + 1; rows[k] === rows[k - 1] + 1;) k++; // neighbours in one go
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, rows[i], WIDE, k - i, gl.RGBA, gl.FLOAT, t.image.data, rows[i] * WIDE * 4);
+        }
+      }
+      t.rows.clear();
+    }
+  }
+  // whether somebody goes by so fast that they are out of the picture before one has seen them: the crowd's figure does for them. By how
+  // they have moved past the eye since the last picture, so whoever rides along with the player is not meant
+  brief(p, eye, dt) {
+    const x = p.x - eye.x,
+      z = p.z - eye.z,
+      o = p.past,
+      known = o?.turn === this.turn - 1,
+      vx = known ? (x - o.x) / dt : 0,
+      vz = known ? (z - o.z) / dt : 0;
+    p.past = { x, z, turn: this.turn };
+    if (!dt) return false; // a still picture
+    if (!known) return true; // the next picture tells
+    if (vx * vx + vz * vz < FAST * FAST) return false;
+    const e = E.camera.matrixWorld.elements,
+      l = Math.sqrt(e[8] * e[8] + e[10] * e[10]) || 1,
+      fx = -e[8] / l,
+      fz = -e[10] / l,
+      deep = x * fx + z * fz,
+      v = vx * fx + vz * fz,
+      // so deep they pass the edge of the picture
+      edge = Math.max(0, Math.abs(x * fz - z * fx) - 0.5) * E.camera.projectionMatrix.elements[0];
+    return v < 0 ? deep - edge < -v * SOON : 30 - deep < v * SOON;
+  }
   // puts a shape into a place of the buffer
   load(place, mesh) {
     const P = PLACE[place.kind],
@@ -324,7 +379,8 @@ export class Close {
   }
   show(persons, eye, dt) {
     const t0 = performance.now(),
-      { places, data } = this;
+      { places } = this;
+    this.turn++;
     let loads = dt ? 1 : 99; // one body a frame; in still pictures all at once
     // who should be here, and who of them at the finer level
     const here = new Map(); // person -> wants the finer body
@@ -334,9 +390,11 @@ export class Close {
       p.shown = 0;
       if (!p.fit || p.leaving || here.size >= this.most) continue;
       p.places ??= { big: null, small: null };
+      const brief = this.brief(p, eye, dt);
+      if (brief && !p.places.big && !p.places.small) continue;
       // the two kinds are counted apart: whoever is too far off for a finer body must find one of the coarser places, else the first of all
       // would wait for good behind others who keep theirs
-      const fine = fines < this.big && p.d < (p.places.big ? 8 : 7);
+      const fine = fines < this.big && p.d < (p.places.big ? 8 : 7) && (!brief || !!p.places.big);
       if (!fine && here.size - fines >= this.small) continue;
       if (fine) fines++;
       here.set(p, fine);
@@ -344,25 +402,37 @@ export class Close {
     for (const [p, fine] of here) {
       const want = fine ? 'big' : 'small';
       if (p.places[want]) continue;
-      const s = this.shape(p.fit, want, p.d),
-        // the coarser one is soon made: it comes first
-        first = fine && !s && !p.places.small ? this.shape(p.fit, 'small', p.d) : null,
-        kind = s ? want : 'small',
-        got = s ?? first;
-      if (!s) waiting++;
-      const free = got && loads && places.find((q) => q.kind === kind && !q.who);
-      if (!free) continue;
-      loads--;
-      if (!this.load(free, got.mesh)) {
-        p.fit = null;
-        continue;
+      // a place where the same body still lies, from the last time or from somebody else of that shape: nothing to send
+      const { key } = p.fit,
+        lies = (kind) => places.find((q) => q.kind === kind && !q.who && q.key === key);
+      let kind = want,
+        free = lies(want),
+        s = free ? null : this.shape(p.fit, want, p.d);
+      if (!free && !s) {
+        waiting++;
+        if (!fine || p.places.small) continue;
+        kind = 'small'; // the coarser one is soon made: it comes first
+        free = lies(kind);
+        s = free ? null : this.shape(p.fit, kind, p.d);
+      }
+      if (!free) {
+        if (!s || !loads) continue;
+        // the one that has been empty for longest
+        for (const q of places) if (q.kind === kind && !q.who && (!free || q.left < free.left)) free = q;
+        if (!free) continue;
+        loads--;
+        if (!this.load(free, s.mesh)) {
+          p.fit = null;
+          continue;
+        }
+        free.key = key;
       }
       free.who = p;
       free.fresh = true;
       // under a finer body that is there already it need not fade in
       free.t = kind === 'small' && p.places.big ? 1 : 0;
       p.places[kind] = free;
-      this.data.set(p.fit.sheet.subarray(0, 37 * 4), (free.row * WIDE + OWN + T.sheet) * 4);
+      for (const t of this.tables) t.image.data.set(p.fit.sheet.subarray(0, 37 * 4), (free.row * WIDE + OWN + T.sheet) * 4);
     }
     // ---- fading: the coarser body over the crowd's figure, the finer one over both ----
     const step = dt ? dt / FADE : 1;
@@ -381,12 +451,15 @@ export class Close {
     }
     // ---- the table ----
     // what has been drawn becomes the last picture; what has not is simply forgotten
-    const U = this.uni,
-      was = this.was.image.data;
+    const U = this.uni;
     if (this.drawn) {
-      was.set(data);
+      [this.table, this.was] = [this.was, this.table];
+      U.tBones.value = this.table;
+      U.tWas.value = this.was;
       this.eye.copy(U.uFrom.value);
     }
+    const data = (this.data = this.table.image.data),
+      was = this.was.image.data;
     this.drawn = 0;
     U.uWasFrom.value.copy(this.eye).sub(eye);
     U.uGo.value = U.uWasFrom.value.length() < 30 ? 1 : 0; // farther: the scene is measured from another point, or somebody has jumped
@@ -420,10 +493,10 @@ export class Close {
       data[w + T.wet * 4] = p.sweat ?? 0;
       data[w + T.wet * 4 + 1] = p.soaked ?? 0;
       data[w + T.wet * 4 + 3] = p.mud ?? 0;
-      if (q.fresh) (was.set(data.subarray(o, o + OWN * 4), o), (q.fresh = false)); // nobody stood in this row before
+      this.table.rows.add(q.row);
+      if (q.fresh) (was.set(data.subarray(o, o + OWN * 4), o), this.was.rows.add(q.row), (q.fresh = false)); // nobody stood in this row before
       if (q.t > 0) (people++, (tris += q.tris));
     }
-    this.table.needsUpdate = this.was.needsUpdate = people > 0;
     this.meshes.forEach((m, kind) => {
       let n = 0;
       for (const q of places) {
@@ -443,6 +516,7 @@ export class Close {
     if (p?.places) p.places[place.kind] = null;
     place.who = null;
     place.t = 0;
+    place.left = this.turn;
   }
   /** somebody has gone for good */
   forget(p) {

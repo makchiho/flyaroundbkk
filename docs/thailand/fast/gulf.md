@@ -63,3 +63,6 @@ One change at a time in the models, none to what is seen. Triangles of all parts
 | hin-ta | 48k / 5k / 2.9 | 33k / 5k / 1.7 |
 
 `node tools/dev/gulf/weigh.mjs PLACE PART` says which lines of a place's own files the triangles of a part come from.
+
+Pairs on the phone at the arrival (Maeklong, Nakhon Si Thammarat, Pattaya at 20:00, Hua Hin, Plai Laem, Hin Ta, Songkhla, floating market): alike but for who and what
+happens to pass. Still to come: the same on a computer and at the other time of day, and the whole frame in three runs each.

@@ -39,7 +39,7 @@ if (!p) {
   console.log('no such part; there are:', s.P.parts.map((p) => p.name).join(', '));
   process.exit(1);
 }
-const g = new Shape(+process.argv[4] || 1);
+const g = new Shape(+(process.argv[4] ?? 1));
 g.thrift = true;
 const it = p.f(g);
 if (it?.next) while (!it.next().done);

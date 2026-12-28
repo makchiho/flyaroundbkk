@@ -300,9 +300,10 @@ function kulai(g) {
 }
 // The library: 9 by 12.6 m at its foot, a white base 4.4 m high with devas between pilasters, a hall of gilded wood on it
 function books(g) {
-  const W = 8.8, L = 12.6, H = 4.4, lime = (o) => g.ink('wash', 0xf1ebdd, { age: 0.45, glow: 0.9, ...o }), hw = W / 2 - 0.55, hl = L / 2 - 0.55; // prettier-ignore
+  const W = 8.8, L = 12.6, H = 4.4, white = (o, to = g) => to.ink('wash', 0xf1ebdd, { age: 0.45, glow: 0.9, ...o }), lime = (o) => white(o), hw = W / 2 - 0.55, hl = L / 2 - 0.55; // prettier-ignore
   lime().courses(square(W - 1.1, L - 1.1), [[0.55, 0], [0.55, 0.32], [0.42, 0.36], [0.4, 0.5], [0.22, 0.72], [0.08, 0.84], [0.08, 0.92], [0, 0.94], [0, H - 0.85], [0.08, H - 0.84], [0.08, H - 0.74], [0.24, H - 0.6], [0.42, H - 0.38], [0.44, H - 0.24], [0.5, H - 0.22], [0.5, H]]); // prettier-ignore
-  const face = (l, d, n, a, skip) => g.at(0, 0, 0, a, 1, (g) => {
+  const face = (g, l, d, n, a, skip) => g.at(0, 0, 0, a, 1, (g) => {
+    const lime = (o) => white(o, g);
     for (let i = 0; i <= n; i++) if (g.fine) lime().box((i / n - 0.5) * (l - 0.5), 0.94, d + 0.02, 0.36, H - 1.8, 0.16); // prettier-ignore
     for (let i = 0; i < n; i++) {
       const x = ((i + 0.5) / n - 0.5) * (l - 0.5);
@@ -313,10 +314,8 @@ function books(g) {
       } else if (g.fine) for (const s of n > 2 ? [0] : [-0.42, 0.42]) g.at(x + s, 1.02, d + 0.03, 0, 1, (g) => deva(g, 1.95)); // prettier-ignore
     }
   }); // prettier-ignore
-  face(L, hw, 7, 90);
-  face(L, hw, 7, -90);
-  face(W, hl, 3, 180);
-  face(W, hl, 3, 0, (i) => i === 1);
+  // each side fine for itself: only one or two are ever before the eye
+  for (const a of [[L, hw, 7, 90], [L, hw, 7, -90], [W, hl, 3, 180], [W, hl, 3, 0, (i) => i === 1]]) g.nook((g) => face(g, ...a), 20); // prettier-ignore
   // the stair, very steep, its walls the mouths of makaras with a lion coming out of each
   const n = 18, t = 0.22; // prettier-ignore
   g.push().move(0, 0, hl);
