@@ -597,8 +597,30 @@ function climbing(news) {
   }
   return news;
 }
-function swimming(dt, i, way, push, pitch, news) {
-  const b = body;
+// A swimmer square against a trunk, a pile or the side of a raft: a little to one side, and if that was not enough, further to the other
+const veer = { left: 0, to: 1, long: 1.2, free: 0 }; // seconds to go, which side, for how long the next time, seconds without anything in the way
+function round_(dt, way) {
+  if (way === null) return ((veer.left = 0), (veer.long = 1.2), way);
+  if (veer.left > 0) return ((veer.left -= dt), way + veer.to * PAST);
+  veer.free += dt;
+  if (veer.free > 3) veer.long = 1.2;
+  return way;
+}
+function aside_(way) {
+  const b = body,
+    open = (k) => {
+      const a = way + k * PAST,
+        q = solid.push(b.x + Math.sin(a) * 0.8, b.z - Math.cos(a) * 0.8, R + 0.1, b.y + 0.2, TALL - 0.35, hit);
+      return len(q[0], q[1]) < 0.05;
+    };
+  veer.to = veer.long === 1.2 ? (open(1) ? 1 : -1) : -veer.to;
+  veer.left = veer.long;
+  veer.long = Math.min(10, veer.long * 2);
+  veer.free = 0;
+}
+function swimming(dt, i, wish, push, pitch, news) {
+  const b = body,
+    way = round_(dt, wish);
   solid.ground(b.x, b.z, b.y - 0.75, g);
   const surface = g.water ?? b.water,
     float = surface - 1.42;
@@ -667,7 +689,7 @@ function swimming(dt, i, way, push, pitch, news) {
       b.vx = b.vy = b.vz = 0;
       to('climb');
       news.push('climb');
-    }
+    } else if (stuck > 0.6 && veer.left <= 0) ((stuck = 0), aside_(wish));
   }
   return news;
 }
