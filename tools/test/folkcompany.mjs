@@ -7,7 +7,7 @@ registerHooks({
       ? { url: 'data:text/javascript,export class DataTexture{};export const RGBAFormat=0,FloatType=0;', shortCircuit: true }
       : next(name, c),
 });
-const { Company } = await import('../../js/th/folk/company.js'),
+const { Company, covers } = await import('../../js/th/folk/company.js'),
   { Minds } = await import('../../js/th/folk/mind.js'),
   { SCENES, ball } = await import('../../js/th/folk/scenes.js'),
   { scenes } = await import('../../js/th/folk/who.js'),
@@ -57,6 +57,14 @@ test('every scene has people who know what to do and things that exist, none ins
       });
     }
   for (const k in PROP) for (let i = 0; i < PROP[k].length; i += 2) assert.ok(names.includes(PROP[k][i]), `${k}: ${PROP[k][i]}`);
+});
+test('a full temple turns nobody away who has a part in a story', () => {
+  const { C, minds, now } = stage();
+  for (let i = 0; i < 60; i++) C.put({ id: 'visitor' + i, E: (i % 10) * 0.9, N: 3 + Math.floor(i / 10), y: 0 });
+  const put = C.put({ id: 'story/nid', E: 1, N: -2, y: 0 });
+  for (let i = 0; i < 5; i++) C.step(0.1, now);
+  assert.ok(minds.guests.size >= 40, 'the temple is not full: ' + minds.guests.size);
+  assert.ok(put.person, 'whom the story needs did not come');
 });
 test('those who eat, give, play, watch or clap have it in front of them, not behind', () => {
   const busy = new Set(['watch', 'clap', 'photo', 'eat', 'chess', 'give', 'cook', 'kick', 'shovel', 'mend']);
@@ -203,5 +211,36 @@ test('monks do not sit down in the middle of a crowd, and the search for a scene
       }
     }
   }
+});
+test('nobody of a story thins out in its scenes, on open ground neither', () => {
+  const { C, now } = stage();
+  // y null: a beach, where nobody has said how high the floor is
+  for (const [id, y] of [
+    ['story/jood', null],
+    ['story/ploy', 1.2],
+    ['aunt', null],
+  ])
+    C.put({ id, E: 1, N: 2, y, role: 'market' });
+  for (let i = 0; i < 20; i++) C.step(0.1, now);
+  const p = (id) => C.w.minds.guests.get(id);
+  assert.ok(p('story/jood') && p('aunt'));
+  for (const id of ['story/jood', 'story/ploy']) (assert.ok(!covers(p(id), true), id), assert.ok(covers(p(id), false), id));
+  assert.ok(covers(p('aunt'), true));
+});
+test('the traffic waits for whoever has been knocked over and lies in the road, and they do not vanish', () => {
+  const { C, now } = stage(),
+    held = [];
+  C.w.hold = (l) => (held[0] = l.map((q) => [q.x, q.z, q.care]));
+  C.put({ id: 'aunt', E: 1, N: 2, role: 'market' });
+  C.step(0.1, now);
+  const p = C.w.minds.guests.get('aunt');
+  Object.assign(p, { fell: true, fall: { f: { keys: [] }, phase: 'lie' } });
+  C.w.me.x = 100;
+  C.step(0.1, now);
+  assert.ok(C.w.minds.guests.has('aunt'));
+  assert.deepEqual(held[0], [[p.x, p.z, true]]);
+  p.fall = null;
+  C.step(0.1, now);
+  assert.deepEqual(held[0], []);
 });
 console.log(n, 'groups of checks passed');

@@ -185,7 +185,7 @@ export default [
         },
         ['wichai', 'ตรงนี้ ...ยืนตรงนี้แหละ', 'Here. ...This is where I stood.', { wait: 2.4 }],
         ['wichai', 'แปดนาฬิกา', 'Eight o’clock.', { wait: 1.8 }],
-        ['wichai', '(ตีระฆัง)', '(rings the bell)', { act: 'drum', wait: 3.6, cue: 'bell' }],
+        ['wichai', '(ตีระฆัง)', '(rings the bell)', { act: 'ring', wait: 3.6, cue: 'bell' }],
         [
           'crowd',
           '(จากหลังเขา เรือลำหนึ่งออกมา แล้วอีกลำ แล้วอีกยี่สิบลำ)',

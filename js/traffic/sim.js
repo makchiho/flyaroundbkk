@@ -1486,7 +1486,7 @@ export function regulate(dens, hidden, hurry, dt = 0, spot = null) {
       const W = want(w, dens);
       // a vehicle every couple of seconds on each lane of a busy road, and no more than the street is meant to hold
       if (W && load(w) < W * 1.1 + 0.5 && rnd() < Math.min(0.95, tick * dens * w.cars * (w.c < 4.5 ? 0.45 : 0.03)))
-        squeeze(w.lanes[(w.gate = ((w.gate || 0) + 1) % w.lanes.length)], true);
+        squeeze(w.lanes[(w.gate = ((w.gate || 0) + 1) % w.lanes.length)], true, hidden); // a blind alley may begin right here
     }
     tick = 0;
     summon(hidden, spot);

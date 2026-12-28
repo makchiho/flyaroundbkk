@@ -319,6 +319,10 @@ export class Mover {
         qmul(spin([1, 0, 0], -0.06 * smile - 0.03 * glad), spin([0, 1, 0], (s === 'L' ? 1 : -1) * (0.07 * smile + 0.07 * glad))),
       );
     set(p, 'jaw', spin([1, 0, 0], max(this.jaw ?? 0, 0.075 * ss(0.88, 1, smile)))); // lips stay closed in a smile, however broad; only who laughs shows teeth
+    // the same for a painted face, see SAYS in shade-whole.js: the brows go up a little with a word that is stressed
+    const open = clamp((this.jaw ?? 0) / 0.11);
+    this.lift = mix(this.lift ?? 0, open > 0.55 ? 0.7 : glad * 0.4, ease(open > 0.55 ? 6 : 2, this.dt || 0.016));
+    this.says = [open, clamp(smile * 1.3 - 0.3, -1, 1), this.lift];
     this.jaw = 0;
   }
 

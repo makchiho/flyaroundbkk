@@ -140,6 +140,8 @@ export function dial({ S, ctx }) {
       name = el('p', { className: 'r-name' }, el('b', { lang: 'th' }), el('span'), el('small')),
       loud = el('input', { type: 'range', min: 0, max: 1, step: 0.02, value: kept.set.loud, 'aria-label': t('loud') }),
       knob = el('div', { className: 'r-glass', tabIndex: 0, role: 'slider', 'aria-label': t('radio'), 'aria-valuemin': 88, 'aria-valuemax': 108 }, g.e); // prettier-ignore
+    const sw = el('button', { type: 'button', className: 'main r-switch' });
+    sw.onclick = () => (radio()?.playing ? set(-1) : set(max(0, at() < 0 ? list().findIndex((s) => !s.gift) : at())));
     let down = false,
       over = null;
     const point = (e) => {
@@ -157,12 +159,14 @@ export function dial({ S, ctx }) {
     loud.oninput = () => ((kept.set.loud = +loud.value), radio()?.volume(kept.set.loud), keep());
     // a dot for every station, so that one sees that there is something to find
     for (const s of list()) g.e.append(el('u', { style: `--x:${(share(s.at) * 100).toFixed(2)}%` }));
-    root.append(name, knob, el('div', { className: 'row' }, el('span', { textContent: t('loud') }), loud));
+    root.append(name, sw, knob, el('div', { className: 'row' }, el('span', { textContent: t('loud') }), loud));
     page = {
       put: g.put,
       words(w, lit) {
         if (!root.isConnected || !name.isConnected) return void (page = null);
         [...name.children].forEach((e, i) => e.textContent !== w[i] && (e.textContent = w[i]));
+        const say = t(lit ? 'radio_stop' : 'radio_start');
+        if (sw.textContent !== say) sw.textContent = say;
         knob.classList.toggle('lit', lit);
         knob.setAttribute('aria-valuenow', round(aim() * 10) / 10);
         knob.setAttribute('aria-valuetext', w.filter(Boolean).join(', '));

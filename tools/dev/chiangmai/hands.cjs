@@ -107,7 +107,7 @@ async function open() {
     if (want.stick) next.stick = { x: at[0] + want.stick[0] * 64, y: at[1] - want.stick[1] * 64, id: 1 };
     let id = 2;
     for (const n of want.names || []) {
-      const q = await p.evaluate((n) => { const e = [...document.querySelectorAll('.pads button')].find((e) => new RegExp(n, 'i').test(e.className + ' ' + e.getAttribute('aria-label') + ' ' + e.dataset.n)); if (!e || !e.offsetWidth) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, n); // prettier-ignore
+      const q = await p.evaluate((n) => { const e = [...document.querySelectorAll('.pads button')].find((e) => e.offsetWidth && new RegExp(n, 'i').test(e.className + ' ' + e.getAttribute('aria-label') + ' ' + e.dataset.n)); if (!e || !e.offsetWidth) return null; const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, n); // prettier-ignore
       if (q) next[n] = { ...q, id: id++ };
       else said.push('no button ' + n);
     }
@@ -170,7 +170,7 @@ async function open() {
           const w = await p.evaluate(async (u) => {
             await T.run(0.1);
             const H = T.hand;
-            return { m: H.move, run: H.run, use: H.use, steer: H.steer, gas: H.gas, back: H.back, mode: play.mode, ask: !!story.run?.ui.ask, end: new Function('return ' + u)() };
+            return { m: H.move, run: H.run, use: H.use, offer: !!play.offer, steer: H.steer, gas: H.gas, back: H.back, mode: play.mode, ask: !!story.run?.ui.ask, end: new Function('return ' + u)() };
           }, u || 'false'); // prettier-ignore
           const wheel = w.steer !== undefined,
             x = wheel ? w.steer : w.m[0],
@@ -180,8 +180,8 @@ async function open() {
             if (wheel && y > 0) names.push('gas');
             if (wheel && y < 0) names.push('back');
             if (w.run && !wheel) names.push('run');
+            if (w.use && (w.offer || w.mode === 'drive')) names.push('use');
             await thumbs({ stick: Math.hypot(x, wheel ? 0 : y) > 0.1 ? [x, wheel ? 0 : y] : null, names });
-            if (w.use) { const e = await p.$('.offer button, button.offer, .h-offer button, .h-offer'); if (e && (await e.isVisible())) await e.tap().catch(() => 0); } // prettier-ignore
           } else {
             const k = [];
             if (x < -0.2) k.push('KeyA');
