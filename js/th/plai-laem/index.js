@@ -6,7 +6,7 @@ import { hall, offerings, sala } from '../kit/halls.js';
 import { bench, lampPost, pot } from '../kit/parts.js';
 import { templeFlag } from '../samui/flag.js';
 import { stall } from '../kit/houses.js';
-import { lotusPatch } from '../sukhothai-mahathat/forms.js';
+import { afloat, lotusPatch } from '../sukhothai-mahathat/forms.js';
 import { dice } from '../kit/ruins.js';
 import { budai, dragon, guanyin, lotusSeat } from './figures.js';
 export { place } from './place.js';
@@ -102,7 +102,7 @@ export function build(P) {
   // lotus along the banks
   const pads = [], r = dice(21); // prettier-ignore
   for (const [x, z, n] of [[-84, 44, 7], [-70, 6, 5], [-36, -44, 5], [-20, 68, 8], [38, -20, 7], [4, -76, 6], [54, -66, 6], [-2, 40, 5]]) for (let i = 0; i < n; i++) { const a = r() * 6.28, q = 4.6 * r(); pads.push([x + cos(a) * q, WATER + 0.02, z + sin(a) * q, r() * 360, 0.8 + 0.5 * r()]); } // prettier-ignore
-  P.copies('lotus', { near: 30, far: 220, solid: false }, (g) => lotusPatch(g, 4), pads);
+  P.copies('lotus', { near: 30, far: 220, solid: false }, (g) => lotusPatch(g, 4, undefined, true), afloat(pads, LAKE));
   P.copies('flag', { near: 70, far: 320, solid: false }, (g) => templeFlag(g), [[-94, 31], [-88.6, 21.5], [-75.6, -1], [-69, -12], [-41, -46], [-31, -58]].map(([x, z], i) => [x, 0, z, 60 + i * 9, 1])); // prettier-ignore
   for (const [k, x, z, h] of [['coconut', 40, 10, 13], ['coconut', 46, 2, 11], ['coconut', 22, 46, 14], ['coconut', 14, 58, 12], ['rain', -40, 78, 13], ['coconut', -66, 72, 12], ['coconut', -84, 64, 13], ['frangipani', -70, -46, 5], ['frangipani', -48, -72, 5], ['frangipani', -106, 28, 5], ['fig', 76, -56, 12], ['coconut', 60, -36, 13], ['coconut', 6, 72, 13], ['flame', -106, 40, 8], ['rain', -34, 84, 12], ['mango', -46, 90, 8], ['coconut', -28, 90, 12], ['mango', 20, 84, 8], ['rain', 30, 80, 12], ['coconut', 14, 90, 13]]) P.tree(k, x, z, h, { turn: x * 7 }); // prettier-ignore
   for (const p of [G, B]) P.crowd(...ahead(p, 7.9), 3, 1, { y: DECK, turn: p[2] + 180 });
