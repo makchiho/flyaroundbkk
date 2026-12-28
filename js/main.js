@@ -173,8 +173,7 @@ async function boot() {
       setAvenues(D.avenues);
       return;
     }
-    if (D.sky) E.farSky(D.sky);
-    if (D.major) E.farRoads(D.major);
+    if (D.sky || D.major) E.farOwn(D);
     if (D.water) E.water(D.water);
     got++;
   };
@@ -468,10 +467,13 @@ if (!still) {
   try {
     last = sessionStorage.getItem('city-step');
   } catch {}
-  if (LIGHT && last) $('#loadWhy').textContent = `Last time it ${last}. Starting ${LIGHT > 1 ? 'the lightest' : 'a lighter'} city.`;
+  if (LIGHT && last)
+    $('#loadWhy').textContent = `Last time it ${last}. Starting ${LIGHT > 1 ? 'the lightest' : 'a lighter'} city.`;
   const step = (how = 'was closed') => {
     const { play } = window.B?.mods?.play || {},
-      at = $('#load').classList.contains('done') ? { foot: 'walking', drive: 'driving', fly: 'flying' }[play?.mode] || 'on the map' : 'while loading ' + (/\d+%/.exec($('#loadText').textContent)?.[0] || '');
+      at = $('#load').classList.contains('done')
+        ? { foot: 'walking', drive: 'driving', fly: 'flying' }[play?.mode] || 'on the map'
+        : 'while loading ' + (/\d+%/.exec($('#loadText').textContent)?.[0] || '');
     note('city-step', `${how} after ${Math.round((performance.now() - t0) / 1000)} s (${at.trim()})`);
   };
   setInterval(() => gone || document.hidden || step(), 2000);

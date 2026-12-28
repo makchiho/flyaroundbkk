@@ -154,6 +154,16 @@ for (const S of STRETCHES) {
     const c = (o, k) => at.toPlace(o.p[0] + o.p[3] * k * 14, o.p[1] - o.p[2] * k * 14).map((v) => round(v * 10) / 10); // prettier-ignore
     strips.push([c(e[0], -1), c(e[1], -1), c(e[1], 1), c(e[0], 1)]);
   }
+  // buildings the map has set into the river, near the way of a boat: a house with its windows in the water
+  let wet = 0;
+  for (const t of plan) {
+    if (t.kind !== 'building' || !t.shape?.[0]) continue;
+    const P = t.shape[0].map(([x, z]) => at.toCountry(x, z)), m = P.reduce((a, p) => [a[0] + p[0] / P.length, a[1] + p[1] / P.length], [0, 0]); // prettier-ignore
+    if (nearest(m) !== S.id || deep(...m) < 0.4 || P.filter((p) => deep(...p) > 0.2).length * 2 < P.length || !lane.some((p) => hypot(p[0] - m[0], p[1] - m[1]) < 90) || [...hand, ...holy].some((h) => inside(h, ...m))) continue; // prettier-ignore
+    strips.push(t.shape[0].map((p) => p.map((v) => round(v * 10) / 10)));
+    wet++;
+    if (process.env.SAY) console.log('  in the water', S.id, m.map((v) => round(v)).join(' '), deep(...m).toFixed(1));
+  }
   // a long-tail to steer oneself, beside each landing of the long way round: along the bank, off the way of the others
   const own = [];
   for (const o of lines[1].stations) {

@@ -590,10 +590,26 @@ const wild = () =>
     const [rails, { pins }] = m.splice(3); // it too has a need(): what tracks, stations and airfields keep free
     return Object.assign({}, ...m, { rails, pins });
   }));
+// On phones: a tile of the land is 14 MB. A square needs four of them at most, two at once (the first is half done and rests) eight; a flat four
+// would take tiles away from the one that rests. When nothing is under way all of them go: another worker mostly lends them again
+const thrifty = globalThis.name === 'squares, phone';
+let going = 0,
+  over = 0;
+const begun = async () => {
+  const W = await wild();
+  if (thrifty) W.keep.most = going > 1 ? 8 : 4;
+  return W;
+};
+const busy = (n) => {
+  going += n;
+  clearTimeout(over);
+  if (thrifty && !going) over = setTimeout(() => wild().then((W) => going || W.forget()), 1500);
+};
 // the far view of a frame, see js/distance.js and js/horizon.js
 async function beyond({ id, beyond: [X, Z] }) {
+  busy(1);
   try {
-    const W = await wild(),
+    const W = await begun(),
       { distance } = await import('./distance.js'),
       [a, b] = W.midOf(X * 80000 - 40000, -Z * 80000 - 40000);
     await Promise.all([W.rough(), ...[0, 1, 2, 3].map((i) => W.loadMid(a + (i & 1), b + (i >> 1)))]);
@@ -602,6 +618,8 @@ async function beyond({ id, beyond: [X, Z] }) {
     self.postMessage({ id, ...o }, tr);
   } catch (err) {
     self.postMessage({ id, err: String(err) });
+  } finally {
+    busy(-1);
   }
 }
 // (x, y) => does a trunk there stand on a street that cars take? Metres from the middle of the cell; the streets of one cell
@@ -908,6 +926,7 @@ if (self.name !== 'static')
     if (e.data.photo) return photo(e.data);
     if (e.data.coarse) return lighter(e.data);
     if (e.data.beyond) return beyond(e.data);
+    if (!e.data.url) busy(1);
     const { id, url, only, soon, among, raw: file } = e.data; // no url: a tile of the country. soon: the cells that are wanted first
     try {
       if (url && !only) ready(id);
@@ -915,7 +934,7 @@ if (self.name !== 'static')
       const beyondEdge = url && next(id); // on its way while the square is unpacked
       await surveyed;
       const [tx, ty] = id.split('_').map(Number),
-        W = url ? null : await wild(),
+        W = url ? null : await begun(),
         west = GX + tx * 5000,
         south = GY + ty * 5000,
         T = await (W ? W.mapTile(tx, ty) : table(file ? new Response(file) : url, only && { cache: 'force-cache' })),
@@ -1387,5 +1406,7 @@ if (self.name !== 'static')
       send(soon ? 16 - soon.length : 16);
     } catch (err) {
       self.postMessage({ id, err: String(err) });
+    } finally {
+      if (!url) busy(-1);
     }
   };

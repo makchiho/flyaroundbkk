@@ -15,7 +15,7 @@ export class Switch {
     if (typeof document !== 'undefined')
       for (const what of ['pointerup', 'touchend', 'keydown', 'click'])
         document.addEventListener(what, () => this.on && this.asleep() && this.touched(), { capture: true, passive: true });
-    if (typeof document !== 'undefined') setInterval(() => this.look(), 1000);
+    if (typeof document !== 'undefined') setInterval(() => this.look(), 1000).unref?.(); // unref: Node's, no test has to wait for it
   }
   well() {
     Object.assign(this, { stuck: 0, touches: 0, last: 0 });

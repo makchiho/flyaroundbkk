@@ -2,18 +2,43 @@
 import { drop, karst, stone } from '../karst.js';
 import { sand, foam, fleet, buoys } from '../andaman.js';
 import { prints, litter } from '../andaman-sand.js';
+import { dorm } from '../animals/cave.js';
 import { place, BEACH, RAFT, SHAFT, TUNNEL } from './place.js';
 export { place };
 const CLIFF = [[-108, -8], [-92, -34], [-74, -54], [-56, -72], [-36, -94], [-8, -104], [32, -86], [66, -44], [76, 10], [58, 56], [10, 70], [-44, 56], [-92, 30]]; // prettier-ignore
 // the survey's heights every 20 m, a little higher, and nowhere lower than a cliff
 const HILL = { x: -120, z: -120, step: 20, w: 12, rows: [52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,52,54,52,52,52,52,52,52,52,52,52,54,68,82,52,52,52,52,52,52,52,52,62,77,92,106,52,52,52,52,52,52,56,70,86,101,117,130,52,52,52,52,58,78,91,104,118,132,146,158,52,52,52,60,79,101,114,127,140,153,165,176,52,52,61,70,90,113,127,140,152,163,174,183,52,59,69,77,98,123,136,148,159,169,179,186,58,68,76,84,105,131,143,155,165,174,183,187,68,74,81,88,109,135,145,156,165,173,180,184,76,80,85,91,111,137,146,155,164,172,177,180] }; // prettier-ignore
+// Water has eaten into the walls of the tunnel: niches at both sides, domes in the roof, a slot along the line of the tide. They only take rock away,
+// so the way for swimmers stays as wide as it was; none reaches further than dark.js does (6 m from the middle, 2 m over the roof)
+function eaten() {
+  const out = [], walls = [[], []]; // prettier-ignore
+  let s = 4711;
+  const dice = (a, b) => a + ((b - a) * (s = (Math.imul(s, 48271) >>> 0) % 2147483647)) / 2147483647;
+  let side = 1;
+  for (let i = 0; i + 1 < TUNNEL.length; i++) {
+    const [a, y0, b, r0] = TUNNEL[i], [c, y1, d, r1] = TUNNEL[i + 1], l = Math.hypot(c - a, d - b), u = (c - a) / l, v = (d - b) / l; // prettier-ignore
+    for (let t = dice(1, 3); t < l - 1; t += dice(3, 5.2)) {
+      const k = t / l, r = r0 + (r1 - r0) * k, y = y0 + (y1 - y0) * k, X = a + u * t, Z = b + v * t, big = dice(1.1, 1.9), o = side * Math.min(r * 0.9, 5.7 - big), L = dice(0.6, 1.8), h = dice(0.3, 1.9); // prettier-ignore
+      side = -side;
+      // a niche leans back with the beds of the rock
+      out.push({ pts: [[X - v * o - u * L, y + h, Z + u * o - v * L, big * 0.7], [X - v * o * 1.08, y + h + 0.3, Z + u * o * 1.08, big], [X - v * o + u * L, y + h + 0.7, Z + u * o + v * L, big * 0.6]], rough: 1.1 }); // prettier-ignore
+      if (dice(0, 1) < 0.55) {
+        const q = dice(-1.2, 1.2),
+          w = dice(0.9, 1.5); // a dome, narrower towards its top
+        out.push({ pts: [[X - v * q, y + r * 0.7, Z + u * q, w * 1.25], [X - v * q * 1.2, y + r + 1.4 - w * 0.6, Z + u * q * 1.2, w * 0.6]], rough: 0.8 }); // prettier-ignore
+      }
+      for (const e of [0, 1]) walls[e].push([X - v * (e ? r : -r) * 0.97, 0.25, Z + u * (e ? r : -r) * 0.97, dice(0.45, 0.85)]);
+    }
+  }
+  return [...out, ...walls.map((pts) => ({ pts, rough: 0.5 }))];
+}
 export function* build(P) {
   stone(P);
   const [x, z] = SHAFT;
   const rock = yield* karst(P, 'rock', {
-    plan: CLIFF, h: 100, seed: 71, relief: HILL, notch: 2.4, lean: 0.06,
-    cuts: [{ pts: TUNNEL, rough: 0.8 }, { pts: [[x, 1, z, 15.5], [x + 1, 14, z + 3, 17.5], [x, 40, z + 8, 21], [x - 1, 80, z + 16, 28], [x - 2, 150, z + 26, 38]], rough: 1.6 }],
-    fine: [[-84, -65, 14], [-50, -18, 20]],
+    plan: CLIFF, h: 100, seed: 71, relief: HILL, notch: 2.4, lean: 0.06, foot: -5.2,
+    cuts: [{ pts: TUNNEL, rough: 1.1 }, ...eaten(), { pts: [[x, 1, z, 15.5], [x + 1, 14, z + 3, 17.5], [x, 40, z + 8, 21], [x - 1, 80, z + 16, 28], [x - 2, 150, z + 26, 38]], rough: 1.6 }],
+    fine: [[-84, -65, 14], [-50, -18, 20], [-14, -12, 12]],
   }); // prettier-ignore
   // ---- in the tunnel: teeth of dripstone at the sides of the roof, the middle is free for whoever swims; a rope with floats shows the way ----
   const teeth = [[], [], []], along = [], rope = []; // prettier-ignore
@@ -33,6 +58,7 @@ export function* build(P) {
   }
   teeth.forEach((rows, k) => P.copies('teeth ' + k, { near: 30, close: 9, far: 90, solid: false }, drop(k), rows));
   buoys(P, 'rope', [[RAFT[0] + 2, RAFT[1] + 3], ...rope, [8, -1]], 3.2, 0xf0c020); // prettier-ignore
+  dorm(P, rock, TUNNEL, [[11, 4, 3], [15, 9, 7], [12, 16, 9], [17, 25, 11], [13, 38, 13], [14, 70, 22]]); // prettier-ignore
   // ---- the shaft ----
   const beach = sand(P, 'sand', BEACH, { y: 1.36, soft: 9, colour: 0xf6ecd6, cell: 1.5 });
   foam(P, 'surf', beach, [-6, -14, 24, 30], { cell: 1, wide: 0.7, near: 90, sand: beach });
