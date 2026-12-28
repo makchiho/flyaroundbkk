@@ -1,0 +1,2 @@
+// the middle of the lane round the temple, clockwise seen from above: the ghosts go along it (index.js), and it is trodden all year (js/th/dan-sai/place.js)
+export const LANE = [[-17.8, 1.4], [-14.8, -15.5], [-10.8, -23.5], [-2.3, -34.6], [4.1, -41.5], [9.8, -46.1], [16, -49.7], [20.1, -51.1], [37.6, -54.5], [48.6, -55.6], [62.6, -56], [61.3, 18.1], [53.3, 28.2], [49.2, 31.1], [42.4, 34.2], [36.9, 35.4], [15, 37], [7, 36.3], [-0.6, 34.1], [-7, 30.8], [-9.7, 28.2], [-12.3, 24.4], [-14.7, 18.5]]; // prettier-ignore

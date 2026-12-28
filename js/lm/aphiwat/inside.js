@@ -20,16 +20,16 @@ function moving(b, [p, q]) {
     m = (p + q) / 2,
     Y = (s) => (P * (s - foot)) / (top - foot),
     side = (t, lo, hi) => b.poly([[foot, lo, t], [top, P + lo, t], [top, P + hi, t], [foot, hi, t]], [[0, lo], [20, lo], [20, hi], [0, hi]]); // prettier-ignore
-  b.shade(0.45).ink(0x4a4f52, M.dark).panel(0, 0);
-  // the steps, level at both ends like the real ones
-  const n = 52;
-  for (let i = 0; i < n; i++) {
-    const s = foot + ((top - foot) * i) / n,
-      e = foot + ((top - foot) * (i + 1)) / n;
-    b.ink(i % 2 ? 0x555b5e : 0x4b5154, M.paint);
-    b.poly([[s, Y(s), q], [e, Y(e), q], [e, Y(e), p], [s, Y(s), p]], [[0, 0], [1, 0], [1, 1], [0, 1]]); // prettier-ignore
-    b.ink(0xb9a03a, M.paint).poly([[e - 0.05, Y(e) - 0.015, q - 0.1], [e, Y(e) + 0.012, q - 0.1], [e, Y(e) + 0.012, p + 0.1], [e - 0.05, Y(e) - 0.015, p + 0.1]], [[0, 0], [1, 0], [1, 1], [0, 1]]); // prettier-ignore
+  // the steps: up on the left, down on the right
+  const long = Math.hypot(top - foot, P);
+  for (const [a, c, go] of [
+    [p, m, 1],
+    [m, q, -1],
+  ]) {
+    b.shade(0.45).ink(0x5a6064, M.step).panel(go, 0);
+    b.poly([[foot, 0, c], [top, P, c], [top, P, a], [foot, 0, a]], [[c - a, 0], [c - a, long], [0, long], [0, 0]]); // prettier-ignore
   }
+  b.panel(0, 0);
   b.ink(0xc3c8c8, M.paint);
   b.poly([[foot, -0.02, p], [top, P - 0.75, p], [top, P - 0.75, q], [foot, -0.02, q]], [[0, 0], [20, 0], [20, 2], [0, 2]]); // prettier-ignore
   for (const t of [p, m, q]) {
@@ -128,9 +128,7 @@ export function* near(b) {
         const x = s + 13;
         b.ink(0x24282c, M.paint).box(x, 13.4, m, 0.24, 1.5, 5.2, 1, { bottom: true });
         b.rod([x, 14.9, m - 2], [x, 15.6, m - 2], 0.04, 0.04, 4).rod([x, 14.9, m + 2], [x, 15.6, m + 2], 0.04, 0.04, 4);
-        b.shade(1)
-          .ink(0x101010, M.board)
-          .panel(j + 6 + i * 3, 0);
+        b.shade(0.1).ink(0x101010, M.board).panel(0, 0);
         for (const d of [-1, 1]) {
           const z = (k) => m + k * d * -2.4;
           b.poly([[x + d * 0.17, 13.55, z(-1)], [x + d * 0.17, 13.55, z(1)], [x + d * 0.17, 14.7, z(1)], [x + d * 0.17, 14.7, z(-1)]], [[0, 0], [4.8, 0], [4.8, 1.15], [0, 1.15]]); // prettier-ignore

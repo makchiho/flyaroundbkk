@@ -346,6 +346,12 @@ export function soundtruck(b, lod) {
     b.ink(CREAM, K.flat).lathe([0.036, 0.04, 0], 0, [[0.2, 0], [0, 0.012]], near ? 24 : 10, { out: 1 }); // prettier-ignore
     b.ink(GLOW[2], K.neon).box(0.036, 0.6, 0, 0.02, 0.03, 2.1);
   });
+  // two benches along the rail for whoever comes along
+  if (lod)
+    for (const s of s2) {
+      b.ink([0.27, 0.145, 0.066], K.flat).box(-0.45, D.y + 0.35, s * 0.78, 1.6, 0.04, 0.36);
+      for (const x of [-1.15, 0.25]) b.ink(STEEL, K.chrome).box(x, D.y + 0.17, s * 0.78, 0.04, 0.34, 0.3);
+    }
   band(b, lod, D.y);
 }
 

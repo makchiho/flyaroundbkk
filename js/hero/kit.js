@@ -20,7 +20,18 @@ import { plant as wood } from '../trees.js';
 import { auto } from './auto.js';
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
 export { H, U };
-const bench = new Build(); // every solid is made on the same one
+// every solid is made on the same one, which stays as large as the largest of them: it goes when none has come for a while
+let bench = null,
+  tidy = 0;
+function workbench() {
+  clearTimeout(tidy);
+  tidy = setTimeout(() => {
+    for (const k of ['p', 'n', 'c', 'm', 'u']) scrap(bench[k].a);
+    bench = null;
+  }, 6000);
+  tidy.unref?.(); // tests outside a browser need not wait for it
+  return (bench ??= new Build()).clear();
+}
 // growing vertex buffer of the wall shader
 class Walls {
   constructor() {
@@ -509,7 +520,7 @@ export class Kit {
   solid(m, f) {
     if (!f) [m, f] = [null, m];
     this.step(() => {
-      const b = bench.clear();
+      const b = workbench();
       if (m !== null) b.ink(m[0], typeof m[1] === 'string' ? H[m[1]] : m[1]);
       f(b);
       this.solids.push([b.p, b.n, b.c, b.m, b.u].map((q) => q.copy()));

@@ -5,7 +5,7 @@ import { INK } from './hud/ink.js';
 import { desk } from './hud/desk.js';
 import { firstOf } from './hud/arrive.js';
 import { PROVINCES } from './hud/thailand.js';
-import { known, KINDS, EVENINGS } from './hud/known.js';
+import { known, KINDS, EVENINGS, HOURS } from './hud/known.js';
 import { t, own, other, lang, metres, minutes, tongueOf, dress } from './hud/say.js';
 import { kept, keep, once } from './hud/save.js';
 import { wishes } from './hud/wishes.js';
@@ -252,9 +252,9 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
     $('[data-how=drive]').hidden = !can.drive();
     if (!p) return;
     tell(p);
-    if (EVENINGS.has(p.id) && !eve)
-      Promise.all([import('../th/lanna/evening.js'), import('./online/clock.js')]).then(
-        ([m, { clock }]) => ((eve = { ...m, day: () => clock.date() }), picked === p && tell(p)),
+    if (HOURS.has(p.id) && !eve)
+      import('../th/lanna/evening.js').then(
+        (m) => ((eve = m), picked === p && tell(p)),
         (e) => console.warn('evening', e),
       );
     if (p.kind === '.' || !p.area) {
@@ -271,13 +271,13 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
   // the evening of the full moon of November, on any day: js/th/lanna/evening.js, fetched with the first card that offers it
   let eve = null;
   const evening = (p) => {
-    const at = eve && EVENINGS.has(p.id) && (can.evening?.() ?? true) ? eve.now() : undefined,
+    const at = eve && HOURS.has(p.id) && (can.evening?.() ?? true) ? eve.now() : undefined,
       there = at?.id === p.id,
-      next = at === undefined ? null : eve.next(eve.day()).date;
+      next = at === undefined ? null : eve.when(p.id);
     $('.a-eve').hidden = at === undefined;
     if (at === undefined) return;
     $('.a-eve button').textContent = there ? t('today') : own(eve.evenings[p.id].say);
-    $('.a-eve small').textContent = `${own(there ? at.date : next)}, 19:30`;
+    $('.a-eve small').textContent = `${own(there ? at.date : next.date)}, ${eve.when(p.id).time}`;
   };
   const pinOf = (p) => kept.pins.findIndex((q) => hypot(q[0] - p.E, q[1] - p.N) < 40);
   const tell = (p) => {

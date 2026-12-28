@@ -8,6 +8,7 @@ export const ARM = 0.6, // so far from where it sits it reaches
   GRAB = 1.9, // seconds until it has a piece
   FAR = 8; // metres it runs with one
 const TURN = 36, // seconds from one piece to the next
+  SLOTS = 17, // one after the other: a reach fits into a slot, so that arms do not cross over the same tray
   LAST = 21; // so long it eats at one
 // mango, papaya, watermelon, dragon fruit, guava, banana: what is left of them in a hand. Linear light
 const FRUIT = [[0.78, 0.4, 0.03], [0.8, 0.22, 0.04], [0.68, 0.06, 0.05], [0.62, 0.05, 0.2], [0.42, 0.56, 0.13], [0.8, 0.6, 0.14]]; // prettier-ignore
@@ -31,9 +32,9 @@ export function dish(L, x, y, z, hour, scene, s = 0) {
   }
   return best;
 }
-/** what member s does now: n which piece, grab: 0..1 while it reaches, left: seconds it still has something to eat (0: nothing), runs: whether it goes off with it */
-export function course(s, T, out = {}) {
-  const t = (T + (s % 997)) / TURN,
+/** what member m with the seed s does now: n which piece, grab: 0..1 while it reaches, left: seconds it still has something to eat (0: nothing), runs: whether it goes off with it */
+export function course(s, m, T, out = {}) {
+  const t = T / TURN + (s % 29) + (m % SLOTS) / SLOTS,
     n = floor(t),
     f = (t - n) * TURN,
     last = LAST * (0.75 + 0.45 * dice(s, 96, n));
