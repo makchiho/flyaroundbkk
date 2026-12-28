@@ -15,6 +15,7 @@ const SETS = {
   drive: [
     ['gas', 'pedal', 'gas'],
     ['back', 'broad', 'back'],
+    ['hand', 'mid', 'brake'],
     ['horn', 'small', 'horn'],
     ['view', 'small', '!view'],
     ['lights', 'small', '!lights'],
@@ -34,7 +35,9 @@ const SIGNS = {
   horn: 'M8 19v10h7l11 8V11l-11 8ZM33 18a8 8 0 0 1 0 12M38 12a17 17 0 0 1 0 24',
   lights: 'M22 11c-20 0-20 26 0 26ZM29 14l12-3M29 24h13M29 34l12 3',
   gas: 'M12 29l12-12 12 12',
-  back: 'M14 15v18M24 15v18M34 15v18',
+  back: 'M12 19l12 12 12-12',
+  // the lamp of a parked car
+  hand: 'M24 12a12 12 0 1 0 0 24 12 12 0 0 0 0-24ZM21 30V18h4a3.6 3.6 0 0 1 0 7.2h-4M9 13a17 17 0 0 0 0 22M39 13a17 17 0 0 1 0 22',
 };
 const el = (tag, cls, kids = []) => {
   const e = document.createElement(tag);
@@ -181,6 +184,14 @@ export function thumbs(canvas, root) {
     }
     return best;
   };
+  // The sound is off until somebody asks for it, and whoever sounds a horn has asked. Once only: after that they know where it is switched off. (As the finger
+  // leaves the glass: an iPhone starts a page's sound only then)
+  let asked = false;
+  const loud = () => {
+    const snd = document.getElementById('snd');
+    if (!asked && snd?.getAttribute('aria-pressed') === 'false') snd.click();
+    asked = true;
+  };
   box.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button) return;
     e.preventDefault();
@@ -201,7 +212,11 @@ export function thumbs(canvas, root) {
     press(b, true, e.pointerId);
   });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    box.addEventListener(n, (e) => press(on.get(e.pointerId), false, e.pointerId));
+    box.addEventListener(n, (e) => {
+      const b = on.get(e.pointerId);
+      press(b, false, e.pointerId);
+      if (n === 'pointerup' && b?.word === 'horn') loud();
+    });
   box.addEventListener('contextmenu', (e) => e.preventDefault());
   // for a keyboard or a reader's voice, which press without a finger
   box.addEventListener('click', (e) => {
@@ -240,20 +255,24 @@ export function thumbs(canvas, root) {
       }
   };
   let offered = '';
+  const drop = () => {
+    fingers.clear();
+    for (const [id, b] of on) press(b, false, id);
+    free();
+  };
+  // a call comes in, another app, another tab: nobody tells the page that the fingers have gone
+  addEventListener('blur', drop);
+  document.addEventListener('visibilitychange', () => document.hidden && drop());
   return {
     words: () => ((offered = ''), words()),
-    free() {
-      fingers.clear();
-      for (const [id, b] of on) press(b, false, id);
-      free();
-    },
+    free: drop,
     /** mode: which set of buttons; offer: what "use" would do, as words, or ''; also: { words, wish } what else one can do there */
     show(mode, offer, also) {
       const name = play.ride?.guest ? 'guest' : SETS[mode] ? mode : mode === 'boat' ? 'boat' : play.ride ? 'drive' : 'foot';
       if (name !== set) (build(name), (offered = ''));
       stick.classList.toggle('rest', name !== 'guest' && !(hands.tilt !== null && play.ride));
       const can = play.ride?.can;
-      for (const b of buttons) if (b.word !== 'use' && b.word !== 'also') b.e.hidden = can?.[b.word] === false || (kept.set.pedals === 'stick' && /gas|back/.test(b.word)); // prettier-ignore
+      for (const b of buttons) if (b.word !== 'use' && b.word !== 'also') b.e.hidden = can?.[b.word === 'hand' ? 'brake' : b.word] === false || (kept.set.pedals === 'stick' && /gas|back/.test(b.word)); // prettier-ignore
       const two = buttons[buttons.length - 2];
       two.wish = also?.wish || null;
       two.e.hidden = !also;

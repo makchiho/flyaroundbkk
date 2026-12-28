@@ -27,7 +27,7 @@ export const woodTable = (m, l = 1.2, w = 0.7, h = 0.72, c = 0x7a5230) => {
   m.ink(c, wood, 40, 14, 60).block(0, h - 0.05, 0, l, 0.05, w, '');
   for (const x of [-1, 1])
     for (const z of [-1, 1]) m.block(x * (l / 2 - 0.08), 0, z * (w / 2 - 0.07), 0.06, h - 0.05, 0.06, 'du');
-  return m;
+  return m.solid(-l / 2, l / 2, -w / 2, w / 2, 0, h);
 };
 // folding table with stools, a caddy of sauces, a napkin box and a water jug
 export function eating(m, r) {
@@ -474,7 +474,12 @@ export const tyre = (m, y = 0, r = 0.3) =>
 export const gas = (m, c = 0x2f7a4f) =>
   m.ink(c, plain, 0, 90).lathe([[0.15, 0], [0.17, 0.06], [0.17, 0.5], [0.1, 0.62], [0.04, 0.64], [0.1, 0.66], [0.1, 0.76]], 9); // prettier-ignore
 export const sack = (m, c = 0xd9d2bd) =>
-  m.ink(c, cloth, 40, 0).block(0, 0, 0, 0.52, 0.2, 0.38).ink(c, cloth, 40, 0).block(0.02, 0.2, 0.01, 0.42, 0.05, 0.3).solid(-0.26, 0.26, -0.19, 0.19, 0, 0.23);
+  m
+    .ink(c, cloth, 40, 0)
+    .block(0, 0, 0, 0.52, 0.2, 0.38)
+    .ink(c, cloth, 40, 0)
+    .block(0.02, 0.2, 0.01, 0.42, 0.05, 0.3)
+    .solid(-0.26, 0.26, -0.19, 0.19, 0, 0.23);
 // under: another stands on it, and its tape is not seen
 export const carton = (m, l = 0.45, h = 0.36, w = 0.36, r = 0.5, under = false) => {
   m.ink(pick([0xa67c4e, 0x94693d, 0xb58a5a], r), plain, 0, 20).block(0, 0, 0, l, h, w);
@@ -504,7 +509,7 @@ export const fridge = (m, r = () => 0.3) => {
   m.ink(c, plain, 0, 170).block(0, 0.05, -0.32, 0.68, 1.95, 0.6, 'd');
   m.ink(0x1c1e20, plain, 0, 90).wall(-0.3, 0.3, 0.2, 1.66, -0.015);
   m.ink(0xffffff, goods, 5, 0, 70, 160).quad([-0.28, 0.23, -0.01], [0.28, 0.23, -0.01], [0.28, 1.63, -0.01], [-0.28, 1.63, -0.01], [0, 0, 1, 1]); // prettier-ignore
-  return m.ink(0xffffff, poster, 40, 40).wall(-0.33, 0.33, 1.7, 1.98, -0.012, true);
+  return m.ink(0xffffff, poster, 40, 40).wall(-0.33, 0.33, 1.7, 1.98, -0.012, true).solid(-0.34, 0.34, -0.62, 0, 0, 2);
 };
 export const freezer = (m, r = () => 0.3) => {
   m.ink(0xdadfe2, plain, 0, 170).block(0, 0.06, -0.3, 1.2, 0.78, 0.6).ink(0xffffff, poster, 41, 0).wall(-0.55, 0.55, 0.14, 0.78, 0.002, true); // prettier-ignore
@@ -546,7 +551,7 @@ export const shelves = (m, w, h, cells, dep = 0.36, c = 0xb9bcbd, r = () => 0.5)
     m.ink(0xffffff, goods, a, b, 0, 90).quad([-w / 2 + 0.03, y, z], [w / 2 - 0.03, y, z], [w / 2 - 0.03, t, z], [-w / 2 + 0.03, t, z], [o, 0, o + q, 1]); // prettier-ignore
     m.quad([-w / 2 + 0.03, t, z], [w / 2 - 0.03, t, z], [w / 2 - 0.03, t, z - 0.2], [-w / 2 + 0.03, t, z - 0.2], [o, 0.8, o + q, 0.92]); // prettier-ignore
   }
-  return m;
+  return m.solid(-w / 2, w / 2, -dep, 0, 0, h);
 };
 // glass counter w wide, front at z = 0
 export const counter = (m, w, cell, h = 0.98, base = 0xd8d5cc, lit = 40) => {
@@ -570,7 +575,9 @@ export const cartonPile = (m, r) => {
   let y = 0;
   for (let i = 0; i < 2 + r(1) * 3; i++) {
     const h = 0.26 + r(i + 5) * 0.16;
-    m.put((r(i + 9) - 0.5) * 0.08, y, 0, (r(i + 12) - 0.5) * 0.3, (m) => carton(m, 0.42 + r(i + 15) * 0.12, h, 0.36, r(i + 18), i + 1 < 2 + r(1) * 3));
+    m.put((r(i + 9) - 0.5) * 0.08, y, 0, (r(i + 12) - 0.5) * 0.3, (m) =>
+      carton(m, 0.42 + r(i + 15) * 0.12, h, 0.36, r(i + 18), i + 1 < 2 + r(1) * 3),
+    );
     y += h;
   }
   return m.solid(-0.27, 0.27, -0.2, 0.2, 0, y);
@@ -701,16 +708,19 @@ export const shrine = (m) => {
     .wall(-0.27, 0.27, 0.04, 0.58, -0.3);
   m.ink(0xd9a53a, plain, 0, 180).block(0, 0.62, -0.17, 0.68, 0.05, 0.44, '').block(0, 0.67, -0.2, 0.4, 0.09, 0.05, '').block(-0.28, 0, -0.03, 0.04, 0.62, 0.04).block(0.28, 0, -0.03, 0.04, 0.62, 0.04); // prettier-ignore
   m.ink(0xff5a30, lamp, 60, 1).lathe([[0.02, 0.1], [0.028, 0.14], [0.001, 0.2]], 5, -0.16, 0, -0.1).lathe([[0.02, 0.1], [0.028, 0.14], [0.001, 0.2]], 5, 0.16, 0, -0.1); // prettier-ignore
-  return m.ink(0xc99a3a, plain, 0, 150).lathe(
-    [
-      [0.05, 0.05],
-      [0.07, 0.12],
-      [0.05, 0.13],
-    ],
-    7,
-    0,
-    0,
-    -0.1,
-  );
+  return m
+    .solid(-0.34, 0.34, -0.39, 0.05, 0, 0.67)
+    .ink(0xc99a3a, plain, 0, 150)
+    .lathe(
+      [
+        [0.05, 0.05],
+        [0.07, 0.12],
+        [0.05, 0.13],
+      ],
+      7,
+      0,
+      0,
+      -0.1,
+    );
 };
 export { POT, STOOL, pane, sheet };

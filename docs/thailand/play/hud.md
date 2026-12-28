@@ -1,0 +1,42 @@
+# Played: what one reads and presses
+
+How bad: 1 stops one or looks broken, 2 disturbs, 3 small. "Seen": looked at in the game itself, with real touches or keys, on a machine
+without a graphics card (about one picture a second), so nothing here says how smooth it is.
+
+## Phone (iPhone 14 emulated, upright, touches)
+
+| Played | What was wrong | How bad | Now |
+|---|---|---|---|
+| Flying, high up, "Land" | Said "Too high to land" and did nothing, though the hint says "Land comes down" | 1 | Mended: comes down from any height. Seen from 520 m. Test: `firsttouch.mjs`, high |
+| Driving | No handbrake | 2 | Mended: a round button beside the pedals. Seen upright and sideways, three fingers at once. Test: `firsttouch.mjs`, hands |
+| Driving, a call comes in | The pedal stayed pressed | 2 | Mended: all fingers are let go. Same test |
+| Driving | Brake had three bars as its sign | 3 | Mended: arrow down, the pair of the arrow up |
+| Driving, "Get out" | The name of the aim ran under the button | 3 | Mended: stands above it. Not seen again yet |
+| Flying | No menu: no stories, sound, settings | 2 | Mended. Seen |
+| Flying over Chiang Mai | Said "Bangkok" at the top | 2 | Mended. Not seen again yet |
+| Menu in flight | "Fly over the city" while flying does nothing new | 3 | Mended: not offered there. Not seen again yet |
+| Radio page | "Radio off" and no way to be seen to switch it on | 2 | Mended: a button "Turn it on" / "Turn it off". Seen |
+| Walking in Chiang Mai | "Mueang Chiang Mai, Chiang Mai" | 3 | Mended: once. Not seen again yet |
+| Photo page | "Close" touched the word on the postcard | 3 | Mended. Not seen again yet |
+
+Played and good: start screen, Drive and its one hint, two and three fingers, get out and in, all pages of the menu and back, map, search,
+place card, going to Chiang Mai, walking, looking, jumping, photo, landing.
+
+## Computer (keys and mouse)
+
+| Played | What was wrong | How bad | Now |
+|---|---|---|---|
+| Story from the menu, Esc while it is still dark | The picture stayed black for ever; the start screen stood on black | 1 | Mended: the dark lifts. |
+| Story from the menu on a slow machine | Black for minutes, without a word (it waited for 900 pictures) | 1 | Mended: 40 s at the most, and "Loading" after two seconds. Seen |
+| Story from the menu, then flying | The mouse was still caught by the game on foot: clicks went nowhere | 1 | Mended: a catch that comes too late is let go. Seen |
+| Flying, Esc | Threw one out to the start screen, out of a story too | 2 | Mended: opens the menu, as on foot and at the wheel. Seen |
+| Flying on a phone, "Map" | Led to the start screen, not to the map | 2 | Mended. Not seen again yet |
+| First step, a bus stops beside one | "Get in: City bus" and "Walk to the tuk-tuk" at once | 2 | Mended: other vehicles only once one has been at the tuk-tuk |
+| Menu opened in the first seconds | No "Stories", no "Trains and boats" until it was opened again | 2 | Mended: they come while it is open |
+
+Played and good: start screen, first step, getting in, driving to the first sight, view from within, getting out, photo, map, menu, stories list.
+
+## Not played yet
+
+Leaving a story in the middle, trains and boats, tilt, one thumb, gamepad, turning the phone in the middle, very small and
+very wide windows, another tab, reload in the middle, storage switched off, slow and lost network.

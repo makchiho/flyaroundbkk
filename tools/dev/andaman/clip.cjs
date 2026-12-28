@@ -12,6 +12,12 @@ const [url, id, dir, W = 1920, H = 1080] = process.argv.slice(2);
   p.setDefaultTimeout(1.8e6);
   p.on('console', (m) => m.type() === 'error' && console.log('ERROR', m.text().slice(0, 600)));
   p.on('pageerror', (e) => console.log('PAGEERROR', (e.stack || e.message).slice(0, 700)));
+  // boats and people go by the clock on the wall, which runs seven hundred times too fast while a picture takes twenty seconds: from the walk on it goes with the film
+  await p.addInitScript(() => {
+    const now = performance.now.bind(performance), date = Date.now.bind(Date), T = (window.STEP = { at: null, d0: 0, hold: () => T.at ?? ((T.d0 = date() - now()), (T.at = now())), free: () => (T.at = null) }); // prettier-ignore
+    performance.now = () => T.at ?? now();
+    Date.now = () => (T.at === null ? date() : T.d0 + T.at);
+  });
   const { place } = await import(new URL(`../../../js/th/${id}/place.js`, require('node:url').pathToFileURL(__filename)));
   await p.goto(`${url}?still&n=1&w=clear&h=16&at=${place.lon},${place.lat},160,90,25`);
   await p.waitForFunction(() => document.title === 'ready');
@@ -64,6 +70,7 @@ const [url, id, dir, W = 1920, H = 1080] = process.argv.slice(2);
       q.updateMatrixWorld();
     };
     const step = (dt, k) => {
+      if (STEP.at !== null) STEP.at += dt * 1000;
       look(k);
       runJobs(dt ? 6 : 12, E.camera.position);
       updateMods(dt, E.camera.position);
@@ -89,6 +96,7 @@ const [url, id, dir, W = 1920, H = 1080] = process.argv.slice(2);
     };
     window.S_ = { S, scene, play, E, C, TH, solid, m, cam };
     window.begin = async (how) => {
+      STEP.free();
       o = { hour: 16, push: 0.45, fov: 50, lead: 2, secs: 6, n: 5, look: [6, 0, 1.2], ...how };
       E.setHour(o.hour);
       if (o.wear) await play.hero.wear(o.wear);
@@ -105,6 +113,7 @@ const [url, id, dir, W = 1920, H = 1080] = process.argv.slice(2);
       }
       const a = await settle(0, 1500);
       eye = [play.me.x, play.me.y, play.me.z];
+      STEP.hold();
       for (let q = 0; q < o.lead * 30; q++) step(1 / 30, 0);
       const c = await settle(0, 600);
       for (let q = 0; q < 10; q++) (step(1 / 30, 0), E.frame(1 / 30, C.t, C.d));
