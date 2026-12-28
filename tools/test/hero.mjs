@@ -405,6 +405,16 @@ for (const w of [1.5, 3, 5, -5]) {
     }
   }
 }
+// who has just stopped stands quietly: no arms spread in the first three quarters of a minute
+for (let seed = 1; seed < 30; seed++) {
+  const m = new Mover(people[0].at, { tall: 1.72, fem: 0, seed });
+  for (let t = 0; t < 45; t += 1 / 20) {
+    m.step(1 / 20, { x: 0, y: 0, z: 0, yaw: 0 }, { mode: 'foot', vx: 0, vy: 0, vz: 0 });
+    assert(m.idle.act !== 'stretch', `stretches after ${t.toFixed(0)} s`);
+    assert(!(t < 5 && m.idle.act), `${m.idle.act} already after ${t.toFixed(1)} s`);
+  }
+}
+
 // two minutes on the ground of a temple: no hand on the hip, no stretching
 {
   const { Mover } = await import('../../js/play/hero/motion.js'),
