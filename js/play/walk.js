@@ -337,11 +337,25 @@ function past(way) {
   }
   return 0;
 }
-// along a wall, and a pot, a pillar or a bench stands at its foot: how far off `way` to that side it is free for a step or two, 0: nowhere. Who
-// walks straight at a wall finds nothing here, for even 60 degrees off it one comes up against it
-const OFF = [0.26, 0.52, 0.79, 1.05];
-const slant = (way, k) => OFF.find((a) => ahead(body.x, body.z, way + k * a, 1.2)) ?? 0;
-let tilt = 0;
+// along a wall, and a pot, a pillar or a bench stands at its foot: how far off `way` to side k it is free for a step or two, 0: nowhere
+const OFF = [0.26, 0.52, 0.79];
+const slant = (way, k, x = body.x, z = body.z) => OFF.find((a) => ahead(x, z, way + k * a, 1.2)) ?? 0;
+// the side on which it is so, up to a step out from the wall; 0: neither. Who walks straight at a wall finds none: 45 degrees off it is still the wall
+function along(way) {
+  const y = body.y + STEP;
+  for (const k of [1, -1]) {
+    let { x, z } = body;
+    for (let d = 0; d <= 0.8; d += 0.2) {
+      if (slant(way, k, x, z)) return k;
+      // as the legs will go: off to the side, and what is in the way there pushes one aside
+      solid.push((x += Math.cos(way) * k * 0.2), (z += Math.sin(way) * k * 0.2), R, y, TALL - STEP, hit);
+      ((x += hit[0]), (z += hit[1]));
+      if (len(hit[0], hit[1]) > R || Math.abs(solid.ground(x, z, y - 1.2, lies).y - body.y) > 0.5) break;
+    }
+  }
+  return 0;
+}
+let tilt = 0; // off the way just now, while it goes like that
 // where the legs really go, for somebody who wants to go `way`
 function round(dt, way, push) {
   if (way === null || push < 0.6 || body.mode !== 'foot' || (side && Math.abs(wrap(way - meant)) > 0.5)) {
@@ -352,16 +366,12 @@ function round(dt, way, push) {
     if (hang < 0.33) return way;
     side = past(way);
     tilt = 0;
-    if (!side) {
-      const l = slant(way, -1),
-        q = slant(way, 1);
-      if ((tilt = l && q ? Math.min(l, q) : l || q)) side = tilt === q ? 1 : -1;
-    }
+    if (!side && (side = along(way))) tilt = PAST;
     hang = side ? 0 : -1.5;
     aside = 0;
     meant = way;
-  } else if ((aside += dt) > 1.6 || ahead(body.x, body.z, way, 1)) side = 0;
-  else if (tilt && !(tilt = slant(way, side))) ((side = 0), (hang = -0.5));
+  } else if ((aside += dt) > (tilt ? 2.6 : 1.6) || ahead(body.x, body.z, way, 1)) side = 0;
+  else if (tilt) tilt = slant(way, side) || PAST;
   return way + side * (tilt || PAST);
 }
 // One step. i: { move: [right, forward], run, jump }, yaw and pitch: where the camera looks. Tells what happened as a list of names.
