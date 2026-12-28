@@ -280,10 +280,10 @@ play.mode_('foot', {
       // once this street stands they hold nobody up for more than a second
       const here = come && laid(waiting.x, waiting.z) && spot.furnished(waiting.x, waiting.z);
       if (here) waiting.here = (waiting.here || 0) + d;
+      // (asked at once, whatever else is missing: the question is what sends for them)
+      const stocked = here && hooks.roadside?.(waiting.x, waiting.z) !== false;
       const made =
-        here &&
-        (!busy(waiting, 60) || (waiting.here > 1 && !unmade(waiting.x, waiting.z, 60))) &&
-        (hooks.roadside?.(waiting.x, waiting.z) !== false || waiting.here > 4);
+        here && (!busy(waiting, 60) || (waiting.here > 1 && !unmade(waiting.x, waiting.z, 60))) && (stocked || waiting.here > 4);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
       // the woods round the spot too, but nobody waits longer than 6 seconds for a tree
       const grown = waiting.since > 6 || land.planted(waiting.x, waiting.z);
