@@ -370,6 +370,7 @@ async function drive({ city, country, brief, skins, mains }) {
       (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible =
         true;
       (await import('/js/th/animals/smoke.js')).init();
+      (await import('/js/th/animals/swarm.js')).all();
       (await import('/js/th/animals/reef.js')).init();
       (await import('/js/th/beach/crowd.js')).show([{ q: { as: 'lounge', E: 0, N: 0, a: 0, side: 1, y: 0 } }], E.G.uSun);
       const show = await import('/js/th/animals/show.js'),
@@ -390,6 +391,8 @@ async function drive({ city, country, brief, skins, mains }) {
       lamps.begin();
       lamps.at(at.x, 0, at.z, () => 0);
       lamps.end();
+      const cave = Array.from({ length: 8 }, (_, i) => [i * 10, 0, 0, 4]);
+      (await import('/js/th/morakot/dark.js')).look({ state: 'on', y0: 0, toScene: (x, z) => [x, z] }, { x: 0, y: 1, z: 0 }, cave);
       (await import('/js/th/animals/deep.js')).look({ x: 0, y: -5, z: 0 }, 0, {
         water: () => 0,
         ground: () => -30,
