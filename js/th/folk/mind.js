@@ -389,7 +389,8 @@ export class Minds {
   }
   // ---- what they do when nothing happens: the same for every player who looks ----
   idle(p, now) {
-    if (p.act || p.with || p.d > 14) return;
+    // (whoever a story has asked here keeps their hands out of their face)
+    if (p.act || p.with || p.d > 14 || String(p.id).startsWith('story')) return;
     const beat = floor(now / 9 + p.seed * 7);
     if (beat === p.beat) return;
     const first = p.beat === undefined;

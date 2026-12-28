@@ -27,13 +27,25 @@ export function storyBoard(root, box) {
     card = el('div', 'h-card'),
     c = Object.assign(document.createElement('canvas'), { width: 0, height: 0 }),
     g = c.getContext('2d'),
-    pass = el('button', 'word');
+    pass = el('button', 'word'),
+    // on the glass a tune is played with four buttons under the thumbs, whose turn it is lights up
+    strike = el('div', 'h-strike'),
+    struck = ['left', 'up', 'right', 'use'].map((k) => {
+      const b = el('button');
+      b.type = 'button';
+      b.tabIndex = -1;
+      b.setAttribute('aria-label', k === 'use' ? '●' : { left: '←', up: '↑', right: '→' }[k]);
+      b.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${k === 'use' ? '<circle cx="24" cy="24" r="9"/>' : `<path d="${ARROWS.straight}" transform="rotate(${{ left: -90, up: 0, right: 90 }[k]} 24 25)"/>`}</svg>`;
+      b.onpointerdown = (e) => (e.preventDefault(), e.stopPropagation(), run?.press?.(k));
+      strike.append(b);
+      return [k, b];
+    });
   title.append(el('b'), el('span'), el('small'));
   pass.type = 'button';
   again.append(el('b'), pass);
   again.setAttribute('role', 'status');
   lane.append(c, el('p'));
-  root.append(bars, title, again, lane, card);
+  root.append(bars, title, again, lane, strike, card);
   root.querySelector('.h-task').append(meters);
   let shown = null,
     was = '',
@@ -47,6 +59,7 @@ export function storyBoard(root, box) {
   // ---- cooking along: what is to be done comes from the right and has to be done when it meets the ring ----
   const beat = (b) => {
     on(lane, b);
+    on(strike, b);
     if (!b) return;
     const w = c.clientWidth,
       h = c.clientHeight,
@@ -82,7 +95,13 @@ export function storyBoard(root, box) {
       g.translate(x, y);
       g.strokeStyle = g.fillStyle = '#fff';
       g.lineCap = g.lineJoin = 'round';
-      if (n.key === 'use') {
+      const key = n.key === 'use' && { keys: 'E', pad: 'X' }[root.dataset.hand];
+      if (key) {
+        g.font = '600 19px ' + getComputedStyle(lane).fontFamily;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(key, 0, 1);
+      } else if (n.key === 'use') {
         g.beginPath();
         g.arc(0, 0, 6, 0, 7);
         g.fill();
@@ -97,6 +116,7 @@ export function storyBoard(root, box) {
       g.globalAlpha = 1;
     }
     put(lane.lastChild, next ? own(next) : '');
+    for (const [k, e] of struck) on(e, next?.key === k && next.at - b.t < 0.6);
   };
   const result = (k) => {
     if (k === shown) return;

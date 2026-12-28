@@ -172,12 +172,18 @@ async function open() {
           const w = await p.evaluate(async (u) => {
             await T.run(0.1);
             const H = T.hand;
-            return { m: H.move, run: H.run, use: H.use, offer: !!play.offer, steer: H.steer, gas: H.gas, back: H.back, mode: play.mode, ask: !!story.run?.ui.ask, end: new Function('return ' + u)() };
+            return { m: H.move, run: H.run, use: H.use, offer: !!play.offer, steer: H.steer, gas: H.gas, back: H.back, mode: play.mode, ask: !!story.run?.ui.ask, tune: !!story.run?.ui.beat, end: new Function('return ' + u)() };
           }, u || 'false'); // prettier-ignore
           const wheel = w.steer !== undefined,
             x = wheel ? w.steer : w.m[0],
             y = wheel ? (w.gas > 0.2 ? 1 : 0) - (w.back > 0.15 ? 1 : 0) : w.m[1];
-          if (o.phone) {
+          if (o.phone && w.tune) {
+            // a tune is struck on its own four buttons
+            const k = w.use ? 4 : w.m[0] < -0.5 ? 1 : w.m[1] > 0.5 ? 2 : w.m[0] > 0.5 ? 3 : 0,
+              q = k && (await p.evaluate((k) => { const r = document.querySelector(`.h-strike button:nth-child(${k})`)?.getBoundingClientRect(); return r?.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; }, k)); // prettier-ignore
+            await thumbs({});
+            if (q) await p.touchscreen.tap(...q);
+          } else if (o.phone) {
             const names = [];
             if (wheel && y > 0) names.push('gas');
             if (wheel && y < 0) names.push('back');

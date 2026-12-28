@@ -263,7 +263,7 @@ export default [
       ], { scene: { hour: 19.6 } }), // prettier-ignore
       ride('scooter', 'phitlok-kitchen', { as: 'greens' }),
       go('phitlok-greens', { by: 'scooter', r: 11, stop: true, goal: ['ไปเอาผักบุ้งที่ตลาด', 'Fetch the morning glory'], music: 'errand', talk: [['tonkhao', '(วิทยุ) เอากำที่ก้านกลวง มันบินดีกว่า หนูคำนวณแล้ว', '(radio) Hollow stems. They fly better. I’ve done the sums.', { at: 0.3 }]] }), // prettier-ignore
-      go('phitlok-kitchen', { by: 'scooter', r: 11, time: 100, carry: 'greens', stop: true, goal: ['เอากลับไปก่อนกระทะไหม้', 'Back before the pan burns'], talk: [['gob', '(โทรศัพท์) ได้ยินเสียงฉ่าไหม นั่นคือเวลา', '(on the phone) Hear that sizzle? That’s the time.', { at: 0.2 }]] }), // prettier-ignore
+      go('phitlok-kitchen', { by: 'scooter', r: 11, time: 165, carry: 'greens', stop: true, goal: ['เอากลับไปก่อนกระทะไหม้', 'Back before the pan burns'], talk: [['gob', '(โทรศัพท์) ได้ยินเสียงฉ่าไหม นั่นคือเวลา', '(on the phone) Hear that sizzle? That’s the time.', { at: 0.2 }]] }), // prettier-ignore
       off(),
       scene(
         { at: 'phitlok-night', cast: { gob: [0.6, 1.1, 205, 'stand'] }, you: [-0.4, -0.5, 25], shots: { 0: ['two', 'gob', 'you'], 1: ['close', 'gob'] } },

@@ -180,6 +180,7 @@ function show() {
     skip: () => r.skip(),
     choose: (i) => r.choose(i),
     pass: () => r.pass(),
+    press: (k) => W.press?.(k),
     quit: () => story.quit(),
     done: () => read(r),
   };

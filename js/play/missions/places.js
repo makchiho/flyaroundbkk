@@ -465,7 +465,7 @@ export default {
   'drum-school': [-11539.7, 84665.1, 'road', 191],
   'samchuk-landing': [-47120, 111483, 'path', 90],
   'thunghong-school': [-41510.8, 489607.3, 'field', 90],
-  'phitlok-greens': [-30938.7, 339356.6, 'road', 112],
+  'phitlok-greens': [-31035, 339400, 'road', 113],
   'phitlok-kitchen': [-31187.8, 340040.7, 'road', 262],
   'boem-home': [294169.1, 275052.9, 'road', 49],
   'mahasarakham-road': [294020.9, 273996.9, 'road', 276],
