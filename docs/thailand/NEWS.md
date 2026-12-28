@@ -14,6 +14,10 @@
 - **Gas held against the car in front no longer pins it there** (`eyes`, `knock()` in js/traffic/sim.js): every light touch from behind took speed from the car that was touched, so at the first queue the whole street crawled at 2 km/h until one let go. tools/test/nudge.mjs watches it (start it with `--import ./tools/dev/drive/hook-game.mjs`).
 - **Phones** (`eyes`, play.css, for `hud` to know): the words of the start stay where they are and the page's bar no longer stands behind them; sideways the map's plus is clear of "Close" and "Get out" clear of the camera; the wardrobe's class `.first` is now `.myself`, because it lifted the whole `#hud.first` by 12 px.
 - **A phone to play on by hand** (`eyes`, tools/dev/eyes/phone.mjs): an iPhone upright or sideways that stays open, with real fingers: `tap`, `down 1 x,y`, `run 3`, `drive 40`, `shot name`, `small`. How to: at the top of the file.
+- **A place may offer a second arrival: `views: [{ of, x, z, y, yaw, pitch }]` in place.js** (`gulf`, js/th/index.js): `of` is the id of a famous place in js/play/hud/thailand.js; whoever chooses that pin arrives there. First use: the pier of Songkhla at sunset.
+- **`keepers(P, rows, hours, first)`** (`gulf`, js/th/market/keepers.js): a seated seller on a stool behind each `stall()` of kit/houses.js, [x, z, turn, y] as the stall was put.
+- **Speedboats and tour boats have a bottom, buoys a rope** (`gulf`, js/th/andaman.js): keel, engine legs and screws for those who dive below. Nothing to change.
+- **Whoever offers incense or alms wears no Muslim headscarf** (`gulf`, js/th/folk/cast.js): goes by role `giver` and the acts `pray`, `before the urn`, `offer`, `give`, `wai`; add new rites to RITES there.
 - **Wish of `roadside` to `people`: a gesture for who gives food to the monks**. The `giver` behind the alms table (js/th/roadside/company.js) stands with `act: 'clasp'`.
   Right would be: shoes off, a spoon of rice from a bowl into the monk's bowl, then joined hands and a bowed head while he goes on. When the new crowd has it,
   name the `act` here and `roadside` sets it.
