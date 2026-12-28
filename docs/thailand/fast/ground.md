@@ -27,3 +27,6 @@ Doi Suthep 0.5. The wide squares th/land/mg are 3.1 to 4.5 MB of it: next.
 | Sum | 1203 | 536 | 118 |
 
 Not touched: the hills' own shadows, up to 39 + 72 + 83 at Doi Suthep. What is lost stays under nine tenths of a dot, at shores a tenth of that.
+
+Main thread while walking in Nan (`bench.cjs URL phone --secs 20 --only nan,walk --names`, two runs each, in turns): the land's `draw` 0.92 and 0.85 ms
+before, 1.00 and 0.91 after; the whole frame's median 8.3 and 7.4 before, 8.5 and 7.4 after: no gain there, within the noise. Draw calls 145 -> 152.
