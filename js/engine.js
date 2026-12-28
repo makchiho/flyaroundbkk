@@ -29,6 +29,7 @@ import { away } from './shade/low.js';
 import { BLEND, GRID, OLD, flat, within } from './border.js';
 import { HALF, around, begin, country, own, past, wanted } from './country.js';
 import { turns } from './turns.js';
+import { sparing } from './upload.js';
 import { follow as horizon, leave, off as frameOff, KEEP as FARKEEP } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
@@ -234,7 +235,21 @@ const warmed = new WeakSet(),
 const wanting = new Map(); // material -> what waits for it, and the layers it belongs to
 export const stages = []; // scenes that are drawn apart from the city and want their shaders made ready as well
 const twin = new WeakMap(),
-  crowd = []; // everything in a scene, used again every frame
+  crowd = [], // everything in a scene, used again every frame
+  met = [], // everything in all of them and what it wore at the last look. As long as nothing has come, gone or changed its clothes ...
+  wore = [];
+let news = true; // ... nobody need look
+for (const k of ['add', 'remove']) {
+  const was = THREE.Object3D.prototype[k];
+  THREE.Object3D.prototype[k] = function (...o) {
+    news = true;
+    return was.apply(this, o);
+  };
+}
+const same = () => {
+  for (let i = 0; i < met.length; i++) if (met[i].material !== wore[i]) return false;
+  return true;
+};
 // More that is new than one frame hands over: out of the picture as well until its turn comes -> its layers
 const queued = new Map();
 // The programs of the generated houses are needed wherever one goes. three.js throws a program away with the last material that uses it, which
@@ -256,7 +271,11 @@ const street = ({ x, z, y = 0 }) => home() && y < 200 && within(x - 8000, -z - 8
 const town = ({ x, z }) => Q.slim && !Q.keen && home() && high < 1500 && within(x - 9000, -z - 9000, 18000);
 const BEYOND = /^(land|sea|stones|boulders|folk things|(plants|woods|close) \w+)$/;
 function warm(most = 1) {
-  let n = 0;
+  let n = 0,
+    over = false;
+  if (!news && !queued.size && !wanting.size && same()) return 0;
+  news = false;
+  met.length = wore.length = 0;
   const city = inside();
   for (const [o, mask] of queued) if (!o.layers.mask) o.layers.mask = mask;
   queued.clear();
@@ -268,6 +287,8 @@ function warm(most = 1) {
         m = o.material,
         own = o.children;
       for (let k = 0; k < own.length; k++) crowd[size++] = own[k];
+      met.push(o);
+      wore.push(m);
       if (!m || !m.isShaderMaterial) continue;
       if (warmed.has(m)) {
         const w = wanting.get(twin.get(m) || m);
@@ -275,6 +296,7 @@ function warm(most = 1) {
         continue;
       }
       if (n >= most || (city && BEYOND.test(o.name))) {
+        over = true;
         if (!Q.keen && o.layers.mask) (queued.set(o, o.layers.mask), (o.layers.mask = 0));
         continue;
       }
@@ -303,6 +325,7 @@ function warm(most = 1) {
     }
     crowd.length = size; // keeps nothing that has left
   }
+  news ||= over;
   let shown = 0; // the first drawing with a program costs time once more: two a frame, except behind the loading screen
   for (const [m, w] of wanting) {
     if (shown >= 2 && !Q.early && !Q.blind && !Q.keen) break;
@@ -2743,6 +2766,7 @@ export function frame(dt, focus, dist) {
   U.uEye.value.copy(e);
   sheetFrom(e);
   renderer.info.reset();
+  sparing(renderer);
   stats?.tick();
   high = e.y - land.at(e.x, e.z);
   if (country.on && streetM) {
