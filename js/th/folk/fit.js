@@ -188,7 +188,10 @@ export function fit(row, at, who, unshod = false, kneels = false) {
   } // prettier-ignore
   // half the mouth and the fullness of the lips follow the shape of the face (js/play/hero/face.js)
   sheet.set([0.0252 * look.face.mouth * (she ? 0.95 : 1), look.face.lip * (she ? 1.12 : 1), look.face.long * mix(1, 0.965, fem), she ? 0 : r() < 0.4 ? 0.25 + 0.5 * r() : 0.08], 32 * 4); // prettier-ignore
-  sheet.set([q.trunk === 'robe' ? 0.12 : (she ? 0.75 : 1) * one(0.25), 0, 0.0146 * look.face.eye, she ? 0.35 : 0.1], 33 * 4);
+  sheet.set(
+    [q.trunk === 'robe' ? 0.12 : (she ? 0.75 : 1) * one(0.25), 0, 0.0146 * look.face.eye, old ? -old : she ? 0.35 : 0.1],
+    33 * 4,
+  );
   sheet.set(
     who.role === 'tourist' && r() < 0.6 ? (r() < 0.5 ? [0.09, 0.16, 0.24] : [0.1, 0.14, 0.07]) : [0.035, 0.016, 0.008],
     34 * 4,

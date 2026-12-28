@@ -243,17 +243,24 @@ function* making(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face, li
   return A;
 }
 const kept = new Map();
+/** the addresses of its pictures, known before its shape is there */
+export function painted(name) {
+  const at = (q) => H.HERE + FIGURES[name].file + q + '.webp';
+  return { colours: at(''), masks: at('-m'), relief: at('-n') };
+}
 /** a promise of one of FIGURES */
 export function figure(name) {
   if (!kept.has(name)) {
     const F = FIGURES[name],
       p = Promise.all([H.file(F.file), H.file(F.moves)]).then(async ([h, moves]) => {
         const M = making(h, moves, F);
-        let step;
-        while (!(step = M.next()).done) await new Promise((go) => setTimeout(go)); // the picture goes on in between
+        let step,
+          t = performance.now();
+        // The picture goes on in between, but not after every little step: on a page with much to do each time costs a whole picture
+        while (!(step = M.next()).done)
+          if (performance.now() - t > 6) (await new Promise((go) => setTimeout(go)), (t = performance.now()));
         const A = step.value;
-        const at = (q) => H.HERE + F.file + q + '.webp';
-        A.whole.pictures = { colours: at(''), masks: at('-m'), relief: at('-n') };
+        A.whole.pictures = painted(name);
         if (PHONE)
           H.file(F.file + '-mid').then(
             (m) => (A.whole.mid = [m.get('index'), H.barefoot(h, 0, m.get('index'), m.shoe)]),

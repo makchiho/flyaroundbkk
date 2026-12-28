@@ -141,8 +141,8 @@ No gain in seconds: slow phone, nine runs each in turns, 25.1 on average before 
 **The first ten seconds in the street** (`minute.cjs --step --ten`, `--drive` for the car; packed page, in turns, nothing drawn by the card). After the first step a laptop showed
 some 10 pictures a second, and 58 a minute later: no single part is slow, the city goes on being built for 30 to 60 seconds and all of it presses into the same
 pictures. Building had a fifth of the time since the last picture, so long pictures made the next ones longer. Now, for 20 s after the eye has come down into
-the street, it has 6 ms of each; the streets go before places more than 1.5 km off (js/engine.js `stream`, js/hooks.js `runJobs`); and the signs of Siam's blocks are
-painted one by one, each a job of its own (js/hero/sign.js; alone that was no proven gain).
+the street, it has 6 ms of each; the streets go before places more than 1.5 km off (js/engine.js `stream`, js/hooks.js `runJobs`). (In the "after" of this table the signs of
+Siam's blocks were painted one by one as well; alone that was no proven gain, and js/hero/sign.js now has its owner's own way for it.)
 
 | | pictures in 10 s, before | after | tasks over 100 ms, before | after |
 | --- | --- | --- | --- | --- |

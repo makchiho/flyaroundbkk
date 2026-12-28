@@ -143,7 +143,7 @@ The player: 14,028 in the picture and 14,028 more in the shadow; now 6,499 and 2
 
 What was done:
 - The player has a middle step of 6,500 triangles, `st-NAME-mid.bin`, 39 KB, fetched on phones only: tools/people/middle.py takes them out of the finest one, on the same corners, the head and hands weighted, seams to the shoes kept.
-  It is drawn when the figure fills less than half the height of the picture (back to the fine one at 0.54). The shadow is thrown by the 3,000 of the crowd's step. In swimming clothes all triangles stay (19 to 21 thousand).
+  It is drawn when the figure fills less than half the height of the picture (back to the fine one at 0.6: with the lens of the stage 2.95 m and 2.40 m). The shadow is thrown by the 3,000 of the crowd's step. In swimming clothes all triangles stay (19 to 21 thousand).
 - Bodies of passers-by are thinned where they are sewn, in the worker (js/play/hero/thin.js): the finer to about 8,000, the plainer to about 4,900 (js/th/folk/close.js, `FEW`).
 - `budget` 45,000 for all of them: the nearest always gets the finer body, the second only if enough is left for the others; whoever is left over is drawn by the crowd. It counts with averages, and for a moment
   both bodies of one person are there while they change: hence 50,249 at most.
@@ -160,7 +160,14 @@ Side by side, two of them at 3 m from the front and three from behind, no differ
 Looked at side by side at 3 and 6 m: folds of the robe are a little flatter, face and outline the same.
 
 Costs and gaps: thinning takes 70 to 300 ms a body in the worker on this machine, so a body comes that much later. Where the steps change is not hidden: the player's changes at about 3 m by the size in the picture,
-passers-by fade from one body to the other at 7 to 8 m as before. The change itself has not been watched in motion. No real phone has been measured.
+passers-by fade from one body to the other at 7 to 8 m as before. No real phone has been measured.
+
+The player's change in motion, `drawback.cjs`: the lens draws back from 2 to 5 m and comes forward again, 5 cm a picture, by day, two figures, walking and standing from behind, walking from the front. Dots that differ by more than 8 in the picture of the change and the three after it, against the same way with all triangles: 1175 to 8713 going back, 1409 to 11,943 coming forward.
+The way of the lens alone changes 43,008 to 159,065 dots from one picture to the next, and the same way run twice 0. The smoothing over several pictures spreads the change over three or four of them.
+Hair, collar, hands and hem enlarged, two pictures before and two after: no jump seen; at 2.40 m some printed stars on a shoulder shift by about a dot. The shadow cannot jump, it is thrown by the same 3,000 at every distance.
+A fade of its own was therefore not built.
+Shirt and office, the same six ways: 990 to 6095 dots going back, 839 to 6447 coming forward, against 42,150 to 144,516 by the way of the lens. Three rows looked at enlarged: outline, collar, tie and hands keep still; at 2.40 m
+the soft edge of the shadow on the back of the plain shirt changes its shape a little.
 
 ## Tools
 
@@ -173,4 +180,5 @@ passers-by fade from one body to the other at 7 to 8 m as before. The change its
     node tools/dev/heads/same-crowd.cjs CHECKOUT OTHER [phone|desk] [--spoil]
     node tools/dev/heads/count.cjs CHECKOUT[,CHECKOUT] [--hour 13] [--secs 40] [--out DIR]
     node tools/dev/heads/steps.cjs OUT CHECKOUT
+    node tools/dev/heads/drawback.cjs OUT CHECKOUT [figure ...]
     python3 tools/people/middle.py shirt blossom office blouse [--want 6500]

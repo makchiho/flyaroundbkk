@@ -70,3 +70,24 @@ card (`choose()`). At Victory Monument, a morning, four ways round: up to 120k t
 
 **What the rungs look like** (`ladder.jpg`, a street and a beach, the phone's own dots, several times larger than in the hand): scale 1 with looks for 2; 0.8 as before; the middle one
 now (0.75, 1.5); the lowest (0.58, 1.16). The middle one can hardly be told from the old one. The lowest is softer to see, and only for a phone that would stutter on all others.
+
+## The computer, street in Siam, 1280 x 720
+
+Looks into textures for each dot of the screen, the whole picture; the haze (`FOG_FS`); the hand-made ground:
+
+| | all before | after | haze before | after | ground before | after |
+|---|---|---|---|---|---|---|
+| noon | 91.9 | 82.2 | 19.6 | 10.9 | 1.3 | 0.7 |
+| noon, rain | 159.2 | 143.5 | 19.6 | 10.9 | 14.9 | 7.6 |
+| night, rain | 248.4 | 234.3 | 20.0 | 12.2 | 29.8 | 15.2 |
+| night | 128.7 | 113.2 | 20.0 | 12.2 | 16.3 | 8.3 |
+
+(People and cars differ from run to run, so "all" is not only these two.) Counted, not timed.
+
+- The hand-made ground has a second one 3.5 cm under it, all over, for the hairlines between its pieces. It was drawn first, so every dot of street was worked out twice. Now it comes
+  after (one draw more) and is hidden. On phones as well: there it was painted 2.04 times over; not counted again after the change.
+- The haze read the depth twice, two pictures of the sky where only one counts, lightning without lightning, town light by day, and the corner shade nine times where four looks between
+  the dots do. Pairs on phone and computer, day and night (`haze-ground.jpg`: before, after, difference times 4): only people, cars and their light differ.
+- Before these changes, the computer over the river: noon 94.6, rain 137.1, night rain 150.5, night 100.0. Phone over the river: 25.9, 34.3, 35.3, 26.4.
+- Next, not begun: antialiasing 17 to 21, final picture 11 to 15, in rain the wet skin and the rain's veil (11 and 12), and the city's grounds, which lie nearly three deep on a computer
+  (phones: `TOPMOST` in js/engine.js).

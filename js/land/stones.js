@@ -60,13 +60,11 @@ export function init({ E, own, phone }) {
 export const follow = (eye, high) => boulders.follow(eye, high > 200 ? 0 : big.reach, cutLand);
 function drawBig(sees, eye) {
   let n = 0;
-  for (const [k, l] of boulders.all) {
+  for (const { i, j, list: l, low, high } of boulders.all.values()) {
     if (!l.length) continue;
-    const [i, j] = k.split('_').map(Number),
-      x = WEST + i * boulders.SIDE - O.x,
-      z = -(SOUTH + j * boulders.SIDE) - O.z,
-      y = l.map((s) => s.y);
-    if (!sees(x - 2, Math.min(...y) - 2, z - boulders.SIDE - 2, x + boulders.SIDE + 2, Math.max(...y) + 3, z + 2)) continue;
+    const x = WEST + i * boulders.SIDE - O.x,
+      z = -(SOUTH + j * boulders.SIDE) - O.z;
+    if (!sees(x - 2, low - 2, z - boulders.SIDE - 2, x + boulders.SIDE + 2, high + 3, z + 2)) continue;
     const far = Math.hypot(x + boulders.SIDE / 2 - eye.x, z - boulders.SIDE / 2 - eye.z) > 150;
     for (const s of l) {
       if (n === MANY) break;
@@ -77,7 +75,7 @@ function drawBig(sees, eye) {
   }
   big.g.instanceCount = n;
   big.o.visible = n > 0;
-  for (const a of [big.p, big.q]) (a.clearUpdateRanges(), a.addUpdateRange(0, n * 4), (a.needsUpdate = true));
+  if (n) for (const a of [big.p, big.q]) (a.clearUpdateRanges(), a.addUpdateRange(0, n * 4), (a.needsUpdate = true));
 }
 // the places in a square where a stone can lie: [E, N, and four numbers of its own] each; null while the ground is not known yet
 function places(side, i, j) {

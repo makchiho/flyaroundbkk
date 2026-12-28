@@ -13,7 +13,7 @@ import { openRail } from './open-rail.js';
 import STAIRS from './stairs.js';
 import { grab } from '../data.js';
 import * as THREE from 'three';
-import { scrap } from '../row.js';
+import { lamplight, LW, LH, MX, MY, MW, MH } from './lamplight.js';
 import { measure, sparing } from '../stretch.js';
 import earcut from '../../lib/earcut.js';
 import { CITY } from '../city.js';
@@ -58,6 +58,10 @@ const MOVED = [
   // the signal at the corner of Henri Dunant Road stood between a pillar of the Skytrain and the railing at the kerb. Behind the pillar nobody
   // walks into it, and its arm still reaches over the road
   ['signal', 537.65, 71.85, 537.15, 74.4],
+  // Henri Dunant Road, which everybody walks who goes straight on from the start: a sign that hung before the camera goes to the kerb, a cabinet
+  // from the middle of the pavement to the railings
+  ['sign', 532.35, 35.6, 533.05, 35.5],
+  ['cabinet', 510.75, -87.65, 508.9, -87.35],
 ];
 export const ready = (
   CITY.siam
@@ -171,10 +175,6 @@ export function swell(x, y) {
 const nearSwell = (x, y) => around(x, y).some((b) => Math.hypot(x - b.x, y - b.y) < b.l + b.w * 0.5 + 6);
 
 // ---- raised or not, one metre to the square ----
-const MX = -264,
-  MY = -496,
-  MW = 2160,
-  MH = 1088;
 let raised = null;
 export function isRaised(x, z) {
   if (!raised) return false;
@@ -210,13 +210,6 @@ function raise(out, rings) {
 export const groundY = (x, z) => (raised ? swell(x, -z) + (isRaised(x, z) ? RAISED : 0) : 0);
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 export { canvas };
-function trace(c, rings, k) {
-  c.beginPath();
-  for (const r of rings) {
-    r.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo']((x - MX) * k, (y - MY) * k));
-    c.closePath();
-  }
-}
 
 // ---- geometry ----
 const SPHERE = new THREE.Sphere(new THREE.Vector3(816, 0, -48), 1300); // the whole district
@@ -725,9 +718,6 @@ function paint(M, D) {
 }
 
 // ---- lamplight and shade, baked into one map ----
-const LK = 1 / 1.5,
-  LW = Math.round(MW * LK),
-  LH = Math.round(MH * LK);
 export const lampUniforms = { tLamp: v(null), uLampAt: v(new THREE.Vector4(MX, -(MY + MH), 1 / MW, 1 / MH)) };
 lampUniforms.tLamp.value = (() => {
   const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -746,151 +736,19 @@ hooks.shift.push((dx, dz) => {
 export const pools = [];
 // ... and the lit shop fronts, x0, y0, x1, y1, how bright, one after the other; null until the map below is baked
 let shops = null;
+/** is the map below still on its way? The first picture waits for it */
+export let baking = false;
 export const fronts = () => shops;
 // more light on the ground: plan x, y, radius in metres, linear colour (about 1 to 8 under the lamp). Call before the map is baked.
 export const addPool = (x, y, r, c) => pools.push([x, y, r, c]);
-function sprite(col, f) {
-  const cv = canvas(64, 64),
-    c = cv.getContext('2d'),
-    d = c.createImageData(64, 64);
-  for (let j = 0; j < 64; j++)
-    for (let i = 0; i < 64; i++) {
-      const k = f((i - 31.5) / 32, (j - 31.5) / 32),
-        o = (j * 64 + i) * 4;
-      for (let q = 0; q < 3; q++) d.data[o + q] = Math.min(255, col[q] * 255);
-      d.data[o + 3] = Math.max(0, Math.min(1, k)) * 255;
-    }
-  c.putImageData(d, 0, 0);
-  return cv;
-}
-function bake(D, foot) {
-  const cv = canvas(LW, LH),
-    c = cv.getContext('2d', { willReadFrequently: true });
-  c.fillStyle = '#000';
-  c.fillRect(0, 0, LW, LH);
-  c.globalCompositeOperation = 'lighter';
-  const cache = new Map(),
-    pool = (r, r2) => Math.max(0, (1 - r2) ** 2) * (0.35 + 0.65 * Math.exp(-r2 * 5));
-  // the plan is drawn with north up as it lies in memory: row 0 is the south edge
-  for (const [x, y, r, col] of pools) {
-    const k = Math.max(...col),
-      key = col.map((q) => Math.round((q / k) * 12)).join();
-    if (!cache.has(key))
-      cache.set(
-        key,
-        sprite(
-          col.map((q) => q / k),
-          (a, b) => pool(0, a * a + b * b),
-        ),
-      );
-    c.globalAlpha = Math.min(1, k / 8);
-    c.drawImage(cache.get(key), (x - r - MX) * LK, (y - r - MY) * LK, 2 * r * LK, 2 * r * LK);
-  }
-  const SHOP = [
-    [1, 0.84, 0.62],
-    [0.9, 0.95, 1],
-    [1, 0.72, 0.42],
-    [0.75, 0.95, 1],
-    [1, 0.62, 0.78],
-  ].map((q) =>
-    sprite(
-      q,
-      (a, b) => Math.min(1, (1 - Math.abs(a)) * 6) * Math.max(0, 1 - Math.max(0, b + 0.6) / 1.6) ** 2 * (b < -0.6 ? 0 : 1),
-    ),
-  );
-  const f = (shops = D.front);
-  for (let i = 0; i < f.length; i += 5) {
-    const [ax, ay, bx, by, k] = f.slice(i, i + 5),
-      l = Math.hypot(bx - ax, by - ay),
-      t = Math.atan2(by - ay, bx - ax);
-    c.save();
-    c.translate((ax - MX) * LK, (ay - MY) * LK);
-    c.rotate(t);
-    // outside is to the right of the wall
-    for (let s = 0; s < l; s += 9) {
-      const n = Math.min(9, l - s),
-        q = (Math.imul(i + s, 2654435761) >>> 24) / 255;
-      c.globalAlpha = Math.min(1, (0.06 + 0.1 * k) * (0.3 + 1.1 * q));
-      c.save();
-      c.scale(1, -1);
-      c.drawImage(SHOP[Math.floor(q * 4.99)], s * LK, -2 * LK, n * LK, (7 + 2 * k) * LK);
-      c.restore();
-    }
-    c.restore();
-  }
-  c.globalAlpha = 0.16;
-  c.fillStyle = '#ffd9a8';
-  for (const w of D.walk) {
-    trace(c, w, LK);
-    c.fill('evenodd');
-  }
-  const light = c.getImageData(0, 0, LW, LH).data;
-  // shade: walls hide half the sky from the ground at their feet, the railway and the walkway most of it from what lies below
-  c.globalCompositeOperation = 'source-over';
-  c.globalAlpha = 1;
-  c.fillStyle = '#000';
-  c.fillRect(0, 0, LW, LH);
-  c.fillStyle = c.strokeStyle = '#f00';
-  for (const r of foot) {
-    trace(c, [r], LK);
-    c.fill();
-  }
-  c.globalCompositeOperation = 'lighter';
-  c.fillStyle = c.strokeStyle = '#0f0';
-  for (const w of D.walk) {
-    trace(c, w, LK);
-    c.fill('evenodd');
-  }
-  c.lineWidth = 9 * LK;
-  for (const l of D.track) {
-    c.beginPath();
-    l.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo']((x - MX) * LK, (y - MY) * LK));
-    c.stroke();
-  }
-  const s = c.getImageData(0, 0, LW, LH).data,
-    blur = (ch, r) => {
-      let a = new Float32Array(LW * LH),
-        b = new Float32Array(LW * LH);
-      for (let i = 0; i < a.length; i++) a[i] = s[i * 4 + ch] / 255;
-      for (let k = 0; k < 2; k++) {
-        for (const [n, m, sn, sm] of [
-          [LH, LW, LW, 1],
-          [LW, LH, 1, LW],
-        ]) {
-          for (let j = 0; j < n; j++) {
-            let q = 0;
-            const o = j * sn;
-            for (let i = -r; i < m; i++) {
-              if (i + r < m) q += a[o + (i + r) * sm];
-              if (i - r - 1 >= 0) q -= a[o + (i - r - 1) * sm];
-              if (i >= 0) b[o + i * sm] = q / (2 * r + 1);
-            }
-          }
-          [a, b] = [b, a];
-        }
-      }
-      scrap(b);
-      return a;
-    };
-  const wall = blur(0, 4),
-    roof = blur(1, 1),
-    o = new Uint8Array(LW * LH * 4);
-  // written north edge first, so that v runs with z
-  for (let j = 0; j < LH; j++)
-    for (let i = 0; i < LW; i++) {
-      const a = (j * LW + i) * 4,
-        b = ((LH - 1 - j) * LW + i) * 4;
-      o[b] = light[a];
-      o[b + 1] = light[a + 1];
-      o[b + 2] = light[a + 2];
-      o[b + 3] = 255 * (1 - 0.72 * wall[a / 4]) * (1 - 0.62 * roof[a / 4]);
-    }
-  [s, wall, roof].forEach(scrap);
-  const t = new THREE.DataTexture(o, LW, LH);
+
+function light(map) {
+  const t = new THREE.DataTexture(map, LW, LH);
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.generateMipmaps = true;
   lampUniforms.tLamp.value = given(t);
+  baking = false;
 }
 
 // ---- signals ----
@@ -965,10 +823,11 @@ export async function init({ still }) {
   hooks.cell.unshift(guideTraffic);
   const less = small();
   const S = new Sheet(),
+    U = new Sheet(), // a second ground a hand's breadth under the first, all of it: what shows where two pieces do not quite meet
     M = new Marks();
   for (const r of D.under) {
     const k = r.map((q) => open(q));
-    later(() => fill(S, k, 10, -0.035));
+    later(() => fill(U, k, 10, -0.035));
   }
   const LEVEL = new Set([0, 1, 2, 3]),
     polys = D.ground.map(([k, ...r]) => [k, r.map((q) => open(q))]),
@@ -991,9 +850,18 @@ export async function init({ still }) {
   const grid = v(new THREE.Vector2(Math.cos(D.grid), Math.sin(D.grid)));
   let letters = null;
   later(() => (letters = atlas()));
-  later(() =>
-    meshes.push(S.mesh(HERO_VS, HERO_FS, { ...lampUniforms, uGrid: grid }, { side: 2, ...(PHONE && OVER) }, PHONE ? -16 : -4.6)),
-  );
+  const lay = (S, order, more) =>
+    S.mesh(
+      HERO_VS,
+      HERO_FS,
+      { ...lampUniforms, uGrid: grid },
+      { side: 2, ...(PHONE && OVER), ...more },
+      (PHONE ? -16 : -4.6) + order,
+    );
+  later(() => meshes.push(lay(S, 0)));
+  // after the first, which hides nearly all of it: drawn before, every dot of the streets was worked out twice. Pushed back a little, or from high
+  // above it would lie as near as the first
+  later(() => lay(U, 0.01, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }));
   if (PHONE)
     later(() => {
       const s = new Sheet();
@@ -1034,7 +902,7 @@ export async function init({ still }) {
   return true;
 }
 // Call once every part has named its lights with addPool()
-export async function bakeLight() {
+export async function bakeLight(still) {
   if (!data) return;
   const foot = [];
   await grab(new URL('data/hero.json', document.baseURI))
@@ -1043,7 +911,17 @@ export async function bakeLight() {
       for (const b of Object.values(B.blocks).flat()) if (Array.isArray(b[5]?.[0])) foot.push(open(b[5][0], 0.1));
     })
     .catch(() => {});
-  later(() => bake(data, foot));
+  baking = true;
+  later(() => {
+    shops = data.front;
+    const what = { pools, front: data.front, walk: data.walk, track: data.track, foot },
+      here = () => baking && later(() => light(lamplight(what)));
+    if (still || !globalThis.OffscreenCanvas || !globalThis.Worker) return here(); // (a single picture waits for no helper)
+    const w = new Worker(new URL('./lamplight-worker.js', import.meta.url), { type: 'module', name: 'lamplight' });
+    w.onmessage = ({ data: map }) => (w.terminate(), light(map));
+    w.onerror = () => (w.terminate(), here());
+    w.postMessage(what);
+  });
 }
 export function update(dt, eye) {
   if (!built) return;

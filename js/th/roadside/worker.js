@@ -11,8 +11,12 @@ let asked = 0,
 const build = () => {
   building = false;
   if (asked || !wanted.length) return;
-  model(wanted.shift());
-  soon();
+  // (one that fails holds up none of those behind it)
+  try {
+    model(wanted.shift());
+  } finally {
+    soon();
+  }
 };
 // (by way of the clock, so that a question that has come meanwhile is heard first)
 const soon = () => {

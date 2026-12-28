@@ -1,7 +1,7 @@
 // Signs, rooftop letters, giant screens, points of light and the pools of light they throw on the ground.
 import * as THREE from 'three';
-import { G, Q, mat, here, scene, renderer } from '../engine.js';
-import { hooks, later, owned } from '../hooks.js';
+import { G, Q, camera, mat, here, scene, renderer } from '../engine.js';
+import { hooks } from '../hooks.js';
 import { home } from '../land/frame.js';
 import { COMMON } from '../glsl.js';
 import { WIN } from '../shade/common.js';
@@ -113,8 +113,8 @@ class Atlas {
     });
     this.piece = new THREE.CanvasTexture(this.c.canvas);
     // Bangkok's alone and 28 MB at half size: away from there the card lets go of it, and on return it is drawn again, a little in every frame
-    this.prints = []; // every drawing so far, in order; each must come out the same whenever it is drawn
-    this.done = this.back = 0; // so many of the first `back` are on the card again after a return
+    this.prints = []; // every drawing so far, in order, { what, on: is it on the card? }; each must come out the same whenever it is drawn
+    this.next = 0; // those before this one are all on the card
     this.there = false;
     const rt = (this.rt = new THREE.WebGLRenderTarget(AW * this.k, AH * this.k, {
       depthBuffer: false,
@@ -138,7 +138,6 @@ class Atlas {
   fetch() {
     if (this.there) return;
     this.there = true;
-    this.back = this.prints.length;
     this.tex.generateMipmaps = true; // room for the small versions
     renderer.initRenderTarget(this.rt);
     this.tex.generateMipmaps = false; // made once for all the signs of a frame, in settle()
@@ -148,33 +147,34 @@ class Atlas {
   leave() {
     if (!this.there) return;
     this.there = false;
-    this.done = 0;
-    for (const p of this.prints) p.on = false;
+    for (const q of this.prints) q.on = false;
+    this.next = 0;
     this.uT.value = null;
     this.rt.dispose();
   }
-  // f draws in sheet coordinates within the rectangle
-  // A sign of a block is a job of its own behind the step that asks for it: lettering takes several times as long as the walls it hangs on, and
-  // all of a step's signs together held up the picture for up to a quarter of a second. The block is shown when its jobs are done, so never without them
-  print(x, y, w, h, f) {
-    const what = { a: [x, y, w, h, f], on: false };
-    this.prints.push(what);
-    this.soon(what);
-    return what;
+  // f draws in sheet coordinates within the rectangle. now: do not wait for somebody to see it
+  print([x, y, w, h], f, now = false) {
+    const q = { what: [x, y, w, h, f], on: false };
+    this.prints.push(q);
+    // behind the loading screen only what the first picture shows is drawn (Signs.paint), and after a return one keeps to the order
+    if (now || (!Q.early && this.next === this.prints.length - 1)) this.ask(q);
+    return q;
   }
-  soon(what) {
-    if (!this.there || what.on) return;
-    if (owned()) later(() => this.there && this.put(what));
-    else this.put(what);
+  ask(q) {
+    if (q.on || !this.there) return;
+    q.on = true;
+    this.draw(...q.what);
   }
-  put(what) {
-    if (what.on) return;
-    what.on = true;
-    this.draw(...what.a);
+  get left() {
+    while (this.prints[this.next]?.on) this.next++;
+    return this.prints.length - this.next;
   }
-  // what is still missing after a return, for so many milliseconds
-  work(ms) {
-    for (const t = performance.now(); this.done < this.back && performance.now() - t < ms;) this.put(this.prints[this.done++]);
+  // what is still missing, for so many milliseconds: first, then the rest in order
+  work(ms, first) {
+    const t = performance.now(),
+      time = () => performance.now() - t < ms;
+    for (const q of first) if (time()) this.ask(q);
+    while (this.left && time()) this.ask(this.prints[this.next]);
   }
   draw(x, y, w, h, f) {
     const c = this.c,
@@ -233,11 +233,15 @@ class Atlas {
       const S = SHOPS[i % SHOPS.length],
         x = (i % COLS) * FW,
         y = Math.floor(i / COLS) * FH;
-      this.print(x, y, FW, FH, () => {
-        const r = rnd(i * 3.7 + 5),
-          swap = i >= SHOPS.length && r.is(0.35);
-        this.shop(x, y, FW, FH, S, r, swap);
-      });
+      this.print(
+        [x, y, FW, FH],
+        () => {
+          const r = rnd(i * 3.7 + 5),
+            swap = i >= SHOPS.length && r.is(0.35);
+          this.shop(x, y, FW, FH, S, r, swap);
+        },
+        true,
+      );
     }
   }
   shop(x, y, w, h, [th, en, bg, fg], r, swap) {
@@ -324,11 +328,7 @@ class Atlas {
         upright,
         draw ? seed : 0,
       ]);
-    if (this.seen.has(key)) {
-      const { uv, what } = this.seen.get(key);
-      this.soon(what); // asked for by another block, and perhaps not drawn yet
-      return uv;
-    }
+    if (this.seen.has(key)) return this.seen.get(key);
     const dens = px || Math.min(56, 400 / Math.max(w, h), 170 / Math.sqrt(w * h));
     let W = Math.max(28, w * dens),
       H = Math.max(24, h * dens);
@@ -344,7 +344,7 @@ class Atlas {
     }
     const [x, y, a, b] = r,
       mask = style === 'letters' || style === 'neon' || style === 'ticker';
-    const what = this.print(x, y, a, b, (c) => {
+    const print = this.print(r, (c) => {
       if (draw) draw(c, x, y, a, b);
       else if (shop) this.shop(x, y, a, b, shop, rnd(seed), false);
       else {
@@ -384,7 +384,8 @@ class Atlas {
     });
     const e = 0.5,
       uv = [(x + e) / AW, (y + e) / AH, (a - 2 * e) / AW, (b - 2 * e) / AH];
-    this.seen.set(key, { uv, what });
+    uv.print = print;
+    this.seen.set(key, uv);
     return uv;
   }
 }
@@ -771,10 +772,14 @@ export class Signs {
     this.words = v(
       WORDS.map((t) => {
         const r = this.atlas.take(420, 75);
-        this.atlas.print(...r, (c) => {
-          c.fillStyle = '#fff';
-          fit(c, t, r[0] + 6, r[1] + 2, r[2] - 12, r[3] - 4, 0, 600);
-        });
+        this.atlas.print(
+          r,
+          (c) => {
+            c.fillStyle = '#fff';
+            fit(c, t, r[0] + 6, r[1] + 2, r[2] - 12, r[3] - 4, 0, 600);
+          },
+          true,
+        );
         return new THREE.Vector4(r[0] / AW, r[1] / AH, r[2] / AW, r[3] / AH);
       }),
     );
@@ -850,6 +855,7 @@ export class Signs {
     const st = STYLES[style];
     if (st === undefined) throw new Error(`sign style "${style}" is not one of ${Object.keys(STYLES).join(', ')}`);
     const row = [x, h + high / 2, -y, yaw, w, high, depth, st, ...uv, ...color, seed, bright, flicker, 0, 0];
+    row.print = uv.print;
     row.board = board; // colour of the board behind the lettering, for the light it sheds
     this.rows.push(row);
     this.stale = true;
@@ -864,6 +870,35 @@ export class Signs {
   }
   light(l) {
     this.screens.push(l);
+  }
+  // the drawings that are missing on signs in the picture, a little beyond its edges too, for the eye moves. A board that turns its back shows none;
+  // letters without one can be read from behind
+  wanted() {
+    const m = camera.matrixWorld.elements,
+      half = Math.atan(1 / camera.projectionMatrix.elements[0]) + 0.3,
+      steep = Math.abs(m[9]) > 0.8, // from high above everything round about is in it
+      list = new Set();
+    for (const r of this.rows) {
+      if (!r.print || r.print.on) continue;
+      const dx = r[0] - m[12],
+        dz = r[2] - m[14],
+        d = Math.hypot(dx, dz);
+      if (r[7] < STYLES.letters && dx * Math.sin(r[3]) + dz * Math.cos(r[3]) > d * 0.1 + 2) continue;
+      if (steep || d < 60 || -dx * m[8] - dz * m[10] > d * Math.cos(half) * Math.hypot(m[8], m[10])) list.add(r.print);
+    }
+    return list;
+  }
+  // behind the loading screen: what the first picture shows is drawn, a few milliseconds at a time
+  *paint() {
+    if (!Q.early) return;
+    let t = performance.now();
+    for (const q of this.wanted()) {
+      this.atlas.ask(q);
+      if (performance.now() - t < 5) continue;
+      yield;
+      if (!Q.early) return; // (update() goes on with the rest)
+      t = performance.now();
+    }
   }
   // after a block has added its signs
   upload() {
@@ -907,13 +942,14 @@ export class Signs {
     }
   }
   update(eye) {
-    // on return to Bangkok: a sixth of every frame, more while the map still covers the picture (some nine hundred drawings, two seconds of work)
+    // after the first picture and on return to Bangkok: a sixth of every frame, more while the map still covers the picture (some nine hundred drawings, two seconds of work)
     const now = performance.now(),
       frame = now - (this.last ?? now);
     this.last = now;
     this.eye = eye;
     this.list?.update(eye);
-    this.atlas.work(Q.landing || Q.blind ? 90 : Math.min(90, Math.max(6, frame / 6)));
+    if (!Q.early && this.atlas.left)
+      this.atlas.work(Q.landing || Q.blind ? 90 : Math.min(90, Math.max(6, frame / 6)), this.wanted());
     this.atlas.settle();
     const night = G.uNight.value > 0.02;
     this.halo.visible = night && this.rows.length > 0;

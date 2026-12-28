@@ -1428,9 +1428,24 @@ export const entering = adding;
 /** A street made by hand has no ways of the traffic, or few (js/th/chiang-khan): the lanes to it end a little before its line. While it is closed
  * those have a barrier as well (mouths.js) and nobody drives there: [street, its end] of each */
 export function loose() {
-  const all = [...edges.values()].flat(),
-    out = [];
+  const out = [];
+  let all = null;
   for (const c of closed.lines()) {
+    // (none of the streets about is anywhere near most of them)
+    let x0 = 1e9,
+      x1 = -1e9,
+      y0 = 1e9,
+      y1 = -1e9;
+    for (let i = 0; i < c.length; i += 2) {
+      x0 = Math.min(x0, c[i] - O.x - 30);
+      x1 = Math.max(x1, c[i] - O.x + 30);
+      y0 = Math.min(y0, c[i + 1] + O.z - 30);
+      y1 = Math.max(y1, c[i + 1] + O.z + 30);
+    }
+    const by = (e, i) => e.X[i] > x0 && e.X[i] < x1 && e.Y[i] > y0 && e.Y[i] < y1;
+    all = [];
+    for (const l of edges.values()) for (const e of l) if (by(e, 0) || by(e, e.X.length - 1)) all.push(e);
+    if (!all.length) continue;
     let long = 0;
     for (let i = 2; i < c.length; i += 2) long += dist(c[i] - c[i - 2], c[i + 1] - c[i - 1]);
     const near = (e, i) => closed.off(c, e.X[i] + O.x, e.Y[i] - O.z);
@@ -1447,10 +1462,15 @@ export function loose() {
 // A side street from which the only way on is the closed one is still as well: cars would drive through the barrier and be gone. So is
 // every street that comes in half-way along it, also where it goes on at the other side: there is a barrier on both, and people between them.
 function still() {
-  const all = [...edges.values()].flat(),
-    was = all.map((e) => !!e.still),
-    shut = all.filter((e) => e.shut);
-  for (const e of all) e.still = false;
+  const was = [],
+    shut = [];
+  for (const l of edges.values())
+    for (const e of l) {
+      if (e.still) was.push(e);
+      if (e.shut) shut.push(e);
+      e.still = false;
+    }
+  let now = 0;
   const within = (n) => new Set([...n.out, ...n.in].map((w) => w.e).filter((e) => e.shut)).size > 1;
   let ends = new Set([...shut.flatMap((e) => [e.a, e.b]), ...loose().map((q) => q[1])]);
   while (ends.size) {
@@ -1460,12 +1480,13 @@ function still() {
       if (open.size !== 1 && !within(n)) continue;
       for (const e of open) {
         e.still = true;
+        now++;
         next.add(e.a === n ? e.b : e.a);
       }
     }
     ends = next;
   }
-  return all.some((e, i) => !!e.still !== was[i]);
+  return now !== was.length || was.some((e) => !e.still);
 }
 /** test(e): is this street closed to traffic now (closed.js)? Who is in it dissolves, who was on the way there takes another.
  * Gives the streets that have changed, or null */

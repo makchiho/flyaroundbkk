@@ -51,13 +51,51 @@ export default `
 ทะเบียนรถ{you}เลขอะไร{q} เอาเลขนั้นแหละ | What's your number plate? Play that one. | laugh
 {i}ขายมาสิบปี ยังไม่เคยถูกเลย | Ten years of selling them and I've never won. | laugh
 
+# hello role=monk
+เจริญพร โยม | Blessings upon you. | glad
+เจริญพร มาเที่ยวหรือมาทำบุญล่ะโยม | Blessings. Are you here to look round, or to make merit? | glad
+ยินดีต้อนรับนะโยม ตามสบาย | You are welcome here. Take your time. | glad
+
+# hello role=monk at=5-10
+เจริญพรยามเช้า โยม | A blessed morning to you. | glad
+
+# hello role=monk at=18-23
+เจริญพร ค่ำแล้ว เดินทางดี ๆ นะโยม | Blessings. It is getting dark; go carefully. | plain
+
 # chat role=monk
-เจริญพร | Blessings upon you. | glad
 เดินช้า ๆ ก็ถึงเหมือนกัน โยม | Walk slowly; you will arrive all the same. | plain
-เข้ามาไหว้พระได้นะโยม ประตูเปิดอยู่ | You may come in and pay your respects. The gate is open. | glad
 ใจร้อนไปก็เท่านั้น ลมหายใจยังอยู่ตรงนี้ | Hurry changes little. The breath is still right here. | plain
-หมาวัดพวกนี้ ฟังเทศน์เก่งกว่าอาตมาอีก | These temple dogs listen to sermons better than I do. | laugh
-ถอดรองเท้าก่อนขึ้นโบสถ์นะโยม | Please take off your shoes before you go into the hall. | plain
+หมาวัดฟังเทศน์เก่งกว่าอาตมาอีก | The temple dogs listen to sermons better than I do. | laugh
+เข้าโบสถ์แล้วถอดรองเท้าไว้ข้างนอกนะโยม | When you go into a temple hall, leave your shoes outside. | plain
+อยากดูภาพเก่า ให้เงยหน้าดูผนังในโบสถ์ เหนือหน้าต่างขึ้นไป | If you like old paintings, look up at the walls in a temple hall, above the windows. | plain
+ประตูวัดเปิดให้ทุกคน จะนับถืออะไรก็ตาม | A temple gate is open to everybody, whatever they believe. | glad
+นั่งเงียบ ๆ สักครู่ก็ได้บุญแล้วโยม | Sitting quietly for a moment is merit enough. | plain
+
+# chat role=monk at=5-8
+เช้า ๆ อย่างนี้ อาตมาเดินบิณฑบาตทุกวัน | At this hour I walk for alms, every day. | plain
+
+# chat role=monk at=16-19
+พอตกเย็น ฟังเสียงระฆังวัดนะโยม | Towards evening, listen for the temple bell. | plain
+
+# bye role=monk
+ขอให้โยมเดินทางปลอดภัย เจริญพร | May you travel safely. Blessings. | glad
+ขอให้มีความสุข สุขภาพแข็งแรงนะโยม | May you be happy and in good health. | glad
+เจริญพร ไปดีมาดีนะโยม | Blessings. Go well, and come back well. | glad
+
+# way role=monk
+ไป{place}หรือโยม {turn} | To {place}? {turn}. | plain
+
+# wayhere role=monk
+{place}ก็อยู่ตรงนี้เองโยม | {place} is right here. | glad
+
+# wayfar role=monk
+{place}อยู่ไกลนะโยม {far} ทาง{compass} | {place} is far: {far}, to the {compass}. | plain
+
+# noway role=monk
+อาตมาไม่คุ้นทางแถวนี้ ลองถามร้านค้าดูนะโยม | I do not know the roads here. Ask at a shop. | plain
+
+# rumour role=monk
+ทาง{compass}ไป{far} มี{place} น่าไปดูนะโยม | {far} to the {compass} there is {place}. It is worth seeing. | plain
 
 # chat role=giver
 ใส่บาตรทุกเช้า{k} ทำให้วันนั้นดี | I give alms every morning. It makes for a good day. | glad

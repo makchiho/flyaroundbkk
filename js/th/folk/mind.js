@@ -7,10 +7,13 @@
 //   world: nearby(eye, R, f(a, i, place, distance)), round(a, i, later) -> [x, y, z], rows(key) -> a, wake(a, i, up),
 //          who(a, i) -> see cast.js, me -> { x, y, z, vx, vz, yaw, on: 'foot' | 'ride' | '', size: [half width, half length] },
 //          push(x, z, r, y, h, out), height(x, z, y), heard(person, topic)   somebody has a reason to say something
+//          clock() -> the seconds the rounds go by, if it is not `now`
+//          skirted(a, i, x, z) -> [x, z, r] a spot near there that the crowd walks round, or null
 //          wall(x, y, z) -> [x, z, yaw] a dry place by a wall and the way to look from there, or null
 import { clock, dice } from '../../play/online/clock.js';
 import { ACT } from '../../traffic/wardrobe-acts.js';
 import { LAST, FIXED } from './acts.js';
+import { LOW, SEATS, STOOL } from './seats.js';
 
 const { sin, cos, atan2, hypot, abs, min, max, floor, PI } = Math,
   TAU = 2 * PI,
@@ -20,6 +23,7 @@ const { sin, cos, atan2, hypot, abs, min, max, floor, PI } = Math,
 export const REACH = 17, // metres round the player in which people wake up
   LEAVE = 24; // ... and beyond which they go back to their round
 const HURRY = 1.15, // how much faster than usual somebody walks who has fallen behind
+  STEP = 0.12, // the floor one stands on is no wall, nor is a kerb
   BODY = 0.3; // half the width of somebody with their arms, metres
 const NAME = Object.fromEntries(Object.entries(ACT).map(([k, v]) => [v, k]));
 // what the arms are busy with in the crowd's own words -> acts.js
@@ -47,6 +51,11 @@ export class Person {
     this.steps = 0; // double steps so far
     this.base = BASE[NAME[floor(this.look[2] / 64) % 16]] ?? null;
     if (this.mode > 2.5 && this.mode < 3.5) this.base = this.base === 'eat' ? 'eat' : 'sit';
+    // a place asked for something special: its row lies a stool's height below the seat, so that the far figure sits right; the floor is higher
+    const pose = a.poses?.[i / 24];
+    this.rise = 0;
+    if (SEATS[pose])
+      ((this.base = pose), (this.high = SEATS[pose]), (this.rise = this.high < LOW ? 0 : STOOL - this.high), (this.same = true));
     this.kneels = this.mode > 1.5 && this.mode < 2.5 && a[i + 11] === 8; // in a hall of a temple (temple.js)
     if (this.kneels) this.base = 'pray';
     this.act = null; // a gesture on top of it, and since when
@@ -161,6 +170,10 @@ export class Minds {
     this.all.delete(p.id);
   }
   one(p, dt, now, me) {
+    // rounds go by a clock that runs on while a slow machine's steps are cut short: whoever stands still falls behind by its time, not by dt
+    const tick = this.world.clock?.() ?? now,
+      gone = dt > 0 ? max(0, tick - (p.tick ?? tick - dt)) : 0;
+    p.tick = tick;
     const w = this.world,
       rx = p.x - me.x,
       rz = p.z - me.z;
@@ -178,14 +191,20 @@ export class Minds {
       return;
     }
     this.answer(p, dt, me);
+    // the sunset, a view: up goes the phone, again and again
+    if (p.a && !p.act && !p.with && !p.ring && w.snaps?.(p.a, p.i) && (p.snap = (p.snap ?? 9 * dice(p.dice, 61)) - dt) < 0) {
+      p.do('photo');
+      p.snap = 9 + 12 * dice(p.dice, 62, floor(now));
+    }
 
     // ---- how fast, and how far behind ----
     this.shelter(p, dt);
     const rounds = p.a && p.mode < 1.5,
       stop = p.with || p.held > 0 || p.ring || p.roof || (p.act && FIXED.has(p.act)),
       want = stop ? 0 : p.lag > 0.02 ? HURRY : 1;
-    p.tempo += (want - p.tempo) * ease(4, dt);
-    if (rounds) p.lag = max(0, p.lag + dt * (1 - p.tempo));
+    p.tempo += (want - p.tempo) * ease(4, gone);
+    if (p.with && p.tempo < 0.05) p.tempo = 0; // not even a hair's breadth a second, however long the talk
+    if (rounds) p.lag = max(0, p.lag + gone * (1 - p.tempo));
     const from = [p.x, p.z];
     let bx,
       by,
@@ -194,6 +213,7 @@ export class Minds {
     if (p.a) {
       const at = w.round(p.a, p.i, -p.lag);
       [bx, by, bz] = at;
+      by += p.rise;
       if (!rounds && at.look) watch = atan2(at.look[0], -at.look[1]);
     } else [bx, by, bz] = p.place;
 
@@ -207,7 +227,10 @@ export class Minds {
       p.dry = hypot(p.x - p.roof[0], p.z - p.roof[1]) < 0.5;
       if (p.dry) watch = p.roof[2];
     }
-    const quick = goal[2] || (p.ring ? 1.3 : p.roof ? 2.6 : 0.9); // metres a second
+    // round those who are not to be disturbed
+    const wide = rounds && !p.with && !p.ring && !p.roof && !goal[2] ? around(p, bx, bz, w.skirted?.(p.a, p.i, bx, bz)) : null;
+    if (wide) ((gx += wide[0]), (gz += wide[1]));
+    const quick = goal[2] || (p.ring || wide ? 1.3 : p.roof ? 2.6 : 0.9); // metres a second
     let dx = gx - p.off[0],
       dz = gz - p.off[1];
     const l = hypot(dx, dz) || 1e-9,
@@ -218,14 +241,18 @@ export class Minds {
     p.off[0] += p.offV[0] * dt;
     p.off[1] += p.offV[1] * dt;
     // not through walls, and whatever happens, not under a vehicle
-    const out = w.push(bx + p.off[0], bz + p.off[1], BODY, by, 1.6, PUSH);
+    const out = w.push(bx + p.off[0], bz + p.off[1], BODY, by + STEP, 1.6 - STEP, PUSH);
     p.off[0] += out[0];
     p.off[1] += out[1];
     if (me.on === 'ride') clear(p, bx, bz, me);
+    const last = p.y;
     p.x = bx + p.off[0];
     p.z = bz + p.off[1];
     // (on a seat they stay as high as it is: a bar stool is higher than a chair, the feet then hang over the floor)
-    p.y = p.fresh || !w.height || (p.mode > 2.5 && p.mode < 3.5) ? by : w.height(p.x, p.z, by);
+    p.y =
+      p.fresh || !w.height || (p.told && hypot(p.off[0], p.off[1]) < 0.9) || (p.mode > 2.5 && p.mode < 3.5)
+        ? by
+        : w.height(p.x, p.z, by, last);
 
     // ---- which way they face, and their steps ----
     if (dt > 0) {
@@ -431,6 +458,24 @@ export class Minds {
     return ZERO;
   }
 }
+// a bow round a spot, on the side of it where their way passes anyway: [x, z] beside the round, or null
+function around(p, bx, bz, spot) {
+  if (!spot) return null;
+  const { a, i } = p,
+    l = hypot(a[i + 4] - a[i], a[i + 6] - a[i + 2]) || 1,
+    ux = (a[i + 4] - a[i]) / l,
+    uz = (a[i + 6] - a[i + 2]) / l,
+    dx = bx - spot[0],
+    dz = bz - spot[1],
+    side = dz * ux - dx * uz,
+    R = spot[2] + BODY,
+    f = clamp((SOON * R - abs(dx * ux + dz * uz)) / ((SOON - 1) * R)), // they see it coming
+    by = R * f * f * (3 - 2 * f) - abs(side);
+  if (by <= 0) return null;
+  const s = side < 0 ? -by : by;
+  return [-uz * s, ux * s];
+}
+export const SOON = 2.4; // so many times its radius before a spot they begin to step aside
 const ZERO = [0, 0, 0],
   PUSH = [0, 0, 0];
 // The last word: a body never overlaps a vehicle. Whatever is inside its outline is put at the nearest place outside.

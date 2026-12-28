@@ -241,7 +241,7 @@ play.mode_('foot', {
       descent.end();
       arrive({ x, z, how });
     } else {
-      waiting = { x, z, how, since: 0, there: 0, told: 3 };
+      waiting = { x, z, how, since: 0, there: 0, told: 0.25 }; // told: when they next read that they are landing
       passed(0);
       drawn(0);
       ctx?.C.hold?.(0); // the page's own way over there goes through everything

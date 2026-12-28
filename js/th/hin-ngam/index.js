@@ -8,6 +8,8 @@ export { place } from './place.js';
 const { sin, cos, hypot, PI, max, min } = Math;
 const inside = (P, x, z) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > z !== P[j][1] > z && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) k = !k; return k; }; // prettier-ignore
 const TONES = [0x1b1d20, 0x24272b, 0x2f3236, 0x3c3e40, 0x1e2226, 0x4a4844, 0x2a2623, 0x565450];
+// half round one: what lies in the gravel nobody sees, and it was nearly half of the stones near by
+const NEAR = [[0.84, -0.6], [1, -0.05], [0.88, 0.5], [0.5, 0.87], [1e-5, 1]], FINE = [[0.86, -0.6], [0.99, 0.24], [0.56, 0.86], [1e-5, 1]]; // prettier-ignore
 /** one patch of stones, some 1.7 m across: n of them, no two alike. wet: they mirror the sky */
 const patch = (seed, wet) => (g) => {
   const n = g.close ? 42 : g.fine ? 30 : 17;
@@ -21,7 +23,7 @@ const patch = (seed, wet) => (g) => {
         for (let i = 0; i < 4; i++) g.quad(low[i], low[(i + 1) % 4], top[(i + 1) % 4], top[i]);
         return void g.quad(...top);
       }
-      g.ball(0, 0, 0, s * 1.25, s * 0.52, s * 0.88, g.close ? 9 : 6);
+      g.at(0, 0, 0, 0, [s * 1.25, s * 0.52, s * 0.88], (g) => g.round(g.close ? NEAR : FINE, g.close ? 9 : 6, { full: true }));
       // a vein of quartz runs round one in nine
       if (g.close && h(7) < 0.11) g.ink('plain', 0xd6d2c6).tube(Array.from({ length: 13 }, (_, k) => [s * 0.3 * (2 * h(8) - 1), s * 0.525 * sin((k * PI) / 6), s * 0.885 * cos((k * PI) / 6), s * 0.055]), 4, { caps: false }); // prettier-ignore
     });
@@ -59,7 +61,8 @@ export function build(P) {
       const wet = h < 0.55 + 0.25 * (hash(i, 3) - 0.5);
       sets[(wet ? 3 : 0) + ((hash(i, 4) * 3) | 0)].push([X, h - 0.03, Z, hash(i, 5) * 360, 1 + 0.25 * (hash(i, 6) - 0.5)]);
     }
-  sets.forEach((rows, i) => P.copies((i > 2 ? 'wet ' : 'dry ') + (i % 3), { near: 11, close: 4.5, far: 420, solid: false }, patch(i, i > 2), rows)); // prettier-ignore
+  // (no shadows of these: they lie flat on dark gravel, and it was half of all that a phone drew here)
+  sets.forEach((rows, i) => P.copies((i > 2 ? 'wet ' : 'dry ') + (i % 3), { near: 11, close: 4.5, far: 420, solid: false, cast: false }, patch(i, i > 2), rows)); // prettier-ignore
   // larger ones between them, and what fell from the cliff
   const shapes = [boulder(block(4)), boulder(block(9))];
   shapes.forEach((s, j) => P.copies('blocks ' + j, { near: 50, close: 10, far: 400, solid: true }, s, Array.from({ length: 13 }, (_, i) => { const x = -30 + 62 * hash(i, j, 1), z = i % 3 ? -23 + 5 * hash(i, j, 2) : 12 + 9 * hash(i, j, 2); return [x, y(x, z) - 0.2, z, hash(i, j, 3) * 360, 0.45 + 1.1 * hash(i, j, 4) ** 2]; }).filter(([x, h, z]) => h < 2.4 && hypot(x - 2, z - 14) > 9))); // prettier-ignore

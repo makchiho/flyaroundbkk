@@ -278,3 +278,10 @@ which of its functions took the main thread. On a computer without a graphics ca
 
 Postcards, all at full quality in the real page near Chiang Mai: `docs/thailand/shots/roadside-1.jpg` the wrapped tree in low sun, `-2` a noodle cart
 in the rain, `-3` the spirit house at arm's length. `live.sh serve roadside --full --w 1600 --h 900`, then `"&treeShrine 0,5.2,24,1.15,-7,60 @17.4"`.
+
+## Things that stay (28 December)
+
+- js/pack.js: many kinds of props in one draw call; js/hero/pool.js does the same for what never moves and sends less. Whoever adds a kind to a pack adds no call.
+- A worker that is let go (js/turns.js on phones) or fails loses its questions: `onlost` tells the page, models and squares are asked for again. Before that, poles and stands could be missing for good.
+  What is missing within 40 m of the eye is built first.
+- The tables on Siam's pavements (`stools`, js/hero/streetmodels.js) stand in a row at the kerb; those who eat sit on the stools at their ends (`SEATS`, js/mod/people.js). Change both together.

@@ -67,8 +67,14 @@ export function boards(g, pts, o = {}) {
       const m = (a + b) / 2, [x, , z, u, v] = on(m), y = max(on(a)[1], on(b)[1]); // prettier-ignore
       g.ink('teak', WOOD[(i * 7) % 4], { q: 1, age: 0.6 }).at(x, y, z, (atan2(u, v) * 180) / PI, 1, (g) => g.box(0, -0.06, 0, w, 0.06, b - a + 0.05, { under: true })); // prettier-ignore
     });
+  } else if (stair) {
+    // from afar one band that slopes: single treads far apart would hang on the rock like shelves
+    const n = max(1, ceil(all / 2.4)),
+      into = 2.6 * abs(rock); // the reason for it stands below
+    g.ink('teak', WOOD[1], { q: 1, age: 0.6 });
+    for (let i = 0; i < n; i++) g.beam(off((all * i) / n, (rock * into) / 2, -0.05), off((all * (i + 1)) / n, (rock * into) / 2, -0.05), w + into, 0.12); // prettier-ignore
   } else {
-    const n = max(1, ceil(all / (g.level ? 1.2 : stair ? 1.6 : 6)));
+    const n = max(1, ceil(all / (g.level ? 1.2 : 6)));
     for (let i = 0; i < n; i++) {
       const a = (all * i) / n, b = (all * (i + 1)) / n, m = (a + b) / 2, [x, y, z, u, v] = on(m), turn = (atan2(u, v) * 180) / PI; // prettier-ignore
       // the kit keeps a wall only where the coarse model has a floor within its squares of 3 m: so there the boards reach on into the rock

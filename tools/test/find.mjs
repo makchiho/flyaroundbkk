@@ -74,6 +74,9 @@ for (const q of ['Siam', 'Foodland', 'Hotel Muse', 'Phuket']) assert(!daily(q), 
   assert.equal((await ask('beach'))[0].name, 'Beach');
   assert.equal((await ask('airport'))[0].name, 'Suvarnabhumi Airport');
   assert.deepEqual(await ask('toilet'), [], 'none is said to be there');
+  const R = new Finder([['Railay Beach', '', 400, 0, 144, 'b'], ['Railay Beach', '', 5000, -640000, 480, 'b'], ['Small Bay', '', 300, 0, 120, 'b']]);
+  assert.deepEqual(R.find('railay').map((p) => p.size), [480, 144], 'the beach itself before a business called after it');
+  assert.equal(R.find('small bay')[0].size, 120, 'a real small one is still found');
   assert.equal(G.find('coffee').length, 0, 'no coffin for coffee');
 } // prettier-ignore
 console.log('everyday words ok');

@@ -347,7 +347,7 @@ export class Figure {
     const e = this.root.elements,
       far = Math.sqrt((e[12] - eye.x) ** 2 + (e[13] + 1 - eye.y) ** 2 + (e[14] - eye.z) ** 2),
       much = (0.88 * E.camera.projectionMatrix.elements[5]) / Math.max(far, 0.1);
-    this.small = much < (this.small ? 0.54 : 0.5);
+    this.small = much < (this.small ? 0.6 : 0.5); // half a metre between going and coming back, or it would flicker
     this.fit();
   }
   /** a little of the work on them, while somebody is still on the beach. -> whether they are there */
