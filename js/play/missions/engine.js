@@ -943,6 +943,9 @@ export const DO = {
         run.mark(p, 'who', 2.4, s.at, undefined, s.who);
         if (s.way && !m.way) W.path([s.way, s.at], null, (way) => (m.way = way)); // as in go
         run.ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water, line: m.way };
+        // one has arrived and nothing happens as long as one sits: said there, and not before
+        if (W.me.ride && !s.sit && d < 16 && !RIDES[W.me.ride.name]?.water)
+          run.ui.goal = ['จอดแล้วลงไปหา', RIDES[W.me.ride.name]?.astride ? 'Stop and get off' : 'Stop and get out'];
         // on foot and beside them; from the saddle a little further off, if the step allows it
         if (W.me.ride ? !(s.sit && d < 9 && W.me.v < 1.5) : !(d < (W.use ? 3.6 : 2.1) && (W.me.v < 2.6 || W.use))) return;
         m.met = true;
