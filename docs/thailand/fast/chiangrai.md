@@ -34,6 +34,10 @@ of every one of these pictures, more than any place; at Ming Mueang my own part 
 - Pairs, old on the left: `chiangrai-phumin-night.jpg`, `chiangrai-blue-temple.jpg`, `chiangrai-inthanon.jpg`. Other people and cars, a tree that had already come in finer; nothing else found.
   Not looked at: a computer's page, and a fast turn of the head on a real phone.
 
+- Phumin's murals were painted in two strips in one go each (`kit` measured 40 to 57 ms). Now in ten pieces, one a picture. On a bare page here: 13 to 22 ms before, 6 to 8 the longest piece now,
+  three runs, and every dot of the canvas the same. The four images and the murals were compared from the floor of the hall as well.
+- Inthanon with the kit's sorting instead of mine: own 83k (139k at first), whole frame 0.70 M in that run.
+
 ## What did not help
 - Leaving out triangles that can never be seen. A first count said half of them; tested with rays from every triangle it is 1 % (level 1) and 2 % (level 2) at the Blue Temple.
 - Ming Mueang's altars at 24 m instead of 45: 129k to 128k, taken back.

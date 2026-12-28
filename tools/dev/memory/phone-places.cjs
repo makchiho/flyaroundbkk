@@ -1,7 +1,7 @@
 // NODE_PATH=$(npm root -g) node tools/dev/memory/phone-places.cjs URL OUT [id ...] : famous places all over the country as a phone (iPhone 14, drawn by
 // the processor) sees them: does each get made, how long does that take, and how much does the page hold? Pictures: OUT-id.png
 // HOUR=19 DAY=0: the hour, and the weekday (0 = Sunday), for the markets; WITH=id: waits until that place stands as well; WALK=20: then walks
-// AT=x,z,yaw: stands there instead of at the gate; WHAT=30: the thirty dearest things of one frame, and scripts and arrays after a clean-up
+// AT=x,z,yaw[,y]: stands there instead of at the gate; WHAT=30: the thirty dearest things of one frame, and scripts and arrays after a clean-up
 // ahead for so many seconds, says how far that went, and takes OUT-id-walk.png; TURN=90: turned so many degrees to the right first
 const fs = require("fs");
 const { chromium, devices } = require("playwright");
@@ -41,7 +41,7 @@ const want = ids.length ? ids : ["phumin", "si-sanphet", "phuket-old-town"];
     const watch = setInterval(mine, 300);
     // the page opens in Bangkok, but for somebody it had to begin anew for (js/again.js): that one stands where they were, here at the place's gate
     const at = (process.env.AT || "").split(",").map(Number),
-      go = at.length > 2 ? { x: at[0], z: at[1], yaw: at[2] } : place.arrive || { x: 0, z: 40, yaw: 0 };
+      go = at.length > 2 ? { x: at[0], z: at[1], yaw: at[2], y: at[3] } : place.arrive || { x: 0, z: 40, yaw: 0 };
     const [E, N] = site(place).toCountry(go.x, go.z);
     const yaw = (((place.yaw || 0) + (go.yaw || 0) + +(process.env.TURN || 0)) * Math.PI) / 180;
     await p.addInitScript(
