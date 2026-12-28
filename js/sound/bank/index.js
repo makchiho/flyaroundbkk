@@ -8,7 +8,8 @@ import { north } from './north.js';
 import { dances } from './dances.js';
 import { street } from './street.js';
 import { south } from './south.js';
-export const BANK = { ...wild, ...air, ...town, ...hand, ...north, ...dances, ...street, ...south };
+import { feast } from './feast.js';
+export const BANK = { ...wild, ...air, ...town, ...hand, ...north, ...dances, ...street, ...south, ...feast };
 // -> { ch: [Float32Array, ...], sr, gain }: with that gain it is as loud as its `level` says, heard from `ref` metres
 // small: for a phone. One channel instead of two; `wide` says that there were two and that the desk may make them again out of the one.
 // Not so with `beat: true`: what has a beat must not be heard twice.
@@ -19,7 +20,7 @@ export function render(name, k, sr, small = false) {
   if (!Array.isArray(ch)) ch = [ch];
   const wide = small && ch.length > 1 && !!s.loop && !s.beat;
   if (small && ch.length > 1) ch = [ch[0].map((v, i) => (v + ch[1][i]) * Math.SQRT1_2)];
-  if (small && s.loop && !s.beat) ch[0] = brief(ch[0], sr);
+  if (small && s.loop && !s.beat && !s.whole) ch[0] = brief(ch[0], sr, name);
   if (small && dull(ch[0], sr)) [ch[0], sr] = [half(ch[0], sr, s.loop), sr / 2];
   for (const d of ch) {
     unDC(d);
@@ -34,10 +35,12 @@ export function render(name, k, sr, small = false) {
 }
 
 // ---- for phones, whose memory is dear ----
-const LONG = 12, // seconds: a loop without a beat is no longer
+// Seconds: a loop without a beat is no longer. Each has a length of its own: with 12 s for all of them the whole street came round at once.
+// `whole: true` on an entry leaves it as it is: waves and the birds of a village, whose return one would notice.
+const LONG = [10.6, 13.2],
   MIX = 0.8; // and so long its end lies over its beginning
-function brief(d, sr) {
-  const n = Math.round(LONG * sr),
+function brief(d, sr, name) {
+  const n = 2 * Math.round(((LONG[0] + dice(hash(name, 5))() * (LONG[1] - LONG[0])) * sr) / 2),
     m = Math.round(MIX * sr);
   if (d.length < n + m) return d;
   const o = d.slice(0, n);

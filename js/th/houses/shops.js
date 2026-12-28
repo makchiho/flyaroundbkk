@@ -1,5 +1,6 @@
 // Rows of shophouses (kind 0, and the blocks and sheds that sell): bay by bay the same front that shopWall() in js/shade/low.js paints,
 // with the same lots, so that nothing changes its place when the built house takes over from the painted one.
+import { TURN, burning } from '../../shade/opening.js';
 import { NINE, WIDES } from '../../mod/boardgrid.js';
 import { M, board, S0, FLOOR, h11, h21, rnd, unitKey, lay, upperStyle, owner, HIGH, pick, mix, dim, housePaint, woodPaint, timber, TRIM, plaster, party, kept, boards, iron, concrete, glass, window, door, bars, shutterInk, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import { SHEET_INK } from './rules.js';
@@ -31,7 +32,7 @@ function bay(b, w, i, L, env) {
     // no workshop for motorbikes on an island that has none: massage
     ty = b.town && t16 === 11 ? (jt < 0.5 ? 2 : 12) : t16 === 9 && !T.here.ways.bikes ? 7 : t16,
     // the first of the three boards of a home says that the house is to let: that one is shut
-    opn = home || (ty === 8 && o(25) < 1 / 3) ? 0 : Math.max(0, Math.min(1, ((ty === 14 ? env.late : env.share) - hs) * 9)),
+    opn = home || (ty === 8 && o(25) < 1 / 3) ? 0 : Math.max(0, Math.min(1, ((ty === 14 ? env.late : env.shops[TURN[ty]]) - hs) * 9)),
     dirt = u(6) * 0.75 + 0.35,
     row = b.k === 0 ? st : 0;
   let wall = (m) => plaster(m, b, paint, dirt);
@@ -221,6 +222,8 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
     y0 = Math.max(edge, FLOOR), // the lower end of the shutter
     upright = home || row === S0.WOODROW || u(30) < 0.25,
     rust = 120 + 135 * u(29);
+  // open or not: a shutter that has moved until the next time is seen to roll, by roll.js
+  if (fine && !home && row !== S0.WOODROW) m.ink(shutterInk(hs, jt), M.shutter, u(29) * 255, rust).roll((a + c) / 2, q + 0.09, (c - a) / 2, y0, top);
   if (edge < top - 0.02) {
     if (row === S0.WOODROW) {
       // boards that are lifted out one by one
@@ -432,7 +435,7 @@ function board1({ o, home, hs, ty, wide }, L, H, env) {
   const sr = home ? 1 : o(24) * (wide ? 0.8 : 1),
     across = wide ? L.bw * 2 : L.bw;
   if (sr >= 0.82 || H <= 3.4 || wide === 2) return null;
-  const lit = sr < 0.6 && hs <= 0.25 + env.lit * 0.75;
+  const lit = sr < 0.6 && hs <= burning(env.shops[TURN[ty]], env.lit, env.shops[3]);
   return { x: across - 0.08, sh: Math.min((across - 0.16) * 0.235, wide ? HIGH : 0.98), y: L.g < 3.8 ? L.g - 0.42 : 3.02, ink: [ty * NINE + Math.floor(o(25) * NINE), lit ? 1 : 0] };
 }
 function sign(m, b, B, L, H, env, fine) {

@@ -262,6 +262,7 @@ export function thumbs(canvas, root) {
         const b = buttons[buttons.length - 1];
         b.e.hidden = !words;
         if (words) b.e.firstChild.textContent = own(words);
+        if (b.e.offsetWidth) two.e.style.setProperty('--beside', b.e.offsetWidth + 10 + 'px'); // on a low screen the second stands left of it
       }
     },
   };

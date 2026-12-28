@@ -2,6 +2,7 @@
 // Runs in the worker and reads the tiles of the country itself. What the page knows depends on where the viewer came from: fine near the eye,
 // rough further off, and where nothing has come yet a village on a flat island passes for sea.
 import * as H from '../../land/height.js';
+import { hire } from '../../land/hire.js';
 import { resort } from './fishing.js';
 const S = 1250, // the side of a cell
   SEA = 26, // squares along the side of the map of the sea
@@ -10,19 +11,25 @@ const S = 1250, // the side of a cell
   STEP = 4.8828125, // nothing finer than this
   HIGH = 0.6; // metres of foundation at which nobody drives up to the door any more
 // A tile is some 9 MB. Half the cells need one, most others two, one in sixteen lies at a corner and needs four: those go as soon as it is done
-H.keep.most = 4;
-H.keep.far = false; // the sheet of the whole country, 14 MB, only where there is no tile
+// (the sheet of the whole country, 14 MB, only where there is no tile)
+const thrift = () => Object.assign(H.keep, { most: 4, far: false });
 const REST = 4000; // ms without work after which all of it goes: another worker mostly has the tile and lends it
 let rest = 0,
   atWork = 0;
 /** cell: as collect.js sends it, with metres of the country in `mid`; adds cover, sea, high, and left and right of the roads */
 export async function survey(cell) {
   if (cell.old) return;
+  const { sides, ...seen } = await hire('survey', cell, () => own(cell));
+  Object.assign(cell, seen);
+  cell.roads.forEach((l, i) => sides[i] && ([l.left, l.right] = sides[i]));
+}
+async function own(cell) {
+  thrift();
   clearTimeout(rest);
   const from = Date.now();
   atWork++;
   try {
-    await look(cell);
+    return await look(cell);
   } finally {
     atWork--;
     clearTimeout(rest);
@@ -60,7 +67,9 @@ function lamps(ME, MN) {
   }
   return out;
 }
-async function look(cell) {
+/** The same, wherever the land is held (js/land/hire.js) -> { cover, sea, high, beach, sides: [left, right] of each road or null } */
+export async function look(cell) {
+  const sides = [];
   const [ME, MN] = cell.mid,
     far = S / 2 + ROUND;
   await H.need(ME - far, MN - far, ME + far, MN + far);
@@ -106,11 +115,13 @@ async function look(cell) {
       }
     }
   for (const l of cell.roads) {
+    sides.push(null);
     if (!l.g || l.h || l.c > 5.5) continue;
     // how high the land lies seven metres beside the asphalt, before the road was cut into it
     const n = l.x.length;
-    l.left = new Float32Array(n);
-    l.right = new Float32Array(n);
+    const left = new Float32Array(n),
+      right = new Float32Array(n);
+    sides[sides.length - 1] = [left, right];
     for (let i = 0; i < n; i++) {
       const a = Math.max(0, i - 1),
         b = Math.min(n - 1, i + 1),
@@ -119,8 +130,10 @@ async function look(cell) {
         d = Math.hypot(dx, dy) || 1,
         u = (-dy / d) * (l.w / 2 + 7),
         v = (dx / d) * (l.w / 2 + 7);
-      l.left[i] = at(l.x[i] + u, l.y[i] + v);
-      l.right[i] = at(l.x[i] - u, l.y[i] - v);
+      left[i] = at(l.x[i] + u, l.y[i] + v);
+      right[i] = at(l.x[i] - u, l.y[i] - v);
     }
   }
+  const { cover, sea, high, beach } = cell;
+  return { cover, sea, high, ...(beach && { beach }), sides };
 }

@@ -5,6 +5,7 @@
 import { shaper } from '../th/pads.js';
 import * as files from './sources.js';
 import * as H from './height.js';
+import { drop } from './spent.js';
 import { field } from './fields.js';
 import { soil } from '../th/pads.js';
 import { built, NEAR, YARD, VERGE, TRACK, ROAD } from './built.js';
@@ -26,10 +27,12 @@ function cut(p, e, n, side, x, y) {
     y1 = Math.min(p.height, (2 - y) * h + RIM),
     g = new OffscreenCanvas(x1 - x0, y1 - y0).getContext('2d', { willReadFrequently: true });
   g.drawImage(p, -x0, -y0);
+  const { data: d } = g.getImageData(0, 0, x1 - x0, y1 - y0);
+  g.canvas.width = 0; // as much again, that would wait for the next big cleaning
   return {
     ...{ e: e + x0 * size, top: n + size * (p.height - y0), size, w: x1 - x0, h: y1 - y0 },
     ...{ W: e + x * w * size, E: e + (x + 1) * w * size, S: n + y * h * size, N: n + (y + 1) * h * size },
-    d: g.getImageData(0, 0, x1 - x0, y1 - y0).data,
+    d,
   };
 }
 // one that came as numbers already (js/land/made.js), or the whole country
@@ -37,13 +40,15 @@ function whole(p, e, n, side) {
   const { width: w, height: h } = p,
     size = side / w;
   let d = p.data;
+  const shared = !!d;
   if (!d) {
     const g = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true });
     g.drawImage(p, 0, 0);
     d = g.getImageData(0, 0, w, h).data;
+    g.canvas.width = 0;
     p.close?.();
   }
-  return { e, top: n + size * h, size, w, h, d, W: e, E: e + side, S: n, N: n + size * h };
+  return { e, top: n + size * h, size, w, h, d, shared, W: e, E: e + side, S: n, N: n + size * h };
 }
 // A few quarters stay unpacked, four megabytes each, and only while they are being asked for: js/land/files.js keeps the packed pictures, so that
 // unpacking again takes a tenth of a second
@@ -96,12 +101,17 @@ class Shelf {
       this.used.set(k, Date.now());
     });
     this.watch ??= setInterval(() => this.tidy(), 2000);
-    while (m.size > this.keep.most) m.delete(m.keys().next().value);
+    while (m.size > this.keep.most) this.leave(m.keys().next().value);
     return out;
   }
-  tidy() {
+  leave(k) {
     was = null; // the last one looked at
-    for (const k of [...this.m.keys()]) if (Date.now() - this.used.get(k) > keep.idle) this.m.delete(k);
+    drop(Promise.resolve(this.m.get(k)).then((p) => (p?.shared ? null : p)));
+    this.m.delete(k);
+  }
+  tidy() {
+    was = null;
+    for (const k of [...this.m.keys()]) if (Date.now() - this.used.get(k) > keep.idle) this.leave(k);
     for (const k of [...this.used.keys()]) if (!this.m.has(k)) this.used.delete(k);
     if (!this.m.size) this.watch = clearInterval(this.watch);
   }
@@ -109,19 +119,52 @@ class Shelf {
 export const keep = { most: 6, idle: 6000 }; // quarters of each kind, and ms without a question after which they go
 const near = new Shelf(keep, 20000, files.picture),
   mid = new Shelf(keep, 80000, files.midPicture),
-  far = new Shelf({ most: 1 }, 0, null),
-  // the whole country, 28 megabytes: only where a square of 80 km is lacking
-  farOne = () => {
-    if (!far.m.has('all'))
-      far.m.set(
-        'all',
-        files.farPicture().then(
-          (p) => p && whole(p.p, p.e, p.n, p.step * p.p.width),
-          () => null,
-        ),
+  far = new Shelf({ most: 4 }, 0, null),
+  // The whole country, only where a square of 80 km is lacking: 28 megabytes, so of its CELLS x CELLS parts those asked for. They reckon with the
+  // dots of the whole picture, or the last digit would be another one; and the parts at its rim answer for everything beyond
+  CELLS = 4,
+  farParts = async (E0, N0, E1, N1) => {
+    const at = await (farPlace ??= files.farPlace());
+    if (!at) return [];
+    const x = (E) => clamp(Math.floor(((E - at.e) / at.step / at.w) * CELLS), 0, CELLS - 1),
+      y = (N) => clamp(Math.floor(((N - at.n) / at.step / at.h) * CELLS), 0, CELLS - 1),
+      keys = [],
+      lacking = [];
+    for (let b = y(N0); b <= y(N1); b++) for (let a = x(E0); a <= x(E1); a++) keys.push(a + '_' + b);
+    for (const k of keys) if (!far.m.has(k)) lacking.push(k);
+    if (lacking.length) {
+      const all = files.farPicture().then(
+        (p) => {
+          const parts = new Map(lacking.map((k) => [k, p && part(p, ...k.split('_').map(Number))]));
+          p?.p.close?.();
+          return parts;
+        },
+        () => new Map(),
       );
-    return far.touch(['all'])[0];
+      for (const k of lacking)
+        far.m.set(
+          k,
+          all.then((m) => m.get(k)),
+        );
+    }
+    return Promise.all(far.touch(keys));
   };
+let farPlace = null;
+function part({ p, e, n, step }, a, b) {
+  const { width: w, height: h } = p;
+  if (p.data) return whole(p, e, n, step * w);
+  const [x0, x1] = [a, a + 1].map((v, i) => clamp(Math.floor((v * w) / CELLS) + (i ? RIM : -RIM), 0, w)),
+    [y0, y1] = [CELLS - 1 - b, CELLS - b].map((v, i) => clamp(Math.floor((v * h) / CELLS) + (i ? RIM : -RIM), 0, h)),
+    g = new OffscreenCanvas(x1 - x0, y1 - y0).getContext('2d', { willReadFrequently: true });
+  g.drawImage(p, -x0, -y0);
+  const { data: d } = g.getImageData(0, 0, x1 - x0, y1 - y0),
+    edge = (v, from, dots) => (v === 0 ? -Infinity : v === CELLS ? Infinity : from + ((v * dots) / CELLS) * step);
+  g.canvas.width = 0;
+  return {
+    ...{ e, top: n + step * h, size: step, w, h, d, x0, y0, row: x1 - x0 },
+    ...{ W: edge(a, e, w), E: edge(a + 1, e, w), S: edge(b, n, h), N: edge(b + 1, n, h) },
+  };
+}
 const rgb = [0, 0, 0];
 function look(p, E, N) {
   const x = clamp((E - p.e) / p.size - 0.5, 0, p.w - 1.001),
@@ -130,8 +173,9 @@ function look(p, E, N) {
     j = Math.floor(y),
     u = x - i,
     v = y - j,
-    q = (j * p.w + i) * 4,
-    r = q + p.w * 4,
+    row = p.row ?? p.w, // a part of a larger picture
+    q = ((j - (p.y0 ?? 0)) * row + i - (p.x0 ?? 0)) * 4,
+    r = q + row * 4,
     d = p.d;
   for (let c = 0; c < 3; c++)
     rgb[c] = (d[q + c] * (1 - u) + d[q + 4 + c] * u) * (1 - v) + (d[r + c] * (1 - u) + d[r + 4 + c] * u) * v;
@@ -155,7 +199,7 @@ async function shown(E0, N0, E1, N1, fine) {
     for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) M.push(...mid.take(a, b, E0, N0, E1, N1));
     const m = await Promise.all(M);
     n.push(...m);
-    if (m.some((p) => !p)) n.push(await farOne());
+    if (m.some((p) => !p)) n.push(...(await farParts(E0, N0, E1, N1)));
   }
   return [...new Set(n.filter(Boolean))];
 }
