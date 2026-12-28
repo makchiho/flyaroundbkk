@@ -86,7 +86,7 @@ export const CAST = {
     hum: [['อย่าจับ', 'Don’t touch that.'], ['อย่าจับอันนั้นด้วย', 'Or that.']], // prettier-ignore
   },
   mek: {
-    name: ['คลื่น 77.7', '77.7'], // until one knows better
+    name: ['วิทยุ 77.7', 'Radio 77.7'], // until one knows better
     real: ['เมฆ', 'Mek'],
     age: 72,
     about: ['เสียงที่อ่านของหายทุกคืน จากคลื่นที่ไม่มีบนหน้าปัด', 'The voice that reads the lost list each night, on a frequency no dial has.'],

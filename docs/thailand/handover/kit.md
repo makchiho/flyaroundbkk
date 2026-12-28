@@ -154,3 +154,23 @@ from 0.5 m to 40 m, sun and shade. Round columns: `LONG` in mesh.js makes a patt
 Rain running straight down (n3, n5 in shade.js) costs two more texture reads per pixel, since each run is seen from two sides; `frames` measures it. `path()` must wind its quads so that they look up: tools/test/kit.mjs asks for ways in every direction, floors.mjs for every `tread` in the country.
 
 Lamps: `most * 1.7` in shade.js (what the place built) and `2.4 * most` in lamplight.js (people, cars, land) say how soon the eye gets used to them, `.32` in both how much of their colour goes. People take more because their shader sums four sides. Seen at Doi Suthep (court, terrace), Phra Singh, Phanom Rung and Mae Hong Son at 19 h, not at the other places and not on a phone.
+
+## Phones: what a place holds (tools/dev/chiangrai/hold.cjs, iPhone 15 emulated, not a real one)
+
+MB of the place alone on the card, before and after; thousands of triangles held at levels 0, 1, 2:
+
+| place | card | triangles |
+| --- | --- | --- |
+| Kad Kong Ta | 22.8 to 5.5 | 4, 47, 240 to 4, 41, 1 |
+| Mahathat, Ayutthaya | 16.6 to 15.2 | 23, 134, 110 to 23, 125, 86 |
+| Phanom Rung | 17.0 to 17.4 | 14, 219, 1 to 14, 219, 0 |
+| White Temple | 11.4 to 11.6 | 21, 121, 1, the same |
+| Breakfast in Trang | 2.4 to 2.5 | 1, 18, 1 to 1, 18, 0 |
+
+The smith at Ayutthaya: 24.5 to 7.2 MB, for it kept the skins of worn images for good. On the page a place takes 0.5 to 13 MB of scripts and arrays; walls and floors of copies were lists of numbers and are typed arrays now.
+Then tried for large temples (more than 10 000 triangles at level 0): plain models of parts lower than 7 m only within 80 m (`nearer()` in place.js). 1.7 MB less at Phanom Rung, nothing at Mahathat and the White Temple, whose parts are nearer than that. All parts at 0.6 of the distance was seen at once: the tower of Phanom Rung lost its carving at the foot of the stairs, so what is tall keeps its distance.
+Maps of cover and glow have half the dots a side on phones: Phra Singh and Chedi Luang together 1.38 to 0.34 MB. The map of lamplight is made of 256 x 256 dots there, which takes 7.3 to 1.8 MB from the page at night (reckoned from its two arrays; the sheet on the card stays as it is) and they go when no lamp is near. Compared on the phone page, upright: Kad Kong Ta and Phra Singh at 20 h, Phra Singh at 10 h.
+**Weak**: the large temples hold as much as before, 11 to 17 MB of plain models. Next would be a shorter corner than 44 bytes.
+
+**Pictures of the look on the card**: the reliefs are one set for all places that stand: 256 x 256 x 33 on phones, 11.5 MB; 512 on computers, 46 MB. They are made when the first place is due, the page keeps no copy, and since now they go 20 s (computers: 2 min) after the last place. Compared on a phone's page at about 2 m, 256 against 512, at Mahathat, Phanom Rung and Phra Singh: joints of tiles and stones are a little wider, else no difference seen. Whoever has flown a mission with a model from js/play/missions/things.js keeps them: it never gives its look back.
+tools/test/place.mjs watches it: at three places as on a phone, the finest comes within reach and all of it goes when the eye does.

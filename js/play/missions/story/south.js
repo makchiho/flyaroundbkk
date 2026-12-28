@@ -4,7 +4,7 @@ export default [
   {
     id: 'south/pole',
     line: 'south',
-    name: ['เสาร่ม', 'The Awning Pole'],
+    name: ['ช่วยงานที่ตลาดร่มหุบ', 'Help at the Railway Market'],
     about: ['เสาร่มหนึ่งต้น รถไฟเกี่ยวไปตอนวิ่งผ่านตลาด', 'One awning pole. A train took it while passing through the market.'],
     after: ['bkk/board'],
     at: 'maeklong-market',
@@ -101,7 +101,7 @@ export default [
   {
     id: 'south/bell',
     line: 'south',
-    name: ['ระฆังเหนือน้ำ', 'The Bell Over the Water'],
+    name: ['ล่องเรือในทะเลสาบเชี่ยวหลาน', 'Boat Trip on Cheow Lan Lake'],
     about: ['ระฆังโรงเรียน ของหมู่บ้านที่อยู่ใต้ทะเลสาบ', 'A school bell from a village that lies under a lake.'],
     after: ['south/pole'],
     at: 'cheowlan-pier',
@@ -207,7 +207,7 @@ export default [
   {
     id: 'south/seas',
     line: 'south',
-    name: ['สองทะเล', 'Two Seas, One Day'],
+    name: ['ขับรถจากอ่าวไทยไปอันดามัน', 'Drive From Coast to Coast'],
     about: ['จดหมายในขวด ส่งถึงเด็กที่อยู่อีกฝั่งของแผ่นดิน', 'A letter in a bottle, to a child on the other side of the land.'],
     after: ['south/bell'],
     at: 'khanom-beach',
@@ -328,7 +328,7 @@ export default [
   {
     id: 'south/key',
     line: 'south',
-    name: ['ประตูหนี', 'The Door Is Getting Away'],
+    name: ['ขี่สกู๊ตเตอร์ไล่กระบะในภูเก็ต', 'Scooter Chase in Phuket'],
     about: ['กุญแจหนึ่งดอก ไม่มีใครรู้ว่าของบ้านไหน', 'One key. Nobody knows which house.'],
     after: ['south/seas'],
     at: 'phuket-kopi',
@@ -444,7 +444,7 @@ export default [
   {
     id: 'south/ball',
     line: 'south',
-    name: ['บอลลอยน้ำ', 'Away Goal'],
+    name: ['เตะบอลในสนามลอยน้ำ', 'Football on a Floating Pitch'],
     about: ['ลูกฟุตบอลหนึ่งลูก มีลายเซ็นทั้งทีม สนามลอยอยู่กลางทะเล', 'A football signed by a whole team, whose pitch floats in the sea.'],
     after: ['south/seas'],
     at: 'surakul-pier',
@@ -537,7 +537,7 @@ export default [
   {
     id: 'south/shadow',
     line: 'south',
-    name: ['ตัวหนังไม่มีหน้า', 'The Puppet With No Face'],
+    name: ['เก็บดอกบัวที่ทะเลน้อย', 'Pick a Lotus at Thale Noi'],
     about: ['ตัวหนังตะลุงหนึ่งตัว แกะครบทุกอย่าง ยกเว้นใบหน้า', 'A shadow puppet, finished in every part but the face.'],
     after: ['south/key', 'south/ball'],
     at: 'thalenoi-pier',
@@ -672,7 +672,7 @@ export default [
   {
     id: 'south/paint',
     line: 'south',
-    name: ['สีเรือ', 'Paint on the Prow'],
+    name: ['แข่งเรือกอและที่สายบุรี', 'Race Painted Boats at Sai Buri'],
     about: ['กล่องสีของคนเขียนเรือกอและ แห้งไปสามสี เหลือหนึ่ง', 'A boat painter’s tin. Three colours dried up, one still wet.'],
     after: ['south/shadow'],
     at: 'saiburi-yard',

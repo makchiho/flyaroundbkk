@@ -4,6 +4,8 @@
 // Where everybody is follows from the clock. Near the eye they are people (js/th/folk), further off doubles of the kit take their places.
 import { country, guests } from '../andaman-life.js';
 import { COPY } from '../kit/mats.js';
+import { LEN } from '../thung-si-mueang/wagon.js';
+import { candles } from './day.js';
 import { WAGONS } from './wagons.js';
 import { between, GO, head, L, lane, LONG, PACE, road } from './road.js';
 export { place } from './place.js';
@@ -12,20 +14,22 @@ const HOURS = [17.6, 22.2], N = WAGONS.length, ROPE = [5.7, 12.9], GONE = [0, -6
 const SHIRTS = [0x44567c, 0x8a3a3a, 0xc8b890, 0x3f6a5a, 0xb07a3a, 0x5a4a6a],
   CLOTH = [
     [0xf0e2c0, 0x7a1f4a],
-    [0xd8702a, 0x3a2a5a],
-    [0xe8e4da, 0x1f5f4a],
-    [0xc8a8d0, 0x4a2060],
-    [0xe6c04a, 0x8a2420],
+    [0xf4e8d0, 0x9a4a1c],
+    [0xece4d0, 0x1f5f4a],
+    [0xeee2d8, 0x4a2060],
+    [0xf0e0b8, 0x8a2420],
   ]; // as in dance.js // prettier-ignore
 // who goes with a wagon: what they do, metres before its middle, metres to the left; the last place on the right-hand rope is free for the player
+const BACK = LEN / 2 + 0.52;
 const FREE = [12.1, -0.78];
 const WITH = [
   ...[7.2, 8.8, 10.4].flatMap((s, i) => [['rope', s, 0.78 + 0.04 * i], ['rope', s + 0.3, -0.78 - 0.03 * i]]),
   ['rope', 12.0, 0.8],
   ...[0, 1, 2, 3].flatMap((i) => [['fon', 15.6 + i * 1.9, 0.85], ['fon', 15.6 + i * 1.9, -0.85]]),
   ['drum', 24, 0.95], ['drum', 24.5, 0], ['drum', 24, -0.95],
+  ['push', -BACK, 0.62], ['push', -BACK, -0.62], // at its back
 ]; // prettier-ignore
-const KINDS = ['rope', 'fon', 'drum'];
+const KINDS = ['rope', 'fon', 'drum', 'push'];
 export function build(P) {
   const wagons = WAGONS.map(([f, [name]]) => P.copies(name, { near: 46, close: 11, far: 420, solid: false }, f, [GONE]));
   const ropes = P.copies('ropes', { near: 40, close: 10, far: 90, solid: false, cast: false }, rope, Array(N).fill(GONE));
@@ -42,7 +46,7 @@ export function build(P) {
   }); // prettier-ignore
   P.tick((dt, eye, time, hour) => {
     if (hour < HOURS[0] || hour >= HOURS[1]) {
-      if (shown) for (const c of [...wagons, ropes, ...people]) c.rows.forEach((_, i) => c.set(i, GONE));
+      if (shown) for (const c of [...wagons, ropes, ...people]) for (let i = 0; i < c.n; i++) c.set(i, GONE);
       shown = false;
       tug?.let();
       return;
@@ -54,7 +58,7 @@ export function build(P) {
       wagons[i].set(0, [x, P.ground(x, z), z, t, 1]);
       ropes.set(i, [u, P.ground(u, v), v, w, 1]);
     }
-    const most = P.small ? 8 : 26, reach = P.small ? 13 : 24; // prettier-ignore
+    const most = P.small ? 9 : 20, reach = P.small ? 14 : 20; // prettier-ignore
     for (const [n, q] of all.entries()) {
       const own = sin(n * 2.4 + 1), s = at(q.i) + q.s + (q.kind === 'fon' ? 0.12 : 0.06) * own; // prettier-ignore
       [q.x, q.z, q.t] = lane(s, q.d + 0.05 * own);
@@ -71,7 +75,7 @@ export function build(P) {
       let p = near.get(n);
       if (real.has(n)) {
         const c = country(P, x, y, z, turn);
-        if (!p) near.set(n, (p = { id: 'ubon candles ' + n, act, api: folk.put({ ...c, id: 'ubon candles ' + n, same: true, mute: true, star: 12, act, ...D.look(q.kind, q.i, q.j) }) })); // prettier-ignore
+        if (!p) near.set(n, (p = { id: 'ubon candles ' + n, act, api: folk.put({ ...c, id: 'ubon candles ' + n, same: true, mute: true, star: 16, act, ...D.look(q.kind, q.i, q.j) }) })); // prettier-ignore
         p.api.move(c.E, c.N, c.y, c.yaw);
         if (p.act !== act) p.api.act((p.act = act));
       } else if (p) {
@@ -114,8 +118,8 @@ function street(P) {
   });
   // on both sides, looking at the street; behind them somebody sells something
   for (const [s, d, n] of [
-    [3, 6.5, 5],
-    [9, -6.4, 6],
+    [3, 8.6, 5],
+    [9, -8.6, 6],
     [16, 6.3, 6],
     [24, -6.5, 6],
     [31, 6.4, 7],
@@ -127,8 +131,8 @@ function street(P) {
     [75, 6.6, 7],
     [82, -6.3, 7],
     [90, 6.4, 6],
-    [97, -6.4, 6],
-    [105, 6.5, 5],
+    [99, -8.6, 6],
+    [106, 8.6, 5],
   ]) {
     // prettier-ignore
     const [x, z, t] = road(s, d);
@@ -136,6 +140,8 @@ function street(P) {
   }
   const mid = road(LONG / 2);
   P.sound('night market', mid[0], P.ground(mid[0], mid[1]) + 1.5, mid[1], { r: 60 });
+  // the drummers walk before every wagon
+  P.moving = [{ kind: 'candle drums', r: 40, at: (time) => (candles() ? WAGONS.map((_, i) => lane(head(time)[0] - (i * L) / N + 24).slice(0, 2)) : []) }]; // prettier-ignore
   P.point({ id: 'candles', name: 'The candle procession', local: 'ขบวนแห่เทียนพรรษา', x: road(70, 5.4)[0], z: road(70, 5.4)[1], r: 6, kind: 'view', about: { en: 'Five quarters of the town, five stories in wax. There is always room for one more on the rope.', th: 'ห้าคุ้มวัด ห้าเรื่องราวในเนื้อเทียน ใครอยากช่วยดึงเชือกก็เชิญ ที่ว่างมีเสมอ' } }); // prettier-ignore
 }
 // two ropes from the drawbar, hanging a little from hand to hand; 0 is the middle between their ends
@@ -148,16 +154,28 @@ function rope(g) {
 function double(g, kind) {
   const n = g.level ? 9 : 5, skin = 0x9a6a48; // prettier-ignore
   const she = kind === 'fon';
-  if (she) g.ink('cloth', COPY).round([[0.2, 0.04], [0.19, 0.5], [0.17, 0.95]], n); // prettier-ignore
+  if (she) {
+    g.ink('cloth', COPY).round([[0.19, 0.1], [0.2, 0.5], [0.175, 0.86], [0.14, 0.98]], n);
+    g.ink('cloth', 0xd8a840).round([[0.192, 0.14], [0.194, 0.24]], n); // the woven hem
+  } // prettier-ignore
   else for (const m of [-1, 1]) g.ink('cloth', 0x2a2c36).tube([[m * 0.09, 0.95, 0, 0.1], [m * 0.1, 0.5, 0.05 * m, 0.08], [m * 0.1, 0.06, 0.1 * m, 0.07]], n - 2); // prettier-ignore
+  for (const m of [-1, 1]) g.ink('plain', she ? skin : 0x2c241e).ball(m * 0.09, 0.05, 0.05 + 0.07 * m, 0.045, 0.05, 0.12, 6);
+  if (she) for (const m of [-1, 1]) g.ink('plain', skin).tube([[m * 0.08, 0.2, 0.07 * m, 0.045], [m * 0.09, 0.05, 0.02 + 0.07 * m, 0.035]], 5); // prettier-ignore
   g.push();
-  if (kind === 'rope') g.move(0, 0, -0.08).tilt(9);
+  if (kind === 'rope' || kind === 'push') g.move(0, 0, -0.08).tilt(kind === 'push' ? 16 : 9);
   g.ink('cloth', she ? 0xe8dcc0 : COPY).tube([[0, 0.9, 0, 0.14], [0, 1.2, 0, 0.17], [0, 1.4, 0, 0.15], [0, 1.47, 0, 0.06]], n); // prettier-ignore
+  g.ink('plain', skin).tube(
+    [
+      [0, 1.44, 0, 0.045],
+      [0, 1.54, 0, 0.045],
+    ],
+    6,
+  );
   g.ink('plain', skin).ball(0, 1.6, 0.01, 0.088, 0.115, 0.1, n);
   g.ink('plain', 0x17120f).ball(0, 1.64, -0.025, 0.096, 0.095, 0.1, n);
   if (she) g.ball(0, 1.74, -0.06, 0.05, 0.05, 0.05, 6);
   for (const m of [-1, 1]) {
-    const w = she ? (m > 0 ? [[0.32, 1.3, 0.12], [0.34, 1.52, 0.24]] : [[0.34, 1.12, 0.14], [0.36, 1.02, 0.36]]) : [[0.24, 1.12, 0.06], [kind === 'drum' ? 0.12 : 0.05, 1.04, 0.34]]; // prettier-ignore
+    const w = she ? (m > 0 ? [[0.32, 1.3, 0.12], [0.34, 1.52, 0.24]] : [[0.34, 1.12, 0.14], [0.36, 1.02, 0.36]]) : [kind === 'push' ? [0.22, 1.2, 0.24] : [0.24, 1.12, 0.06], kind === 'push' ? [0.2, 1.3, 0.48] : [kind === 'drum' ? 0.12 : 0.05, 1.04, 0.34]]; // prettier-ignore
     g.ink('cloth', she ? 0xf0e2c0 : COPY).tube([[m * 0.15, 1.38, 0, 0.055], [m * w[0][0], w[0][1], w[0][2], 0.045]], n - 3); // prettier-ignore
     g.ink('plain', skin).tube(
       [

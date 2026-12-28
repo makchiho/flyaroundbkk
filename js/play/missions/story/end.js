@@ -4,7 +4,7 @@ export default [
   {
     id: 'bkk/ledger',
     line: 'end',
-    name: ['สมุดหาย', 'The Ledger'],
+    name: ['ขับตุ๊กตุ๊กบินไล่กระบะ', 'Chase a Truck in a Flying Tuk-Tuk'],
     about: ['สมุดเล่มเดียวที่รู้ว่าอะไรเป็นของใคร ขึ้นรถผิดคัน', 'The one book that knows what belongs to whom has got onto the wrong truck.'],
     after: ['bkk/board'],
     need: { lines: 2 }, // two of the four lines are finished
@@ -174,7 +174,7 @@ export default [
   {
     id: 'end/fog',
     line: 'end',
-    name: ['เมืองในหมอก', 'The Town in the Fog'],
+    name: ['ตามหาสถานีวิทยุที่เบตง', 'Find a Radio Station in Betong'],
     about: ['ตามคลื่น 77.7 ไปจนสุดประเทศ', 'Follow 77.7 to the far end of the country.'],
     after: ['bkk/ledger', 'south/paint'],
     need: { lines: 4 },
@@ -310,7 +310,7 @@ export default [
   {
     id: 'end/pass',
     line: 'end',
-    name: ['ส่งต่อ', 'Pass It On'],
+    name: ['ขับรถจากเบตงถึงกรุงเทพฯ', 'Drive From Betong to Bangkok'],
     about: ['พาคนหนึ่งคนไปกรุงเทพฯ ด้วยมือของทุกคนที่เคยเจอ', 'One passenger, to Bangkok, by way of everyone you ever helped.'],
     after: ['end/fog'],
     at: 'betong-postbox',
@@ -571,7 +571,7 @@ export default [
   {
     id: 'end/tonight',
     line: 'end',
-    name: ['คืนนี้คืนใคร', 'Tonight, Who Goes Home'],
+    name: ['บินดูแสงไฟคืนลอยกระทง', 'Fly Over the Loy Krathong Lights'],
     about: ['คืนลอยกระทง ห้องของหาย คืนสุดท้าย', 'Loy Krathong. The last night of the lost property room.'],
     after: ['end/pass'],
     at: 'hlp-front',

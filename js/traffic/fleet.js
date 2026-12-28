@@ -8,11 +8,22 @@ import { vehVS, vehFS } from './shade.js';
 import { sheet } from './ink.js';
 import { moving, ashore } from './moving.js';
 import * as lights from './lights.js';
+// The card has its own copy of a model that never changes; the page lets go of its. (A lost card means a fresh start of the page, see main.js)
+function letGo() {
+  this.array = null;
+}
+export const cardOnly = (g) => {
+  g.computeBoundingSphere(); // asked for when the meshes are sorted, too late by then
+  const all = Object.values(g.attributes).map((a) => a.data || a);
+  for (const b of new Set(g.index ? [...all, g.index] : all)) b.onUploadCallback = letGo;
+  return g;
+};
 export const inst = (geo, max, mats, order = 1) => {
   const g = new THREE.InstancedBufferGeometry(),
     b = new THREE.InstancedInterleavedBuffer(new Float32Array(max * 12), 12).setUsage(THREE.DynamicDrawUsage);
   for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]);
   if (geo.index) g.setIndex(geo.index);
+  g.boundingSphere = geo.boundingSphere;
   ['iA', 'iB', 'iC'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4)));
   g.instanceCount = 0;
   const m = new THREE.Mesh(g, moving(mats));
@@ -52,7 +63,7 @@ export const emit = (o, x, y, z, a, col, variant, pitch, roll, spin, flags) => {
 };
 export const kinds = {};
 const LOD = ['far', 'mid', 'near'],
-  few = () => Q.near < 2000;
+  few = () => Q.slim || Q.near < 2000; // phones, and computers that have failed before
 let ms = 0; // spent on building the models
 export const cost = () => ms;
 function kind(k) {
@@ -61,26 +72,38 @@ function kind(k) {
     u = { uT: { value: Array.from({ length: 16 }, (_, i) => new THREE.Vector4(...(T.trim[i] || [0, 0, 0, 0]))) }, uLights: lights.uni.uLights, tInk: { value: sheet() } }, // prettier-ignore
     half = few() ? 0.5 : 1;
   if (T.styles) u.uB = { value: T.styles.map((q) => new THREE.Vector4(...q)) };
-  LOD.forEach((l, i) =>
-    later(() => {
+  const build = (l, i) => {
+    if (!o[l]) {
       const t = performance.now();
       // models of the same outline may share the lighter copies
       const own = T.share?.[l];
       if (own) o[l] = kinds[own]?.[l] || o[l];
       else {
         const m = mat(vehVS(T.shader), vehFS(T.shader), { ...u, uLod: { value: i } }, { side: 2 });
-        o[l] = inst(T.make(i).geo(), Math.ceil(T.max[2 - i] * half), m);
+        o[l] = inst(cardOnly(T.make(i).geo(true)), Math.ceil(T.max[2 - i] * half), m);
         ashore(o[l].m).name = `${k} ${l}`;
       }
-      if (i === 2) {
-        o.id = lights.KIND[k];
-        o.big = T.big;
-        kinds[k] = o;
-      }
       ms += performance.now() - t;
+    }
+  };
+  LOD.forEach((l, i) =>
+    later(() => {
+      // on a phone the better models are made when the first of their kind comes close enough: most never do
+      if (!i || !Q.slim) build(l, i);
+      if (i < 2) return;
+      o.id = lights.KIND[k];
+      o.big = T.big;
+      o.want = (l) => {
+        if (o.asked?.has(l)) return;
+        (o.asked ??= new Set()).add(l);
+        later(() => build(l, LOD.indexOf(l)));
+      };
+      kinds[k] = o;
     }),
   );
 }
+// whether it could be drawn with that model; asks for it when it is not there yet
+const draw = (K, l, a) => (K[l] ? emit(K[l], ...a) : void K.want(l));
 export function init() {
   for (const k in MODELS) kind(k);
 }
@@ -96,7 +119,7 @@ let nh = 0,
   rMid = 90;
 export const reach = { near: 25, mid: 90 };
 export function begin() {
-  for (const k in kinds) for (const l of LOD) kinds[k][l].n = 0;
+  for (const k in kinds) for (const l of LOD) if (kinds[k][l]) kinds[k][l].n = 0;
   nh = base = 0;
   bin.fill(0);
   bin1.fill(0);
@@ -118,8 +141,8 @@ export function put(k, d2, x, y, z, a, col, variant, pitch, roll, spin, flags) {
   h.d = d;
   h.a = [x, y, z, a, col, variant, pitch, roll, spin, flags];
   bin[i] += K.far.tris;
-  bin1[i] += K.mid.tris;
-  bin2[i] += K.near.tris;
+  bin1[i] += (K.mid || K.far).tris;
+  bin2[i] += (K.near || K.mid || K.far).tris;
   return true;
 }
 export function end() {
@@ -147,12 +170,12 @@ export function end() {
   for (let i = 0; i < nh; i++) {
     const h = held[i],
       K = h.K;
-    (h.d < rNear && emit(K.near, ...h.a)) || (h.d < rMid && emit(K.mid, ...h.a)) || emit(K.far, ...h.a);
+    (h.d < rNear && draw(K, 'near', h.a)) || (h.d < rMid && draw(K, 'mid', h.a)) || emit(K.far, ...h.a);
   }
   const done = new Set();
   for (const k in kinds)
     for (const l of LOD)
-      if (!done.has(kinds[k][l])) {
+      if (kinds[k][l] && !done.has(kinds[k][l])) {
         done.add(kinds[k][l]);
         flush(kinds[k][l]);
       }

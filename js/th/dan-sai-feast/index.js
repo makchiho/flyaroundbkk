@@ -65,7 +65,7 @@ export function build(P) {
     const now = SHOW.some(([a, b]) => hour >= a && hour < b);
     if (!now) {
       if (shown) {
-        doubles.forEach((c) => c.rows.forEach((_, i) => c.set(i, GONE)));
+        for (const c of doubles) for (let i = 0; i < c.n; i++) c.set(i, GONE);
         for (const c of [...giants.flat(), cart]) c.set(0, GONE);
         shown = false;
       }

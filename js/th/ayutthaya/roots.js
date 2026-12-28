@@ -55,11 +55,11 @@ export function* bodhiRoots(g, seed = 4) {
   g.sheet((u, v) => { const a = (u * 2 - 1) * PI, y = -0.1 + (TOP + 0.1) * v ** 1.35, R = (girth(a, y) - 0.05) * (1 - 0.8 * bump(3.3, TOP, y)), x = C[0] + sin(a) * R; let z = C[1] + cos(a) * R; if (z > -0.2 && near(x, y) < 1.5) z = min(z, lerp(HEAD.z - 0.24, z, bump(0.9, 1.5, near(x, y)))); return [x, y, z]; }, 30, 20, { U: (u, v) => [u * 4.4, v * 4.4], ao: () => 0.5 }); // prettier-ignore
   yield;
   // thick ones first, then thin ones laid over them; all round, more of them in front
-  const n = [12, 40, 62][g.level];
+  const fine = g.level > 1 && !g.thrift, n = [12, 40, fine ? 62 : 40][g.level]; // prettier-ignore
   for (let i = 0; i < n; i++) {
     const thick = i % 5 === 0, t = (i * 0.618034 + r() * 0.03) % 1, q = t * 2 - 1, a = q * PI * (0.55 + 0.45 * abs(q)); // prettier-ignore
     const w = thick ? 0.09 + 0.06 * r() : 0.022 + 0.045 * r() ** 1.5, y0 = thick ? 2.6 + 1.7 * r() : 0.9 + 3 * r();
-    g.tube(strand(r, a, y0, w, thick ? 0.9 + 1.5 * r() : 0.35 + 1.1 * r()), thick ? (g.level > 1 ? 9 : 7) : 4, { smooth: g.level > 1 && thick ? 3 : 0, caps: false }); // prettier-ignore
+    g.tube(strand(r, a, y0, w, thick ? 0.9 + 1.5 * r() : 0.35 + 1.1 * r()), thick ? (fine ? 9 : 7) : 4, { smooth: g.level > 1 && thick ? 3 : 0, caps: false }); // prettier-ignore
     if (i % 8 === 7) yield;
   }
   // those that hold the face itself: a thick one down one side, thin ones down the other, some crossing under the chin

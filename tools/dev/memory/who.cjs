@@ -1,5 +1,6 @@
 // node tools/dev/memory/who.cjs URL [seconds] : who holds what beside the page itself: every worker with its scripts and arrays (MB), and every 2D canvas that is still
-// kept, with its size and the line that made it. As a phone's page in the first flight
+// kept, with its size and the line that made it. As a phone's page in the first flight,
+// with PLACE=id in front on foot at the gate of that place
 const { chromium, devices } = require("playwright");
 const [url, secs = 95] = process.argv.slice(2);
 (async () => {
@@ -38,6 +39,19 @@ const [url, secs = 95] = process.argv.slice(2);
       s.send("Target.sendMessageToTarget", { sessionId, message: JSON.stringify({ id: n, method, params: {} }) }).catch(() => r(null));
     });
   await s.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: false });
+  if (process.env.PLACE) {
+    const root = new URL("../../../", require("url").pathToFileURL(__filename)).href;
+    const { list } = await import(root + "js/th/list.js");
+    const { site } = await import(root + "js/th/site.js");
+    const place = list.find((q) => q.id === process.env.PLACE);
+    const go = place.arrive || { x: 0, z: 40, yaw: 0 };
+    const [E, N] = site(place).toCountry(go.x, go.z);
+    const yaw = (((place.yaw || 0) + (go.yaw || 0)) * Math.PI) / 180;
+    await p.addInitScript(
+      (n) => sessionStorage.setItem("city-back", n),
+      JSON.stringify({ mode: "foot", E, N, up: 0, yaw, pit: 0.1, d: 100, v: 0, hour: 10, tries: 0 }),
+    );
+  }
   await p.goto(url);
   await p.waitForFunction(() => document.querySelector("#load")?.classList.contains("done") ?? true, null, { timeout: 500000 });
   await p.waitForTimeout(+secs * 1000);
