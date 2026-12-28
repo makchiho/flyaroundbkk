@@ -292,7 +292,15 @@ async function boot() {
     ladder = [1.5, 1.25, 1].filter((k) => k <= Math.max(1, max) + 0.01).map((k) => rung(Math.min(k, max)));
   ladder.push(
     ...(phone
-      ? [rung(0.85), rung(0.8, 0.8), rung(0.75, 0.65), rung(0.66, 0.5, { out: Math.min(out, 1.5) })]
+      ? // antialiasing and the last step work at the size that is shown, and are half of a phone's looks into textures: it goes down along with
+        // what is drawn, or the lower rungs would save next to nothing
+        [
+          [0.85, 1, 1.75],
+          [0.8, 0.8, 1.6],
+          [0.75, 0.65, 1.5],
+          [0.66, 0.5, 1.33],
+          [0.58, 0.42, 1.16],
+        ].map(([s, far, o]) => rung(s, far, { out: Math.min(out, o) }))
       : [
           rung(0.85),
           rung(0.85, 0.85, { tier: 1 }),
@@ -307,7 +315,7 @@ async function boot() {
     Object.assign(E.Q, ladder[i]);
     if (E.Q.scale + E.Q.out / 100 !== was) size();
   };
-  const start = LIGHT ? ladder.length - (phone ? 2 : 1) : ladder.findIndex((r) => r.scale <= (WIN && !phone ? 0.85 : 1)),
+  const start = LIGHT ? ladder.length - (phone ? 3 : 1) : ladder.findIndex((r) => r.scale <= (WIN && !phone ? 0.85 : 1)),
     gov = new Governor({ rungs: ladder.length, start, apply: settle });
   settle(start);
   gov.kind = (phone ? 'phone' : 'desk') + (LIGHT ? ' light' : ''); // which ladder, for ?bench

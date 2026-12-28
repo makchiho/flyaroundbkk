@@ -2,6 +2,7 @@
 // Down as soon as a second of frames is clearly too slow, two or three rungs when it is bad. Up only after a long quiet stretch, one
 // rung at a time; a rung that turns out too slow is left alone for longer after every failure, so it never swings to and fro.
 const SLOW = 1000 / 55,
+  HALF = 1000 / 28, // thirty pictures a second, for machines that cannot do sixty at any setting
   WINDOW = 1000, // milliseconds of frames looked at together
   STALL = 180; // longer than this is a hitch (loading, another program, a hidden tab), not the pace of the machine
 export class Governor {
@@ -19,6 +20,8 @@ export class Governor {
     this.pause(600);
     this.quiet = 0;
     this.last = 0; // pace of the last window
+    this.floor = 0; // seconds on the lowest rung, and still too slow
+    this.again = this.eased = 0; // when sixty is tried once more, and how often that has failed
     this.hitches = this.late = 0;
     this.tried = -1; // the rung being tried on the way up
     this.fall = null; // { from, pace }: where the way down began
@@ -58,12 +61,16 @@ export class Governor {
       b = Math.ceil(this.n * 0.9);
     let t = 0;
     for (let i = a; i < b; i++) t += s[i];
-    this.judge(t / (b - a), s[b - 1] - s[a]);
+    // one frame in ten that misses its beat hardly moves that mean, and is seen as a judder all the same
+    let skips = 0;
+    for (let i = this.n - 1; i >= 0 && s[i] > this.goal * 1.5; i--) skips++;
+    this.judge(Math.max(t / (b - a), skips > this.n * 0.1 ? this.goal * 1.01 : 0), s[b - 1] - s[a]);
     this.n = 0;
     this.sum = 0;
   }
   judge(pace, spread) {
     this.last = pace;
+    if (this.eased && this.goal === HALF && this.now > this.again) this.goal = SLOW; // it may have cooled down, or stand somewhere easier
     if (pace > this.goal) {
       this.quiet = 0;
       // a little too slow has to be so twice
@@ -82,10 +89,20 @@ export class Governor {
         this.fall = null;
         return this.go(back);
       }
+      // the lowest rung does not bring sixty either: then an even thirty, as sharp as that allows, instead of the dimmest picture for nothing
+      if (this.level === this.rungs - 1 && this.goal < HALF && ++this.floor >= 3) {
+        this.floor = 0;
+        this.goal = HALF;
+        this.again = this.now + 90000 * 3 ** Math.min(this.eased++, 3);
+        this.until.fill(0);
+        this.fails.fill(0);
+        this.fall = null;
+        return;
+      }
       if (this.level < this.rungs - 1) this.go(this.level + (pace > this.goal * 2.2 ? 3 : pace > this.goal * 1.5 ? 2 : 1));
       return;
     }
-    this.late = 0;
+    this.late = this.floor = 0;
     this.fall = null;
     this.quiet += WINDOW;
     if (this.tried === this.level && this.quiet >= 6000) {
@@ -94,7 +111,7 @@ export class Governor {
     }
     const up = this.level - 1;
     // with a fast display the time left over can be seen; with a common one it has to be tried
-    if (up >= 0 && this.quiet >= (pace < 12.5 ? 3000 : 9000) && this.now > this.until[up]) {
+    if (up >= 0 && this.quiet >= (pace < 12.5 || this.goal === HALF ? 3000 : 9000) && this.now > this.until[up]) {
       this.tried = up;
       this.go(up);
     }
