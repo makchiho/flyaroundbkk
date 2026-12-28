@@ -91,12 +91,14 @@ function set(id, quiet) {
 }
 function unset() {
   if (!on) return;
-  const { was } = on,
+  const { was, quiet } = on,
     mine = here.day === on.day && !E.following(); // else somebody else has set the clock since: a bed, a story, the page
   on = null;
   clearInterval(watch);
   watch = null;
   if (!mine) return;
+  // it came with a story, and by now another one is on: that has its own hour already
+  if (quiet && play.story?.run) return void E.setDay(was.day);
   const h = (was.hour + (clock.time() - was.t) / 3600) % 24;
   if (was.follow) E.followClock(true, h);
   else (E.setDay(was.day), E.setHour(was.hour));
