@@ -369,6 +369,12 @@ for (const m of ALL) {
   // at the start, by the railing with the end straight below it, round the two corners; and over the railing after all
   const got = [at(0, 0.5), at(1, 4), at(9.6, 0.3), at(10, 5.5), at(0.5, 6), at(3, 6, {})];
   if (got.join(' ') !== '10,0 10,0 10,6 0,6 - -') bad('bends', got.join(' '));
+  // stairs that lie beside the straight line without being a detour, and the ring counts as far as it is drawn
+  const pier = [[0, 0], [5, 40], [5, 46], [2, 48]], // prettier-ignore
+    q = {},
+    on = (E, N) => String(Object.values(bends(pier, { E, N }, q) ?? ['-']));
+  const steps = [on(0, 1.4), on(4, 39.4), on(5, 47.1)];
+  if (steps.join(' ') !== '5,40 5,46 2,48') bad('bends beside a pier', steps.join(' '));
 }
 
 // ---- the whole story in order ----

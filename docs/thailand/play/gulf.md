@@ -44,6 +44,8 @@ first table has not been played.
 | songkhla, and wherever a story lets people stand | Hia Tim stood a metre up, on the saddle of a parked scooter | 1 | mended: js/th/roadside/standing.js keeps those 209 places free; test story-spots.mjs |
 | songkhla | the pick-up stood so that one had to turn round in the traffic at once; too little time for a careful driver | 2 | mended |
 | songkhla | a lantern pole between the two old classmates, "Sit here. Next to me." | 2 | mended |
+| rayong, phone and computer | the way to the boat: the mark pulled one against the railing, where the button said "Climb up" and "Sit down"; the stairs were known and not shown | 1 | mended, `bends` in engine.js: ways that lie beside the straight line are shown too, in seven stories; test in missions.mjs |
+| every way with bends | one stood in the ring and nothing went on: drawn 1.2 m, counted 0.9 m | 2 | mended |
 | nakhonsi | "Dance after Kru Nora": nobody danced, one looked at a road | 1 | mended: she dances, the player dances along (`you: [.., 'dance']`), her verdict is a scene |
 | cooking and music with a stage | whoever stood between camera and player vanished | 2 | mended, `filmed` in js/th/folk/index.js |
 | songkhla | eighty classmates, some fifteen at the tables | 3 | |
