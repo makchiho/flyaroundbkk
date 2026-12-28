@@ -350,8 +350,13 @@ export function update(dt) {
   // perhaps behind their back
   const b = beside(v),
     ahead = (play.me.x - b.x) * cos(v.an) - (play.me.z - b.z) * sin(v.an);
-  if (!Tr.sim.cars.has(v) || wants.t > 25 || (d > 22 && wants.t > 6 && ahead < 0) || d > 60 || play.mode !== 'foot')
+  if (!Tr.sim.cars.has(v) || wants.t > 25 || (d > 22 && wants.t > 6 && ahead < 0) || d > 60 || play.mode !== 'foot') {
+    // it never stood: whoever waved is told, or they go on waiting for it
+    if (play.mode === 'foot' && !wants.stood)
+      play.tell('hint', { en: 'It drove on. Wave to the next one', th: 'รถไม่จอด โบกคันต่อไปนะ' }, 4);
     return (go(v), (wants = null));
+  }
+  if (v.v < 0.3 && d < 12) wants.stood = true;
   if (ahead < (v.v * v.v) / (2 * SOFT) + 1.5) stop(v);
 }
 // a coach says where it goes
