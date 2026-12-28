@@ -1542,19 +1542,30 @@ export function stream(eye, focus) {
 // Shops, pavements, roofs and crowds are laid out from the outlines of a cell, plan.g and plan.poly, when the eye comes near. Nobody asks
 // for them further out, and those of all loaded cells are near a hundred megabytes: they are dropped there and unpacked again in time.
 function plans() {
-  const lack = new Map();
+  const lack = new Map(),
+    outer = [];
   for (const c of cells.values())
     if (c.full) {
       // (a tile of the country is emptier than Bangkok's, and laying its roads once more takes longer than its outlines are worth)
-      if (!c.wild && c.d > Q.plan * 1.35 && !atWork()) {
-        c.plan.g = c.plan.poly = null;
-        c.full = false;
-      }
+      if (!c.wild && c.d > Q.plan * 1.35 && !c.leaving) (outer.push(c), (c.leaving = true));
     } else if (c.d < Q.plan && !c.asked) {
       const k = (c.cx >> 2) + '_' + (c.cy >> 2);
       c.asked = true;
       (lack.get(k) || lack.set(k, []).get(k)).push(c);
     }
+  // A job of the streets may still be about to read them: these are done one after the other, so this one comes when all of today's are over. (To wait
+  // until nobody has any work kept them for good: a palace far away has some for as long as nobody comes near it)
+  if (outer.length)
+    jobs.push({
+      f() {
+        for (const c of outer) {
+          c.leaving = false;
+          if (!c.full || c.d <= Q.plan * 1.35) continue;
+          c.plan.g = c.plan.poly = null;
+          c.full = false;
+        }
+      },
+    });
   for (const [k, L] of lack)
     ask({
       id: k,

@@ -1,6 +1,7 @@
 // node tools/dev/memory/holders.cjs URL NAME [walk] : which arrays hold the page's memory. Takes a heap snapshot and prints, for every array over 200 KB, the way to it, summed by way.
 // BACK=1 in front: first from Siam to Mae Hong Son by the map and home again.
 // DESK=1 in front: the computer's page instead of the phone's.
+// WAIT=100 in front: seconds from the first picture. OVER=20000 in front: arrays from so many bytes on.
 // PLACE=id in front: on foot at that place's gate from the beginning, 60 s after it is up.
 const { chromium, devices } = require("playwright");
 const fs = require("fs");
@@ -18,6 +19,11 @@ const [url, name, walk] = process.argv.slice(2);
     process.env.DESK ? { viewport: { width: 1600, height: 900 } } : { ...devices["iPhone 15"], deviceScaleFactor: 1 },
   );
   const p = await c.newPage();
+  // nothing is drawn, from the beginning: what the page holds does not depend on it, and a card made of software keeps it waiting for minutes
+  await p.addInitScript(() => {
+    const G = WebGL2RenderingContext.prototype;
+    for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "drawRangeElements", "blitFramebuffer", "generateMipmap", "clear"]) G[n] = () => {};
+  });
   if (process.env.PLACE) {
     const root = new URL("../../../", require("url").pathToFileURL(__filename)).href;
     const { list } = await import(root + "js/th/list.js");
@@ -37,7 +43,7 @@ const [url, name, walk] = process.argv.slice(2);
     null,
     { timeout: 500000 },
   );
-  await p.waitForTimeout(process.env.PLACE ? 60000 : 30000);
+  await p.waitForTimeout(+process.env.WAIT * 1000 || (process.env.PLACE ? 60000 : 30000));
   if (walk) {
     await p.evaluate(() =>
       document.querySelector("#go button[data-t=walk]").click(),
@@ -115,7 +121,7 @@ const [url, name, walk] = process.argv.slice(2);
     if (S[N[i * F + iN]] !== "system / JSArrayBufferData") continue;
     all += size;
     count++;
-    if (size < 2e5 || from[i] < 0) continue;
+    if (size < (+process.env.OVER || 2e5) || from[i] < 0) continue;
     const way = [];
     for (let k = i, z = 0; k && z < 14; z++) {
       way.unshift(label(by[k]));

@@ -45,8 +45,14 @@ class Field {
   constructor(n) {
     this.n = n;
     this.h = new Float32Array(n * n); // height, in tiles
-    this.t = new Float32Array(n * n).fill(0.5); // .5 as it is, 0 black, 1 twice as light
+    this.t = new Float32Array(n * n); // .5 as it is, 0 black, 1 twice as light
     this.m = new Float32Array(n * n);
+  }
+  clean() {
+    this.h.fill(0);
+    this.t.fill(0.5);
+    this.m.fill(0);
+    return this;
   }
   each(f) {
     const { n, h, t, m } = this;
@@ -453,9 +459,11 @@ const DRAWN = {
     }
   },
 };
+// one after another on the same three tables: new ones for each were up to sixty megabytes that waited to be cleaned away
+let field = null;
 /** one pattern as bytes, n x n x 4 */
 export function relief(name, n) {
-  const F = new Field(n);
+  const F = (field = field?.n === n ? field : new Field(n)).clean();
   if (DRAWN[name]) DRAWN[name](F);
   else if (LIST[name]) F.each(LIST[name]);
   else throw new Error('no relief ' + name);

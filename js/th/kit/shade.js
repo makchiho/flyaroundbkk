@@ -10,7 +10,6 @@ import { sky } from '../../sky/index.js';
 import { LAYERS, TABLE, KIND, EDGES, WIDE, M, rgb, table } from './mats.js';
 import { CHUNKS } from './chunks.js';
 import { WATER, only } from './apart.js';
-import { given } from '../../hooks.js';
 export { CHUNKS };
 const v = (value) => ({ value });
 // ---- what all places share ----
@@ -24,29 +23,43 @@ function common() {
   EDGES.forEach(([x, y], i) => [x, y].forEach((c, j) => b.set([...rgb(c), 1], ((h + i) * w + j) * 4)));
   const t = new THREE.DataTexture(b, w, h + EDGES.length, THREE.RGBAFormat, THREE.FloatType);
   t.needsUpdate = true;
-  // the reliefs start as a flat grey and arrive one after another from the worker
+  // flat and grey until all the reliefs are there. They come one after another from the worker and go to the card as they come: all in one go,
+  // 35 MB, held a picture up for more than fifty milliseconds, and the page kept them as well
   const small = WIN || E.Q.slim,
-    n = small ? 256 : 512;
-  let d = new Uint8Array(n * n * 4 * LAYERS.length);
-  new Uint32Array(d.buffer).fill(0x00808080);
-  const r = new THREE.DataArrayTexture(d, n, n, LAYERS.length);
+    n = small ? 256 : 512,
+    flat = new Uint8Array(4 * LAYERS.length);
+  new Uint32Array(flat.buffer).fill(0x00808080);
+  const grey = new THREE.DataArrayTexture(flat, 1, 1, LAYERS.length),
+    r = new THREE.DataArrayTexture(null, n, n, LAYERS.length);
+  grey.needsUpdate = true;
   r.wrapS = r.wrapT = THREE.RepeatWrapping;
   r.magFilter = THREE.LinearFilter;
   r.minFilter = THREE.LinearMipmapLinearFilter;
-  r.generateMipmaps = true;
+  r.generateMipmaps = true; // asks for room for them
   r.anisotropy = small ? 2 : 8;
+  r.source.dataReady = false;
   r.needsUpdate = true;
-  shared = { tMat: v(t), tRelief: v(r), ready: false };
+  const tRelief = v(grey);
+  shared = { tMat: v(t), tRelief, ready: false };
   shared.done = new Promise((ok) => {
     const W = new Worker(new URL('./reliefs-worker.js', import.meta.url), { type: 'module' });
-    shared.end = () => (W.terminate(), r.dispose(), t.dispose(), ok(false));
+    shared.end = () => (W.terminate(), grey.dispose(), r.dispose(), t.dispose(), ok(false));
     let left = LAYERS.length;
     W.onmessage = ({ data: { i, a } }) => {
-      d.set(a, i * n * n * 4);
-      if (--left % 11 === 0) r.needsUpdate = true; // sent to the card in three goes
-      if (left) return;
-      given(r); // and once they are there the page keeps none of them
-      d = null;
+      const { renderer: R } = E,
+        gl = R.getContext();
+      if (left === LAYERS.length) R.initTexture(r);
+      R.state.activeTexture(gl.TEXTURE0);
+      R.state.bindTexture(gl.TEXTURE_2D_ARRAY, R.properties.get(r).__webglTexture);
+      // three.js sets these anew for every picture of its own
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, n, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, a);
+      if (--left) return;
+      gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+      tRelief.value = r;
+      grey.dispose();
       W.terminate();
       ok((shared.ready = true));
     };
