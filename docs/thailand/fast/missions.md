@@ -59,8 +59,9 @@ The page itself: 893 MB at most at Hin Ngam and 945 at the pier before, 933 at H
 `tools/dev/missions/tap.mjs`, the packed page, an emulated iPhone 14. A robot plays, only what is photographed is drawn: this says what one sees and that it can be finished, not how
 smoothly it goes on a real phone.
 
-- **Fly a Tuk-Tuk**: whole, 3:35. It was day although its card says night; now it is 18:54. Pa Jaem had vanished from her own close-up, "Land on the roof" lured one down in the first
-  seconds, and what was said stood on the tuk-tuk. These four were mended and seen again in an upright window of the unpacked page, not yet on the packed one.
+- **Fly a Tuk-Tuk**: whole, 3:33. It was day although its card says night; now the sun goes down while Pa Jaem speaks, and it stays night. (The page used to go back to its own hour and
+  weather whenever somebody landed in the middle of a story, in every story with a flight: `js/ui.js`.) Pa Jaem had vanished from her own close-up, "Land on the roof" lured one down in
+  the first seconds, and what was said stood on the tuk-tuk. All mended and seen again on the packed page.
 - **Canal Race**: whole, 4:46, lost against the boat. **Whoever lost it from more than 150 m behind saw black until the end of the story**, card included, and was told they had won. Mended and seen again on the packed
   page; the same fault sat in five more races.
 - **Mountain Truck Run**: 8:23. The robot was carried past the last 700 m or more, where traffic held it up, so nobody has driven the whole of that road on the packed phone page.

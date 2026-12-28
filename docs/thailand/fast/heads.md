@@ -166,6 +166,8 @@ The player's change in motion, `drawback.cjs`: the lens draws back from 2 to 5 m
 The way of the lens alone changes 43,008 to 159,065 dots from one picture to the next, and the same way run twice 0. The smoothing over several pictures spreads the change over three or four of them.
 Hair, collar, hands and hem enlarged, two pictures before and two after: no jump seen; at 2.40 m some printed stars on a shoulder shift by about a dot. The shadow cannot jump, it is thrown by the same 3,000 at every distance.
 A fade of its own was therefore not built.
+Shirt and office, the same six ways: 990 to 6095 dots going back, 839 to 6447 coming forward, against 42,150 to 144,516 by the way of the lens. Three rows looked at enlarged: outline, collar, tie and hands keep still; at 2.40 m
+the soft edge of the shadow on the back of the plain shirt changes its shape a little.
 
 ## Tools
 

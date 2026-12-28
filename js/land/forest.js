@@ -13,19 +13,21 @@ import { COMMON } from '../shade/common.js';
 import { WEST, SOUTH } from './height.js';
 import { hash } from './noise.js';
 import * as floors from './floors.js';
-import { land } from './index.js';
+import { land, changes } from './index.js';
+import { Survey } from './survey.js';
 import { relief, UNIT } from './quadtree.js';
 import { ring } from './ring.js';
 const CELL = 625, // as in woods.js
   v = (value) => ({ value });
 let E,
   ask,
+  survey, // which squares have no crown at all
   far = v(420), // all trees stand out to here; at 2.6 times this the last is gone
   phone = false;
 const home = v(new THREE.Vector3()), // where the scene lies in the country; z: share of the teak that is bare
   bare = () => [1, 2, 3, 4].includes(clock.date().month);
 const cells = new Map(); // 'a_b' -> { n: trees, o: what stand() gave, once it is there }
-export const stat = { trees: 0, cells: 0, crowns: 0 };
+export const stat = { trees: 0, cells: 0, crowns: 0, survey: null };
 // side of a square in units of the quadtree (2^n); crowns along it, 10 to 20 m apart (on phones 16); distances [0 there, all there, still there, gone]
 const RINGS = [
     { n: 2, row: 16, d: [330, 900, 1500, 2100] },
@@ -35,6 +37,8 @@ const RINGS = [
   rings = [];
 export function init(ctx) {
   ({ E, ask, phone } = ctx);
+  survey = new Survey(E.renderer);
+  stat.survey = survey.stat;
   if (phone) far.value = 240;
   for (const r of RINGS) {
     const row = phone ? 16 : r.row;
@@ -60,6 +64,9 @@ export function init(ctx) {
     o.matrixAutoUpdate = false;
     E.scene.add(o);
     rings.push({ ...r, all: row * row, d, g, a, o, most });
+    survey.add(E.mat('#define SURVEY\n' + FOREST_VS, 'void main() { gl_FragColor = vec4(1.); }', m.uniforms), row * row, {
+      size: 4,
+    });
   }
 }
 // Rooms that others ask for (hooks.room): no tree stands there. key -> spots, E N radius
@@ -251,17 +258,19 @@ const span = [0, 0],
 export function draw({ camera, high, sees }) {
   stat.crowns = 0;
   home.value.set(O.x, -O.z, bare() ? 0.85 : 0);
-  for (const r of rings) {
-    const list = ring(camera.position, high, UNIT * 2 ** r.n, r.d[0], r.d[3], sees, (i, j, E, N) => {
-        if (within(E, N, UNIT * 2 ** r.n)) return null;
+  survey.begin(performance.now());
+  const now = changes.ground + changes.cover;
+  for (const [k, r] of rings.entries()) {
+    const s = UNIT * 2 ** r.n,
+      list = ring(camera.position, high, s, r.d[0], r.d[3], sees, (i, j, E, N) => {
+        if (within(E, N, s) || survey.bare(k, i, j, now, E - O.x, -N - O.z, s, hash(i, j, 131))) return null;
         const y = relief(i * 2 ** r.n, j * 2 ** r.n, r.n);
         span[0] = y[0];
         span[1] = y[1] + 30;
         return span;
       }),
       n = Math.min(r.most, list.length);
-    for (let i = 0; i < n; i++)
-      r.a.array.set([list[i][1], list[i][2], UNIT * 2 ** r.n, hash(list[i][3], list[i][4], 131)], i * 4);
+    for (let i = 0; i < n; i++) r.a.array.set([list[i][1], list[i][2], s, hash(list[i][3], list[i][4], 131)], i * 4);
     if (n) need(FAR);
     r.g.instanceCount = n * r.all;
     r.o.visible = n > 0 && U.tShotA.value !== null;
@@ -270,4 +279,5 @@ export function draw({ camera, high, sees }) {
     r.a.needsUpdate = true;
     stat.crowns += n * r.all;
   }
+  survey.end();
 }

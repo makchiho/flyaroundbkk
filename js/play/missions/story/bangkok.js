@@ -15,17 +15,19 @@ export default [
     gives: { baht: 100, radio: '77.7' },
     then: 'bkk/stool',
     steps: [
-      say(
-        // who, where to, what to do. Then it is quiet until somebody steers
-        ['jaem', 'ป้าแจ่ม ห้องของหาย บอกให้ปัดฝุ่นตุ๊กตุ๊ก ไม่ใช่ให้ขึ้นบิน', 'Jaem, Lost Property. I said dust that tuk-tuk, not fly it.'],
-        ['jaem', 'จับแฮนด์ แล้วบินกลับมาหาฉันที่หัวลำโพง', 'Take the handlebars and fly it back to me at Hua Lamphong.'],
-      ),
+      {
+        ...say(
+          // who, where to, what to do. Then it is quiet until somebody steers
+          ['jaem', 'ป้าแจ่ม ห้องของหาย บอกให้ปัดฝุ่นตุ๊กตุ๊ก ไม่ใช่ให้ขึ้นบิน', 'Jaem, Lost Property. I said dust that tuk-tuk, not fly it.'],
+          ['jaem', 'จับแฮนด์ แล้วบินกลับมาหาฉันที่หัวลำโพง', 'Take the handlebars and fly it back to me at Hua Lamphong.'],
+        ),
+        // what the start screen promises: over Bangkok at night. The sun goes down while she speaks
+        hour: 18.9,
+        quick: 7,
+      },
       wait({ auto: false }, {
         goal: ['จับแฮนด์ไว้', 'Take the handlebars'],
         most: 45,
-        // what the start screen promises: over Bangkok at night
-        hour: 18.9,
-        quick: 9,
       }), // prettier-ignore
       fly('hlp-north', {
         goal: ['บินลอดโคมกลับไปหัวลำโพง', 'Fly through the lanterns to Hua Lamphong'],

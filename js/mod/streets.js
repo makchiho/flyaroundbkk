@@ -31,7 +31,7 @@ export async function init(ctx) {
   await skywalk.init(ctx);
   await furniture.init();
   await lots.init();
-  ground.bakeLight();
+  ground.bakeLight(ctx.still);
 }
 export function update(dt, eye) {
   if (home()) {

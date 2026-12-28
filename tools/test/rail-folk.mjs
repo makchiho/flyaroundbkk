@@ -50,7 +50,7 @@ hooks.shape.push((g) => {
   const d = s.done();
   if (d) (solid.add('s' + ++shapes, pack(d)), 0);
 });
-for (const job of station.build(process.argv.includes('--street'))) job();
+for (const { jobs } of station.build(process.argv.includes('--street'))) for (const job of jobs) job();
 const { ways } = globalThis,
   bad = new Map(), // station and place -> how many
   o = [0, 0, 0],

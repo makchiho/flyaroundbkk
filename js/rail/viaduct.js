@@ -19,8 +19,9 @@ const TWIN = 5.35; // tracks closer than this share one box
 // ---- pieces of the city, each its own mesh so that what lies behind the camera costs nothing ----
 const CHUNK = 260,
   chunks = new Map();
+const piece = (x, y) => Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
 export function chunk(x, y) {
-  const k = Math.floor(x / CHUNK) + ',' + Math.floor(y / CHUNK);
+  const k = piece(x, y);
   chunks.has(k) ||
     chunks.set(k, {
       big: new Shape(),
@@ -120,14 +121,27 @@ const half = (w, wide) =>
         [wide ? 0.95 : 1.4, -1.12],
         [wide ? -0.2 : 1.0, -DEEP],
       ];
+// in how many steps a girder is drawn, and the places of their ends
+function stepsOf(k, s0, s1) {
+  const a = T[k].at(s0),
+    b = T[k].at(s1),
+    turn = Math.abs(((Math.atan2(b[4], b[3]) - Math.atan2(a[4], a[3]) + 9.4248) % 6.2832) - 3.1416),
+    n = Math.max(2, Math.ceil((s1 - s0) / 11), Math.ceil(turn / 0.035));
+  return Array.from({ length: n + 1 }, (_, i) => s0 + ((s1 - s0) * i) / n);
+}
+// the middle, which says to what piece of the city it belongs
+const middle = (k, s0, s1) => {
+  const L = stepsOf(k, s0, s1);
+  return T[k].at(L[L.length >> 1]);
+};
 function span(k, s0, s1, seed) {
   const t = T[k],
     at = (s) => t.at(s),
-    turn = Math.abs(((Math.atan2(at(s1)[4], at(s1)[3]) - Math.atan2(at(s0)[4], at(s0)[3]) + 9.4248) % 6.2832) - 3.1416),
-    n = Math.max(2, Math.ceil((s1 - s0) / 11), Math.ceil(turn / 0.035)),
+    L = stepsOf(k, s0, s1),
+    n = L.length - 1,
     path = [];
   for (let i = 0; i <= n; i++) {
-    const s = s0 + ((s1 - s0) * i) / n,
+    const s = L[i],
       p = at(s);
     path.push({ s: s - s0, at: s, p, m: mate(k, s), F: frame(p[0], p[1], p[2], Math.atan2(p[4], p[3])) });
   }
@@ -368,54 +382,67 @@ function pier(B, walkway) {
     );
   }
 }
+// -> [{ name, at: plan points on it, jobs }], one for every piece of the city; the last job of each puts it up
 export function build({ walkway }) {
-  const jobs = [];
+  const pieces = new Map(),
+    on = (x, y, job) => {
+      const name = piece(x, y),
+        C = pieces.get(name) ?? { name, at: [], todo: [] };
+      pieces.set(name, C);
+      C.at.push([x, y]);
+      C.todo.push(job);
+    };
   for (const k in T) {
     const S = [0, ...rests[k].sort((a, b) => a - b), T[k].len].filter((s, i, a) => !i || s - a[i - 1] > 4);
     S[S.length - 1] = T[k].len;
-    for (let i = 0; i + 1 < S.length; i += 8)
-      jobs.push(() => {
-        for (let j = i; j < Math.min(i + 8, S.length - 1); j++) span(k, S[j], S[j + 1], (j * 29 + k.charCodeAt(0) * 7) & 255);
-      });
+    for (let j = 0; j + 1 < S.length; j++) {
+      const [x, y] = middle(k, S[j], S[j + 1]);
+      on(x, y, () => span(k, S[j], S[j + 1], (j * 29 + k.charCodeAt(0) * 7) & 255));
+    }
   }
-  for (let i = 0; i < bents.length; i += 20) jobs.push(() => bents.slice(i, i + 20).forEach((b) => pier(b, walkway)));
+  for (const b of bents) if (b.decks.length) on(b.x, b.y, () => pier(b, walkway));
   // signals before and behind every station
-  jobs.push(() => {
-    for (const S of stops)
-      for (const k in T) {
-        const n = T[k].near(S.x, S.y);
-        if (n.d > 12) continue;
-        const go = k === 'B' || k === 'C' ? 1 : -1; // the way the trains run
-        for (const [d, green] of [
-          [S.half + 9, 0],
-          [-S.half - 24, 1],
-        ]) {
-          const s = n.s + d * go;
-          if (s < 5 || s > T[k].len - 5) continue;
-          const p = T[k].at(s),
-            F = frame(p[0], p[1], p[2], Math.atan2(p[4], p[3]) + (go > 0 ? 0 : Math.PI)),
+  for (const S of stops)
+    for (const k in T) {
+      const n = T[k].near(S.x, S.y);
+      if (n.d > 12) continue;
+      const go = k === 'B' || k === 'C' ? 1 : -1; // the way the trains run
+      for (const [d, green] of [
+        [S.half + 9, 0],
+        [-S.half - 24, 1],
+      ]) {
+        const s = n.s + d * go;
+        if (s < 5 || s > T[k].len - 5) continue;
+        const p = T[k].at(s);
+        on(p[0], p[1], () => {
+          const F = frame(p[0], p[1], p[2], Math.atan2(p[4], p[3]) + (go > 0 ? 0 : Math.PI)),
             B = chunk(p[0], p[1]).fine;
           B.ink(K.steel, 0x6a7072).tube(F, [0, 1.98, 0.7], [0, 1.98, 2.1], 0.05, 6);
           B.ink(K.steel, 0x15181a).box(F, -0.1, 0.12, 1.8, 2.16, 2.1, 2.95);
           B.ink(K.lamp, 0xff2a18, green ? 0.02 : 0.9).box(F, -0.13, -0.1, 1.88, 2.08, 2.2, 2.4);
           B.ink(K.lamp, 0x2dff7a, green ? 0.9 : 0.02).box(F, -0.13, -0.1, 1.88, 2.08, 2.62, 2.82);
-        }
+        });
       }
-  });
+    }
   // the tail beyond National Stadium ends in buffer stops and a wall
-  jobs.push(() => {
-    for (const k of ['C', 'D']) {
-      const p = T[k].at(0.6),
-        F = frame(p[0], p[1], p[2], Math.atan2(p[4], p[3])),
+  for (const k of ['C', 'D']) {
+    const p = T[k].at(0.6);
+    on(p[0], p[1], () => {
+      const F = frame(p[0], p[1], p[2], Math.atan2(p[4], p[3])),
         { big, fine } = chunk(p[0], p[1]);
       big.ink(K.girder, PALE, 0, 5).box(F, -0.6, -0.35, -2.5, 2.5, BED_H, 1.5);
       fine.ink(K.steel, 0xb5352a).box(F, 3, 3.3, -1.1, 1.1, 0.75, 1.15);
       for (const v of [-0.72, 0.72])
         fine.ink(K.steel, 0x3c4245).tube(F, [3.1, v, 1], [1.2, v, -0.1], 0.09, 6).tube(F, [3.1, v, 1.1], [3.1, v, -0.1], 0.09, 6);
       fine.ink(K.lamp, 0xff2a18, 0.8).box(F, 3.3, 3.34, -0.12, 0.12, 1.2, 1.4);
-    }
+    });
+  }
+  return [...pieces.values()].map(({ name, at, todo }) => {
+    const jobs = [];
+    for (let i = 0; i < todo.length; i += 8) jobs.push(() => todo.slice(i, i + 8).forEach((f) => f()));
+    jobs.push(() => put(chunks.get(name)));
+    return { name, at, jobs };
   });
-  return jobs;
 }
 // lamps under the deck, for whoever lights the street: [x, y, radius, colour]
 export function glow() {
@@ -429,18 +456,17 @@ export function glow() {
 }
 const shown = [],
   up = []; // all that stands
-export const finish = () =>
-  [...chunks.values()].map((C) => () => {
-    const big = show(C.big),
-      fine = show(C.fine, { shadow: false });
-    up.push(...[big, fine].filter(Boolean));
-    if (fine) shown.push({ part: fine, c: fine.mesh.geometry.boundingSphere });
-    C.big = C.fine = null;
-    tris.big += big?.tris || 0;
-    tris.fine += fine?.tris || 0;
-  });
+function put(C) {
+  const big = show(C.big),
+    fine = show(C.fine, { shadow: false });
+  up.push(...[big, fine].filter(Boolean));
+  if (fine) shown.push({ part: fine, c: fine.mesh.geometry.boundingSphere });
+  C.big = C.fine = null;
+  tris.big += big?.tris || 0;
+  tris.fine += fine?.tris || 0;
+}
 export const tris = { big: 0, fine: 0 };
-// takes it all down; build() and finish() put it up again
+// takes it all down; build() puts it up again
 export function fall() {
   up.splice(0).forEach((o) => o.fall());
   shown.length = tris.big = tris.fine = 0;
