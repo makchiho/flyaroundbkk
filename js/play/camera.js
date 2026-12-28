@@ -197,9 +197,14 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     swing = (w.swing ?? 1) * cl((quiet - wait) * 1.5, 0, 1) * cl((w.speed || 0) / (chase ? 5 : 1.5), 0, 1);
   if (swing && !(inside && !chase)) {
     const off = turn(w.yaw - v.yaw);
-    // on foot somebody coming towards the camera is left alone
-    const pull = chase ? 1 : Math.max(0, Math.cos(off * 0.5)) * Math.abs(Math.sin(off));
-    v.yaw = turn(v.yaw + off * ease((chase ? 3.2 : 1.5) * swing * pull, dt));
+    if (chase) v.yaw = turn(v.yaw + off * ease(3.2 * swing, dt));
+    else {
+      // On foot somebody coming towards the camera is left alone, and so is a thumb that lies a little beside straight ahead: whoever makes for
+      // something at the edge of the picture shall get there, not walk a circle round it (tools/dev/walk/bend.mjs)
+      const u = cl((Math.abs(off) - 0.26) / 0.6, 0, 1),
+        pull = Math.max(0, Math.cos(off * 0.5)) * Math.abs(Math.sin(off)) * u * u * (3 - 2 * u);
+      v.yaw = turn(v.yaw + cl(off * 1.5 * pull, -0.9, 0.9) * swing * dt);
+    }
     v.pitch += ((w.pitch ?? -0.12) - v.pitch) * ease(1.2 * swing, dt);
   }
   // somebody who slides along the wall of a narrow lane is turned into the lane, unless the player looks about
