@@ -708,7 +708,7 @@ function lanes(T, tx, ty, W, pins) {
       for (let j = 0; j < m; j++, rv++) {
         x[j] = T.rx[rv] / 10;
         y[j] = T.ry[rv] / 10;
-        if (h) h[j] = T.rh[rh++] / 4;
+        if (h) h[j] = W.rails.lift(ox + x[j], oy + y[j], T.rh[rh++] / 4);
       }
       if (m < 2 || f & TUNNEL) continue;
       if (ours({ x, y, h, c: T.rc[ri] }, ox, oy, W.rails)) continue;
@@ -1270,6 +1270,8 @@ if (self.name !== 'static')
             }
           if (draw.some(([L]) => L.h) || T.up || T.hang)
             o.under = streets ??= under(roads || (raw ??= rough(T)), round, W ? [] : feet(id));
+          // no pier on the tracks of js/th/transit, which are no line of the map any more
+          if (W && o.under) o.under.shut = (x, y) => !W.rails.free(GX + tx * 5000 + x, GY + ty * 5000 + y, 'tree');
           o.X = ((k % 4) + 0.5) * S;
           o.Y = ((k >> 2) + 0.5) * S;
           if (roads) o.mouths = new Mouths([...draw.map(([L]) => L), ...beside(roads, k, S, round)]);
