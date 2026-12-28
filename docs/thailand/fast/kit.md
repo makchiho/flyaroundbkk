@@ -95,3 +95,10 @@ One run each; people and cars differ from run to run and are in these numbers.
 The Old Town now has 128 parts, as many as a place may have: whoever adds some there takes them from the houses.
 Left alone: the heap of cabbages (57,000; it is 3 m wide, and seen from near it is meant to be fine). Not mine: the gates of Phanan Choeng, Phumin's hall.
 `node tools/dev/kit/who.mjs PLACE 'PART' [LEVEL]` says which lines draw a part.
+
+Seen again by night (phone) and on a computer's screen, day: two faults, both repaired. The small chedis of the Tiger Cave shone in the floodlight as if they stood on the ground (`g.base()`), and on phones the
+next house in the Old Town lost the pattern of its floor 4 m away (`reach` 14 instead of 6.5). In the Old Town the parts run out: `census.mjs` gives them to the streets first, the game to the houses one arrives at.
+
+### Copies whose plain model was hardly plainer (`tools/dev/isan/afar.mjs`), triangles of one from afar
+Ladders and gangways of the river places 264 -> 124, buckets of flowers 98 -> 54, sacks 134 -> 62 (`mound()` in flowers.js, so every heap of flowers from afar).
+All round the first spot, phone: Sakae Krang 62,000 -> 53,000, the flower market 192,000 -> 183,000, River South 73,000 -> 67,000. Still in that list, small: chairs of Kata and Karon, boards with wares on Phi Phi, benches of Hua Lamphong.
