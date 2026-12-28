@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Rig } from '../../js/play/wheels.js';
 import { SPECS } from '../../js/play/vehicles-specs.js';
 import { Teller, Track } from '../../js/play/online/track.js';
-import { Knocks, Answer } from '../../js/play/online/crash.js';
+import { Knocks, Answer, turn } from '../../js/play/online/crash.js';
 import { EMPTY, MODE } from '../../js/play/online/wire.js';
 const loud = process.argv.includes('-v'),
   before = process.argv.includes('--before'), // as it was: only the speed, without any of this
@@ -39,7 +39,7 @@ class Page {
     return {
       x: s.E + this.answer.x,
       z: -s.N + this.answer.z,
-      a: PI / 2 - s.yaw,
+      a: PI / 2 - s.yaw + this.answer.a,
       vx: s.vE + this.answer.vx,
       vz: -s.vN + this.answer.vz,
     };
@@ -110,7 +110,7 @@ function crash({ a, b, one, apart = false }) {
           if (!x && !z) return;
           if (!before) {
             p.knocks.mine('q', -h.jx / m, -h.jz / m, now);
-            p.answer.knock(x, z, now, one * 2 + (p.track.delay ?? 200));
+            p.answer.knock(x, z, now, one * 2 + (p.track.delay ?? 200), turn(x, z, h.x - o.x, h.z - o.z, L, W));
           }
           const c = cos(o.a),
             s = sin(o.a),
@@ -148,7 +148,12 @@ for (const [what, a, b, off] of [
   ['head on, 40 km/h each', ['sedan', -20, 0, 0, 11], ['sedan', 20, 0, PI, 11], 1.5],
   ['into the side of one that drives by', ['sedan', -18, 0, 0, 12], ['hatch', 0, 18, PI / 2, 12], 0],
   ['one catches up with the other', ['suv', -30, 0.4, 0, 20], ['sedan', 0, 0, 0, 10], 1.5],
-  ['into the tail from the side: it spins', ['sedan', -18, 0, 0, 12], ['sedan', 0, -1.4, PI / 2, 0], 1.5],
+  [
+    'into the tail from the side: it spins',
+    ['sedan', -18, 0, 0, 12],
+    ['sedan', 0, -1.4, PI / 2, 0],
+    2.5,
+  ] /* the tail that comes round may touch once more, on one page and not on the other */,
 ])
   for (const one of [25, 100, 180]) {
     const real = crash({ a, b, one, apart: true }),

@@ -35,6 +35,8 @@ const TURN = {
   aboard: (put, r) => put('aboard', 0, 0, 0, { v: r[7] * 3 + Math.floor(r[11] * 3) }),
   hydrant: (put) => put('hydrant', 0, 0, 0),
 };
+/** js/hero/furniture.js tells what it draws itself: kinds: name -> Props (js/props.js), for sets.js */
+export const theirs = { kinds: null };
 const paint = new Color();
 export function instead(name) {
   if (!(name in TURN)) return null;
