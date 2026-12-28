@@ -87,32 +87,47 @@ export default [
     id: 'side/loei',
     name: ['เดินขบวนผีตาโขน', 'Walk in a Ghost Mask Parade'],
     about: ['หน้ากากผีตาโขน ทาสีไปครึ่งเดียว ยิ้มครึ่งปาก', 'A Phi Ta Khon ghost mask, painted halfway. It smiles on one side.'],
-    at: 'dansai-square',
+    at: 'dansai-shed',
     who: 'khon',
-    minutes: 10,
+    minutes: 2,
     items: ['loei'],
     gives: { baht: 600, stamp: 'phi-ta-khon', outfit: 'ghost-mask' },
     steps: [
-      meet('khon', 'dansai-square', ['หาคนทำหน้ากากที่ด่านซ้าย', 'Find the mask maker in Dan Sai'], [
-        ['khon', 'อันนี้เริ่มไว้กับพ่อ ปีนั้นพ่อไม่ได้อยู่ทาอีกครึ่ง', 'I started this with my dad. He didn’t get to paint the other half.', { act: 'take', mood: 'soft' }],
-        ['khon', 'วันนี้ขบวนออก มันควรได้เดิน แต่ในขบวนทุกคนหน้าเป็นผีหมด', 'The parade’s out. It should walk today. But everyone in it has a ghost’s face.'],
-        ['khon', 'หาพี่สาวฉันให้ที เธอมีสีแดง หน้ากากเขางอ', 'Find my sister. She’s got the red paint. Crooked horns.', { act: 'point' }],
-      ], { scene: { hour: 10.5, sky: 'clear' } }), // prettier-ignore
-      find(['dansai-ghost-1', 'dansai-ghost-2', 'dansai-ghost-3', 'dansai-ghost-4'], { is: 'dansai-ghost-4', by: 'foot', r: 4, goal: ['หาผีที่เขางอ', 'Find the ghost with crooked horns'], music: 'ghosts', lines: {
+      meet('khon', 'dansai-shed', ['หาคนทำหน้ากากที่ด่านซ้าย', 'Find the mask maker in Dan Sai'], [
+        ['khon', 'อันนี้เริ่มไว้กับพ่อ ปีนั้นพ่อไม่ได้อยู่ทาอีกครึ่ง', 'I started this with my dad. He didn’t get to paint the other half.', { act: 'take' }],
+        ['khon', 'บ่ายนี้ขบวนออก มันควรได้เดิน แต่ในขบวนทุกคนหน้าเป็นผีหมด', 'The parade’s out this afternoon. It should walk. But everybody in it is a ghost.'],
+        ['khon', 'หาพี่สาวฉันให้ที เธอมีสีแดง หน้ากากเขางอ', 'Help me find my sister. She’s got the red paint. Crooked horns.', { act: 'point' }],
+      ], { scene: { at: 'dansai-shed', cast: { khon: [0.7, 1.5, 205] }, you: [-0.6, 0.1, 25], hour: 14.6, sky: 'clear', shots: {
+        0: ['spot', [-3.4, -3.4, 1.9], [0.6, 5, 1.2], 44, 0.5], 1: ['close', 'khon'], 2: ['two', 'khon', 'you'],
+      } } }), // prettier-ignore
+      // from here on it is the day of the feast, four in the afternoon: js/th/dan-sai-feast
+      find(['dansai-ghost-1', 'dansai-ghost-2', 'dansai-ghost-3', 'dansai-ghost-4'], { feast: 'dan-sai', is: 'dansai-ghost-4', by: 'foot', r: 4, with: 'khon', goal: ['หาผีที่เขางอ ในขบวนรอบโบสถ์', 'Find the ghost with crooked horns, round the temple'], music: 'ghosts', lines: {
         'dansai-ghost-1': [['crowd', 'แบร่!! ...ไม่ใช่ครับ ผมเป็นครูพละ', 'BOO!! ...No, sorry. I’m the PE teacher.']],
         'dansai-ghost-2': [['crowd', '(ผีสามตัวถ่ายรูปกับคุณ แล้วเดินจากไป)', '(three ghosts take a selfie with you and leave)']],
         'dansai-ghost-3': [['crowd', 'เขางอเหรอ ทุกปีก็มีสักคนเดินชนเสา', 'Crooked horns? Every year somebody walks into a post.']],
       } }), // prettier-ignore
-      say(
-        [
-          'local3',
-          '(ถอดหน้ากาก) เอามา ฉันจำได้ว่าพ่อจะยิ้มยังไง',
-          '(lifts the mask) Give it here. I remember how Dad would have smiled it.',
-        ],
-        ['khon', '...ใช่เลย', '...That’s it. That’s the one.'],
-        ['khon', 'ใส่สิ วันนี้พ่อเดินกับเธอ', 'Put it on. Dad walks with you today.'],
-      ),
-      go('dansai-temple', { by: 'foot', r: 6, goal: ['เดินกับขบวนไปวัดโพนชัย', 'Walk with the parade to the temple'], music: 'ghosts', talk: [['crowd', '(กระดิ่งควายดังทั้งถนน)', '(cowbells ring the whole length of the street)']] }), // prettier-ignore
+      scene(
+        { at: 'dansai-ghost-4', feast: 'dan-sai', cast: { khwan: [0.8, 1.9, 200, 'ghost'], khon: [-1.7, 1.2, 60] }, you: [-0.5, 0, 20], shots: {
+          0: ['spot', [1.9, -1.1, 1.5], [0.7, 1.9, 1.45], 40, 0.5], 1: ['close', 'khwan'], 2: ['two', 'khwan', 'khon'], 3: ['spot', [0.2, 2.3, 1.55], [-1.7, 1.2, 1.5], 30, 0.2], 4: ['close', 'khwan'],
+        } },
+        ['khwan', '(กระดิ่งดัง) แบร่... อ้าว โขน', '(all bells) BOO! ...Oh. Khon.'],
+        ['khwan', '(ถอดหน้ากาก) เอามา ฉันจำได้ว่าพ่อจะยิ้มยังไง', '(takes the mask off) Give it here. I remember how Dad would have smiled it.', { act: 'stand', wait: 1.8 }],
+        ['khwan', '(ทาสีแดง ทีเดียวจบ)', '(red paint, one single stroke)', { act: 'paint', look: 'khon', wait: 2.6 }],
+        ['khon', '...ใช่เลย', '...That’s it. That’s the one.', { mood: 'soft', wait: 2 }],
+        ['khwan', 'ใส่สิ วันนี้พ่อเดินกับเรา', 'Put it on. Dad walks with us today.', { look: 'khon' }],
+      ), // prettier-ignore
+      go('dansai-ring', { feast: 'dan-sai', by: 'foot', r: 5, with: ['khon', 'khwan'], goal: ['เดินกับขบวนผีไปหน้าวัด', 'Walk with the ghosts to the front of the temple'], music: 'ghosts', talk: [
+        [['crowd', '(กระดิ่งควายดังทั้งถนน)', '(cowbells ring the whole length of the lane)', { at: 0.15 }]],
+        [['khwan', 'พ่อเดินเร็วกว่านี้นะ', 'Dad was faster than this.', { at: 0.5 }], ['khon', 'พ่อเดินชนเสานะ', 'Dad walked into a post.']],
+      ] }), // prettier-ignore
+      scene(
+        { at: 'dansai-ring', feast: 'dan-sai', without: ['khon', 'khwan'], cast: { khon: [0.9, 2.6, 190, 'ghost'], khwan: [-1.2, 2.9, 165, 'ghost 2'] }, you: [-0.1, 0, 10], music: 'ghosts', shots: {
+          0: ['spot', [-2.6, -1.6, 1.7], [0.4, 3.4, 1.3], 46, 0.6], 1: ['spot', [0.35, -0.2, 1.8], [0.9, 2.6, 1.72], 36, 0.3], 2: ['spot', [2.8, -3.6, 2.2], [-0.4, 6, 1.4], 50, 0.8],
+        } },
+        ['khwan', 'ดูสิ มันยิ้มเต็มปากแล้ว', 'Look at that. The whole smile.'],
+        ['khon', '(เสียงอู้อี้ในหน้ากาก) ...ขอบคุณนะ', '(from inside the mask) ...Thank you.', { wait: 2.2, mood: 'soft' }],
+        ['khon', 'เห็นเสาไหม ...ฉันมองไม่เห็นอะไรเลย', 'Is there a post? ...I can’t see a thing in here.', { wait: 2.6 }],
+      ), // prettier-ignore
     ],
   }),
   side({

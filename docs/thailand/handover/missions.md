@@ -167,3 +167,5 @@ Three postcards: (1) late afternoon in the station, low sun through the great wi
 - A leg must go where its lines are true: "fourteen salt pans, three windmills" was said in the middle of Hua Hin. `keep` (a speed to be kept) is unfair where there
   are traffic lights: the robot failed four times at a red one.
 - A scene that needs room needs open ground: kind `field` puts a vehicle exactly there (`stands` of the scene), `road` puts it on the nearest street.
+- `side/loei` plays inside the feast of Dan Sai. `feast: 'dan-sai'` on a step or in a scene goes to that day (`W.feast`, `js/th/lanna/evening.js`); put it on
+  every step from there on, so that whoever comes back in the middle has it too. A person's pose `ghost` or `ghost 2` puts them into a mask and rags.

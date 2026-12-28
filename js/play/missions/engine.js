@@ -207,6 +207,7 @@ export class Run {
     if (!again) {
       if (s.hour !== undefined && !['until', 'leap'].includes(s.do)) W.clock(s.hour, s.quick ?? 5);
       if (s.sky) W.weather(s.sky, s.slow ?? 8);
+      if (s.feast) W.feast?.(s.feast);
       if (s.music) W.cue(s.music, 'music');
       for (const w of arr(s.with)) if (!this.along.has(w)) (this.along.add(w), W.company(w, true));
       for (const w of arr(s.without)) if (this.along.delete(w)) W.company(w, false);

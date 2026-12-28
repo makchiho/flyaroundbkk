@@ -1105,7 +1105,7 @@ function spoken(line, how, n) {
       a = actors.get(who);
     // who sits down in the middle of a talk stays down
     if (seat && a) ((a.sits = p.seat = seat), (a.pose = o.act), a.api.act(act));
-    if (o.act === 'stand' && a?.sits) ((a.sits = p.seat = 0), (a.pose = 'stand'), a.api.act('stand'));
+    if (o.act === 'stand' && a?.pose) ((a.sits = p.seat = 0), (a.pose = 'stand'), a.api.act('stand'));
   }
   if (o.walk && how === 'scene') sends(o.walk);
   // who is looked at: the one named, else whoever spoke before, else the player
@@ -1434,6 +1434,9 @@ export function clear() {
   named = null;
   if (W.stage) scene(null);
 }
+/** The day of a feast, on any day (js/th/lanna/evening.js): it stays until one leaves the town, sleeps or begins another story */
+W.feast = (id) =>
+  import('../../th/lanna/evening.js').then((e) => e.go(id, { quiet: true })).catch((e) => console.error('feast', id, e.message));
 /** Steps that change how one gets about: down from the saddle, up into the air */
 export function ease(run, dt) {
   const s = run.step_;
