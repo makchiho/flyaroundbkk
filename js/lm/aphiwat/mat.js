@@ -336,7 +336,7 @@ void main() {
       at0 = vW;
       way0 = vec2(r.x * turn, r.y) / max(r.z, .12);
       lamp0 = mix(vec3(.80, .86, .92), vD.rgb, .35 + .65 * uNight);
-      hall0 = (.13 + 1.25 * uNight) * .85;
+      hall0 = (vD.a < .2 ? .75 + .60 * uNight : .13 + 1.25 * uNight) * .85;  // seen from under the roof its lamps burn all day
       e = vec3(0.);
     }
     float bar = max(pulse(vW.x / 1.6 + .5, .48, .52, fw.x / 1.6), pulse(vW.y / 3.3, .0, .035, fw.y / 3.3)) * shop;  // frames of the glass in front
