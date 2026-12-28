@@ -12,3 +12,18 @@ Every line: what, tool, before, after. This machine has no graphics card: times 
 
 What a phone fetches after a jump (tools/dev/ground/fetched.cjs): Chiang Mai 20.9 MB, Nakhon Pathom 13.0, Isan 9.1, Doi Inthanon 6.8, Patong 3.5,
 Doi Suthep 0.5. The wide squares th/land/mg are 3.1 to 4.5 MB of it: next.
+
+## Triangles of bare land and sea on a phone, 28 December
+
+`WAIT=40 node tools/dev/ground/tris.cjs URL phone LON,LAT ...`, both on `th/next` of that morning; thousands (before: 30 or 25 s wait).
+
+| Place | Before | After | of it sea |
+| --- | --- | --- | --- |
+| Chiang Mai, street 98.9885,18.7882 | 156 | 75 | 6 |
+| Samila 100.5955,7.2140 | 261 | 87 | 54 |
+| Patong 98.29663,7.90121 | 292 | 152 | 36 |
+| Phuket Town 98.3880,7.8846 | 244 | 126 | 19 |
+| Doi Suthep 98.9216,18.8050 | 250 | 96 | 3 |
+| Sum | 1203 | 536 | 118 |
+
+Not touched: the hills' own shadows, up to 39 + 72 + 83 at Doi Suthep. What is lost stays under nine tenths of a dot, at shores a tenth of that.
