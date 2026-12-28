@@ -13,6 +13,7 @@ const lying = (y) => ({
 });
 export const cow = {
   id: 'cow',
+  calf: [1.02, 1.385, 0.075, 1], // where the horns sit, and above which height nothing else is of horn
   en: 'Humped cow',
   th: 'วัว',
   ...beast({
