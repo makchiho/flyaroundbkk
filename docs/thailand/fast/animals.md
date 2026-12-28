@@ -47,6 +47,8 @@ All three runs after, computer:
 | field | away | 0.170 / 0.7 / 1.5 | 0.181 / 0.8 / 1.2 | 0.201 / 0.9 / 2.1 |
 | field | come | 0.688 / 2.0 / 5.8 | 0.809 / 2.8 / 5.6 | 0.738 / 2.3 / 4.8 |
 
+Cross-check with `tools/dev/fast/bench.cjs phone --only nan,walk --names` (after, unpacked, one run): of 9.1 ms a frame of the whole page no function of `js/th/animals` is among the forty dearest, the last of which takes 0.30 ms.
+
 ## Triangles, calls, programs, memory
 
 | page | where | triangles / calls before | after |
