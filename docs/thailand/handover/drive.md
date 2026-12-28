@@ -304,6 +304,18 @@ js/engine.js: `early` of a cell, five lines (pose(), the shadow of a deck, where
   car, way or lane belongs into its constructor (`mould()` then sees to it), lists like `all`, `hot`, `near` are counted and not emptied, `meets` and `zebra` take and give their decimals in `walks` and `ask`.
   `tools/dev/drive/same-pictures.mjs` says whether what is drawn is still the same, `ms-sim.mjs` whether the drive is.
 
+## Since the evening of 28 December: arcade (docs/thailand/PLAY.md)
+- Numbers that must stay: tools/test/arcade.mjs (0-100, braking, answer to the wheel, hand-brake, walls, poles, kerbs, people, roof) and shunt.mjs
+- js/play/wheels-thing.js: walls and vehicles (`glance`, `swing`, `press`: seconds with the pedal down against something; then it turns off, or
+  pushes whatever stands there). js/play/vehicles-specs.js: `zip` (pull at low speed), `tail` (grip behind with the hand-brake)
+- js/play/shunt.js: what a vehicle does that was hit; `shove`, `mend`, `home` in js/play/vehicles.js. A car of the traffic leaves the simulation
+  (`sim.leave`), slides, blinks, finds its lane and joins again (`sim.join`). Its rider goes down with the bike (`thrown`, by js/th/folk)
+- Events: `knock` { what, who, x, y, z, vx, vz, mass, speed } for people and things, `crash` { x, y, z, speed, mass, into } for vehicles, `bump` 0..1.
+  People come from `play.bodies` (js/th/folk/crash.js), loose things from js/th/roadside/loose.js
+- js/play/drive.js: `flung` (over the handlebar when a bike loses more than 6 m/s at once), `safety` (free again after 2 s, 6 s if one can go the other way),
+  `on.shake`, `on.bend`, `on.pull` for the camera
+- tools/dev/drive/clumsy.py plays badly by itself, see docs/thailand/play/drive.md
+
 ## The next steps
 1. Somebody holds the keys on a real computer with sound: weight, camera, engines, frame time
 2. Wheel arches from near

@@ -50,7 +50,7 @@ function person(id, seed, role, sits) {
   row[8] = dice(seed, 5);
   row[10] = sits ? 3 : 2;
   const p = new F.Person(id, row, 0, F.whoIs(row, 12, row[8], role, folk.region?.() ?? 'central'), [0, 0, 0]);
-  Object.assign(p, { a: null, ridden: true, place: [0, 0, 0], dry: true });
+  Object.assign(p, { a: null, ridden: true, place: [0, 0, 0], dry: true, mute: true });
   folk.minds.guests.set(id, p);
   return p;
 }
@@ -126,6 +126,7 @@ function fill(eye, w) {
       role = ROLES[floor(dice(seed, 1) * ROLES.length)],
       p = person(id, seed, role, true);
     p.base = seat.crew ? 'steer' : DOES[floor(dice(seed, 2) * DOES.length)];
+    if (T.line?.city && p.base === 'eat') p.base = 'phone'; // nobody eats on the trains of the city
     p.seat = seat.hip[1] - 0.09 - T.parts[part].model.floor;
     seated.set(id, { p, part, seat, seed });
   }
@@ -164,7 +165,7 @@ const CALLS = [
 ];
 /** once a frame, before everybody's pose is worked out */
 function step(dt, eye) {
-  const t = hold(),
+  const t = hold(false, dt),
     near = nearest(eye, t);
   if (near?.key !== trip?.key) (empty(), (trip = near), (due = 0));
   if (!trip) return;
@@ -225,7 +226,7 @@ function sell(dt, t, w, eye, v) {
     ahead = PI / 2 - at.a + (part.turned ? PI : 0) + (q.way < 0 ? PI : 0),
     // in the pause towards the benches, to one side and the other
     aside = q.rest > 0 ? (q.n & 1 ? 1 : -1) * 1.15 * max(0, min(1, q.rest / 0.6, (TURN - 2.1 - q.rest) / 0.5)) : 0;
-  Object.assign(p, { x, y, z, go: q.go, speed: 0.95 * q.go, place: [x, y, z], along: !!v && !q.go });
+  Object.assign(p, { x, y, z, go: q.go, speed: 0.95 * q.go, place: [x, y, z], along: !!v });
   p.yaw = p.home = ahead + aside;
   p.steps += (p.speed * dt) / 1.1;
   if (v && p.d < 3.2 && q.rest > 0) p.see(v.x, v.y + 1.2, v.z, 1);
@@ -261,7 +262,7 @@ function moor(dt, t, w, eye, v) {
     ahead = PI / 2 - at.a,
     // looks aft, and to the pier when it comes; in between one turns
     to = ahead + (side > 0 ? 1 : -1) * (PI - (PI / 2) * k);
-  Object.assign(p, { x, y, z, go: q.walk * 0.6, speed: 0.5 * q.walk, place: [x, y, z], along: !!v && !q.walk });
+  Object.assign(p, { x, y, z, go: q.walk * 0.6, speed: 0.5 * q.walk, place: [x, y, z], along: !!v });
   p.yaw = p.home = to;
   p.steps += (p.speed * dt) / 1.1;
   p.base = q.line > 0.02 || (k > 0.9 && m.in < 9 && m.left > 0) ? 'tray' : null;
@@ -304,7 +305,7 @@ export function draw() {
     0,
     0,
     0,
-    1,
+    p.along ? 5 : 1, // 4: it goes with the player
     0.3,
     0,
     0,

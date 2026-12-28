@@ -4,6 +4,8 @@ import { play } from './index.js';
 import { hooks } from '../hooks.js';
 import { each } from '../traffic/about.js';
 import { len } from './len.js';
+import * as solid from './solid.js';
+import { view } from './camera.js';
 import { Q } from '../engine.js';
 import { O, toCountry } from '../land/frame.js';
 import * as boarding from '../traffic/boarding.js';
@@ -57,6 +59,8 @@ play.movers.push((x, z, r, out) => {
 export function start(ctx, types) {
   ({ Tr } = ctx);
   TYPES = types;
+  // the roof of it, and its middle: neither shows
+  Tr.sim.seen.behind = (x, y, h) => [0.9, 2.2].every((u) => solid.ray(view.x, view.y, view.z, x, h + u, -y, 0.05, true) < 0.96);
   Tr.sim.told.hoot = (v) => play.tell('hoot', v.x, v.h + 1, -v.y, v);
 }
 /** does somebody of the traffic stand within a few metres of x, z that way? Then one waits behind them, and does not hang fast */

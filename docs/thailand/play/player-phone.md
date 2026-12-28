@@ -29,7 +29,15 @@ Played with `tools/dev/eyes/phone.mjs` (iPhone 14, real touches). How bad: 1 sto
 | At the wheel | No handbrake for the thumb | 2 | mended by hud; not yet played |
 | Coming back | Someone who had left in Chinatown or anywhere within 30 km of Siam was not asked whether to go on there | 2 | mended: from 1 km on (js/play/hud/start.js); seen: the words fit, and one stands there again |
 | On foot under a street tree, [picture](player-phone/leaves.jpg) | Leaves hang to the height of a head and cover the hero and half the picture | 2 | eyes |
+| Start screen, "Anywhere" | "Loading the map" ran off the right edge | 2 | mended (play.css); not yet looked at |
+| End of a story | The pink button shone through from under the card | 3 | mended (play.css); not yet looked at |
+| Second story at the hatch, [picture](player-phone/stool.jpg) | Upright: the red stool stands before Pa Jaem's face while she speaks | 2 | missions |
+| End of a run | "The cabbages have overtaken us" lies over the job and the goal's mark; the new stamp's words lie over the goal's mark | 3 | hud |
 
-Played: start screen, Drive, Walk, Fly, map, menu, Settings, garage, Patong, landing, the first story up to the hatch (upright); Drive, crashing, taking a bus from the
-queue, the race up to 240 m before its end (sideways); menu in flight, Quality, sound on, leaving and coming back (upright).
-Not played yet: the end of the first story and of the race, another town by car, a beach on foot, two and three fingers at once.
+Played upright: start screen, Drive, Walk, Fly, map, menu (also in flight), Settings, Quality, sound on, garage, Patong, landing, the first story to its end, Railay (beach, swimming),
+Mountain Truck Run (rolled over, set back on the road loaded within seconds), leaving and coming back, a friend's room link (against `server/dev.sh` with two bots, who do not answer: it says so).
+Played sideways: Drive, crashing, taking a bus from the queue, the race up to 240 m before its end. Turned in the hand while driving; a call with the thumb on the gas: the pedal is let go.
+Pressed wildly while loading: the last press counts.
+Not played: the end of the race, a long drive to another town, two fingers on the map. Whether sound is really heard, and how smoothly it runs, only a real iPhone can tell.
+
+Still open, kind 1: Pa Jaem's face in close-up. Kind 2: parked cars, the rider before the camera, the shots at the station and the hatch, leaves at head height.

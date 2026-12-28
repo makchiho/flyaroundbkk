@@ -109,7 +109,9 @@ export class Fleet {
       if (calm) this.crew(b, m, far, me);
       const lamp = (p, size, ink, a) => (V.set(...p).applyMatrix4(m), put(V.x, V.y, V.z, size, ink, a)),
         fl = 0.85 + 0.15 * sin(this.t * 7 + b.i * 9);
-      lamp([0, 7.5, -1.9], 3.2, WHITE, 1.5 * fl);
+      // the only thing to steer by in the storm: seen through the rain from a kilometre off, until the green lamps take over
+      const hail = calm ? 0 : min(1, far / 300) * (1 - b.green);
+      lamp([0, 7.5, -1.9], 3.2 + far * 0.03 * hail, WHITE, (1.5 + 1.6 * hail) * fl);
       lamp([0, 2.2, -1.2], 2.2, WHITE, 0.5);
       if (!calm) lamp([0, 3.5, 7.4], 3.2, WHITE, b.met * 1.8 * fl);
       const g = b.green;

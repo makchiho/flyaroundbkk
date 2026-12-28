@@ -114,7 +114,9 @@ export class Way {
         Math.exp(-Math.abs(q.turn) * 1.1) *
         (q.w.c > 4.5 ? (this.c > 4.5 ? 0.8 : 0.05) : 1) *
         (Math.abs(q.w.c - this.c) < 1 ? 1.6 : 1) *
-        (q.w.e.f & 1 && Math.abs(q.turn) > 0.6 ? 0.3 : 1);
+        (q.w.e.f & 1 && Math.abs(q.turn) > 0.6 ? 0.3 : 1) *
+        // hardly anybody goes where the road ends, as far as the map knows
+        (q.w.to.out.some((n) => n.e !== q.w.e) ? 1 : 0.03);
     return (this.next = o);
   }
 }
@@ -642,6 +644,7 @@ export function at(w, p, o, out = P) {
   out[3] = Q[3];
   return out;
 }
+const SWING = 5;
 /** The same with p and o in q[0] and q[1], and the answer in q (a Float64Array). A decimal handed to a function that the browser does not build into
  *  its caller becomes an object, two for every vehicle in every step */
 export function onWay(w, q) {
@@ -666,9 +669,25 @@ export function onWay(w, q) {
     beside(e.free);
     o = C[1];
   }
-  q[0] = e.X[a] + tx * t * l - ty * o;
-  q[1] = e.Y[a] + ty * t * l + tx * o;
+  // Round a corner of its line the lanes beside it swing over some metres: a car would leap sideways there, by up to three of them
+  let ux = tx,
+    uy = ty;
+  const far = l * 0.5 < SWING ? l * 0.5 : SWING,
+    into = (c < 0.5 ? c : 1 - c) * l,
+    n = c < 0.5 ? a - 1 : b + 1;
+  if (into < far && n >= 0 && n < D.length) {
+    const i = c < 0.5 ? n : b,
+      m = D[i + 1] - D[i] || 1,
+      k = 0.5 * (1 - into / far);
+    ux += ((e.X[i + 1] - e.X[i]) / m - tx) * k;
+    uy += ((e.Y[i + 1] - e.Y[i]) / m - ty) * k;
+    const v = Math.sqrt(ux * ux + uy * uy);
+    if (v > 0.05) ((ux /= v), (uy /= v));
+    else ((ux = tx), (uy = ty)); // it turns right back
+  }
+  q[0] = e.X[a] + tx * t * l - uy * o;
+  q[1] = e.Y[a] + ty * t * l + ux * o;
   q[2] = e.h ? e.h[a] + (e.h[b] - e.h[a]) * c : 0;
-  q[3] = w.dir > 0 ? Math.atan2(ty, tx) : Math.atan2(-ty, -tx);
+  q[3] = w.dir > 0 ? Math.atan2(uy, ux) : Math.atan2(-uy, -ux);
 }
 export { wrap };

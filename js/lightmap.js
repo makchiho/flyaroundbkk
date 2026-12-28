@@ -106,7 +106,7 @@ export class LightMap {
           sum[k + 3] += lum * w * h;
           sum[k + 4] += lum * w;
         }
-      if ((work += R * R) > 25000) {
+      if ((work += R * R) > 9000) {
         work = 0;
         yield;
       }
@@ -116,8 +116,10 @@ export class LightMap {
     const { sum, wide, w: W, h: H } = this,
       R = Math.round(22 / this.cell),
       line = new Float32Array(Math.max(W, H) + 1);
+    let work = 0; // dots since the last step: the whole of the city's middle in one go took 30 ms
     for (let c = 0; c < 3; c++) {
       for (let i = 0; i < W * H; i++) wide[i * 3 + c] = sum[i * 5 + c];
+      yield;
       for (const [n, m, along, step] of [
         [H, W, 1, W],
         [W, H, W, 1],
@@ -131,15 +133,19 @@ export class LightMap {
               b = Math.min(m, i + R + 1);
             wide[(j * step + i * along) * 3 + c] = (line[b] - line[a]) / (2 * R + 1);
           }
+          if ((work += m) > 60000) {
+            work = 0;
+            yield;
+          }
         }
-        yield;
       }
     }
   }
   *finish(city) {
     const { sum, wide, w: W, h: H, cell: C, x: X, y: Y, streets } = this,
       sat = (v, l) => Math.max(0, l + (v - l) * this.vivid),
-      out = new Float32Array(W * H * 4);
+      out = new Float32Array(W * H * 4),
+      rows = Math.max(4, Math.min(48, Math.round(12000 / W)));
     let top = 0;
     for (let j = 0, k = 0, i = 0, w = 0; j < H; j++) {
       for (let n = 0; n < W; n++, k += 5, i += 4, w += 3) {
@@ -168,7 +174,7 @@ export class LightMap {
         for (let c = 0; c < 3; c++) out[i + c] += at[c] * s;
         out[i + 3] = (out[i + 3] * here + at[3] * more) / (here + more);
       }
-      if (j % 48 === 47) yield;
+      if (j % rows === rows - 1) yield;
     }
     if (!this.slot) {
       // kept for the way back, as the sheet has it: half the room

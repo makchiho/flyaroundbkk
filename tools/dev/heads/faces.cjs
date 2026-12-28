@@ -165,6 +165,23 @@ const args = process.argv.slice(2),
       }
       return all;
     };
+    // a buffer whose numbers were let go of, and whose copy on the card is gone as well: each such mesh drawn alone, whoever throws is it
+    F.culprits = () => {
+      const bad = [];
+      E.scene.traverse((m) => {
+        const at = m.geometry && [...Object.entries(m.geometry.attributes), ['index', m.geometry.index]].filter(([, a]) => a && !a.data && !a.isGLBufferAttribute && a.array === null); // prettier-ignore
+        if (!at?.length) return;
+        try {
+          const alone = new THREE.Scene();
+          alone.matrixWorldAutoUpdate = false;
+          alone.children.push(m); // it stays where it hangs
+          E.renderer.render(alone, E.camera);
+        } catch (e) {
+          bad.push([m.name, m.parent?.name, m.visible, at.map(([k]) => k).join(), e.message.slice(0, 60)].join(' '));
+        }
+      });
+      return [...new Set(bad)].slice(0, 12);
+    };
     F.everyone = (await imp('js/play/hero/draw.js')).everyone;
     document.body.classList.replace('clean', 'rest');
     const list = [];
@@ -204,6 +221,8 @@ const args = process.argv.slice(2),
       }
     } catch (e) {
       console.log(name, 'FAIL', e.message.slice(0, 300));
+      if (e.message.includes('byteLength'))
+        console.log(name, 'given away and wanted again:', await p.evaluate(() => window.F.culprits()));
     }
     console.log(name, got, 'faces', ((Date.now() - t0) / 1000).toFixed(0) + 's', [...said].join(' | '));
     said.clear();

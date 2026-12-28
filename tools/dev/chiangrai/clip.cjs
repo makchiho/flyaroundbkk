@@ -46,7 +46,11 @@ const S = { ...SCENES[process.env.SCENE || 'fog'], ...JSON.parse(process.env.HOW
     play.read = () => Object.assign(play.input, { move: [0, window.going ? S.walk || 0 : 0], look: [0, 0], run: false, jump: false, use: false });
     E.setHour(hour);
     S.weather ? W.set(S.weather, true) : W.set('live', true);
-    const step = (dt) => { runJobs(8, cam.position); updateMods(dt, cam.position); C.update(dt); E.stream(cam.position, C.t); Tr.update(dt, cam.position); cam.updateMatrixWorld(); }; // prettier-ignore
+    // visitors, trains, cars and clouds go by the world's clock: it has to go on by a picture at a time too, or they leap while one is being drawn
+    const { clock } = await at('play/online/clock.js');
+    let film = clock.now();
+    clock.now = () => film;
+    const step = (dt) => { film += dt * 1000; runJobs(8, cam.position); updateMods(dt, cam.position); C.update(dt); E.stream(cam.position, C.t); Tr.update(dt, cam.position); cam.updateMatrixWorld(); }; // prettier-ignore
     const [x, z] = toScene(E0, N0), zero = toScene(X0, Z0);
     S.y = (await import(new URL(`js/th/${id}/place.js`, document.baseURI).href)).place.level || 0;
     await play.enter('foot', { x, z, yaw: Y, spot: { id, y: 0 } });
