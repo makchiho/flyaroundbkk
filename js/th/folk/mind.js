@@ -132,12 +132,28 @@ export class Minds {
       mid = { x: me.x + me.vx * far, y: me.y, z: me.z + me.vz * far };
     w.nearby(mid, REACH, (a, i, p, d) => found.push([d, a, i, p[0], p[1], p[2]]));
     // whoever is behind the camera can wait a little
-    const last = (d, x, z) => d + (d > 2.5 && w.seen && !w.seen(x, z) ? 6 : 0);
+    let last = (d, x, z) => d + (d > 2.5 && w.seen && !w.seen(x, z) ? 6 : 0),
+      most = this.most;
+    // At the wheel it is the lane that counts: who will stand before the bumper, or walk into its side. Those are awake however many there are,
+    // else the crowd of a market walks through the car. Whoever it has passed goes back first
+    if (me.on === 'ride') {
+      const fx = sin(me.yaw),
+        fz = -cos(me.yaw),
+        side = me.size[0] + 0.6,
+        long = me.size[1] + 0.8;
+      last = (d, x, z) => {
+        const u = (x - me.x) * fx + (z - me.z) * fz,
+          beside = max(0, abs((z - me.z) * fx - (x - me.x) * fz) - side);
+        return u < -long ? 4 - long - u + beside : beside + 0.3 * max(0, u - long);
+      };
+      most += 8;
+    }
+    const must = (d) => me.on === 'ride' && d < 0.3 * v * 1.2 + 0.4 && this.all.size < most + 14;
     for (const q of found) q[0] = last(q[0], q[3], q[5]);
     found.sort((x, y) => x[0] - y[0]);
     let crowded = null; // those awake who can go back to sleep, the last first
     for (const [d, a, i, x, y, z] of found) {
-      if (this.all.size >= this.most) {
+      if (this.all.size >= most && !must(d)) {
         // in a dense crowd somebody far off makes room for whoever is much nearer: fades back into the crowd first
         crowded ??= [...this.all.values()].filter((p) => !p.leaving && calm(p)).map((p) => [last(p.d, p.x, p.z), p]).sort((p, q) => q[0] - p[0]); // prettier-ignore
         const far = crowded.shift();
