@@ -44,11 +44,11 @@ export function* build(P) {
   // ---- the great prang: its foot, and on it what the falls of 1904 and 1911 have left ----
   P.part('great prang', { near: 260, close: 30 }, function* (g) {
     old(g, 0.05, 0.5, 0.85);
-    yield* worn(g, square(44.6, 46), [[0.2, 0], [0.2, 0.35], [0, 0.45], [0, 0.72], [0.1, 0.78], [0.1, T1]], { seed: 1, lid: false, wear: 0.16, cell: 1.2 }); // prettier-ignore
+    yield* worn(g, square(44.6, 46), [[0.2, 0], [0.2, 0.35], [0, 0.45], [0, 0.72], [0.1, 0.78], [0.1, T1]], { seed: 1, lid: 'kerb', wear: 0.16, cell: 1.2 }); // prettier-ignore
     g.ink('lawn', 0x6b7a38, { p: 0.45, age: 0.4 }).flat(square(44.4, 45.8), T1 - 0.05);
     g.push().move(0, T1 - 0.05, 0);
     old(g, 0.05, 0.45, 0.85);
-    yield* worn(g, square(35, 36.4), [[0.16, 0], [0.16, 0.3], [0, 0.4], [0, 0.95], [0.12, 1.05], [0.12, 1.25]], { seed: 2, lid: false, wear: 0.16, cell: 1.1 }); // prettier-ignore
+    yield* worn(g, square(35, 36.4), [[0.16, 0], [0.16, 0.3], [0, 0.4], [0, 0.95], [0.12, 1.05], [0.12, 1.25]], { seed: 2, lid: 'kerb', wear: 0.16, cell: 1.1 }); // prettier-ignore
     g.ink('brick', 0x8c5840, { p: 0.04, q: 0.7, age: 0.9 }).flat(square(34.8, 36.2), 1.2);
     g.pop();
     // tiers of laterite below, brick above; steep flights at the ends of the arms
@@ -113,7 +113,7 @@ export function* build(P) {
             [0, 0.32],
             [0, 0.62],
           ],
-          { seed: 40 + s * 2 + e, lid: false, cell: 1.2 },
+          { seed: 40 + s * 2 + e, lid: 'kerb', cell: 1.2 },
         );
         g.ink('brick', 0x95583c, { p: 0.06, q: 0.8, age: 0.85 }).flat(square(l, d - inner), 0.58);
         g.pop();
@@ -178,7 +178,7 @@ export function* build(P) {
         [0, 0.6],
         [0, 1.45],
       ],
-      { seed: 32, wear: 0.16, lid: false },
+      { seed: 32, wear: 0.16, lid: 'kerb' },
     );
     g.ink('brick', 0x95583c, { p: 0.05, q: 0.75, age: 0.85 }).flat(square(13.1, 11), 1.4);
     old(g, 0.3, 0.4);

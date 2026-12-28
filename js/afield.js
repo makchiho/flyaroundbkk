@@ -7,9 +7,8 @@
 // The shadows need what stands behind the eye as well: they keep a geometry of their own with all copies.
 import * as THREE from 'three';
 import { camera, renderer } from './engine.js';
-import { ahead, stale, version, waits } from './sector.js';
-const NEAR = 60, // metres: what is nearer always counts, whichever way one looks (sector.js)
-  STEP = 12, // metres the eye may move before the list is made anew
+import { stale, version, waits, within } from './sector.js';
+const STEP = 12, // metres the eye may move before the list is made anew
   DOT = 0.35; // of a dot of the screen: a lit sign of half a dot is still a spark at night
 let number = 0;
 const size = new THREE.Vector2();
@@ -39,7 +38,7 @@ export class Afield {
         d = Math.sqrt(x * x + y * y + z * z);
       // from behind its wall, further than one walks before the list is made anew
       if (front && x * Math.sin(rows[i + 3]) + z * Math.cos(rows[i + 3]) > STEP + 2) continue;
-      if (d > NEAR && (across[k] < (d - STEP) * dot || !ahead(x, z, across[k]))) continue;
+      if (across[k] < (d - STEP) * dot || !within(x, z, STEP + 2 + across[k])) continue;
       for (let j = 0; j < stride; j++) to[n + j] = rows[i + j];
       n += stride;
     }

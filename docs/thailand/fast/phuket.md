@@ -23,11 +23,36 @@ Emulated iPhone 14, packed page, `th/half` there, 28 December, one run each: `to
 
 Over 700k triangles: nine of fourteen. Over 250 MB on the card: all, and 271 to 289 MB of that are textures. The page itself: 778 to 1043 MB.
 
+## Now (th/next of 28 December with this, packed, one run each)
+
+The tool has changed: triangles and calls are now the middle of 40 frames, then the largest of them. The largest of 40 does not compare with the largest of 12 above.
+
+| place (@hour) | stands after | all done | triangles | calls | card: buffers + textures + targets | page |
+| --- | --- | --- | --- | --- | --- | --- |
+| patong@20 | 9 s | 30 s | 921k, 1214k | 139, 188 | 403 = 102 + 293 + 8 MB | 825 MB |
+| trang-breakfast@8 | 6 s | 25 s | 854k, 1289k | 140, 237 | 390 = 92 + 290 + 8 MB | 856 MB |
+| phuket-old-town | 5 s | 33 s | 840k, 1170k | 135, 192 | 400 = 100 + 292 + 8 MB | 866 MB |
+| kata | 9 s | 23 s | 743k, 851k | 81, 107 | 372 = 80 + 284 + 8 MB | 858 MB |
+| karon | 10 s | 17 s | 731k, 817k | 72, 108 | 371 = 80 + 283 + 8 MB | 768 MB |
+| chalong | 7 s | 25 s | 695k, 916k | 100, 148 | 376 = 83 + 285 + 8 MB | 773 MB |
+| sarasin | 19 s | 23 s | 690k, 763k | 114, 134 | 351 = 69 + 274 + 8 MB | 775 MB |
+| big-buddha | 2 s | 27 s | 663k, 819k | 73, 118 | 364 = 74 + 282 + 8 MB | 757 MB |
+| hot-waterfall | 21 s | 30 s | 613k, 700k | 88, 127 | 350 = 66 + 277 + 8 MB | 756 MB |
+| chalong-pier | 7 s | 22 s | 580k, 581k | 76, 79 | 372 = 80 + 285 + 8 MB | 818 MB |
+| emerald-pool | 27 s | 35 s | 569k, 668k | 77, 105 | 351 = 66 + 277 + 8 MB | 833 MB |
+| promthep@17 | 15 s | 24 s | 557k, 675k | 50, 72 | 341 = 60 + 273 + 8 MB | 785 MB |
+| rawai | 19 s | 23 s | 490k, 517k | 74, 94 | 372 = 75 + 289 + 8 MB | 1010 MB |
+| phuket-airport | 7 s | 25 s | 324k, 432k | 63, 134 | 373 = 72 + 293 + 8 MB | 812 MB |
+
+By the middle frame five of fourteen are over 700k (Patong, Trang, Old Town, Kata, Karon), by the largest eight. The card is over 250 MB everywhere, textures 273 to 293 MB of it.
+Promthep's 1183 MB did not come again: 785, 758, 785 MB. Rawai has the most now, 1010 MB in one run (967 before); not repeated.
+
 ## What was done
 
 A part came in its finest model as a whole as soon as one stood near any end of it. Now what it consists of comes in full by itself (`g.nook`):
-pairs of houses in the Old Town (phones only, 9 m), stretches of balustrade at the Big Buddha and bays of the bridge at Sarasin (12 m, computers 26 m),
-each market stall (the distance its part had). The lanterns of the Old Town hang in stretches of 70 m.
+pairs of houses in the Old Town (phones only, 9), stretches of balustrade at the Big Buddha and bays of the bridge at Sarasin (12, computers 26),
+each market stall (the distance its part had; Chalong 22, computers 16). These are the numbers in the code: a phone takes 0.55 of them, 12 m at most, so 9 is 5 m
+and 12 is 6.6 m. And a nook only comes once its part is in its finest model: the part's `close` must reach as far. The lanterns of the Old Town hang in stretches of 70 m.
 
 What the place itself draws, by the same tools before and after (thousands of triangles):
 
@@ -65,6 +90,5 @@ over the limit is under it. Memory: no gain that stands out of the wavering (Old
 Same standpoints, before and after, all looked at. Phone: Old Town by day (6.5 m) and at 20 h (9 m), Big Buddha by day, Patong at 20 h, Sarasin by day. Computer: Old Town at 20 h.
 They showed four faults, all mended: palms in pots that became balls, shelves that looked empty, balusters square two bays away (5 m was too short), and on a computer plain
 floors and blocks for books in the next house. That is why computers keep the whole rows as they were; the pair there was not taken again after this.
-Not compared: stalls at Promthep and Chalong; Big Buddha, Patong and Sarasin on a computer.
-
-- `tools/dev/gulf/copies.cjs` stops at places without `P.copies`: `P.sheets` is not there. `P.sheets?.` mends it.
+Later, with only the files of these places put back: Promthep and Chalong on a phone, Big Buddha, Patong and Sarasin on a computer. Chalong's dishes had become plain heaps
+(now 22 instead of 5, and seen to be right); at the Big Buddha one of the two "before" pictures was taken in the cloud of the jump and proves nothing. The rest is alike.

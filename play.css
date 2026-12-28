@@ -1993,6 +1993,17 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
   border-radius: 50%;
   background: var(--lit);
 }
+/* out of the picture: an arrow that says which way to turn; pointing down, it is behind one */
+.h-over .go.edge::after {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  border: 0;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M9 2 15.5 15.5 9 12.2 2.5 15.5Z' fill='%23ff4f9d' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transform: rotate(var(--turn, 0deg));
+}
 
 /* ---- missions ---- */
 .h-wide {

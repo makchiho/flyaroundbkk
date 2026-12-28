@@ -25,6 +25,10 @@ export function allOf(g, solid, stands = new Stands(), copies = false) {
   }
   return { walls: new Float32Array(0), floors: new Float32Array(0), kinds: new Uint8Array(0), ...h, lids: v, box };
 }
+/** copies with `ground: y` tell the shader the height in the place that floodlight and damp count from; the others count from their own zero */
+function grounded(g, y) {
+  if (y !== undefined) for (let i = 0; i < g.n; i++) g.G[i * 2] = Math.round(20 * (y - 1400));
+}
 export class Smith {
   constructor(spec, { grid = null, small = false, flat = false, files } = {}) {
     this.P = new Paper(spec, { ground: gridded(grid), small, flat, files });
@@ -144,6 +148,7 @@ export class Smith {
     g.thrift = this.P.small;
     g.part = CHUNKS + k;
     await finish(c.model(g));
+    grounded(g, c.ground);
     return this.last(g, { hits: level === 1 ? allOf(g, c.solid, undefined, true) : null });
   }
   async mover(k) {

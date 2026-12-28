@@ -558,7 +558,16 @@ function obstruct() {
           const mid = e.free ? aside(e.free, s, lane.o) : lane.o; // where the street is narrowed its lanes lie elsewhere
           if (Math.abs(o - mid) > across + (lane.moto ? 1 : 1.7)) continue; // who of them would really touch it: see()
           const p = q.dir > 0 ? s : e.len - s;
-          (lane.wall ??= []).push({ p0: p - along, p1: p + along, v: g.v * c * q.dir, o, w: across, mid });
+          (lane.wall ??= []).push({
+            p0: p - along,
+            p1: p + along,
+            v: g.v * c * q.dir,
+            face: c * q.dir,
+            given: false,
+            o,
+            w: across,
+            mid,
+          });
           walls.add(lane);
         }
     }
@@ -898,15 +907,39 @@ export function settle() {
 // function within the loop would make every number of every vehicle anew
 let room = 0,
   theirs = 0;
+// Somebody comes the other way and cuts the bend, half in our lane: whoever sees that drives slowly along the edge and past, instead of
+// stopping nose to nose. Never over the middle; where there is too little room it goes as far as it can and stops there
+function gives(v, b, g) {
+  const w = v.lane.way,
+    out = Math.sign(b.mid),
+    side = b.mid + v.j,
+    edge = w.e.w / 2 - v.W / 2 - 0.1,
+    want = Math.min(edge, out * b.o + b.w + v.W / 2 + 0.35);
+  if (out * (side - b.o) < 0 || want < out * side || w.e.ways.length < 2) return false;
+  if (w.e.free && Math.abs(aside(w.e.free, w.dir > 0 ? v.p : w.len - v.p, out * want) - out * want) > 0.1) return false;
+  if (Math.abs(b.v) < 0.5 && want < out * b.o + b.w + v.W / 2 + 0.05) {
+    if (v.past) v.past = null;
+    return false; // round the outside after a while, if nobody comes: around()
+  }
+  b.given = true;
+  v.past = b;
+  v.dodge = out * want - side;
+  const now = side + (v.off || 0);
+  return Math.abs(b.o - now) > b.w + v.W / 2 + 0.05 || (g > 9 && want >= out * b.o + b.w + v.W / 2 + 0.1);
+}
 function barred(v, wall, d) {
   for (const b of wall) {
     const g = d + b.p0 - v.p - v.nose;
+    if (!d && b.face < -0.5 && g > -v.L && g < 32 && (!v.past || v.past.given)) {
+      if (Math.abs(b.o - b.mid - v.j) > b.w + v.W / 2 + 0.2) continue;
+      if (gives(v, b, g)) continue;
+    }
     if (
       Math.abs(b.o - b.mid - v.j) > b.w + v.W / 2 + 0.2 ||
       d + b.p1 < v.p - 1 ||
       g < -v.L * 0.5 ||
       g > room ||
-      (v.past && Math.abs(b.o - v.past.o) < 1.5 && Math.abs(b.v) < 1)
+      (v.past && !v.past.given && Math.abs(b.o - v.past.o) < 1.5 && Math.abs(b.v) < 1)
     )
       continue;
     // behind one who stands, room enough to swing out, and for whoever looks over its shoulder. The tail of a bus comes
@@ -965,6 +998,7 @@ export function step(dt) {
           room = gap;
           theirs = lv;
           if (lane.wall) barred(v, lane.wall, 0);
+          if (v.past?.given) v0 = Math.min(v0, 4.5);
           for (let k = 0, d = rest; k < v.path.length && d < 60; d += v.path[k++].way.len)
             if (v.path[k].wall) barred(v, v.path[k].wall, d);
           gap = room;

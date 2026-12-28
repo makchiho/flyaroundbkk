@@ -10,7 +10,6 @@ export const mirror = {
   uRefl: { value: 0 }, // 1 when it has been drawn
   uProj: { value: 1.3 },
   uLevel: { value: 0 }, // height of the water it belongs to
-  uTurned: { value: 0 }, // 1 while it is being drawn: then the front of a face counts as its back
 };
 export const MIRROR_GLSL = `
 uniform sampler2D tRefl;
@@ -25,6 +24,7 @@ vec4 mirrored(vec3 P, vec3 N, float d) {
   float ok = step(-.06, uv.y) * step(abs(uv.x - .5), .56) * step(uv.y, 1.06);
   // the picture is half as large as the screen and its edges are not smoothed: four looks, or the coping of a pond's wall lay in it as a saw blade
   uv = clamp(uv, .002, .998);
+  uv.x = 1. - uv.x;  // the picture has left and right exchanged, see drawMirror()
   vec2 t = .5 / vec2(textureSize(tRefl, 0));  // (further apart a firefly would lie there as four dots)
   vec4 m = vec4(0.);
   for (int i = 0; i < 4; i++) {
