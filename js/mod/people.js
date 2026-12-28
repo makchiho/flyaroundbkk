@@ -1168,6 +1168,8 @@ export function spare(lines) {
   spared = lines;
   dirty();
 }
+/** whether a scene wants the ground at x, z for itself: whoever else is put by hand (js/th/folk) keeps off it as well */
+export const spares = (x, z) => spared.length > 0 && near_(x, z, x, z);
 /** a spot the crowd walks round (skirt) that somebody awake comes near: [x, z, r] or null; monks go there */
 export const skirted = (a, i, x, z) => (a.roles?.[i / W] === 'monk' ? null : spotNear(x, z, 3));
 /** whether somebody is sent home just now */

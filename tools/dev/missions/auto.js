@@ -51,7 +51,9 @@ export function auto(id, o = {}) {
           K =
             s.do === 'tune'
               ? { ...r.W.at(s.at), r: 8 }
-              : (r.ui.marks.find((q) => q.kind === 'gate' || q.kind === 'ride') ?? along(r, me) ?? m);
+              : (r.ui.marks.find((q) => q.kind === 'gate' || q.kind === 'ride') ??
+                (m?.kind === 'photo' && !m.r ? m : along(r, me)) ??
+                m);
         if (K) {
           const dE = K.E - me.E,
             dN = K.N - me.N,
