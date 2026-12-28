@@ -1,5 +1,5 @@
 // What the traffic costs the page itself, in milliseconds of JavaScript for every picture, without drawing any (this machine has no graphics card).
-//   node tools/dev/drive/ms.cjs CHECKOUT [--at E,N in metres] [--hour 18] [--go walk|drive|stand] [--n 900 pictures] [--slim] [--top 25] [--slow 1]
+//   node tools/dev/drive/ms.cjs CHECKOUT [--at E,N in metres] [--hour 18] [--go walk|drive|stand|glide] [--n 900 pictures] [--slim] [--top 25] [--slow 1]
 // Says the middle, the mean and the slowest hundredth of a picture's traffic, of everything together, and which functions it went to (own time,
 // from the browser's profiler, files js/traffic* and js/play/{around,vehicles}.js). The same number of pictures before and after a change; the
 // machine must be idle, three runs where they waver.
@@ -71,7 +71,23 @@ const { chromium } = require('playwright'),
           tr.push(spent.traffic - b);
         };
         const TICK = tick;
-        if (how === 'drive') {
+        if (how === 'glide') {
+          // the lens alone, 80 km/h due west 3 m above the ground: streets come in and go, and nothing holds it up
+          const eye = E.camera.position,
+            T = (await import(new URL('js/traffic.js', document.baseURI).href)).update,
+            { runJobs, runPlain } = await import(new URL('js/hooks.js', document.baseURI).href);
+          for (let k = 0; k < n; k++) {
+            eye.x -= 80 / 3.6 / 60;
+            const a = performance.now();
+            E.stream(eye, C.t);
+            runJobs(4, eye);
+            const b = performance.now();
+            T(1 / 60, eye);
+            tr.push(performance.now() - b);
+            all.push(performance.now() - a);
+            if (k % 5 === 4) (runPlain(), await new Promise((q) => setTimeout(q, 4)));
+          }
+        } else if (how === 'drive') {
           // whoever drives: the pilot asks for a thirtieth at a time
           window.tick = () => (step(), step());
           await pilot(n / 60, 80);
@@ -84,14 +100,20 @@ const { chromium } = require('playwright'),
         const of = (l) => {
           const s = [...l].sort((a, b) => a - b),
             f = (q) => +s[Math.min(s.length - 1, Math.floor(q * s.length))].toFixed(2);
-          return { middle: f(0.5), mean: +(l.reduce((a, b) => a + b, 0) / l.length).toFixed(2), hundredth: f(0.99), worst: f(1) };
+          return {
+            middle: f(0.5),
+            mean: +(l.reduce((a, b) => a + b, 0) / l.length).toFixed(2),
+            hundredth: f(0.99),
+            worst: f(1),
+            over8: s.filter((q) => q > 8).length,
+          };
         };
         let parked = 0;
         for (const l of Tr.parked.values()) parked += l.length;
         return {
           traffic: of(tr),
           all: of(all),
-          cars: Tr.sim.cars.length,
+          cars: Tr.sim.cars.size,
           parked,
           km: Math.round(Tr.reach),
           at: [play.me.x, play.me.z].map(Math.round),
