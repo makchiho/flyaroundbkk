@@ -6,7 +6,7 @@ export const place = {
   lat: 14.040698,
   yaw: 206.4,
   level: 32, // the banks and the deck; the river lies some eight metres and a half lower
-  arrive: { of: 'kwai', x: 9.5, z: 132, yaw: 0 }, // where a visitor stands first, and which way they look: the square at the bridgehead
+  arrive: { of: 'kwai', x: 9.5, z: 132, yaw: -13 }, // where a visitor stands first, and which way they look: the square at the bridgehead
   reach: 2600,
   // prettier-ignore
   pads: [
