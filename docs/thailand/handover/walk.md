@@ -263,3 +263,5 @@ Wat Arun beyond.
 - **Lumphini**: its mound and its 13 bridges are one shape that throws no shadow and is no flat ground; `stay()` hands neither to the solids, so one sank to the neck and walked through the bridges, on every
   machine. js/lm/lumphini/ground.js tells `hooks.shape` itself now, as the skywalk does. Whoever draws ground with `stay(g, m, null, 0, name)` has to do the same. The hut on the mound stood in it up to its eaves.
   From the lake the flat lawn hung overhead: it is cut out by a stencil that is right only for an eye above it.
+- **Crouching is a squat now** (from `hero`): 1.2 m of room are enough once one is down (SHORT), 1.42 m on the way (BENT, js/play/walk.js). tools/test/walk.mjs goes under boards at 1.3 m.
+- tools/test/below.mjs calls one of 31 ways down in Chiang Mai too slow: 2.4 s from 35 m, the limit is 2.3. The landing is right; left as it is.
