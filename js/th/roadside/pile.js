@@ -11,7 +11,8 @@ import { helper } from '../../turns.js';
 import * as THREE from 'three';
 import { mat, scene, shadowScene, renderer, Q, shadowsDirty } from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
-import { hooks } from '../../hooks.js';
+import { hooks, awaited } from '../../hooks.js';
+import { home } from '../../land/frame.js';
 import { stale, version, waits, within } from '../../sector.js';
 import { PILE_VS, PILE_FS, PILE_SHADOW, WIDE } from './shade.js';
 import { KINDS } from './catalog.js';
@@ -92,6 +93,11 @@ export function init(uniforms) {
     list(3500 * less, BIG, u, true),
     list(6000 * less, SMALL, u, true),
   ];
+  wake();
+}
+/** Its worker gets up and reads what it needs for its answers */
+export function wake() {
+  if (worker) return;
   worker = helper(
     'roadside',
     3,
@@ -99,6 +105,7 @@ export function init(uniforms) {
   );
   worker.onerror = (e) => console.error('roadside', e.message);
   worker.onmessage = ({ data }) => (data.model !== undefined ? arrived(data) : ears.get(data.id)?.(data));
+  if (home()) worker.postMessage({ wake: true });
 }
 hooks.shift.push((dx, dz) => {
   for (const c of cells.values()) {
@@ -237,6 +244,23 @@ export function ready(name) {
   want(kinds[n], n);
   return false;
 }
+/** Whoever comes down at x, z: are the models there of all that stands within r metres? Those that are missing go before all others */
+export function stands(x, z, r = 25) {
+  let all = true;
+  for (const { rows, kinds: K, blocks } of cells.values())
+    for (const b of blocks) {
+      if (Math.hypot(b.x - x, b.z - z) > b.r + r) continue;
+      for (let i = b.from; i < b.to; i++) {
+        const k = kinds[K[i]];
+        if (k.levels || Math.hypot(rows[i * ROW] - x, rows[i * ROW + 2] - z) > r) continue;
+        all = false;
+        if (k.first) continue;
+        worker.postMessage({ model: K[i], first: true, again: k.asked });
+        k.asked = k.first = true;
+      }
+    }
+  return all;
+}
 export const has = (key) => cells.has(key);
 export const kind = (name) => kinds.findIndex((k) => k.name === name);
 
@@ -347,7 +371,11 @@ export const settled = () => !todo.length && kinds.every((k) => !k.asked || k.le
 /** eye: the camera; up: how far it is above the ground, not above the sea */
 export function update(eye, up = eye.y) {
   if (!verts) return;
-  if (todo.length) todo.shift()(); // one model a frame is written into the texture
+  // one model a frame is written into the texture; more while somebody waits to be set down among them
+  for (let t = performance.now(); todo.length;) {
+    todo.shift()();
+    if (!awaited.at || performance.now() - t > 6) break;
+  }
   const moved = !at || at.distanceTo(eye) > pace(up);
   if (at && waits(4)) return;
   if (!moved && !stale(ver, 3) && !(dirty && !todo.length)) return;

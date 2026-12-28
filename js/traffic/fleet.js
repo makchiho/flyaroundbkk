@@ -103,8 +103,26 @@ function kind(k) {
   );
 }
 // whether it could be drawn with that model; asks for it when it is not there yet
-const draw = (K, l, a) => (K[l] ? again(K[l], a) : void K.want(l)),
-  again = (o, a) => emit(o, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9]);
+const draw = (K, l, h) => (K[l] ? lay(K[l], h.a, h.col) : void K.want(l));
+// the same as emit(), out of a list like arg
+function lay(o, L, col) {
+  if (o.n >= o.max) return false;
+  const i = o.n++ * 12,
+    A = o.b.array;
+  A[i] = L[0];
+  A[i + 1] = L[1];
+  A[i + 2] = L[2];
+  A[i + 3] = L[3];
+  A[i + 4] = col[0];
+  A[i + 5] = col[1];
+  A[i + 6] = col[2];
+  A[i + 7] = L[4];
+  A[i + 8] = L[5];
+  A[i + 9] = L[6];
+  A[i + 10] = L[7];
+  A[i + 11] = steady(L[8]);
+  return true;
+}
 export function init() {
   for (const k in MODELS) kind(k);
 }
@@ -126,35 +144,43 @@ export function begin() {
   bin1.fill(0);
   bin2.fill(0);
 }
-// k: model, d2: distance squared; the rest as emit()
-export function put(k, d2, x, y, z, a, col, variant, pitch, roll, spin, flags) {
+/** One vehicle as numbers: x, y, z, heading, variant, pitch, roll, spin, flags, distance squared. Handed over one by one, the browser would make an
+ * object of every number that has a fraction, some ten thousand of them in every picture for the sweeper */
+export const arg = new Float64Array(10);
+/** k: model; the numbers lie in arg */
+export function send(k, col) {
   const K = kinds[k];
   if (!K) return false;
-  if (d2 >= REACH * REACH) {
+  if (arg[9] >= REACH * REACH) {
     base += K.far.tris;
-    return emit(K.far, x, y, z, a, col, variant, pitch, roll, spin, flags);
+    return lay(K.far, arg, col);
   }
-  const h = (held[nh] ??= { K: null, d: 0.5, a: [0.5, 0.5, 0.5, 0.5, null, 0.5, 0.5, 0.5, 0.5, 0.5] }),
-    d = Math.sqrt(d2) / (K.big || 1),
+  const h = (held[nh] ??= { K: null, d: 0.5, col: null, a: new Float64Array(9) }),
+    d = Math.sqrt(arg[9]) / (K.big || 1),
     i = Math.min(REACH - 1, Math.floor(d));
   nh++;
   h.K = K;
   h.d = d;
-  const l = h.a; // the same list again, a new one for each of them every frame is work for the sweeper
-  l[0] = x;
-  l[1] = y;
-  l[2] = z;
-  l[3] = a;
-  l[4] = col;
-  l[5] = variant;
-  l[6] = pitch;
-  l[7] = roll;
-  l[8] = spin;
-  l[9] = flags;
+  h.col = col;
+  for (let j = 0; j < 9; j++) h.a[j] = arg[j];
   bin[i] += K.far.tris;
   bin1[i] += (K.mid || K.far).tris;
   bin2[i] += (K.near || K.mid || K.far).tris;
   return true;
+}
+// k: model, d2: distance squared; the rest as emit()
+export function put(k, d2, x, y, z, a, col, variant, pitch, roll, spin, flags) {
+  arg[0] = x;
+  arg[1] = y;
+  arg[2] = z;
+  arg[3] = a;
+  arg[4] = variant;
+  arg[5] = pitch;
+  arg[6] = roll;
+  arg[7] = spin;
+  arg[8] = flags;
+  arg[9] = d2;
+  return send(k, col);
 }
 export function end() {
   // the widest reach that keeps within the budget: first the middle models give way, then the near ones
@@ -181,7 +207,7 @@ export function end() {
   for (let i = 0; i < nh; i++) {
     const h = held[i],
       K = h.K;
-    (h.d < rNear && draw(K, 'near', h.a)) || (h.d < rMid && draw(K, 'mid', h.a)) || again(K.far, h.a);
+    (h.d < rNear && draw(K, 'near', h)) || (h.d < rMid && draw(K, 'mid', h)) || lay(K.far, h.a, h.col);
   }
   const done = new Set();
   for (const k in kinds)

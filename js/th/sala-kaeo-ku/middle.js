@@ -1,7 +1,7 @@
 // The figures of three to six metres that fill the lawns between the great ones. In the park they stand close together; which one stands where, and
 // what each looks like, is free: nothing here was measured or drawn after one particular figure.
 import { buddha } from '../kit/figures.js';
-import { belly, cement, crown, folk, fourfold, idol, serpent, tusker } from './cement.js';
+import { belly, cement, folk, fourfold, idol, serpent, tusker } from './cement.js';
 const { sin, cos, PI, max, min, hypot, atan2 } = Math;
 const on = (g, y, f) => { g.push().move(0, y, 0); f(g); g.pop(); }; // prettier-ignore
 /** one after the other: name, how high with its plinth, how it is made */
@@ -41,7 +41,6 @@ export const middle = (plinth) => [
     cement(2, 0.9)(g, 'skin').box(0, -0.4, 0, 3.6, 0.85, 2.6).box(0, 0.45, -0.55, 1.7, 0.7, 1.3);
     on(g, 1.15, (g) => (g.move(0, 0, -0.5), buddha(g, 1.9, { pose: 'meditation', skin: cement(0, 0.7), manner: 'sukhothai' })));
     for (const x of [-1.15, 1.15]) on(g, 0.45, (g) => (g.move(x, 0, 0.7).turn(180 - x * 18), folk(g, 1.6, { key: 'pray', pose: 'kneel', arms: [[0.16, 0.24, 0.07], [0.015, 0.31, 0.15]], k: 1 }))); // prettier-ignore
-    if (g.level) on(g, 3.1, (g) => (g.move(0, 0, -1), crown(g, 0.16, 0.5, 1)));
   }],
 ]; // prettier-ignore
 /** Fills the lawns: again and again the emptiest spot, until none is emptier than `gap` metres round. taken: [x, z, r]; ways: lines to keep 3 m off.

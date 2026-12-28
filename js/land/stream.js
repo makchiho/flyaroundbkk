@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { home, toCountry } from './frame.js';
 import { hooks } from '../hooks.js';
-import { levels, cover as kinds, C, N, uniforms, place } from './index.js';
+import { levels, changes, cover as kinds, C, N, uniforms, place } from './index.js';
 import * as cover from './cover.js';
 import * as height from './height.js';
 import { greenness } from './rains.js';
@@ -114,6 +114,7 @@ function write(tex, kind, x, y, layer, w, h, data, [, , wide, high], sx, sy, for
 }
 function takeHeights(w, q, o) {
   if (!w.got(q)) return;
+  changes.ground++;
   const wide = q.r[2],
     a = o.a;
   w.parts(q.r, (c, r, ww, hh, x, y) => {
@@ -136,7 +137,8 @@ function takeHeights(w, q, o) {
             if (s > hi) hi = s;
             if (s > h - 0.3) wet |= 1;
             if (s > -400) wet |= 4; // its level is known, as far as sand and mud ask for it
-            if (!(Math.abs(s) < 0.3)) wet |= 8; // not the open sea everywhere
+            if (!(Math.abs(s) < 0.05)) wet |= 8; // not the open sea everywhere
+            if (s > -400 && Math.abs(s) < 0.8) wet |= 16; // the sea, whose waves may lift it
             if (s < h + 25.1) wet |= 2; // nothing shows from 25 m down (js/shade/land-water.js)
           }
         w.low[v * 32 + u] = lo;

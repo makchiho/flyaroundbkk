@@ -60,3 +60,21 @@ loading screen is gone. MB: the most the page's process held in those 30 s; walk
 
 The live version has no walking and no driving. No graphics card and an imitated phone: this answers "slower or faster than the live one", not "how many
 frames a second". The driving and flying runs of n were made half an hour after the others, with the bench repaired for it.
+
+## The computer over Bangkok: live against now
+
+Flying, computer page, packed, 30 s, five runs each in turns, the middle one (the same build swings by more than 2 ms). Now is th/next of 28 December, about 08:15.
+
+| | live | now, before the strips |
+| --- | --- | --- |
+| ms middle / slowest 1/100 | 13.8 / 30.4 | 13.4 / 39.1 |
+| pieces of work over 50 ms | 6 (3 to 6) | 12 (9 to 21) |
+| M triangles middle, calls | 3.32, 635 | 2.62, 455 |
+| MB, the most in the 30 s | 1275 | 1854 |
+
+Who holds it up (three profiled minutes, unpacked): whole pictures handed to the card in one go (the letters of Yaowarat, 2048 x 4096: 90 ms; the signs of
+Chatuchak, 2048 x 2048: 45 ms), the text of a program's log at its first use (up to 46 ms), plan() in js/mod/people.js reading its picture back (26 to 32 ms,
+38 to 40 with the drawing), garbage (up to 26 ms). One piece of 220 to 370 ms a minute has no function of ours in it: not explained.
+
+`js/strips.js` hands such a picture over 256 lines at a time, one job each; both signs above use it. `tools/dev/fast/strips.cjs` reads both ways back from the
+card: 0 of 24 million values differ, in every size. The longest upload in flight went from 89 to 11 ms.

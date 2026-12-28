@@ -56,8 +56,10 @@ One step of the traffic in Node (`tools/dev/drive/ms-sim.mjs`): 2.4-2.7 -> 0.6 i
 
 ## Triangles and calls (`tools/dev/drive/tris.cjs`, Siam 18:00, one view)
 
-Computer: vehicles 25 calls of 645, 0.20 M of 7.2 M triangles. Phone settings: 17 of 456, 0.05 M of 4.2 M. The lights' and shadows' own calls are not in this
-count. The models were left as they are: the picture is over its limits by other things.
+Vehicles: computer 25 calls, 0.20 M triangles; phone settings 17 calls, 0.05 M. The lights' and shadows' own calls are not in this count. The tool's totals for
+the whole picture (7.2 and 4.2 M) are too high: they count whole shapes also where only stretches of them are drawn. Counted at the card's door (`frames`' bench,
+while driving, so another view) a picture has 2.9 M on the computer and 1.4 to 1.7 M on the phone: vehicles are some 7 and 3 to 4 % of that. The models were
+left as they are.
 
 ## Did not help, or not done
 
@@ -65,3 +67,16 @@ count. The models were left as they are: the picture is over its limits by other
 - Tying crossings together takes 3-5 ms, once 13, and cannot be cut in pieces yet.
 - Slow steps that are left, in Node: every 45 m of way who drives where is settled anew (3-4 ms, all streets are walked through), and the browser's sweeper
   comes about every 40 steps (1.5-2 ms). Both are known and not yet cured.
+
+## Who makes the browser stop (computer, driving in Bangkok for 180 s, `bench.cjs --names`, one run, before `hero`'s newest pool.js)
+
+68 tasks over 50 ms, the longest 96. In the twelve longest (1006 ms) the sweeper of the browser's memory takes 164 ms, js/hero/pool.js 79, everything else under
+20; js/traffic is in none of the first places. In the middle of a frame pool.js takes 3.5 ms, the traffic with all it calls 1.3.
+
+The sweeper has to clear some 1.8 to 2.0 MB a picture. `node tools/dev/drive/ms.cjs CHECKOUT --go drive --garbage` says who makes it (KB a picture, one run;
+wavers by a tenth and more): `of` js/play/hero/limbs.js 238, js/mod/people.js update 78, photoStream 74 and stream 53 js/engine.js, js/rail/folk.js 48, `cut`
+js/play/shapes.js 47, js/th/beach 33, `fingers` js/th/folk/pose.js 32, js/land/boulders.js 31.
+
+The traffic's own: update 62 -> 34, step 43 -> 34, about.js 25 -> 15. That is a twentieth of the whole at best. Causes: numbers handed to a big function one by
+one (each with a fraction becomes an object; now they go in one Float64Array, `arg` in js/traffic/fleet.js), and `for..of` over a Set (now `forEach`).
+Traffic on foot at Siam after it, two runs: 1.2 and 1.5 middle, 2.6 and 3.3 hundredth (before 1.5 and 1.6, 3.9 and 4.1).

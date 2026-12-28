@@ -3,59 +3,75 @@
 //   fly(h, c, put, glow)     h: a flock as habitat.js makes it, with x, y, z (scene) of its middle and `wires`
 //   stream(site, c, put)     the nearest bats of a cave;   roost(site, c, most), sitters(...)  thousands of swallows;   school(h, c, swim)
 // put(look, x, y, z, yaw, pitch, bank, flap, open, seed, size, headDown)
+import { hypot } from './sum.js';
 import { TWIGS } from './twigs.js';
 import { dice } from '../../play/online/clock.js';
 import { from } from './habitat.js';
-const { sin, cos, atan2, hypot, max, min, floor, PI, abs, sqrt } = Math,
+const { sin, cos, atan2, max, min, floor, PI, abs, sqrt } = Math,
   TAU = 2 * PI,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x));
 const A = [0, 0, 0],
   B = [0, 0, 0],
   D = [0, 0, 0];
+// What the dice say of number s of a flock is the same all its life: [, dice(s, 1), ... dice(s, 17)]. Asked three times a frame for every bird,
+// so they are thrown once. After them how it looked and leaned when last asked: yaw, pitch, bank, whether it dives, and in which frame
+const par = (h, s) => {
+  let L = h.par;
+  if (L?.of !== h.seed) ((L = h.par = new Map()), (L.of = h.seed));
+  let P = L.get(s);
+  if (!P) L.set(s, (P = Float64Array.from({ length: 23 }, (_, i) => (i < 18 ? dice(s, i) : NaN))));
+  return P;
+};
+// and of the whole pack: [, , p, q, a, R]
+const pack = (h) => {
+  const g = h.seed ?? 1;
+  if (h.pack?.of !== g) h.pack = Object.assign([dice(g, 41) * TAU, dice(g, 42) * TAU, 0.27 + 0.05 * dice(g, 43), 38 + 14 * dice(g, 44)], { of: g }); // prettier-ignore
+  return h.pack;
+};
 // the ways of moving: at(s: number of the animal, t: seconds, h) puts a place, from the middle of the flock, into o
 const WAY = {
   // swallows hunting: wide loops, now low, now high, never the same way twice
   chase(s, t, h, o) {
-    const a = 0.17 + 0.06 * dice(s, 1),
-      p = dice(s, 2) * TAU,
-      q = dice(s, 3) * TAU,
-      R = 30 + 26 * dice(s, 4);
+    const P = par(h, s),
+      a = 0.17 + 0.06 * P[1],
+      p = P[2] * TAU,
+      q = P[3] * TAU,
+      R = 30 + 26 * P[4];
     o[0] = R * sin(a * t + p) + R * 0.5 * sin(a * 2.3 * t + q);
     o[2] = R * cos(a * 0.83 * t + q) + R * 0.42 * sin(a * 2.9 * t + p);
     o[1] = h.K.up[0] + (h.K.up[1] - h.K.up[0]) * (0.5 + 0.32 * sin(a * 1.3 * t + p) + 0.18 * sin(a * 4.1 * t + q));
   },
   // bats hunting: the same, small and jerky
   hawk(s, t, h, o) {
-    const p = dice(s, 2) * TAU,
-      q = dice(s, 3) * TAU,
-      R = 11 + 9 * dice(s, 4);
+    const P = par(h, s),
+      p = P[2] * TAU,
+      q = P[3] * TAU,
+      R = 11 + 9 * P[4];
     o[0] = R * sin(0.41 * t + p) + 4 * sin(1.7 * t + q) + 0.8 * sin(5.3 * t + p);
     o[2] = R * cos(0.37 * t + q) + 4 * sin(1.9 * t + p) + 0.8 * cos(4.9 * t + q);
     o[1] = h.K.up[0] + (h.K.up[1] - h.K.up[0]) * (0.5 + 0.3 * sin(0.9 * t + p) + 0.2 * sin(3.3 * t + q));
   },
   // swifts: the whole pack on one track round the roofs, each a moment behind the first and a little to the side
   race(s, t, h, o) {
-    const g = h.seed ?? 1,
-      p = dice(g, 41) * TAU,
-      q = dice(g, 42) * TAU,
-      u = t - 1.5 * dice(s, 2),
-      a = 0.27 + 0.05 * dice(g, 43),
-      R = 38 + 14 * dice(g, 44),
-      w = 1.5 + 2.5 * dice(s, 3);
+    const P = par(h, s),
+      [p, q, a, R] = pack(h),
+      u = t - 1.5 * P[2],
+      w = 1.5 + 2.5 * P[3];
     o[0] = R * sin(a * u + p) + 13 * sin(a * 2.7 * u + q) + w * sin(1.1 * t + s);
     o[2] = R * cos(a * 0.87 * u + q) + 13 * sin(a * 2.3 * u + p) + w * cos(0.9 * t + s * 2);
     o[1] =
       h.K.up[0] +
       (h.K.up[1] - h.K.up[0]) * (0.5 + 0.38 * sin(a * 1.7 * u + q) + 0.1 * sin(a * 4.3 * u + p)) +
-      0.8 * w * (dice(s, 4) - 0.5);
+      0.8 * w * (P[4] - 0.5);
   },
   // kites and eagles: circles on rising air, that drift
   soar(s, t, h, o) {
-    const R = 20 + 22 * dice(s, 4),
+    const P = par(h, s),
+      R = 20 + 22 * P[4],
       a = 8.5 / R,
-      p = dice(s, 2) * TAU,
-      k = dice(s, 5) < 0.5 ? 1 : -1;
+      p = P[2] * TAU,
+      k = P[5] < 0.5 ? 1 : -1;
     o[0] = R * cos(k * a * t + p) + 60 * sin(0.013 * t + p);
     o[2] = R * sin(k * a * t + p) + 60 * cos(0.011 * t + p * 2);
     o[1] = h.K.up[0] + (h.K.up[1] - h.K.up[0]) * (0.5 + 0.5 * sin(0.021 * t + p));
@@ -157,50 +173,58 @@ export function fly(h, c, put, glow) {
   }
   // the whole flock behind one's back, or each one that is: no wing beats for nobody
   const near = AIRY[K.air];
+  if (c.seen && K.air === 'race') {
+    // the pack is never longer than a second and a half: where is its middle now?
+    const [p, q, a, R] = pack(h),
+      u = t - 0.75;
+    if (!c.seen(h.x + R * sin(a * u + p) + 13 * sin(a * 2.7 * u + q), h.y + (K.up[0] + K.up[1]) / 2, h.z + R * cos(a * 0.87 * u + q) + 13 * sin(a * 2.3 * u + p), 26 + (K.up[1] - K.up[0]) / 2)) return; // prettier-ignore
+  }
   if (near && c.seen && !h.wires?.length && !c.seen(h.x, h.y + (K.up ? (K.up[0] + K.up[1]) / 2 : 1), h.z, near)) return;
   const looks = K.looks,
     sit = h.id === 'swallow' && h.wires?.length && c.cool && !h.throng ? perched(c.hour) : 0;
+  const dots = c.eye && (K.air === 'chase' || K.air === 'race');
   for (let m = 0; m < h.n; m++) {
     const s = seed + m * 7919,
-      look = looks ? looks[floor(dice(s, 11) * looks.length)] : h.id,
-      size = 0.88 + 0.24 * dice(s, 12);
-    if (sit && dice(s, 13) < sit) {
+      P = par(h, s);
+    // most are not in the picture: asked before anything else
+    if (!sit) {
+      way(s, t, h, A);
+      if (near && c.seen && !c.seen(h.x + A[0], h.y + A[1], h.z + A[2], K.air === 'flutter' || K.air === 'dart' ? 7.5 : 1.5))
+        continue;
+    }
+    const look = looks ? looks[floor(P[11] * looks.length)] : h.id,
+      size = 0.88 + 0.24 * P[12];
+    if (sit && P[13] < sit) {
       const w = h.wires[floor(dice(s, 14) * h.wires.length)];
       perch(w, floor(dice(s, 21) * seats(w)), s, h.x, h.z, t, put, size);
       continue;
     }
-    A.rest = false;
-    way(s, t, h, A);
-    if (near && c.seen && !c.seen(h.x + A[0], h.y + A[1], h.z + A[2], 1.5 + (K.air === 'flutter' || K.air === 'dart' ? 6 : 0)))
-      continue;
-    const rest = A.rest;
-    way(s, t + 0.06, h, B);
-    heading(A, B, D, 0.06);
-    const v = hypot(D[0], D[2]);
-    way(s, t + 0.4, h, B);
-    let yaw = atan2(-D[2], D[0]);
-    const later = atan2(-(B[2] - A[2]), B[0] - A[0]),
-      bank = cl(-Math.atan2(sin(later - yaw), cos(later - yaw)) * (K.air === 'soar' ? 4 : 2.2), -1, 1);
-    if (K.air === 'dart' && v < 1.2) yaw = dice(s, floor(t / 7), 15) * TAU;
-    const x = h.x + A[0],
+    if (sit) way(s, t, h, A);
+    const rest = A.rest === true && K.air === 'flutter',
+      x = h.x + A[0],
       z = h.z + A[2],
       y = (K.air === 'flutter' || K.air === 'dart' ? c.w.ground(x, z) : h.y) + A[1];
     // resting butterflies fold their wings over the back and open them slowly
-    if (rest) put(look, x, y, z, dice(s, 16, floor(t / 11)) * TAU, 0.2, 0, 0.9 + 0.55 * sin(t * 1.3 + s), 1, dice(s, 17), size);
-    else
-      put(
-        look,
-        x,
-        y,
-        z,
-        yaw,
-        cl(atan2(D[1], max(v, 1)), -0.9, 0.9) * (K.air === 'flutter' ? 0.4 : 1),
-        bank,
-        wing(look, t, s, D[1] < -1 ? 0.5 : 0),
-        1,
-        dice(s, 17),
-        size,
-      );
+    if (rest) {
+      put(look, x, y, z, dice(s, 16, floor(t / 11)) * TAU, 0.2, 0, 0.9 + 0.55 * sin(t * 1.3 + s), 1, P[17], size);
+      continue;
+    }
+    // which way it looks and leans. Of those that are three dots on the screen it is asked every fourth picture, where they are in every one
+    if (!dots || !(c.tick - P[22] < 4) || hypot(x - c.eye.x, y - c.eye.y, z - c.eye.z) < 110) {
+      way(s, t + 0.06, h, B);
+      heading(A, B, D, 0.06);
+      const v = hypot(D[0], D[2]);
+      way(s, t + 0.4, h, B);
+      let yaw = atan2(-D[2], D[0]);
+      const later = atan2(-(B[2] - A[2]), B[0] - A[0]);
+      P[20] = cl(-Math.atan2(sin(later - yaw), cos(later - yaw)) * (K.air === 'soar' ? 4 : 2.2), -1, 1);
+      if (K.air === 'dart' && v < 1.2) yaw = dice(s, floor(t / 7), 15) * TAU;
+      P[18] = yaw;
+      P[19] = cl(atan2(D[1], max(v, 1)), -0.9, 0.9) * (K.air === 'flutter' ? 0.4 : 1);
+      P[21] = D[1] < -1 ? 0.5 : 0;
+      P[22] = c.tick;
+    }
+    put(look, x, y, z, P[18], P[19], P[20], wing(look, t, s, P[21], 0.93 + 0.14 * P[7], P[8]), 1, P[17], size);
   }
 }
 // the point of wire w a share k along it, with the same bends that the shader of js/mod/cables.js gives the strand

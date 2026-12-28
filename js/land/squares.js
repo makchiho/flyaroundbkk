@@ -2,6 +2,16 @@
 export const STEPS = [1, 2, 4, 8, 16],
   M = 32, // meshes along a side
   W = M + 1;
+/** a quarter of a square, the south-western one, with every `by`th corner */
+export function quarter(by) {
+  const I = [];
+  for (let j = 0; j < M / 2; j += by)
+    for (let i = 0; i < M / 2; i += by) {
+      const [a, b, c, d] = [j * W + i, j * W + i + by, (j + by) * W + i + by, (j + by) * W + i];
+      I.push(a, b, c, a, c, d);
+    }
+  return I;
+}
 /** the triangles of a square with every `by`th corner in its middle, as numbers of a mesh of 33 x 33 */
 export function corners(by) {
   const I = [],
