@@ -15,5 +15,7 @@ export const desk = {
   inside: (E0, N0, E1, N1, k, n = 80) => ask('inside', { E0, N0, E1, N1, k, n }),
   /** { provinces: [{ id, en, th, box, rings: [Float32Array of E, N, ...] }], districts: [...] } or null */
   areas: () => ask('areas', {}),
+  /** The nearest of some kinds of places, see Finder.sort */
+  sort: (E, N, what, n = 8) => ask('sort', { E, N, like: what, n }),
   near: (E, N, r, n = 12) => ask('near', { E, N, r, n }),
 };

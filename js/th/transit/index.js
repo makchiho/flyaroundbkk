@@ -521,7 +521,7 @@ function shaftsUp() {
 }
 /** builds a model of the worker's PLACES at country metres E, N and height h, its x axis in direction a (radians, east to north) */
 export async function stand(key, name, how, e, n, h, a, into = houses) {
-  const d = await ask('place', { name, how, table: table() });
+  const d = await ask('place', { name, how, table: await table() });
   if (wanted.get(key) !== 'asked') return;
   if (d.solid) solid.add('transit ' + key, { x: e - O.x, y: h, z: -n - O.z, yaw: a, ...d.solid });
   // turned here once, for the mesh they all share knows no turns
@@ -560,7 +560,8 @@ export function pool(name, lod) {
   if (p === undefined) {
     pools.set(k, null);
     p = null;
-    ask('car', { name, lod, table: table() })
+    table()
+      .then((t) => ask('car', { name, lod, table: t }))
       .then((d) =>
         later(() =>
           pools.set(
@@ -759,6 +760,7 @@ export async function init() {
   });
   parts.push(bloom({ line: () => transit.lines.find((l) => l.id === 'buayai'), slim: small() }));
   transit.ready = true;
+  table().catch(tell); // its words are laid out now, before the first signal or train wants them
   // for whoever plays: getting on, and flying oneself
   if (transit.play !== false)
     Promise.all([import('./ride.js'), import('./wings.js'), import('../../play/index.js')]).then(([r, a, { play, walk }]) => {

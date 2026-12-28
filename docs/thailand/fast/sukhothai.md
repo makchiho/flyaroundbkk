@@ -49,7 +49,7 @@ moment, and after a clean-up. Where there are three numbers, three runs.
 | erawan-falls | 560, 560, 560 | 710, 630, 660 | 92, 79, 85 | 985, 981, 1035 | 642, 630, 657 |
 | si-satchanalai | 380 | 540 | 96 | 1007 | 649 |
 
-The highest moment is 200 to 600 MB above what is really held: what has been thrown away and not collected yet. It comes while the page and the land are being set up.
+The highest moment is 200 to 600 MB above what is left after a forced clean-up. What that is: see "What lies there at the highest moment".
 Still over a limit: Nakhon Pathom in everything; the dearest frame of Thi Lo Su and the rafts; calls at the bridge over the Kwai (213 in the dearest frame); the highest moment at eight of the eleven.
 
 ## What was done
@@ -76,3 +76,20 @@ at 18:00, so one picture had them and the other not; the old state taken again h
 - For whoever owns them, at every one of the eleven places: the birds are drawn with 23.7k triangles, always the same number (js/mod/air.js, by its attributes); the person one
   plays has 14k and is drawn a second time for the shadow; in the hills the land takes 260 to 280k for the eye and up to 100k more for the shadow. At Nakhon Pathom: `plants 0` 81k in
   one call, `cell road` 70k, `cell box` 70k and again 60k for the shadow, `road cables 3` 30k.
+
+## What lies there at the highest moment
+
+An earlier version of this page called the whole difference garbage that is not collected yet. That was a guess, and only a part of it is so. One run each, Thi Lo Su
+unless said otherwise.
+
+- When: the first high moment comes 10 to 14 s after opening, before the place stands (953 MB at Thi Lo Su, 1035 at Phi Phi). A second one, as high, while the land arrives.
+- By the browser's own account (`tools/dev/sukhothai/account.cjs`, packed): at 892 MB the arrays had 286, the scripts' heaps 172, 64 of them young things in the page
+  alone. At the end, before any forced clean-up, 258 and 97. So the scripts leave some 75 MB lying, the arrays some 30 to 40.
+- Between two looks ten seconds apart the process went from 892 to 711 MB while all that is accounted for stayed the same. These 180 MB are short-lived and in no allocator's
+  account; what they are is NOT found. Pictures being unpacked are a part at most (`pictures.cjs`, unpacked page): at Phi Phi the process is at 870 MB with none open
+  and near 1000 with seven or eight, at Thi Lo Su there is no clear link.
+- Who makes most (`thrown.cjs`, unpacked, arrays and pictures from 8 KB on, from opening until everything stands): the land's worker 1.28 GB at Thi Lo Su, 1.67 at Nakhon Pathom, 2.13 at
+  Phi Phi; the page 0.37 to 0.43; static.js 0.09; the smith 0.02 to 0.11. The worker gives nearly all of it back by hand: at its highest 80 MB lay there, 64 to 77 of them needed.
+  In the page 175 lay there, 126 were needed: `joined` of `farSheet` (js/engine.js:950) 30, `openTex` (js/engine.js:1792) 11.
+- Work rather than memory, in js/land/paint.js: the same satellite pictures are unpacked again and again, 17 MB each, for one quarter each time (`cut`, `shown`): 46 pictures at
+  Thi Lo Su, 78 at Phi Phi.
