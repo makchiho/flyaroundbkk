@@ -15,6 +15,7 @@ import { beds, BRIDGE, TUNNEL } from './roadbed.js';
 import { raise, gentle } from './flyover.js';
 import { aside, rim, ROOM } from './aside.js';
 import { DOOR } from './next/aside.js';
+import { openCanals } from './next/canal.js';
 import { S, rough, next } from './next/index.js';
 import { mend } from './seam.js';
 import { meets } from './meets.js';
@@ -980,6 +981,7 @@ if (self.name !== 'static')
       let tr = [];
       if (among) (lines ??= new BroadcastChannel('squares')).postMessage(among); // js/static.js may have the line now
       if (!T) return self.postMessage({ id, no, cells, plans: [], bytes: 0 });
+      if (!W) openCanals(T, id); // first: it counts the houses as they come from the file
       if (!W) await fold(T, id); // the elevated stations of js/th/transit take the place of the map's
       if (!W) (mend(T, tx, ty), broaden(T, tx, ty));
       let round = new Map(); // the streets of the tiles next door

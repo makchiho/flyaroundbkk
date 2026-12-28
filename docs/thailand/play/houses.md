@@ -12,6 +12,7 @@ How bad: 1 stops one or looks broken, 2 disturbs, 3 small. Tools: `tools/dev/hou
 | signs and shop fronts after arriving, middling phone (four times slower than this machine) | Yaowarat, Khao San, Sukhumvit | they hang after 37, 32 and 29 s, behind the work for streets far away | 1 | 6, 4 and 6 s |
 | Khao San at half past eight in the evening, phone, 15, 40 and 90 m | Khao San Road | a dark lane with hardly a sign | 2 | every house has upright signs with light |
 | the same | Khao San Road | nobody walks there although it is closed to cars | 2 | open: whoever has the crowds |
+| jet-ski into the canal off Charoen Nakhon Road (found by player-desk) | -2078, -2094 | a small house floats across the whole canal; 4,650 such houses in Bangkok | 1 | left out, `js/next/canal.js`; about 480 of more than 150 m² still stand across one |
 
 Not played yet: walking and driving along the fronts with keys and touch, a car glancing off a front, awnings and steps that catch a car, the drive in
 Hat Yai, the remaining 2,400 streets.

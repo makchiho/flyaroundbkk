@@ -1,4 +1,5 @@
 // node tools/test/aside.mjs : no house stands on a main street (js/aside.js). Says `aside ok`
+import { table } from '../../js/data.js';
 import assert from 'node:assert/strict';
 import { aside } from '../../js/aside.js';
 // a street along x through the middle of the first cell, 10 m wide, and houses at [x, y from its middle line, length, width]
@@ -105,5 +106,13 @@ assert.equal(T.c[0][4], T.px.length);
   const { fresh } = await import('../next-aside.mjs'),
     { DOOR } = await import('../../js/next/aside.js');
   assert.deepEqual(await fresh(), DOOR, 'js/next/aside.js is old: node tools/next-aside.mjs');
+}
+// the house that floated across the mouth of a canal off Charoen Nakhon Road, and that the list still fits the file
+{
+  const { openCanals } = await import('../../js/next/canal.js'),
+    T = await table(new URL('../../data/t4_5.png', import.meta.url).href);
+  assert.ok(T.bl[37284] > 0);
+  assert.ok(openCanals(T, '4_5') > 100, 'js/next/canal.js is old: node tools/next-canal.mjs');
+  assert.equal(T.bl[37284], 0);
 }
 console.log('aside ok');
