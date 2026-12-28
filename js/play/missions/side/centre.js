@@ -118,7 +118,7 @@ export default [
         waits: 70,
         stops: [
           [0.36, 12],
-          [0.88, 12, 90],
+          [0.95, 12, 90],
         ],
         lost: 'lost',
         r: 14,
