@@ -84,11 +84,12 @@ export function auto(id, o = {}) {
               ahead = s.do !== 'race' && path(r, me);
             H.steer = Math.max(-1, Math.min(1, off * 1.6));
             // the speed a careful driver allows: bends seen 80 m ahead, whoever is on that road, the end of the way, what the story asks for
-            let most = s.keep ? (0.35 * s.keep[0] + 0.65 * s.keep[1]) / 3.6 : s.lane ? 4.5 : 15;
+            let most = s.keep ? (0.35 * s.keep[0] + 0.65 * s.keep[1]) / 3.6 : s.lane ? 4.5 : s.hush ? s.hush * 0.9 : 15;
             if (s.do === 'race') most = Math.abs(off) > 0.5 ? 4 : 11;
             else {
               const slow = (d, end) => Math.sqrt(end * end + 2 * 1.9 * Math.max(0, d));
               most = Math.min(most, Math.abs(off) > 0.7 ? 4 : Math.abs(off) > 0.35 ? 7 : 99);
+              if (s.stop && !ahead) most = Math.min(most, slow(d - 5 - v, 0));
               for (const p of ahead || []) most = Math.min(most, slow(p.s - 4 - v * 0.5, p.v));
               let room = ahead ? free(me, ahead) : { d: clear(me), v: 0 };
               // whoever stands at the edge is driven round, slowly, if there is room beside them; back into the lane only when they are behind
