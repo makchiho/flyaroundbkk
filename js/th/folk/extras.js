@@ -14,12 +14,14 @@ vec3 pressed(vec3 p, vec2 at) { vec3 c = vec3(0., at.x, at.y), q = (p - c) / SKU
 // rows from the crown down: [how wide (1 = the skull), height over the band, brim: metres outward]; peak: how far it stands out in front
 const HATS = {
   cap: { rows: [[0.02, 0.107], [0.45, 0.103], [0.76, 0.088], [0.96, 0.056], [1.04, 0.022], [1.05, -0.004], [1.02, -0.008]], peak: 0.088 },
+  backcap: { rows: [[0.02, 0.107], [0.45, 0.103], [0.76, 0.088], [0.96, 0.056], [1.04, 0.022], [1.05, -0.004], [1.02, -0.008]], peak: 0.088, back: true },
+  kapiyoh: { rows: [[0.02, 0.112], [0.6, 0.11], [0.86, 0.102], [0.97, 0.082], [1.02, 0.03], [1.04, 0.0], [1.02, -0.004]] },
   bucket: { rows: [[0.02, 0.108], [0.68, 0.106], [0.86, 0.096], [1.0, 0.03], [1.04, 0.008], [1.06, -0.02, 0.04], [1.06, -0.024, 0.039], [1.04, 0]] },
   sun: { rows: [[0.02, 0.112], [0.6, 0.11], [0.84, 0.098], [1.0, 0.044], [1.05, 0.016], [1.06, 0.006, 0.05], [1.06, -0.01, 0.1], [1.06, -0.014, 0.099], [1.04, 0.008]], band: 3 },
   ngob: { rows: [[0.02, 0.172], [0.62, 0.168], [0.82, 0.156], [1.1, 0.105], [1.2, 0.075, 0.03], [1.2, 0.045, 0.085], [1.2, 0.022, 0.12], [1.2, 0.016, 0.118], [1.2, 0.07, 0.02]] },
   hardhat: { rows: [[0.02, 0.128], [0.4, 0.124], [0.75, 0.108], [1.0, 0.068], [1.1, 0.018], [1.1, 0.01, 0.014], [1.1, 0.006, 0.013], [1.06, 0.008]], peak: 0.035 },
 }; // prettier-ignore
-function hat({ rows, peak = 0, band = -1 }) {
+function hat({ rows, peak = 0, band = -1, back = false }) {
   const s = new Shape(),
     n = 20,
     spot = ([wide, y, out = 0], i) => {
@@ -46,14 +48,19 @@ function hat({ rows, peak = 0, band = -1 }) {
       s.index.push(a, b, a + 1, a + 1, b, b + 1);
     }
   if (peak) {
-    // a tongue in front, bent down at its sides
+    // a tongue in front, bent down at its sides; or over the neck
     const m = 10,
+      to = back ? -1 : 1,
       at = s.pos.length / 3;
     for (let j = 0; j <= 3; j++)
       for (let i = 0; i <= m; i++) {
         const a = (i / m - 0.5) * 2 * 1.15,
           out = (j / 3) * peak * cos(a * 1.25) ** 0.7;
-        s.dot([sin(a) * (0.106 + out * 0.6), 0.012 - (j / 3) * 0.012 - a * a * 0.012, cos(a) * 0.138 + out], [0, 1, 0.25], ANY);
+        s.dot(
+          [to * sin(a) * (0.106 + out * 0.6), 0.012 - (j / 3) * 0.012 - a * a * 0.012, to * (cos(a) * 0.138 + out)],
+          [0, 1, 0.25 * to],
+          ANY,
+        );
       }
     for (let j = 0; j < 3; j++)
       for (let i = 0; i < m; i++) {

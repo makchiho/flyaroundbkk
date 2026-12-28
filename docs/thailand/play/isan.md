@@ -10,7 +10,8 @@ eastern Northeast. "Keys" means: a robot decides where to go, but its hands pres
 | isan/doors | computer, keys | to the card; the drive up, the scene and the picture looked at |
 | isan/rocket, isan/morlam | computer, keys | from the first word to the card; every scene looked at |
 | the others | computer | not yet |
-| all eight | iPhone | not yet |
+| isan/ring | iPhone, thumbs | from the first word to the card; every scene looked at |
+| the other seven | iPhone | not yet |
 
 | where | what was wrong | kind | |
 | --- | --- | --- | --- |
@@ -26,3 +27,5 @@ eastern Northeast. "Keys" means: a robot decides where to go, but its hands pres
 | rocket | a farm truck waits behind a parked van for a minute and a half | – | the robot's driving; by hand one goes round it |
 | morlam | "Five hundred people waiting to dance", "People all along the shore", "Park next to the stage": there are no people and no stage | 2 | mended: words for what is there, and three who dance at the end |
 | morlam | Aeow says the best line of the story with her back to the camera | 2 | mended |
+| ring | "His hat is on backwards", four times, and he had no hat | 1 | mended: the painted figures wear caps back to front and the round cap of the south (`extras.js`) |
+| ring | the old man jumps up in his boat as one rows towards him, and stands there while he is spoken to | 2 | mended for every story: whoever plays a part is not frightened by who comes to meet them (`aside` in mind.js) |

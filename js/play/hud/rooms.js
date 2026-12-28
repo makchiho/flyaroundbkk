@@ -95,7 +95,7 @@ export function together(box, api) {
         if (!alone) O.meet();
         // straight from the link: the first page says who is there and leads to them
         if (!alone && O.room && (play.mode === 'fly' || play.mode === 'map')) return api.close();
-        else {
+        if (alone) {
           if (O.invited) O.leaveRoom();
           O.setAlone(true);
         }

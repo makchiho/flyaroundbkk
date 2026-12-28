@@ -410,7 +410,7 @@ function safety(dt, i, v, fast) {
     [x, y, z] = b.p;
   on.since = (on.since || 0) + dt;
   const fine = S.water ? rig.afloat > 0.3 && !rig.aground : rig.wheels.every((w) => w.on && w.kind !== 'water') && b.R[4] > 0.9;
-  if (on.since > 0.8 && fine && fast > 2) {
+  if (on.since > 0.8 && fine && fast > 2 && !vehicles.walled(x, y, z)) {
     on.since = 0;
     const [E1, N1] = toCountry(x, z);
     good.push({ E: E1, N: N1, y: y - S.cg[1] + 0.1, a: b.heading, id: on.id });
@@ -421,11 +421,21 @@ function safety(dt, i, v, fast) {
   // an island, against a wall, over a kerb. Whoever can simply go the other way is left alone longer. Another car is pushed out of the way, and takes a little longer
   const push = I.brake ? 0 : I.gas > 0.5 ? 1 : I.back > 0.5 ? -1 : 0;
   if (!on.hung || hypot(x - on.hung.x, z - on.hung.z) > 1 || on.phase !== 'go') on.hung = { x, z, t: 0 };
-  else if (push && fast < 0.7) on.hung.t += ahead(x, z, cos(b.heading) * push, -sin(b.heading) * push) ? dt / 2.5 : dt;
+  else if (push && fast < 0.7) on.hung.t += ahead(x, z, cos(b.heading) * push, -sin(b.heading) * push) ? dt / 1.4 : dt;
   if (on.hung.t > 2.2 && (on.hung.t > 6 || !clear(-push))) {
     on.hung = null;
     say('Free again', 'หลุดแล้ว');
     return loose();
+  }
+  // squeezed through between two walls into a house: it does not stay there
+  if (!S.water && (on.looked = (on.looked || 0) + dt) > 1) {
+    on.looked = 0;
+    on.shut = vehicles.walled(x, y, z) ? (on.shut || 0) + 1 : 0;
+    if (on.shut > 3) {
+      on.shut = 0;
+      say('Free again', 'หลุดแล้ว');
+      return loose();
+    }
   }
   on.sunk = !S.water && rig.wading > 0.95 ? (on.sunk || 0) + dt : 0;
   const under = solid.ground(x, z, y + 1).y - y;
