@@ -25,6 +25,19 @@ async function look(where) {
   const L = await p.evaluate(
     ([LEAST, insets]) => {
       const out = [];
+      // two that lie on each other: one of them is hit by mistake
+      const V = [...document.querySelectorAll('#hud button')].filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })), // prettier-ignore
+        call = (e) => (e.textContent.trim() || e.getAttribute('aria-label') || e.className).slice(0, 30);
+      V.forEach((e, i) => {
+        const a = e.getBoundingClientRect();
+        for (const f of V.slice(i + 1)) {
+          const c = f.getBoundingClientRect(),
+            [l, r, t, u] = [Math.max(a.left, c.left), Math.min(a.right, c.right), Math.max(a.top, c.top), Math.min(a.bottom, c.bottom)]; // prettier-ignore
+          if (r - l < 5 || u - t < 5) continue;
+          const top = document.elementFromPoint((l + r) / 2, (t + u) / 2);
+          if (e.contains(top) || f.contains(top)) out.push([call(e), `lies on "${call(f)}"`]);
+        }
+      });
       for (const e of document.querySelectorAll('button, a[href], input, select, [role=button], [role=radio], [role=option]')) {
         if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
         let r = e.getBoundingClientRect();
@@ -85,6 +98,22 @@ await look('wheel');
 await p.evaluate(() => (T.over(), T.play.enter('foot', { x: T.play.me.x, z: T.play.me.z, again: true, sudden: true })));
 await wait(30); // the buttons come one after the other (js/play/hud/first.js)
 await look('foot');
+// at a table there are two offers, one of them with long words
+await p.evaluate(() => {
+  const o = { id: 'eat', d: 0, go() {}, also: { by: 'jump', en: 'Stand up', th: 'ลุกขึ้น' } };
+  Object.assign(o, { en: 'Eat', th: 'กิน' });
+  window.LONG = () => Object.assign(o, { id: 'eat-long', en: 'Roast pork and coffee, 80 baht' });
+  T.own = Object.getOwnPropertyDescriptor(T.play, 'offer');
+  Object.defineProperty(T.play, 'offer', { get: () => o, set() {}, configurable: true });
+});
+await wait(4);
+await look('table');
+await p.evaluate(() => void LONG());
+await wait(4);
+await look('table, long words');
+if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+await p.evaluate(() => void (delete T.play.offer, T.own && Object.defineProperty(T.play, 'offer', T.own)));
+await wait(2);
 const menu = p.locator('.h-menu');
 await menu.tap();
 await wait(2);
