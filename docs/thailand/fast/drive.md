@@ -38,6 +38,9 @@ One step of the traffic in Node (`tools/dev/drive/ms-sim.mjs`): 2.4-2.7 -> 0.6 i
 - Streets come in bit by bit, 2 ms a picture: ways, then crossings, then closings, then parked cars. The crossings are tied once for all squares that came
   together. After a jump all at once, as before.
 - What stands along the expressways (up to 20 ms a square) is laid out 2 ms at a time.
+- Whether a point lies in Bangkok's measured district (js/hero/ground.js, asked for every vehicle in sight and every wheel) is remembered by squares of
+  16 m: 266 -> 56 ns a question, the same answer for two million points by chance.
+- With `--names` the bench gives the traffic 1.5 ms a frame on the computer; `frames` had measured 3.4 to 3.7.
 
 ## Does it look the same
 
