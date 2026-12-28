@@ -101,3 +101,10 @@ only at night, Yai Chai Mongkhon by day and at night), Chaiwatthanaram also clos
 | chaiwatthanaram | 507k | 445k | 161 | 1107 |
 
 Still over: Mahathat, Chao Phrom and the river south in triangles, Mahathat in calls, all of them in the highest moment and the card (277 to 338 MB).
+
+**Calls.** They rose with the merge in most places although nothing of the places was added. `js/boxes.js` now draws the painted houses of a cell in up to 8 stretches (4 in
+the shadow maps) instead of whole; at Chaiwatthanaram `cell box` and `far box` take 7 to 9 calls a pass (`frame-split.cjs`, unpacked page). It fits, but was not
+measured with and without.
+
+**Textures of the places' own**: none larger than a phone shows. At five of them (Mahathat, Phutthaisawan, Chaiwatthanaram, Sam Yot, Chao Phrom) there is one sheet for
+signs of 1024 x 128 and small tables of numbers; the reliefs (256 x 256 x 33) are the kit's. Nothing to gain there for the card.
