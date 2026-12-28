@@ -17,7 +17,7 @@ import * as desk from './js/sound/mixer.js';
 import { Switch } from './js/sound/switch.js';
 const s = new Switch(desk, (on) => desk.glide(desk.main.gain, on ? 0.8 : 0, 0.1));
 window.desk = desk; window.button = s; window.answers = [];
-document.getElementById('snd').onclick = async () => answers.push(await s.press(undefined, false));
+document.getElementById('snd').onclick = async () => answers.push(await s.press(undefined, !!window.phone));
 const wave = new Float32Array(8192);
 // one kind of sound after the other: a bed of the worker, then an engine
 window.hear = async (what) => {
@@ -131,6 +131,13 @@ const CASES = {
     },
     again: 'elsewhere',
   },
+  // an iPhone, when a call comes in or the screen is locked. `take()` takes the sound away, `give()` says that the call is over
+  'is interrupted, and may go on by itself': { does: () => interrupted('by itself'), taken: 'itself' },
+  'is interrupted until the next touch': { does: () => interrupted('touch'), taken: 'touch' },
+  'says that it runs and stands still': { does: () => interrupted('still'), taken: 'itself' },
+  'never comes back from it': { does: () => interrupted('never'), taken: 'touches' },
+  // and a phone that is switched off holds nothing
+  'is a phone': { does: () => (window.phone = true), phone: true, rate: 24000 },
   // what went wrong once must not be wrong for ever
   'loses the worker the first time': {
     does() {
@@ -167,6 +174,38 @@ for (const [name, c] of Object.entries(CASES)) {
           window.inside = touched;
         }
       };
+      window.interrupted = (how) => {
+        const B = window.AudioContext;
+        let first = null;
+        window.AudioContext = class extends B {
+          constructor(o) {
+            super(o);
+            first ??= this;
+          }
+          get state() {
+            return this.gone && this.gone !== 'still' ? 'interrupted' : this.gone ? 'running' : super.state;
+          }
+          suspend() {
+            if (this.gone === 'still') this.lain = true;
+            return super.suspend();
+          }
+          resume() {
+            const may =
+              !this.gone ||
+              (!this.call &&
+                (this.gone === 'by itself' || (this.gone === 'touch' && touching()) || (this.gone === 'still' && this.lain)));
+            if (!may)
+              return this.call ? Promise.reject(new DOMException('interrupted', 'InvalidStateError')) : new Promise(() => {});
+            this.gone = null;
+            return super.resume();
+          }
+        };
+        window.take = () => (
+          AudioContext.prototype.__proto__.suspend.call(first),
+          Object.assign(first, { gone: how, call: true })
+        );
+        window.give = () => (first.call = false);
+      };
       Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' }, configurable: true });
     });
     await p.addInitScript(`(${c.does.toString().replace(/^does\(/, 'function does(')})()`);
@@ -199,6 +238,46 @@ for (const [name, c] of Object.entries(CASES)) {
       engine = await p.evaluate("hear('engine')");
     assert(bed > 0.001, `no bed: ${bed}`);
     assert(engine > 0.003, `no engine: ${engine}`);
+    if (c.taken) {
+      const was = await p.evaluateHandle('desk.ctx'),
+        goes = async () => {
+          const t = await p.evaluate('desk.ctx?.currentTime ?? 0');
+          await p.waitForTimeout(400);
+          return p.evaluate((t) => desk.ctx?.state === 'running' && desk.ctx.currentTime > t, t);
+        };
+      await p.evaluate('take()');
+      await p.waitForTimeout(2600);
+      assert(!(await goes()), 'it was not taken away');
+      await p.evaluate('give()');
+      let touches = 0,
+        back = false;
+      for (const t = Date.now(); !back && Date.now() - t < 14000;) {
+        if (c.taken !== 'itself') {
+          await p.click('#else');
+          touches++;
+          await p.waitForTimeout(1500);
+        }
+        back = await goes();
+      }
+      assert(back, 'it did not come back');
+      assert(c.taken !== 'touch' || touches === 1, `it took ${touches} touches`);
+      assert.equal(
+        await p.evaluate((was) => was !== desk.ctx, was),
+        c.taken === 'touches',
+        'built afresh only when nothing else helps',
+      );
+      assert((await p.evaluate("hear('bed')")) > 0.001 && (await p.evaluate("hear('engine')")) > 0.003, 'silent afterwards');
+    }
+    if (c.phone) {
+      assert((await p.evaluate('desk.count.bytes')) > 0);
+      assert.equal(await press(), false);
+      await p.waitForTimeout(1300);
+      assert.equal(await p.evaluate('desk.ctx'), null, 'the context is still there');
+      assert.equal(await p.evaluate('desk.count.bytes + desk.stock().length'), 0);
+      assert.equal(await p.evaluate('navigator.audioSession.type'), 'auto', 'the music of others may go on');
+      assert.equal(await press(), true);
+      assert((await p.evaluate("hear('bed')")) > 0.001 && (await p.evaluate("hear('engine')")) > 0.003, 'silent the second time');
+    }
     // off, and on again
     assert.equal(await press(), false);
     assert.equal(await press(), true);

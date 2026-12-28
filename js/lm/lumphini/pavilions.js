@@ -4,6 +4,8 @@ import { stamp } from '../bridges/mason.js';
 import { limb } from '../bridges/figures.js';
 import { S, PI, cos, sin, max, STONE, RED, WOOD, STEEL, WARM } from './make.js';
 import { roof, house, curl, tent, posts, plinth, box2, ringOf } from './make.js';
+import { mound } from './lay.js';
+const { hypot, min } = Math;
 const rad = (a) => (a * PI) / 180;
 const dim = (k) => WARM.map((c) => c * k);
 const LACQUER = 0xa32a1c,
@@ -274,7 +276,9 @@ export function huts(b, near) {
     [1236.7, -1247.5, 0, 5.4, 5.4, 3.2, 0xe9e2d0, 0xa8432c, 0],
   ]) {
     if (near && !near(x, y)) continue;
-    b.push().at(x, y, rad(a));
+    // as high as the lowest of its corners on the palm mound
+    const d = hypot(l, w) / 2;
+    b.push().at(x, y, rad(a), min(...[0, 1, 2, 3].map((k) => mound(x + d * cos(k * 1.57 + 0.6), y + d * sin(k * 1.57 + 0.6)))));
     const mat = r === 0x9d9a90 || r === 0x7b8a86 ? S.lead : S.tile;
     if (kind === 1) {
       // open shelter with benches
