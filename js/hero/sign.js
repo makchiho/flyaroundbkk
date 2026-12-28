@@ -5,6 +5,7 @@ import { hooks } from '../hooks.js';
 import { home } from '../land/frame.js';
 import { COMMON } from '../glsl.js';
 import { WIN } from '../shade/common.js';
+import { Afield } from '../afield.js';
 import { SURFACE } from './surface.js';
 import { ROOMS } from './rooms.js';
 import { lights } from './pool.js';
@@ -83,6 +84,9 @@ const loadFonts = async () => {
     new Promise((r) => setTimeout(r, 2500)),
   ]);
 };
+// sent for as soon as this file is there, while the streets are still on their way: a host of its own, and the signs wait for it
+const lettering = globalThis.document?.fonts && !/[?&]nohero\b/.test(globalThis.location?.search) ? loadFonts() : null;
+lettering?.catch(() => {}); // told where it is waited for
 const font = (px, f = 0, wgt = 500) => `${wgt} ${px}px ${FACES[f]}, Kanit, Loma, 'Leelawadee UI', Thonburi, sans-serif`;
 // largest type that fits a box
 function fit(c, text, x, y, w, h, f = 0, wgt = 500, align = 'center', tube = false) {
@@ -743,7 +747,7 @@ export class Signs {
     this.screens = [];
     for (let i = 0; i < 8; i++)
       (lights.uLP.value.push(new THREE.Vector4(0, -1e5, 0, 1)), lights.uLC.value.push(new THREE.Vector3()));
-    await loadFonts();
+    await (lettering || loadFonts());
     this.atlas.fascias();
     this.words = v(
       WORDS.map((t) => {
@@ -855,7 +859,13 @@ export class Signs {
       g.instanceCount = rows.length;
       delete g._maxInstanceCount; // else three.js keeps the length of the first list and leaves out signs that arrive later
     };
-    if (this.rows.length) inst(this.g, this.rows, ['iA', 'iB', 'iU', 'iC', 'iE'], 20);
+    if (this.rows.length) {
+      this.g.dispose();
+      delete this.g._maxInstanceCount;
+      const across = (a, i) => Math.max(a[i + 4], a[i + 5]) * 1.5; // with its halo
+      this.list = new Afield(this.g, new Float32Array(this.rows.flat()), 20, ['iA', 'iB', 'iU', 'iC', 'iE'], across, true);
+      if (this.eye) this.list.update(this.eye); // no picture without them
+    }
     this.mesh.visible = this.rows.length > 0;
     if (this.pools.length) inst(this.lg, this.pools, ['iA', 'iC'], 8);
     if (this.points.length) {
@@ -875,6 +885,8 @@ export class Signs {
     const now = performance.now(),
       frame = now - (this.last ?? now);
     this.last = now;
+    this.eye = eye;
+    this.list?.update(eye);
     this.atlas.work(Q.landing || Q.blind ? 90 : Math.min(90, Math.max(6, frame / 6)));
     this.atlas.settle();
     const night = G.uNight.value > 0.02;

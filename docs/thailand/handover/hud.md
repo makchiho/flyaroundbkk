@@ -72,6 +72,11 @@ Never seen: the first minute with a gamepad, the hint for one's phone held sidew
 - Flying has a goal (`js/play/hud/tour.js`): "Fly to Wat Arun" with the distance, a mark over it, the same on the small map; there, one line says what it is and 11 s later the next near place is named. Quiet during a story, with a goal of one's own, or after "Hide". Stations, airports and the Grand Palace are left out. Test: `tools/test/tour.mjs`. Seen in the game upright, sideways and on a computer; the arrival seen by setting the tuk-tuk down near the place, not by flying there.
 - `node tools/dev/hud/thumbs.mjs [side]`: opens every screen of the real page on a phone and fails when anything to touch is under 44 points, under the notch or on the home bar (last run: 154 things upright, 264 sideways, none wrong). It also fails when two buttons lie on each other, with two offers at a table (`touch.js`: the second stands over the first, on a phone on its side left of it). Run it after every change to play.css.
 - Seen in the game, by key and by thumb: breakfast in Trang, order at the counter, sit, "Eat" with "Stand up" beside it, stand up. Seen on a phone sideways: "Walk to the tuk-tuk" goes away beside the tuk-tuk and comes back once one has walked past it.
+- `tools/test/firsttouch.mjs` (about a minute): the real page as a phone, nothing drawn. From each word of the start screen a tap and then a thumb: the first story
+  and Fly are steered within a second, Walk walks (a thumb that is down before one stands counts), Drive drives and turns. It saw both faults of 28 December.
+- `tools/dev/hud/cost.mjs`: what the interface costs per frame, and who asked for it; numbers in `docs/thailand/fast/hud.md`. Never ask the page for a size inside a
+  frame (`innerWidth`, `clientWidth`, `ctx.font =`): use `size.js`, or keep it. `titles.mjs` now also reads the names the map draws itself, at 360 px.
+- Aboard a train, a bus or somebody else's tuk-tuk the task says where it goes (`aboard()` in index.js).
 - `node tools/dev/hud/titles.mjs [folder for pictures]`: puts the name of every story, race and station (English and Thai, 360 and 390 points) into the button of the offer, the task, the pay, the first picture, the card at the end, the book, the radio on the screen and in the menu; fails above two lines (one on the small radio), when cut off, hidden or beyond the edge. Run it when a name changes. It is the test page with the names put in, not a played story.
 - A small touch screen keeps its buttons when a key is pressed (input.js `used`); a tablet with a keyboard goes over to keys.
 - Whoever chooses a far place before the first minute is over is out of it at once (first.js, 600 m from START): name and small map are there on arrival. From the link to the temple on Doi Suthep it is three touches: Anywhere, the place, Walk.
@@ -189,3 +194,12 @@ Never seen: the first minute with a gamepad, the hint for one's phone held sidew
 10. Search by voice of the street: "ร้านก๋วยเตี๋ยวใกล้ฉัน", "beach near Krabi"; the kinds are in the data, the words are not.
 
 Postcards, `docs/thailand/shots/`: `hud-1.jpg` Yaowarat at dusk with the way on the road (`play.sh`, real city), `hud-2.jpg` the way from Bangkok to Mae Hong Son with visited provinces (`shots.sh OUT journey`), `hud-3.jpg` the bends up to Doi Suthep in the morning.
+
+## The search of the map: everyday words
+
+- `js/play/hud/daily.js`: "coffee", "food", "clothes", "toilet", "7-eleven", "hotel", "beach" ... lead to the nearest one that is there: stands along the streets that are loaded
+  (`hooks.stalls`, 1 to 2 km round one), beds, and places of that kind (`desk.sort`). What is open comes first; if there is none, that is said. New words go into the list `DAILY`.
+- `sure` leaves out places without a rank: the list of businesses has beaches of Krabi in the middle of Bangkok. The search by name still finds those.
+- Names (`finder.js`): whole words before beginnings of words before likenesses; within 3 km a little before all others; one word that is only alike by its sound must be nearly the same by
+  its letters. Test: `tools/test/find.mjs`.
+- "Turn round" (`behind()` in way.js): the way goes on behind whoever stands or drives slowly; it goes when they look half way round.

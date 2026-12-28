@@ -209,6 +209,48 @@ for (const k of ['dog', 'cat', 'hen', 'macaque', 'goat']) {
     const [w0] = phases(b, 5000), [w1] = phases(b, 5290), u = w0 + b.a * 1.5 * 290; // prettier-ignore
     if ([1, 2.3, 0.83, 2.9, 1.3, 4.1].some((k) => abs(Math.sin(k * u) - Math.sin(k * w1)) > 1e-6)) { ok(0, 'a swallow leaps when its phases are taken again'); break; } // prettier-ignore
   }
+  // who is not in the picture is not flown, and everybody in it flies as if there were no picture at all
+  {
+    let wrong = 0, all = 0, shown = 0; // prettier-ignore
+    for (const [id, K] of Object.entries(KIND))
+      if (K.air && !['cross', 'glow'].includes(K.air) && Array.isArray(K.n))
+        for (let k = 0; k < 40; k++) {
+          const h = { id, K, n: K.n[1], seed: k * 37 + 5, x: 100, y: 20, z: -50, wires: null },
+            flown = (seen) => {
+              const L = [];
+              fly(h, { T: 1000 + k * 13.7, hour: 12, w: { ground: () => 3 }, cool: false, seen }, (...a) => L.push(a), () => {}); // prettier-ignore
+              return L;
+            },
+            a = flown(null),
+            b = flown((x, y, z, r) => x + r > 100).map(String),
+            has = new Set(a.map(String));
+          ((all += a.length), (shown += b.length));
+          wrong += b.filter((q) => !has.has(q)).length + a.filter((q) => q[1] > 100 && !b.includes(String(q))).length;
+        }
+    ok(all > 2000 && shown < all * 0.75 && !wrong, `birds out of the picture: ${shown} of ${all} flown, ${wrong} wrong`);
+  }
+  // of those far off the way they look is asked only every fourth picture: they are where they would be all the same, and look nearly so; near ones exactly
+  for (const far of [0, 200]) {
+    let off = 0, turned = 0, all = 0, late = 0; // prettier-ignore
+    for (const [id, K] of Object.entries(KIND))
+      if (K.air && !['cross', 'glow'].includes(K.air) && Array.isArray(K.n))
+        for (let k = 0; k < 12; k++) {
+          const [a, b] = [0, 1].map(() => ({ id, K, n: K.n[1], seed: k * 37 + 5, x: 100, y: 20, z: -50, wires: null }));
+          for (let i = 0; i < 90; i++) {
+            const L = [], M = [], c = { T: 1000 + k * 13.7 + i / 60, hour: 12, w: { ground: () => 3 }, cool: false }; // prettier-ignore
+            fly(a, c, (...q) => L.push(q), () => {}); // prettier-ignore
+            fly(b, { ...c, tick: i, eye: { x: 100 + far, y: 20, z: -50 } }, (...q) => M.push(q), () => {}); // prettier-ignore
+            L.forEach((q, j) => {
+              const p = M[j], d = abs(Math.atan2(sin(q[4] - p[4]), cos(q[4] - p[4]))); // prettier-ignore
+              off = max(off, hypot(q[1] - p[1], q[2] - p[2], q[3] - p[3]));
+              if (hypot(q[1] - 100 - far, q[2] - 20, q[3] + 50) < 110) turned = max(turned, d);
+              all++;
+              if (d > 0.1) late++;
+            });
+          }
+        }
+    ok(off < 1e-9 && turned < 1e-9 && late < all * 0.02, `birds ${far} m off: ${off} m, near ones ${turned}, ${late} of ${all} look another way`);
+  }
   // an ordinary town has a small roost: some of its flocks, none in the fields
   const some = herds.filter((h) => h.throng);
   ok(

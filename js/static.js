@@ -2,6 +2,8 @@
 import { CELL, even, shed } from './avenuelight.js';
 import { table, bytes, grab } from './data.js';
 import { ribbons } from './worker.js';
+import { normals } from './coarse.js';
+import { shores } from './shore.js';
 import earcut from '../lib/earcut.js';
 import { CITY } from './city.js';
 import { GRID, STRIP, own } from './border.js';
@@ -51,7 +53,7 @@ function cuts(b) {
 // Walls carry the distance along the wall. quay lists the river's own banks: x0, y0, x1, y1, and the unit vector that points out over the water.
 async function water() {
   const [T, river, cut] = await Promise.all([
-      table(base + 'water.png'),
+      shores(base),
       optional('river.json').then((r) => r?.json() ?? []),
       optional('watercut.png').then((r) => r && bytes(r).then(cuts)),
     ]),
@@ -230,6 +232,7 @@ async function major() {
             a: new Float32Array(q.a),
             i: new Uint32Array(q.i),
           };
+        if (s === 'e') tr.push((f.up = normals(f.p, f.i)).buffer); // those on pillars are lit from the side too
         out[k][s === 'e' ? 'd' : s] = f;
         tr.push(f.p.buffer, f.a.buffer, f.i.buffer);
       }

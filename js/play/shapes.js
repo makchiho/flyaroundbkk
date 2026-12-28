@@ -153,6 +153,12 @@ export class Box {
     P.z = this.z - u * this.s + w * this.c;
     return true;
   }
+  // height of the roof at u along and w across
+  roof(u, w) {
+    if (this.rise) return this.y1 + this.rise * Math.max(0, 1 - Math.abs(w) / this.hw);
+    if (this.lean) return this.y1 - this.lean * (0.5 - u / (2 * this.hl));
+    return this.y1;
+  }
   cut(R) {
     const ex = R.ax - this.x,
       ez = R.az - this.z,
@@ -176,15 +182,11 @@ export class Box {
     }
     if (a >= b) return 1;
     // the roof may be pitched or slanted: look at the height where the ray comes in and where it leaves
-    const roof = (t) => {
-        if (this.rise) return this.y1 + this.rise * Math.max(0, 1 - Math.abs(w + dw * t) / this.hw);
-        if (this.lean) return this.y1 - this.lean * (0.5 - (u + du * t) / (2 * this.hl));
-        return this.y1;
-      },
-      ya = R.ay + R.dy * a,
+    // (no function in here that shares u and w with this one: they would become objects in every call)
+    const ya = R.ay + R.dy * a,
       yb = R.ay + R.dy * b,
-      ha = ya - roof(a),
-      hb = yb - roof(b);
+      ha = ya - this.roof(u + du * a, w + dw * a),
+      hb = yb - this.roof(u + du * b, w + dw * b);
     if (ya < this.y0) {
       if (yb <= this.y0) return 1;
       a += ((b - a) * (this.y0 - ya)) / (yb - ya);
@@ -305,7 +307,7 @@ export class Outline {
   }
 }
 // where along R it crosses the segment a-b in plan, or 1
-let along = 0; // and where along the segment
+const ALONG = new Float64Array(1); // and where along the segment (a number of its own would be a new object each time)
 function crossing(R, ax, az, bx, bz) {
   const ex = bx - ax,
     ez = bz - az,
@@ -313,8 +315,9 @@ function crossing(R, ax, az, bx, bz) {
   if (Math.abs(d) < 1e-9) return 1;
   const fx = ax - R.ax,
     fz = az - R.az,
-    t = (fx * ez - fz * ex) / d;
-  along = (fx * R.dz - fz * R.dx) / d;
+    t = (fx * ez - fz * ex) / d,
+    along = (fx * R.dz - fz * R.dx) / d;
+  ALONG[0] = along;
   return t >= 0 && t <= 1 && along >= 0 && along <= 1 ? t : 1;
 }
 // A thin wall, railing or bank from a to b; bottom and top may differ between its ends. Pushes away on either side.
@@ -377,7 +380,8 @@ export class Wall {
   cut(R) {
     const t = crossing(R, this.ax, this.az, this.bx, this.bz);
     if (t >= 1 || t < 1e-4) return 1;
-    const y = R.ay + R.dy * t;
+    const y = R.ay + R.dy * t,
+      along = ALONG[0];
     return y > this.a0 + (this.b0 - this.a0) * along && y < this.a1 + (this.b1 - this.a1) * along ? t : 1;
   }
 }
@@ -536,9 +540,7 @@ export class Deck {
 }
 // One triangle of a modelled place: a floor to stand on when it is flat enough, else a wall
 const FLOOR = Math.cos((50 * Math.PI) / 180);
-let NX = 0,
-  NY = 1,
-  NZ = 0;
+const N = new Float64Array([0, 1, 0]); // the normal that was asked for last
 export class Tri {
   constructor(ax, ay, az, bx, by, bz, cx, cy, cz, kind = 'concrete') {
     store(this, 9);
@@ -561,7 +563,7 @@ export class Tri {
   get y1() {
     return Math.max(this.ay, this.by, this.cy);
   }
-  // writes the normal, which looks up, to NX, NY, NZ: asked only of the few that are met, so it is not kept
+  // writes the normal, which looks up, to N: asked only of the few that are met, so it is not kept
   normal() {
     const { ax, ay, az } = this,
       ux = this.bx - ax,
@@ -574,9 +576,9 @@ export class Tri {
       ny = uz * vx - ux * vz,
       nz = ux * vy - uy * vx,
       l = (len3(nx, ny, nz) || 1) * (ny < 0 ? -1 : 1);
-    NX = nx / l;
-    NY = ny / l;
-    NZ = nz / l;
+    N[0] = nx / l;
+    N[1] = ny / l;
+    N[2] = nz / l;
   }
   box() {
     return span([this.ax, this.bx, this.cx], [this.az, this.bz, this.cz]);
@@ -590,6 +592,21 @@ export class Tri {
       this.holds((x0 + x1) / 2, (z0 + z1) / 2)
     );
   }
+  // most of them lie nowhere near a ray that crosses their square: seen without a root, and with a little to spare, so that cut() has the last word
+  misses(R) {
+    const { ay, by, cy } = this,
+      y0 = R.dy < 0 ? R.ay + R.dy : R.ay,
+      y1 = R.dy < 0 ? R.ay : R.ay + R.dy;
+    if ((ay > y1 + 0.01 && by > y1 + 0.01 && cy > y1 + 0.01) || (ay < y0 - 0.01 && by < y0 - 0.01 && cy < y0 - 0.01)) return true;
+    const { ax, bx, cx } = this,
+      x0 = R.dx < 0 ? R.ax + R.dx : R.ax,
+      x1 = R.dx < 0 ? R.ax : R.ax + R.dx;
+    if ((ax > x1 + 0.01 && bx > x1 + 0.01 && cx > x1 + 0.01) || (ax < x0 - 0.01 && bx < x0 - 0.01 && cx < x0 - 0.01)) return true;
+    const { az, bz, cz } = this,
+      z0 = R.dz < 0 ? R.az + R.dz : R.az,
+      z1 = R.dz < 0 ? R.az : R.az + R.dz;
+    return (az > z1 + 0.01 && bz > z1 + 0.01 && cz > z1 + 0.01) || (az < z0 - 0.01 && bz < z0 - 0.01 && cz < z0 - 0.01);
+  }
   holds(x, z) {
     const { ax, az, bx, bz, cx, cz } = this,
       a = (bx - ax) * (z - az) - (bz - az) * (x - ax),
@@ -601,22 +618,22 @@ export class Tri {
   top(x, z, lim) {
     if (this.y0 > lim || !this.holds(x, z)) return NONE;
     this.normal();
-    if (NY < 0.2) return NONE;
-    const y = this.ay - (NX * (x - this.ax) + NZ * (z - this.az)) / NY;
+    if (N[1] < 0.2) return NONE;
+    const y = this.ay - (N[0] * (x - this.ax) + N[2] * (z - this.az)) / N[1];
     return y <= lim ? y : NONE;
   }
   up(x, z, n) {
     this.normal();
-    n[0] = NX;
-    n[1] = NY;
-    n[2] = NZ;
+    n[0] = N[0];
+    n[1] = N[1];
+    n[2] = N[2];
   }
   out(P, r, y, h) {
     if (this.y1 <= y || this.y0 >= y + h) return false;
     this.normal();
-    if (NY > FLOOR) return false;
-    const nx = NX,
-      nz = NZ;
+    if (N[1] > FLOOR) return false;
+    const nx = N[0],
+      nz = N[2];
     // the part of it between y and y + h, seen from above: the nearest point of that
     const n = slice(this, y, y + h);
     if (!n) return false;
@@ -654,18 +671,19 @@ export class Tri {
     return true;
   }
   cut(R) {
+    if (this.misses(R)) return 1;
     this.normal();
-    const d = R.dx * NX + R.dy * NY + R.dz * NZ;
+    const d = R.dx * N[0] + R.dy * N[1] + R.dz * N[2];
     if (Math.abs(d) < 1e-9) return 1;
-    const t = ((this.ax - R.ax) * NX + (this.ay - R.ay) * NY + (this.az - R.az) * NZ) / d;
+    const t = ((this.ax - R.ax) * N[0] + (this.ay - R.ay) * N[1] + (this.az - R.az) * N[2]) / d;
     if (t < 1e-4 || t >= 1) return 1;
     // inside, seen along its widest axis
     const x = R.ax + R.dx * t,
       y = R.ay + R.dy * t,
       z = R.az + R.dz * t,
-      p = Math.abs(NX),
-      q = Math.abs(NY),
-      s = Math.abs(NZ);
+      p = Math.abs(N[0]),
+      q = Math.abs(N[1]),
+      s = Math.abs(N[2]);
     if (q >= p && q >= s) return this.holds(x, z) ? t : 1;
     const side = (ax, ay, az, bx, by, bz) =>
         p >= s ? (by - ay) * (z - az) - (bz - az) * (y - ay) : (bx - ax) * (y - ay) - (by - ay) * (x - ax),

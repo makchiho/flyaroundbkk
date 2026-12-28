@@ -3,9 +3,13 @@
 // URL: a packed page (node tools/build.mjs) for the numbers. --names: takes a profile as well and says which functions the time went to, all in all and in
 // every task over 50 ms; for that the URL of an unpacked checkout, or the names are those of the packer. The profile itself costs time: its numbers are not
 // for the table.
+// --of 'th/houses|mod/signs' (with --names): the functions of these files, milliseconds a frame and the longest each ran at one stretch.
+// --js "code": run in the page before the first way, to compare with something switched off:
+//   --js "(await import(new URL('js/stretch.js', document.baseURI).href)).stretches.on = false" (unpacked checkout)
 // The version that is online (branch main) knows no feet and no car: there --only bangkok,fly. Over Bangkok both fly 110 m high.
 // This machine has no graphics card, so nothing is drawn once the page is open: every order to draw is counted and dropped. What is left is the page's own
-// work, scripts and what they hand to the card. frame: milliseconds of all that runs in a frame's callbacks, middle, slowest hundredth, slowest;
+// work, scripts and what they hand to the card. Triangles, calls and stretches (pieces of one call, WEBGL_multi_draw) are counted at the card's door:
+// E.stat.tris counts whole shapes also where only the stretches in sight are drawn (js/stretch.js). frame: milliseconds of all that runs in a frame's callbacks, middle, slowest hundredth, slowest;
 // Whether water is in sight is asked of the card, which says no here: reflections are not in these numbers (none of the ways runs along water).
 // over 50: tasks longer than that, anywhere on the page's thread, and the longest. Triangles in millions and calls: middle and most of a frame.
 const fs = require('fs'),
@@ -17,39 +21,61 @@ const args = process.argv.slice(2),
 const SECS = +opt('secs', 60),
   ONLY = opt('only', '').split(',').filter(Boolean),
   OUT = opt('out', ''),
+  JS = opt('js', ''),
+  WAYS = JSON.parse(fs.readFileSync(opt('ways', path.join(__dirname, 'ways.json')))), // others: { place: { ref: [lon, lat], car, foot } }
+  TASKS = +opt('tasks', 12), // so many of the longest are told one by one
   NAMES = flag('names'),
+  OF = opt('of', ''),
   [url, who = 'both'] = args;
-const WAYS = JSON.parse(fs.readFileSync(path.join(__dirname, 'ways.json'))),
-  REF = { bangkok: [100.5301, 13.7465], nan: [100.7705, 18.7755], 'doi suthep': [98.9216, 18.805] };
+const REF = { bangkok: [100.5301, 13.7465], nan: [100.7705, 18.7755], 'doi suthep': [98.9216, 18.805] };
 const DO = ['walk', 'drive', 'fly'];
 const at = (L, q) => (L.length ? L[Math.min(L.length - 1, Math.floor(L.length * q))] : 0),
   up = (L) => [...L].sort((a, b) => a - b);
 
 // in the page, before anything else
 const before = () => {
-  const R = (window.__fast = { on: false, still: false, frames: [], long: [], steer: null, dropped: 0 });
+  const R = (window.__fast = { on: false, still: false, frames: [], long: [], steer: null, tris: 0, calls: 0, bits: 0 });
+  const count = (n, mode, times = 1) => {
+    R.tris += (mode === 4 ? n / 3 : mode === 5 || mode === 6 ? n - 2 : 0) * times;
+    R.calls++;
+  };
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (f) =>
     raf((t) => {
       const last = R.frames.at(-1);
-      if (R.on && last?.t !== t) R.steer?.(t); // whoever holds the wheel is not counted
+      if (R.on && last?.t !== t)
+        try {
+          R.steer?.(t); // whoever holds the wheel is not counted, and does not stop the page either
+        } catch (e) {
+          console.error('steer', e.message);
+        }
+      if (R.on && last?.t !== t) R.tris = R.calls = R.bits = 0;
       const a = performance.now();
       f(t);
       if (!R.on) return;
       const ms = performance.now() - a,
-        s = window.B?.stat ?? window.B?.E?.stat ?? {};
-      if (last?.t === t) ((last.ms += ms), (last.tris = s.tris), (last.calls = s.calls));
-      else R.frames.push({ t, at: a, ms, tris: s.tris, calls: s.calls });
+        { tris, calls, bits } = R;
+      if (last?.t === t) Object.assign(last, { ms: last.ms + ms, tris, calls, bits });
+      else R.frames.push({ t, at: a, ms, tris, calls, bits });
     });
   new PerformanceObserver((l) => {
     for (const e of l.getEntries()) if (R.on) R.long.push([e.startTime, e.duration]);
   }).observe({ type: 'longtask', buffered: false });
   const G = WebGL2RenderingContext.prototype;
-  for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) {
-    const was = G[n];
+  // which argument is the number of corners, and which the number of copies
+  const DRAW = {
+    drawElements: [1],
+    drawArrays: [2],
+    drawElementsInstanced: [1, 4],
+    drawArraysInstanced: [2, 3],
+    drawRangeElements: [3],
+  };
+  for (const n in DRAW) {
+    const was = G[n],
+      [c, i] = DRAW[n];
     G[n] = function (...a) {
-      if (R.still) R.dropped++;
-      else was.apply(this, a);
+      count(a[c], a[0], i ? a[i] : 1);
+      if (!R.still) was.apply(this, a);
     };
   }
   const ext = G.getExtension;
@@ -58,16 +84,20 @@ const before = () => {
     if (n === 'WEBGL_multi_draw' && x && !x.__fast) {
       const P = Object.getPrototypeOf(x);
       if (!P.__fast)
-        for (const k of [
-          'multiDrawArraysWEBGL',
-          'multiDrawElementsWEBGL',
-          'multiDrawArraysInstancedWEBGL',
-          'multiDrawElementsInstancedWEBGL',
+        // corners and copies are lists there, each with where it begins; and how many entries
+        for (const [k, c, i, n] of [
+          ['multiDrawArraysWEBGL', 3, 0, 5],
+          ['multiDrawElementsWEBGL', 1, 0, 6],
+          ['multiDrawArraysInstancedWEBGL', 3, 5, 7],
+          ['multiDrawElementsInstancedWEBGL', 1, 6, 8],
         ]) {
           const was = P[k];
           P[k] = function (...a) {
-            if (R.still) R.dropped++;
-            else was.apply(this, a);
+            const one = R.calls + 1;
+            for (let q = 0; q < a[n]; q++) count(a[c][a[c + 1] + q], a[0], i ? a[i][a[i + 1] + q] : 1);
+            R.calls = one;
+            R.bits += a[n];
+            if (!R.still) was.apply(this, a);
           };
         }
       P.__fast = true;
@@ -182,7 +212,8 @@ const begin = async ({ kind, line, ref, geo, high }) => {
           left -= go;
           if (go === d) S.i++;
         }
-        if (kind === 'drive') play.ride?.put(x, play.me.y + 0.3, z, PI / 2 - yaw);
+        if (kind === 'drive' && play.ride?.put) play.ride.put(x, play.me.y + 0.3, z, PI / 2 - yaw);
+        else if (kind === 'drive') play.enter('drive', { ride: 'sedan', x, z, yaw });
         else play.enter('foot', { x, z, yaw, again: true, sudden: true });
       }
     }
@@ -191,6 +222,33 @@ const begin = async ({ kind, line, ref, geo, high }) => {
   return { mode: play.mode, ride: play.ride?.id ?? null };
 };
 
+/** Functions of some files: all their time, and the longest one of them (with what it calls) ran without a break */
+function longest(profile, from, files) {
+  const node = new Map(profile.nodes.map((n) => [n.id, n])),
+    above = new Map(),
+    out = {};
+  for (const n of profile.nodes) for (const c of n.children || []) above.set(c, n.id);
+  let t = profile.startTime,
+    run = {};
+  profile.samples.forEach((id, i) => {
+    t += profile.timeDeltas[i];
+    if (t < from) return;
+    const d = (profile.timeDeltas[i + 1] ?? 0) / 1000,
+      now = {};
+    for (let k = id; k !== undefined; k = above.get(k)) {
+      const { functionName: f, url, lineNumber: l } = node.get(k).callFrame;
+      if (!files.test(url)) continue;
+      const q = `${f || '-'} ${url.replace(/^https?:\/\/[^/]+\/[^/]*\//, '').replace(/\?.*/, '')}:${l + 1}`;
+      if (now[q]) continue;
+      now[q] = (run[q] || 0) + d;
+      const o = (out[q] ||= [0, 0]);
+      o[0] += d;
+      o[1] = Math.max(o[1], now[q]);
+    }
+    run = now;
+  });
+  return Object.entries(out);
+}
 /** Which functions the time went to: time in each and in what it calls, a function counted once a sample */
 function told(profile, from, to, most) {
   const node = new Map(profile.nodes.map((n) => [n.id, n])),
@@ -235,17 +293,27 @@ function told(profile, from, to, most) {
         p = await c.newPage(),
         wrong = [];
       p.setDefaultTimeout(400e3);
+      // what the page's own process holds, its helpers with it, the graphics side not; the highest since it was last asked for
+      const mine = (await (await b.newBrowserCDPSession()).send('SystemInfo.getProcessInfo')).processInfo.filter((q) => q.type === 'renderer').map((q) => q.id); // prettier-ignore
+      let peak = 0;
+      const look = setInterval(() => {
+        for (const id of mine)
+          try {
+            peak = Math.max(peak, +(/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${id}/status`, 'utf8'))?.[1] || 0) / 1024);
+          } catch {} // it is gone
+      }, 200);
       p.on('pageerror', (e) => wrong.push(e.message.slice(0, 160)));
       p.on('console', (m) => m.type() === 'error' && wrong.push(m.text().slice(0, 160)));
       await p.addInitScript(before);
       await p.goto(url, { waitUntil: 'commit' });
       await p.waitForFunction(() => (window.B?.mods?.play?.play?.jump || (window.B?.mods?.bird && !window.B.mods.play)) && document.querySelector('#load')?.classList.contains('done'), null, { polling: 500 }); // prettier-ignore
       await p.evaluate(() => (window.__fast.still = true)); // from here on nothing is drawn
+      if (JS) await p.evaluate(`(async () => {${JS}})()`);
       const cdp = await c.newCDPSession(p);
       await cdp.send('Profiler.enable');
       await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
       for (const kind of names) {
-        const on = await p.evaluate(begin, { kind, line: kind === 'walk' ? W.foot : W.car, ref: REF[place], geo: geo(...REF[place]), high: place === 'bangkok' ? 110 : 0 }); // prettier-ignore
+        const on = await p.evaluate(begin, { kind, line: kind === 'walk' ? W.foot : W.car, ref: (W.ref || REF[place]), geo: geo(...(W.ref || REF[place])), high: place === 'bangkok' ? 110 : 0 }); // prettier-ignore
         // the arrival itself is another table: until everything stands, 45 s at the most
         await p.evaluate(async () => {
           const { E } = window.B,
@@ -258,6 +326,7 @@ function told(profile, from, to, most) {
         });
         if (NAMES) await cdp.send('Profiler.start');
         // 5 ms that nobody else spends: ties the clock of the profile to the clock of the page
+        peak = 0;
         const t0 = await p.evaluate(() => {
           const R = window.__fast;
           R.frames.length = R.long.length = 0;
@@ -281,14 +350,25 @@ function told(profile, from, to, most) {
           R.steer = null;
           return { frames, long, state: { ...state }, mode: window.B.mods.play?.play.mode ?? 'fly' };
         });
-        const row = { who: kindOf, place, kind, mode: r.mode, ride: on.ride, way: Math.round(r.state.way), back: r.state.back };
+        const mb = Math.round(peak);
+        const row = {
+          mb,
+          who: kindOf,
+          place,
+          kind,
+          mode: r.mode,
+          ride: on.ride,
+          way: Math.round(r.state.way),
+          back: r.state.back,
+        };
         const ms = up(r.frames.map((f) => f.ms)),
           T = up(r.frames.map((f) => f.tris || 0)),
           K = up(r.frames.map((f) => f.calls || 0)),
+          B = up(r.frames.map((f) => f.bits || 0)),
           L = r.long.filter((q) => q[1] >= 50);
-        Object.assign(row, { frames: ms.length, mid: +at(ms, 0.5).toFixed(1), slow: +at(ms, 0.99).toFixed(1), worst: +at(ms, 1).toFixed(0), long: L.length, longest: Math.round(Math.max(0, ...L.map((q) => q[1]))), tris: [at(T, 0.5), at(T, 1)].map((v) => +(v / 1e6).toFixed(2)), calls: [at(K, 0.5), at(K, 1)], wrong: [...new Set(wrong.splice(0))].slice(0, 5) }); // prettier-ignore
+        Object.assign(row, { frames: ms.length, mid: +at(ms, 0.5).toFixed(1), slow: +at(ms, 0.99).toFixed(1), worst: +at(ms, 1).toFixed(0), long: L.length, longest: Math.round(Math.max(0, ...L.map((q) => q[1]))), tris: [at(T, 0.5), at(T, 1)].map((v) => +(v / 1e6).toFixed(2)), calls: [at(K, 0.5), at(K, 1)], bits: [at(B, 0.5), at(B, 1)], wrong: [...new Set(wrong.splice(0))].slice(0, 5) }); // prettier-ignore
         rows.push(row);
-        console.log(`${kindOf.padEnd(6)}${place.padEnd(11)}${kind.padEnd(6)} frame ${row.mid} / ${row.slow} / ${row.worst} ms, over 50: ${row.long} (longest ${row.longest}), ${row.tris.join(' / ')} M, ${row.calls.join(' / ')} calls; ${row.way} m in ${row.frames} frames, set down again ${row.back}${row.mode === { walk: 'foot', drive: 'drive', fly: 'fly' }[kind] ? '' : ', NOT ' + kind + ' but ' + row.mode}${row.wrong.length ? '\n   ' + row.wrong.join('\n   ') : ''}`); // prettier-ignore
+        console.log(`${kindOf.padEnd(6)}${place.padEnd(11)}${kind.padEnd(6)} frame ${row.mid} / ${row.slow} / ${row.worst} ms, over 50: ${row.long} (longest ${row.longest}), ${row.tris.join(' / ')} M, ${row.calls.join(' / ')} calls, ${row.bits.join(' / ')} stretches, ${row.mb} MB; ${row.way} m in ${row.frames} frames, set down again ${row.back}${row.mode === { walk: 'foot', drive: 'drive', fly: 'fly' }[kind] ? '' : ', NOT ' + kind + ' but ' + row.mode}${row.wrong.length ? '\n   ' + row.wrong.join('\n   ') : ''}`); // prettier-ignore
         if (NAMES) {
           const { profile } = await cdp.send('Profiler.stop');
           const mark = profile.nodes.filter((n) => n.callFrame.functionName === '__mark').map((n) => n.id);
@@ -303,8 +383,13 @@ function told(profile, from, to, most) {
           for (const [k, v] of whole.own.slice(0, 18)) console.log(`   ${(v / n).toFixed(3).padStart(8)}  ${k}`);
           console.log('   and with all it calls:');
           for (const [k, v] of whole.all.slice(0, 40)) console.log(`   ${(v / n).toFixed(3).padStart(8)}  ${k}`);
+          if (OF) {
+            const L = longest(profile, clock(t0), new RegExp(OF));
+            console.log(`   ${OF}: a frame, and the longest stretch`);
+            for (const [k, v] of L.sort((a, b) => b[1][1] - a[1][1]).slice(0, 40)) console.log(`   ${(v[0] / n).toFixed(3).padStart(8)} ${v[1].toFixed(1).padStart(6)}  ${k}`); // prettier-ignore
+          }
           row.tasks = L.sort((a, b) => b[1] - a[1])
-            .slice(0, 12)
+            .slice(0, TASKS)
             .map(([a, d]) => {
               // prettier-ignore
               const q = told(profile, clock(a), clock(a + d), 14);
@@ -314,6 +399,7 @@ function told(profile, from, to, most) {
         }
         if (OUT) fs.writeFileSync(OUT, JSON.stringify(rows));
       }
+      clearInterval(look);
       await c.close();
     }
     await b.close();

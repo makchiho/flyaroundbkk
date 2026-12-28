@@ -359,6 +359,8 @@ async function drive({ city, country, brief, skins, mains }) {
       (await import('/js/th/bang-bao-light/beam.js')).beam({ id: 'bang-bao-light', at: [0, 0], y0: 6, state: 'near' });
       const { Rocket } = await import('/js/play/missions/rocket.js');
       new Rocket(E, null, {}); // the smoke of the rain festival's rocket
+      const { Kite } = await import('/js/play/missions/kite.js');
+      new Kite(E, null, {}).string.visible = true; // the string of the moon kite
       const { smoke } = await import('/js/th/market/smoke.js'),
         { materials } = await import('/js/th/kit/shade.js');
       smoke({ id: 'smoke', look: materials('smoke'), pose() {} }, [[0, 0, 0]]);
@@ -374,6 +376,7 @@ async function drive({ city, country, brief, skins, mains }) {
         true;
       (await import('/js/th/animals/smoke.js')).init();
       (await import('/js/th/animals/swarm.js')).all();
+      (await import('/js/th/animals/sleeper.js')).make();
       (await import('/js/th/animals/reef.js')).init();
       (await import('/js/th/beach/crowd.js')).show([{ q: { as: 'lounge', E: 0, N: 0, a: 0, side: 1, y: 0 } }], E.G.uSun);
       const show = await import('/js/th/animals/show.js'),

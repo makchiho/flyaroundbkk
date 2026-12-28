@@ -198,7 +198,7 @@ export function tick(dt) {
   if (hud.story) return over();
   if (play.mode === 'drive' && play.ride) first.placed = true;
   if (!first.placed) return;
-  if (play.mode === 'fly' || play.mode === 'map') return over();
+  if (play.mode === 'fly' || play.mode === 'map' || play.mode === 'aboard') return over(); // (aboard: somebody else drives)
   if (play.ride) {
     if (first.step !== 'go') ride();
     if (play.mode !== 'drive' || play.ride.way < 1) return;
@@ -221,6 +221,8 @@ export function tick(dt) {
   from ??= [me.E, me.N];
   const gone = hypot(me.E - from[0], me.N - from[1]);
   if (first.step === 'walk' && gone > 2.5) show('ride');
+  // somebody who has asked for the way to a place of their own knows what they want
+  if (way.goal) return over();
   // nothing to ride here, or somebody who has other plans
   if (!tuk ? gone > 12 : hypot(tuk.E - me.E, tuk.N - me.N) > 90) return over();
   // now the button says it

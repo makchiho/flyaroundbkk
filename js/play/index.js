@@ -24,7 +24,7 @@ import * as brink from './brink.js';
 import * as below from './below.js';
 import * as lanes from './lanes.js';
 import * as whistle from './whistle.js';
-import { hooks, waiting as busy } from '../hooks.js';
+import { hooks, awaited, unmade, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
 import { land } from '../land/index.js';
 import { old } from '../border.js';
@@ -182,7 +182,7 @@ function arrive({ x, z, how }) {
     }
   }
   camera.cut(how.from === 'drive' ? null : body.yaw, how.spot?.pitch);
-  waiting = null;
+  waiting = awaited.at = null;
   landed = { x: body.x, z: body.z };
   late = early && (how.spot || Number.isFinite(how.stood)) ? { x, z, how, from: [s.x, s.z] } : null;
   stand();
@@ -252,7 +252,7 @@ play.mode_('foot', {
     }
   },
   stop() {
-    waiting = going = struck = null;
+    waiting = going = struck = awaited.at = null;
     hush();
     brink.forget();
     descent.end();
@@ -260,6 +260,7 @@ play.mode_('foot', {
   },
   step(dt) {
     const i = play.input;
+    awaited.at = waiting;
     if (waiting) {
       const d = passed(dt);
       solid.hurry(waiting.x, waiting.z, 60, Math.min(60, Math.max(2, d * 60)));
@@ -275,7 +276,14 @@ play.mode_('foot', {
           play.tell('hint', { en: 'Landing …', th: 'กำลังลงจอด…' }, 3.5);
         }
       }
-      const made = !busy(waiting, 60) && laid(waiting.x, waiting.z) && spot.furnished(waiting.x, waiting.z);
+      // The street itself. Work for the streets does not say where it is, and over a city there are hundreds of such jobs far off, all the time:
+      // once this street stands they hold nobody up for more than a second
+      const here = come && laid(waiting.x, waiting.z) && spot.furnished(waiting.x, waiting.z);
+      if (here) waiting.here = (waiting.here || 0) + d;
+      const made =
+        here &&
+        (!busy(waiting, 60) || (waiting.here > 1 && !unmade(waiting.x, waiting.z, 60))) &&
+        (hooks.roadside?.(waiting.x, waiting.z) !== false || waiting.here > 4);
       // after 20 seconds on whatever ground there is; a house that comes later puts the player beside it
       // the woods round the spot too, but nobody waits longer than 6 seconds for a tree
       const grown = waiting.since > 6 || land.planted(waiting.x, waiting.z);
@@ -386,6 +394,7 @@ play.mode_('foot', {
       yaw: body.yaw,
       speed: len(body.vx, body.vz),
       way: Math.atan2(body.vx, -body.vz),
+      show: tasting(),
       fall: body.mode === 'air' ? body.vy : 0,
       back: body.mode === 'swim' ? 4.2 : 2.9 - 0.7 * body.low + Math.min(1, body.speed / 6.4) * 0.8,
       up: 0.28,
@@ -404,6 +413,23 @@ play.mode_('foot', {
     };
   },
 });
+// Whoever eats or drinks standing sees what is in the hand: the picture comes round to the side with more room. -> where from (yaw), or undefined
+let bite = null;
+function tasting() {
+  if (body.mode !== 'foot' || (body.act !== 'eat' && body.act !== 'drink') || camera.view.eyes || play.story?.run)
+    return (bite = null)?.yaw;
+  if (!bite || bite.act !== body.act) {
+    const { x, z, yaw } = body,
+      [best, far] = [1.35, -1.35]
+        .map((a) => [
+          yaw + a,
+          camera.room(x, body.y + 1.42, z, yaw + a, 2.2) - (Math.cos(a - camera.view.yaw + yaw) < -0.4 ? 0.6 : 0),
+        ])
+        .sort((a, b) => b[1] - a[1])[0];
+    bite = { act: body.act, yaw: far > 1.3 ? best : undefined };
+  }
+  return bite.yaw;
+}
 // ---- the flying tuk-tuk, from the ground ----
 function board() {
   const [x, , z, yaw] = whistle.door();

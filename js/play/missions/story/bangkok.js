@@ -10,28 +10,25 @@ export default [
     self: true, // begins by itself, in the opening flight
     at: 'siam-air',
     who: 'mek',
-    minutes: 5,
+    minutes: 4,
     online: { n: [1, 1] },
     gives: { baht: 100, radio: '77.7' },
     then: 'bkk/stool',
     steps: [
       say(
-        ['radio', 'คลื่นเจ็ดสิบเจ็ดจุดเจ็ด คลื่นที่ไม่มีบนหน้าปัด', 'Seventy-seven point seven. The station that isn’t on your dial.'],
-        ['radio', 'คืนนี้มีของหายสามชิ้น รองเท้าหนึ่งข้าง อิฐหนึ่งก้อน', 'Lost tonight, three things. One shoe. One brick.'],
-        ['radio', 'และตุ๊กตุ๊กหนึ่งคัน ซึ่งเมื่อกี้ยังอยู่ที่เดิม', 'And one tuk-tuk, which was right there a minute ago.'],
-        ['jaem', 'ฮัลโหล น้องใหม่ ฉันบอกให้ปัดฝุ่น', 'Hello? New one? I told you to dust it.'],
-        ['jaem', 'ไม่ได้บอกให้ขึ้นบิน', 'I did not tell you to fly it.'],
+        // who, where to, what to do. Then it is quiet until somebody steers
+        ['jaem', 'ป้าแจ่ม ห้องของหาย บอกให้ปัดฝุ่นตุ๊กตุ๊ก ไม่ใช่ให้ขึ้นบิน', 'Jaem, Lost Property. I said dust that tuk-tuk, not fly it.'],
+        ['jaem', 'จับแฮนด์ แล้วบินกลับมาหาฉันที่หัวลำโพง', 'Take the handlebars and fly it back to me at Hua Lamphong.'],
       ),
       wait({ auto: false }, {
         goal: ['จับแฮนด์ไว้', 'Take the handlebars'],
         most: 45,
-        talk: [
-          ['jaem', 'มันบินเองเพราะไม่มีใครจับ', 'It flies itself because nobody is holding it.'],
-          ['jaem', 'จับสิ', 'So hold it.'],
-        ],
+        // what the start screen promises: over Bangkok at night
+        hour: 18.9,
+        quick: 9,
       }), // prettier-ignore
       fly('hlp-north', {
-        goal: ['ตามรางรถไฟกลับบ้าน', 'Follow the rails home'],
+        goal: ['บินลอดโคมกลับไปหัวลำโพง', 'Fly through the lanterns to Hua Lamphong'],
         by: 'flytuk',
         r: 90,
         free: true,
@@ -43,7 +40,7 @@ export default [
         ],
         talk: [
           [
-            ['radio', 'ฝน... พอแล้ว', 'Rain... that’ll do.', { at: 0, sky: 'clear' }],
+            ['radio', 'ฝน... พอแล้ว', 'Rain... that’ll do.', { at: 0.03, sky: 'clear' }],
             ['jaem', '...ใครพูด', '...Who said that?', { wait: 2.4 }],
             ['radio', 'ผู้โดยสารท่านใดเห็นโคมลอย โปรดบินลอด', 'Passengers who can see paper lanterns: kindly fly through them.'],
             ['jaem', 'โคมอะไร ฉันไม่เห็นมีโคม', 'What lanterns? I see no lanterns.', { wait: 2.6 }],

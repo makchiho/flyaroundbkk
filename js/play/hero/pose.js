@@ -44,19 +44,42 @@ export class Frame {
   bend(pose) {
     const { rest, p, r } = this,
       Q = pose.q;
+    // into the arrays of the last time: this goes for every bone in every frame
     for (let i = 0; i < BODY; i++) {
       const u = PARENT[i],
-        q = [Q[i * 4], Q[i * 4 + 1], Q[i * 4 + 2], Q[i * 4 + 3]];
+        x = Q[i * 4],
+        y = Q[i * 4 + 1],
+        z = Q[i * 4 + 2],
+        w = Q[i * 4 + 3],
+        o = r[i],
+        at = p[i],
+        R = rest[i];
       if (u < 0) {
-        r[i] = q;
-        for (let k = 0; k < 3; k++) p[i][k] = rest[i][k] + pose.at[k];
+        ((o[0] = x), (o[1] = y), (o[2] = z), (o[3] = w));
+        for (let k = 0; k < 3; k++) at[k] = R[k] + pose.at[k];
         continue;
       }
-      r[i] = qmul(r[u], q);
-      const o = turn(r[u], [rest[i][0] - rest[u][0], rest[i][1] - rest[u][1], rest[i][2] - rest[u][2]]);
-      p[i][0] = p[u][0] + o[0];
-      p[i][1] = p[u][1] + o[1];
-      p[i][2] = p[u][2] + o[2];
+      const v = r[u],
+        a = v[0],
+        b = v[1],
+        c = v[2],
+        d = v[3],
+        up = rest[u],
+        from = p[u],
+        X = R[0] - up[0],
+        Y = R[1] - up[1],
+        Z = R[2] - up[2],
+        tx = 2 * (b * Z - c * Y),
+        ty = 2 * (c * X - a * Z),
+        tz = 2 * (a * Y - b * X);
+      // qmul() and turn() of maths.js
+      o[0] = d * x + a * w + b * z - c * y;
+      o[1] = d * y - a * z + b * w + c * x;
+      o[2] = d * z + a * y - b * x + c * w;
+      o[3] = d * w - a * x - b * y - c * z;
+      at[0] = from[0] + (X + d * tx + b * tz - c * ty);
+      at[1] = from[1] + (Y + d * ty + c * tx - a * tz);
+      at[2] = from[2] + (Z + d * tz + a * ty - b * tx);
     }
     for (const s of SIDES) this.helpers(s);
     for (let i = 0; i < BODY; i++) this.write(i, r[i], p[i]);
@@ -103,7 +126,10 @@ export class Frame {
   }
   /** matrix of bone i that carries resting points along */
   write(i, q, p, o = this.rest[i]) {
-    const [x, y, z, w] = q,
+    const x = q[0],
+      y = q[1],
+      z = q[2],
+      w = q[3],
       m = this.m,
       j = i * 12;
     m[j] = 1 - 2 * (y * y + z * z);

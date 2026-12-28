@@ -519,7 +519,7 @@ export function build(P) {
   });
   P.copies('posts', { near: 420, far: 420 }, (g) => plaster(g, { age: 0.2 }).box(0, 0, 0, 0.3, 1.05, 0.3), fence.map(([x, z, turn]) => [x, 0, z, turn])); // prettier-ignore
   for (const [x, z, turn] of fence) flame(x, 1.05, z, turn, 0.8, 0.36, 0.14);
-  P.copies('flames', { near: 26, close: 9, far: 330 }, (g) => tongue(lace(g).solid(false)), FLAMES);
+  P.copies('flames', { ground: 0, near: 26, close: 9, far: 330 }, (g) => tongue(lace(g).solid(false)), FLAMES);
 
   // ---- trees, lamps, people ----
   const TREES = [

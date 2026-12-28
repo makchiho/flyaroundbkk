@@ -9,10 +9,10 @@ import { screen } from './screen.js';
 import { thumbs } from './touch.js';
 import { Mini } from './mini.js';
 import { desk } from './desk.js';
-import { way, lead, stop, follow, onWay } from './way.js';
+import { way, lead, stop, follow, onWay, behind } from './way.js';
 import { begin as tour } from './tour.js';
 import { kept, keep, once, onMoney } from './save.js';
-import { WORDS, t, own, onTongue, metres, minutes, money, lang } from './say.js';
+import { WORDS, t, own, tight, onTongue, metres, minutes, money, lang } from './say.js';
 import { panels } from './panels.js';
 import * as todo from './todo.js';
 import { first, begin, hand, tick as firstTick, choosy, allowed, settling } from './first.js';
@@ -131,14 +131,16 @@ let cloudy = 0;
 const settled = (now) => (landing(now) && (cloudy = now + QUIET), now >= cloudy);
 // the vehicle itself may still be on its way
 const activity = () => (play.ride || play.mode === 'drive' ? 'drive' : 'foot');
+const guest = () => play.mode === 'aboard' || !!play.ride?.guest; // somebody else drives: nothing to be told about pedals
 function hint() {
-  if (!me.out || first.on) return; // a newcomer is shown it, see first.js
+  if (!me.out || first.on || guest()) return; // a newcomer is shown it, see first.js
   const m = activity(),
     h = hands.kind;
   if (kept.told[`how-${m}-${h}`]) return;
   hintDue = performance.now() + 1400;
 }
 function giveHint() {
+  if (guest()) return;
   const m = activity(),
     h = hands.kind;
   if (!once(`how-${m}-${h}`)) return;
@@ -273,6 +275,7 @@ function shown(r) {
 // ---- once a frame ----
 let side = null, // what a mission has written at the side
   quiet = false,
+  back = false, // the way goes on behind one
   slow = 0;
 let invited = false; // asked once, not again and again
 export function update(dt) {
@@ -389,6 +392,17 @@ function wayOut(now) {
   stood ||= now;
   return now - stood > (kept.told.out ? 2000 : 700) ? t(play.vehicles?.astride?.(play.ride.id) ? 'get_off' : 'out') : '';
 }
+// whoever sits in a train, a bus or somebody else's tuk-tuk reads where it goes
+function aboard() {
+  const T = play.mode === 'aboard' ? play.transit?.riding?.()?.trip : null;
+  return T?.to
+    ? {
+        title: own(T.label),
+        words: T.kind === 'road' && !T.naps ? t('no_stop') : t('bound_for', { name: own(T.to) }),
+        quit: false,
+      }
+    : null;
+}
 // up a wall, a ladder or a flight of stairs
 let height = [0, 0],
   rose = -1e9;
@@ -400,10 +414,12 @@ function climbing(now) {
   }
   return play.body?.mode === 'climb' || now - rose < 1500;
 }
+const flownOn = () => play.mode === 'fly' && ['say', 'wait', 'fly'].includes(play.story?.run?.step_?.do);
 function words(now) {
   if (!me.out) {
     // in the air the third word of the wings says where one would come down, the same as the hint for a keyboard (js/play/below.js)
-    const o = play.offer?.id === 'down' ? play.offer : null,
+    // (a story that wants somebody to fly on does not hold out the roof below to them)
+    const o = play.offer?.id === 'down' && !flownOn() ? play.offer : null,
       b = document.getElementById('land'),
       w = o ? own(o.say) : t('f_land');
     if (b.textContent !== w) b.textContent = w;
@@ -425,7 +441,7 @@ function words(now) {
   const h = ctx.E?.hour ?? 12;
   S.root.classList.toggle('bright', h > 6.7 && h < 17.7 && (ctx.mods?.weather?.word?.() || 'clear') === 'clear');
   // what the third button would do
-  const o = settled(now) && allowed(play.offer) ? play.offer : null,
+  const o = settled(now) && allowed(play.offer) && !(play.offer?.id === 'down' && flownOn()) ? play.offer : null,
     verb =
       !o || o.id === 'fetch' // its button stands at the edge
         ? ''
@@ -440,16 +456,16 @@ function words(now) {
     leave = o || now < cloudy ? '' : out;
   const key = hands.kind === 'pad' ? 'X' : 'E';
   S.tukKey(o?.id === 'fetch' && hands.kind !== 'touch' ? key : '');
-  const also = verb && o?.also ? own(o.also) : '';
+  const also = verb && o?.also ? tight(own(o.also)) : '';
   S.ask(
     key,
-    o && o.id !== 'out' ? verb : S.$('keys').classList.contains('on') ? '' : leave,
+    o && o.id !== 'out' ? tight(verb) : S.$('keys').classList.contains('on') ? '' : leave,
     hands.kind === 'pad' ? 'A' : t('space'),
     also,
   ); // the row of keys says it already
   pads.show(
     play.mode === 'foot' && play.body?.mode === 'swim' ? 'swim' : play.mode,
-    verb || leave,
+    tight(verb || leave),
     also && { words: also, wish: o.also.by },
   );
   S.root.classList.toggle('facing', !!hud.facing);
@@ -458,22 +474,25 @@ function words(now) {
   // the next corner
   const n = way.now;
   if (way.goal && n?.step) {
+    back = behind(me.E, me.N, play.mode === 'foot' ? me.look : me.yaw, back) && me.speed < 8;
     const s = n.step,
       last = s.kind === 'arrive',
       soon = n.to < 1200 || last,
       to = own(s.name) || own(s.ref),
       name = to === own(hud.place.road) ? '' : to; // on the same road: which way is enough
-    S.turn(
-      soon ? s.kind : 'straight',
-      metres(last ? n.left : n.to),
-      last
-        ? own(way.goal.name) || minutes(n.eta)
-        : [soon ? (name ? t('onto', { name }) : t(s.kind)) : '', `${metres(n.left)}, ${minutes(n.eta)}`].filter(Boolean)[0],
-    );
+    if (back) S.turn('uturn', '', t('turn_round'));
+    else
+      S.turn(
+        soon ? s.kind : 'straight',
+        metres(last ? n.left : n.to),
+        last
+          ? own(way.goal.name) || minutes(n.eta)
+          : [soon ? (name ? t('onto', { name }) : t(s.kind)) : '', `${metres(n.left)}, ${minutes(n.eta)}`].filter(Boolean)[0],
+      );
   } else if (way.goal && way.none) S.turn('arrive', metres(way.straight || 0), own(way.goal.name) || '');
   else if (way.goal) S.turn('straight', '', t('finding'));
   else S.turn(null);
-  const task = side || hud.task || (me.out ? todo.atHand() || crowd.game() : sights.task(me));
+  const task = side || hud.task || aboard() || (me.out ? todo.atHand() || crowd.game() : sights.task(me));
   S.task(task);
   if (!first.on && !landing(now)) todo.visit(now, hud.place.province);
   // standing about, nothing asked: the picture alone

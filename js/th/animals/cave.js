@@ -3,9 +3,10 @@
 //   dorm(P, rock, line, way, n)   in build(): line: [x, height, z, radius] along the middle of the cave, rock.f(x, y, z) > 0: rock; way: [x, y, z] of
 //                                 the way out from the end of the line. build() runs in a worker: what it finds comes to the page as a point of
 //                                 the kind `dorm`
-//   moved(id, row, at, y0), colony(eye, hour, T, scene, put, roof)   the page. No three.js.
+//   moved(id, row, at, y0), colony(eye, hour, T, scene, put, roof, close)   the page. No three.js.
+import { hypot } from './sum.js';
 import { dice } from '../../play/online/clock.js';
-const { PI, sin, cos, hypot, atan2, min, max, floor } = Math;
+const { PI, sin, cos, atan2, min, max, floor } = Math;
 export function dorm(P, rock, line, way, n = 26) {
   if (P.brief) return null;
   const roof = (x, z) => {
@@ -70,6 +71,8 @@ export function moved(id, { spots, way }, at, y0) {
   });
   dorms.set(id, { E: W[0][0], N: W[0][1], all });
 }
+const NIGH = 3,
+  nigh = [];
 const PACE = 4.5, // metres a second
   A = [0, 0, 0],
   B = [0, 0, 0];
@@ -90,9 +93,11 @@ function along(b, d, o) {
   }
   return o;
 }
-/** scene(E, N): to the scene; roof(x, y, z): how high the rock over that spot is as it is drawn, coarser than what dorm() asked, or null.
+/** scene(E, N): to the scene; roof(x, y, z): how high the rock over that spot is as it is drawn, coarser than what dorm() asked, or null;
+ * close(x, y, z, yaw, size, seed, T, near): those that sleep, y the rock they hang from; near for the first two within NIGH metres (sleeper.js).
  * Puts whoever is near and at home, or on the wing */
-export function colony(eye, hour, T, scene, put, roof = () => null) {
+export function colony(eye, hour, T, scene, put, roof = () => null, close = null) {
+  nigh.length = 0;
   for (const { E, N, all } of dorms.values()) {
     const [X, Z] = scene(E, N);
     if (hypot(X - eye.x, Z - eye.z) > 170) continue;
@@ -116,10 +121,21 @@ export function colony(eye, hour, T, scene, put, roof = () => null) {
       if (hypot(x - eye.x, z - eye.z) > 45) continue; // smaller than a point
       // the finer rock comes as one comes near: asked again now and then
       if (!(T < b.asks && T > b.asks - 9)) ((b.asks = T + 2 + (b.s % 3)), (b.p[2] = roof(x, b.p[2] - 1.6, z) ?? b.p[2]));
-      // now and then one stretches a wing or shivers
-      const q = dice(b.s, floor(T / 7 + dice(b.s, 8)), 9),
-        open = q > 0.95 ? 0.25 + 0.2 * sin(T * 3) : 0;
-      put('bat', x, b.p[2] - 0.05 * b.size, z, b.yaw + 0.1 * sin(T * 0.4 + b.s), -PI / 2 + 0.05 * sin(T * 0.7 + b.s), 0, open ? 0.2 : 0, open, dice(b.s, 7), b.size); // prettier-ignore
+      const d = hypot(x - eye.x, z - eye.z, b.p[2] - eye.y);
+      if (close && d < NIGH) {
+        nigh.push([d, x, z, b]);
+        continue;
+      }
+      asleep(b, x, z, T, put, close);
     }
   }
+  nigh.sort((a, b) => a[0] - b[0]);
+  nigh.forEach(([, x, z, b], i) => close(x, b.p[2], z, b.yaw, b.size, dice(b.s, 7), T, i < 2));
+}
+function asleep(b, x, z, T, put, close) {
+  // now and then one stretches a wing or shivers
+  const q = dice(b.s, floor(T / 7 + dice(b.s, 8)), 9),
+    open = q > 0.95 ? 0.25 + 0.2 * sin(T * 3) : 0;
+  if (close && !open) close(x, b.p[2], z, b.yaw, b.size, dice(b.s, 7), T, false);
+  else put('bat', x, b.p[2] - 0.05 * b.size, z, b.yaw + 0.1 * sin(T * 0.4 + b.s), -PI / 2 + 0.05 * sin(T * 0.7 + b.s), 0, open ? 0.2 : 0, open, dice(b.s, 7), b.size); // prettier-ignore
 }

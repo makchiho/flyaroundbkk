@@ -70,6 +70,8 @@ async function pack(file, soon) {
     target: 'es2022',
     charset: 'utf8',
     logLevel: 'warning',
+    // an import() whose name is not written out in it would ask for a file that is not among the packed ones: tea could not be bought for that reason
+    logOverride: { 'unsupported-dynamic-import': 'error' },
     metafile: true,
     write: false,
     external: ['three'],
@@ -241,11 +243,17 @@ const first = plan.start;
 const ahead = first
   .map((f, i) => `<link rel="modulepreload" href="js/${f.split('/js/').pop()}"${i ? ' fetchpriority="low"' : ''}>\n`)
   .join('');
+// Small lists that the first steps wait for, one after the other, come together with the code: asked for only by the code, they shared the
+// line with the big pictures and held everything up for a second and a half
+const lists = [...(extras === 'bangkok' ? ['hero-ground.json', 'hero.json'] : []), 'index.json', 'places.json']
+  .filter((f) => fs.existsSync(path.join(data, f)))
+  .map((f) => `<link rel="preload" as="fetch" href="data/${f}" crossorigin>\n`)
+  .join('');
 fs.writeFileSync(
   path.join(out, 'index.html'),
   dress(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), city).replace(
     /(?=<link rel="modulepreload" href="js\/main\.js">)/,
-    () => ahead,
+    () => ahead + lists,
   ),
 );
 for (const f of ['style.css', 'play.css']) fs.copyFileSync(path.join(root, f), path.join(out, f));

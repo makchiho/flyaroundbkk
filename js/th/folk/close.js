@@ -35,7 +35,41 @@ const PLACE = {
     wet: 41,
   }, // sheet: 32 colours
   WIDE = OWN + 42,
-  FADE = 0.35; // seconds
+  FADE = 0.35, // seconds
+  SOON = 1, // seconds: whoever is out of the picture before that is not dressed any more,
+  PIECE = 4000, // corners of a body written in one picture, 0.24 MB, and three times as many numbers of its triangles
+  FAST = 8; // when they go by faster than this, metres a second: on foot nothing changes
+// ---- the buffer ----
+// name in a mesh, name in the shader, numbers a corner, kind of number, the card's word for it, normalized
+const COLS = [
+    ['pos', 'position', 3, Float32Array, 5126],
+    ['nrm', 'aN', 4, Int8Array, 5120, true],
+    ['uv', 'uv', 2, Float32Array, 5126],
+    ['bones', 'aBones', 4, Uint8Array, 5121],
+    ['shares', 'aShares', 4, Uint8Array, 5121, true],
+    ['info', 'aInfo', 4, Uint8Array, 5121],
+    ['foldA', 'aFoldA', 4, Int16Array, 5122],
+    ['foldB', 'aFoldB', 4, Int16Array, 5122],
+    ['turnA', 'aTurnA', 4, Int8Array, 5120, true],
+    ['turnB', 'aTurnB', 4, Int8Array, 5120, true],
+  ],
+  COPY_WRITE = 0x8f36; // a place to bind a buffer to that three.js does not use
+// so many bytes on the card with nothing in them
+function room(gl, bytes, index) {
+  const b = gl.createBuffer();
+  if (index) {
+    // what a buffer is first bound to says what it may hold; and that binding belongs to the vertex array of whatever was drawn last
+    const was = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+    gl.bindVertexArray(was);
+  }
+  gl.bindBuffer(COPY_WRITE, b);
+  gl.bufferData(COPY_WRITE, bytes, gl.DYNAMIC_DRAW);
+  gl.bindBuffer(COPY_WRITE, null);
+  return b;
+}
 // ---- shaders: the player's own, with a table instead of uniforms ----
 // what the fragment stage knows about one person -> texel of their row
 const WHO = {
@@ -157,7 +191,7 @@ export class Close {
       i = 0;
     for (const [kind, n] of [['big', big], ['small', small]])
       for (let k = 0; k < n; k++) {
-        places.push({ row: places.length, kind, v, i, who: null, groups: null, t: 0 });
+        places.push({ row: places.length, kind, v, i, who: null, groups: null, t: 0, key: null, left: 0 });
         v += PLACE[kind].v;
         i += PLACE[kind].i;
       } // prettier-ignore
@@ -175,36 +209,36 @@ export class Close {
       sewing: 0,
     };
     // ---- one buffer for all ----
+    // The card is told how large it is and gets no empty numbers; bodies go straight there (write()). The page keeps no copy: when the card is
+    // lost it begins again anyway
     const g = (this.g = new THREE.BufferGeometry()),
-      A = (name, array, n, normalized = false) => {
-        const a = new THREE.BufferAttribute(array, n, normalized).setUsage(THREE.DynamicDrawUsage);
-        g.setAttribute(name, a);
-        return a;
-      };
-    this.at = {
-      pos: A('position', new Float32Array(v * 3), 3),
-      nrm: A('aN', new Int8Array(v * 4), 4, true),
-      uv: A('uv', new Float32Array(v * 2), 2),
-      bones: A('aBones', new Uint8Array(v * 4), 4),
-      shares: A('aShares', new Uint8Array(v * 4), 4, true),
-      info: A('aInfo', new Uint8Array(v * 4), 4),
-      foldA: A('aFoldA', new Int16Array(v * 4), 4),
-      foldB: A('aFoldB', new Int16Array(v * 4), 4),
-      turnA: A('aTurnA', new Int8Array(v * 4), 4, true),
-      turnB: A('aTurnB', new Int8Array(v * 4), 4, true),
-    };
+      gl = (this.gl = E.renderer.getContext());
+    this.at = {};
+    for (const [key, name, w, Kind, type, norm] of COLS) {
+      const a = new THREE.GLBufferAttribute(room(gl, v * w * Kind.BYTES_PER_ELEMENT), type, w, Kind.BYTES_PER_ELEMENT, v);
+      a.normalized = !!norm;
+      g.setAttribute(name, (this.at[key] = a));
+    }
     const rows = new Uint8Array(v);
     for (const p of places) rows.fill(p.row, p.v, p.v + PLACE[p.kind].v);
-    A('aRow', rows, 1);
-    g.setIndex(new THREE.BufferAttribute(new Uint32Array(i), 1).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aRow', new THREE.BufferAttribute(rows, 1));
+    g.setIndex(new THREE.GLBufferAttribute(room(gl, i * 4, true), 5125, 1, 4, i));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
     // ---- the table ----
-    this.data = new Float32Array(WIDE * places.length * 4);
-    this.table = new THREE.DataTexture(this.data, WIDE, places.length, THREE.RGBAFormat, THREE.FloatType);
+    // two of them take turns: what was the present picture is the last one next time, and the card has it already. Only the rows of those who
+    // are there are sent (send())
+    this.tables = [0, 1].map(() => {
+      const t = new THREE.DataTexture(new Float32Array(WIDE * places.length * 4), WIDE, places.length, THREE.RGBAFormat, THREE.FloatType); // prettier-ignore
+      t.needsUpdate = true; // whole only once
+      return Object.assign(t, { rows: new Set() }); // those the card does not have yet
+    });
+    [this.table, this.was] = this.tables;
+    this.data = this.table.image.data;
+    this.turn = 0;
+    this.writing = null; // the body that is being put into the buffer
     this.uni = { ...LAMPS, tBones: { value: this.table }, uFrom: { value: new THREE.Vector3() }, uBeat: { value: 0 },
       // the last picture: its bones, the point they were measured from (from the present one), and whether there is any way to tell
       tWas: { value: null }, uWasFrom: { value: new THREE.Vector3() }, uWasVP: { value: new THREE.Matrix4() }, uGo: { value: 0 }, uSize: { value: new THREE.Vector2(1, 1) }, ...KEY }; // prettier-ignore
-    this.was = new THREE.DataTexture(this.data.slice(), WIDE, places.length, THREE.RGBAFormat, THREE.FloatType);
     this.uni.tWas.value = this.was;
     this.eye = new THREE.Vector3();
     this.drawn = 0; // the picture that these bones have been drawn in, 0 not yet
@@ -230,6 +264,7 @@ export class Close {
         `gl_FragColor.a = WHO(${T.part}).z > .5 ? .96 : mark(vWas, vNow, uSize);`,
       ).replace('void main()', `varying vec3 vWas, vNow;\nuniform vec2 uSize;\n${E.MARK}void main()`); // prettier-ignore
       m.onBeforeRender = (r, _, cam) => {
+        this.send(r);
         const e = cam.matrixWorld.elements,
           t = r.getRenderTarget();
         this.uni.uWasVP.value.copy(E.wasVP).multiply(shift.makeTranslation(e[12], e[13], e[14])); // measured from the eye, or far from 0, 0 it would tremble
@@ -297,8 +332,53 @@ export class Close {
     s.used = performance.now();
     return s.state === 'here' ? s : null;
   }
-  // puts a shape into a place of the buffer
-  load(place, mesh) {
+  // the rows that have changed, to the card. By hand: three.js would send the whole table
+  send(r) {
+    for (const t of this.tables) {
+      if (!t.rows.size) continue;
+      const on = r.properties.get(t);
+      if (!on.__webglTexture)
+        r.initTexture(t); // the first time: all of it
+      else {
+        const gl = r.getContext(),
+          rows = [...t.rows].sort((a, b) => a - b);
+        r.state.bindTexture(gl.TEXTURE_2D, on.__webglTexture);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        for (let i = 0, k; i < rows.length; i = k) {
+          for (k = i + 1; rows[k] === rows[k - 1] + 1;) k++; // neighbours in one go
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, rows[i], WIDE, k - i, gl.RGBA, gl.FLOAT, t.image.data, rows[i] * WIDE * 4);
+        }
+      }
+      t.rows.clear();
+    }
+  }
+  // whether somebody goes by so fast that they are out of the picture before one has seen them: the crowd's figure does for them. By how
+  // they have moved past the eye since the last picture, so whoever rides along with the player is not meant
+  brief(p, eye, dt) {
+    const x = p.x - eye.x,
+      z = p.z - eye.z,
+      o = p.past,
+      known = o?.turn === this.turn - 1,
+      vx = known ? (x - o.x) / dt : 0,
+      vz = known ? (z - o.z) / dt : 0;
+    p.past = { x, z, turn: this.turn };
+    if (!dt) return false; // a still picture
+    if (!known) return true; // the next picture tells
+    if (vx * vx + vz * vz < FAST * FAST) return false;
+    const e = E.camera.matrixWorld.elements,
+      l = Math.sqrt(e[8] * e[8] + e[10] * e[10]) || 1,
+      fx = -e[8] / l,
+      fz = -e[10] / l,
+      deep = x * fx + z * fz,
+      v = vx * fx + vz * fz,
+      // so deep they pass the edge of the picture
+      edge = Math.max(0, Math.abs(x * fz - z * fx) - 0.5) * E.camera.projectionMatrix.elements[0];
+    return v < 0 ? deep - edge < -v * SOON : 30 - deep < v * SOON;
+  }
+  // begins to put a shape into an empty place of the buffer. A whole body in one picture is a stutter: write() does it piece by piece
+  load(place, mesh, key) {
     const P = PLACE[place.kind],
       n = mesh.pos.length / 3,
       ni = mesh.index.length;
@@ -306,26 +386,52 @@ export class Close {
       if (!this.stats.faults++) console.warn(`a body too large for its place: ${n} corners, ${ni / 3} triangles`);
       return false;
     }
-    for (const k in this.at) {
-      const a = this.at[k],
-        w = a.itemSize;
-      a.array.set(mesh[k], place.v * w);
-      a.addUpdateRange(place.v * w, n * w);
-      a.needsUpdate = true;
+    place.key = null; // what lay there is gone
+    this.writing = { place, mesh, key, v: 0, i: 0 };
+    return true;
+  }
+  // the next piece, or all that is left. Once it is whole the place has its key, and whoever wants that shape finds it there
+  write(all) {
+    const W = this.writing;
+    if (!W) return;
+    const { place, mesh } = W,
+      n = mesh.pos.length / 3,
+      ni = mesh.index.length,
+      v = all ? n : Math.min(n, W.v + PIECE),
+      i = all ? ni : Math.min(ni, W.i + PIECE * 3);
+    const { gl } = this,
+      send = (a, at, list, from, n) => {
+        gl.bindBuffer(COPY_WRITE, a.buffer);
+        gl.bufferSubData(COPY_WRITE, at * a.elementSize, list, from, n);
+      };
+    if (v > W.v)
+      for (const k in this.at) {
+        const a = this.at[k],
+          w = a.itemSize;
+        send(a, (place.v + W.v) * w, mesh[k], W.v * w, (v - W.v) * w);
+      }
+    if (i > W.i) {
+      const m = i - W.i,
+        I = m > PART.length ? new Uint32Array(m) : PART;
+      for (let k = 0; k < m; k++) I[k] = mesh.index[W.i + k] + place.v;
+      send(this.g.index, place.i + W.i, I, 0, m);
     }
-    const I = this.g.index;
-    for (let i = 0; i < ni; i++) I.array[place.i + i] = mesh.index[i] + place.v;
-    I.addUpdateRange(place.i, ni);
-    I.needsUpdate = true;
+    gl.bindBuffer(COPY_WRITE, null);
+    W.v = v;
+    W.i = i;
+    if (v < n || i < ni) return;
     place.groups = mesh.groups;
     place.soft = lengths(mesh.soft);
     place.tris = ni / 3;
-    return true;
+    place.key = W.key;
+    place.left = this.turn;
+    this.writing = null;
   }
   show(persons, eye, dt) {
     const t0 = performance.now(),
-      { places, data } = this;
-    let loads = dt ? 1 : 99; // one body a frame; in still pictures all at once
+      { places } = this;
+    this.turn++;
+    this.write(!dt); // in still pictures all at once
     // who should be here, and who of them at the finer level
     const here = new Map(); // person -> wants the finer body
     let waiting = 0,
@@ -334,9 +440,11 @@ export class Close {
       p.shown = 0;
       if (!p.fit || p.leaving || here.size >= this.most) continue;
       p.places ??= { big: null, small: null };
+      const brief = this.brief(p, eye, dt);
+      if (brief && !p.places.big && !p.places.small) continue;
       // the two kinds are counted apart: whoever is too far off for a finer body must find one of the coarser places, else the first of all
       // would wait for good behind others who keep theirs
-      const fine = fines < this.big && p.d < (p.places.big ? 8 : 7);
+      const fine = fines < this.big && p.d < (p.places.big ? 8 : 7) && (!brief || !!p.places.big);
       if (!fine && here.size - fines >= this.small) continue;
       if (fine) fines++;
       here.set(p, fine);
@@ -344,25 +452,37 @@ export class Close {
     for (const [p, fine] of here) {
       const want = fine ? 'big' : 'small';
       if (p.places[want]) continue;
-      const s = this.shape(p.fit, want, p.d),
-        // the coarser one is soon made: it comes first
-        first = fine && !s && !p.places.small ? this.shape(p.fit, 'small', p.d) : null,
-        kind = s ? want : 'small',
-        got = s ?? first;
-      if (!s) waiting++;
-      const free = got && loads && places.find((q) => q.kind === kind && !q.who);
-      if (!free) continue;
-      loads--;
-      if (!this.load(free, got.mesh)) {
-        p.fit = null;
-        continue;
+      // a place where the same body still lies, from the last time or from somebody else of that shape: nothing to send
+      const { key } = p.fit,
+        lies = (kind) => places.find((q) => q.kind === kind && !q.who && q.key === key);
+      let kind = want,
+        free = lies(want),
+        s = free ? null : this.shape(p.fit, want, p.d);
+      if (!free && !s) {
+        waiting++;
+        if (!fine || p.places.small) continue;
+        kind = 'small'; // the coarser one is soon made: it comes first
+        free = lies(kind);
+        s = free ? null : this.shape(p.fit, kind, p.d);
+      }
+      if (!free) {
+        if (!s || this.writing) continue;
+        // the one that has been empty for longest
+        for (const q of places) if (q.kind === kind && !q.who && (!free || q.left < free.left)) free = q;
+        if (!free) continue;
+        if (!this.load(free, s.mesh, key)) {
+          p.fit = null;
+          continue;
+        }
+        if (dt) continue; // from the next picture on, and theirs as soon as it is whole
+        this.write(true);
       }
       free.who = p;
       free.fresh = true;
       // under a finer body that is there already it need not fade in
       free.t = kind === 'small' && p.places.big ? 1 : 0;
       p.places[kind] = free;
-      this.data.set(p.fit.sheet.subarray(0, 37 * 4), (free.row * WIDE + OWN + T.sheet) * 4);
+      for (const t of this.tables) t.image.data.set(p.fit.sheet.subarray(0, 37 * 4), (free.row * WIDE + OWN + T.sheet) * 4);
     }
     // ---- fading: the coarser body over the crowd's figure, the finer one over both ----
     const step = dt ? dt / FADE : 1;
@@ -381,12 +501,15 @@ export class Close {
     }
     // ---- the table ----
     // what has been drawn becomes the last picture; what has not is simply forgotten
-    const U = this.uni,
-      was = this.was.image.data;
+    const U = this.uni;
     if (this.drawn) {
-      was.set(data);
+      [this.table, this.was] = [this.was, this.table];
+      U.tBones.value = this.table;
+      U.tWas.value = this.was;
       this.eye.copy(U.uFrom.value);
     }
+    const data = (this.data = this.table.image.data),
+      was = this.was.image.data;
     this.drawn = 0;
     U.uWasFrom.value.copy(this.eye).sub(eye);
     U.uGo.value = U.uWasFrom.value.length() < 30 ? 1 : 0; // farther: the scene is measured from another point, or somebody has jumped
@@ -420,10 +543,10 @@ export class Close {
       data[w + T.wet * 4] = p.sweat ?? 0;
       data[w + T.wet * 4 + 1] = p.soaked ?? 0;
       data[w + T.wet * 4 + 3] = p.mud ?? 0;
-      if (q.fresh) (was.set(data.subarray(o, o + OWN * 4), o), (q.fresh = false)); // nobody stood in this row before
+      this.table.rows.add(q.row);
+      if (q.fresh) (was.set(data.subarray(o, o + OWN * 4), o), this.was.rows.add(q.row), (q.fresh = false)); // nobody stood in this row before
       if (q.t > 0) (people++, (tris += q.tris));
     }
-    this.table.needsUpdate = this.was.needsUpdate = people > 0;
     this.meshes.forEach((m, kind) => {
       let n = 0;
       for (const q of places) {
@@ -443,6 +566,7 @@ export class Close {
     if (p?.places) p.places[place.kind] = null;
     place.who = null;
     place.t = 0;
+    place.left = this.turn;
   }
   /** somebody has gone for good */
   forget(p) {
@@ -483,5 +607,6 @@ export function lengths(soft = []) {
     return { bone, k: [0.12, 0.55, 0.75, 0.85][Math.min(n, 3)] };
   });
 }
-const NONE = [0, 0, 0, 0],
+const PART = new Uint32Array(PIECE * 3), // the triangles of a piece on their way to the card
+  NONE = [0, 0, 0, 0],
   shift = new THREE.Matrix4();

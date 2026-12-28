@@ -2,11 +2,12 @@
 // Nothing here runs without the address switch.
 const by = new Map(); // pass -> source -> [calls, triangles]
 let frames = 0;
+const ME = /js\/[\w/-]+\.js/.exec(new Error().stack?.split('\n')[1])?.[0] ?? 'js/stats.js'; // packed, this file has another name
 const where = (skip) => {
   for (const l of (new Error().stack || '').split('\n').slice(2)) {
-    const m = l.match(/(?:at (?:new )?([\w.]+) )?.*?js\/([\w/-]+)\.js[^:]*:(\d+):\d+/);
-    if (!m || m[2] === 'stats' || skip.test(m[2] + ' ' + m[1])) continue;
-    return m[2] + ':' + m[3];
+    const m = l.match(/(?:at (?:new )?([\w.]+) )?.*?js\/([\w/-]+)\.js[^:]*:(\d+):(\d+)/);
+    if (!m || l.includes(ME) || skip.test(m[2] + ' ' + m[1])) continue;
+    return m[2] + ':' + m[3] + (+m[3] < 4 ? ':' + m[4] : ''); // packed, all is in one line
   }
   return '?';
 };

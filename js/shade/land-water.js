@@ -130,8 +130,9 @@ varying vec3 vP, vW;  // vW: slope of the swell east and south, height of the sw
 varying vec2 vQ;
 ${SWELL}
 void main() {
-  float cell = iP.z / 32.;
-  vec2 g = position.xy, p = iP.xy + vec2(g.x, -g.y) * cell;
+  // a quarter of a square of ground: iP.w says which, 0 to 3, and 4 more with every other corner only (js/land/show.js); 8: a whole one
+  float cell = iP.z / 32., four_ = iP.w > 7.5 ? 0. : mod(iP.w, 4.), few = iP.w > 3.5 && iP.w < 7.5 ? 1. : 0.;
+  vec2 g = position.xy + 16. * vec2(mod(four_, 2.), floor(four_ * .5)), p = iP.xy + vec2(g.x, -g.y) * cell;
   float d = length(vec3(p - uLook.xy, uLook.z)), m = clamp((d / iP.z - uLook.w - 1.45) / (uLook.w - 1.55), 0., 1.);
   vec2 odd = mod(g, 2.) * m;
   p -= vec2(odd.x, -odd.y) * cell;
@@ -142,7 +143,7 @@ void main() {
   float y = h.y;
   vDry = 0.;
   if (h.y < -400.) {
-    float s = cell * (m > 0. ? 2. : 1.);
+    float s = cell * (m + few > 0. ? 2. : 1.);
     y = max(max(max(landW(p + vec2(s, 0.)).y, landW(p - vec2(s, 0.)).y), max(landW(p + vec2(0., s)).y, landW(p - vec2(0., s)).y)), max(landW(p + vec2(s, -s)).y, landW(p + vec2(-s, s)).y));
     if (y < -400.) {
       y = h.x - 2.;

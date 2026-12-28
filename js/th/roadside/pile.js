@@ -11,8 +11,9 @@ import { helper } from '../../turns.js';
 import * as THREE from 'three';
 import { mat, scene, shadowScene, renderer, Q, shadowsDirty } from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
-import { hooks } from '../../hooks.js';
-import { ahead, stale, version, waits } from '../../sector.js';
+import { hooks, awaited } from '../../hooks.js';
+import { home } from '../../land/frame.js';
+import { stale, version, waits, within } from '../../sector.js';
 import { PILE_VS, PILE_FS, PILE_SHADOW, WIDE } from './shade.js';
 import { KINDS } from './catalog.js';
 export const ROW = 16;
@@ -92,6 +93,11 @@ export function init(uniforms) {
     list(3500 * less, BIG, u, true),
     list(6000 * less, SMALL, u, true),
   ];
+  wake();
+}
+/** Its worker gets up and reads what it needs for its answers */
+export function wake() {
+  if (worker) return;
   worker = helper(
     'roadside',
     3,
@@ -99,6 +105,7 @@ export function init(uniforms) {
   );
   worker.onerror = (e) => console.error('roadside', e.message);
   worker.onmessage = ({ data }) => (data.model !== undefined ? arrived(data) : ears.get(data.id)?.(data));
+  if (home()) worker.postMessage({ wake: true });
 }
 hooks.shift.push((dx, dz) => {
   for (const c of cells.values()) {
@@ -155,6 +162,7 @@ function arrived({ model, levels, lo, hi }) {
       return { at: row * WIDE + m.at, big: m.big, small: m.small };
     });
     k.big = Math.max(hi[1], Math.min(hi[0] - lo[0], hi[2] - lo[2])) > 2.6; // still seen in the coarse shadow maps
+    k.round = Math.hypot(Math.max(-lo[0], hi[0]), Math.max(-lo[2], hi[2])); // how far it reaches from where it stands
     k.lo = lo;
     k.hi = hi;
     row += high;
@@ -236,6 +244,23 @@ export function ready(name) {
   want(kinds[n], n);
   return false;
 }
+/** Whoever comes down at x, z: are the models there of all that stands within r metres? Those that are missing go before all others */
+export function stands(x, z, r = 25) {
+  let all = true;
+  for (const { rows, kinds: K, blocks } of cells.values())
+    for (const b of blocks) {
+      if (Math.hypot(b.x - x, b.z - z) > b.r + r) continue;
+      for (let i = b.from; i < b.to; i++) {
+        const k = kinds[K[i]];
+        if (k.levels || Math.hypot(rows[i * ROW] - x, rows[i * ROW + 2] - z) > r) continue;
+        all = false;
+        if (k.first) continue;
+        worker.postMessage({ model: K[i], first: true, again: k.asked });
+        k.asked = k.first = true;
+      }
+    }
+  return all;
+}
 export const has = (key) => cells.has(key);
 export const kind = (name) => kinds.findIndex((k) => k.name === name);
 
@@ -248,13 +273,15 @@ function put(L, src, i, first, count, size, shrink) {
     a[o + 15] = shrink;
   }
 }
+const pace = (up) => 3 + Math.max(0, up) * 0.05; // metres until the lists are made anew
 let ease = 1; // below 1 where so much stands about that the levels of detail have to come nearer
 const PLENTY = 320000, // triangles, shadows included
   late = []; // small things' shadows, after those of the big ones
 function fill(eye, up) {
   const t0 = performance.now(),
     [A, B, SA, SB] = lists,
-    far = Q.slim ? 0.6 : 1;
+    far = Q.slim ? 0.6 : 1,
+    step = pace(up);
   for (const L of lists) L.n = 0;
   late.length = 0;
   stats.copies = 0;
@@ -291,7 +318,7 @@ function fill(eye, up) {
           put(SB, R, i, l.at + l.big * BIG, l.small, SMALL, shrink);
         } else late.push(R, i, l, shrink);
       }
-      if (!ahead(x, z, k.wide || 0)) continue;
+      if (!within(x, z, step + 2 + k.round * Math.max(R[i + 4], R[i + 6]))) continue;
       const l = k.levels[q];
       stats.copies++;
       put(A, R, i, l.at, l.big, BIG, shrink);
@@ -344,9 +371,12 @@ export const settled = () => !todo.length && kinds.every((k) => !k.asked || k.le
 /** eye: the camera; up: how far it is above the ground, not above the sea */
 export function update(eye, up = eye.y) {
   if (!verts) return;
-  if (todo.length) todo.shift()(); // one model a frame is written into the texture
-  const step = 3 + Math.max(0, up) * 0.05,
-    moved = !at || at.distanceTo(eye) > step;
+  // one model a frame is written into the texture; more while somebody waits to be set down among them
+  for (let t = performance.now(); todo.length;) {
+    todo.shift()();
+    if (!awaited.at || performance.now() - t > 6) break;
+  }
+  const moved = !at || at.distanceTo(eye) > pace(up);
   if (at && waits(4)) return;
   if (!moved && !stale(ver, 3) && !(dirty && !todo.length)) return;
   if (dirty) shadowsDirty();
@@ -355,4 +385,22 @@ export function update(eye, up = eye.y) {
   at = (at || new THREE.Vector3()).copy(eye);
   fill(eye, up);
   if (stats.tris + stats.shade > PLENTY * 1.05 && ease > 0.5) at.y = 1e6; // far too much: again with the next picture
+}
+/** What the lists hold now by kind: [[name, copies, triangles before the eye, those of the shadows], ...], the dearest first; for measuring */
+export function costs() {
+  const of = new Map(),
+    owner = (first) =>
+      kinds.find((k) => k.levels?.some((l) => first >= l.at && first < l.at + l.big * BIG + l.small * SMALL))?.name;
+  const names = new Map();
+  for (const [n, L] of lists.entries())
+    for (let i = 0; i < L.n; i++) {
+      const a = L.buf.array,
+        first = a[i * ROW + 14];
+      if (!names.has(first)) names.set(first, owner(first));
+      const q = of.get(names.get(first)) || [new Set(), 0, 0];
+      if (n < 2) q[0].add(a[i * ROW] + ' ' + a[i * ROW + 2]);
+      q[n < 2 ? 1 : 2] += L.size / 3;
+      of.set(names.get(first), q);
+    }
+  return [...of].map(([k, [c, t, s]]) => [k, c.size, t, s]).sort((a, b) => b[2] + b[3] - a[2] - a[3]);
 }

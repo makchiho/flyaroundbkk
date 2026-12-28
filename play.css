@@ -902,7 +902,7 @@
   max-height: min(460px, 100vh - var(--t) - 76px, var(--seen, 100vh) - var(--t) - 64px);
   overscroll-behavior: contain;
   overflow: auto;
-  background: var(--night);
+  background: rgb(12, 16, 23); /* the names of the places to go to stand behind it */
   border-radius: 6px;
   text-shadow: none;
 }
@@ -1927,6 +1927,11 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 /* ---- words that stand in the world ---- */
 .h-over {
   inset: 0;
+  contain: strict; /* what moves in here concerns nobody else on the page */
+}
+/* moved by the graphics card, not painted again at every step */
+.h-over > .go.on {
+  will-change: transform;
 }
 .h-over > div {
   position: absolute;
@@ -1987,6 +1992,17 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
   border: 2px solid #fff;
   border-radius: 50%;
   background: var(--lit);
+}
+/* out of the picture: an arrow that says which way to turn; pointing down, it is behind one */
+.h-over .go.edge::after {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  border: 0;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M9 2 15.5 15.5 9 12.2 2.5 15.5Z' fill='%23ff4f9d' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transform: rotate(var(--turn, 0deg));
 }
 
 /* ---- missions ---- */
@@ -2170,6 +2186,10 @@ body:has(#go) #fly {
 /* on a phone what is said stands above the buttons, and between the thumbs when it lies on its side */
 #hud[data-hand='touch'] .h-talk {
   bottom: calc(var(--b) + 250px);
+}
+/* in the air the buttons are fewer, and the machine one flies stands in the middle of the picture */
+#hud.air[data-hand='touch'] .h-talk {
+  bottom: calc(var(--b) + 176px);
 }
 #hud[data-hand='touch'] .h-beat {
   bottom: calc(var(--b) + 262px);
@@ -3436,4 +3456,21 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
   .a-card h2 {
     font-size: 26px;
   }
+}
+/* what is said in the air stands before pale roofs too */
+.fly #hint:not(:empty) {
+  isolation: isolate;
+}
+.fly #hint:not(:empty)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -30px -56px;
+  background: radial-gradient(
+    closest-side,
+    rgba(5, 8, 12, 0.46),
+    rgba(5, 8, 12, 0.38) 35%,
+    rgba(5, 8, 12, 0.18) 65%,
+    transparent
+  );
 }

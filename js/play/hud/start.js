@@ -5,6 +5,10 @@ import { t, own, dress, onTongue } from './say.js';
 import { kept } from './save.js';
 import { load } from '../missions/save.js';
 import { back } from '../../again.js';
+import { START } from '../spot.js';
+import { awaited } from '../../hooks.js';
+import { camera } from '../../engine.js';
+import { toCountry, toScene } from '../../land/frame.js';
 let box = null,
   can = null, // what the words do, once the game is there
   there = {}, // of those that need more than that: is it there yet? { story, drive } -> () => boolean
@@ -19,7 +23,21 @@ const begun = () => {
 // a slow machine: whoever has waited four seconds reads under the word what is being done for them
 const PATIENCE = 4000;
 let slow = 0;
+// Where the first walk over Siam begins is known when it is asked for: what is to stand there is built from that moment on, not only once the rest
+// of the game has come. (Whoever goes on foot takes this over, js/play/index.js)
+let ahead = null;
+function prepare(b) {
+  const [E, N] = toCountry(camera.position.x, camera.position.z);
+  if (ahead && awaited.at === ahead) awaited.at = null;
+  ahead = null;
+  if (b?.dataset.go !== 'walk' || awaited.at || Math.hypot(E - START[0], N - START[1]) > 1500) return;
+  const [x, z] = toScene(START[0], START[1]);
+  awaited.at = ahead = { x, z };
+  // (whatever may have come of it: nothing is held back for longer than this)
+  setTimeout(() => ahead && awaited.at === ahead && (awaited.at = null), 15000);
+}
 function press(b) {
+  prepare(b);
   clearTimeout(slow);
   for (const o of box.querySelectorAll('button')) {
     o.classList.toggle('chosen', o === b);

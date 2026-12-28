@@ -48,19 +48,23 @@ const main = /* glsl */ `
     float bleach = smoothstep(.40, .78, n1.b * .55 + n2.r * .35 + (n4.g - .5) * .25 + .06) * (.35 + .4 * age);
     b = mix(b, vec3(dot(b, vec3(.4, .4, .2))) * vec3(1.55, 1.22, .98) + vec3(.045, .036, .026), bleach * .62);
     // ---- stucco that still holds: cream under grey, thick enough to throw a shadow at its edge
-    float t = n1.r * .62 + n2.g * .30 + (n4.r - .5) * .12 + .04, k = share * 1.15 - .08, w = max(fwidth(t), .005);
+    float t = n1.r * .62 + n2.g * .30 + (n4.r - .5) * .12 + .04, k = share * 1.15 - .08, w = max(fwidth(t), .005 + .030 * far);
     float pl = clamp((k - t) / w + .5, 0., 1.), rim = clamp((k + .022 - t) / w + .5, 0., 1.) - pl, lip = pl - clamp((k - .014 - t) / w + .5, 0., 1.);
     vec3 cream = ramp3(vec3(.30, .262, .205), vec3(.50, .435, .335), vec3(.64, .575, .455), clamp(.30 + (n2.b - .4) * 1.3 + (n4.b - .5) * .35, 0., 1.));
     float crack = smoothstep(.030, .0, abs(n4.g - .5 + (n2.r - .5) * .4)) * (1. - far);
     cream *= 1. - .42 * crack * smoothstep(.45, .6, n1.g);
     cream *= .80 + .40 * n5.r;
     cream = mix(cream, vec3(.33, .20, .125), smoothstep(.60, .74, n4.r * .5 + n5.b * .3 + n2.r * .25) * .45); // the brick shows through where it is thin
+    // it does not end like cut paper: before the edge it is worn thin and the red comes through, past it a wash of lime is left in the pores of the brick
+    float thin = (1. - smoothstep(.0, .085, k - t)) * (.35 + .65 * smoothstep(.36, .62, n4.g * .6 + n5.b * .4)), wash = smoothstep(-.13, .0, k - t) * smoothstep(-.02, .12, share) * smoothstep(.30, .66, n4.b * .55 + n5.g * .25 + n2.r * .20);
+    b = mix(b, cream * .80, wash * .50 * (1. - gap * .5));
+    cream = mix(cream, b * .55 + vec3(.115, .078, .052), thin * .50);
     b = mix(b, cream, pl);
     b *= 1. - .55 * rim * (1. - .5 * far);
     b = mix(b, vec3(.66, .59, .47), lip * .5);
     // ---- rain: black crusts on all that lies flat, tongues of it running down from every ledge
     float sky = smoothstep(.25, .85, ao), led = exp(-max(vE.w, 0.) * 1.15);
-    float tongue = smoothstep(.50, .74, n3.g * .80 + n1.r * .22 + led * .22 - .05) * wall * sky * D.y * 2.2 * age;
+    float tongue = smoothstep(.44, .82, n3.g * .80 + n1.r * .22 + led * .22 - .05 + (n4.r - .5) * .10) * wall * sky * D.y * 2.2 * age;
     b = mix(b, b * .22 + vec3(.020, .019, .016), clamp(tongue * (.52 + .30 * pl), 0., .86));
     float crust = smoothstep(.40, .68, n2.r * .55 + n1.g * .45 + n4.r * .18 - .10) * flat_ * age;
     b = mix(b, b * .30 + vec3(.030, .029, .024), clamp(crust * .9, 0., .82));
@@ -79,6 +83,8 @@ const main = /* glsl */ `
     alb = b;
     ro = mix(.93, .86, pl);
     slope = mix((R.rg - .502) * 4. * A.w, (n4.rg - .5) * .22 + (n5.rg - .5) * .30 * (1. - far), pl) * (1. - .6 * clamp(moss, 0., 1.)) + (n2.rg - .5) * .10;
+    // the corners between the steps of a tower are open to the sky: half dark, not black, and unevenly so; what is darker than that is a room and stays one
+    ao += .46 * smoothstep(.10, .42, ao) * (1. - ao) * (.75 + .5 * n1.r);
     // joints lie deep and no two bricks are alike: in the shade nothing but this tells it from cast stone
     ao *= (1. - .30 * rim) * (1. - .42 * gap * (1. - pl) * (1. - far));
     alb *= 1. + tone * .30 * (1. - pl) * (1. - .6 * far);
