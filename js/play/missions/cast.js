@@ -41,10 +41,10 @@ export const CAST = {
   },
   tonkhao: {
     name: ['ต้นข้าว', 'Ton Khao'],
-    age: 11,
+    age: 20,
     about: ['หลานลุงเส็ง ท่องตารางรถไฟได้ทั้งประเทศ', 'Uncle Seng’s granddaughter. Knows the whole timetable by heart.'],
-    voice: 'A project manager in school socks. Numbers first. Never laughs at her own jokes.',
-    look: L('girl', 11, 1.38, { skin: 'bf9778', hair: ['bob', '1c1614'], top: ['tee', 'f0c23a'], low: ['shorts', '33486a'], shoes: ['sneakers', 'e9e7e2'], wear: ['pencil behind the ear', 'backpack:c0392b'] }), // prettier-ignore
+    voice: 'A student who runs everything like a project manager. Numbers first. Never laughs at her own jokes.',
+    look: L('woman', 20, 1.55, { skin: 'bf9778', hair: ['bob', '1c1614'], top: ['tee', 'f0c23a'], low: ['shorts', '33486a'], shoes: ['sneakers', 'e9e7e2'], wear: ['pencil behind the ear', 'backpack:c0392b'] }), // prettier-ignore
     side: 'ffe066',
     days: [
       [6, 7.5, 'seng-stall', 'eat'],
