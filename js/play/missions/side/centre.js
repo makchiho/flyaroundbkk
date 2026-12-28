@@ -806,7 +806,7 @@ export default [
     about: ['ที่วัดนี้ คนกางร่มทั้งที่ฟ้าใส มีเหตุผล', 'At this temple they put up umbrellas under a clear sky. There’s a reason.'],
     at: 'bat-gate',
     who: 'khang',
-    minutes: 4,
+    minutes: 3,
     items: ['chachoengsao'],
     gives: { baht: 400, stamp: 'fruit-bats', outfit: 'umbrella' },
     steps: [
@@ -814,17 +814,18 @@ export default [
         ['khang', 'ร่มฉัน! ขอบใจ ...อย่าเงยหน้า', 'My umbrella! Bless you. ...Don’t look up.', { act: 'take' }],
         ['khang', 'ค้างคาวแม่ไก่สามพันตัว นอนอยู่ในวัดนี้มาตั้งแต่รุ่นทวด', 'Three thousand fruit bats. They’ve slept in this temple since my great-gran.'],
         ['khang', 'เดินเบา ๆ ไปถึงริมน้ำได้ จะได้ดูตอนเขาออก', 'Walk softly down to the river and you’ll see them leave.'],
-      ], { scene: { hour: 17.6, sky: 'clear' } }), // prettier-ignore
+      ], { scene: { at: 'bat-gate', cast: { khang: [0.9, 1.7, 200] }, you: [-0.5, 0.2, 20], hour: 17.5, sky: 'clear', shots: {
+        0: ['spot', [-2.6, -2.6, 1.6], [1.6, 6, 2.3], 48, 0.5], 1: ['spot', [-3, 14, 2.2], [0.5, 33, 13], 36, 0.4], 2: ['close', 'khang'],
+      } } }), // prettier-ignore
       sneak('bat-river', { past: ['bat-tree-1', 'bat-tree-2'], ear: 16, music: 'none', goal: ['เดินใต้ต้นไม้ อย่าปลุกค้างคาว', 'Under the trees. Don’t wake the bats.'], oops: { woke: ['...ร่ม! เร็ว!', '...UMBRELLA! QUICK!'] } }), // prettier-ignore
-      photo('bat-sky', { from: 'bat-river', r: 12, hour: 18.35, goal: ['ถ่ายตอนค้างคาวออกหากิน', 'Photograph them setting out'], music: 'wonder' }), // prettier-ignore
-      say(
-        [
-          'khang',
-          'ไปทีละพัน กลับมาครบทุกตัว ไม่ต้องมีห้องของหาย',
-          'They go by the thousand and every one comes back. No lost property room.',
-        ],
+      photo('bat-sky', { from: 'bat-river', r: 12, hour: 18.43, goal: ['ถ่ายตอนค้างคาวออกหากิน', 'Photograph them setting out'], music: 'wonder' }), // prettier-ignore
+      scene(
+        { at: 'bat-river', cast: { khang: [-1.1, 1, 10] }, you: [0.3, 0.6, 0], music: 'wonder', shots: {
+          0: ['spot', [-0.4, -4.4, 1.2], [0, 30, 12], 56, 0.9], 1: ['two', 'khang', 'you'],
+        } },
+        ['khang', 'ไปทีละพัน กลับมาครบทุกตัว ไม่ต้องมีห้องของหาย', 'They go by the thousand and every one comes back. No lost property room.', { wait: 3.6 }],
         ['tonkhao', '(วิทยุ) ...ใครทำตารางให้เขา', '(radio) ...Who does their schedule?'],
-      ),
+      ), // prettier-ignore
     ],
   }),
 ];
