@@ -108,6 +108,7 @@ export const WORDS = {
   clothes: ['Clothes', 'เสื้อผ้า'],
   stories: ['Stories', 'เรื่องราว'],
   begin: ['Begin', 'เริ่ม'],
+  leave_story: ['Leave this story', 'ออกจากเรื่องนี้'],
   again_story: ['Play again', 'เล่นอีกครั้ง'],
   departures: ['Trains and boats', 'รถไฟและเรือ'],
   no_trains: ['No trains or boats here. Find a station or pier on the map.', 'แถวนี้ไม่มีรถไฟหรือเรือ ดูสถานีและท่าเรือได้บนแผนที่'],

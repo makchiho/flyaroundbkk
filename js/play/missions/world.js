@@ -130,7 +130,9 @@ export const W = {
     const e = m.E - me.E,
       n = m.N - me.N,
       yaw = atan2(e, n);
-    if (play.mode === 'foot' && hypot(e, n) > 4 && cos(yaw - view.yaw) < 0.8) ((me.yaw = yaw), cut(yaw));
+    if (play.mode !== 'foot' || hypot(e, n) < 4) return;
+    walk.body.yaw = play.me.yaw = me.yaw = yaw; // (the other two are copies of the body's)
+    if (cos(yaw - view.yaw) < 0.8) cut(yaw);
   },
   sees(p) {
     const [x, z] = toScene(p.E, p.N),
