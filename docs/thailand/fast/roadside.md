@@ -37,11 +37,35 @@ People and cars come and go, so a single number wavers by some 0.05 M. The compu
 Milliseconds: 11.0, 9.3 before, 10.3, 9.3 after: no difference to be seen. The slowest hundredth on the phone 23.1, 18.8 before, 24.4, 22.4 after: perhaps a little worse, perhaps
 the machine; to be measured again.
 
+## Small parts and street furniture of the hand-made quarters (js/hero/pool.js, js/hero/furniture.js; 28 December, second round)
+
+- js/hero/pool.js: 128 kinds of small parts, 53 of them in sight at the start, were a call each. Now one call. Nothing there ever moves, so models and rows lie in two textures, written once, and on
+  the way only a list "these twelve triangles, for that row" goes to the card: 16 bytes an entry. The two plain shapes that throw the shadows stay a call each. Same copies, same triangles in the
+  list of kinds (14,938 and 384,872 at one spot, before and after).
+- js/hero/furniture.js: 34 kinds of street furniture in two packs (js/pack.js), one for the small fittings that are listed anew every few steps.
+- The walk through Siam as a phone, old and new in turn, three runs each (`bench.cjs --only bangkok,walk --secs 40`):
+
+| | before | after |
+|---|---|---|
+| calls, middle | 286, 292, 284 | 241, 244, 244 |
+| triangles, M | 1.33, 1.31, 1.28 | 1.34, 1.34, 1.34 |
+| ms a frame, middle | 10, 8.6, 9.1 | 9, 9, 9.1 |
+| ms, slowest hundredth | 23.4, 18.3, 20.4 | 21.3, 18.7, 20.6 |
+
+  So: 45 calls less, some 2 % more triangles (a model is cut into runs of 12 or 16, the last one is filled up), and no difference in time that this machine can show. What a real phone's
+  driver says to 45 calls less, and to reading corners from a texture instead of a buffer, nobody has measured.
+- By `tools/dev/walk/calls.cjs`: the 70 orders of "small things of the hero blocks" are 3 now; 236 in all.
+- Pairs as a phone against th/next: Siam at night 0.004 % of the dots differ by more than 12, Siam Square 0.14 % (a train, people), Chit Lom from above: only cars and people.
+
 ## Milliseconds of the page
 
 Walking through Bangkok on a computer all of this layer (with signs, wires and house worker's answers) takes about 0.25 ms a picture; the longest stretch 10.4 ms (pile.js `fill`, with a round of
 the garbage collector in it), next `furnish` 8.0. As a phone, asked for 18 h: Bangkok 7.6 at most, a small town 8.0. The 36 ms of a rebuilt square was not seen in these
 minutes; it is not proved gone.
+
+An evening in a minute (Nan as a phone, walking, the hour runs from 17 to 22 in 50 s, shops and stands shut all along the way; `bench.cjs --only nan,walk --names --of 'th/houses|th/roadside|mod/signs'
+--js` with a clock that sets the hour): the longest stretch of this layer 9.9 ms (stands lighting up and shutting), of the near houses 9.2, of the goods outside the shops 7.7; a frame 0.11 ms in the
+middle. The 36 ms of the rebuilt square do not come any more. One run. Do not look for such things with play.js: its still page lets near.js choose 400 times a picture, which looks like 95 ms.
 
 ## What did not pay
 
@@ -54,6 +78,6 @@ minutes; it is not proved gone.
 Figures close by (`close #`, js/th/folk) 124; the solid parts of one hand-made quarter whose mesh is 5.8 km across and so is never out of the picture (`hero solids` @398,1264) 93, its walls 44;
 Yaowarat's solids 52; boxes of the cells some 200 in ten draws; near houses 97; far decks 39 (the largest); birds 23. The stalls are 61.
 
-Calls: the parts of the hand-made quarters (js/hero/pool.js) are some 80 of 320 to 340 on a computer at Siam, one a kind: the largest single owner now. They could go the way of js/pack.js on a phone;
-on a computer the list would be 20,000 copies long. Filling that list takes 1.3 ms every 6 m.
+Calls, of 236 (calls.cjs): the squares of the city, the far city and the walls of the hero blocks (engine.js `add`) 89, traffic 21, ground and banks 13, railway 19, passes over the whole picture 10 to 15,
+transit 10. The limit of 200 is out of reach without the first of these. All that stands along the roads is 2 calls and 29 thousand triangles there.
 The trees of Lumphini Park have other shades of green each time the page is opened: pairs of pictures there say nothing.
