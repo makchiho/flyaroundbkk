@@ -75,6 +75,14 @@ and says what is guessed.
   Pool 6, Karon 5, hot waterfall 5. On the page's side their buffers hold nothing. `P.small` is true there: no folding door leaves in the Old Town (only open or shut), lanterns without their finest shape, bulbs of
   four sides in Bangla Road. The beach road of Patong is three parts now, on every machine. Not seen on a phone: the doors at their hour.
 
+- First pictures upright on a phone (390x844), all looked at: turned or moved were Patong (the arch, not the painted wall), Karon (sea, castle, kites), Kata, Chalong, Big Buddha (nearer, `pitch` 0.2). The Old Town
+  stands as it was: its lane showed in all of six tries, reopened page or not.
+- Triangles on a phone: `node tools/dev/worst.mjs PLACE --phone`. Worst spots: Patong 252k (was 337k; on a computer 498k), Old Town 282k (336k), Promthep 169k (307k), Big Buddha 329k (347k), Chalong 406k. On
+  a phone the houses of Bangla Road are parts of their own (64 parts, the most there may be), those of the Old Town a side each.
+- `patong/index.js` asks for the large boards first, in a fixed order: the sheet of signs is nearly full there, and parts are made in the order one comes to them. New boards: look whether "the sheet is full" is said.
+- Kites of Karon (`karon/kites.js`) stand down the wind of js/shade/wind.js; who holds them steps round when it turns.
+- Rawai's pier: `anglers.js`, gesture `angle` in `rawai/acts.js`. `haul(t, i)` says what a rod does; a catch every 170 s for each, by the clock. To look at one, make ROUND small for the picture.
+
 Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, poles, cables), `patong/hotel.js` (hotels and thatched restaurants
 along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),
 `promthep/cliffs.js` (cliffs, foam, the green flash; its shader).

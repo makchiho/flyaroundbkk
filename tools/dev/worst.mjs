@@ -132,9 +132,18 @@ async function look(name) {
     step = max(5, sqrt(((X1 - X0) * (Z1 - Z0)) / 4000)),
     mean = P.tally.far / max(1, P.parts.filter((p) => !p.of).length),
     level = (p, x, y, z) =>
-      ((d) => (p.of ? (level(p.of, x, y, z) < 2 ? 0 : d < p.close * K ? 2 : 1) : d < p.near * K ? (p.close && d < p.close * K ? 2 : 1) : 0))(
-        gap(p.box, x, y, z),
-      ); // pieces of a finest model: Shape.nook()
+      ((d) =>
+        p.of
+          ? level(p.of, x, y, z) < 2
+            ? 0
+            : d < p.close * K
+              ? 2
+              : 1
+          : d < p.near * K
+            ? p.close && d < p.close * K
+              ? 2
+              : 1
+            : 0)(gap(p.box, x, y, z)); // pieces of a finest model: Shape.nook()
   const count = (x, y, z, who) => {
     let n = 0;
     for (const p of P.parts) {
