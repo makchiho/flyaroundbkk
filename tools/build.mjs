@@ -232,9 +232,10 @@ for (const f of fs.readdirSync(path.join(out, 'js'), { recursive: true }))
       .matchAll(/(?:\b(?:import|export)(?:[\w$*]|\s|\{[^{}]*\})*?(?:from)?|\bimport\()"(\.\.?\/[\w./-]+\.js)"/g))
       if (!fs.existsSync(path.join(out, 'js', path.dirname(f), to)))
         throw new Error(`js/${f} asks for ${to}, which was not packed`);
-// files that the code reads beside itself
+// files that the code reads beside itself, wherever they lie: all but the code, what is written about it and the pages for trying things out.
+// (Only folders called data and files went in once, and round Phuket the land never came: its hills lay in js/land/hills/.)
 for (const f of fs.readdirSync(js, { recursive: true }))
-  if (/(^|[\\/])(data|files)[\\/][^\\/]+$/.test(f) && !f.endsWith('.js')) fs.cpSync(path.join(js, f), path.join(out, 'js', f));
+  if (/[\\/][^\\/.][^\\/]*\.(?!js$|md$|html$)\w+$/.test(f) && !/^extras[\\/]/.test(f)) fs.cpSync(path.join(js, f), path.join(out, 'js', f));
 // the browser fetches at once what js/main.js needs from the start
 const first = plan.start;
 const ahead = first
