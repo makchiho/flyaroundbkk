@@ -6,19 +6,19 @@
 //   D.begin(eye); D.crowd(a, i, spot, d) for the crowd, D.person(p, t) for those awake; D.end()
 import * as THREE from 'three';
 import * as E from '../../engine.js';
-import { later, given } from '../../hooks.js';
+import { calm, later, given } from '../../hooks.js';
 import { ashore, moving } from '../../traffic/moving.js';
 import * as H from '../humans/index.js';
 import { COMMON } from '../humans/shade.js';
 import { light, tones, DRESS_GLSL, UNPACK_GLSL } from '../humans/looks.js';
 import { KEY, KEY_GLSL } from '../../play/hero/key.js';
 import { LAMPS } from '../../play/hero/shade.js';
-import { ALIVE, PAINTED, SAYS } from '../../play/hero/shade-whole.js';
+import { ALIVE, MUD, PAINTED, SAYS } from '../../play/hero/shade-whole.js';
 import { painting } from '../../play/hero/draw.js';
 import { chinned, elbows, smoothed, wrists } from '../../play/hero/mend.js';
 import { BONE } from '../../play/hero/rig.js';
 import { LAMP_GLSL, U as STALL } from './lamps.js';
-import { Bones, CLIPS, MODELS, Table, calmed, colours, barefoot, doing, extras, modelOf, shape } from './model.js';
+import { Bones, CLIPS, MODELS, Table, calmed, colours, barefoot, doing, extras, frontOf, modelOf, shape } from './model.js';
 import { Extras, HEADS, PRESS } from './extras.js';
 
 const { abs, floor, max, min, sin, hypot, PI } = Math,
@@ -136,9 +136,21 @@ const FADE = `
 bool away(float much) { return much != 1. && (much > 0. ? ign() >= much : ign() < -much); }`;
 // the grey of a collar counts as hair on some: below the head nothing does
 const MASK = `
-vec3 masked(vec2 uv) { vec3 m = texture2D(tMask, uv).rgb; if (vB.y < uHeadAt.y) m.r = min(m.r, m.b); return m; }
+uniform float uMend; // 1: the old lady, 2: the older man, whose hair is short: what counts as hair below the neck is his shirt
+vec3 masked(vec2 uv) {
+  vec3 m = texture2D(tMask, uv).rgb;
+  if (vB.y < uHeadAt.y) { if (uMend > 1.5 && vB.y > .8) m.b = max(m.b, m.r * (1. - m.g)), m.r = 0.; else m.r = min(m.r, m.b); }
+  return m;
+}
 // what is worn under an open shirt is painted white: it takes a colour, and with that of the shirt the two become one
 vec3 under(vec3 a, vec3 m) {
+  if (uMend > .5 && uMend < 1.5) {
+    // the mask of this one has holes along the seams of the trousers and the edge of the cardigan, where the paint of before looked through
+    float legs = smoothstep(.13, .15, vB.y) * (1. - smoothstep(.84, .86, vB.y)) * (1. - smoothstep(.28, .3, abs(vB.x))),
+      hole = smoothstep(.9, .92, vB.y) * (1. - smoothstep(1.38, 1.4, vB.y)) * (1. - smoothstep(.3, .6, max(m.r, max(m.g, m.b)))) * smoothstep(2.2, 3., a.r / max(a.b, .004));
+    a = mix(a, uLegs.rgb * .8, legs * (1. - smoothstep(.4, .8, min(m.r, m.b))) * uLegs.a);
+    a = mix(a, topped().rgb * .8, hole * topped().a);
+  }
   if (vTrim.w < 7.5) return a;
   float in_ = smoothstep(.9, .915, vB.y) * (1. - smoothstep(1.44, 1.46, vB.y)) * (1. - smoothstep(.19, .21, abs(vB.x))) * (1. - smoothstep(.05, .3, max(m.r, max(m.g, m.b))));
   in_ *= smoothstep(.12, .3, a.b) * (1. - smoothstep(1.25, 1.6, a.r / max(a.b, .01)));
@@ -150,11 +162,12 @@ ${VARY.replace('varying vec2 vUv;', 'varying vec2 vUv; varying vec3 vP, vE, vN; 
 ${TOLD}
 #define uLook vec3(vEye.xy, lids(vEye.z, side))
 #define uSay told(vEye.z).yzw
-#define uSoaked vEye.w
+#define uSoaked mod(vEye.w, 2.)
+#define uMud (floor(vEye.w * .5) * .1)
 vec4 topped();
 uniform vec2 uHeadAt; varying vec3 vB; uniform sampler2D tMask;
 ${MASK}
-${drop(PAINTED, ['uHair', 'uSkin', 'uTop', 'uLegs', 'uLook', 'uSay', 'uSoaked', 'tMask'])
+${drop(PAINTED, ['uHair', 'uSkin', 'uTop', 'uLegs', 'uLook', 'uSay', 'uSoaked', 'uMud', 'tMask'])
   .replace('varying vec2 vSuit;', 'const vec2 vSuit = vec2(-9., 0.);')
   .replace('varying vec3 vB;', '')
   .replaceAll('texture2D(tMask, uv).rgb', 'masked(uv)')
@@ -191,7 +204,10 @@ void main() {
   alb = under(alb, m);
   ${l > 1 ? '' : 'if (vB.y > uHeadAt.x && vB.z > .03 && px < .004) alb = mix(alive(alb, dressed(uLid, vec3(0., 1., 0.), uHair, uSkin, uTop, uLegs), told(vEye.z).y, px), alb, smoothstep(.002, .004, px));'}
   ${l > 1 ? 'if (vBare > .5 && vB.y < .085) alb = vSkin.rgb;' : ''}
-  alb *= mix(1., mix(.55, .86, m.g), vEye.w);
+  alb *= mix(1., mix(.55, .86, m.g), mod(vEye.w, 2.));
+#define uMud (floor(vEye.w * .5) * .1)
+  if (uMud > .01 && vB.y < uHeadAt.y) {
+${MUD}  }
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   gVis = 0.; gWet = 0.; gLoc = .16; gGlow = .25;
   vec3 c = lit(alb, N, vP, .85, 0., .02, 1.) + lamplight(alb, N, V, vP, .85, .028, 1., .3, .6), wrap = vec3(.22, .13, .10);
@@ -331,6 +347,7 @@ class Figure {
       ...KEY, ...STALL, uAway, tMoves: v(given(halves(T.data, T.width, T.height))), tLive: v(floats(this.rows, T.width, live())),
       uHeadAt: v(new THREE.Vector2(B.bind[h.bones.indexOf('head')][1], this.m.nape ?? 0)),
     }; // prettier-ignore
+    this.uni.uMend = v({ granny: 1, uncle: 2 }[this.m.name] ?? 0);
     this.uni.uBand = v(new THREE.Vector2(...HEADS[this.m.name]));
     // of the table the page keeps what hats and bags follow: twelve numbers of the head and twelve of the chest
     this.hangs = [h.bones.indexOf('head') * 12, h.bones.indexOf('chest') * 12];
@@ -528,7 +545,8 @@ export class Drawn {
       dz = z - e.z,
       d = hypot(dx, dy + 0.9 * scale, dz),
       R = this.R;
-    if (d < R[0] * 1.6) f.near().catch((q) => console.warn('folk:', q.message));
+    // (while a scene is filmed only its own people get finer ones, see closer(): each is fifty milliseconds)
+    if (d < R[0] * 1.6 && !calm.on) f.near().catch((q) => console.warn('folk:', q.message));
     let l = 0;
     while (l < 4 && d > R[l]) l++;
     if (l > 3 || !(shown > 0)) return;
@@ -612,9 +630,24 @@ export class Drawn {
       p.model = p.who.close ? this.spare(modelOf(p.look, 0, p.seed, p.a?.roles?.[p.i / W] ?? p.who.role, p.unshod)) : -1;
     return p.model >= 0 && this.call(p.model);
   }
+  /** They will be filmed from near by: their finest body and its pictures, one a call. -> is all of it on the card? */
+  closer(p) {
+    if (!this.takes(p)) return !(p.model >= 0);
+    const f = this.figures[p.model];
+    f.near().catch((q) => console.warn('folk:', q.message));
+    if (!f.fine) return true; // this machine shows nobody finer
+    if (f.fine !== 'here') return false;
+    const sheets = Object.values(f.levels[0].o.material.uniforms).map((u) => u?.value).filter((t) => t?.isTexture && t.image && !E.renderer.properties.get(t).__webglTexture); // prettier-ignore
+    if (sheets[0]) E.renderer.initTexture(sheets[0]);
+    return !sheets.length;
+  }
   /** their skeleton, for Stir */
   rest(p) {
     return this.figures[p.model].bones.rest;
+  }
+  /** how far hands before the body have to keep off it */
+  front(p) {
+    return frontOf(p.model, shape(p.look, 0, p.seed)[0]);
   }
   /** somebody awake. posed: their poser stands as it should this frame */
   person(p, t, dt, posed) {
@@ -638,7 +671,23 @@ export class Drawn {
       [glad, high] = f.m.mien ?? NONE;
     EYES[2] = tell(shut, open, smile + glad, brows + high, wink);
     const [x, y, z, turn, scale] = q && posed ? [q.x, q.y, q.z, PI - q.yaw, q.scale] : [p.x, p.y, p.z, PI - p.yaw, (p.who.size * 1.7) / TALL]; // prettier-ignore
-    this.put(f, x, y, z, turn, row, -(f.live + 1), w, scale, c, b, 1 - (p.thin ?? 0), EYES, p.soaked ?? 0, on);
+    this.put(
+      f,
+      x,
+      y,
+      z,
+      turn,
+      row,
+      -(f.live + 1),
+      w,
+      scale,
+      c,
+      b,
+      1 - (p.thin ?? 0),
+      EYES,
+      min(p.soaked ?? 0, 1) + 2 * Math.round((p.mud ?? 0) * 10),
+      on,
+    ); // wet and muddy in one number
     if (posed) f.live++;
     p.shown = p.leaving ? p.live : 1; // mind.js lets them go back to their round when nothing of it shows any more
   }

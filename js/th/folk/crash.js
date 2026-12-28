@@ -3,11 +3,12 @@
 //   bodies(minds, x, z, r, out)   puts everybody awake near there who can be hit into out, as play.bodies wants them (js/play/index.js)
 //   spared(p)                     true: never touched. They see it coming in good time and `clear` in mind.js keeps them out from under it
 //   notices(p, me, v, horn)       how many seconds before it is there somebody jumps
-// Children, monks, whoever prays, whoever belongs to a story and whoever sits in a vehicle are spared. Everybody else gets up again.
+// Children, the old, monks, whoever prays or talks with the player, whoever belongs to a story and whoever sits in a vehicle are spared. Everybody else gets up again.
 import { dice } from '../../play/online/clock.js';
 
 const { hypot, max, abs } = Math,
   clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const MOST_DOWN = 12; // so many lie about at once; whoever else is hit staggers aside
 export const GENTLE = 2.4; // slower than this, metres a second, one is pushed aside and stays on one's feet
 const R = 0.25, // half the width of somebody without their arms: js/play/wheels-thing.js meets them at that distance
   FREE = 0.42, // seconds within which they are out of the lane of the vehicle, carried along with it meanwhile
@@ -17,12 +18,15 @@ const R = 0.25, // half the width of somebody without their arms: js/play/wheels
 export const spared = (p) =>
   !p.who.close || // children and pupils, see cast.js; and whoever cannot be told from one
   p.who.age === 'child' ||
+  p.who.age === 'old' ||
   p.who.role === 'monk' ||
-  !!(p.told || p.ridden || p.inside || p.kneels || p.star || p.leaving) ||
+  !!(p.told || p.with || p.mute || p.ridden || p.inside || p.kneels || p.star || p.leaving) ||
   (p.base !== null && (STAYS.has(p.base) || /^(ghost|candle|mat) ?/.test(p.base)));
 
+/** so many have their eyes on the road and jump clear however fast it comes */
+export const alert = (p) => dice(p.dice, 47) < 0.4 && p.base !== 'phone' && p.base !== 'call';
 export function notices(p, v, horn) {
-  if (spared(p)) return 1.5;
+  if (spared(p) || alert(p)) return 1.5;
   // at walking pace everybody gets away. The faster it comes the later one believes it; who looks at a telephone last of all
   const fast = clamp((v - 2.5) / 3.5),
     late = (0.02 + 0.14 * dice(p.dice, 41)) * (p.base === 'phone' || p.base === 'call' ? 0.5 : 1);
@@ -50,7 +54,10 @@ export function bodies(minds, x, z, r, out) {
 /** h: { vx, vz, speed, side } as js/play/wheels-thing.js gives it: what they fly off with, and how fast it came at them */
 export function struck(minds, p, h) {
   const { me } = minds.world;
+  let down = 0;
+  for (const q of minds) if (q.fall?.f.keys) down++;
   if (h.speed < GENTLE) return void minds.bump(p, me);
+  if (down >= MOST_DOWN) return void (minds.knock(p, [h.vx * 0.3, h.vz * 0.3], { kind: 'stumble' }) && startled(minds, p));
   const v = hypot(me.vx, me.vz) || 1,
     ux = me.vx / v,
     uz = me.vz / v,
@@ -101,6 +108,6 @@ function startled(minds, hurt) {
 export function recovers(minds, p) {
   const { me } = minds.world;
   p.see(me.x, me.y + 1, me.z, 3.5);
-  p.mood = 'cross';
+  p.mood = dice(p.dice, 49, p.hits ?? 0) < 0.35 ? 'laugh' : 'cross';
   minds.world.heard(p, 'knocked');
 }

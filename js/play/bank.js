@@ -2,8 +2,9 @@
 //   bank(x, z, S, me) -> { x, z, y, a } or null     S: its numbers (vehicles-specs.js), me: the vehicle itself, which is not in its own way
 // It stands with its back to the water. Flat ground first; if there is none within reach a slope will do.
 import * as solid from './solid.js';
+const NEAR = 280, // as far as things are solid, js/play/solid.js
+  FAR = 1600; // beyond that only the land itself is known: for the middle of a wide lake
 const { sin, cos, max, abs, hypot, PI } = Math,
-  FAR = 280, // as far as things are solid, js/play/solid.js
   DEEP = 0.3, // it can stand in so much
   out = [0, 0, 0],
   g = { fixed: true };
@@ -15,7 +16,7 @@ export function bank(x, z, S, me = null) {
       return w !== null && w - solid.ground(px, pz, w + 0.5, g).y > DEEP;
     };
   for (const steep of [0.16, 0.45])
-    for (let r = 0; r < FAR; r += r < 40 ? 3 : r < 100 ? 6 : 12)
+    for (let r = 0; r < FAR; r += r < 40 ? 3 : r < 100 ? 6 : r < NEAR ? 12 : 40)
       for (let i = 0, n = max(1, Math.ceil(r < 60 ? 14 : 28) * (r ? 1 : 0)); i < n; i++) {
         const t = (i / n) * 2 * PI,
           u = sin(t),

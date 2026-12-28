@@ -1296,7 +1296,8 @@ if (self.name !== 'static')
             draw.push([L]);
             if (L.c < 7 && !L.h && !(L.f & UNLIT)) street(L, midX, midY, lit);
             if (L.c < 5 || L.c === 9 || L.c === 10 || (L.c === 8 && L.h)) cell.cars.push(L);
-            else if (L.c < 8 && !L.h) (cell.lanes ??= []).push(L);
+            // the bridge of a lane or a path has no traffic and no shops, but one goes over it: js/play/cells.js
+            else if (L.c < 8) (cell[L.h ? 'decks' : 'lanes'] ??= []).push(L);
           }
           for (let i = 0; i < nr && !W; i++, ri++) {
             const m = T.rn[ri],

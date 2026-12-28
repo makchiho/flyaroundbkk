@@ -1,6 +1,6 @@
 // The hotel bank between the old Customs House and Taksin Bridge, and the towers that face it: Mandarin Oriental, East Asiatic, Shangri-La,
-// The Peninsula, The River. Behind them the unfinished Sathorn Unique.
-import { M, U, flood, frame, terrace, sheet, ribbon, masses, hip, tube, cos, sin, PI, min, max } from './lib.js';
+// The Peninsula, The River. The unfinished Sathorn Unique behind them stands in js/lm/silom/silom.js.
+import { M, U, flood, frame, terrace, ribbon, masses, hip, tube, cos, sin, PI, min, max } from './lib.js';
 import { cathedral, cathedralFar } from './cathedral.js';
 import { yannawa, yannawaFar } from './yannawa.js';
 import { thaiRoof } from '../../build.js';
@@ -25,13 +25,6 @@ const RA = -0.182,
 const SAT = [[-2329.1, -2836.5], [-2341.5, -2833.7], [-2346, -2852.9], [-2349.8, -2852], [-2355.2, -2875.5], [-2352, -2876.2], [-2360.2, -2911.4], [-2346.6, -2914.5], [-2339.2, -2882.8], [-2332.4, -2878.7], [-2310.4, -2883.8], [-2305.4, -2862.2], [-2333.6, -2855.8]]; // prettier-ignore
 const SUP = [[-2184.7, -2898.3], [-2189.3, -2903.6], [-2192.5, -2906.1], [-2191.8, -2917.4], [-2196.6, -2923.6], [-2193.7, -2927.5], [-2192.6, -2935.1], [-2186.3, -2936.5], [-2177.2, -2934.5], [-2173.8, -2926.6], [-2169.1, -2924.4], [-2168.7, -2916.3], [-2171.8, -2910.8], [-2172.5, -2905.8], [-2179.2, -2899.6]]; // prettier-ignore
 const pipe = ([[x, y], w, d], g = 0) => U.rect(x, y, w - g, d - g, RA);
-// ---- Sathorn Unique ----
-const GA = -0.349,
-  GX = -1655,
-  GY = -3022.6,
-  gh = frame(GX, GY, GA),
-  GHOST = U.rect(GX, GY, 62, 31, GA),
-  GPOD = [[-1680.1, -2995.1], [-1692.1, -3027.7], [-1630.1, -3050.3], [-1618, -3017.6]]; // prettier-ignore
 const CROWNS = [[-2106.5, -2363.5], [-2107.5, -2381.5], [-2108.5, -2406.5]]; // prettier-ignore
 export function orientalFar(b) {
   cathedralFar(b);
@@ -50,17 +43,7 @@ export function orientalFar(b) {
     ...PIPES.map((p) => [pipe(p), 21, p[3] - 1, 0xc9cccb, M.rooms]),
     [SAT, 0, 139, 0xd9d3c4, M.rooms],
     [SUP, 0, 117, 0xcdb99a, M.rooms],
-    [GPOD, 0, 34, 0x8f887c, M.leaf],
-    [U.inset(U.ccw(GHOST), 1.5), 34, 158, 0x3d3934, M.leaf],
-    [U.rect(GX, GY, 44, 22, GA), 158, 176, 0x7c756a, M.leaf],
   ]);
-  // the unfinished tower stays dark at night: bare slabs, every other one drawn
-  b.at(0, 0).ink(0x9a9284, M.leaf);
-  for (let y = 36; y < 158; y += 6.9) sheet(b, U.ccw(GHOST), y, y + 2.6, true);
-  b.at(GX, GY, GA, 176).ink(0x7c756a, M.leaf);
-  b.loft([[8.4, 0], [8.4, 3], [7.6, 6.5], [5, 9.4], [0.2, 10.6]], 12); // prettier-ignore
-  // round corner balconies in outline
-  for (const [u, v] of [[31, 15.5], [-31, 15.5], [-31, -15.5], [31, -15.5], [0, 15.5], [0, -15.5]]) b.at(...gh(u, v), 0, 0).ink(0x7d766a, M.leaf).loft([[4.2, 34], [4.2, 157]], 10); // prettier-ignore
   // lit lines that carry the towers' shapes after dark
   b.at(0, 0);
   for (const [P, y, c, h] of [
@@ -80,91 +63,6 @@ export function orientalFar(b) {
     for (const s of [-1, 1]) for (const t of [-1, 1]) b.box((s * w) / 2, 21, (t * (d - 1.6)) / 2, 0.9, h - 21.4, 3);
     b.box(0, h - 1.4, 0, w, 1, d + 1.2);
   }
-}
-function* ghost(k) {
-  const H = k.H,
-    dark = { night: 'dark', room: 'none', lit: 0 };
-  k.style({ name: 'rv-ghost', from: 'carpark', bay: 5.2, floor: 3.55, corner: 0.5, crown: 0.4, side: 0.32, sill: 0.12, head: 0.3, recess: 1.1, wall: 0xa59d8e, trim: 0x8f8778, glass: 0x0a0b0b, slab: [0.34, 0.5], street: 'none', dirt: 1, panes: [1, 1], ...dark }); // prettier-ignore
-  k.style({ name: 'rv-ghost-pod', from: 'rv-ghost', bay: 8, floor: 3.4, sill: 0.9, side: 0.4, dirt: 1 });
-  k.tower(GPOD, 0, 34, 'rv-ghost-pod', { roof: { surface: 'roof-screed', program: 'none', parapet: 1 } });
-  k.tower(GHOST, 34, 158, 'rv-ghost', { up: true, roof: { surface: 'roof-screed', program: 'none', parapet: 1 } });
-  yield;
-  // four stacks of round balconies at the corners, a fifth and sixth at the middle of the long sides
-  const con = 0xa79f90,
-    dk = 0x6f6a60;
-  for (const [u, v, a0, a1, r] of [
-    [31, 15.5, -PI * 0.5, PI, 4.6],
-    [-31, 15.5, 0, PI * 1.5, 4.6],
-    [-31, -15.5, PI * 0.5, PI * 2, 4.6],
-    [31, -15.5, PI, PI * 2.5, 4.6],
-    [0, 15.5, 0, PI, 5.4],
-    [0, -15.5, PI, PI * 2, 5.4],
-  ]) {
-    k.solid((b) => {
-      b.at(0, 0);
-      const [cx, cy] = gh(u, v),
-        n = 9,
-        arc = Array.from({ length: n + 1 }, (_, i) => {
-          const t = a0 + ((a1 - a0) * i) / n + GA;
-          return [cx + r * cos(t), cy + r * sin(t)];
-        });
-      for (let i = 0; i < 35; i++) {
-        const y = 34 + i * 3.543;
-        b.ink(con, H.concrete);
-        ribbon(b, arc, y - 0.1, { out: 0.12, inn: 1.6, h: 0.34 });
-        // some storeys never got their railings
-        if ((i * 7 + round(u)) % 5) (b.ink(dk, H.concrete), ribbon(b, arc, y + 0.24, { out: 0.02, inn: 0.12, h: 0.8 }));
-      }
-      b.ink(con, H.concrete);
-      for (const i of [1, 4, 5, 8])
-        tube(
-          b,
-          [
-            [...arc[i], 34],
-            [...arc[i], 158],
-          ],
-          0.28,
-          5,
-        );
-    });
-    yield;
-  }
-  k.solid((b) => {
-    // the crown: a temple front in the sky, two storeys of columns under a half-built dome
-    b.at(GX, GY, GA, 158);
-    b.ink(0x9d9586, H.concrete).box(0, 0, 0, 38, 17, 17).box(0, 16.6, 0, 47, 1.6, 25).box(0, 0, 0, 50, 0.9, 28);
-    for (const s of [-1, 1]) {
-      for (let i = 0; i < 9; i++) b.loft([[0.95, 0.9], [0.8, 1.6], [0.72, 15], [1, 16.6]], 8, -21.6 + i * 5.4, 0, s * 11); // prettier-ignore
-      for (let i = 0; i < 4; i++) b.loft([[0.95, 0.9], [0.8, 1.6], [0.72, 15], [1, 16.6]], 8, s * 21.6, 0, -8 + i * 5.33); // prettier-ignore
-      b.ink(0x9d9586, H.concrete);
-      b.tri(b.P(-12, 18.2, s * 12.4), b.P(12, 18.2, s * 12.4), b.P(0, 23.6, s * 12.4));
-    }
-    b.ink(0x8f8778, H.concrete).loft(
-      [
-        [8.6, 18.2],
-        [8.6, 21.4],
-        [9.2, 21.6],
-        [9.2, 22.4],
-      ],
-      16,
-    );
-    for (let i = 0; i < 16; i++) {
-      const t = (i / 16) * 2 * PI,
-        P = Array.from({ length: 6 }, (_, j) => [8.4 * cos((j / 5) * 1.35) * cos(t), 22.4 + 8.4 * sin((j / 5) * 1.35), 8.4 * cos((j / 5) * 1.35) * sin(t)]); // prettier-ignore
-      for (let j = 1; j < 6; j++) b.rod(P[j - 1], P[j], 0.22, 0.22, 4);
-    }
-    b.loft(
-      [
-        [7.9, 22.4],
-        [6.4, 27],
-        [3.2, 30],
-        [0.1, 30.6],
-      ],
-      16,
-    );
-  });
-  for (const [u, v] of [[24, 12], [-24, -12]]) k.beacon(...gh(u, v), 177, { size: 0.8 }); // prettier-ignore
-  k.mast(...gh(8, 0), 186, 12);
 }
 const round = Math.round;
 export function* oriental(k) {
@@ -274,7 +172,6 @@ export function* oriental(k) {
   flood(k, SHANG, 6, 60, { color: 0xffd49a, power: 1, step: 6 }, 5);
   flood(k, KRUNG, 3, 36, { color: 0xffd49a, power: 1, step: 5 }, 5);
   yield* west(k);
-  yield* ghost(k);
 }
 function* west(k) {
   const H = k.H;

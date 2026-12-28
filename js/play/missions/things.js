@@ -8,6 +8,7 @@ import { Sheet } from '../../th/kit/signs.js';
 import { materials, CHUNKS } from '../../th/kit/shade.js';
 import { Lettering } from '../../th/kit/lettering.js';
 import { geometry } from '../../th/kit/place.js';
+import { SORTS, sorted } from '../../th/kit/apart.js';
 import { MODELS, tag } from './models.js';
 import { LOADS } from './loads.js';
 import I from './items.js';
@@ -38,6 +39,31 @@ function lampOf() {
 }
 const made = new Map(); // name -> { group, m }
 const board = (...a) => sheet.board(...a);
+// Phones and Windows have a shader for each sort of material (apart.js): what shines, glows or hangs would be dull clay under that for stone
+function bodyOf(A, box, own) {
+  const cut = sorted(A.index, 0, A.index.length, A.aC[0]),
+    q = geometry(A, box),
+    mat = (s) => look.mat(false, true, own, 'thing', s);
+  if (SORTS.length < 2) return new THREE.Mesh(q, mat(0));
+  let from = 0;
+  const all = [];
+  for (const s of SORTS) {
+    if (!cut[s]) continue;
+    q.addGroup(from, cut[s], all.length);
+    all.push(mat(s));
+    from += cut[s];
+  }
+  for (const c of q.groups) c.all = c.count;
+  return new THREE.Mesh(q, all);
+}
+/** only so much of it, 0..1: of each sort alike */
+function part(m, share) {
+  const q = m.geometry,
+    some = (n) => 3 * Math.round((n / 3) * share);
+  m.all ??= q.index.count;
+  if (q.groups.length) for (const c of q.groups) c.count = some(c.all);
+  else q.setDrawRange(0, some(m.all));
+}
 function make(id, plain) {
   const m = MODELS[id] ?? { r: 26, mid: 5, draw: (g) => (g.size(10), LOADS[id](g)) };
   if (!look) {
@@ -62,7 +88,7 @@ function make(id, plain) {
   }
   const group = new THREE.Group(),
     own = { uShow: { value: new Float32Array(CHUNKS) }, tPool: { value: lampOf() } },
-    body = new THREE.Mesh(geometry(g.arrays(), g.bounds()), look.mat(false, true, own, 'thing'));
+    body = bodyOf(g.arrays(), g.bounds(), own);
   body.frustumCulled = false;
   group.add(body);
   for (const [kind, at, a, tilt = 0, up = 0, turn = 0] of m.glass ?? []) {
@@ -122,9 +148,7 @@ export function wear(id, p, soon) {
   g.scale.setScalar(0.1 * p.size);
   // painted before our eyes: only so much of it is there yet
   if (p.share !== undefined) {
-    const m = g.children[0];
-    m.all ??= m.geometry.index.count;
-    m.geometry.setDrawRange(0, 3 * Math.round((m.all / 3) * p.share));
+    part(g.children[0], p.share);
   }
   g.position.set(p.x, p.y, p.z);
   // hold is given in metres as it stands straight, before the twist is taken out
@@ -168,13 +192,12 @@ export function load(id, matrix, harm = 0) {
     loaded.set(id, (g = make(id, true).group));
     g.matrixAutoUpdate = false;
     for (const m of g.children) {
-      m.all = m.geometry.index.count;
       m.onBeforeRender = () => m.matrixWorld.copy(g.of).scale(TENTH);
     }
   }
   g.of = matrix;
   g.visible = true;
-  for (const m of g.children) m.geometry.setDrawRange(0, 3 * Math.round((m.all / 3) * (1 - 0.55 * harm)));
+  for (const m of g.children) part(m, 1 - 0.55 * harm);
 }
 const TENTH = new THREE.Vector3(0.1, 0.1, 0.1);
 /** Several of one load, each where its matrix says: they share clay and materials. -> { at: [matrix], show(i, yes), clear() } */

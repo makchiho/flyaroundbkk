@@ -418,11 +418,13 @@
   transition-duration: 1.4s;
 }
 /* (on the glass the map is a button, the only one that says where one is: who stands about there is looking for it) */
-#hud.quiet[data-hand='touch']:not(.wide) > .h-mini {
+/* (never over a scene, a title or a tune) */
+#hud.quiet[data-hand='touch']:not(.wide, :has(.h-title.on, .h-beat.on)) > .h-mini {
   opacity: 1;
 }
 /* in the air the page speaks for itself; the small map comes along */
-#hud.air > :not(.h-over, .h-menu, .h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card, .h-photo, .h-ask) {
+#hud.air
+  > :not(.h-over, .h-menu, .h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card, .h-photo, .h-ask) {
   display: none !important; /* the thumbs' rules below ask for more: the page has buttons of its own for flying */
 }
 
@@ -2055,6 +2057,27 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 .h-wide::after {
   bottom: 0;
 }
+.h-skip {
+  position: absolute;
+  z-index: 1;
+  right: var(--r);
+  bottom: calc((9.5vh - 44px) / 2);
+  min-width: 44px;
+  min-height: 44px;
+  pointer-events: auto;
+}
+.h-skip[hidden] {
+  display: none;
+}
+:is(.h-skip, .h-talk .more) kbd {
+  margin-right: 8px;
+}
+/* where the bar is lower than a thumb it stands on its upper edge */
+@media (max-height: 480px) {
+  .h-skip {
+    bottom: 2px;
+  }
+}
 /* what is said stands in the picture, not on the bar */
 #hud.wide > .h-talk {
   bottom: max(calc(var(--b) + 18px), calc(9.5vh + 16px));
@@ -2592,6 +2615,10 @@ body:has(#go) #fly {
 #hud:has(.h-card.on) > :is(.h-caption, .h-turn, .h-line, .h-ask) {
   opacity: 0;
 }
+/* what is at hand waits until the card has been read: its button would shine through from underneath */
+#hud:has(.h-card.on) .pad.use {
+  visibility: hidden;
+}
 
 /* ---- the radio: the glass of an old tuner ---- */
 .glass {
@@ -3072,6 +3099,11 @@ body:has(#go):not(.play, .fly) #hint {
 }
 /* on a phone that room is taken from the foot, or the topmost word would be pushed onto the tuk-tuk */
 @media (max-width: 680px) {
+  /* the last word ends at the edge of the glass, and what stands under it would run over that */
+  #go .ways button[data-go='anywhere'][data-says]::before {
+    left: auto;
+    right: 1px;
+  }
   body:has(#go .chosen) #go:has([data-says]) {
     transform: translateY(calc(max(26px, env(safe-area-inset-bottom) + 14px) - env(safe-area-inset-bottom) - 6px));
     transition-duration: 0.5s, 0.4s, 0.4s;
@@ -3354,6 +3386,39 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
   z-index: 1;
   left: 14px;
   top: 12px;
+}
+/* come by a friend's link: that and the ways of going about, nothing else */
+#go.invited {
+  display: block;
+}
+#go.invited .cards {
+  display: none;
+}
+#go .invite {
+  width: min(560px, 100%);
+  margin-bottom: 22px;
+}
+#go .invite p {
+  margin: 0 0 14px;
+  font-size: clamp(24px, 3.4vw, 34px);
+  line-height: 1.25;
+}
+#go .invite button {
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 6px;
+  font-size: 21px;
+  font-weight: 500;
+  color: #10151c;
+  background: #fff;
+  text-shadow: none;
+}
+#go .invite button::after {
+  display: none;
+}
+#go .invite button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
 }
 @media (max-width: 680px) {
   #go.pictures {

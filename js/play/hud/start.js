@@ -80,6 +80,61 @@ const pictureOf = (o) => new URL('../../../' + o.picture, import.meta.url).href,
     b.append(i, w);
     return b;
   };
+// Come by a friend's link (#room=...): that comes first, and stands where the stories would. It says how it stands until one is with them
+const LINK = /^#(room|meet)=[\w-]{6,}/;
+let invite = null;
+function invited() {
+  if (!LINK.test(location.hash)) return;
+  const words = document.createElement('p'),
+    b = document.createElement('button');
+  invite = document.createElement('div');
+  invite.className = 'invite';
+  invite.setAttribute('role', 'status');
+  b.type = 'button';
+  invite.append(words, b);
+  box.prepend(invite);
+  box.classList.add('invited');
+  let pressed = false,
+    on = 0; // since when the line stands: who is in the room is known a moment later
+  const say = (w, yes, f) => {
+    if (words.textContent !== w) words.textContent = w;
+    b.hidden = !yes;
+    if (yes && b.textContent !== yes) b.textContent = yes;
+    b.onclick = f;
+  };
+  const look = () => {
+    const O = can?.friends(), // undefined: not here yet; null: there is no company in this copy of the game
+      gone = O === null || (O && !O.invited && !O.room);
+    if (gone) {
+      invite.remove();
+      invite = null;
+      return box.classList.remove('invited');
+    }
+    const near = O && !O.invited && O.near.find((p) => p.friend);
+    if (O?.state !== 'on') on = 0;
+    else on ||= performance.now();
+    if (!O || O.invited) {
+      say(t('first_room'), t(pressed ? 'wait_friend' : 'first_yes'), () => {
+        pressed = !O;
+        O ? can.together() : look();
+      });
+      if (O && pressed) ((pressed = false), can.together()); // pressed before the game was there
+    } else if (O.asking) say(t('asked_to_come', { n: own(O.asking) }));
+    else if (near) say(t('friend_here', { n: own(near.name) }), t('visit'), () => (O.visit(near.id), look()));
+    else
+      say(
+        t(
+          on && performance.now() - on > 4000
+            ? 'friend_none'
+            : ['full', 'closed', 'old'].includes(O.state)
+              ? 'on_' + O.state
+              : 'on_joining',
+        ),
+      );
+    setTimeout(look, 400);
+  };
+  look();
+}
 export function early() {
   if (box) return box;
   box = document.createElement('div');
@@ -89,7 +144,7 @@ export function early() {
   const pictures = !begun(),
     words = [...(pictures ? OPENINGS : ['story']), 'walk', 'drive', 'fly', 'anywhere'];
   box.classList.toggle('pictures', pictures);
-  if (kept.last && Math.hypot(kept.last[0], kept.last[1]) > 30000) words.push('go_on');
+  if (kept.last && Math.hypot(kept.last[0], kept.last[1]) > 1000) words.push('go_on'); // (nearer than that Walk leads there)
   const row = (cls) => box.appendChild(Object.assign(document.createElement('div'), { className: cls })),
     cards = pictures && row('cards'),
     ways = pictures ? row('ways') : box;
@@ -114,6 +169,7 @@ export function early() {
   // not in the page's bar, which fades when nobody moves: these stay until somebody has chosen
   document.getElementById('dock')?.after(box);
   onTongue(() => dress(box));
+  invited();
   return box;
 }
 // on the way there; afterwards they are all alike again, for whoever comes back to the view from above
