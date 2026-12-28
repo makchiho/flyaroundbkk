@@ -39,6 +39,8 @@ export const CITY = {
   country: 'th/',
   extras: 'bangkok', // hand-made parts, a folder in js/extras/, or null
   shore: 'js/land/shore.bin', // the outlines of the water in short (tools/shore.mjs); without it data/water.png is read
+  cut: 'js/land/cut.bin', // its triangles and
+  mains: 'js/land/mains.bin', // the main roads in short, from the same tool; without them data/watercut.png and data/major.png
   siam: true, // data/hero.json and hero-ground.json: the district modelled house by house
   temples: true, // data/temples.json: where the ordinary temples stand
 

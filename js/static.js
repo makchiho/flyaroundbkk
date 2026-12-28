@@ -3,7 +3,8 @@ import { CELL, even, shed } from './avenuelight.js';
 import { table, bytes, grab } from './data.js';
 import { ribbons } from './worker.js';
 import { normals } from './coarse.js';
-import { shores } from './shore.js';
+import { cut as short, mains, shores } from './shore.js';
+import { unpack } from './triangles.js';
 import earcut from '../lib/earcut.js';
 import { CITY } from './city.js';
 import { GRID, STRIP, own } from './border.js';
@@ -55,7 +56,7 @@ async function water() {
   const [T, river, cut] = await Promise.all([
       shores(base),
       optional('river.json').then((r) => r?.json() ?? []),
-      optional('watercut.png').then((r) => r && bytes(r).then(cuts)),
+      short().then((b) => (b ? unpack(b) : optional('watercut.png').then((r) => r && bytes(r).then(cuts)))),
     ]),
     tops = new Map(),
     walls = new Map(),
@@ -159,7 +160,7 @@ function glowing(G) {
   self.postMessage({ avenues: { x, y, cell: CELL, w, h, map } }, [map.buffer]);
 }
 async function major() {
-  const T = await table(base + 'major.png'),
+  const T = await mains(base),
     G = {};
   let v = 0;
   for (let i = 0; i < T.n.length; i++) {

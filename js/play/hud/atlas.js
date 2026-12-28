@@ -2,7 +2,7 @@
 // worker that draws (ink-worker.js) and the one that finds ways (desk-worker.js); each keeps what it has read for a while.
 import { table, grab, bytes } from '../../data.js';
 import { CITY } from '../../city.js';
-import { shores as waterside } from '../../shore.js';
+import { mains, shores as waterside } from '../../shore.js';
 import { own } from '../../border.js';
 import { INK, shown } from './ink.js';
 import { linesOf, mainLines, TILE, WEST, SOUTH } from './roads.js';
@@ -85,7 +85,7 @@ export const tile = recall(SMALL ? 4 : 30, async (key) => {
 });
 /** The main roads by squares of 5 km */
 export const main = recall(1, async () => {
-  const L = mainLines(await table(base + 'data/major.png')),
+  const L = mainLines(await mains(base + 'data/')),
     G = new Map();
   for (const l of L) box(l);
   return { lines: L, G };

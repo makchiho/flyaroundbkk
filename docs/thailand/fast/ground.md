@@ -88,7 +88,7 @@ The worker gives the same land byte for byte (checksum of all 146 pieces round P
   the water's surface as whole numbers. Tables known by name, without the 10.5 MB that only the test adds: Phi Phi 103 -> 60 MB, Patong 105 -> 65, Chiang Mai 69 -> 53 (with up to 25 of
   unpacked pictures in them, which go after three seconds). What is left: heights of four tiles 17, two tables of what is built 8.4, the wide cover 6.7 (would be some 2 with 78 m).
 - **Thrown away** (`tools/dev/ground/young.cjs`: small things only, first 80 s of an arrival at Phi Phi, sampled): the land's worker **21.3 GB before, 2.2 to 2.5 after**; the page 1.7 to 1.8; the smith of the
-  rocks 0.8 to 1.2; nobody else above 0.2. Nearly all of the 21 came from js/th/pads.js: for every point of the ground the whole outline of every place about was walked, each corner taken as a
+  rocks 0.8 to 1.2, too much, see below; nobody else above 0.2. Nearly all of the 21 came from js/th/pads.js: for every point of the ground the whole outline of every place about was walked, each corner taken as a
   list of two. Now flat numbers in strips. 338,160 points of 175 places answer as before but for three, which lie at exactly `soft` metres from the box of an outline and further from the outline itself:
   there the old one said "within", wrongly.
 - **In the browser** at Phi Phi, `account.cjs` at the highest moment, one run each: arrays 325 -> 247 MB, scripts' heaps 354 -> 230, of that room for young things in the workers 120 -> 30, the process 1017 -> 935.
@@ -98,13 +98,32 @@ The worker gives the same land byte for byte (checksum of all 146 pieces round P
 
 ## The wide squares (th/land/mg): lighter files, tools/wide.py
 
-`python3 tools/wide.py [land folder]` writes, from th/land/mg, `th/land/ms/` for computers (without the two tables of water, which nobody reads) and `th/half/mg/` for phones (also: cover with a dot for
-every 78 m, the kind most of the four have), and says `"slim": true` in th/land/index.json; `--check` compares every number. Without that word, or where a file is missing, the game reads mg/ as before:
+`python3 tools/wide.py [land folder]` writes, from th/land/mg, `th/land/ms/` for everybody (without the two tables of water, which nobody reads) and says `"slim": true` in th/land/index.json. Only with
+`--phones` it also writes `th/half/mg/` for phones (cover with a dot for every 78 m, the kind most of the four have) and says `"half": true`: that waits until after the post; `--check` compares every number. Without these words, or where a file is missing, the game reads mg/ as before:
 run it again after the pipeline has written the index. mg/ itself is not touched, but no longer needed online.
 
-- 157 squares here: 88.5 MB -> 80.2 for computers, 43.8 for phones; an arrival reads four of them. 90 s for all, the check 11 s. The land's worker on a phone 3 MB less (packed cover, five squares).
+- 157 squares here: 88.5 MB -> 80.2 without the water, 43.8 with 78 m; an arrival reads four of them. 90 s for all, the check 11 s. With 78 m the land's worker on a phone holds 3 MB less.
 - Computers: heights and cover the same number for number. Phones: pictures at 844 x 390 (three times as many dots) from 300 m up at Phu Kradueng, Khao Yai and Chiang Mai, two ways each, in the dry
   season and in September. Dots that differ by more than 8 of 255, a million: Phu Kradueng 1661 and 650 dry, 4037 and 6443 in September (fields seen past the edge of the plateau); Khao Yai as many as between two
-  runs of the same; Chiang Mai 464 and 130 dry (none between two runs), in September fewer than between two runs. Side by side at six times the size I cannot tell which is which, so phones have 78 m at every distance.
+  runs of the same; Chiang Mai 464 and 130 dry (none between two runs), in September fewer than between two runs. Side by side at six times the size I cannot tell which is which, so 78 m will do at every distance.
 - A first round of these pictures was worth nothing: the server of the workshop gives out its own copy of the index (.work/th), and both rounds read mg/. The numbers above are from runs whose files were
   counted in the server's log.
+
+## Before the first picture: triangles of the water and main roads of Bangkok (tools/shore.mjs)
+
+js/static.js reads js/land/cut.bin (141 kB) for data/watercut.png (480 kB) and js/land/mains.bin (203 kB) for data/major.png (330 kB): **811 -> 344 kB**. Files in data/ are unchanged, and where a new one is missing
+the old one is read (looked at: phone and computer start, nothing but two warnings).
+
+- The triangles were whole numbers, three to a triangle; now one, the corner over a side that is known (js/triangles.js). The same 282,068, each the same way round: the tool checks it whenever it writes.
+- Main roads in steps of 5 cm (they were 32-bit floats). Of 54,109 points none moves by more than 3 cm on either axis; of 151,286 street lamps along them there are 4 fewer.
+- The worker is no slower: water after 0.7 to 0.8 s, 0.8 to 1.2 before, one run each way, twice. `node tools/shore.mjs --check` says whether the three files go with the data.
+
+## The beach and the rocks: rubbish
+
+- **js/th/beach/index.js**: standing at Patong 11 to 12 kB a picture before, 1.3 after (tests of half the ground still missing, software renderer; `andaman` had measured 32 to 35 in another way), .018 to .021 -> .011 ms.
+  Squares by number, looked through anew only after six metres, at the hour the loungers are put away, when a place is to be asked about again, and every sixth picture while ground is missing. Old and new
+  walked side by side through a made-up country, 60,000 pictures at 1.4 to 60 m/s: the same squares whenever the eye rests, the same 570 laid out; on the move the edge 520 m away comes some metres later.
+- **js/th/karst-field.js, karst-thin.js**: three rocks with everything on them 2.1 -> 1.05 GB and 1.70 -> 1.41 s (middle of five), 869,792 numbers the same; all 882 pieces of th/karst at 15 places come out the same byte for byte.
+  In the page this is little: the 0.8 to 1.2 GB above were measured in a workshop without th/karst, where every rock is hewn. With the files, as online, the smith makes 650 MB before and 550 after, one run each.
+- js/th/karst-stamp.js is left as it is, so the files of th/karst online go on being found, and rightly. But `node tools/karst.mjs --check` says that the code has changed, until the tool has run again: then every file
+  has a new name, and stamp and files must go online together.
