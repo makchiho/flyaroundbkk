@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { renderer } from '../../engine.js';
-import { hooks } from '../../hooks.js';
+import { hooks, later } from '../../hooks.js';
 import { shared } from './skin.js';
 const W = 2048,
   H = 2048,
@@ -225,4 +225,19 @@ const WORDS = [
   ['KAEW ISLANDS', 'livery'],
 ];
 let sheet = null;
-export const table = () => (sheet ??= Object.fromEntries(WORDS.map(([w, s]) => [s + '|' + w, text(w, s)])));
+/** a promise of it. Each word is a job of its own between the pictures: measuring them all at once held the page for 30 to 70 ms when the first signal
+ *  came near. All are queued together, so that they wait in line only once */
+export const table = () =>
+  (sheet ??= new Promise((yes, no) => {
+    const T = {};
+    WORDS.forEach(([w, s], i) =>
+      later(() => {
+        try {
+          T[s + '|' + w] = text(w, s);
+          if (i + 1 === WORDS.length) yes(T);
+        } catch (e) {
+          no(e);
+        }
+      }),
+    );
+  }));

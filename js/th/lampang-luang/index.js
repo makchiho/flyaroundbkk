@@ -284,9 +284,15 @@ function around(P) {
     g.at(x + 2.4, y, z + 0.5, 180, 1, (g) => bench(g, 1.8, 'teak', 0x7a5a3c));
   });
   round(P);
-  P.part('stalls', { near: far(P, 80) }, (g) => {
-    for (const [x, z, a, k] of [[9.4, 61.4, -90, 'flowers'], [9.4, 64.8, -90, 'food'], [9.4, 68, -90, 'cloth'], [-8.4, 60, 90, 'fruit']]) g.at(x, FOOT, z, a, 1, (g) => stall(g, 2.2, { goods: k, seed: z | 0 })); // prettier-ignore
-  });
+  // each for itself: they stand on both sides of who arrives
+  for (const [i, [x, z, a, k]] of [
+    [9.4, 61.4, -90, 'flowers'],
+    [9.4, 64.8, -90, 'food'],
+    [9.4, 68, -90, 'cloth'],
+    [-8.4, 60, 90, 'fruit'],
+  ].entries())
+    // prettier-ignore
+    P.part('stall ' + (i + 1), { near: far(P, 80), close: 14 }, (g) => g.at(x, FOOT, z, a, 1, (g) => stall(g, 2.2, { goods: k, seed: z | 0 })));
 }
 
 function life(P) {

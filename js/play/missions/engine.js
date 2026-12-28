@@ -647,7 +647,8 @@ export const DO = {
         ahead > 0 ? [`นำอยู่ ${ahead | 0} ม.`, `${ahead | 0} m ahead`] : [`ตามอยู่ ${-ahead | 0} ม.`, `${-ahead | 0} m behind`];
       m.p = m.mine / m.road.long;
       // a round course ends where it begins
-      if (gap(W.me, end) < reach(s, W.me) && m.mine > m.road.long * 0.8) return ((run.vars.won = true), true);
+      // (carried there in the dark after a lost race is not a finish)
+      if (!m.tow && gap(W.me, end) < reach(s, W.me) && m.mine > m.road.long * 0.8) return ((run.vars.won = true), true);
       if (m.end_) {
         m.late = (m.late ?? 0) + dt; // a second or two of grace: photo finishes go to the player
         if (m.late <= 1.5) return;

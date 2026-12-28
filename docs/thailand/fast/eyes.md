@@ -99,3 +99,17 @@ first picture on foot on the computer, for with drawing in software neither page
 On the line, phone: code 2.2 MB, squares 3.8 MB, shores, main roads and what is cut out 1.7 MB (the last two still as numbers of 32 bits, js/shore.js shows how to
 halve them), leaves 0.55 MB, bark 0.27 MB. After the first picture the laptop fetches 40 MB more before the first step: photographs, `th/soil.webp` 2.2 MB,
 `th/land/far.png` 2.3 MB, the large leaves 1.9 MB.
+
+## Straight on without thinking, four ways (28 December, 11:20 UTC)
+
+Phone, Walk, thumb held up, from the start at (520.5, 30), x and z of the scene. Unpacked page; the game told thirty pictures a second, so this says nothing about speed.
+
+| way | what happens |
+| --- | --- |
+| ahead (yaw 10, three minutes) | 130 m to the crossing and over Rama I, then the railing before the temple at (543, -103) for good. A fair end: one sees it. The cabinet at (538, -71) no longer holds anybody |
+| right (100) | house front after 45 m |
+| left (280) | shop window after 30 m |
+| back (190) | caught for about 15 s on a cabinet in the middle of the pavement at (511, 87), then free, 80 m further without a stop |
+
+Ahead, after 20 s at (532, -37), a no-parking sign hangs right before the camera and fills up to the upper third of the picture: four walks of four
+(`shots/walk-four-ways.jpg`, left; right the cabinet).

@@ -633,7 +633,20 @@ vec3 stock(vec2 p, float rs, float w) {
   vec3 c = mix(plain, mix(vec3(.06 + .6 * fract(r * 7.)), tone * tone * (.35 + .8 * fract(r * 13.)), .65) * mix(1., .6 + .4 * smoothstep(0., .5, in_), rail), on);
   c *= 1. - mix(.6 * step(.03, y), .35, rail) * (1. - on) * up;  // the shade between the boards and behind the clothes
   c = mix(c, vec3(.22), up * max(step(x, .05), rail * step(abs(hang - 1.16), .02)));  // posts, and the rails
-  return mix(c, mix(plain, tone * tone, .5) * .62, smoothstep(.03, .11, w) * up);  // too far away to tell things apart
+  // too far away to tell things apart: full and half empty boards, the shadow under each at three heights, the gap from one set to the next
+  float s = w + .05, h = p.y / (.62 + .3 * fract(k * 71.)), lot = h21(vec2(floor(x / mix(.45, .9, fract(k * 43.))) + bay * 5., floor(h)) + rs * 3.), fine = 1. - smoothstep(.25, .6, w),
+    gap = max(1. - smoothstep(.06, .06 + s, (1. - fract(h)) * .75), .8 - .8 * smoothstep(.03, .03 + s, min(x, 1.8 - x)));
+  vec3 far = mix(vec3(dot(tone, vec3(.33))) * .7, tone * tone, .28) * (.5 + .3 * fract(k * 19.)) * (1. + fine * (1.1 * lot - .5)) * (1. - .7 * fine * gap);
+  c = mix(c, far, smoothstep(.03, .11, w) * up);
+  // above the shelves the wall lies in the shade of the ceiling, and here and there a panel hangs on it
+  float high = 1. - up, in2 = min(min(x - .15, 1.65 - x), min(p.y - 2.62, 3.5 - p.y));
+  c *= 1. - high * .45 * smoothstep(2.4, 4.6, p.y);
+  c = mix(c, mix(tone * tone, vec3(.18 + .3 * fract(k * 7.)), .8) * .8, high * step(fract(k * 11.), .4) * smoothstep(-.5 * w, .5 * w + .005, in2));
+  // a dressed figure in front of them, in every third or so
+  float d = abs(x - .9), body = p.y < .62 ? .02 : p.y < 1. ? .24 - .16 * (p.y - .62) : p.y < 1.42 ? .15 + .17 * (p.y - 1.) : p.y < 1.5 ? .05 : .09;
+  float doll = step(fract(k * 53.), .34) * (1. - smoothstep(body - .5 * w, body + .5 * w + .005, d)) * step(p.y, 1.72) * step(.04, p.y);
+  vec3 dress = p.y > 1.42 ? vec3(.62, .55, .47) : p.y < .62 ? vec3(.12) : .05 + .5 * mix(vec3(fract(k * 17.)), fract(vec3(k * 17., k * 23., k * 29.)), .35);
+  return mix(c, dress * (1.05 - 2.2 * d), doll * (1. - .5 * smoothstep(.3, .7, w)));
 }
 // coverage of [0, s] in a repeating unit cell, for two directions at once
 vec2 pulse2(vec2 x, vec2 s, vec2 w) {
