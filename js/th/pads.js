@@ -24,7 +24,12 @@ function index(places) {
   const out = new Map();
   for (const p of places) {
     if (!p.pads?.length && !p.clear?.length && !p.ground?.length && !p.relief) continue;
-    const q = { at: site(p), reach: p.reach || 0, pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, grass: !!c.grass, parked: !!c.parked, box: boxOf(c.poly || c) })), start: p.start, ground: p.ground || [], y: p.level ?? null, id: p.id, relief: p.relief || null, rock: null }; // prettier-ignore
+    const q = { at: site(p), reach: p.reach || 0, pads: (p.pads || []).map(pad), clear: (p.clear || []).map((c) => ({ poly: c.poly || c, roads: !!c.roads, grass: !!c.grass, parked: !!c.parked, line: outline(c.poly || c, 0.01) })), start: p.start, ground: (p.ground || []).map((c) => ({ ...c, line: outline(c.poly, 0.01) })), y: p.level ?? null, id: p.id, relief: p.relief || null, rock: null }; // prettier-ignore
+    // what any of its pads says, so that nobody goes through them for nothing
+    q.pools = q.pads.some((a) => a.pool !== null);
+    q.dries = q.pads.some((a) => a.dry);
+    q.soils = q.pads.some((a) => a.soil);
+    q.hosts = q.pads.some((a) => a.guests);
     let R = 0;
     for (const a of q.pads) R = Math.max(R, a.far);
     for (const c of q.clear) for (const [x, z] of c.poly) R = Math.max(R, Math.hypot(x, z));
@@ -38,10 +43,73 @@ function index(places) {
   }
   return out;
 }
-// Most questions are asked well outside a shape: its box answers those without a walk round the outline
-const boxOf = (poly) => [0, 1].flatMap((k) => [Math.min(...poly.map((q) => q[k])), Math.max(...poly.map((q) => q[k]))]);
-const beside = ([w, e, n, s], x, z) => Math.hypot(Math.max(0, w - x, x - e), Math.max(0, n - z, z - s));
-// off(x, z): metres outside it, 0 or less within; from `soft` metres on it may say less than it is, but never less than `soft`
+// Asked for every blade of grass and every point of the land's windows, so nothing here may leave anything behind for the browser to clear up, not
+// even the pair of numbers toPlace() answers with: at Phi Phi that was 18 GB in one arrival. to(q, E, N): the point in the place's own metres, in X and Z
+let X = 0,
+  Z = 0;
+const to = (q, E, N) => {
+  const { at } = q,
+    e = E - at.E,
+    n = N - at.N;
+  X = e * at.c + n * at.s;
+  Z = e * at.s - n * at.c;
+};
+// An outline in flat numbers, its edges in strips from north to south: for a point only those count that cross its strip, or come within `reach` metres of it
+const EDGE = 6;
+function outline(poly, reach) {
+  const n = poly.length,
+    a = new Float64Array(n * EDGE); // ax, az, bz, dx, dz, square of its length
+  let [w, e, top, end] = [1e18, -1e18, 1e18, -1e18];
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const [ax, az] = poly[j],
+      [bx, bz] = poly[i],
+      dx = bx - ax,
+      dz = bz - az;
+    a.set([ax, az, bz, dx, dz, dx * dx + dz * dz || 1], i * EDGE);
+    w = Math.min(w, bx);
+    e = Math.max(e, bx);
+    top = Math.min(top, bz);
+    end = Math.max(end, bz);
+  }
+  const far = reach + 0.01,
+    many = Math.max(1, Math.min(64, n >> 1)),
+    z0 = top - far,
+    step = (end - top + 2 * far) / many,
+    strips = Array.from({ length: many }, (_, k) => {
+      const l = [];
+      for (let i = 0; i < n * EDGE; i += EDGE) {
+        const lo = Math.min(a[i + 1], a[i + 2]) - far,
+          hi = Math.max(a[i + 1], a[i + 2]) + far;
+        // (a hair to spare: which strip a point is in is reckoned with a division)
+        if (hi >= z0 + k * step - 1e-6 && lo <= z0 + (k + 1) * step + 1e-6) l.push(i);
+      }
+      return Uint16Array.from(l);
+    });
+  return { a, strips, z0, step, w: w - far, e: e + far };
+}
+/** Metres from a point to an outline, 0 within it. Beyond the `reach` it was made with it says some larger number than that, not how far it is */
+function outside({ a, strips, z0, step, w, e }, x, z) {
+  if (!(x >= w && x <= e)) return 1e9;
+  const l = strips[Math.floor((z - z0) / step)];
+  if (!l) return 1e9;
+  let near = 1e18,
+    within = false;
+  for (let k = 0; k < l.length; k++) {
+    const i = l[k],
+      ax = a[i],
+      az = a[i + 1],
+      dx = a[i + 3],
+      dz = a[i + 4],
+      t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / a[i + 5])),
+      u = ax + dx * t - x,
+      v = az + dz * t - z,
+      d = u * u + v * v;
+    if (d < near) near = d;
+    if (az > z !== a[i + 2] > z && x < ax + ((z - az) / dz) * dx) within = !within;
+  }
+  return within ? 0 : Math.sqrt(near);
+}
+// off(x, z): metres outside it, 0 or less within; from `soft` metres on it may say something else than it is, but never less than `soft`
 function pad({
   x = 0,
   z = 0,
@@ -61,38 +129,29 @@ function pad({
 }) {
   const c = Math.cos(turn * RAD),
     s = Math.sin(turn * RAD),
-    box = poly && boxOf(poly),
+    line = poly && outline(poly, Math.max(0.01, soft)),
     off = poly
-      ? (a, b) => {
-          const far = beside(box, a, b);
-          return far >= soft && far > 0 ? far : outside(poly, a, b);
-        }
+      ? (a, b) => outside(line, a, b)
       : r
-        ? (a, b) => Math.hypot(a - x, b - z) - r
+        ? (a, b) => {
+            const u = a - x,
+              v = b - z,
+              far = r + soft + 1;
+            return u * u + v * v > far * far ? 1e9 : Math.hypot(u, v) - r;
+          }
         : (a, b) => {
             const u = Math.abs((a - x) * c - (b - z) * s) - w / 2,
               v = Math.abs((a - x) * s + (b - z) * c) - d / 2;
-            return Math.hypot(Math.max(0, u), Math.max(0, v));
+            if (u <= 0 && v <= 0) return 0;
+            return u > soft + 1 || v > soft + 1 ? 1e9 : Math.hypot(Math.max(0, u), Math.max(0, v));
           },
     size = poly ? Math.max(...poly.map((q) => Math.hypot(...q))) : Math.hypot(x, z) + (r || Math.hypot(w, d) / 2);
   return { off, y, cap, dry, soil, pool, guests, shallow, soft: Math.max(0.01, soft), far: size + soft };
 }
-function outside(poly, x, z) {
-  let near = 1e18,
-    within = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [ax, az] = poly[j],
-      [bx, bz] = poly[i],
-      dx = bx - ax,
-      dz = bz - az,
-      t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))),
-      u = ax + dx * t - x,
-      v = az + dz * t - z;
-    near = Math.min(near, u * u + v * v);
-    if (az > z !== bz > z && x < ax + ((z - az) / dz) * dx) within = !within;
-  }
-  return within ? 0 : Math.sqrt(near);
-}
+const rocky = (L) => {
+  for (const q of L) if (q.rock) return true;
+  return false;
+};
 const near = (E, N) => (squares ??= index(list)).get(key(E, N));
 /** Height of a place's own ground: its level, or that of the untouched land at its origin. sure: the land there is known by now and will not change */
 export function zero(q, raw, sure) {
@@ -116,7 +175,12 @@ export async function reliefs(E0, N0, E1, N1) {
   const all = new Set();
   for (let E = Math.floor(E0 / SIDE); E <= E1 / SIDE; E++) for (let N = Math.floor(N0 / SIDE); N <= N1 / SIDE; N++) for (const q of squares.get(key(E * SIDE, N * SIDE)) || []) if (q.relief && !q.rock) all.add(q); // prettier-ignore
   // one that does not come must not stop the land: it stands there without that rock, and the next tile asks again
-  await Promise.all([...all].map(async (q) => (q.rock = await import(`./${q.id}/rock.js`).catch((e) => (console.warn('land: no rock at', q.id, e?.message), null)))));
+  await Promise.all(
+    [...all].map(
+      async (q) =>
+        (q.rock = await import(`./${q.id}/rock.js`).catch((e) => (console.warn('land: no rock at', q.id, e?.message), null))),
+    ),
+  );
 }
 // the place that shapes the ground here -> its rock, and where that is in its own metres
 const spot = { rock: null, x: 0, z: 0, y: 0 };
@@ -125,7 +189,8 @@ function shaped(E, N) {
   if (L)
     for (const q of L) {
       if (!q.rock) continue;
-      const [x, z] = q.at.toPlace(E, N), b = q.relief; // prettier-ignore
+      to(q, E, N);
+      const x = X, z = Z, b = q.relief; // prettier-ignore
       if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue;
       spot.rock = q.rock;
       spot.x = x;
@@ -165,7 +230,7 @@ export function flow(E, N) {
 export function level(E, N, h, raw, sure) {
   const L = near(E, N);
   if (!L) return h;
-  if (L.some((q) => q.rock)) {
+  if (rocky(L)) {
     const s = shaped(E, N);
     if (s) {
       const p = s.rock.part(s.x, s.z), b = s.rock.shoulder(s.x, s.z); // prettier-ignore
@@ -175,7 +240,9 @@ export function level(E, N, h, raw, sure) {
   }
   for (const q of L) {
     if (!q.pads.length) continue;
-    const [x, z] = q.at.toPlace(E, N);
+    to(q, E, N);
+    const x = X,
+      z = Z;
     for (const a of q.pads) {
       const d = a.off(x, z);
       if (d >= a.soft) continue;
@@ -188,13 +255,21 @@ export function level(E, N, h, raw, sure) {
   return h;
 }
 /** Does a place change the height somewhere near this point? */
-export const touched = (E, N) => !!near(E, N)?.some((q) => q.pads.length || q.rock);
+export const touched = (E, N) => {
+  const L = near(E, N);
+  if (L) for (const q of L) if (q.pads.length || q.rock) return true;
+  return false;
+};
 /** Height above the sea of the water a place draws itself (`pool` of its pads), or null. Who asks sees to it that the ground lies lower */
 export function pool(E, N) {
   let h = null;
-  for (const q of near(E, N) || []) {
-    if (q.y === null || !q.pads.some((a) => a.pool !== null)) continue;
-    const [x, z] = q.at.toPlace(E, N);
+  const L = near(E, N);
+  if (!L) return h;
+  for (const q of L) {
+    if (q.y === null || !q.pools) continue;
+    to(q, E, N);
+    const x = X,
+      z = Z;
     for (const a of q.pads) if (a.pool !== null && a.off(x, z) < a.soft) h = q.y + a.pool;
   }
   return h;
@@ -204,9 +279,11 @@ export function dry(E, N) {
   const L = near(E, N);
   if (!L) return false;
   for (const q of L) {
-    if (!q.pads.some((a) => a.dry)) continue;
-    const [x, z] = q.at.toPlace(E, N);
-    if (q.pads.some((a) => a.dry && a.off(x, z) <= 0)) return true;
+    if (!q.dries) continue;
+    to(q, E, N);
+    const x = X,
+      z = Z;
+    for (const a of q.pads) if (a.dry && a.off(x, z) <= 0) return true;
   }
   return false;
 }
@@ -216,8 +293,10 @@ export function soil(E, N, reach = 0.6) {
   if (!L) return 0;
   let k = 0;
   for (const q of L) {
-    if (!q.pads.some((a) => a.soil)) continue;
-    const [x, z] = q.at.toPlace(E, N);
+    if (!q.soils) continue;
+    to(q, E, N);
+    const x = X,
+      z = Z;
     for (const a of q.pads) if (a.soil && a.off(x, z) <= a.soft * reach) k = a.soil;
   }
   return k;
@@ -228,8 +307,10 @@ export function guests(E, N) {
   if (!L) return null;
   let g = null;
   for (const q of L) {
-    if (!q.pads.some((a) => a.guests)) continue;
-    const [x, z] = q.at.toPlace(E, N);
+    if (!q.hosts) continue;
+    to(q, E, N);
+    const x = X,
+      z = Z;
     for (const a of q.pads) if (a.soil && a.off(x, z) <= a.soft) g = a.guests ? a : null;
   }
   return g;
@@ -238,14 +319,16 @@ export function guests(E, N) {
 export function covers(E, N) {
   const L = near(E, N);
   if (!L) return 0;
-  if (L.some((q) => q.rock)) {
+  if (rocky(L)) {
     const r = relief(E, N);
     if (r && r.part > 0.5) return r.kind || (r.sand > 0.5 ? 8 : 17);
   }
   for (const q of L) {
     if (!q.ground.length) continue;
-    const [x, z] = q.at.toPlace(E, N);
-    for (const c of q.ground) if (outside(c.poly, x, z) <= 0) return c.kind;
+    to(q, E, N);
+    const x = X,
+      z = Z;
+    for (const c of q.ground) if (outside(c.line, x, z) <= 0) return c.kind;
   }
   return 0;
 }
@@ -271,14 +354,15 @@ export function kept(E, N, what) {
   if (!L) return true;
   for (const q of L) {
     if (!q.clear.length) continue;
-    const [x, z] = q.at.toPlace(E, N);
+    to(q, E, N);
+    const x = X,
+      z = Z;
     for (const c of q.clear)
       if (
         (what !== 'road' || c.roads) &&
         !(what === 'blade' && c.grass) &&
         (what !== 'parked' || c.parked) &&
-        !beside(c.box, x, z) &&
-        outside(c.poly, x, z) <= 0
+        outside(c.line, x, z) <= 0
       )
         return false;
   }
