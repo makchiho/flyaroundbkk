@@ -201,3 +201,13 @@ Needs land squares `-3_22`, `-4_22` and map block `-2_11` in the samples.
 2. Shafts of light at Erawan (by `SHAFT_FS`, with `sky`), and swallows of mist at level 7 in the morning.
 3. After any change of ground at Erawan: walk it again with `follow.mjs`. Pictures did not show that one could not get through.
 4. People who step into the bays when the train whistles (`transit` knows when it comes).
+
+## Thi Lo Su (28 December)
+
+- `js/th/thi-lo-su/steps.js` holds every fall as a step of Erawan's kind; rock, water, brook and mist are Erawan's (`rock.js`, `water.js`, `brook.js`, `mist.js`), with a few new words: `dense` (corners to the metre at each level), `form: 'wall'`, `ends`, `ragged`, `seeds` (which stream runs dry first), `skin(fish, [season, denser, older])`, `mist(…, size, far)`. When a step, a brook or the way moves: `node tools/dev/sukhothai/thi-lo-su-place.mjs`, then prettier.
+- **Known**: from Thai Wikipedia the three groups (left the broadest, in terraces; the middle sheer, nearly as high; right many streams over a lower wall), the forest of bamboo, the 1.5 km from the station; from the open map the brook, the shelter and the place of the view; from Copernicus the fall of the valley, some 130 m. **Worked out**: every single fall, the pools, the platform, the handrail, the signs. Sources say 200 to 300 m of height and 400 to 500 m of width and that nobody has surveyed it; ours is some 95 m high over the pool at its foot and some 290 m wide, as the land there allows.
+- **The season** (`season.js`): from the rains of `js/land/rains.js` with a memory of four months: January .74, April .29, July .99, October 1, today .83.
+- **The bow** (`rainbow.js`) is computed from the sun: 42 degrees round the shadow of one's head, the fainter one at 51 to 54 with its colours reversed. The wall looks east, so it stands there in the morning and never in the afternoon.
+- Pictures of another month in view.html: put `clock.date` of js/play/online/clock.js over with a function of your own before `hour()`.
+- Not done: the rafts. The Mae Klong flows 7 km east of the falls, in a gorge, 14 m wide in the data (some 98.8186, 15.914).
+- `tools/dev/sukhothai/relief.mjs` draws a map of the land round any point; `phone.cjs` now also counts triangles.
