@@ -443,7 +443,8 @@ export { massOf };
 // what a vehicle that slides about needs to know: js/play/shunt.js
 const W = {
   push: solid.push,
-  ground: (x, z, y) => solid.ground(x, z, y),
+  // only what stands still carries it: a bike that lies is lower than a step, and climbed up its own side into the sky
+  ground: (x, z, y) => solid.ground(x, z, y, { fixed: true }),
   solids,
   // everybody, the player too
   all(x, z, r, out) {

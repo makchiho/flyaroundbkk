@@ -181,7 +181,7 @@ async function open() {
             if (wheel && y < 0) names.push('back');
             if (w.run && !wheel) names.push('run');
             await thumbs({ stick: Math.hypot(x, wheel ? 0 : y) > 0.1 ? [x, wheel ? 0 : y] : null, names });
-            if (w.use) { const e = await p.$('.offer button, button.offer, .h-offer button, .h-offer'); if (e && (await e.isVisible())) await e.tap().catch(() => 0); } // prettier-ignore
+            if (w.use) { const e = await p.$('.pads .pad.use:not(.also), .offer button, button.offer, .h-offer button, .h-offer'); if (e && (await e.isVisible())) await e.tap().catch(() => 0); } // prettier-ignore
           } else {
             const k = [];
             if (x < -0.2) k.push('KeyA');
