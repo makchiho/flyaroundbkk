@@ -1323,12 +1323,13 @@ const drop = (k, f) => {
 };
 // The squares round the opening view come down while the engine starts and while the workers have their hands full with the ones before
 const ahead = new Map();
-export function fetchAhead(x, z, look = null, much = 6) {
+// flight: it is the opening flight, not a link to a place
+export function fetchAhead(x, z, look = null, flight = false, much = 6) {
   if (!home()) return;
   if (look) {
     // what the visit begins with, seen from the height of the roofs: the way it looks, in the scene
     const l = Math.hypot(...look) || 1;
-    opening = { x, z, dx: look[0] / l, dz: look[1] / l };
+    opening = { x, z, dx: look[0] / l, dz: look[1] / l, flight };
   }
   const first = index.files
     .map((k) => [exact(fileXY(k)[0] - x, fileXY(k)[1] - z), k])
@@ -1843,11 +1844,16 @@ const photoAt = (k) => {
     [a, b] = k.replace('o', '').split('_').map(Number);
   return [GX + (a + 0.5) * sz, -(GY + (b + 0.5) * sz), sz];
 };
-let calls = 0;
+let calls = 0,
+  owed = false; // photographs are still to come
 function photoStream(px, pz, eye) {
   if (!photos.size) return;
-  // a look at all of them in every eighth picture will do, unless somebody waits for the first
-  if (!Q.early && !Q.landing && !Q.keen && !Q.blind && ++calls & 7) return;
+  // The opening flight sees no ground that a photograph would show: its first picture is the same with none of them and with six, which are up to
+  // two and a half megabytes. They come right after it
+  if (opening?.flight && Q.early && !Q.keen) return;
+  // a look at all of them in every eighth picture will do, unless somebody waits for the first or some are still to come: only two are fetched
+  // at a time, and where a picture takes long eight of them are an age
+  if (!Q.early && !Q.landing && !Q.keen && !Q.blind && !owed && calls++ & 7) return;
   const near = Math.max(1500, Math.min(2600, high * 1.6));
   const want = [];
   for (const k of photos) {
@@ -1919,6 +1925,7 @@ function photoStream(px, pz, eye) {
       })
       .finally(() => pbusy--);
   }
+  owed = want.length > 0;
 }
 function bind() {
   for (const c of cells.values()) bindCell(c);
@@ -1932,8 +1939,8 @@ function bindCell(c) {
 export const rebind = bind;
 // Phones draw Bangkok's grounds from the uppermost to the lowest, and each marks where it lies (64), so that no dot is painted that another
 // ground hides: else the big picture, the sharper photographs and the hand-made ground would all be worked out in full, one over the other.
-// The hand-made one (FIRST) lies over itself here and there, so it only marks, and with 32 as well: streets stay out of it. Its outline is
-// marked before anything else, for canals and pools lie open in it
+// The hand-made one (FIRST) lies over itself here and there, so it only marks. Its outline keeps the streets
+// out (32) and is marked before anything else, for canals and pools lie open in it
 export const FIRST = {
   stencilWrite: true,
   stencilRef: 96,

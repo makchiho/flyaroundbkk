@@ -1,7 +1,7 @@
 // Helpers off the page that take turns on phones. Each brings its own set of land tiles, tables and garbage, a hundred megabytes and more, and
 // after a jump all of them used to work at once: that was the highest moment of a journey. With turns only one of these works, and whoever has
 // finished is let go before the next begins. helper(name, rank, make) stands in for the worker itself: it takes postMessage and terminate and
-// gives onmessage and onerror. Only for a worker that answers every message exactly once and remembers nothing the page counts on.
+// gives onmessage and onerror, and onlost if it was let go with questions unanswered: whoever still wants them asks again. Only for a worker that answers every message exactly once and remembers nothing the page counts on.
 export const turns = {
   on: false, // js/engine.js: on phones and tablets
   first: () => false, // is something at work that comes before all of them? The squares and the land round the feet
@@ -21,7 +21,7 @@ const now = () => performance.now();
 export const stat = { turns: 0, waited: 0 };
 class Helper {
   constructor(name, rank, make) {
-    Object.assign(this, { name, rank, make, w: null, line: [], owed: 0, asked: 0, onmessage: null, onerror: null });
+    Object.assign(this, { name, rank, make, w: null, line: [], owed: 0, asked: 0, onmessage: null, onerror: null, onlost: null });
     staff.push(this);
   }
   postMessage(m, give = []) {
@@ -68,9 +68,12 @@ function step() {
     const wanted = others(at);
     at.over = wanted && t - since > turns.hold; // it finishes what it has begun and is given nothing new
     if (at.owed ? t - quiet < turns.lost : t - quiet < (wanted ? (at.over ? 0 : turns.pause) : turns.rest)) return;
+    const was = at,
+      lost = at.owed;
     at.over = false;
     at.rest();
     at = null;
+    if (lost) was.onlost?.(lost);
   }
   const next = staff.filter((q) => q.line.length).sort((a, b) => a.rank - b.rank || a.asked - b.asked)[0];
   if (!next) {

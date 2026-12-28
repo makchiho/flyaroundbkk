@@ -1,6 +1,7 @@
 // Whole people out of files (js/th/humans/) as a body for the player: person and clothes are one. Their corners and bones are brought into
 // the lengths of a resting body and into the places rig.js gives its bones, so shadows, things in the hands and the points others ask for
 // work as with a body made here. No three.js: tools/test/figures.mjs walks them in Node.
+import { PHONE } from '../../shade/common.js';
 import { chinned, elbows, smoothed, wrists } from './mend.js';
 import * as H from '../../th/humans/index.js';
 import { bones, pictures } from '../../th/humans/skeleton.js';
@@ -204,6 +205,9 @@ function* making(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face, li
         });
       },
       barefoot: H.barefoot(h, 0), // the triangles without shoes and with feet, of the same corners; undefined: there are none, then socks
+      // fewer triangles on the same corners, [in shoes, barefoot], for phones: `low` 3,000 for the shadow, `mid` 6,500 from some metres away (comes later, see figure())
+      low: [h.get('index1'), H.barefoot(h, 1)],
+      mid: null,
       normal: c.normal.slice(),
       tangent: c.tangent,
       tones: tones(h), // the means of the painted regions
@@ -250,6 +254,11 @@ export function figure(name) {
         const A = step.value;
         const at = (q) => H.HERE + F.file + q + '.webp';
         A.whole.pictures = { colours: at(''), masks: at('-m'), relief: at('-n') };
+        if (PHONE)
+          H.file(F.file + '-mid').then(
+            (m) => (A.whole.mid = [m.get('index'), H.barefoot(h, 0, m.get('index'), m.shoe)]),
+            () => {}, // then it stays the finest
+          );
         return A;
       });
     kept.set(name, p);
