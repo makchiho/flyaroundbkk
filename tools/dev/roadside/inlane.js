@@ -54,6 +54,8 @@ for (const l of net.edges.values())
               }
           solid.load(x, z, 6);
           const g = solid.ground(x, z, y + 1).y;
+          // (inside() also names what hangs overhead: only what pushes a car aside counts)
+          if (Math.hypot(...solid.push(x, z, HALF, g + 0.4, 1, [0, 0, 0], false)) < 0.2) continue;
           for (const q of solid.inside(x, z, HALF, g + 0.4, 1.5)) {
             if (seen.has(q)) continue;
             seen.add(q);
