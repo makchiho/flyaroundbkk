@@ -14,7 +14,6 @@ export const at = O;
 export const range = 1400;
 export const replaces = ['Krung Thep Aphiwat Station'];
 export const landmarks = [];
-const kit = () => here(new Mk());
 export const count = {};
 function* build(o) {
   Object.assign(count, o.count);
