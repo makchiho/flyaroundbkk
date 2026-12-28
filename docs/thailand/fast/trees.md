@@ -19,8 +19,10 @@ Triangles and calls of the whole frame.
 | River further south (100.5135, 13.7270), 20:30 | 3.28 M, 609 | 3.21 M, 607 | 0 / 0 |
 | Lumphini's lake, phone in full quality, 20:30 | 1.65 M, 265 | the same | 0 / 0 |
 
-Left out for an eye less than 60 m up: roof slabs, wires, far halls, the hand-made district when it is more than 500 m away (2500 at night), and by
-day the far boxes. By day boxes beyond 1.2 km are the plain ones.
+Left out for an eye less than 60 m up: wires, the far form of station halls (used from 420 m on, 220 on phones), roof slabs beyond 500 m, the
+hand-made district, the stadium and Aphiwat station when they are more than 500 m away (2500 at night), and by day the far boxes. By day boxes beyond 1.2 km are the plain ones.
+
+A canal between houses (100.5208, 13.7545, from 30 m up, three views, day and night): only cars differ. There the rule saves next to nothing.
 
 Tried, and not kept:
 - The far boxes and the lit stupas of Wat Pho left out at night: their lights are missing from the river (1440 and 816 dots over 24).
@@ -28,7 +30,7 @@ Tried, and not kept:
   without a trace, both together not. Leaving things out one by one is not enough, the whole rule has to be tried.
 - Small things by the bank left out (128,000 triangles): 124 dots over 24.
 
-Not tried: a canal, rain, a mirror drawn every second frame on fast machines. The query for the water only says whether any of it shows, not how
+Not tried: rain, a mirror drawn every second frame on fast machines. The query for the water only says whether any of it shows, not how
 much, so a sliver between trunks cannot be told from a whole lake.
 
 ## The same tree on every visit

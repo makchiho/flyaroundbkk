@@ -890,7 +890,7 @@ class Cell {
     if (this.deck) {
       const far = this.plainer && d > (mirror ? 250 : PLAIN_DECK);
       this.deck.a.visible = on && !far && !inland && !this.early;
-      this.flat = !this.plainer || (far && !on) || inland ? -1 : +far;
+      this.flat = !this.plainer || (far && !on) || inland || (mirror && d > 500 && camera.position.y < 60) ? -1 : +far;
     }
     if (this.tree) this.tree.a.visible = on && (mirror ? d < 900 : thinTrees(this.cx + '_' + this.cy, d));
   }
@@ -2006,8 +2006,8 @@ function clipBelow(cam, y) {
 const LEVEL = /^(lumphini (turf|lotus|lotus far|ripples|mats|ground|lane)|prop cool)$/; // (and the boxes of air conditioners on a wall)
 // For an eye near the water: what only stands far off, behind the trees and houses of the other bank, or is thin as a wire. Left out one by one at
 // Lumphini's lake and by the river, day and night, none of it changed the picture: docs/thailand/fast/trees.md
-const BEHIND = /^(cell slab|road cables \d|transit far halls|aphiwat far|stadium)$/,
-  BLOCKS = /^hero (solids|walls)$/; // the hand-made district: only for water beside it
+const BEHIND = /^(road cables \d|transit far halls)$/,
+  BLOCKS = /^(hero (solids|walls)|aphiwat far|stadium)$/; // whole districts and large buildings: only for water beside them
 // metres over the map from the eye to the box round a shape
 function gap(o, e) {
   const { boundingBox: b, boundingSphere: s } = o.geometry,
