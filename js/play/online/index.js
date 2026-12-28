@@ -349,6 +349,48 @@ function visits(o, w) {
   }
 }
 // a few steps behind, facing the same way; beside them where they stand before their bed, for behind them is the tent
+// Whoever presses the same word arrives at the same spot. One of each two steps aside, on foot, or stands behind with their car: of two who have just
+// come the one with the later name, and after some seconds whoever has just come, for one who has stood there for long looks no more
+let arrived = 0; // how often it is still looked at: twenty times, eight seconds, from when the others are known
+const stood = [0, 0];
+for (const k of ['place', 'ride']) play.on(k, () => (arrived = 20));
+function apart() {
+  // put down, or put somewhere else once the ground there has come: nobody walks that fast
+  if (Math.hypot(me.E - stood[0], me.N - stood[1]) > 3 + me.speed * 2) arrived = 20;
+  [stood[0], stood[1]] = [me.E, me.N];
+  if (net.state !== 'on') return void (arrived = 20);
+  if (arrived-- <= 0) return void (arrived = 0);
+  const foot = play.mode === 'foot',
+    R = play.mode === 'drive' ? play.ride : null;
+  if ((!foot && !(R?.put && R.id)) || net.riding || play.story?.run || me.speed > 2) return;
+  const [hl, hw] = foot ? [0.45, 0.45] : others.halfOf(R.id),
+    all = [...net.others.values()].filter(
+      (o) => o.s && !o.host && Math.abs(o.s.y - play.me.y) < 2 && Math.hypot(o.s.E - me.E, o.s.N - me.N) < 60,
+    ),
+    [s, c] = [Math.sin(me.yaw), Math.cos(me.yaw)],
+    // how much room there is between me, put to E, N, and the nearest of them; below nought: one in the other
+    room = (E, N, which) =>
+      Math.min(
+        ...which.map((o) => {
+          const [l, w] = o.view?.id && !o.view.craft ? others.halfOf(o.view.id) : [0.45, 0.45],
+            [a, b] = [o.s.E - E, o.s.N - N];
+          return Math.max(Math.abs(a * s + b * c) - hl - l, Math.abs(a * c - b * s) - hw - w);
+        }),
+      ),
+    first = all.filter((o) => (o.tag < net.tag || arrived < 12) && !(Math.hypot(o.s.vE, o.s.vN) > 3));
+  if (!first.length || room(me.E, me.N, first) >= 0) return;
+  for (let i = 1; i <= 16; i++) {
+    const [back, side] = foot ? [0, (i % 2 ? 1 : -1) * 1.2 * Math.ceil(i / 2)] : [i * 2, 0],
+      [E, N] = [me.E - s * back + c * side, me.N - c * back - s * side];
+    if (room(E, N, all) < (foot ? 0.1 : 1)) continue;
+    const [x, z] = toScene(E, N),
+      y = solid.ground(x, z, play.me.y + 0.6).y;
+    if (Math.abs(y - play.me.y) > 1 || solid.inside(x, z, foot ? 0.4 : hw, y + 0.6, 0.9).length) continue;
+    if (foot) play.enter('foot', { x, z, yaw: me.yaw, again: true, stood: y });
+    else R.put(x, y + 0.02, z, Math.PI / 2 - me.yaw);
+    return;
+  }
+}
 function come(o) {
   const p = (o.host && o.host !== 'me' ? o.host : o).track.place(clock.now());
   if (!p) return;
@@ -715,6 +757,7 @@ function now_and_then(dt) {
   evenings(now);
   story(now);
   if (beside) toThem(now);
+  apart();
   sleepers(now);
   const g = games.mine();
   if (g?.soon && now > g.soon) ((g.soon = 0), games.start(g));

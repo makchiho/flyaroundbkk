@@ -22,6 +22,14 @@ export const START = [520.5, -30, 0.175];
 // And for whoever presses "Drive" there: the nearest lane lies in the shade under the skytrain. Chosen by hand instead: open sky, the sun of the afternoon
 // on the houses ahead and a free road, past the last side street that keeps the traffic waiting: 250 m to the first corner
 export const LANE = [505.2, -170, 0.148];
+// Everybody who is online begins at one of the two, so not on the very same stone: along the pavement and across it, or further up the lane, wherever it is
+// just as good (tools/dev/hud/slots.mjs). An invited friend is put beside the friend anyway
+const any = (n) => Math.floor(Math.random() * n);
+export function start(from) {
+  const [e, n, yaw] = from,
+    [on, side] = from === START ? [any(7) * 3 - 9, any(3) * -1.2] : [any(8) * 10, 0];
+  return [e + Math.sin(yaw) * on + Math.cos(yaw) * side, n + Math.cos(yaw) * on - Math.sin(yaw) * side, yaw];
+}
 // Seen with one's own eyes, for whoever comes before the kerbs or where nothing else is any good: east, north, the way to look
 const KNOWN = [
   START,
