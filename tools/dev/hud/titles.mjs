@@ -150,6 +150,72 @@ for (const [w, h] of [
     }
     await x.close();
   }
+// the names on the map, which it draws itself: from the whole country down to the streets, here and there; and the title of every place's card
+for (const lang of ['en', 'th']) {
+  const x = await b.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true }),
+    p = await x.newPage();
+  p.on('pageerror', (e) => faults.push('PAGEERROR ' + e.message));
+  await p.addInitScript(() => {
+    const f = CanvasRenderingContext2D.prototype.fillText;
+    window.CUT = new Map();
+    window.DRAWN = new Set();
+    CanvasRenderingContext2D.prototype.fillText = function (w, x, y, ...o) {
+      if (this.canvas.closest?.('.a-map, .sheet')) {
+        const n = this.measureText(w).width,
+          l = this.textAlign === 'right' ? x - n : this.textAlign === 'center' ? x - n / 2 : x;
+        DRAWN.add(w);
+        if (l < 0 || l + n > innerWidth) CUT.set(w, `${Math.round(l)} to ${Math.round(l + n)}`);
+      }
+      return f.call(this, w, x, y, ...o);
+    };
+  });
+  await p.goto(`http://localhost:8800/hud/tools/hud-test.html?mode=foot&lang=${lang}&touch`);
+  await p.waitForFunction(() => window.T?.hud?.hud?.S);
+  const seen = await p.evaluate(async () => (await import(new URL('../js/play/hud/known.js', location.href).href)).known.length); // prettier-ignore
+  for (let i = 0; i < seen; i += Math.ceil(seen / 24)) {
+    // a place, chosen: its needle, its name and its card; then without the card, from the streets to half the country
+    await p.evaluate(async (i) => {
+      const { known } = await import(new URL('../js/play/hud/known.js', location.href).href);
+      T.hud.hud.showMap(known[i], {});
+    }, i);
+    await p.waitForTimeout(900);
+    if (shots && i < 80) await p.screenshot({ path: `${shots}/titles-360${lang}-map${String(i).padStart(3, 0)}.png` });
+    await p.evaluate(() => document.querySelector('.a-away').click());
+    for (let z = 0; z < 7; z++) {
+      await p.evaluate(() => document.querySelectorAll('.a-side button')[1].click());
+      await p.waitForTimeout(260);
+    }
+    await p.evaluate(() => document.querySelector('.a-map').parentElement.querySelector('.sheet-close').click());
+  }
+  const [cut, n] = await p.evaluate(() => [[...CUT], DRAWN.size]);
+  all += n;
+  for (const [w, at] of cut) faults.push(`360 ${lang} map: "${w}" is cut off, ${at}`);
+  // the cards
+  await p.evaluate(() => T.hud.hud.showMap());
+  await p.waitForTimeout(400);
+  const cards = await p.evaluate(
+    async (i) => {
+      const { known } = await import(new URL('../js/play/hud/known.js', location.href).href),
+        card = document.querySelector('.a-card'),
+        h = card.querySelector('h2'),
+        bad = [];
+      card.hidden = false;
+      for (const q of known) {
+        h.textContent = i ? q.th : q.name;
+        const r = document.createRange();
+        r.selectNodeContents(h);
+        const lines = new Set([...r.getClientRects()].map((c) => Math.round(c.bottom / 6))).size,
+          a = r.getBoundingClientRect();
+        if (lines > 2 || a.right > innerWidth || a.left < 0 || !a.height) bad.push([h.textContent, `${lines} lines, ${Math.round(a.left)} to ${Math.round(a.right)}`]); // prettier-ignore
+      }
+      return [known.length, bad];
+    },
+    +(lang === 'th'),
+  );
+  all += cards[0];
+  for (const [w, at] of cards[1]) faults.push(`360 ${lang} card on the map: "${w}" ${at}`);
+  await x.close();
+}
 await b.close();
 for (const f of faults.slice(0, 40)) console.log(f);
 console.log(faults.length ? `titles: ${faults.length} of ${all} do not fit` : `titles ok, ${all}`);

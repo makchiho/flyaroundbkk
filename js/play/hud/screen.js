@@ -72,6 +72,12 @@ export function screen() {
     write(road.children[1], other(name));
     write(road.children[2], area || '');
   };
+  /** Gone from there, and far: neither name holds any longer */
+  S.left = () => {
+    capEnd = 0;
+    show(cap, false);
+    S.road(null, '');
+  };
   const dial = $('dial');
   S.dial = (n, unit, gear, revs) => {
     show(dial, n !== null);

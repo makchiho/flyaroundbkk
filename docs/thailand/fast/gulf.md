@@ -29,8 +29,37 @@ graphics card. Card: as the page hands it to WebGL. Limits: 700k triangles, 200 
 
 Every place is over the limit for the card, and 259 to 287 MB of that are textures, also where a place has hardly any of its own: that is the page, not the place.
 
+(These are the largest of twelve frames, which wavers by a third from run to run. `phone-table.cjs` now gives the middle of forty frames and the largest.)
+
 ## Where the triangles go
 
 - `tools/dev/gulf/frame-split.cjs`: one frame by pass and by thing. Land and sea alone take 150k to 300k wherever these places are.
 - `tools/dev/gulf/copies.cjs`: what the place itself draws. A row of copies is drawn whole as soon as any of it is in view. Drawn / of that in view:
   Maeklong 183k / 46k, night market of Hua Hin 142k / 46k, Amphawa 38k / 8k, floating market 13k / 3k.
+
+## Done
+
+One change at a time in the models, none to what is seen. Triangles of all parts of a place together are the same before and after, at both levels
+(checked for the eight places), and so are floors and walls.
+
+- `js/th/groups.js`: things far from each other that were one part (stalls along 395 m of beach, carts over 225 m, tables over 119 m, houses in rows of 60 to
+  120 m) are a part for each group of neighbours. Beside one of them the others no longer stand at their finest, and only those in view are drawn.
+- Maeklong: the counters of the hall in stretches, those under the roof without a shadow, which nobody could see. Own triangles in the picture at the gate
+  355k -> 281k, in the shadow maps 112k -> under 18k.
+- Nakhon Si Thammarat: eight figures 27 m up on the neck of the chedi took 41k of its 79k triangles from any distance; as copies they are simple from afar. The two
+  small halls no longer come at their finest with the shops.
+
+`node tools/dev/worst.mjs --phone`, the dearest spot of the whole grounds / the median of all spots / MB of models on the card there:
+
+| place | before | after |
+| --- | --- | --- |
+| pattaya | 370k / 31k / 29.5 | 270k / 17k / 20.9 |
+| maeklong | 333k / 168k / 21.3 | 317k / 71k / 18.7 |
+| mahathat-nakhon | 320k / 229k / 13.7 | 317k / 193k / 10.8 |
+| plai-laem | 314k / 153k / 18.0 | 278k / 125k / 14.7 |
+| floating-market | 217k / 74k / 12.1 | 200k / 65k / 10.4 |
+| hua-hin | 166k / 18k / 15.9 | 122k / 15k / 11.3 |
+| songkhla-old-town | 152k / 28k / 10.8 | 118k / 25k / 7.9 |
+| hin-ta | 48k / 5k / 2.9 | 33k / 5k / 1.7 |
+
+`node tools/dev/gulf/weigh.mjs PLACE PART` says which lines of a place's own files the triangles of a part come from.

@@ -25,7 +25,38 @@ export const HOOK = `{
   };
 }`;
 const MOST = 6e6; // corners read back at a time
-export async function run(E, draw) {
+/** the same frozen frame with and without the stretches left out (js/stretch.js): what is seen of each layer has to be the same. draw: draws one
+ *  frame in which nothing moves ; -> rows */
+export async function proof(E, draw, { stretches }) {
+  const of = async (on) => {
+    stretches.on = on;
+    E.shadowsDirty();
+    return run(E, draw, true);
+  };
+  const taa = E.Q.taa;
+  E.Q.taa = false; // it shakes the picture by part of a dot
+  await of(true);
+  const a = await of(false),
+    b = await of(true),
+    bad = [];
+  E.Q.taa = taa;
+  let was = 0,
+    is = 0;
+  for (const [k, q] of a) {
+    const o = b.get(k) || { all: 0, out: 0 };
+    was += q.all;
+    is += o.all;
+    const [x, y] = [q, o].map((p) => p.all && p.all - p.out);
+    if (x !== y) bad.push(`${k}: inside the picture ${x} > ${y}`);
+  }
+  const top = [...a].filter(([k, q]) => q.all !== b.get(k)?.all).sort((x, y) => y[1].all - x[1].all);
+  return [
+    `${bad.length ? 'DIFFERENT' : 'same'}: ${(was / 1e3).toFixed(0)}k > ${(is / 1e3).toFixed(0)}k triangles`,
+    ...bad,
+    ...top.slice(0, 14).map(([k, q]) => `  ${(q.all / 1e3).toFixed(1)}k > ${((b.get(k)?.all || 0) / 1e3).toFixed(1)}k ${k}`),
+  ].join('\n');
+}
+export async function run(E, draw, raw = false) {
   const r = E.renderer,
     gl = r.getContext(),
     was = r.renderBufferDirect,
@@ -157,6 +188,7 @@ export async function run(E, draw) {
   globalThis.CORNERS = null;
   gl.deleteBuffer(out);
   gl.deleteTransformFeedback(tf);
+  if (raw) return rows;
   const all = [...rows].sort((a, b) => b[1].all - a[1].all),
     sum = {};
   for (const [, q] of all) for (const k in q) sum[k] = (sum[k] || 0) + q[k];

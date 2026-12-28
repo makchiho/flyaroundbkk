@@ -212,7 +212,10 @@ let whereAt = null; // where that was asked last: whoever stands still need not 
 async function look(now) {
   whereDue = now + 900;
   if (whereAt && Math.hypot(me.E - whereAt[0], me.N - whereAt[1]) < 12) return;
-  whereAt = [me.E, me.N];
+  const at = [me.E, me.N],
+    far = () => Math.hypot(me.E - at[0], me.N - at[1]) > 1000;
+  if (whereAt && Math.hypot(at[0] - whereAt[0], at[1] - whereAt[1]) > 1000) S.left();
+  whereAt = at;
   let w;
   try {
     w = await desk.where(me.E, me.N);
@@ -221,6 +224,7 @@ async function look(now) {
     whereDue = now + 8000;
     return;
   }
+  if (far()) return void (whereDue = 0); // gone meanwhile: that was the other end of the country
   const p = hud.place;
   p.road = w.road;
   p.district = w.district;

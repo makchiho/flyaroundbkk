@@ -61,9 +61,10 @@ export default {
   'kachao-gate': [4201, -5685.3, 'road', 287],
   'kachao-mid': [4045.9, -5650.8, 'path', 205],
   'kachao-end': [3877, -5617.4, 'path', 0],
-  'bangpu-gate': [13670.5, -24750.7, 'road', 103],
-  'bangpu-pier': [13542.6, -25302.7, 'path', 193],
-  'bangpu-gulls': [13456.1, -25750.2, 'roof'],
+  'bangpu-gate': [13582.1, -25133.3, 'field', 192], // on the pier, js/th/bang-pu
+  'bangpu-bay': [13538.7, -25275.8, 'field', 192.5],
+  'bangpu-pier': [13433.6, -25609.4, 'field', 192.5],
+  'bangpu-gulls': [13392.4, -25619.7, 'water'],
   'kret-stupa': [-4453.2, 18644.5, 'path', 35],
   'kret-bike': [-4454.1, 18638, 'path', 35],
   'kret-kiln': [-4588.6, 18191.6, 'path', 35],
@@ -98,11 +99,12 @@ export default {
   'tan-grove': [-65883, -72984, 'field'],
   'tan-road': [-65867.5, -72984.5, 'road', 2],
   'tan-pan': [-64567.9, -71456.3, 'road', 255],
-  'prachuap-pier': [-78434, -214542.7, 'path', 268],
-  'prachuap-water': [-78124.4, -214599.1, 'water'],
-  'squid-1': [-76800, -214000, 'water'],
-  'squid-2': [-75900, -215100, 'water'],
-  'squid-3': [-75300, -213600, 'water'],
+  'prachuap-pier': [-78225.5, -214536.2, 'field', 88], // on the pier, js/th/prachuap-pier
+  'prachuap-corner': [-78163.3, -214544.1, 'field', 88],
+  'prachuap-water': [-78165.0, -214553.2, 'water', 88],
+  'squid-1': [-76800, -214900, 'water'],
+  'squid-2': [-75900, -214000, 'water'],
+  'squid-3': [-75300, -215000, 'water'],
   'bat-gate': [72653, -1946, 'field', 350],
   'bat-tree-1': [72646.7, -1913.5, 'field'], // the angsana the colony hangs in: js/th/animals
   'bat-tree-2': [72640, -1893, 'field'],
@@ -220,11 +222,12 @@ export default {
   'khonkaen-road': [242300, 297931, 'road', 194],
   'khonkaen-south': [241974, 296649, 'road', 194],
   'phuwiang-gate': [182960, 326908, 'road', 259], // the road past the museum into the park
-  'phuwiang-pit-1': [181203.8, 327279.6, 'road', 275], // js/th/phu-wiang,
-  'phuwiang-pit-2': [180596, 327443.3, 'road', 274],
+  'phuwiang-pit-1': [181237, 327277, 'road', 275], // js/th/phu-wiang,
+  'phuwiang-pit-2': [180632, 327440, 'road', 274],
   'phuwiang-pit-3': [179905, 327086.6, 'road', 250],
   'phuwiang-pit': [179903.5, 327042.1, 'field', 159.5],
-  'mahasarakham-hall': [294021.5, 273994.2, 'side', 7],
+  'mahasarakham-yard': [294059, 274083, 'field', 172], // behind the stage, js/th/khaen-stage
+  'mahasarakham-hall': [294061.6, 274066.6, 'field', 180],
   'dansai-shed': [62960.9, 391184.1, 'path', 180], // where the masks are made, js/th/dan-sai
   'dansai-ghost-1': [62971.5, 391182.7, 'path', 236],
   'dansai-ghost-2': [62991.5, 391244, 'path', 20],

@@ -1,5 +1,6 @@
 // Walking Street: half a kilometre of music, food and signs between Beach Road and the pier. The houses towards the sea stand on piles over the water.
 // Line of the street and its fronts after the open map; the fronts themselves and all names are invented.
+import { groups } from '../groups.js';
 import { venue } from '../patong/street.js';
 import { neon } from '../patong/things.js';
 import { stall } from '../kit/houses.js';
@@ -43,7 +44,7 @@ export function walkingStreet(P) {
   ROWS.forEach((q, row) => {
     const L = HOUSES.filter((h) => h.row === row);
     for (let i = 0; i < L.length; i += 4)
-      P.part(`walking street ${row} ${i / 4}`, { near: 90, close: 20 }, function* (g) {
+      groups(P, `walking street ${row} ${i / 4}`, { near: 90, close: 20, within: 17 }, function* (g) {
         for (const h of L.slice(i, i + 4)) {
           g.at(h.x, Y + 0.05, h.z, h.turn, 1, (g) => house(P, g, h));
           yield;
@@ -66,7 +67,7 @@ export function walkingStreet(P) {
   P.walk([[754, -90], [692, -184]], { width: 2.4, perMetre: 0.14 });
   // palms round the square, stools under parasols, people who wait for each other
   for (let i = 0; i < 6; i++) for (const e of [-1, 1]) { const [x, z] = street(-4 - i * 8, e * 16.5); P.tree('coconut', x, z, 7 + ((i * 3 + e) % 4), { turn: i * 97 + e * 40 }); } // prettier-ignore
-  P.part('stalls of the square', { near: 110, close: 14 }, (g) => [-14, -22, -30, -38].forEach((s, i) => { for (const e of [-1, 1]) { const [x, z] = street(s, e * 12.5), [a, b] = street(s, 0); g.at(x, Y + 0.05, z, (atan2(a - x, b - z) * 180) / PI, 1, (g) => stall(g, 2.4, { goods: ['fruit', 'food', 'cloth', 'flowers'][(i + (e > 0)) % 4], cover: i % 2 ? 'awning' : 'parasol', colour: COATS[(i + (e > 0) * 2) % 6], seed: i + e + 9 })); } })); // prettier-ignore
+  groups(P, 'stalls of the square', { near: 110, close: 14, within: 12 }, (g) => [-14, -22, -30, -38].forEach((s, i) => { for (const e of [-1, 1]) { const [x, z] = street(s, e * 12.5), [a, b] = street(s, 0); g.at(x, Y + 0.05, z, (atan2(a - x, b - z) * 180) / PI, 1, (g) => stall(g, 2.4, { goods: ['fruit', 'food', 'cloth', 'flowers'][(i + (e > 0)) % 4], cover: i % 2 ? 'awning' : 'parasol', colour: COATS[(i + (e > 0) * 2) % 6], seed: i + e + 9 })); } })); // prettier-ignore
   for (const [s, e] of [[-10, 5], [-18, -6], [-28, 6], [-36, -4]]) { const [x, z] = street(s, e); P.crowd(x, z, 5, 3, { y: P.flat ? Y : P.ground(x, z) + 0.03 }); } // prettier-ignore
   for (const [s, e] of [[-16, 12], [-34, -12], [-16, -12], [-34, 12]]) { const [x, z] = street(s, e); P.lamp(x, Y + 3, z, 0.7, 0xffd9a0, { spark: false }); } // prettier-ignore
   gates(P);
@@ -80,7 +81,7 @@ export function walkingStreet(P) {
   // carts in the middle of it all
   const CARTS = [[58, 2.8, 'food'], [102, -8.5, 'fruit'], [150, 3.4, 'food'], [156, -7, 'flowers'], [233, 2.4, 'fruit'], [273, -7, 'food'], [349, -0.6, 'cloth'], [402, 3, 'food'], [488, -7, 'fruit'], [512, 2, 'food']]; // prettier-ignore
   [0, 5].forEach((from) =>
-    P.part('carts ' + from, { near: 80, close: 14 }, (g) =>
+    groups(P, 'carts ' + from, { near: 80, close: 14, within: 12 }, (g) =>
       CARTS.slice(from, from + 5).forEach(([s, off, goods], i) => {
         const [x, z] = street(s, off), p = walking.at(s); // prettier-ignore
         g.at(x, Y + 0.05, z, atan2(p.dz * off, -p.dx * off) * (180 / PI), 1, (g) => stall(g, 1.9, { goods, cover: i % 2 ? 'parasol' : 'awning', colour: COATS[(i + from) % 6], seed: i })); // prettier-ignore
