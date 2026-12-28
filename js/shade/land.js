@@ -89,11 +89,11 @@ uniform vec2 uCorner;
 varying vec3 vR;
 varying vec2 vQ;
 // The sea runs up the sand and back (the last line of surge() in js/shade/land-water.js: keep the two alike). up: metres above its level.
-// -> seconds since the water left this spot, 0 while it is under it, 99 where it does not come
+// -> seconds since the water left this spot, 99 where it does not come; while it is under it, minus the metres of water above
 float ebbed(vec2 q, float up) {
   float f = uTime * .92 + textureLod(tNoise, q / 240., 2.).r * 16., s = clamp(up / .15, -1., 1.);
   if (up > .15) return 99.;
-  return mod(f - (3.14159265 - asin(s)), 6.2831853) * step(sin(f), s) / .92;
+  return sin(f) > s ? (s - sin(f)) * .15 : mod(f - (3.14159265 - asin(s)), 6.2831853) / .92;
 }
 // one footprint, a sole from heel to toes with its inner side hollow; o: from its middle, y the way it points, x to the outer side -> height, how much pressed
 vec2 sole(vec2 o) {
@@ -398,26 +398,28 @@ void main() {
       a = mix(a, mix(vec3(.17, .125, .085), vec3(.55, .50, .44), step(.62, g2.r)), line * mix(bits, .25, smoothstep(.03, .15, px)) * .55);
     }
 #endif
-    a *= mix(1., k == 8. ? mix(.50, .82, smoothstep(.0, .5, w.y - w.x)) : .6, shore);
+    a *= mix(1., k == 8. ? mix(.64, .82, smoothstep(.0, .5, w.y - w.x)) : .6, shore);
     if (under > .5) a = mix(a, vec3(.035, .042, .018), smoothstep(.54, .66, n1.g * .7 + textureLod(tNoise, vQ / 160., max(lp - 7.3, 0.)).r * .4 + n2.r * .12 - .06) * smoothstep(.7, 1.8, w.y - w.x) * .8 * meadow(vP.xz));
     // where the last wave has just run off the sand shines like glass
     float sheen = 0., film = 0., rise = w.x - w.y, gone_ = 99.;
 #ifndef DRY
     if (k == 8. && w.y > -400. && rise > -.17 && rise < .5) {
       // the grains drink the water: a mirror at first, then dark and dull until the next wave
-      float since = ebbed(vQ, rise + (n2.g - .5) * .02);
+      // under the wave it is the water that shines, not the sand, and further down it is the sea's bed like any other: no line between the two
+      float since = ebbed(vQ, rise + (n2.g - .5) * .02), bare = smoothstep(-.035, .0, since), down = smoothstep(-.17, -.02, rise);
+      since = max(since, 0.);
       gone_ = since;
-      film = exp(-since * .30);
-      sheen = max(smoothstep(.24, .12, rise + (n1.g - .5) * .10) * .55, min(1., exp(-since * .28) * 1.1));
-      a *= mix(1., .62, exp(-since * .22)) * mix(1., .86, smoothstep(.30, .16, rise + (n1.g - .5) * .08));
-      float flat_ = mix(1., .22, smoothstep(.34, .16, rise + (n1.g - .5) * .08));
+      film = exp(-since * .30) * bare;
+      sheen = max(smoothstep(.24, .12, rise + (n1.g - .5) * .10) * .55, min(1., exp(-since * .28) * 1.1)) * bare * down;
+      a *= mix(1., .80, exp(-since * .22) * down) * mix(1., .92, smoothstep(.30, .16, rise + (n1.g - .5) * .08) * down);
+      float flat_ = mix(1., .22, smoothstep(.34, .16, rise + (n1.g - .5) * .08) * down);
       H *= flat_;
       dH *= flat_;
       // bubbles stay behind in threads, thickest where the wave turned, and burst one after another
       vec4 w1 = textureLod(tNoise, vQ / 1.9, max(lp - .93, 0.)), w2 = textureLod(tNoise, vQ.yx / .7 + .4, max(lp + .5, 0.));
       float web = min(min(abs(w1.r - .5), abs(w1.g - .5)), min(abs(w2.r - .5), abs(w2.b - .5)) + .01), left = exp(-since * .8) * smoothstep(-.05, .13, rise) * step(.02, since);
       float lace = max(smoothstep(.05 * left + .004, .0, web) * left, smoothstep(.018, .0, abs(rise - .138 + (w1.b - .5) * .03)) * step(.52, w2.g) * exp(-since * .5) * step(since, 50.));
-      a = mix(a, vec3(.80, .82, .80), lace * .8);
+      a = mix(a, vec3(.80, .82, .80), lace * bare * .8);
       film *= 1. - lace;
     }
 #endif
