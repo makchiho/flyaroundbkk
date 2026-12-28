@@ -92,6 +92,26 @@ async function open() {
       const q = list.find((q) => q.id === id), s = q && site(q), g = q?.arrive || { x: 0, z: 40, yaw: 0 }, [E, N] = q ? s.toCountry(x ?? g.x, z ?? g.z) : [x, z], [X, Z] = toScene(E, N); // prettier-ignore
       play.enter(mode, { x: X, z: Z, yaw: (((q?.yaw || 0) + (yaw ?? g.yaw ?? 0)) * Math.PI) / 180 });
     };
+    T.spot = (id, x, z) => toScene(...(id === '-' ? [x, z] : site(list.find((q) => q.id === id)).toCountry(x, z)));
+    T.road = async (id, x, z) => {
+      const { desk } = await imp('js/play/hud/desk.js'),
+        { toCountry, toScene: S } = await imp('js/land/frame.js'), // prettier-ignore
+        [X, Z] = T.spot(id, x, z),
+        r = await desk.route(toCountry(play.me.x, play.me.z), toCountry(X, Z), { by: 'car', heading: play.me.yaw }),
+        out = [];
+      if (!r) return null;
+      const L = r.line;
+      for (let i = 0; i < L.length; i += 2) {
+        // on the left of the middle, as one drives here
+        const j = Math.min(i, L.length - 4), l = Math.hypot(L[j + 2] - L[j], L[j + 3] - L[j + 1]) || 1, off = r.left ?? 1.8; // prettier-ignore
+        out.push(S(L[i] - ((L[j + 3] - L[j + 1]) / l) * off, L[i + 1] + ((L[j + 2] - L[j]) / l) * off));
+      }
+      return out;
+    };
+    T.pedals = () => {
+      const at = (k) => { const b = document.querySelectorAll('.pads > *')[k]?.getBoundingClientRect(); return b?.width ? [b.x + b.width / 2, b.y + b.height / 2] : null; }; // prettier-ignore
+      return play.ride ? { gas: at(0), back: at(1) } : {};
+    };
     document.body.classList.replace('clean', 'rest');
     W.clock = (h) => E.setHour(h); // a still bakes the whole sky for every step of the clock: here the hour jumps
   });
@@ -186,7 +206,8 @@ async function open() {
         n = 8;
       await p.mouse.move(480, 270);
       await p.mouse.down();
-      for (let i = 1; i <= n; i++) (await p.mouse.move(480 + (x * i) / n, 270 + (y * i) / n), await p.evaluate((s) => T.run(s), sec / n));
+      for (let i = 1; i <= n; i++)
+        (await p.mouse.move(480 + (x * i) / n, 270 + (y * i) / n), await p.evaluate((s) => T.run(s), sec / n));
       await p.mouse.up();
       return 'ok';
     },
@@ -206,9 +227,86 @@ async function open() {
       const [x, y] = d.split(',').map(Number),
         [X, Y] = (q.from || '290,380').split(',').map(Number);
       await touch('touchStart', [[X, Y]]);
-      for (let i = 1; i <= 8; i++) (await touch('touchMove', [[X + (x * i) / 8, Y + (y * i) / 8]]), await p.evaluate((s) => T.run(s), sec / 8));
+      for (let i = 1; i <= 8; i++)
+        (await touch('touchMove', [[X + (x * i) / 8, Y + (y * i) / 8]]), await p.evaluate((s) => T.run(s), sec / 8));
       await touch('touchEnd', []);
       return 'ok';
+    },
+    // to a point of a place ("id" x,z) on foot or at the wheel, by the keys or the stick alone: hand.cjs to phuket-airport 0,31 [--fast] [--max 40] [--film ...]
+    async to([id, ...xz], q) {
+      const pts = await p.evaluate(([id, xz]) => xz.map((q) => T.spot(id, ...q.split(',').map(Number))), [id, xz]);
+      return DO.path([pts], q);
+    },
+    // along the streets to that point, as the line on the road leads: hand.cjs road patong 0,20 --kmh 70
+    async road([id, xz], q) {
+      const pts = await p.evaluate(([id, xz]) => T.road(id, ...xz.split(',').map(Number)), [id, xz]);
+      return pts ? DO.path([pts], q) : 'no way there';
+    },
+    async path([pts], q) {
+      const F = [],
+        every = +(q.every ?? 2),
+        t0 = await p.evaluate(() => T.t),
+        on = new Set(),
+        log = [];
+      let next = 0, i = 0, was = null, still = 0, end = 'time is up'; // prettier-ignore
+      const keys = async (want) => {
+        for (const k of [...on]) if (!want.includes(k)) (on.delete(k), await p.keyboard.up(k));
+        for (const k of want) if (!on.has(k)) (on.add(k), await p.keyboard.down(k));
+      };
+      let down = false,
+        pedal = null;
+      for (;;) {
+        const s = await p.evaluate(() => ({ t: T.t, mode: play.mode, x: play.me.x, z: play.me.z, yaw: play.me.yaw, v: Math.hypot(play.me.vx, play.me.vz) })), // prettier-ignore
+          t = s.t - t0;
+        if (q.film && t >= next) {
+          const f = `/tmp/hand-${o.port}-p${F.length}.png`;
+          (await shot(f), F.push(f), (next += every));
+        }
+        const wheel = s.mode !== 'foot',
+          ahead = wheel ? Math.max(9, s.v * 0.75) : 1.2;
+        while (i < pts.length - 1 && Math.hypot(pts[i][0] - s.x, pts[i][1] - s.z) < ahead) i++;
+        const d = Math.hypot(pts[i][0] - s.x, pts[i][1] - s.z);
+        if (i === pts.length - 1 && d < (wheel ? 12 : 0.9)) { end = 'there'; break; } // prettier-ignore
+        if (t > +(q.max ?? 40)) break;
+        const to = Math.atan2(pts[i][0] - s.x, -(pts[i][1] - s.z)),
+          off = Math.atan2(Math.sin(to - s.yaw), Math.cos(to - s.yaw));
+        // how sharp it bends within the next few seconds: whoever drives sees that
+        let bend = 0;
+        for (let k = i, l = 0; wheel && k < pts.length - 2 && l < s.v * 2.4; k++) {
+          const [a, b, c] = [pts[k], pts[k + 1], pts[k + 2]], u = Math.atan2(b[0] - a[0], b[1] - a[1]), w = Math.atan2(c[0] - b[0], c[1] - b[1]); // prettier-ignore
+          ((bend += Math.abs(Math.atan2(Math.sin(w - u), Math.cos(w - u)))), (l += Math.hypot(b[0] - a[0], b[1] - a[1])));
+        }
+        const most = Math.min(+(q.kmh ?? 60) / 3.6, q.wild ? 99 : Math.max(5, 26 / (1 + bend * 1.6))),
+          gas = s.v < most ? 1 : s.v > most * 1.25 ? -1 : 0;
+        if (wheel) still = s.v < 0.7 ? still + 0.1 : 0;
+        else still = was && Math.hypot(was[0] - s.x, was[1] - s.z) < 0.03 ? still + 0.1 : 0;
+        was = [s.x, s.z];
+        if (still > 4) { end = 'stuck'; break; } // prettier-ignore
+        if (o.phone) {
+          if (!wheel) await p.evaluate((y) => (camera.view.yaw = y), to);
+          const g = wheel ? await p.evaluate(() => T.pedals()) : {},
+            foot = gas > 0 ? g.gas : gas < 0 ? g.back : null, // the other thumb
+            S = [110 + (wheel ? Math.max(-1, Math.min(1, off * 2)) * 58 : 0), wheel ? 689 : 631, 1];
+          if (!down) await touch('touchStart', [[110, 689, 1]]);
+          down = true;
+          if (foot + '' !== pedal + '') {
+            if (pedal) await touch('touchEnd', [S]);
+            if (foot) await touch('touchStart', [S, [...foot, 2]]);
+            pedal = foot;
+          }
+          await touch('touchMove', pedal ? [S, [...pedal, 2]] : [S]);
+        } else if (!wheel) (await p.evaluate((y) => (camera.view.yaw = y), to), await keys(q.fast ? ['KeyW', 'ShiftLeft'] : ['KeyW']));
+        else await keys([gas > 0 ? 'KeyW' : gas < 0 ? 'KeyS' : '', off > 0.05 ? 'KeyD' : off < -0.05 ? 'KeyA' : ''].filter(Boolean)); // prettier-ignore
+        await p.evaluate(() => T.run(0.1));
+        if (wheel && Math.round(t * 10) % 50 === 0) log.push(`${t.toFixed(0)}s ${(s.v * 3.6).toFixed(0)}`);
+      }
+      await keys([]);
+      if (down) await touch('touchEnd', []);
+      if (q.film && F.length) {
+        const n = o.phone ? 8 : 4;
+        execFileSync('python3', [__dirname + '/../missions/sheet.py', q.film, Math.min(n, F.length), o.phone ? 260 : 480, ...F]);
+      }
+      return `${end} after ${((await p.evaluate(() => T.t)) - t0).toFixed(1)} s, ${F.length} pictures, point ${i} of ${pts.length} ${log.join(' ')}`;
     },
     close: () => (setTimeout(() => b.close().then(() => process.exit(0)), 50), 'closed'),
   };
