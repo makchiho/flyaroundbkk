@@ -9,6 +9,7 @@ import * as world from './world.js';
 import { Lanterns } from './lanterns.js';
 import { Parade } from './parade.js';
 import { Fleet } from './fleet.js';
+import { Kite } from './kite.js';
 import { Pupils } from './pupils.js';
 import { light } from '../../th/bang-bao-light/light.js';
 import { Rocket } from './rocket.js';
@@ -33,6 +34,7 @@ let ctx = null,
   fleet = null, // squid boats in a storm
   pupils = null, // twenty boats that come when a bell rings
   rocket = null, // the one of the rain festival
+  kite = null, // of the beach of Narathiwat, on its string
   fault = 0;
 const book = new Book(load(), keep);
 W.book = book;
@@ -48,6 +50,9 @@ export const story = {
     if (!m || (!again && !book.open(m))) return false;
     if (run) end();
     else world.clear(); // whoever stood about here is wanted on the stage
+    // nothing else is offered while one runs: the word "Begin" goes where it stood
+    for (const q of next) (play.spot('story/' + q.id), drop(q));
+    ((next = []), (story.giver = null));
     const left = !again && book.s.at?.id === id ? book.s.at : null;
     // to its beginning, unless one is there already or it begins in the air
     const p = W.at(m.at);
@@ -73,6 +78,7 @@ export const story = {
     }
     run = new Run(m, W, { book, from: left });
     W.beasts?.(m.steps);
+    W.people?.(m.steps);
     show();
     play.tell('story', 'start', id);
     return true;
@@ -145,6 +151,8 @@ function end() {
   pupils = void pupils?.clear();
   light.out = false;
   rocket = void rocket?.clear();
+  kite = void kite?.clear();
+  if (flute?.told) lull(false, false);
   W.soars = null;
   if (play.hero?.soil) play.hero.soil.mud = 0;
   arrive = 0;
@@ -284,6 +292,15 @@ export function update(dt) {
     if (fault > 5) hud.story = null;
   }
 }
+// the beach of Ko Samet listens, and falls asleep (js/th/ko-samet/flute.js). A mission asks for it with nap: { play, sleep }: the step in which the
+// player plays, and from which on they sleep
+let flute = null;
+function lull(play_, sleep) {
+  if (!flute) return void (flute = import('../../th/ko-samet/flute.js').then((m) => (flute = m)));
+  if (!flute.told) return;
+  if (flute.told.play && !play_) play.act(null);
+  Object.assign(flute.told, { play: play_, sleep });
+}
 // what the story puts into the picture and takes out of it, every frame
 function shown(dt) {
   const { ui } = run,
@@ -302,8 +319,8 @@ function shown(dt) {
   parade?.draw(me, dt, world.high, run.i > 2 ? W.vehicle.where(P.car) : null);
   const F = run.mission.fleet;
   if (F && !fleet && ctx.E.scene) fleet = new Fleet(ctx.E, F);
-  light.out = !!F && run.i < F.lit;
-  fleet?.draw(me, dt, !light.out);
+  light.out = !!F && !F.calm && run.i < F.lit;
+  fleet?.draw(me, dt, !light.out, run.i, run.talk?.n ?? 0);
   const C = run.mission.pupils;
   if (C && !pupils && ctx.E.scene && run.i >= C.step - 1) pupils = new Pupils(ctx.E, C, world.people);
   pupils?.draw(me, dt, run.i, run.talk?.n ?? run.ui.line?.n ?? 0);
@@ -318,6 +335,11 @@ function shown(dt) {
     run.i >= R.from,
     run.i >= R.back,
   );
+  const Z = run.mission.nap;
+  if (Z) lull(run.i === Z.play, run.i >= Z.sleep);
+  const K = run.mission.kite;
+  if (K && !kite && ctx.E.scene) kite = new Kite(ctx.E, W, K);
+  kite?.draw(me, dt, world.high, run.i);
   // the page's own knobs make room for words spoken in the air
   document.body.classList.add('story');
   document.body.classList.toggle('telling', air && !me.auto ? true : !!(ui.line || ui.ask || ui.wide || ui.card));

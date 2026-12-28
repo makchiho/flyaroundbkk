@@ -29,5 +29,34 @@ phones, 3 M and 500 on computers. Reflections are not counted.
 | computer | doi suthep | drive | 12.8 | 28.3 | 65 | 10 (77) | 2.62 / 3.85 | 201 / 424 | 281 m |
 | computer | doi suthep | fly | 12.8 | 22.8 | 31 | 0 | 2 / 2.92 | 172 / 319 | 1799 m |
 
-The middle of a frame is over the limit everywhere: one and a half to three times on phones, two to six times on computers. A car that stands in a queue or against
+The middle of a frame is over the limit everywhere: 1.5 to 3.4 times on phones, 2.3 to 6.5 times on computers. A car that stands in a queue or against
 a bank is set down thirty metres further on (Bangkok 10 times, the mountain road 25): some of the long tasks there belong to that.
+
+## Done
+
+**Lists of numbers go to the card only when they change** (`js/upload.js`), and `warm()` walks through the scene only when something has come, gone or changed its material.
+three.js sent every list (light maps, lamps, sizes of trees) anew whenever the material changed. Phone page, Rama I, per frame: `uniform4fv` 775 before, 17 now.
+Milliseconds in the middle, 20 s each, in turns, two pairs, packed: walking 13.4 and 15.2 before, 12.8 and 11.8 now; flying 13.6 and 12.6 before, 12.0 and 10.8 now.
+About 2 ms, on this machine; two pairs, so the size is rough.
+Same picture: `tools/dev/fast/truth.cjs` read 46,186 numbers back from the card after the draws, none differed; `tools/test/upload.mjs` does the same without a card.
+Pairs of pictures (Siam Square, Yaowarat, a street at night) differ by traffic and people, and by which trees flower: that changes from one
+loading to the next in the old build as well.
+
+## Bangkok on the phone page: live, test page n, now
+
+Live is branch `main` (0cce9149d, whose game code is that of `main`), n is 4c782a354, now is th/next of 28 December, 07:19 (with the unseen stretches of `js/stretch.js`). Packed (the live
+one as it is served), 30 s each on the same way, in turns, the middle one of three runs. Start: `tools/dev/frames/load.cjs` at 20 Mbit, seconds until the
+loading screen is gone. MB: the most the page's process held in those 30 s; walking begins right after a jump, so part of that is the arrival.
+
+| | live | n | now |
+| --- | --- | --- | --- |
+| start, s (fetched before, MB) | 14.6 (13.0) | 15.3 (11.9) | 13.5 (13.3) |
+| walking: ms middle / slowest 1/100 | - | 12.0 / 26.5 | 10.7 / 22.8 |
+| walking: M triangles, calls, MB | - | 1.78, 311, 1467 | 1.30, 303, 1226 |
+| driving: ms middle / slowest 1/100 | - | 11.9 / 20.3 | 11.6 / 22.9 |
+| driving: M triangles, calls, MB | - | 1.77, 343, 1488 | 1.44, 318, 1254 |
+| flying: ms middle / slowest 1/100 | 8.4 / 16.3 | 10.1 / 20.3 | 9.7 / 17.5 |
+| flying: M triangles, calls, MB | 2.07, 393, 1061 | 1.95, 320, 1166 | 1.35, 308, 1087 |
+
+The live version has no walking and no driving. No graphics card and an imitated phone: this answers "slower or faster than the live one", not "how many
+frames a second". The driving and flying runs of n were made half an hour after the others, with the bench repaired for it.

@@ -53,7 +53,7 @@ const eye = { x: 0, y: 1.6, z: 0 },
     for (const p of list) p.stir.step(1 / 30, 1, { wx: 'clear' });
     C.show(list, eye, 1 / 30);
     const o = Worker.one;
-    while (o.ready.length) o.onmessage({ data: o.ready.shift() });
+    while (o?.ready.length) o.onmessage({ data: o.ready.shift() });
   };
 let most = 0;
 const wait = async (list, until, secs = 100) => {
@@ -120,6 +120,72 @@ for (const p of people) {
   const mid = (k) => t.map((q) => q[k]).sort((a, b) => a - b)[150] / people.length;
   if (process.argv.includes('-v'))
     console.log('a frame for one person:', mid(0).toFixed(3), 'ms to move,', mid(1).toFixed(3), 'ms to hand over');
+}
+// what goes to the card: rows of those who are there, bodies only when no place holds the same one already
+{
+  let loads = 0;
+  const load = C.load;
+  C.load = (...a) => (loads++, load.apply(C, a));
+  const sent = () => C.tables.map((t) => [...t.rows].sort((a, b) => a - b)),
+    clear = () => C.tables.forEach((t) => t.rows.clear()),
+    there = () => C.places.filter((q) => q.who).map((q) => q.row);
+  for (let i = 0; i < 40; i++) frame(people);
+  clear();
+  C.drawn = 1;
+  const had = C.data;
+  frame(people);
+  assert.notEqual(C.data, had, 'the two tables take turns');
+  assert.equal(C.was.image.data, had);
+  assert.deepEqual(sent()[C.tables.indexOf(C.table)], there(), 'only the rows of those who are there');
+  assert.deepEqual(sent()[C.tables.indexOf(C.was)], [], 'the last picture is on the card already');
+  // away and back again
+  for (let i = 0; i < 40; i++) frame([]);
+  assert.equal(there().length, 0);
+  await wait(people, () => people.every((p) => p.shown >= 1) && people[0].places.big?.t >= 1);
+  assert.equal(loads, 0, 'whoever comes back finds their body where they left it');
+  for (const p of people) {
+    const q = p.places.big ?? p.places.small,
+      o = (q.row * C.data.length) / C.places.length + C.data.length / C.places.length - 38 * 4;
+    assert.equal(q.key, p.fit.key);
+    for (const t of C.tables)
+      assert.deepEqual([...t.image.data.subarray(o, o + 32 * 4)], [...p.fit.sheet.subarray(0, 32 * 4)], 'their colours');
+  }
+  // somebody new is written piece by piece, never more than one piece in a picture, and is not shown before they are whole
+  for (const q of C.places) q.key = null;
+  let pieces = 0;
+  const write = C.write;
+  C.write = (all) => {
+    const w = C.writing && { ...C.writing };
+    write.call(C, all);
+    if (!w) return;
+    pieces++;
+    const now = C.writing ?? { v: w.mesh.pos.length / 3 };
+    assert.ok(now.v - w.v <= 4000, 'more than a piece at once');
+    if (C.writing) assert.ok(!w.place.who && !w.place.key, 'shown before it is whole');
+  };
+  for (let i = 0; i < 40; i++) frame([]);
+  await wait(people, () => people.every((p) => p.shown >= 1) && people[0].places.big?.t >= 1);
+  assert.ok(loads >= people.length && pieces > loads);
+  for (const q of C.places)
+    if (q.who) {
+      const { mesh } = C.shapes.get(q.kind + q.key);
+      assert.deepEqual(C.at.pos.array.subarray(q.v * 3, q.v * 3 + mesh.pos.length), mesh.pos, 'a piece is missing');
+      for (let i = 0; i < mesh.index.length; i++) assert.equal(C.g.index.array[q.i + i], mesh.index[i] + q.v);
+    }
+  delete C.write;
+  // at 60 km/h past somebody: the crowd's figure does. Riding along with them, or on foot, they are dressed
+  const by = (speed) => {
+    for (let i = 0; i < 40; i++) frame([]);
+    const p = people[0],
+      z = p.z;
+    let most = 0;
+    for (p.z = -16; p.z < 4; p.z += speed / 30) (frame([p]), (most = Math.max(most, p.shown)));
+    p.z = z;
+    return most;
+  };
+  assert.equal(by(60 / 3.6), 0, 'dressed for nothing');
+  assert.equal(by(1.5), 1);
+  C.load = load;
 }
 // every corner of every garment is somewhere and hangs on some bone, whatever is worn
 {
