@@ -27,12 +27,12 @@ const AS = {
   scooter: ['scoot', 0, SIT.bike], moped: ['moto', 0, SIT.bike], motorbike: ['roadster', 5, SIT.bike, 1],
   bicycle: ['bicycle', 5, [[-0.2, 0.95, 0], [-0.6, 0.85, 0]], 1], samlor: ['samlor', 5, [[0.35, 0.98, 0], [-0.75, 0.8, -0.2], [-0.75, 0.8, 0.2]], 1],
   taxi: ['taxi', 1, SIT.car], songthaew: ['pickup', 2, SIT.car], bus: ['bus', 2, [[4.9, 1.6, 0.7], [2, 1.6, -0.8], [2, 1.6, 0.8]]], lorry: ['truck', 1, [[2.9, 1.7, 0.5], [2.9, 1.7, -0.5]]],
-  longtail: ['longtail', 0, [[-6.8, 0.75, 0], [-1, 0.55, -0.4], [-1, 0.55, 0.4]], 1],
+  longtail: ['longtail', 0, [[-6.8, 0.75, 0], [-1, 0.55, -0.4], [-1, 0.55, 0.4]], 1], kolae: ['kolae', 0, [[-3.9, 1.0, 0.1], [-1, 0.55, -0.4], [-1, 0.55, 0.4]], 1],
   speedboat: ['speedboat', 0, [[-0.2, 0.95, 0.4], [-0.2, 0.95, -0.4], [-1.6, 0.8, -0.5], [-1.6, 0.8, 0.5]], 1], jetski: ['jetski', 0, [[-0.35, 0.95, 0], [-0.85, 0.95, 0]], 1],
 }, // prettier-ignore
   as = (id) => (AS[id] ??= [id, 0, SIT.car]), // the rest are called the same
   modelOf = (id) => (MODELS[as(id)[0]] ? as(id)[0] : null);
-const HALF = { bus: [6, 1.25, 3.1], lorry: [3.7, 1.15, 3.1], longtail: [8.5, 1, 1.6], speedboat: [3.2, 1.1, 1.6], jetski: [1.5, 0.55, 1.1], bicycle: [0.9, 0.3, 1.1], samlor: [1.3, 0.5, 1.5], scooter: [0.95, 0.35, 1.5], motorbike: [1, 0.35, 1.5], tuktuk: [1.55, 0.73, 1.95] }; // prettier-ignore
+const HALF = { bus: [6, 1.25, 3.1], lorry: [3.7, 1.15, 3.1], longtail: [8.5, 1, 1.6], kolae: [8.5, 1.05, 1.6], speedboat: [3.2, 1.1, 1.6], jetski: [1.5, 0.55, 1.1], bicycle: [0.9, 0.3, 1.1], samlor: [1.3, 0.5, 1.5], scooter: [0.95, 0.35, 1.5], motorbike: [1, 0.35, 1.5], tuktuk: [1.55, 0.73, 1.95] }; // prettier-ignore
 export const idOf = (k) =>
   k === FLYING ? 'flying' : k === NONE ? null : craft.craftOf(k) ? 'wing-' + craft.craftOf(k) : (kinds.list[k] ?? 'sedan');
 export const seatsOf = (id) => {

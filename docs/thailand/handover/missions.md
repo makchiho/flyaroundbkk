@@ -143,3 +143,13 @@ Three postcards: (1) late afternoon in the station, low sun through the great wi
 - A scene at a place of kind `water`: whoever is in its cast (but `row` and `floor`) sits in the player's boat. They used to stand on the bed of the lake. When the place says which way one looks, the boat one sits in is shifted there (`play.ride.put(x, y, z, heading)` of `drive.js`), so no second one is left behind. A close-up of somebody who rides is taken from the way they face, not from the side of whoever they talk to.
 - A camera of the stage never goes below the water.
 - south/shadow goes where Thale Noi has something: through the round of the swimming herd, round the hut of the pier, into the lilies, where three buds are picked. It used to lead a kilometre out over empty water.
+
+## Lately: the paint on the prow
+
+- `kolae` is a vehicle of its own (last in `LIST`): hull and pattern in `js/play/garage/kolae.js`, drawn into any clay; `js/th/kolae-yard/boat.js` turns
+  the same boat into the material of the places, for boats ashore. `js/traffic/clay.js` is `mesh.js` without three.js, so places may use it in Node.
+- `js/th/kolae-yard`: the boatyard of Sai Buri, open to everybody. On the last boat the wave at the bow is missing. The story paints it with the beat
+  (`paints: true` on the `cook` step, `wave()` in `index.js`, `painted(share)` in `world.js`), and once the story is done it stays.
+- A race takes `mates: [[who, metres before or behind the rival, to the left], ...]`: a whole fleet that weaves, gives way to the player and runs out when
+  the race is over (`fleet`, `coast` in `engine.js`).
+- `run.i` counts the steps without their labels: look things up in `run.steps`, never in `run.mission.steps`.

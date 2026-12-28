@@ -322,8 +322,19 @@ function shown(dt) {
   document.body.classList.add('story');
   document.body.classList.toggle('telling', air && !me.auto ? true : !!(ui.line || ui.ask || ui.wide || ui.card));
 }
+// the blue wave of Sai Buri grows with the beat, and once painted it stays
+const WAVE = 'south/paint';
+function wave() {
+  const on = run?.mission.id === WAVE,
+    k = on ? run.steps.findIndex((s) => s.paints) : -1,
+    N = run?.m?.notes;
+  if (!on) return world.painted(book.done[WAVE] ? 1 : 0);
+  if (run.i !== k || !N) return world.painted(run.i > k || run.over === 'done' ? 1 : 0);
+  world.painted(Math.max(0, Math.min(1, (run.t - N[0].at) / (N.at(-1).at - N[0].at))));
+}
 function step(dt) {
   world.read(dt);
+  wave();
   const bird = play.mode === 'fly';
   if (!run) {
     board(dt);

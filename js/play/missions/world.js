@@ -10,7 +10,8 @@ import { view } from '../camera.js';
 import { land } from '../../land/index.js';
 import { here as sky } from '../../sky/index.js';
 import { sunTimes } from '../../sky/almanac.js';
-import { toCountry, toScene } from '../../land/frame.js';
+import { geo, toCountry, toScene } from '../../land/frame.js';
+import { place as YARD, STOCKS } from '../../th/kolae-yard/place.js';
 import { hooks, waiting } from '../../hooks.js';
 import { purse, kept, keep } from '../hud/save.js';
 import { SPECS } from '../vehicles-specs.js';
@@ -699,7 +700,7 @@ function mover(key, o) {
   // the one that took it is the one that runs
   if (LOOSE[o.kind] && actors.get(key)?.extra) actor(key, null);
   if (!m && LOOSE[o.kind]) return void movers.set(key, { kind: o.kind, stand: null, loose: LOOSE[o.kind], away: () => (things.wear(o.kind, null), things.wear('glasses', null), off(m_(key))) }); // prettier-ignore
-  if (!m) movers.set(key, { id: RIDES[o.kind].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]), kind: o.kind, who: o.who, stand: null }); // prettier-ignore
+  if (!m) movers.set(key, { id: RIDES[o.kind].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]), kind: o.kind, who: o.who, n: o.n, stand: null }); // prettier-ignore
 }
 function pose(key, e, n, yaw, v) {
   const m = movers.get(key);
@@ -710,7 +711,8 @@ function pose(key, e, n, yaw, v) {
   if (m.loose) return ((m.led = true), m.loose(m));
   // under a bridge no water is found: as high as before
   const y = SPECS[m.id].water ? (solid.wet(x, z) ?? m.stand?.y ?? 0) : high(e, n, m.stand?.y ? m.stand.y + 1 : null);
-  if (!m.stand) m.stand = veh.leave({ id: m.id, x, z, y, a, led: true, look: PAINT[m.kind] });
+  if (!m.stand)
+    m.stand = veh.leave({ id: m.id, x, z, y, a, led: true, look: PAINT[m.kind] ?? (m.n && { colour: veh.paintOf(m.id, m.n) }) });
   const s = m.stand;
   Object.assign(s, { x, z, y: s.y + (y - s.y) * 0.4, a: s.a + turn(a - s.a) * 0.3, v, va: 0 });
   s.vx = v * cos(s.a);
@@ -1323,6 +1325,19 @@ function hush() {
   dogs.clear();
 }
 const sounds = (name, g, gain) => mods.sound?.play?.(name, { x: g.x, y: g.y + 0.4, z: g.z, gain });
+/** The last line on the last boat of the yard at Sai Buri (js/th/kolae-yard), 0..1 of it */
+let wet = 0;
+export function painted(share) {
+  const at = P['saiburi-yard'],
+    here = share > 0 && hypot(me.E - at[0], me.N - at[1]) < 260;
+  if (!here) return wet && ((wet = 0), things.wear('bowwave', null));
+  wet = share;
+  const [e, n] = geo(YARD.lon, YARD.lat),
+    a = (YARD.yaw * PI) / 180,
+    [X, Y, Z] = STOCKS,
+    [x, z] = toScene(e + cos(a) * X - sin(a) * Z, n - sin(a) * X - cos(a) * Z);
+  things.wear('bowwave', { x, y: Y, z, turn: [0, -a, 0], size: 1, share });
+}
 /** What a step has the player carry in both arms (`load`), or what lies there to be picked up (`lies`: [what, where]) */
 let burden = null;
 function lug(what, at) {
