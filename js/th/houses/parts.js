@@ -52,7 +52,7 @@ export const boards = (m, b, c, w = 19, old = 95) => m.ink(c, M.wood, b.s * 255,
 // c: colour as bytes, seed: 0 .. 255. Shut for good it is drawn by shops.js, on its way by roll.js: both must look the same
 export const LEAF = 0.42;
 export const leaves = (half) => Math.max(2, Math.round(half / LEAF)); // to each side
-export function leaf(m, [ax, az], [bx, bz], y0, y1, c, i, seed) {
+export function leaf(m, [ax, az], [bx, bz], y0, y1, c, i, seed, w = LEAF) {
   const u = i * LEAF + seed / 40,
     k = 0.8 + 0.4 * h11(seed * 0.37 + i * 5.3);
   m.ink(
@@ -62,7 +62,7 @@ export function leaf(m, [ax, az], [bx, bz], y0, y1, c, i, seed) {
     13,
     120,
   );
-  m.quad([bx, y0, bz], [bx, y1, bz], [ax, y1, az], [ax, y0, az], [y0, u, y1, u + LEAF * 0.97]);
+  m.quad([bx, y0, bz], [bx, y1, bz], [ax, y1, az], [ax, y0, az], [y0, u, y1, u + w * 0.97]);
 }
 export const iron = (m, c, s, rust = 150, rib = 19) => m.ink(c, M.sheet, s * 255, rust, rib);
 export const concrete = (m, c = [0.4, 0.385, 0.355]) => m.ink(c, M.yard, 0);
