@@ -170,16 +170,29 @@ function recording(h, moves, K, name) {
   return K.clip(all, rate, speed);
 }
 /** h and moves as js/th/humans/index.js reads them -> what Figure.wear() of draw.js and Person of index.js take as a body */
-export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face, lid, shoe, socks, suit, wrist } = {}) {
-  const c = H.corners(h),
-    K = new Skeleton(bones(h), h.tall),
+export function body(...a) {
+  for (const M = making(...a); ;) {
+    const { done, value } = M.next();
+    if (done) return value;
+  }
+}
+/** the same in pieces: a fifth of a second on a phone, for which the picture would stand still */
+function* making(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face, lid, shoe, socks, suit, wrist } = {}) {
+  const c = H.corners(h);
+  yield;
+  const K = new Skeleton(bones(h), h.tall),
     k = K.k,
     slot = h.bones.map((n) => BONE[n]),
     bind = Array.from({ length: COUNT }, () => [0, 0, 0]);
   if (slot.includes(undefined)) throw new Error('a bone without a place: ' + h.bones[slot.indexOf(undefined)]);
   slot.forEach((s, i) => (bind[s] = K.bones[i].at.map((q) => q / k)));
   const idle = recording(h, moves, K, 'stand'),
-    going = ['stroll', 'walk', 'run', 'sprint'].map((n) => recording(h, moves, K, n));
+    going = [];
+  for (const n of ['stroll', 'walk', 'run', 'sprint']) {
+    yield;
+    going.push(recording(h, moves, K, n));
+  }
+  yield;
   const A = {
     whole: {
       K,
@@ -219,9 +232,13 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face
     body: { tall: h.tall, fem },
     soft: [],
   };
+  yield;
   if (wrist) elbows(A);
+  yield;
   wrists(A, wrist);
+  yield;
   if (face?.chin) chinned(A, face.chin[0] - 0.011);
+  yield;
   if (face?.jaw) smoothed(A.pos, A.whole.normal, A.index);
   return A;
 }
@@ -230,8 +247,11 @@ const kept = new Map();
 export function figure(name) {
   if (!kept.has(name)) {
     const F = FIGURES[name],
-      p = Promise.all([H.file(F.file), H.file(F.moves)]).then(([h, moves]) => {
-        const A = body(h, moves, F);
+      p = Promise.all([H.file(F.file), H.file(F.moves)]).then(async ([h, moves]) => {
+        const M = making(h, moves, F);
+        let step;
+        while (!(step = M.next()).done) await new Promise((go) => setTimeout(go)); // the picture goes on in between
+        const A = step.value;
         const at = (q) => H.HERE + F.file + q + '.webp';
         A.whole.pictures = { colours: at(''), masks: at('-m'), relief: at('-n') };
         if (PHONE)

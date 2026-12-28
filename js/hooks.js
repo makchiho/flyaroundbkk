@@ -87,7 +87,8 @@ let owner = null,
 export const later = (f) => jobs.push({ f, of: owner });
 // Where somebody waits to be set down, { x, z } in the scene, or null. What they wait for is queued with sooner() and goes before everything else as
 // long as they do: work in many little steps lined up behind all the others again after each of them, and took ten seconds instead of one
-export const awaited = { at: null };
+// most: ms of it in one picture, as js/engine.js has set it for this machine
+export const awaited = { at: null, most: 8 };
 export const sooner = (f) => jobs.push({ f, of: owner, soon: true });
 // Work nobody sees, such as what one bumps into: it waits for as long as the loading screen is up. -> the job
 let held = null;

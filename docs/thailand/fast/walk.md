@@ -79,6 +79,23 @@ Of `ground` in solid.js (0.25 ms) three quarters are the animals asking (`under`
 makes objects of them in every call. Numbers kept in the file itself (`let NX`) are objects too; they lie in a Float64Array now. At the wheel the figure takes 39 us instead of 72
 (Node, three pairs). The same to the last bit: 17,360 poses (every vehicle, both bodies, all acts, swimming, climbing), 6,400 figures from files, 400,000 shapes with 23,576 hits.
 
+**What is solid in a place made by hand** (js/play/places.js, soup.js; reported by `houses` with 16 to 18 ms in one picture). Reading a shape, putting it together, and packing and
+handing it over were one job; now they are three, and the reading stops by the clock (2 ms) instead of after 3000 triangles. Lines are found by numbers, not by a text made for every
+triangle; packing no longer goes through `from` with a function per number. Computer, software drawing, 131 shapes, all jobs together, one run before, two after:
+
+| | before | after |
+|---|---|---|
+| the Grand Palace | 1096 ms | 558 ms |
+| Yaowarat | 955 ms | 387 ms |
+| packing alone, palace / Yaowarat | 326 / 218 ms | 37 and 57 / 30 and 38 ms |
+
+(The second run after held an empty loop of 2 ms before each slice as a control, so its sum of all jobs does not count.) Slices of 10 to 19 ms still turn up in the lists, but the empty loop
+shows them as well, up to 13 ms, a tenth of them over 4 ms: that is this machine, not the work. The longest slice on a real phone has not been measured.
+The same walls and floors to the last bit: 400 random shapes, 655,001 walls, 696,829 floors.
+
+**Shop windows at a distance** (`stock` in js/hero/facade.js): boards, gaps, figures and panels instead of flat colour, no more looks into textures. Whole picture in front of the glass tower at
+night, software drawing, old/new in turn: 593/592, 614/799, 581/588 ms. The 799 did not come back in the other pairs; a real phone has not been asked.
+
 ## Tried and taken back
 
 - Solids only to 180 m instead of 300: half the memory and 1.4 ms less, but the milliseconds were animals that were no longer there: in the old city they settle only where solid.js knows the ground.
