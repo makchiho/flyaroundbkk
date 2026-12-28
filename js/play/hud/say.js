@@ -78,6 +78,7 @@ export const WORDS = {
   fetch: ['Bring my tuk-tuk here', 'เรียกตุ๊กตุ๊กมาที่นี่'],
   t_drive: ['Your left thumb steers. The pedals are on the right.', 'นิ้วโป้งซ้ายเลี้ยว คันเร่งกับเบรกอยู่ขวา'],
   f_keys: ['The mouse steers, Space climbs, E lands.', 'เมาส์บังคับทิศ Space ไต่ขึ้น E ลงจอด'],
+  f_pad: ['The left stick steers, A climbs, X lands.', 'แท่งซ้ายบังคับทิศ A ไต่ขึ้น X ลงจอด'],
   f_touch: ['Drag to steer. Boost climbs, Land comes down.', 'ลากนิ้วเพื่อเลี้ยว เร่งเพื่อไต่ขึ้น ลงจอดเพื่อลงพื้น'],
   steer_touch: ['Drag on the picture to steer', 'ลากนิ้วบนภาพเพื่อเลี้ยว'],
   steer_keys: ['Click, then steer with the mouse', 'คลิกแล้วใช้เมาส์เลี้ยว'],

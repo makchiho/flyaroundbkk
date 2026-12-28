@@ -287,6 +287,8 @@ export function panels({ me, S, ctx, hud }) {
     },
     true,
   );
+  /** Start on a gamepad in the air (js/ui.js): true if there is a menu to open. A moment later, or the same press would shut it again */
+  play.menu = () => air() && (setTimeout(showMenu), true);
   const leave = page('map').onclick;
   page('map').onclick = (e) => {
     if (!air()) return leave?.(e);

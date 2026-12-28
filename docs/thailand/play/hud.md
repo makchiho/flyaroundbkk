@@ -36,6 +36,16 @@ place card, going to Chiang Mai, walking, looking, jumping, photo, landing.
 
 Played and good: start screen, first step, getting in, driving to the first sight, view from within, getting out, photo, map, menu, stories list.
 
+## Gamepad (standard, imitated in the page)
+
+| Played | What was wrong | How bad | Now |
+|---|---|---|---|
+| Start screen | Any button at once flew off: no story, Walk or Drive could be chosen | 1 | Mended: the cross walks through the words, A takes one. Seen. Test: `firsttouch.mjs`, pad |
+| Flying | The hint spoke of the mouse, Space and E | 2 | Mended: "The left stick steers, A climbs, X lands." Seen |
+| Flying, Start | Threw one out to the start screen | 2 | Mended: the menu. Same test, not seen |
+
+Played and good: steering, landing, walking, menu and back.
+
 ## When something goes wrong
 
 | Played | What was wrong | How bad | Now |
@@ -51,4 +61,4 @@ Played and good: start screen, first step, getting in, driving to the first sigh
 
 ## Not played yet
 
-Leaving a story in the middle, trains and boats, tilt, one thumb, gamepad, another tab for a minute, a slow network.
+Leaving a story in the middle, trains and boats, tilt, one thumb, driving with a gamepad, another tab for a minute, a slow network.
