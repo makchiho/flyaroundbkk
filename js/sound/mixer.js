@@ -231,6 +231,7 @@ const ENOUGH = 3e6, // bytes made
   IDLE = { maker: 3, radio: 10 }, // seconds
   staff = { maker: null, radio: null },
   called = { maker: 0, radio: 0 },
+  tapes = new Set(), // the numbers of the music that worker is playing: it must not go while a call holds everything up
   queue = [];
 let making = null, // what the maker of a phone has in its hands
   output = 0;
@@ -252,7 +253,7 @@ function hire(who) {
 function dismiss(who) {
   staff[who]?.terminate();
   staff[who] = null;
-  if (who !== 'maker') return;
+  if (who !== 'maker') return tapes.clear();
   output = 0;
   if (making) queue.unshift(making);
   making = null;
@@ -261,6 +262,13 @@ function tell(m) {
   const who = small && m.id === undefined ? 'radio' : 'maker';
   if (small && who === 'maker') return (queue[m.soon ? 'unshift' : 'push'](m), next());
   called[who] = performance.now();
+  if (m.radio) {
+    // (as in worker.js: who begins ends all others, but beside them only the old one)
+    const { station, run, beside, old } = m.radio;
+    if (station === -1) tapes.delete(run);
+    else (beside ? tapes.delete(old) : tapes.clear(), tapes.add(run));
+    if (station === -1 && !staff[who]) return;
+  }
   (staff[who] ?? hire(who)).postMessage(m);
 }
 function next() {
@@ -280,7 +288,8 @@ function finished(m) {
 }
 function rest() {
   for (const who in staff)
-    if (staff[who] && !(who === 'maker' && making) && performance.now() - called[who] > IDLE[who] * 1000) dismiss(who);
+    if (staff[who] && !(who === 'maker' ? making : tapes.size) && performance.now() - called[who] > IDLE[who] * 1000)
+      dismiss(who);
 }
 // The ear gets used to a place: where it is quiet it hears further, where it is loud a little less. What counts is the background, not what
 // passes by: that falls quickly and rises slowly, so a train or an aeroplane is as loud as it is. A forest at night stays quieter than a

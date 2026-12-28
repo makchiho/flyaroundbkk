@@ -186,6 +186,18 @@ export const town = {
     for (let i = 0; i < k; i++) L.push([i / hz + r.to(0, 0.012), modes(0.2, sr, [[f * r.to(0.985, 1.015), 0.05, 0.6], [f * 1.94, 0.03, 0.35], [f * 3.1, 0.015, 0.15]], 0.0006), r.to(0.35, 1) * (i % 2 ? 0.7 : 1)]);
     return series(sr, 2.2, L);
   } },
+  // a table that eats: spoon and fork on china, now a dish pushed over the wood, now one set down on another
+  'plates': { n: 6, level: -34, ref: 2, reach: 45, make(sr, r) {
+    const L = [], china = r.to(1250, 1700), n = r.int(3, 7);
+    let t = 0.02;
+    for (let i = 0; i < n; i++) {
+      const f = china * r.to(0.97, 1.03), v = r.to(0.35, 1);
+      L.push([t, gain(modes(0.3, sr, [[f, 0.045, 0.7], [f * 2.32, 0.035, 0.5], [f * 3.87, 0.02, 0.3], [r.to(5200, 6100), 0.03, 0.22]], 0.0005), v)]);
+      t += r() < 0.35 ? r.to(0.07, 0.13) : r.to(0.2, 0.5);
+    }
+    if (r() < 0.6) L.push([t, gain(modes(0.4, sr, [[china * 0.62, 0.07, 1], [china * 1.49, 0.05, 0.6], [china * 2.4, 0.03, 0.3], [310, 0.03, 0.8]], 0.0008), 1.1)]);
+    return series(sr, t + 0.5, L);
+  } },
   // the morning's news from a small radio on a shelf: one who reads, one who reports, a signal between; nobody can say what about
   'radio.news': { n: 2, loop: true, level: -39, ref: 1.6, reach: 26, sr: VOICE, make(sr, r) {
     const sec = 21, o = secs(sec, sr);
