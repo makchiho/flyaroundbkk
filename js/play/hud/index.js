@@ -410,13 +410,11 @@ function wayOut(now) {
 // whoever sits in a train, a bus or somebody else's tuk-tuk reads where it goes
 function aboard() {
   const T = play.mode === 'aboard' ? play.transit?.riding?.()?.trip : null;
-  return T?.to
-    ? {
-        title: own(T.label),
-        words: T.kind === 'road' && !T.naps ? t('no_stop') : t('bound_for', { name: own(T.to) }),
-        quit: false,
-      }
-    : null;
+  if (!T?.to) return null;
+  // on rails and on the water the next stop is what one wants to know, and the line says where it goes
+  const next = play.transit.nextStop?.();
+  if (next) return { title: own(play.ride.label), words: own(next), quit: false };
+  return { title: own(T.label), words: T.kind === 'road' && !T.naps ? t('no_stop') : t('bound_for', { name: own(T.to) }), quit: false }; // prettier-ignore
 }
 // up a wall, a ladder or a flight of stairs
 let height = [0, 0],

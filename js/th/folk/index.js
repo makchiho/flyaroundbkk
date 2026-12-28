@@ -169,6 +169,8 @@ function sense(dt) {
     return c.y < land.at(c.x, c.z) + 40;
   }
   Object.assign(me, { x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, yaw: p.yaw, on: play.ride ? 'ride' : 'foot' });
+  // whoever sits in a train or a boat threatens nobody on the platform
+  if (m === 'aboard' && play.ride?.kind !== 'road') Object.assign(me, { vx: 0, vz: 0, on: '' });
   if (play.ride) {
     const s = play.ride.size; // [width, height, length]
     me.size[0] = s ? s[0] / 2 : 0.8;
@@ -340,9 +342,11 @@ function step(dt) {
     if (company.held.has(p.id) || p.fall) continue; // told by whoever put them there
     const wet = minds.wx === 'rain' || minds.wx === 'storm',
       has = PROP[wet && p.brolly && !p.dry ? 'brolly' : (p.act ?? p.base)] ?? PROP[p.base] ?? [];
+    things.rides = !!p.along;
     for (let i = 0; i < has.length; i += 2) things.hold(has[i], p.body, has[i + 1] || 'belly', p.fit?.tone);
   }
   // a boy who plays the khaen stays the simple figure, but one sees what he plays
+  things.rides = false;
   for (const p of list) if (!p.fit && p.base === 'khaen' && p.body) things.hold('khaen', p.body, 'belly');
   outdoors.eye = eye;
   lamps.begin();
@@ -437,6 +441,8 @@ function carry() {
     [p.x, p.z] = [at(0), at(2)];
     p.y = at(1) - 0.445 * p.who.size;
     p.yaw = p.home = Math.atan2(m[0], -m[2]);
+    p.lean = Math.asin(Math.max(-0.7, Math.min(0.7, m[9]))); // on two wheels everybody lies into the bend
+    p.along = true;
     p.place = [p.x, p.y, p.z];
   }
 }
@@ -808,6 +814,7 @@ export const folk = {
     const a = me.yaw + PI / 2;
     Object.assign(p, {
       mute: false,
+      along: false,
       ridden: false,
       inside: null,
       seat: 0,

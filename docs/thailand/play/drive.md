@@ -16,29 +16,41 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | Scooter that was hit | Lay on the roof of a car, in the air | 2 | mended |
 | Hand-brake at 60 km/h | Tyre smoke in big blobs before the lens | 3 | mended |
 | Hard crash | Nothing flew | 2 | mended: dust, splinters, sparks |
+| A column or a tub dead ahead, pedal down | Turned a little to and fro and never got round, any vehicle | 2 | mended: it picks a side and keeps to it |
+| Getting out | The body was drawn in the vehicle for one more picture; seen with the long-tail | 2 | mended (found by the lead) |
+| Siam, a motorbike of the traffic, 130 m off | Vanished in the picture (`regulate` in js/traffic/sim.js) | 2 | `walk` |
 | Phone | No hand-brake | 2 | mended by `player-phone`: swings to 50 degrees and is caught |
 | Into the canal at Charoen Nakhon Road | Out after 2 s, dry, on a road 75 m on | 3 | left: it is the last free place |
 | Yaowarat, scene -2007, 67 | A tuk-tuk went through a glass front into a shop (told by `hero`, not found again) | 2 | houses |
 
 ## The long drives
-Two and a half minutes each with keys, one minute on the phone (saloon). "Carried off": how often it had to be set free in that time.
+Two and a half minutes each with keys, by `clumsy.py`, twice. "Carried off": how often it hung and had to be set free in that time; the first round was
+before a column dead ahead was driven round, the second after it. One motorbike of the traffic vanished in the picture, 130 m off, in the second round.
 
-| Vehicle | Carried off | People run into | Vehicles knocked | Riders thrown |
+| Vehicle | Carried off before | after | People run into | Riders thrown |
 |---|---|---|---|---|
-| tuk-tuk | 0 | 1 | 9 | |
-| scooter | 1 | 0 | 7 | 6 |
-| motorbike | 0 | 3 | 53 | 2 |
-| saloon | 0 | 3 | 23 | |
-| pick-up | 1 | 1 | 6 | |
-| bus | 0 | 6 | 19 | |
-| lorry | 1 | 1 | 10 | |
-| e-tan | 3 | 4 | 4 | |
+| tuk-tuk | 0 | 0 | 4 | |
+| frog | 4 | 0 | 6 | |
+| e-tan | 3 | 0 | 3 | |
 | samlor | 2 | 0 | 0 | |
-| frog | 4 | 4 | 0 | |
-| moped | 2 | 5 | 9 | 3 |
-| bicycle | 1 | 0 | 0 | 0 |
-| saloon on the phone (the thumb was let go too often: mostly straight on) | 0 | 11 | 7 | |
+| scooter | 1 | 0 | 2 | 2 |
+| motorbike | 0 | 0 | 3 | 9 |
+| moped | 2 | 0 | 0 | 4 |
+| bicycle | 1 | 1 | 0 | 0 |
+| hatchback | 2 | 0 | 12 | |
+| taxi | 1 | 1 | 6 | |
+| pick-up | 1 | 1 | 8 | |
+| songthaew | 1 | 0 | 1 | |
+| van | 2 | 0 | 9 | |
+| SUV | 1 | 0 | 17 | |
+| off-roader | 1 | 1 | 9 | |
+| sports car | 3 | 0 | 7 | |
+| bus | 0 | 0 | 8 | |
+| lorry | 1 | 0 | 6 | |
+| sound truck | 0 | 1 | 1 | |
+| saloon | 0 | 1 | 4 | |
+
+On the phone only the saloon, one minute, mostly straight on.
 
 ## Not played
-The ten minutes for each vehicle that the order asks for. Hatchback, taxi, songthaew, van, off-roader, SUV, sports car and sound truck with these rules in one long drive.
-Boats. Outside Bangkok. Night and rain. With sound. On a real phone.
+The ten minutes for each vehicle that the order asks for. Boats. Outside Bangkok. Night and rain. With sound. On a real phone.

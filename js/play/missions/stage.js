@@ -42,7 +42,14 @@ export class Stage {
     if (asked?.[0] === 'close' && !asked[2] && asked[1] === who && to_ !== who && this.w.who(to_)) return ((this.last = null), this.cut(['close', who, to_], n)); // prettier-ignore
     if (asked) return ((this.last = null), this.cut(asked, n));
     const here = this.w.who(who),
-      to = o.look && this.w.who(o.look) ? o.look : this.other(who);
+      // from beside whoever is spoken to: there the face looks, and with three of them that is not just anybody else
+      off = (id) => {
+        const q = id !== who && this.w.who(id);
+        return q ? Math.acos(cos(atan2(q.E - here.E, q.N - here.N) - (here.yaw ?? 0))) : 9;
+      },
+      near = to_ !== who && this.w.who(to_) ? to_ : this.other(who),
+      // but nobody is filmed from behind for that: who sits or kneels does not turn round for everybody
+      to = here && !o.look && off(near) > 1.6 && off('you') < 1.2 ? 'you' : near;
     if (!here) return this.shot || this.cut(['wide', this.cast[0] ?? 'you'], n);
     if (this.last === who && this.shot && this.t < 6.5) return; // the same person goes on
     this.last = who;

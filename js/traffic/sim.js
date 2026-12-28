@@ -658,7 +658,7 @@ function around(v) {
       q = lane.q;
     q.splice(q.indexOf(v), 1);
     v.lane = n;
-    at(w, v.p, n.o + v.j, pose);
+    at(w, v.p, n.o + v.j + v.off, pose);
     v.ex = x - pose[0];
     v.ey = y - pose[1];
     v.el = Math.max(4, Math.min(12, b.p0 - v.p)); // across by the time it is there
@@ -1246,7 +1246,9 @@ export function step(seconds) {
         if (Math.abs(v.j) > 0.3) v.j = -0.45 * n.way.dir; // one with a sidecar, towards the middle
         v.turned = Math.abs(wrap(n.way.a0 - w.a1));
         if (!(v.m in SLOW)) v.v0 = SPEED(n.way.c) * (0.82 + ((v.sd * 7.7) % 1) * 0.3) * (n.moto ? 1.12 : 1);
-        at(n.way, v.p, n.o + v.j, pose);
+        // the step aside goes on into the next street, whichever way that one is counted
+        if (n.way.dir !== w.dir) ((v.off = -v.off), (v.shy = -v.shy), (v.dodge = -v.dodge));
+        at(n.way, v.p, n.o + v.j + v.off, pose);
         v.ex = ox - pose[0];
         v.ey = oy - pose[1];
         v.el = Math.min(20, Math.max(7, dist(v.ex, v.ey) * 2.6));
