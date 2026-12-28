@@ -1,5 +1,7 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Every arrival has been seen again** (`eyes`, docs/thailand/arrivals.md): 40 more provinces have a first spot on a street with shops, six islands and beaches one on the sand (`FIRST`, `SPOTS` in js/play/hud/arrive.js). js/play/spot.js counts house fronts along the street and keeps to the street one was sent to; `node tools/dev/eyes/street.mjs` finds such streets for a town.
+- **Tests that open the page themselves (jump, arrive-late, landings, page) must be started without tools/dev/drive/hook-game.mjs**: with it they wait for ever.
 - **A buffalo wallow by the road** (`animals`, js/th/buffalo-wallow): buffalo in the mud from ten to four, egrets on their backs. Whoever builds a village with a mud hole: a site `buffalo` with `one` and `mire` in js/th/animals/sites.js brings the herd.
 - **Elephants bathe in the evening** (`animals`, js/th/elephant-river, js/th/animals/bath.js): from four to a quarter past six in the Mae Taeng, with keepers and visitors. Transparent things of your own: do not send their material through `moving()` (traffic/moving.js), it makes them opaque.
 - **Edges of flaking lime and of plaster on brick are clean** (kit, shade.js): they were rows of dark dots at arm's length. In a skin of your own: never take `dFdx` of a `smoothstep` that is thinner than a pixel; take it of the smooth value inside and multiply by the steepness.

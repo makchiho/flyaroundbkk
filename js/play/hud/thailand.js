@@ -140,7 +140,7 @@ export const FAMOUS = [
   ['phu-kradueng', 'Phu Kradueng', 'ภูกระดึง', 101.72669, 16.8598, 'm', 6000, 'A flat mountain with pine trees. Five hours to climb.', 'ภูเขายอดราบมีป่าสน เดินขึ้นห้าชั่วโมง'],
   ['chiang-khan', 'Chiang Khan', 'เชียงคาน', 101.6559, 17.8960, 'd', 1500, 'Wooden houses along the Mekong.', 'บ้านไม้ริมโขง'],
   ['phu-ruea', 'Phu Ruea', 'ภูเรือ', 101.3590, 17.5080, 'm', 3000, 'A cold mountain. Sometimes there is frost.', 'ภูเขาอากาศหนาว บางครั้งมีน้ำค้างแข็ง'],
-  ['phu-thap-boek', 'Phu Thap Boek', 'ภูทับเบิก', 101.1050, 16.9030, 'm', 2000, 'Cabbage fields on a high mountain.', 'ไร่กะหล่ำปลีบนเขาสูง'],
+  ['phu-thap-boek', 'Phu Thap Boek', 'ภูทับเบิก', 101.0964, 16.8896, 'm', 2000, 'Cabbage fields on a high mountain.', 'ไร่กะหล่ำปลีบนเขาสูง'],
   ['pha-sorn-kaew', 'Wat Pha Sorn Kaew', 'วัดผาซ่อนแก้ว', 101.0490, 16.7890, 't', 300, 'A hilltop temple with five white Buddhas.', 'วัดบนเขา มีพระพุทธรูปขาวห้าองค์'],
   ['sukhothai', 'Sukhothai Historical Park', 'อุทยานประวัติศาสตร์สุโขทัย', 99.7033, 17.0170, 'r', 1800, 'The ruins of an old capital, in a park.', 'โบราณสถานเมืองหลวงเก่าในสวน'],
   ['sa-si', 'Wat Sa Si', 'วัดสระศรี', 99.7013, 17.0197, 't', 200, 'A temple in a pond. See the festival of floating lights.', 'วัดกลางสระ ชมงานลอยกระทงได้ทุกวัน'],
