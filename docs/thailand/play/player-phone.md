@@ -26,7 +26,7 @@ Played with `tools/dev/eyes/phone.mjs` (iPhone 14, real touches). How bad: 1 sto
 | The first story, [picture](player-phone/sit-station.jpg) | Upright: Pa Jaem's face behind her own umbrella as she speaks; "Come in" is said with nobody in the picture; the first shot is a bare roof, the second has a pole before the people | 2 | missions |
 | The first story at the hatch, [picture](player-phone/pa-jaem.jpg) | Pa Jaem fills the picture as the coarse figure of the crowd: on a phone `near()` in js/th/folk/drawn.js never fetches the fine one | 1 | people |
 | Sideways, [picture](player-phone/compass.jpg) | A road's name on two lines pushes "Ratchathewi, Bangkok" onto the compass; the goal's name lies under the pink button | 3 | hud |
-| At the wheel | No handbrake for the thumb | 2 | drive, hud |
+| At the wheel | No handbrake for the thumb | 2 | mended by hud; not yet played |
 
 Played: start screen, Drive, Walk, Fly, map, menu, Settings, garage, Patong, landing, the first story up to the hatch (upright); Drive, crashing, taking a bus from the
 queue, the race up to 240 m before its end (sideways).
