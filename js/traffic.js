@@ -8,7 +8,7 @@ import { G, alt, mat, cells, Q, scene, S, GX, GY, renderer, hour, camera } from 
 import { COMMON } from './glsl.js';
 import { LM_FS } from './lmshade.js';
 import { Build, M } from './build.js';
-import { hooks, later } from './hooks.js';
+import { calm, hooks, later } from './hooks.js';
 import { MODELS, modelOf } from './traffic/models.js';
 import * as fleet from './traffic/fleet.js';
 import * as net from './traffic/net.js';
@@ -310,7 +310,8 @@ function stream(eye, dens) {
   // Under way one thing at a time, and each of them bit by bit: a square of streets that comes or goes, the crossings that follow from it, what is
   // closed, its parked cars, who drives where. Together they take as long as three pictures do. After a landing all at once: nobody sees it
   // stand still then
-  const jump = !been || Math.hypot(been.x - eye.x, been.z - eye.z) > 60;
+  // (nor after a cut of a scene, which is seen: there it goes on bit by bit)
+  const jump = !been || (Math.hypot(been.x - eye.x, been.z - eye.z) > 60 && !(calm.on && !calm.dark));
   (been ??= new THREE.Vector3()).copy(eye);
   if (jump) {
     if (coming) for (; !coming.next().done;);

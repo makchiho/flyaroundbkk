@@ -97,6 +97,8 @@ const scene = async ({ id, i, line }) => {
   const t0 = now();
   if (!story.start(id)) return { wrong: 'does not begin' };
   const run = story.run;
+  // one that only goes on with other shots is begun where its stage was set, and that one is played
+  if (run.i < i && S[i].spec?.keep) i = run.i;
   if (run.i !== i) return { wrong: `is at step ${run.i} instead` };
   // to whom one has to go: there
   if (S[i].do === 'meet' && S[i].at) {
