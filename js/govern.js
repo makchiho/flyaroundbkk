@@ -10,7 +10,9 @@ export class Governor {
   // and climbs quickly until a rung turns out too slow for the first time
   // hold: the lowest rung sixty pictures a second are worth; those below it are only for who cannot do thirty there
   constructor({ rungs, start = 0, apply, eager = false, hold = rungs - 1 }) {
-    this.eager = eager;
+    this.eager = this.keen = eager;
+    this.first = start;
+    this.fixed = null; // the rung a visitor has picked: nothing is judged then
     this.hold = hold;
     this.rungs = rungs;
     this.level = start;
@@ -43,8 +45,26 @@ export class Governor {
     this.late = 0;
     this.pause(700);
   }
+  // a rung picked by the visitor stays, however slow it is. null: up to this again, which begins afresh
+  fix(rung) {
+    this.fixed = rung;
+    if (rung !== null) return this.go(rung);
+    this.eager = this.keen;
+    this.until.fill(0);
+    this.fails.fill(0);
+    this.goal = SLOW;
+    this.eased = this.floor = 0;
+    this.fall = null;
+    this.tried = -1;
+    this.go(Math.min(this.level, this.first));
+  }
   // one frame took ms
   frame(ms) {
+    if (this.fixed !== null) {
+      // begun lower to load, or gone lower to change places: there as soon as things are calm
+      if (this.level !== this.fixed && (this.blind -= ms) <= 0) this.go(this.fixed);
+      return;
+    }
     if (ms > STALL) {
       // the odd hitch counts for nothing; a machine that does nothing but hitch is told by several in a row
       if (++this.hitches < 6) return this.pause(200);

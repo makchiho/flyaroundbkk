@@ -17,7 +17,6 @@ const NEW = {
   last: null, // [E, N, yaw, mode, ride]: where to go on
   set: {
     lang: '', // '' follows the browser
-    graphics: 'auto', // 'auto' | 'high' | 'middle' | 'low'
     calm: false,
     invert: false,
     look: 1, // how fast the view turns

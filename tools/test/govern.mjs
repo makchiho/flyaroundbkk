@@ -43,5 +43,26 @@ for (const [name, cpu, card, pace, share, soft] of [
       `${ok ? 'ok ' : 'BAD'} ${name} at ${rate} Hz: ${((100 * late) / n).toFixed(1)} % over ${pace} ms, mean rung ${(sum / n).toFixed(1)}, ${moves} changes in three minutes`,
     );
   }
+// a rung the visitor has picked is kept, however slow it is, also after the page has gone lower for a moment; left to itself again, it moves again
+{
+  const g = new Governor({ rungs: S.length, start: 4, eager: true, hold: S.length - 2, apply: () => {} }),
+    run = (ms, n) => {
+      while (n--) g.frame(ms * (1 + 0.1 * Math.random()));
+      return g.level;
+    };
+  g.fix(0);
+  const slow = run(70, 600);
+  g.go(4);
+  const back = run(20, 200);
+  g.fix(null);
+  const down = run(45, 600);
+  g.fix(6);
+  const quick = run(8, 2000);
+  g.fix(null);
+  const up = run(8, 2000),
+    ok = slow === 0 && back === 0 && down > 1 && quick === 6 && up === 0;
+  bad += !ok;
+  console.log(`${ok ? 'ok ' : 'BAD'} picked: ${slow} ${back}, left to itself ${down}; picked low: ${quick}, left to itself ${up}`);
+}
 console.log(bad ? 'govern: ' + bad + ' BAD' : 'govern ok');
 process.exit(bad ? 1 : 0);

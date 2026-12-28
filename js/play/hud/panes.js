@@ -6,6 +6,7 @@ import { hands, tilt } from '../input.js';
 import { play } from '../index.js';
 import { desk } from './desk.js';
 import { cards } from './jobs.js';
+import { quality } from '../../quality.js';
 import { DISHES } from './jobs-data.js';
 const el = (tag, o = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -72,7 +73,7 @@ export function settings(box, api) {
   speed.oninput = () => ((S.look = +speed.value), keep());
   const parts = [
     pick(t('language'), [['en', 'English'], ['th', 'ไทย']], lang(), (v) => speak(v)), // prettier-ignore
-    pick(t('graphics'), [['auto', t('auto')], ['high', t('high')], ['middle', t('middle')], ['low', t('low')]], S.graphics, (v) => ((S.graphics = v), api.graphics(v))), // prettier-ignore
+    pick(t('graphics'), ['auto', 'low', 'medium', 'high'].map((v) => [v, t(v)]), quality.now, (v) => quality.pick(v)),
     api.sound && toggle(t('sound'), api.sound(), (v) => api.sound(v)),
     toggle(t('calm'), S.calm, (v) => ((S.calm = v), api.calm(v))),
     toggle(t('invert'), S.invert, (v) => void (S.invert = v)),

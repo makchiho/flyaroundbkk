@@ -11,6 +11,7 @@ import { ui } from './ui.js';
 import { SPOTS, MORE, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
+import { quality } from './quality.js';
 import { sheets, waiting, queue, hold, hooks, making, apart, places } from './hooks.js';
 import { fell } from './fell.js';
 import { stayAwake } from './doze.js';
@@ -337,8 +338,16 @@ async function boot() {
     if (E.Q.scale + E.Q.out / 100 !== was) size();
   };
   const start = LIGHT ? ladder.length - (phone ? 3 : 1) : ladder.findIndex((r) => r.scale <= (WIN && !phone ? 0.85 : 1)),
-    gov = new Governor({ rungs: ladder.length, start, apply: settle, ...(phone && { eager: !LIGHT, hold: ladder.length - 2 }) });
-  settle(start);
+    gov = new Governor({ rungs: ladder.length, start, apply: settle, ...(phone && { eager: !LIGHT, hold: ladder.length - 2 }) }),
+    // what the words of js/quality.js mean here
+    upTo = (scale) => Math.max(0, ladder.findIndex((r) => r.scale <= scale)),
+    WORD = { auto: null, high: 0, medium: upTo(phone ? 1.25 : max > 1 ? 1 : 0.85), low: upTo(phone ? 0.8 : 0.66) };
+  // the best picture was too much a moment ago: not again unasked
+  if (LIGHT && quality.now === 'high') quality.pick('auto');
+  gov.fixed = WORD[quality.now];
+  gov.level = Math.max(start, gov.fixed ?? 0); // the best only once the city stands: loading needs the room
+  settle(gov.level);
+  quality.on((v) => gov.fix(WORD[v]));
   gov.kind = (phone ? 'phone' : 'desk') + (LIGHT ? ' light' : ''); // which ladder, for ?bench
   window.B.gov = gov;
   document.addEventListener('visibilitychange', () => gov.pause(1500));

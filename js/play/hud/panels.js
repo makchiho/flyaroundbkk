@@ -196,7 +196,6 @@ export function panels({ me, S, ctx, hud }) {
       C.set({ x, z, y: 0, d: 900, yaw: 0, pit: 0.5 });
       page('fly')?.click();
     },
-    graphics: (v) => setPicture(v),
     sound: (v) => {
       const s = page('snd');
       if (v === undefined) return s?.getAttribute('aria-pressed') === 'true';
@@ -260,16 +259,6 @@ export function panels({ me, S, ctx, hud }) {
   S.$('photo').onclick = () => showPhoto();
   S.root.querySelector('.h-quit').onclick = () => (S.leave ? S.leave() : todo.jobs.quit());
   onTongue(() => (map?.words(), cam?.words()));
-  // ---- how fine the picture is: the page's own ladder, held on one rung or left to itself ----
-  function setPicture(v) {
-    const G = window.B?.gov;
-    if (!G) return;
-    G.judge0 ||= G.judge;
-    if (v === 'auto') return void (G.judge = G.judge0);
-    G.judge = () => {}; // stays where it is put
-    G.go({ high: 0, middle: Math.floor(G.rungs / 2), low: G.rungs - 1 }[v]);
-  }
-  if (kept.set.graphics !== 'auto') setTimeout(() => setPicture(kept.set.graphics), 8000);
   api.mini(kept.set.mini);
   if (kept.set.calm) api.calm(true);
   // ---- the beginning ----
