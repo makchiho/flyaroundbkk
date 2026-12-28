@@ -380,7 +380,7 @@ function body(b, px, dt) {
       ground = own ? (x, z) => b.floor(x, z, w) : b.plane();
     ground.dear = own; // a foot that stands asks for it only now and then
     if (b.body.flew) feet.put(b.x / s, b.y / s, b.z / s, b.yaw, ground); // each foot on its own piece of ground
-    feet.step(dt, b.x / s, b.y / s, b.z / s, b.yaw, b.v / s, b.w, ground, pose);
+    feet.step(dt, b.x / s, b.y / s, b.z / s, b.yaw, b.v / s, b.w, ground, pose, b.mode === 'dodge' ? b.goes : undefined);
     if (big && b.kind !== 'chick')
       for (let i = 0; i < 4; i++)
         if (feet.beat[i] && B_HEAVY.has(b.kind) && b.d < 25)

@@ -1,8 +1,10 @@
 // Nobody under a wheel: animals of every kind before vehicles of every size, from every side, straight and in a bend, 20 to 160 km/h.
 //   node tools/test/dodge.mjs [KIND...] [--n 1000] [--say]
 // How it looks is counted too: how fast they run, whether they come back, whether anybody goes through a wall.
-import { Beast } from '../../js/th/animals/life.js';
+import { Beast, feetOf } from '../../js/th/animals/life.js';
 import { KIND } from '../../js/th/animals/habitat.js';
+import { grow } from '../../js/th/animals/flesh.js';
+import { rigOf, newPose } from '../../js/th/animals/rig.js';
 const { cos, sin, abs, hypot, atan2, max, min, PI } = Math,
   args = process.argv.slice(2),
   N = args.includes('--n') ? +args[args.indexOf('--n') + 1] : 1000,
@@ -17,6 +19,7 @@ const { cos, sin, abs, hypot, atan2, max, min, PI } = Math,
     pickup: [2.65, 0.93, 1.8],
     bus: [6, 1.25, 3.1],
   };
+const models = {};
 let seed = 7;
 const r = () => ((seed = (seed * 48271) % 2147483647), seed / 2147483647);
 let bad = 0;
@@ -48,7 +51,7 @@ const rows = [];
 for (const id of KINDS) {
   seed = 7; // the same passes whichever kinds are asked for
   const K = KIND[id],
-    sum = { hit: 0, close: 9, fast: 0, home: 0, wall: 0, jump: 0, moved: 0 };
+    sum = { hit: 0, close: 9, fast: 0, home: 0, wall: 0, jump: 0, moved: 0, leg: 0 };
   for (let k = 0; k < N; k++) {
     const h = { id, K, key: 't' + k, seed: 1 + k * 7919, n: Array.isArray(K.n) ? K.n[1] : 4, i: 0, j: 0, E: 0, N: 0, x: 0, y: 0, z: 0, off: r(), way: [[0, 0, 0, null]], bath: null, wash: 0 }, // prettier-ignore
       b = new Beast(h, floor(r() * (K.flies ? 1 : min(3, h.n)))),
@@ -85,6 +88,9 @@ for (const id of KINDS) {
       ((wall.x = b.x - wall.nx * off), (wall.z = b.z - wall.nz * off), (wall.on = true));
     }
     c.cars = [car];
+    const rig = !K.flies && k % 10 === 3 ? rigOf(b.B, (models[b.kind] ??= grow(b.B, [2]))) : null,
+      feet = rig?.legs ? feetOf(rig) : null;
+    feet?.put(b.x / b.scale, b.y / b.scale, b.z / b.scale, b.yaw, () => 0);
     if (name === 'scooter' && r() < 0.5) c.drives = false;
     for (let t = 0; t < time + 4; t += c.dt) {
       c.T += c.dt;
@@ -105,6 +111,28 @@ for (const id of KINDS) {
       }
       if (k % 2 || chase) ((c.me.x = car.x), (c.me.z = car.z), (c.me.v = v), (c.me.drive = true)); // every other one is driven by the player
       b.step(c, false);
+      if (feet) {
+        // its legs, as the page moves them: none longer than it is
+        const e = b.scale;
+        feet.step(
+          c.dt,
+          b.x / e,
+          b.y / e,
+          b.z / e,
+          b.yaw,
+          b.v / e,
+          b.w,
+          () => 0,
+          newPose(),
+          b.mode === 'dodge' ? b.goes : undefined,
+        );
+        for (let i = 0; i < 4; i++) {
+          const q = rig.legs[i].rest,
+            X = feet.rel[i * 3] - (cos(b.yaw) * q[0] + sin(b.yaw) * q[2]),
+            Z = feet.rel[i * 3 + 2] - (-sin(b.yaw) * q[0] + cos(b.yaw) * q[2]);
+          sum.leg = max(sum.leg, hypot(X, Z) / feet.leg);
+        }
+      }
       const s = hypot(b.x - ex, b.z - ez) / c.dt;
       if (s > sum.fast) sum.fast = s;
       ((ex = b.x), (ez = b.z));
@@ -138,9 +166,9 @@ for (const id of KINDS) {
     if (hypot(b.x - home[0], b.z - home[1]) < 14) sum.home++;
   }
   rows.push([id, sum]);
-  const ok = !sum.hit && !sum.wall && !sum.jump && sum.home > N * 0.97;
+  const ok = !sum.hit && !sum.wall && !sum.jump && sum.leg < 1.15 && sum.home > N * 0.97;
   if (!ok) bad++;
-  console.log(`${ok ? '  ' : 'NOT'} ${id}: ${N} passes, ${sum.hit} hit, nearest ${sum.close.toFixed(2)} m, fastest ${sum.fast.toFixed(1)} m/s, ${sum.home} home again, ${sum.wall} in a wall, ${sum.jump} leaps on the way back`); // prettier-ignore
+  console.log(`${ok ? '  ' : 'NOT'} ${id}: ${N} passes, ${sum.hit} hit, nearest ${sum.close.toFixed(2)} m, fastest ${sum.fast.toFixed(1)} m/s, ${sum.home} home again, ${sum.wall} in a wall, ${sum.jump} leaps on the way back, legs out by ${sum.leg.toFixed(2)}`); // prettier-ignore
 }
 function floor(x) {
   return Math.floor(x);

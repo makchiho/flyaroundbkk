@@ -714,6 +714,29 @@ export class Beast {
     );
     return [this.x + ex(this.side) * far, this.z + ez(this.side) * far];
   }
+  // in a hurry they run side by side, not through one another; nobody is pushed back towards the vehicle
+  among(dt) {
+    const L = this.B.size * 0.36 * this.scale,
+      W = (this.B.trunk?.[1] ?? this.B.size * 0.1) * this.scale;
+    for (const o of this.h.beasts ?? []) {
+      if (o === this || !o.here || o.gone || abs(o.y - this.y) > 1) continue;
+      const l = o.B.size * 0.36 * o.scale + L,
+        X = this.x - o.x,
+        Z = this.z - o.z;
+      if (abs(X) > l || abs(Z) > l) continue;
+      const e = cos(o.yaw),
+        f = -sin(o.yaw),
+        b = X * -f + Z * e,
+        wide = ((o.B.trunk?.[1] ?? o.B.size * 0.1) * o.scale + W) * 1.15 - abs(b);
+      if (abs(X * e + Z * f) > l || wide <= 0) continue;
+      const s = min(wide, 3 * dt) * (b < 0 || (b === 0 && this.m < o.m) ? -1 : 1),
+        u = -f * s,
+        v = e * s,
+        q = this.threat;
+      if (this.mode === 'dodge' && q && u * (q.x - this.x) + v * (q.z - this.z) > 0) continue;
+      ((this.x += u), (this.z += v));
+    }
+  }
   // a vehicle stands in its way or in its place: it waits beside it
   beside(c) {
     if (this.barred && c.T > this.barred) this.barred = 0;
@@ -785,6 +808,7 @@ export class Beast {
         to = min(want, d * 7);
       v = this.rush = q + cl(to - q, -40 * dt, (K.big ? 9 : 26) * dt);
       const k = d > 1e-4 ? min(1, (v * dt) / d) : 0;
+      if (k) this.goes = atan2(-dz, dx); // its feet have to know
       ((this.x += dx * k), (this.z += dz * k), (this.v = v));
       if (K === KIND.frog) this.open = v > 0.2 ? 1 : 0;
     } else {
@@ -793,6 +817,7 @@ export class Beast {
       this.z -= sin(g) * v * dt;
     }
     if (!far && v > 0) w.push(this, this.B.trunk?.[1] ?? 0.1);
+    if (this.mode === 'dodge' || this.mode === 'flee') this.among(dt);
     this.beside(c);
     // the ground under it, and how it slopes
     const I = this.I,

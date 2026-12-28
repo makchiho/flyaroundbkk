@@ -136,10 +136,11 @@ async function open() {
       }
       for (let k = 0; k < Math.min(n, 3); k++) {
         updateMods(k ? 0 : 0.0001, E.camera.position);
+        T.view?.(E.camera); // somebody else looks on: set T.view from the page to film from beside the road
         E.frame(k ? 0 : 0.016, C.t, C.d);
       }
       // the light through a row of doors goes out unless it is asked for before every picture
-      for (let k = 3; k < n; k++) (updateMods(0, E.camera.position), E.frame(0, C.t, C.d));
+      for (let k = 3; k < n; k++) (updateMods(0, E.camera.position), T.view?.(E.camera), E.frame(0, C.t, C.d));
       return { calls: E.stat.calls, tris: E.stat.tris };
     };
     await imp('tools/dev/missions/auto.js');

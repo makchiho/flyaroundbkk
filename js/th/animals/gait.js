@@ -50,8 +50,9 @@ export class Feet {
   shift(dx, dz) {
     for (let i = 0; i < 12; i += 3) for (const A of [this.at, this.from]) ((A[i] += dx), (A[i + 2] += dz));
   }
-  // x, z: where the animal is now; v: metres a second ahead, w: radians a second to the left; adds its share to pose p
-  step(dt, x, y, z, yaw, v, w, ground, p) {
+  // x, z: where the animal is now; v: metres a second ahead, w: radians a second to the left; adds its share to pose p.
+  // to: the direction it really goes, where that is not where its nose points (a leap aside)
+  step(dt, x, y, z, yaw, v, w, ground, p, to = yaw) {
     const { rig, now, at, from, air } = this,
       h = this.leg,
       fast = abs(v),
@@ -67,7 +68,9 @@ export class Feet {
       now.down[i] += d * k;
     }
     this.kind = kind;
-    const S = (this.stride = max(0.35, 2.3 * pow((rate * rate) / (9.8 * h), 0.3)) * h * (rig.K.gait?.long ?? 1)),
+    // no longer than its legs can stand through: in a great hurry it takes quicker steps instead
+    const S = (this.stride =
+        min(max(0.35, 2.3 * pow((rate * rate) / (9.8 * h), 0.3)) * (rig.K.gait?.long ?? 1), 1.8 / now.duty) * h),
       moving = rate > 0.04,
       dir = v < 0 ? -1 : 1,
       T = S / max(rate, 0.05); // seconds to a stride
@@ -79,6 +82,8 @@ export class Feet {
     let busy = 0;
     for (let i = 0; i < 4; i++) if (air[i] >= 0) busy++;
     let drop = 0;
+    const gx = cos(to),
+      gz = -sin(to);
     for (let i = 0; i < 4; i++) {
       this.beat[i] = 0;
       if (!rig.legs[i].b.length) continue;
@@ -110,7 +115,8 @@ export class Feet {
       if (u >= 0) {
         // where it will come down
         const rest = (1 - min(u, 1)) * (moving ? T * (1 - duty) : 0);
-        this.home(i, x + cos(yaw) * v * rest, z - sin(yaw) * v * rest, yaw + w * rest * 0.8, moving ? lead : 0, ground, HOME);
+        const on = v * rest + (moving ? lead : 0);
+        this.home(i, x + gx * on, z + gz * on, yaw + w * rest * 0.8, 0, ground, HOME);
         if (u >= 1) {
           at[o] = HOME[o];
           at[o + 1] = HOME[o + 1];
@@ -126,6 +132,15 @@ export class Feet {
         }
       }
       air[i] = u;
+      // no leg is longer than it is, however far the body has been thrown aside
+      this.home(i, x, z, yaw, 0, null, HOME);
+      const far = hypot(at[o] - HOME[o], at[o + 2] - HOME[o + 2]),
+        reach = min(1.1 * h, max(0.8 * h, S * duty * 0.5 + 0.3 * h));
+      if (far > reach) {
+        const e = 1 - reach / far;
+        ((at[o] += (HOME[o] - at[o]) * e), (at[o + 2] += (HOME[o + 2] - at[o + 2]) * e));
+        if (ground) at[o + 1] = max(at[o + 1], ground(at[o], at[o + 2]));
+      }
       // the angles of the foot: rolled off behind the body, folded in the air, stretched before it lands
       const q = foot(i),
         back = -((at[o] - x) * cos(yaw) - (at[o + 2] - z) * sin(yaw) - rig.legs[i].rest[0]) / h,
