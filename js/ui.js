@@ -303,13 +303,16 @@ export function ui(C, still = false) {
     zoom: (k) => (bird.settings.zoom = Math.max(0.6, Math.min(2.6, bird.settings.zoom * k))),
   });
   bird.input?.((dt, h) => stick.read(dt, h));
+  let padHand = false, // what was used last is a gamepad
+    held = []; // its buttons in the last picture
   let told = false,
     opening = false;
   function take(how) {
     if (!bird.flying() || !bird.state.auto) return;
-    // beside the words of the start a touch on the picture is no wish: they would be gone, and "Fly" is one of them
+    // beside the words of the start a touch on the picture is no wish, nor is a button of a gamepad, which walks through them: they would be gone,
+    // and "Fly" is one of them
     if (
-      how === 'press' &&
+      (how === 'press' || how === 'pad') &&
       !body.contains('story') &&
       $('go')?.checkVisibility({ opacityProperty: true, visibilityProperty: true })
     )
@@ -391,10 +394,29 @@ export function ui(C, still = false) {
     else if (w === 'down') hint(t('f_down'), 4);
     $('fly').textContent = bird.flying() && !bird.state.auto ? 'Back to the map' : 'Fly the tuk-tuk';
   });
+  // a gamepad outside the street: the cross walks through the words of the start and A takes one; in the air Start is the menu
+  const gamepad = () => {
+    const pads = [...(navigator.getGamepads?.() || [])].filter((g) => g?.connected),
+      was = held;
+    held = pads.length
+      ? Array.from({ length: 16 }, (_, i) => pads.some((g) => g.buttons[i]?.pressed || (g.buttons[i]?.value ?? 0) > 0.4))
+      : [];
+    if (held.includes(true)) padHand = true;
+    if (body.contains('play') || body.contains('reading')) return;
+    const hit = (i) => held[i] && !was[i],
+      go = $('go');
+    if (go?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !go.querySelector('.chosen')) {
+      const L = [...go.querySelectorAll('button')].filter((b) => b.offsetParent),
+        at = L.indexOf(document.activeElement),
+        by = hit(13) || hit(15) ? 1 : hit(12) || hit(14) ? -1 : 0;
+      if (by || ((hit(0) || hit(9)) && at < 0)) L[at < 0 ? 0 : (at + by + L.length) % L.length]?.focus({ focusVisible: true });
+      else if (hit(0) || hit(9)) L[at].click();
+    } else if (hit(9) && !mods.play?.play.menu?.()) fly();
+  };
   const tellHow = () => {
     if (told) return hint('');
     told = true;
-    hint(t(coarse ? 'f_touch' : 'f_keys'), 8);
+    hint(t(padHand ? 'f_pad' : coarse ? 'f_touch' : 'f_keys'), 8);
   };
   // a caption for what is underneath, now and then
   let lastPlace = '',
@@ -454,6 +476,7 @@ export function ui(C, still = false) {
       if (document.activeElement?.closest?.('#dock')) document.activeElement.blur();
     }
   };
+  for (const w of ['keydown', 'pointerdown']) addEventListener(w, () => (padHand = false), true);
   addEventListener('keydown', (e) => {
     if (body.contains('play') || body.contains('reading')) return; // out in the street the keys are js/play/input.js's
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
@@ -691,8 +714,7 @@ export function ui(C, still = false) {
     }
   }
   hint('');
-  let begun = false,
-    padded = false;
+  let begun = false;
   const words = still ? null : import('./play/hud/start.js');
   // the loading screen has gone
   const begin = () => {
@@ -734,10 +756,7 @@ export function ui(C, still = false) {
       }
     } else if (run) hour(E.hour + dt * 0.32);
     const up = bird.flying?.();
-    // Start on a gamepad takes off and comes back
-    const start = [...(navigator.getGamepads?.() || [])].some((g) => g?.buttons[9]?.pressed);
-    if (begun && start && !padded && !body.contains('play') && !body.contains('reading')) fly();
-    padded = start;
+    if (begun) gamepad();
     if (begun) {
       rest(now);
       // a page that stands still for a moment has shown nobody anything: only the time that is drawn counts

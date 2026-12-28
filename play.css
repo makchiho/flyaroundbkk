@@ -423,7 +423,8 @@
   opacity: 1;
 }
 /* in the air the page speaks for itself; the small map comes along */
-#hud.air > :not(.h-over, .h-menu, .h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card, .h-photo, .h-ask) {
+#hud.air
+  > :not(.h-over, .h-menu, .h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card, .h-photo, .h-ask) {
   display: none !important; /* the thumbs' rules below ask for more: the page has buttons of its own for flying */
 }
 
@@ -2055,6 +2056,27 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 }
 .h-wide::after {
   bottom: 0;
+}
+.h-skip {
+  position: absolute;
+  z-index: 1;
+  right: var(--r);
+  bottom: calc((9.5vh - 44px) / 2);
+  min-width: 44px;
+  min-height: 44px;
+  pointer-events: auto;
+}
+.h-skip[hidden] {
+  display: none;
+}
+:is(.h-skip, .h-talk .more) kbd {
+  margin-right: 8px;
+}
+/* where the bar is lower than a thumb it stands on its upper edge */
+@media (max-height: 480px) {
+  .h-skip {
+    bottom: 2px;
+  }
 }
 /* what is said stands in the picture, not on the bar */
 #hud.wide > .h-talk {
