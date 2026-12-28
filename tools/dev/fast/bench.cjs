@@ -11,7 +11,7 @@
 // --trace: a trace of the browser instead of a profile, and what lay in every task over 50 ms: collections, waits for the graphics process, pictures.
 // GLES2::ReadPixels in it is the browser itself, which without a graphics card reads the finished canvas back: no fault of the page.
 // The version that is online (branch main) knows no feet and no car: there --only bangkok,fly. Over Bangkok both fly 110 m high.
-// This machine has no graphics card, so nothing is drawn once the page is open: every order to draw is counted and dropped. So are copies,
+// This machine has no graphics card, so nothing is drawn from the beginning: every order to draw is counted and dropped. So are copies,
 // clears and mipmaps, or the page would wait for a card of software that cannot keep up (numbers from before 28 December, 14:00 are with those waits). What is left is the page's own
 // work, scripts and what they hand to the card. Triangles, calls and stretches (pieces of one call, WEBGL_multi_draw) are counted at the card's door:
 // E.stat.tris counts whole shapes also where only the stretches in sight are drawn (js/stretch.js). frame: milliseconds of all that runs in a frame's callbacks, middle, slowest hundredth, slowest;
@@ -41,7 +41,7 @@ const at = (L, q) => (L.length ? L[Math.min(L.length - 1, Math.floor(L.length * 
 
 // in the page, before anything else
 const before = () => {
-  const R = (window.__fast = { on: false, still: false, frames: [], long: [], steer: null, tris: 0, calls: 0, bits: 0 });
+  const R = (window.__fast = { on: false, still: true, frames: [], long: [], steer: null, tris: 0, calls: 0, bits: 0 });
   const count = (n, mode, times = 1) => {
     R.tris += (mode === 4 ? n / 3 : mode === 5 || mode === 6 ? n - 2 : 0) * times;
     R.calls++;
@@ -101,6 +101,12 @@ const before = () => {
       if (!R.still) was.apply(this, a);
     };
   }
+  // What the page reads back would be empty, and to the bird (js/bird/solid.js) empty means walls as high as the sky: far away and white, then
+  const back = G.getBufferSubData;
+  G.getBufferSubData = function (...a) {
+    if (!R.still) return back.apply(this, a);
+    new Uint8Array(a[2].buffer, a[2].byteOffset, a[2].byteLength).fill(255);
+  };
   const ext = G.getExtension;
   G.getExtension = function (n) {
     const x = ext.call(this, n);
@@ -398,7 +404,6 @@ function inTasks(events) {
       await p.addInitScript(before);
       await p.goto(url, { waitUntil: 'commit' });
       await p.waitForFunction(() => (window.B?.mods?.play?.play?.jump || (window.B?.mods?.bird && !window.B.mods.play)) && document.querySelector('#load')?.classList.contains('done'), null, { polling: 500 }); // prettier-ignore
-      await p.evaluate(() => (window.__fast.still = true)); // from here on nothing is drawn
       await p.evaluate((n) => {
         const g = window.B.gov,
           F = window.__fast;
