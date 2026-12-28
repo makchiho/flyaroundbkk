@@ -353,7 +353,7 @@ export class Run {
     if ((this.ahead = (this.ahead ?? 0) - dt) < 0) ((this.ahead = 0.4), W.soon?.(this.coming()));
     ui.marks.length = ui.meters.length = 0;
     ui.goal = s.goal ?? null;
-    ui.more = null;
+    ui.more = ui.press = null;
     const r = DO[s.do].step(this, s, m, dt);
     // out of a scene one looks where it goes on, or the goal lies behind one's back and one runs towards the camera
     if (this.out && !this.staged && (ui.marks.length || this.t > 0.5)) {
@@ -906,7 +906,7 @@ export const DO = {
             m.notes.findLastIndex((n) => n.at <= run.t + 0.06),
           ),
           [a, b] = [m.notes[k].at, m.notes[k + 1]?.at ?? m.long];
-        W.beat?.(s, k, cl((run.t - a) / (b - a)), k !== m.k && run.t >= a - 0.06);
+        W.beat?.(s, k, cl((run.t - a) / (b - a)), k !== m.k && run.t >= a - 0.06, run.t, m.notes);
         if (run.t >= a - 0.06) m.k = k;
       }
       ui.beat = { t: run.t, notes: m.notes, score, of: m.long, dish: s.dish };

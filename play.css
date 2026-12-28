@@ -418,7 +418,8 @@
   transition-duration: 1.4s;
 }
 /* (on the glass the map is a button, the only one that says where one is: who stands about there is looking for it) */
-#hud.quiet[data-hand='touch']:not(.wide) > .h-mini {
+/* (never over a scene, a title or a tune) */
+#hud.quiet[data-hand='touch']:not(.wide, :has(.h-title.on, .h-beat.on)) > .h-mini {
   opacity: 1;
 }
 /* in the air the page speaks for itself; the small map comes along */
