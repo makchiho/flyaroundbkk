@@ -1,7 +1,7 @@
 // NODE_PATH=$(npm root -g) node tools/dev/chiangmai/table.cjs URL OUT.json [id[#x,z,yaw,y][@hour[/weekday]] ...] : a table of places as a phone meets them. Each
 // place gets a page of its own that begins at its gate. Seconds until the page is up, until the place stands, triangles and draw calls of one picture
 // once all is there, the page's process at its highest and at rest, and which part drew the triangles. URL with ?stats. Pictures: OUT-id.png
-// Needs th/half (tools/half.py), else the MB are too high. TOP=20: so many rows of parts.
+// Needs th/half (tools/half.py), else the MB are too high. TOP=20: so many rows of parts. DESK=1: as a computer.
 const fs = require('fs'),
   { chromium, devices } = require('playwright'),
   [url, out, ...ids] = process.argv.slice(2);
@@ -21,7 +21,7 @@ const fs = require('fs'),
   };
   for (const q of ids) {
     const [name, when = ''] = q.split('@'), [id, spot] = name.split('#'), [hour, day] = when.split('/'), place = list.find((o) => o.id === id); // prettier-ignore
-    const c = await b.newContext({ ...devices['iPhone 14'], defaultBrowserType: undefined }), p = await c.newPage(), wrong = new Set(); // prettier-ignore
+    const c = await b.newContext(process.env.DESK ? { viewport: { width: 1440, height: 810 } } : { ...devices['iPhone 14'], defaultBrowserType: undefined }), p = await c.newPage(), wrong = new Set(); // prettier-ignore
     p.setDefaultTimeout(240e3);
     p.on('pageerror', (e) => wrong.add(e.message.slice(0, 160)));
     const at = spot?.split(',').map(Number), go = at ? { x: at[0], z: at[1], yaw: at[2], y: at[3] || 0 } : place.arrive || { x: 0, z: 40, yaw: 0 }, [E, N] = site(place).toCountry(go.x, go.z), yaw = (((place.yaw || 0) + (go.yaw || 0)) * Math.PI) / 180; // prettier-ignore
