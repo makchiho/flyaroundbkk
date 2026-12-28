@@ -315,7 +315,7 @@ export class Run {
   }
   fail(why) {
     const s = this.step_,
-      w = s.oops?.[why] ?? (why === 'spill' && LOST[s.carry]) ?? OOPS[why] ?? OOPS.time;
+      w = s.oops?.[why] ?? (why === 'spill' ? LOST[s.carry] : null) ?? OOPS[why] ?? OOPS.time;
     this.tries++;
     this.fails++;
     this.down = 0.001;
