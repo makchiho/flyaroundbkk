@@ -6,7 +6,7 @@ import * as E from '../../engine.js';
 import { play } from '../index.js';
 import * as solid from '../solid.js';
 import { shine } from '../../th/lamplight.js';
-import { view } from '../camera.js';
+import { view, cut } from '../camera.js';
 import { land } from '../../land/index.js';
 import { here as sky } from '../../sky/index.js';
 import { sunTimes } from '../../sky/almanac.js';
@@ -119,6 +119,13 @@ export const W = {
   scene,
   spoken,
   wet: (e, n) => solid.wet(...toScene(e, n)),
+  /** whoever stands looks towards it, unless they have it before them */
+  faces(m) {
+    const e = m.E - me.E,
+      n = m.N - me.N,
+      yaw = atan2(e, n);
+    if (play.mode === 'foot' && hypot(e, n) > 4 && cos(yaw - view.yaw) < 0.8) ((me.yaw = yaw), cut(yaw));
+  },
   sees(p) {
     const [x, z] = toScene(p.E, p.N),
       c = E.camera,

@@ -585,6 +585,11 @@
   .for-boat .use {
     right: 48px;
   }
+  /* a job stands there in words, three or four lines of them: under those, left of the lamps */
+  #hud:has(.h-task.on) :is(.for-drive, .for-boat) .use {
+    right: 138px;
+    bottom: 162px;
+  }
 }
 #hud[data-hand='touch'] {
   --mini: 112px;
