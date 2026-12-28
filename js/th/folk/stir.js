@@ -161,6 +161,7 @@ export class Stir {
       ACTS[a](P, s.k * s.k * (3 - 2 * s.k), s.t % often, w);
     }
     if (this.front > 0) round(P, this.front);
+    this.fold = 1 - ss(0.3, 0.46, P[AT.hip + 1]); // how far the knees are folded under them: 1 squatting or kneeling, 0 standing or on a chair
     this.look(dt, t);
     this.tread(
       P,

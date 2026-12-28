@@ -14,7 +14,7 @@ Kind 1: breaks the game or the picture. 2: one sees at once that something is wr
 | the same | children had blank faces and pointed shoes | 2 | mended: head and shoes here, the living face is from `heads` |
 | the bodies of the cast, counted | 18 had the body of another age (Ami, 28, that of an old woman); 35 changed their body at the wheel or on deck | 1 | mended: js/play/missions/bodies.js gives the seed; tools/test/castbody.mjs |
 | all 65 things they do, one picture of each | the long drum was sunk into the belly, and white | 2 | mended (js/th/folk/hold.js) |
-| the same | wide trousers become boxes in a deep squat (Nid, `kneel`) | 2 | open: `hero` |
+| the same | wide trousers become boxes in a deep squat (Nid, `kneel`) | 2 | mended: the cloth gathers round the folded leg (`gathered` in js/th/folk/drawn.js); the knees are still pointed |
 | the same | a child does not show: map, count, close, point, take, shout | 2 | open, mine |
 | the same | bow, smile, wink, raise, pick, press and the ghost dances hardly differ from standing | 3 | to look at in motion; the ghosts belong to Dan Sai |
 | the same, 5 m away | the coarser figure of the old lady has torn knees when she sits, whole ones close by | 3 | open, mine |
@@ -27,6 +27,7 @@ Kind 1: breaks the game or the picture. 2: one sees at once that something is wr
 | Yaowarat at night, a tuk-tuk into a table with guests | whoever sat in the way slid 1.3 m aside in the sitting pose | 1 | mended: they stand up to jump and sit down again afterwards (`rises`, `sits` in js/th/folk/mind.js); tools/test/crash.mjs |
 | the same (from `player-desk`: Henri Dunant Road) | people who jumped aside stood inside each other | 2 | mended (`room` in mind.js): in the test 755 pictures before, none after |
 | the same, some seconds later | walkers who squeeze past the standing tuk-tuk overlap, 3 to 6 pairs of 37 | 3 | open, mine |
+| hats, close by (Yai Bua, Nid) | a hat vanished when its wearer stood between the lens and the player, and the bun came through the crown | 2 | mended: js/th/folk/things.js (`worn`), extras.js (`SKULL`) |
 | a full market street for a film | somebody close before the lens dissolves in dots | 3 | as it is meant: they would cover the player |
 
 Not played yet: the other 84 of the cast close by, the real scenes with tools/dev/missions/live.cjs, any of this on a
