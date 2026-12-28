@@ -1,4 +1,4 @@
-// node tools/dev/eyes/minute.cjs FOLDER OUT.json [--phone] [--mbit 10] [--ms 60] [--slow 4] [--draw] [--list] [--profile] [--more URL] [--stay 0] [--then "javascript"]
+// node tools/dev/eyes/minute.cjs FOLDER OUT.json [--phone] [--mbit 10] [--ms 60] [--slow 4] [--draw] [--list] [--profile] [--more URL] [--stay 0] [--pic FILE.png [--tap SELECTOR] [--wait 10]] [--then "javascript"]
 // The first minute as a stranger has it: a packed page (or a copy of the live one) over a line of so many megabits, every file with when it is
 // asked for, when it is there and who asks. Without --draw the graphics card draws nothing: here it is a slow one made of software, and its time
 // would hide everything else. What is left is the line and the page's own work, which can be compared between two versions.
@@ -80,7 +80,16 @@ const server = require('http2').createSecureServer(pem, async (q, res) => {
     line.push({ res, body: b, at: 0, l });
   }, +opt('ms', 60));
 });
+// how fast this machine is just now, for it is not always the same: milliseconds for a fixed sum
+const pace = () => {
+  const t = performance.now();
+  let x = 1;
+  for (let i = 0; i < 6e7; i++) x = Math.imul(x ^ (x >>> 7), 1664525) + i;
+  return x === 0.5 ? 0 : Math.round(performance.now() - t);
+};
 (async () => {
+  pace();
+  const speed = [pace()];
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const home = `https://127.0.0.1:${server.address().port}/`,
     phone = has('phone'),
@@ -163,6 +172,22 @@ const server = require('http2').createSecureServer(pem, async (q, res) => {
   while (!marks.shown && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
   if (has('profile'))
     fs.writeFileSync(out.replace(/json$/, 'cpuprofile'), JSON.stringify((await c.send('Profiler.stop')).profile));
+  // pictures of what is on show (with --draw): --pic FILE, at once; --tap SELECTOR, then again after --wait 10 seconds
+  if (opt('pic')) {
+    await p
+      .screenshot({ path: opt('pic').replace(/png$/, 'a.png'), timeout: 180000 })
+      .catch((e) => console.log(e.message.slice(0, 80)));
+    if (opt('tap'))
+      await p
+        .locator(opt('tap'))
+        .first()
+        .click({ timeout: 60000 })
+        .catch((e) => console.log(e.message.slice(0, 80)));
+    await new Promise((r) => setTimeout(r, +opt('wait', 10) * 1000));
+    await p
+      .screenshot({ path: opt('pic').replace(/png$/, 'b.png'), timeout: 180000 })
+      .catch((e) => console.log(e.message.slice(0, 80)));
+  }
   let then = null;
   if (opt('then')) then = await p.evaluate(opt('then')).catch((e) => e.message.slice(0, 200));
   await new Promise((r) => setTimeout(r, +opt('stay', 0) * 1000));
@@ -173,7 +198,8 @@ const server = require('http2').createSecureServer(pem, async (q, res) => {
     came = before.filter((l) => l.to && l.to <= shown),
     mb = (l) => +(l.reduce((n, q) => n + q.bytes, 0) / 1e6).toFixed(2),
     long = page.long.filter(([t]) => t / 1000 < shown);
-  const sum = { shown, marks, came: came.length, MB: mb(came), asked: before.length, askedMB: mb(before), lastThere: Math.max(...came.map((l) => l.to)), long: long.length, longMs: long.reduce((n, q) => n + q[1], 0), load: page.load, gl: page.gl, paint: page.paint, lost, then }; // prettier-ignore
+  speed.push(pace());
+  const sum = { speed, shown, marks, came: came.length, MB: mb(came), asked: before.length, askedMB: mb(before), lastThere: Math.max(...came.map((l) => l.to)), long: long.length, longMs: long.reduce((n, q) => n + q[1], 0), load: page.load, gl: page.gl, paint: page.paint, lost, then }; // prettier-ignore
   fs.writeFileSync(out, JSON.stringify({ args: a, sum, long: page.long, files: L }, null, 1));
   console.log(JSON.stringify(sum));
   if (has('list'))

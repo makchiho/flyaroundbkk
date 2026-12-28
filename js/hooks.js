@@ -112,11 +112,14 @@ const away = (name, eye) => {
 // Work for a place made by hand in Bangkok rests while the scene is measured from another frame. Those of the country begin with 'th:'
 // On phones work for a place further off than apart.reach waits as well, until somebody comes nearer: it may never be needed, and its shapes
 // would take the room of what is in sight.
-export const apart = { reach: Infinity, eye: null };
+// after: names of places that are not in the first picture; their work waits until that is on show
+export const apart = { reach: Infinity, eye: null, after: null };
 // (but not the rough shape of a place, '~', which is little and there to be seen from afar: a great Buddha on its hill)
 const rests = (of) =>
   of &&
-  ((!home() && !of.startsWith('th:')) || (apart.reach < Infinity && !of.endsWith('~') && away(of, apart.eye) > apart.reach));
+  (apart.after?.has(of) ||
+    (!home() && !of.startsWith('th:')) ||
+    (apart.reach < Infinity && !of.endsWith('~') && away(of, apart.eye) > apart.reach));
 const took = {};
 // for checks: what is still waiting, and the milliseconds and jobs each part has had
 export const queue = () => ({
