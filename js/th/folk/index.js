@@ -169,6 +169,8 @@ function sense(dt) {
     return c.y < land.at(c.x, c.z) + 40;
   }
   Object.assign(me, { x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, yaw: p.yaw, on: play.ride ? 'ride' : 'foot' });
+  // whoever sits in a train or a boat threatens nobody on the platform
+  if (m === 'aboard' && play.ride?.kind !== 'road') Object.assign(me, { vx: 0, vz: 0, on: '' });
   if (play.ride) {
     const s = play.ride.size; // [width, height, length]
     me.size[0] = s ? s[0] / 2 : 0.8;
@@ -340,9 +342,11 @@ function step(dt) {
     if (company.held.has(p.id) || p.fall) continue; // told by whoever put them there
     const wet = minds.wx === 'rain' || minds.wx === 'storm',
       has = PROP[wet && p.brolly && !p.dry ? 'brolly' : (p.act ?? p.base)] ?? PROP[p.base] ?? [];
+    things.rides = !!p.along;
     for (let i = 0; i < has.length; i += 2) things.hold(has[i], p.body, has[i + 1] || 'belly', p.fit?.tone);
   }
   // a boy who plays the khaen stays the simple figure, but one sees what he plays
+  things.rides = false;
   for (const p of list) if (!p.fit && p.base === 'khaen' && p.body) things.hold('khaen', p.body, 'belly');
   outdoors.eye = eye;
   lamps.begin();
@@ -437,6 +441,8 @@ function carry() {
     [p.x, p.z] = [at(0), at(2)];
     p.y = at(1) - 0.445 * p.who.size;
     p.yaw = p.home = Math.atan2(m[0], -m[2]);
+    p.lean = Math.asin(Math.max(-0.7, Math.min(0.7, m[9]))); // on two wheels everybody lies into the bend
+    p.along = true;
     p.place = [p.x, p.y, p.z];
   }
 }
@@ -473,7 +479,13 @@ function ready(p) {
   if (p.a && p.mode > 2.5 && p.mode < 3.5) p.seat = p.high ?? STOOL;
   p.drawn = !!painted?.takes(p);
   if (p.drawn) close?.forget(p);
-  p.stir = new Stir(p, p.fit?.look ?? { sex: p.who.sex }, p.who.size * 1.7, p.drawn ? painted.rest(p) : null);
+  p.stir = new Stir(
+    p,
+    p.fit?.look ?? { sex: p.who.sex },
+    p.who.size * 1.7,
+    p.drawn ? painted.rest(p) : null,
+    p.drawn ? painted.front(p) : 0,
+  );
   p.body = p.stir.poser;
 }
 
@@ -759,6 +771,8 @@ export const folk = {
   /** the same words as for put(): they will be put there soon, so that their bodies are ready by then */
   expect: (all) => (due.splice(0, 99, ...all.map((o) => ({ o }))), due.length),
   scene: (name, o) => company.scene(name, o),
+  /** a camera will come close to this person: asked until it says yes, everything about them is there when it does */
+  closer: (p) => !painted || painted.closer(p),
   /** the keeper of a stall that somebody else has modelled, and a few customers when it is open */
   stall({ id, E, N, yaw = 0, kind = 'grill', goods = null, open = [7, 21] }) {
     const role =
@@ -800,6 +814,7 @@ export const folk = {
     const a = me.yaw + PI / 2;
     Object.assign(p, {
       mute: false,
+      along: false,
       ridden: false,
       inside: null,
       seat: 0,
@@ -842,7 +857,7 @@ export function start() {
   (play.bodies ??= []).push((x, z, r, out) => bodies(minds, x, z, r, out));
   play.on('knock', (e) => SAT.has(e.what) && minds.unseat(e.x, e.z, 1.4));
   things = new Things(phone() ? 90 : 170);
-  company = new Company(Object.assign(outdoors, { minds, now }));
+  company = new Company(Object.assign(outdoors, { minds, now, most: phone() ? 40 : 90 }));
   risen();
   aboard = new Aboard(outdoors, traffic.sim.cars, phone() ? 1 : 3);
   import('./close.js').then((m) => (Bodies = m.Close)).catch((e) => console.error('folk, close up:', e.stack || e));

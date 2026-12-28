@@ -338,7 +338,7 @@ function pieces(n, [name, many, x, y, z, tone, size, exact], from, f, s, by) {
     if (flying() >= MOST + 6) return;
     const u = (exact || many === 1 ? x : (random() * 2 - 1) * max(x, 0.15)) * n.row[4],
       w = (exact || many === 1 ? z : (random() * 2 - 1) * max(z, 0.1)) * n.row[6],
-      g = size * (exact || many === 1 ? 1 : 0.85 + random() * 0.3) * (name === 'umbrella' || name === 'tableBare' ? 1 : 1);
+      g = size * (exact || many === 1 ? 1 : 0.85 + random() * 0.3);
     small.set([n.x + u * c + w * q, n.y + y, n.z - u * q + w * c, n.yaw + (exact ? 0 : random() * 6.28), g, g, g, 0]);
     if (tone === 'own') small.set(n.row.subarray(8, 11), 8);
     else if (tone) colour.set(COLOURS[tone][Math.floor(random() * COLOURS[tone].length)]).toArray(small, 8);

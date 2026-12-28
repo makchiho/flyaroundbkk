@@ -287,7 +287,7 @@ export function eyelid(F, detail = 1) {
 }
 /** The lips, both sides. weights: 0 stays with the head .. 1 goes with the jaw */
 export function mouth(F, jawShare, detail = 1) {
-  const cols = detail > 0.7 ? 44 : detail > 0.3 ? 22 : 14,
+  const cols = detail > 0.7 ? 44 : detail > 0.3 ? 20 : 12, // what this leaves over is spent on inside()
     H = HEAD[1],
     out = detail > 0.3 ? [0.0011, 0.0026, 0.0046, 0.0069, 0.0095, 0.0125, 0.0155, 0.0185] : [0.0026, 0.0069, 0.0115, 0.0185],
     edge = (c) => {
@@ -318,8 +318,9 @@ export function mouth(F, jawShare, detail = 1) {
     });
   return rings(F.skin, rows, cols, 'jaw');
 }
-/** what is behind the lips, seen when they open: a dark hollow, and the upper teeth, eight of them, each a little rounded */
-export function inside(F) {
+/** what is behind the lips, seen when they open: a dark hollow, and the upper teeth, eight of them, each a little rounded; for people further off
+ * one plain row in few triangles. Without it one looks through an open mouth out of the back of the head, which is drawn from outside only */
+export function inside(F, detail = 1) {
   const H = HEAD[1],
     grid = (nx, ny, at, shade) => {
       const P = [],
@@ -338,19 +339,20 @@ export function inside(F) {
       return { P: Float32Array.from(P), N: normals(P, I), I, ao };
     },
     front = (x, y) => fromFront(F.skin, x, y + H),
-    line = F.lips(0)[0];
+    line = F.lips(0)[0],
+    tn = detail > 0.7 ? 32 : detail > 0.3 ? 8 : 6;
   return {
-    hollow: grid(8, 5, (u, v) => {
+    hollow: grid(...(detail > 0.7 ? [8, 5] : detail > 0.3 ? [4, 3] : [3, 2]), (u, v) => {
       const x = u * F.mw * 1.05,
         y = line + 0.014 - 0.034 * v,
         rim = max(abs(u), abs(v * 2 - 1)) ** 4;
       return [x, y + H, front(x * 0.9, line) - mix(0.034, 0.012, rim)];
     }, () => 0.4), // prettier-ignore
-    teeth: grid(32, 3, (u, v) => {
+    teeth: grid(tn, detail > 0.7 ? 3 : 1, (u, v) => {
       const x = u * F.mw * 0.9,
         gap = abs(sin(u * 4 * PI)) ** 0.25;
       return [x, line + 0.0065 - (0.0105 - 0.002 * u * u - 0.0003 * (1 - gap)) * v + H, front(x, line) - 0.0135 - 0.0008 * (1 - gap)];
-    }, (i, j) => (i % 4 ? 1 : 0.86) * [0.75, 1, 1, 1][j] * (1 - 0.85 * abs(i / 16 - 1) ** 3)), // prettier-ignore
+    }, (i, j) => (i % 4 || tn < 32 ? 1 : 0.86) * [0.75, 1, 1, 1][j] * (1 - 0.85 * abs((2 * i) / tn - 1) ** 3)), // prettier-ignore
   };
 }
 /** is a point of the skin covered by the strips? */
