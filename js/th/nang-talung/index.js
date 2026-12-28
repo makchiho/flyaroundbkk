@@ -2,18 +2,15 @@
 // table under the rain tree and fresh hides on a line. What happens on the cloth follows from the clock everybody shares.
 import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
-import { arm, clown, giant, hermit, jaw, kit, rider, tree } from './puppets.js';
+import { arm, clown, giant, hermit, jaw, kit, rider, roof, tree } from './puppets.js';
 import { keepers } from '../market/keepers.js';
-import { LOOP, SHOW, speaks } from './play.js';
+import { CLOTH, LOOP, SHOW, speaks, told } from './play.js';
 export { place } from './place.js';
 const { sin, cos, PI, min, max, floor } = Math;
-const Z = -10.4, // the cloth
+const { z: Z, foot: FOOT, wide: WIDE, high: HIGH } = CLOTH, // the cloth, its lower edge and its size
   FLOOR = 1.75,
   W = 5.6, // the hut, and how deep
-  D = 4.2,
-  FOOT = 2.35, // lower edge of the cloth, and its size
-  WIDE = 4.7,
-  HIGH = 2.05;
+  D = 4.2;
 const DAY = [8.5, 17.5];
 const between = (h, [a, b]) => h >= a && h < b;
 const ease = (t) => { const x = min(1, max(0, t)); return x * x * (3 - 2 * x); }; // prettier-ignore
@@ -82,20 +79,42 @@ export function build(P) {
   });
   // ---- the cloth and what moves on it ----
   let hour = 12;
-  P.tick((dt, eye, t, h) => (hour = h));
-  const live = () => between(hour, SHOW);
+  // what a story asks for, 0..1 each and moving over from one to the next: how far up the rider, the roof, the clerk are, and where the rider is
+  const tale = { act: null, since: 0, rider: 0, roof: 0, clerk: 0, x: -1.5, y: 0.4, r: 0 };
+  P.tick((dt, eye, t, h) => {
+    hour = h;
+    if (told.act !== tale.act) {
+      if (!tale.act) Object.assign(tale, { rider: 0, roof: 0, clerk: 0, x: -1.5, y: 0.4 });
+      Object.assign(tale, { act: told.act, since: t });
+    }
+    const { act } = tale, u = t - tale.since, down = act !== 'pilot' && act !== 'blur'; // prettier-ignore
+    if (!act) return;
+    const to = { rider: 1, roof: down ? 1 : 0, clerk: act === 'counter' || act === 'low' ? 1 : 0, x: act === 'pilot' ? -1.1 + 1.5 * (1 - Math.exp(-u / 4)) : 0.45, y: down ? 0.42 : 0.4 + 0.06 * sin(t * 2.2), r: down ? -0.04 : act === 'blur' ? -0.1 + 0.12 * sin(t * 1.9) : 0.05 * sin(t * 1.6) }; // prettier-ignore
+    if (act === 'land' && u < 2.2) to.y = 0.5; // once round the roof
+    for (const k in to) tale[k] += (to[k] - tale[k]) * (1 - Math.exp(-dt * (k === 'x' || k === 'y' ? 1.8 : 3.2)));
+  });
+  const live = () => (told.act ? told.act !== 'dark' : between(hour, SHOW)),
+    thick = () => told.act === 'blur' || told.act === 'fog'; // the lamp behind mist
   P.part('cloth', { near: 200, solid: false }, (g) => g.ink('cloth', 0xe6dfcc).quad([-WIDE / 2, FOOT, Z + 0.02], [WIDE / 2, FOOT, Z + 0.02], [WIDE / 2, FOOT + HIGH, Z + 0.02], [-WIDE / 2, FOOT + HIGH, Z + 0.02])); // prettier-ignore
   P.moves('light', { at: [0, FOOT, Z + 0.03], far: 420 }, (g) => {
     // brighter round the lamp, as a flame behind cotton is
     const N = 64, M = 28, c = (x, y) => { const d = Math.hypot(x * 1.15, (y - 0.62) * 1.0), k = 0.2 + 0.8 * Math.exp(-d * d * 3.4); return [255 * k, 205 * k * (0.86 + 0.14 * k), 128 * k * (0.7 + 0.3 * k)].reduce((s, v) => s * 256 + floor(v), 0); }; // prettier-ignore
     for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) g.ink('lamp', c(((i + 0.5) / N) * 2 - 1, (j + 0.5) / M), { p: 0.2 }).quad([(i / N - 0.5) * WIDE, (j / M) * HIGH, 0], [((i + 1) / N - 0.5) * WIDE, (j / M) * HIGH, 0], [((i + 1) / N - 0.5) * WIDE, ((j + 1) / M) * HIGH, 0], [(i / N - 0.5) * WIDE, ((j + 1) / M) * HIGH, 0]); // prettier-ignore
-  }, (o) => o.scale.setScalar(live() ? 1 : 1e-4)); // prettier-ignore
-  const act = (name, model, move, d = 0.045) => P.moves(name, { at: [0, FOOT, Z + d], far: 90 }, model, (o, t) => { // prettier-ignore
-    const s = live() ? move(o, t % LOOP) : 0; // move() says how far it is up, 0..1
+  }, (o) => o.scale.setScalar(live() && !thick() ? 1 : 1e-4)); // prettier-ignore
+  // the same behind mist: grey, in banks
+  P.moves('mist', { at: [0, FOOT, Z + 0.03], far: 60 }, (g) => {
+    const N = 72, M = 32, c = (x, y) => { const k = (0.36 + 0.055 * sin(y * 8 + 1.3 * sin(x * 3.1) + x) + 0.04 * sin(x * 4 - y * 3)) * (0.5 + 0.5 * Math.exp(-x * x * 1.6)); return [228 * k, 196 * k, 154 * k].reduce((s, v) => s * 256 + floor(v), 0); }; // prettier-ignore
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) g.ink('lamp', c(((i + 0.5) / N) * 2 - 1, (j + 0.5) / M), { p: 0.2 }).quad([(i / N - 0.5) * WIDE, (j / M) * HIGH, 0], [((i + 1) / N - 0.5) * WIDE, (j / M) * HIGH, 0], [((i + 1) / N - 0.5) * WIDE, ((j + 1) / M) * HIGH, 0], [(i / N - 0.5) * WIDE, ((j + 1) / M) * HIGH, 0]); // prettier-ignore
+  }, (o) => o.scale.setScalar(live() && thick() ? 1 : 1e-4)); // prettier-ignore
+  // and the lamp put out
+  P.moves('no light', { at: [0, FOOT, Z + 0.03], far: 60 }, (g) => g.ink('lamp', 0x2a2622, { p: 0.1 }).quad([-WIDE / 2, 0, 0], [WIDE / 2, 0, 0], [WIDE / 2, HIGH, 0], [-WIDE / 2, HIGH, 0]), (o) => o.scale.setScalar(told.act === 'dark' ? 1 : 1e-4)); // prettier-ignore
+  // story: what it does in a story instead, or nothing
+  const act = (name, model, move, d = 0.045, story = null) => P.moves(name, { at: [0, FOOT, Z + d], far: 90 }, model, (o, t) => { // prettier-ignore
+    const s = !live() ? 0 : !told.act ? move(o, t % LOOP) : story ? story(o, t) : 0; // move() says how far it is up, 0..1
     o.scale.setScalar(s > 0.002 ? (BIG[name] ?? TALL) : 1e-4);
     if (s <= 0.002) o.position.y = 0;
   }); // prettier-ignore
-  const BIG = { tree: 1.12, giant: 1.28 },
+  const BIG = { tree: 1.12, giant: 1.28, roof: 1 },
     TALL = 1.55; // the figures against their drawings
   const HID = 1.85; // so far below the edge nothing is seen of it
   act('tree', (g) => tree(g, true), (o, t) => { const s = max(up(t, 0, 13), up(t, 107, 120)); (o.position.set(0.05 * sin(t * 0.9), FOOT + 0.06 - HID * (1 - s), Z + 0.045), (o.rotation.z = 0.05 * sin(t * 2.3) + 0.02 * sin(t * 7))); return s; }); // prettier-ignore
@@ -104,16 +123,18 @@ export function build(P) {
   const chat = (t) => Math.abs(sin(t * 9.3)) * (0.5 + 0.5 * sin(t * 2.1)); // prettier-ignore
   [0, 1].forEach((who) => {
     const side = who ? -1 : 1, h = who ? 0.8 : 1; // prettier-ignore
-    const stand = (t) => { const s = max(up(t, 31, 66), up(t, 92 + who, 106)), on = speaks(t) === who; return { s, x: -side * (0.95 + 0.12 * sin(t * 0.7 + who * 2)), y: FOOT + 0.05 + (on ? 0.035 * Math.abs(sin(t * 5)) : 0) - HID * (1 - s), r: side * (0.05 * sin(t * 1.7 + who) + (on ? 0.05 : -0.03)), on }; }; // prettier-ignore
+    const stand = (t) => { if (told.act) return { s: tale.clerk, x: 1.78, y: FOOT + 0.05 + 0.03 * Math.abs(sin(t * 5)) - HID * (1 - tale.clerk), r: side * 0.04 * sin(t * 1.7), on: told.act === 'counter' }; const s = max(up(t, 31, 66), up(t, 92 + who, 106)), on = speaks(t) === who; return { s, x: -side * (0.95 + 0.12 * sin(t * 0.7 + who * 2)), y: FOOT + 0.05 + (on ? 0.035 * Math.abs(sin(t * 5)) : 0) - HID * (1 - s), r: side * (0.05 * sin(t * 1.7 + who) + (on ? 0.05 : -0.03)), on }; }; // prettier-ignore
     const joint = (o, q, X, Y, z, turn) => { const c = cos(q.r), n = sin(q.r); (o.position.set(q.x + (side * X * c - Y * n) * TALL, q.y + (side * X * n + Y * c) * TALL, Z + z), o.rotation.set(0, who ? PI : 0, 0)); (o.rotation.order = 'ZYX'), (o.rotation.z = q.r + side * turn); return q.s; }; // prettier-ignore
     // whoever is turned round shows the other face of the hide: drawn on both, a hair apart
     const two = (f) => (g) => (f(g), g.push().size(1, 1, -1), f(g), g.pop());
-    act('clown ' + who, two((g) => clown(g, true, who)), (o, t) => joint(o, stand(t), 0, 0, 0.05, 0)); // prettier-ignore
-    act('jaw ' + who, two(jaw), (o, t) => { const q = stand(t); return joint(o, q, 0.07, 0.885 * h + 0.0, 0.052, q.on ? -0.55 * chat(t) : 0); }, 0.052); // prettier-ignore
-    act('arm ' + who, two(arm), (o, t) => { const q = stand(t); return joint(o, q, 0.05, 0.74 * h, 0.06, q.on ? 0.25 + 0.55 * sin(t * 4.1) : -1.1 + 0.08 * sin(t)); }, 0.06); // prettier-ignore
+    const perform = (name, model, move, d) => act(name, two(model), move, d, who ? move : null); // the clerk of a story is the one on the right
+    perform('clown ' + who, (g) => clown(g, true, who), (o, t) => joint(o, stand(t), 0, 0, 0.05, 0), 0.05); // prettier-ignore
+    perform('jaw ' + who, jaw, (o, t) => { const q = stand(t); return joint(o, q, 0.07, 0.885 * h + 0.0, 0.052, q.on ? -0.55 * chat(t) : 0); }, 0.052); // prettier-ignore
+    perform('arm ' + who, arm, (o, t) => { const q = stand(t); return joint(o, q, 0.05, 0.74 * h, 0.06, q.on ? 0.25 + 0.55 * sin(t * 4.1) : -1.1 + 0.08 * sin(t)); }, 0.06); // prettier-ignore
   });
   act('giant', (g) => giant(g, true), (o, t) => { const s = up(t, 66, 82), j = max(0, sin(t * 2.6)); (o.position.set(-1.5 + ((t - 66) / 16) * 2.6, FOOT + 0.05 + 0.09 * j - HID * (1 - s), Z + 0.05), (o.rotation.z = 0.1 * sin(t * 2.6))); return s; }); // prettier-ignore
-  act('rider', (g) => rider(g, true), (o, t) => { const s = up(t, 80, 95), u = (t - 80) / 15; (o.position.set(-1.65 + u * 3.3, FOOT + 0.12 + 0.42 * sin(u * PI) + 0.05 * sin(t * 2.4) - (HID + 0.7) * (1 - s), Z + 0.055), (o.rotation.z = 0.14 * cos(u * PI) + 0.03 * sin(t * 3))); return s; }); // prettier-ignore
+  act('rider', (g) => rider(g, true), (o, t) => { const s = up(t, 80, 95), u = (t - 80) / 15; (o.position.set(-1.65 + u * 3.3, FOOT + 0.12 + 0.42 * sin(u * PI) + 0.05 * sin(t * 2.4) - (HID + 0.7) * (1 - s), Z + 0.055), (o.rotation.z = 0.14 * cos(u * PI) + 0.03 * sin(t * 3))); return s; }, 0.055, (o) => (o.position.set(tale.x, FOOT + tale.y - (HID + 0.7) * (1 - tale.rider), Z + 0.055), (o.rotation.z = tale.r), tale.rider)); // prettier-ignore
+  act('roof', (g) => roof(g, true), () => 0, 0.045, (o) => (o.position.set(0.5, FOOT - 1.4 * (1 - tale.roof), Z + 0.045), tale.roof)); // prettier-ignore
   P.lamp(0, FOOT + 0.2, Z + 3.4, 0.42, 0xffc680, { spark: false });
 
   // ---- the audience ----

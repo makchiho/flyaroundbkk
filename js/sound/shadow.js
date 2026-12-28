@@ -3,7 +3,7 @@
 //   cues(round)              [[second of the round, sound, which, how loud, from the audience?], ...]
 //   new Shadow(desk)         .look(ear, row, t, hour)   twice a second; row: { x, y, z } of the cloth in the scene, null when there is none near
 //                            .hush                      how loud people talk where the ear is: 1, or less
-import { FIRST, LOOP, SHOW, TURN } from '../th/nang-talung/play.js';
+import { FIRST, LOOP, SHOW, TURN, told } from '../th/nang-talung/play.js';
 import { SHADOW } from './bank/pace.js';
 const { hypot, max, min, floor } = Math,
   ss = (a, b, x) => ((x = max(0, min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x)),
@@ -39,17 +39,18 @@ export class Shadow {
     const d = row ? hypot(row.x - ear.x, row.z - ear.z) : 1e9;
     if (d > 190 || hour < SHOW[0] || hour >= SHOW[1]) return this.stop();
     const u = ((t % LOOP) + LOOP) % LOOP,
+      soft = !told.on ? 1 : told.act === 'dark' ? 0 : 0.45, // a story is told here: only the band, below the words
       at = { x: row.x, y: row.y, z: row.z };
     if (!this.l) {
       const time = () => ((this.desk.clock() % LONG) + LONG) % LONG;
-      this.l = PARTS.map(([name, f]) => new this.desk.Loop(name, { ...at, reach: 170, gain: f(u), rise: 1, time }));
+      this.l = PARTS.map(([name, f]) => new this.desk.Loop(name, { ...at, reach: 170, gain: f(u) * soft, rise: 1, time }));
       for (const [name] of PARTS) this.desk.fetch(name);
     }
-    this.l.forEach((l, i) => l.set({ ...at, gain: PARTS[i][1](u) }));
+    this.l.forEach((l, i) => l.set({ ...at, gain: PARTS[i][1](u) * soft }));
     this.hush = 1 - 0.55 * (1 - ss(14, 26, d));
     const from = this.was === null || t - this.was > 3 || t < this.was ? t + AHEAD : this.was + AHEAD;
     this.was = t;
-    if (d > 80) return;
+    if (d > 80 || told.on) return;
     for (let n = floor(from / LOOP); n <= floor((t + AHEAD) / LOOP); n++)
       for (const [s, name, k, gain, side] of cues(n)) {
         const when = n * LOOP + s;
