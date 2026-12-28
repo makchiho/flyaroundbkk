@@ -229,7 +229,13 @@ void main() {
   gl_FragColor = vec4(c, 1.);
 }
 `;
-const NOT_WATER = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, depthFunc: THREE.AlwaysDepth };
+const NOT_WATER = {
+  stencilWrite: true,
+  stencilRef: 1,
+  stencilFuncMask: 1,
+  stencilFunc: THREE.NotEqualStencilFunc,
+  depthFunc: THREE.AlwaysDepth,
+};
 const material = (defines, o = {}) =>
   E.mat(VS, COMMON + FS, { ...maps, uLamps: lamps }, { defines: { ...defines }, side: 2, ...o });
 // ---- the maps ----

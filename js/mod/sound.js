@@ -1140,6 +1140,7 @@ function struck(ear, under) {
         y: q.y,
         z: q.z + (((n * 0.414) % 1) - 0.5) * 2 * free,
         reach: q.reach,
+        ref: q.ref,
         gain: q.gain * (0.7 + 0.3 * ((n * 0.732) % 1)),
         k: q.name.startsWith('temple') ? word(q.key) % 5 : n,
       });

@@ -73,6 +73,10 @@ export function* bodhiRoots(g, seed = 4) {
   for (const L of hold) g.tube(L.map(([x, y, z, w]) => [X + x * 1.12, max(-0.08, Y + y * 1.06), z + 0.03, w * 0.8]), 7, { smooth: g.level ? 3 : 1, caps: false }); // prettier-ignore
   yield;
   // the limbs that carry the crown
+  // (the stem of the world's tree goes up between them and is darker: the same bark round it, until the leaves hide it)
+  g.ink('bark', 0x5e5042, { age: 0.35, glow: 0.08 });
+  g.tube([[C[0], 2.4, C[1], 0.44], [C[0], TOP - 0.6, C[1] + 0.1, 0.46], [C[0], TOP + 0.8, C[1] + 0.2, 0.45], [C[0], TOP + 2.6, C[1] + 0.36, 0.4], [C[0], TOP + 4.6, C[1] + 0.5, 0.32], [C[0], TOP + 6, C[1] + 0.55, 0.18]], g.level ? 10 : 6, { smooth: g.level ? 2 : 0, caps: false }); // prettier-ignore
+  g.ink('bark', 0x7c6e60, { age: 0.35, glow: 0.1 });
   for (let i = 0; i < 6; i++) {
     const a = i * 1.05 + 0.4, l = 2.4 + 1.6 * r(), h = 2.6 + 1.6 * r(); // prettier-ignore
     g.tube([[C[0], 2.4, C[1], 0.4], [C[0] + cos(a) * 0.26, 3.7, C[1] + sin(a) * 0.26, 0.38], [C[0] + cos(a) * l * 0.4, TOP + h * 0.42, C[1] + sin(a) * l * 0.4, 0.21], [C[0] + cos(a + 0.2) * l, TOP + h, C[1] + sin(a + 0.2) * l, 0.09], [C[0] + cos(a + 0.1) * l * 1.5, TOP + h * 1.3, C[1] + sin(a + 0.1) * l * 1.5, 0.03]], 8, { smooth: 2, caps: false }); // prettier-ignore

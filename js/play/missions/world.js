@@ -139,6 +139,7 @@ export const W = {
     const [x, z] = toScene(me.E, me.N);
     if (!since) began = Date.now();
     since += 1;
+    if (travels()) return false;
     // up on a terrace one waits until the terrace is there
     if (goal?.point) point(goal, [goal.E, goal.N]);
     if (goal?.kind === 'roof' && !goal.floor && (goal.point || above(goal) === undefined) && Date.now() - began < 25e3)
@@ -181,7 +182,9 @@ let pin = null,
   sun = null,
   began = 0, // when that was, ms
   quiet = 0, // pictures in a row with nothing left to build
-  since = 0;
+  since = 0,
+  under = 0; // on the way across the country since then, ms: until one is there one still sits in the old seat, at the old place
+const travels = () => under && Date.now() - under < 25e3;
 /** ground under a point, metres above the sea */
 export const high = (e, n, y = null) => {
   const [x, z] = toScene(e, n);
@@ -318,8 +321,11 @@ function move(to, o = {}) {
   if (pin && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))
     ((how.y = p.y ?? high(p.E, p.N)), (pin = null));
   // across the country the frames have to come along first
-  if (far > 2500 && play.jump) play.jump(p.E, p.N, { mode: id ? 'drive' : 'foot', yaw, ride: id });
-  else play.enter(id ? 'drive' : 'foot', how);
+  if (far > 2500 && play.jump) {
+    const mine = (under = Date.now()),
+      there = () => under === mine && (under = 0);
+    Promise.resolve(play.jump(p.E, p.N, { mode: id ? 'drive' : 'foot', yaw, ride: id, look: how.look })).then(there, there);
+  } else play.enter(id ? 'drive' : 'foot', how);
   [me.E, me.N] = [p.E, p.N];
 }
 
@@ -362,6 +368,7 @@ W.beasts = (steps) => {
   const t = JSON.stringify(steps);
   if (/"(tok)"/.test(t)) play.animals?.ready?.('dog');
   if (t.includes('"monkey"')) play.animals?.ready?.('macaque');
+  if (t.includes('"pod"')) play.animals?.ready?.('dolphin');
   if (t.includes('"lizard"')) play.animals?.ready?.('monitor');
   if (t.includes('"billy"')) play.animals?.ready?.('goat');
   for (const k of ['elephant', 'buffalo', 'pony']) if (t.includes(`"kind":"${k}"`)) play.animals?.ready?.(k);
@@ -657,7 +664,7 @@ function whereCar(name) {
 }
 // they are put there once the ground is
 function park() {
-  if (!veh) return;
+  if (!veh || travels()) return;
   // put into the seat of a new one: that is the one of the story now, and the old one does not stay behind in the ditch
   if (lent && play.mode === 'drive' && play.ride?.stand) {
     const c = [...cars.values()].reverse().find((c) => c.ride === lent && !c.wing);
@@ -775,6 +782,8 @@ function onNose(id, g) {
 // what is known by its colour
 const PAINT = {
   blackpickup: { colour: [0.022, 0.024, 0.029], seed: 0.31 },
+  flytuk: { colour: [0.42, 0.016, 0.02], seed: 0.31 }, // Number One, before it takes off
+  van: { colour: [0.012, 0.17, 0.075], seed: 0.31 }, // the puppet troupe's
   songthaew: { colour: [0.45, 0.02, 0.02], seed: 0.31 }, // the red trucks of Chiang Mai: the only ones the story drives
 };
 // whoever steers sits in it, unless they are standing somewhere else in the story just now
@@ -1109,6 +1118,7 @@ function spoken(line, how, n) {
       a = actors.get(who);
     // who sits down in the middle of a talk stays down
     if (seat && a) ((a.sits = p.seat = seat), (a.pose = o.act), a.api.act(act));
+    if (o.act === 'stand' && a?.sits) ((a.sits = p.seat = 0), (a.pose = 'stand'), a.api.act('stand'));
   }
   if (o.walk && how === 'scene') sends(o.walk);
   // who is looked at: the one named, else whoever spoke before, else the player
@@ -1117,7 +1127,13 @@ function spoken(line, how, n) {
       const q = person(from),
         t = eyeOf.who(at);
       if (!q || !t) return;
-      const [x, z] = toScene(t.E, t.N);
+      let [x, z] = toScene(t.E, t.N);
+      // who does not see turns an ear to a voice, and looks past whoever it belongs to
+      if (from === 'mek') {
+        const a = actors.get('mek'),
+          [ax, az] = toScene(a.E, a.N);
+        [x, z] = [x - (z - az) * 0.55, z + (x - ax) * 0.55];
+      }
       q.see(x, t.y + t.tall * 0.92, z, 9);
     };
   look(who, to);
@@ -1442,6 +1458,11 @@ export function ease(run, dt) {
   walk.manner.soft = s.do === 'sneak' && run.m.ear > 0.02 && !W.stage; // out of earshot one walks as always
   // they lie there before anybody creeps past them
   guard(s.dogs ? s : ([1, 2].map((k) => run.steps[run.i + k]).find((q) => q?.dogs) ?? s), s.dogs ? run.m : {}, dt);
+  // pod: [from, to] of the way: dolphins keep the boat company, two on the left, one on the right
+  const far = s.pod && play.mode === 'drive' ? (run.m.p ?? 0) : -1;
+  play.animals?.escort?.(
+    far >= 0 && far >= s.pod[0] && far <= s.pod[1] ? { yaw: PI / 2 - play.me.yaw, v: abs(me.v ?? 0) } : null,
+  );
   const load = s.load ?? s.spec?.load;
   if (load) lug(load);
   else lug(...(s.lies ?? s.spec?.lies ?? [null]));

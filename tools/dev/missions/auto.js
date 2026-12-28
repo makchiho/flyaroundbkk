@@ -268,7 +268,7 @@ function free(me, P, aside = 0) {
 function street(r, me, far = 0) {
   const L = guide?.route?.line,
     G = r.ui.route;
-  if (!L || Math.hypot(guide.goal.E - G.E, guide.goal.N - G.N) > 60 || Math.hypot(G.E - me.E, G.N - me.N) < 25) return null;
+  if (!L || !G || Math.hypot(guide.goal.E - G.E, guide.goal.N - G.N) > 60 || Math.hypot(G.E - me.E, G.N - me.N) < 25) return null;
   let best = 1e9,
     j = 0,
     f = 0;
