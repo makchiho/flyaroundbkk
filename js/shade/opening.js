@@ -50,8 +50,9 @@ const LIVELY = [
 export const calm = (E, N) => LIVELY.reduce((q, [x, y, r]) => Math.min(q, ss(r, r * 1.3 + 400, Math.hypot(E - x, N - y))), 1);
 /** -> [share of the first, of the second, of the last, how calm] */
 export function opening(hour, night, litP, quiet) {
-  const all = mix(0.85, 0.22 + 0.6 * litP, night), // as many by day as at nightfall: nobody opens a shop when it gets dark
-    h = ((hour % 24) + 24) % 24,
+  const h = ((hour % 24) + 24) % 24,
+    // as many by day as at nightfall, and no dip while the lamps go on: nobody opens a shop because it gets dark
+    all = h > 12 && h < 19 ? 0.85 : mix(0.85, 0.22 + 0.6 * litP, night),
     i = DAY.findIndex((d) => d[0] > h),
     [a, b] = [DAY[i - 1], DAY[i]],
     t = (h - a[0]) / (b[0] - a[0]);
