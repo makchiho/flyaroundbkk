@@ -900,9 +900,11 @@ export function lookUp(eye) {
   const now = performance.now(),
     dry = G.uWet.value <= 0.004, // only for the leaves in the air, all of them near the eye: the map serves for longer
     fresh = roof.ver === shadowsAt() || now - roof.when < (dry ? 20000 : 3000); // awnings go up and come down too
-  if (Math.hypot(eye.x - roof.at.x, eye.z - roof.at.z) < (dry ? 45 : 12) && roof.files === E.stat.files && fresh) return;
+  const off = Math.hypot(eye.x - roof.at.x, eye.z - roof.at.z);
+  if (off < (dry ? 45 : 12) && roof.files === E.stat.files && fresh) return;
   // (shadows in every single picture, as when the hours fly past: after forty of them it goes along all the same)
-  if (drew && ++roof.waits < 40) {
+  // After a leap, or a cut of a film, the map says nothing of this place, and it would rain in the rooms: then at once
+  if (drew && off < 60 && ++roof.waits < 40) {
     if (roof.waits > 5) giveWay();
     return;
   }

@@ -33,10 +33,10 @@ export const MODELS = [
       tone: 0x3f2a1c,
       ball: 0.0105,
     },
-    lid: 0x9a6850,
+    lid: 0x8e5846,
     brows: 0.0165,
     mien: [0.7, 0],
-    calm: [0.004, 0.009],
+    calm: [0.005, 0.0135],
     face: { mouth: [1.54, 0.019, -0.002, 0] },
   },
   { name: 'blouse', ...FIGURES.blouse, open: true },
@@ -109,7 +109,7 @@ export function extras(row, at, role = null) {
     swap(row[at + 6]),
   ];
 }
-const HATS = new Set(['cap', 'bucket', 'sun', 'ngob', 'hardhat']);
+const HATS = new Set(['cap', 'backcap', 'kapiyoh', 'bucket', 'sun', 'ngob', 'hardhat']);
 const f = Math.fround,
   roll = (seed, k) => {
     const x = Math.sin(seed * 127.1 + k * 311.7) * 43758.5453;

@@ -144,7 +144,7 @@ export const settling = () => first.on && driven < 30;
 /** Until the first ride is over only things to ride are offered: beside the tuk-tuk that one alone, and whoever walks past it to take a car out of the
  * traffic reads what E does there as well. Not where one begins, 11 m from it: a bus that stops there is not what the line speaks of */
 export const allowed = (o) => {
-  if (!first.on || !!play.ride) return true;
+  if (!first.on || !!play.ride || ['ride', 'wait', 'metro'].includes(o?.id)) return true; // (a train, for whoever has gone to a platform instead)
   const d = tuk ? hypot(tuk.E - H.me.E, tuk.N - H.me.N) : 0;
   if (d < 6) been = true;
   if (d < 6) return !!tuk && o?.id === 'in' && (!o.of || o.of.v === tuk.s);

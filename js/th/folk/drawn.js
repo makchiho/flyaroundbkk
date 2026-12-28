@@ -6,6 +6,7 @@
 //   D.begin(eye); D.crowd(a, i, spot, d) for the crowd, D.person(p, t) for those awake; D.end()
 import * as THREE from 'three';
 import * as E from '../../engine.js';
+import { patient } from '../../data.js';
 import { calm, later, given } from '../../hooks.js';
 import { ashore, moving } from '../../traffic/moving.js';
 import * as H from '../humans/index.js';
@@ -19,6 +20,7 @@ import { chinned, elbows, smoothed, wrists } from '../../play/hero/mend.js';
 import { BONE } from '../../play/hero/rig.js';
 import { LAMP_GLSL, U as STALL } from './lamps.js';
 import { Bones, CLIPS, MODELS, Table, calmed, colours, barefoot, doing, extras, frontOf, modelOf, shape } from './model.js';
+import { along } from './things.js';
 import { Extras, HEADS, PRESS } from './extras.js';
 
 const { abs, floor, max, min, sin, hypot, PI } = Math,
@@ -53,7 +55,7 @@ export const tell = (shut = 0, open = 0, smile = 0, brows = 0, wink = 0) =>
 const MOVE = (SHARES, FOOT = '') => `
 attribute vec4 aB, aS, iA, iB, iC, iE, iF; attribute vec2 iD; ${FOOT}
 uniform highp sampler2D tMoves, tLive; uniform vec3 uAway, uCam; uniform vec2 uHeadAt, uBand;
-flat varying vec4 vHair, vSkin, vTop, vLegs, vEye; flat varying vec4 vTrim; varying vec3 vB, vP, vE, vN; varying vec2 vUv; varying float vD; flat varying float vBare;
+flat varying vec4 vHair, vSkin, vTop, vLegs, vEye; flat varying vec4 vTrim; varying vec3 vB, vP, vE, vN; varying vec2 vUv; varying float vD; flat varying float vBare; flat varying float vRides;
 ${UNPACK_GLSL}
 ${PRESS}
 ${FOOT && SAYS + TOLD}
@@ -90,7 +92,7 @@ void folk(vec3 n, vec3 t) {
   mat3 T = mat3(c, 0., -s, 0., 1., 0., s, 0., c), B = mat3(x.xyz, y.xyz, z.xyz);
   vec3 face = ${FOOT ? 'says(position, told(iE.z).yzw)' : 'position'};
   vec4 p = vec4(shaped(mod(iF.w, 64.) > 31.5 ? pressed(face, uBand) : face), 1.); // hair under a hat lies flat
-  vE = T * vec3(dot(x, p), dot(y, p), dot(z, p)) * iB.w + iA.xyz + uAway;
+  vE = T * vec3(dot(x, p), dot(y, p), dot(z, p)) * abs(iB.w) + iA.xyz + uAway;
   vP = vE + uCam;
   vN = T * (n * B);
   vB = position; vUv = uv; vD = iD.x; vEye = iE;
@@ -98,10 +100,10 @@ void folk(vec3 n, vec3 t) {
   vTrim = vec4(unpacked(iD.y).rgb, mod(iF.w, 32.));
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vE, 1.);
   ${SHARES > 3 ? 'vT = vec4(T * (t * B), aT.w);' : ''}
-  vBare = step(63.5, iF.w);
+  vBare = step(63.5, iF.w); vRides = step(iB.w, 0.);
   ${FOOT && 'if (aFoot * (vBare - .5) < 0.) gl_Position = vec4(0., 0., -9., 1.); // either the shoes or the feet'}
 }`;
-const VARY = `flat varying float vBare; flat varying vec4 vHair, vSkin, vTop, vLegs, vEye; flat varying vec4 vTrim; varying vec2 vUv; varying float vD;
+const VARY = `flat varying float vBare; flat varying float vRides; flat varying vec4 vHair, vSkin, vTop, vLegs, vEye; flat varying vec4 vTrim; varying vec2 vUv; varying float vD;
 #define uHair vHair
 #define uSkin vSkin
 #define uTop topped()
@@ -240,16 +242,20 @@ function face(m) {
     uLapel: four(q.lapel), uSpeck: four(q.speck), uRuff: four(O), uSuit: four(O), uRash: v(new V3()), uShorts: v(new V3()),
   }; // prettier-ignore
 }
+/** a picture for a figure; `come`: when it is there. Drawn before that it would be black */
 const sheet = (name) => {
-  const t = new THREE.TextureLoader().load(H.HERE + name + '.webp', () => {
+  const t = new THREE.Texture();
+  t.anisotropy = 4;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.come = patient(() => new THREE.ImageLoader().loadAsync(H.HERE + name + '.webp')).then((image) => {
+    t.image = image;
+    t.needsUpdate = true;
     // once the card has it the picture itself may go; its size is all that is left
     t.onUpdate = () => {
       t.onUpdate = null;
       t.image = { width: t.image.width, height: t.image.height };
     };
   });
-  t.anisotropy = 4;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 };
 // what only the card reads goes from the page as soon as the card has it
@@ -327,7 +333,7 @@ class Figure {
   }
   async load() {
     // not through H.file(): that keeps the whole file for good
-    const h = await bodyOf(this.m.file + '-far'),
+    const h = await patient(() => bodyOf(this.m.file + '-far')),
       B = (this.bones = new Bones(h)),
       T = (this.table = new Table(B, this.m.fem));
     await new Promise((done, fail) => {
@@ -358,7 +364,8 @@ class Figure {
       );
     T.data = null;
     const c = H.corners(h),
-      A = this.corners(h, c).list;
+      A = this.corners(h, c).list,
+      come = [];
     h.levels.forEach(([[, start, count]], l) => {
       if (l && !DOUBLES.includes(this.m.name)) return;
       const end = ['-512', '-256'][l],
@@ -373,9 +380,11 @@ class Figure {
         g = this.shell(list, index);
       count = index.length;
       const own = end ? { tColour: v(sheet(this.m.file + end)), tMask: v(sheet(this.m.file + (l ? '-m-256' : '-m-512'))) } : {};
+      for (const t of Object.values(own)) come.push(t.value.come);
       this.mesh(l + 1, g, { ...this.uni, ...this.tones(h), ...(l ? {} : face(this.m)), ...own }, count);
     });
     HUNG.extras.fit(this.m, this.index, c, B, h.bones);
+    await Promise.all(come); // until then the simple figures stand in
     this.ready = true;
   }
   tones(h) {
@@ -419,7 +428,7 @@ class Figure {
     ['iA', 'iB', 'iC', 'iE', 'iF'].forEach((n, i) => put(n, 4, i * 4));
     put('iD', 2, 20);
     g.instanceCount = 0;
-    const o = new THREE.Mesh(g, moving(E.mat(VS(l), l ? REST(l) : NEAR, uni, { side: THREE.DoubleSide })));
+    const o = new THREE.Mesh(g, along(moving(E.mat(VS(l), l ? REST(l) : NEAR, uni, { side: THREE.DoubleSide }))));
     Object.assign(o, { name: `folk ${this.m.name} ${l}`, frustumCulled: false, matrixAutoUpdate: false, visible: false });
     E.scene.add(ashore(o));
     this.levels[l] = { o, g, b, n: 0, tris: count / 3 };
@@ -538,7 +547,7 @@ export class Drawn {
     }
   }
   /** one figure at a place; shown: 0..1. what: { row, live, w, scale, colours, shape, look } */
-  put(f, x, y, z, turn, row, other, w, scale, looks, build, shown, eyes, wet, on) {
+  put(f, x, y, z, turn, row, other, w, scale, looks, build, shown, eyes, wet, on, rides = false) {
     const e = this.eye,
       dx = x - e.x,
       dy = y - e.y,
@@ -546,7 +555,10 @@ export class Drawn {
       d = hypot(dx, dy + 0.9 * scale, dz),
       R = this.R;
     // (while a scene is filmed only its own people get finer ones, see closer(): each is fifty milliseconds)
-    if (d < R[0] * 1.6 && !calm.on) f.near().catch((q) => console.warn('folk:', q.message));
+    if (d < R[0] * 1.6 && !calm.on)
+      f.near().catch(
+        (q) => (console.warn('folk:', q?.message ?? 'a picture did not come'), setTimeout(() => (f.fine = false), 10000)),
+      );
     let l = 0;
     while (l < 4 && d > R[l]) l++;
     if (l > 3 || !(shown > 0)) return;
@@ -569,7 +581,7 @@ export class Drawn {
         A[o + 4] = row;
         A[o + 5] = other;
         A[o + 6] = w;
-        A[o + 7] = scale;
+        A[o + 7] = rides ? -scale : scale;
         for (let k = 0; k < 4; k++) A[o + 8 + k] = looks[k];
         if (capped && d > HATS) A[o + 8] = on[1];
         A[o + 12] = eyes[0];
@@ -586,12 +598,13 @@ export class Drawn {
     // while the finest is on its way the next one stands in, alone
     if (over && (l || f.levels[0])) (write(l, 1 - over), l < 3 && write(l + 1, over - 1));
     else write(l, shown);
-    if (d < HATS && shown > 0.5 && (on[0] || on[2])) this.dress(f, dx, dy, dz, turn, w > 0.5 ? other : row, scale, build, on);
+    if (d < HATS && shown > 0.5 && (on[0] || on[2]))
+      this.dress(f, dx, dy, dz, turn, w > 0.5 ? other : row, scale, build, on, rides);
   }
   double(f) {
     return this.figures[this.doubles[f.m.fem ? 1 : 0]];
   }
-  dress(f, x, y, z, turn, row, scale, build, [hat, capped, bag, stuff]) {
+  dress(f, x, y, z, turn, row, scale, build, [hat, capped, bag, stuff], rides) {
     const live = row < 0,
       rows = live ? f.rows : f.follows,
       wide = live ? f.table.width * 4 : 24,
@@ -601,6 +614,7 @@ export class Drawn {
       next = live ? at : min(r + 1, f.table.height - 1) * wide,
       much = live ? 0 : row - r;
     PLACE.splice(0, 5, x, y, z, turn, scale);
+    this.extras.things.rides = rides;
     if (hat) this.extras.wear(f.index, hat, rows, at + head, next + head, much, PLACE, build, light(capped));
     if (bag) this.extras.wear(f.index, bag, rows, at + chest, next + chest, much, PLACE, build, light(stuff));
   }
@@ -687,6 +701,7 @@ export class Drawn {
       EYES,
       min(p.soaked ?? 0, 1) + 2 * Math.round((p.mud ?? 0) * 10),
       on,
+      !!p.along,
     ); // wet and muddy in one number
     if (posed) f.live++;
     p.shown = p.leaving ? p.live : 1; // mind.js lets them go back to their round when nothing of it shows any more
