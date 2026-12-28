@@ -160,7 +160,8 @@ void main() {
   float d = length(o + vec3(0., iA.z * .5, 0.) - uEye), cr = uSize[int(uSlot)].x * k * w;
   // when the eye is inside a crown, the leaves around it give way so that one can see out
   vec3 e = (uEye - o - vec3(0., iA.z * .58, 0.)) / vec3(cr, iA.z * .5, cr);
-  vOpen = .35 + 1.6 * cr * smoothstep(1.05, .6, length(e));
+  // (not the ferns on the limbs, js/tree/broadleaf.js: they hide nothing)
+  vOpen = .35 + (aK.z > .02 && aK.z < .08 ? 0. : 1.6 * cr * smoothstep(1.05, .6, length(e)));
   mat3 R = mat3(q, 0., -r, 0., 1., 0., r, 0., q);
   // on a wall, a roof or a trunk made by hand (js/trees.js turns such a tree twenty times more) there is nothing for roots to run over
   float up = step(100., iA.w), stem = .03 * uSize[int(uSlot)].y, low = 1. - smoothstep(.9, 1.5, position.y), out0 = length(position.xz);
@@ -355,6 +356,7 @@ uniform float uFar, uCount;  // all trees stand out to uFar; beyond, only the la
 uniform vec3 uFace;
 uniform vec2 uTreePx;
 uniform vec3 uSize[33];  // of each model: crown radius, height, nothing
+uniform float uPic[33];  // whose pictures each kind shows: its own, or those of one like it until they are taken; -1: none yet
 uniform float uDig;  // 1: it goes down and up with the ground a road or a railway is cut into
 ${CUT_GLSL}
 ${WIND}
@@ -372,7 +374,8 @@ void main() {
   float th = mod(aT.z, 256.), sl = mod(floor(aT.z / 256.), 32.), lamp = floor(aT.z / 8192.) / 7.;
   if (sl == ${slotOf.oilpalm}. && abs(lamp - .1429) < .01) sl = 32.;  // a tree fern: pack() in js/species.js
   float wd = .6 + .1 * mod(aT.w, 8.), s = floor(aT.w / 8.) / 8192.;
-  vec3 z3 = uSize[int(sl)];
+  float pic = uPic[int(sl)];
+  vec3 z3 = uSize[int(max(pic, 0.))];
   vec3 o = vec3(uCell.x + aT.x / 65535. * uCell.z, aY, uCell.y - aT.y / 65535. * uCell.z);
   float up = step(5e4, o.y);  // 100 km too high: plant() in trees.js says so that this one stands high up and has no roots
   o.y -= 1e5 * up;
@@ -391,8 +394,8 @@ void main() {
   vec3 f = mix(normalize(uEye - c), uFace, sun);
   float el = asin(clamp(f.y, -1., 1.)), az = (atan(f.x, f.z) - s * 62.8318) / 6.2831853 * 8. + 16.;
   float a0 = floor(az), row = el > 1.08 ? 2. : step(.42, el), ea = row > 1.5 ? 1.5708 : row > .5 ? .733 : .105;
-  vec2 at = vec2(mod(sl, 2.) * 8., floor(sl * .5) * 2. + row), top = vec2(mod(sl, 16.), 32. + floor(sl / 16.));
-  if (sl > 31.5) { at = vec2(0., 34. + row); top = vec2(8., 34.); }
+  vec2 at = vec2(mod(pic, 2.) * 8., floor(pic * .5) * 2. + row), top = vec2(mod(pic, 16.), 32. + floor(pic / 16.));
+  if (pic > 31.5) { at = vec2(0., 34. + row); top = vec2(8., 34.); }
   vF = row > 1.5 ? top.xyxy : vec4(at.x + mod(a0, 8.), at.y, at.x + mod(a0 + 1., 8.), at.y);
   vG = vec4(row > 1.5 ? 0. : smoothstep(.40, .60, az - a0), 1., 0., z3.x * k * wd);
   vS = sl + min(.034 * z3.y / (z3.x * wd), .4) * up;
@@ -425,7 +428,7 @@ void main() {
   }
   float px = uTreePx.x * projectionMatrix[1][1] * hs.y / max(gl_Position.w, .01);
   vI = vec4(s, lamp, clamp(log2(uTreePx.y / max(px, .5)) - .6, 0., 4.), hid);
-  if (th < .5 || hid > .999 || keep < .01 || (sun > .5 && ds < uNear.y)) gl_Position = vec4(2., 2., 2., 1.);
+  if (pic < 0. || th < .5 || hid > .999 || keep < .01 || (sun > .5 && ds < uNear.y)) gl_Position = vec4(2., 2., 2., 1.);
 }
 `;
 const PICK = `

@@ -43,7 +43,16 @@ const rope = (m) => (v) => (P, k, t, w) => {
   hand(P, inn, k, [0.25, -0.42, 0.1], [0.1, -0.35, 0.9], [-0.9, -0.2, 0], [0.9, 0.9, 0.9, 0.9, 0.8]);
   to(P, 'head', k, 0.04 - 0.1 * go, 0.25 * sin(t * 0.4 + (w.seed ?? 0) * 9), 0);
 };
-for (const [name, f, prop] of [['candle fon', fon], ['candle drum', drum, PROP.drum], ['candle ropeL', rope(1)], ['candle ropeR', rope(-1)]])
+// both hands flat against the back of the wagon
+const push = (v) => (P, k, t) => {
+  const a = sin((t / BEAT) * TAU), go = v ? 1 : 0; // prettier-ignore
+  steps(P, k, t, v, v ? 0.05 : 0, 0.08 * go);
+  to(P, 'hip', k, 0.02 * a * go, 0.84, -0.04 - 0.1 * go);
+  to(P, 'chest', k, 0.12 + 0.24 * go, 0, 0.03 * a * go);
+  for (const m of ['L', 'R']) hand(P, m, k, [m === 'L' ? -0.02 : 0.02, -0.12 + 0.05 * go, 0.46], [0, 1, 0.3], [0, 0, 1], [0.1, 0.1, 0.1, 0.1, 0.2]); // prettier-ignore
+  to(P, 'head', k, -0.05 - 0.2 * go, 0, 0);
+};
+for (const [name, f, prop] of [['candle fon', fon], ['candle drum', drum, PROP.drum], ['candle ropeL', rope(1)], ['candle ropeR', rope(-1)], ['candle push', push]])
   for (const [way, v] of [[' go', 0.42], [' stand', 0]]) {
     ACTS[name + way] = f(v);
     FIXED.add(name + way);
@@ -61,7 +70,7 @@ export function look(kind, i, j) {
   const r = () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) >>> 8) / 16777216;
   for (let k = 0; k < 5; k++) r();
   if (kind === 'drum') return { role: 'drummer', seed, colour: [0.45, 0.05, 0.02] };
-  if (kind === 'rope')
+  if (kind === 'rope' || kind === 'push')
     return {
       role: 'farmer',
       seed,

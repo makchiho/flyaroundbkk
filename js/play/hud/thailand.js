@@ -200,6 +200,7 @@ export const FAMOUS = [
   ['maya-bay', 'Maya Bay', 'อ่าวมาหยา', 98.7650, 7.6780, 'b', 300, 'A white beach between high cliffs.', 'หาดทรายขาวกลางหน้าผาสูง'],
   ['tiger-cave', 'Tiger Cave Temple', 'วัดถ้ำเสือ', 98.9240, 8.1260, 't', 400, 'A temple on a hill. 1237 steps to the top.', 'วัดบนเขา บันได 1237 ขั้น'],
   ['ko-lanta', 'Ko Lanta', 'เกาะลันตา', 99.0780, 7.5850, 'i', 12000, 'A long, quiet island with many beaches.', 'เกาะยาวเงียบสงบ มีหลายหาด'],
+  ['morakot', 'Emerald Cave, Ko Muk', 'ถ้ำมรกต เกาะมุก', 99.2873, 7.3742, 'l', 200, 'Swim through a dark tunnel to a hidden beach.', 'ว่ายน้ำลอดอุโมงค์มืดไปหาหาดที่ซ่อนอยู่'],
   ['ko-kradan', 'Ko Kradan', 'เกาะกระดาน', 99.2560, 7.3130, 'i', 1800, 'A small island with a white beach.', 'เกาะเล็กหาดทรายขาว'],
   ['ko-lipe', 'Ko Lipe', 'เกาะหลีเป๊ะ', 99.3040, 6.4880, 'i', 1500, 'A small island in the far south, with clear water.', 'เกาะเล็กใต้สุด น้ำใส'],
   ['wat-mahathat-nst', 'Wat Phra Mahathat, Nakhon Si Thammarat', 'วัดพระมหาธาตุ นครศรีธรรมราช', 99.9661, 8.4116, 't', 250, 'An old temple with a tall white tower.', 'วัดเก่ากับเจดีย์ขาวสูง'],

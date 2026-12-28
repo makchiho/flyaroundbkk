@@ -7,6 +7,7 @@ import { COMMON, PHONE } from '../../shade/common.js';
 import { COUNT, BONE } from './rig.js';
 import { Goods, HELMET } from './goods.js';
 import { KEY } from './key.js';
+import { ss } from './maths.js';
 import { CAST_FS, CAST_VS, CLOTH_FS, HAIR_FS, SKIN_FS, VS } from './shade.js';
 import { swimming } from './swim.js';
 import { WHOLE_CAST_FS, WHOLE_CAST_VS, WHOLE_FS, WHOLE_VS } from './shade-whole.js';
@@ -441,6 +442,11 @@ export function ready() {
       const [x, , z] = f.eyes,
         by = Math.min(1, 0.3 / (Math.hypot(eye.x - x, eye.z - z) || 1));
       if (by > 0.3) ((e[12] += (eye.x - x) * by), (e[14] += (eye.z - z) * by));
+      // who turns to look back turns the shoulders too. This body does not, so it gives way, or one sees one's own closed collar from above
+      const { x: right, z: aside } = dir.set(1, 0, 0).applyQuaternion(E.camera.quaternion),
+        long = Math.hypot(e[8], e[10]) || 1,
+        back = ss(-0.25, 0.45, (e[10] * right - e[8] * aside) / long / (Math.hypot(right, aside) || 1));
+      ((e[12] += (e[8] / long) * 0.34 * back), (e[14] += (e[10] / long) * 0.34 * back));
     }
     came(f, eye);
     // the light looks at the middle of the body

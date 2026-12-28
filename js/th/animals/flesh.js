@@ -482,10 +482,11 @@ export class Flesh {
 
 // ---- a whole animal ----
 const REACH = [0.015, 0.04, 0.09, 0.18];
-export function grow(K, levels = [0, 1, 2]) {
+// slim: for phones, where the nearest body too is a modest one without single hairs
+export function grow(K, levels = [0, 1, 2], slim = false) {
   const B = new Body(K.bones);
   B.size = K.size; // about how long, metres
-  if (!K.shape) return loose(K, B, levels);
+  if (!K.shape) return loose(K, B, levels, slim);
   if (K.melt) B.k = K.melt;
   K.shape(B);
   B.pack();
@@ -498,9 +499,10 @@ export function grow(K, levels = [0, 1, 2]) {
   let mesh = fine;
   F.shared = {}; // what one level may keep for the next
   for (const L of [0, 1, 2]) {
-    if (K.lods[L] < mesh.I.length / 3) mesh = thin(mesh, K.lods[L], weight, K.size);
+    const most = slim && !L ? Math.min(K.lods[0], 2.2 * K.lods[1]) : K.lods[L];
+    if (most < mesh.I.length / 3) mesh = thin(mesh, most, weight, K.size);
     if (!levels.includes(L)) continue;
-    F.fine = L;
+    F.fine = slim ? Math.max(L, 1) : L;
     F.reset();
     const P = Float64Array.from(mesh.P),
       g = [0, 0, 0];
@@ -531,19 +533,19 @@ export function grow(K, levels = [0, 1, 2]) {
     }
     F.ind.push(...mesh.I);
     F.skinned = n;
-    if (K.fur && !L) hairs(F, K, roots);
+    if (K.fur && !L && !slim) hairs(F, K, roots);
     K.extras?.(F);
     out[L] = F.out();
   }
   return { bones: B.names, up: B.up, at: B.at, levels: out };
 }
 // Fish, snakes, crabs and insects are put together from rows of points alone, without a field
-function loose(K, B, levels) {
+function loose(K, B, levels, slim) {
   const F = new Flesh(B),
     out = [];
   B.pack();
   for (const L of levels) {
-    F.fine = L;
+    F.fine = slim ? Math.max(L, 1) : L;
     F.reset();
     K.build(F);
     out[L] = F.out();
