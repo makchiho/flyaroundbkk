@@ -87,7 +87,7 @@ Looks into textures for each dot of the screen, the whole picture; the haze (`FO
 - The hand-made ground has a second one 3.5 cm under it, all over, for the hairlines between its pieces. It was drawn first, so every dot of street was worked out twice. Now it comes
   after (one draw more) and is hidden. On phones as well: there it was painted 2.04 times over; not counted again after the change.
 - The haze read the depth twice, two pictures of the sky where only one counts, lightning without lightning, town light by day, and the corner shade nine times where four looks between
-  the dots do. Pairs on phone and computer, day and night: only people, cars and their light differ.
+  the dots do. Pairs on phone and computer, day and night (`haze-ground.jpg`: before, after, difference times 4): only people, cars and their light differ.
 - Before these changes, the computer over the river: noon 94.6, rain 137.1, night rain 150.5, night 100.0. Phone over the river: 25.9, 34.3, 35.3, 26.4.
 - Next, not begun: antialiasing 17 to 21, final picture 11 to 15, in rain the wet skin and the rain's veil (11 and 12), and the city's grounds, which lie nearly three deep on a computer
   (phones: `TOPMOST` in js/engine.js).
