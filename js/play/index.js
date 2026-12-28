@@ -265,7 +265,8 @@ play.mode_('foot', {
       const d = passed(dt);
       solid.hurry(waiting.x, waiting.z, 60, awaited.most / 2);
       mods?.places?.expect?.(waiting.x, waiting.z);
-      const come = solid.ready(waiting.x, waiting.z, waiting.since < 6 ? 50 : 30) && !spot.blind(waiting.x, waiting.z);
+      const { soon } = waiting.how,
+        come = solid.ready(waiting.x, waiting.z, waiting.since < 6 && !soon ? 50 : 30) && !spot.blind(waiting.x, waiting.z);
       waiting.since += d;
       if (come) waiting.there += d;
       if (waiting.since > waiting.told) {
@@ -289,7 +290,10 @@ play.mode_('foot', {
       const grown = waiting.since > 6 || land.planted(waiting.x, waiting.z);
       // (under the cloud nobody sees the wait: a visitor of a bridge or a pier would otherwise be set into the water first)
       const patient = waiting.how.spot || Number.isFinite(waiting.how.stood) ? (covered() ? 23 : 14) : 8;
-      if ((come && grown && (made || waiting.there > patient)) || waiting.since > (covered() ? 25 : 20)) {
+      // soon: a street known by heart, and nothing between them and their first step. With the ground there, and all one could walk into, the rest has
+      // one second more; what is not there by then comes while they walk
+      const enough = soon && come && laid(waiting.x, waiting.z) && waiting.there > 1;
+      if (enough || (come && grown && (made || waiting.there > patient)) || waiting.since > (covered() ? 25 : 20)) {
         early = !made;
         blind = !come || early;
         arrive(waiting);

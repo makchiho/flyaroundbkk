@@ -171,6 +171,7 @@ export function panels({ me, S, ctx, hud }) {
       over: how.over,
       spot,
       stood: how.stood,
+      soon: how.soon, // set down as soon as the ground carries
       look: how.look, // the paint of the vehicle, if it is one with a story
     };
     if (!play.enter(mode, { ...at, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', at);
@@ -309,7 +310,7 @@ export function panels({ me, S, ctx, hud }) {
         ctx.mods.bird.leave();
       }
       const [x, z] = toScene(...above);
-      if (start) return void jump(E1, N1, { mode, yaw: START[2], roam: false, found: true });
+      if (start) return void jump(E1, N1, { mode, yaw: START[2], roam: false, found: true, soon: true });
       return void jump(E1, N1, { mode, yaw: q?.d < 400 ? q.dir : undefined, roam: true, found: true, over: { x, z } });
     }
     chosen = mode;
