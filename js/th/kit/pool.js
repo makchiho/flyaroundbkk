@@ -38,17 +38,6 @@ export class Row {
     if (i && F[i - 1][0] + F[i - 1][1] === at) (F[i - 1][1] += F[i][1]), F.splice(i, 1); // prettier-ignore
   }
 }
-/** how a camera looks, in the axes of a place: ahead, to the right, up, and the angles from the middle of its picture to the side and to the top */
-export function gaze(cam, { elements: n }) {
-  const e = cam.matrixWorld.elements, p = cam.projectionMatrix.elements; // prettier-ignore
-  const to = (i, s) => [0, 4, 8].map((k) => s * (n[k] * e[i] + n[k + 1] * e[i + 1] + n[k + 2] * e[i + 2]));
-  return { z: to(8, -1), x: to(0, 1), y: to(4, 1), w: Math.atan(1 / p[0]), h: Math.atan(1 / p[5]) };
-}
-const angle = (a, b) => Math.acos(max(-1, min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
-/** by what angle one picture goes beyond another; how much of ASIDE is used up */
-export const beyond = (g, was) => max(angle(g.z, was.z), angle(g.x, was.x)) * 1.42 + max(0, g.w - was.w, g.h - was.h);
-/** a row's list has first the copies that stand in the picture or at most so far beside it; it is made anew when half of that is used up */
-export const ASIDE = 0.3;
 const cone = new THREE.Frustum(),
   pv = new THREE.Matrix4();
 class Page {
@@ -136,8 +125,10 @@ class Page {
     }
     const { starts, counts, times } = m, size = this.wide ? 4 : 2; // prettier-ignore
     cone.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(pool.node));
+    // the picture itself draws only the copies that are in it; see() of place.js puts them first
+    const mine = !tx && cam === E.camera && pool.see;
+    if (mine) pool.see(cam);
     let n = 0, all = 0, end = -1; // prettier-ignore
-    const g = cam === E.camera ? gaze(cam, pool.node) : null;
     const put = (e, k) => {
       let { start, count } = e;
       if (m.sort !== undefined) {
@@ -159,9 +150,7 @@ class Page {
       let k = 1;
       if (tx && (e.set ? e.set.cast === false : pool.mute.has(e.k))) continue;
       if (e.set) {
-        // the picture itself takes those before the eye, unless it has turned faster than the list; shadows and mirrors take all
-        const { seen, count, gaze: was } = e.set; // prettier-ignore
-        k = (g && seen && beyond(g, was) < ASIDE ? seen : count)[e.level];
+        k = (mine && e.set.seen ? e.set.seen : e.set.count)[e.level];
         if (!k || (rough && e.tall < tx * 1.5)) continue;
       } else {
         const s = show[e.k];

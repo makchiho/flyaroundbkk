@@ -29,9 +29,8 @@ of every one of these pictures, more than any place; at Ming Mueang my own part 
 ## What was done
 - Phumin: each of the four images behind the four doors is a part of its own (8.4k), and comes at 27.5 m. One sees one of them at a time.
 - Blue Temple: the four small spires (17.6k) and the four images (20.8k) of the chedi behind the hall come at 70 m and 45 m, not at 300.
-- **For every place, js/th/kit/place.js and pool.js (`kit` has to agree):** of a row of copies all were drawn as soon as one was in the picture, also those behind
-  one's back. Now the list has those first that the picture may show, with 17 degrees to spare, and the picture draws only them. Shadows and mirrors take all, as before.
-  If the eye turns faster than the list, that frame draws all: nothing can be missing. Sorting 1897 copies takes 0.2 ms here (slowest of 40: 1.4), once in 2.5 m or 8 degrees.
+- Copies behind one's back: built here too, but `kit` had the same at the same time, closer to the picture and with a test in every place (see kit.md). Theirs stands, mine is gone.
+  The figures of Inthanon above and the third pair are from mine; theirs should save rather more.
 - Pairs, old on the left: `chiangrai-phumin-night.jpg`, `chiangrai-blue-temple.jpg`, `chiangrai-inthanon.jpg`. Other people and cars, a tree that had already come in finer; nothing else found.
   Not looked at: a computer's page, and a fast turn of the head on a real phone.
 

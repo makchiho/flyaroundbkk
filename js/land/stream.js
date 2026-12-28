@@ -1,7 +1,8 @@
 // Keeps the windows round the eye filled: asks the workers for what is missing, a piece at a time, and passes the answers on to the graphics card
 // and to land.at(), a few a frame.
 import * as THREE from 'three';
-import { toCountry } from './frame.js';
+import { home, toCountry } from './frame.js';
+import { hooks } from '../hooks.js';
 import { levels, cover as kinds, C, N, uniforms, place } from './index.js';
 import * as cover from './cover.js';
 import * as height from './height.js';
@@ -33,6 +34,12 @@ function hand(name) {
       }
       w.postMessage(m);
     },
+    // what it has unpacked goes with it, some ninety megabytes on a phone; the next question wakes a fresh one
+    rest() {
+      if (h.busy) return setTimeout(h.rest, 200);
+      w?.terminate();
+      w = null;
+    },
   };
   return h;
 }
@@ -43,6 +50,12 @@ const ask = (w, msg, then) => {
   waiting.set(id, then);
   w.postMessage({ id, ...msg });
 };
+// Bangkok has a ground of its own. A phone that comes back to it needs the room for the city
+hooks.shift.push(() => {
+  if (!home() || !hands[0] || hands[0] !== hands[1]) return;
+  hands[0].rest();
+  lights.clear(); // it has forgotten those as well
+});
 let guests = 0;
 /** A question of others (js/land/forest.js), taken beside the colours, which are at it for many seconds after a jump: one at a time, up to
  * four of what stands close by (`soon`), and one more when the worker has little else to do. -> whether it was taken */

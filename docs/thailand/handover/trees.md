@@ -69,7 +69,8 @@ Main picture, triangles: Silom 1.90 M and Oldtown 1.16 M, of which trees 51 k an
   slender, bananas from pandans, the rest from the crown most like it in width, in the tree's own colours. One of each form is photographed first, then what
   stands nearest. So no wood is bare from the moment the loading screen goes; crowns change their outline once when their own picture comes.
 - `guests: { nests, ferns }` in `js/tree/kinds.js`: bird's nest ferns on limbs and small ferns along them (`guests()` in `js/tree/broadleaf.js`), on rain trees,
-  banyans, angsanas and `jungle1`. Their luck is their own: taking them away leaves the tree as it was. They are marked as kind 10, because all other leaves give way
+  banyans, angsanas and `jungle1`. Their luck is their own: taking them away leaves the tree as it was. A nest is 24 narrow pointed fronds with a dark rib, and
+  at arm's length one or two dead ones, thin and brown; quads marked `extra` (ribs, the second small fern) stay away on phones. They are marked as kind 10, because all other leaves give way
   round an eye inside a crown (`vOpen` in `NEAR_VS`) and these must not. The far pictures are taken of the near model, so the nests are in them too.
 - The stem hands its width on to its strongest limb from the ground up, and the bend between them is spread over both (`skeleton()`); before, limbs that left below
   the top took the width with them and the trunk ended in a shoulder. `tube()` keeps every ring above the one before it.

@@ -9,7 +9,7 @@ let M,
 const P = [0, 0, 0, 0, 0],
   FLAGS = { red: 8, green: 2, yellow: 1 };
 // where the rails are at their end: not at junctions, nor where they go on into a neighbouring country, nor in the stations others have built
-const ENDS = { north: [0, 1], ubon: [0, 1], south: [0, 1], namtok: [1, 1], mahachai: [1, 1], maeklong: [1, 0], kantang: [0, 1], nakhonsi: [0, 1], suphan: [0, 1], pattaya: [0, 1] }; // prettier-ignore
+const ENDS = { north: [0, 1], ubon: [0, 1], south: [0, 1], namtok: [1, 1], mahachai: [1, 0], maeklong: [1, 0], kantang: [0, 1], nakhonsi: [0, 1], suphan: [0, 1], pattaya: [0, 1] }; // prettier-ignore
 const ends = (l) => {
   const [a, b] = ENDS[l.id] || [0, 0];
   return [...(a ? [[0.6, -1]] : []), ...(b ? [[l.course.len - 0.6, 1]] : [])];

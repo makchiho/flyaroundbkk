@@ -22,6 +22,7 @@ import * as swarm from './swarm.js';
 import * as reef from './reef.js';
 import { grown } from './stones.js';
 import { colony, moved } from './cave.js';
+import { gulls } from './gulls.js';
 import * as deep from './deep.js';
 import * as smoke from './smoke.js';
 import { trees } from './woods.js';
@@ -174,7 +175,7 @@ let spots = null;
 // no branches there for a flying fox to hang from
 const BARE = new Set(['mast', 'bamboo', 'coconut', 'royal', 'banana', 'sugar', 'oilpalm', 'beachpalm']);
 function sites(eye) {
-  spots ??= w.sites.filter((s) => s.kind === 'bats' || s.kind === 'roost' || s.kind === 'foxes');
+  spots ??= w.sites.filter((s) => s.kind === 'bats' || s.kind === 'roost' || s.kind === 'foxes' || s.kind === 'passage');
   for (const s of spots) {
     [s.x, s.z] = w.scene(s.E, s.N);
     s.d = hypot(s.x - eye.x, s.z - eye.z);
@@ -854,12 +855,15 @@ export function update(dt, eye) {
       const r = flocks.exodus(s, c, phone() ? 1200 : 3000);
       if (r) swarm.exodus(s, r, c.T);
     }
+    if (s.kind === 'passage' && s.d < 4500 && flocks.passing(c.hour) && c.x.rain < 0.2)
+      swarm.passage(s.way.map(([E, N, y]) => [w.scene(E, N)[0], y, w.scene(E, N)[1]]), flocks.passage(), c.T); // prettier-ignore
     if (s.kind === 'roost' && s.d < 700) {
       const r = flocks.roost(s, c, phone() ? 900 : 2400);
       if (r) (swarm.roost(s, r, c.T), flocks.sitters(s, r, c.T, swarm.fly, eye));
     }
   }
   colony(eye, c.hour, c.T, w.scene, swarm.fly, overhead);
+  if (land.on) gulls(c, swarm.fly, w.scene, eye, phone() ? 420 : 1700);
   if ((c.hour > 18.4 || c.hour < 5.6) && c.x.rain < 0.2 && over < 40) {
     if (tick % 45 === 2) bulbs = lamps(eye.x, eye.z, 28, 5);
     flocks.moths(bulbs, c, swarm.fly);

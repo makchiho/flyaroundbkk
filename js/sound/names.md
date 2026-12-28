@@ -407,6 +407,11 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `awning.fold` n 6, -30 at 2.5 m, to 60 m
 - `awning.open` n 6, -30 at 2.5 m, to 60 m
 
+## shutter
+- `shutter.down` n 3, -31 at 3 m, to 42 m
+- `shutter.up` n 3, -32 at 3 m, to 42 m
+- `shutter.boards` n 3, -33 at 3 m, to 38 m
+
 ## sticks
 - `sticks.shake` n 3, -33 at 3 m, to 45 m
 

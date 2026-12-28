@@ -1,4 +1,5 @@
 // The houses round the market: rows of shophouses of wood and concrete along the rail and the two streets.
+import { groups } from '../groups.js';
 import { shophouse } from '../kit/houses.js';
 import { end } from './ends.js';
 import { byRail } from './track.js';
@@ -33,7 +34,7 @@ export function town(P) {
   const first = ROWS.map((q) => ((k += q[3]), k - q[3]));
   // along the rail, along the street to the north, along the street to the south: a piece each
   for (const [name, mine] of [['rail', [0, 1, 2, 3, 4]], ['north', [5, 6, 7]], ['south', [8, 9, 10]]]) // prettier-ignore
-    P.part('houses ' + name, { near: 130, close: 4 }, function* (g) {
+    groups(P, 'houses ' + name, { near: 130, close: 4, within: 15 }, function* (g) {
       for (const j of mine) {
         const [x, z, turn, n, w, d, wooden] = ROWS[j], a = (turn * Math.PI) / 180; // prettier-ignore
         for (let i = 0; i < n; i++) {

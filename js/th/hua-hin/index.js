@@ -1,5 +1,6 @@
 // Hua Hin: the wooden station house and its pavilion, and the beach at the end of the street that leads down from it. Outlines and ways: the open map (OpenStreetMap, Overture).
 // The years are as given in encyclopaedias; the looks of house and pavilion are drawn after their known manner, not measured. Track, trains and the platforms beside the track belong to js/th/transit.
+import { groups } from '../groups.js';
 import { house, pavilion, platforms } from './house.js';
 import { engine } from './steam.js';
 import { theBeach } from './beach.js';
@@ -34,7 +35,7 @@ export function build(P) {
       for (const [r, h, c] of [[2.6, 0.3, 0x3f6a30], [2.0, 0.42, 0xc8322a], [1.2, 0.55, 0xf0c040]]) g.ink('leaf', c).flat(ring(r), h).ink('leaf', c, { age: 0.3 }).courses(ring(r), [[0, 0.05], [0, h]], { lid: false }); // prettier-ignore
     }
   });
-  P.part('forecourt things', { near: 80, close: 14 }, (g) => {
+  groups(P, 'forecourt things', { near: 80, close: 14, within: 12 }, (g) => {
     g.at(-23.6, 0.05, 7, 90, 1, (g) => stall(g, 2.2, { goods: 'food', cover: 'parasol', colour: 0x9c2c1e, seed: 2 }));
     g.at(-23.6, 0.05, 3.4, 90, 1, (g) => stall(g, 2.2, { goods: 'fruit', cover: 'parasol', colour: 0xe0d2a8, seed: 7 }));
     for (const [x, z, t] of [[26.5, 9.4, 0], [33, 8.8, 0], [30, -5.6, 180]]) g.at(x, x === 30 ? TOP : 0.05, z, t, 1, (g) => bench(g, 2, 'teak', 0x8a5230)); // prettier-ignore

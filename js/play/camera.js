@@ -1,6 +1,7 @@
 // The camera of the game: behind and above a shoulder on foot, behind a vehicle, or through the eyes. A mode describes what it wants to see
 // (see follow) and this keeps the picture steady, out of walls and off the ground. No three.js: tools/test/walk.mjs runs it in Node.
 import * as solid from './solid.js';
+import { len, len3 } from './len.js';
 const FEEL = [
   [0.2, 0.7],
   [-0.2, 0.7],
@@ -66,7 +67,7 @@ const BOWS = [[0, 0], [1.6, 0.3], [-1.6, 0.3], [0, 1.2], [2.8, 0.6], [-2.8, 0.6]
 function bow(a, b) {
   const dx = b.x - a.x,
     dz = b.z - a.z,
-    l = Math.hypot(dx, dz) || 1;
+    l = len(dx, dz) || 1;
   let best = BOWS[0],
     least = 1e9;
   for (const q of BOWS) {
@@ -97,9 +98,10 @@ export function above(b, x, y, z) {
     s = Math.sin(b.yaw),
     u = Math.abs((x - b.x) * c - (z - b.z) * s) - b.hl,
     w = Math.abs((x - b.x) * s + (z - b.z) * c) - b.hw,
-    d = Math.hypot(Math.max(u, 0), Math.max(w, 0));
+    d = len(Math.max(u, 0), Math.max(w, 0));
   return Math.max(0, b.y1 + 0.45 - y) * (1 - cl((d - 0.25) / 0.75, 0, 1));
 }
+const LENS = 0.1; // metres to each side of its middle that it needs at the very least
 let far = 1; // how far back it was before it went behind the eyes
 /** from over the shoulder to behind the eyes, and back to where it was */
 export function swap() {
@@ -111,7 +113,7 @@ export function swap() {
 export function hides(x, z, ex, ez, bx, bz, wide = 0) {
   const dx = bx - ex,
     dz = bz - ez,
-    l = Math.hypot(dx, dz) || 1,
+    l = len(dx, dz) || 1,
     on = ((x - ex) * dx + (z - ez) * dz) / l, // along the look
     off = Math.abs((x - ex) * dz - (z - ez) * dx) / l;
   return on > -0.3 && on < l - 0.45 && off < wide + 0.42 + 0.3 * Math.max(0, 1 - on / l);
@@ -122,7 +124,7 @@ const ray = (...a) => Math.min(solid.ray(...a), solid.veils.size ? solid.veiled(
 function clear(ax, ay, az, bx, by, bz, wide = 0.16) {
   const dx = bx - ax,
     dz = bz - az,
-    l = Math.hypot(dx, dz) || 1,
+    l = len(dx, dz) || 1,
     px = (-dz / l) * wide,
     pz = (dx / l) * wide;
   let k = ray(ax, ay, az, bx, by, bz);
@@ -219,7 +221,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     const [dx, dy, dz] = [w.face[0] - v.x, w.face[1] - v.y, w.face[2] - v.z],
       k = ease(3.5, dt);
     v.yaw = turn(v.yaw + turn(Math.atan2(dx, -dz) - v.yaw) * k);
-    v.pitch += (cl(Math.atan2(dy, Math.hypot(dx, dz)) - FACE, -0.6, 0.3) - v.pitch) * k;
+    v.pitch += (cl(Math.atan2(dy, len(dx, dz)) - FACE, -0.6, 0.3) - v.pitch) * k;
   }
   // steps and kerbs are smoothed, a fall or a jump down is not left behind
   // (fall: metres per second. In a long one it goes along, or the player would sink out of the picture; what little it lags makes the landing soft)
@@ -315,19 +317,16 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       if (climb < 0.01) climb = 0;
     } else climb = 0;
     const rise = climb / reach;
-    free = clear(
-      px,
-      top,
-      pz,
-      px - fx * (reach + 0.3),
-      top + (rise - fy) * (reach + 0.3),
-      pz - fz * (reach + 0.3),
-      0.16 - 0.08 * snug,
-    );
-    let room = Math.max(0.25, (reach + 0.3) * free - 0.3);
-    if (room > reach) room = reach;
+    // what is before the lens itself moves it in at once. What only touches the hand's breadth round it, as the banister of a stair it glides along at a
+    // flat angle, now does and now does not: for that it comes in quickly, but does not jump
+    const back = reach + 0.3,
+      to = [px, top, pz, px - fx * back, top + (rise - fy) * back, pz - fz * back],
+      fits = (wide) => Math.min(reach, Math.max(0.25, back * clear(...to, wide) - 0.3)),
+      room = fits(LENS),
+      snugly = fits(0.16 - 0.08 * snug);
     // it feels for walls to both sides and draws in before one comes between, rather than jumping
     let soon = room;
+    if (fresh) soon = snugly;
     if (!fresh)
       for (const [a, much] of FEEL) {
         const c = Math.cos(pitch),
@@ -337,9 +336,10 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
         soon = Math.min(soon, reach + (Math.max(0.9, d * k - 0.3) - reach) * much * (1 - 0.85 * snug));
       }
     if (!chase) soon = Math.min(soon, ledge(px, top, pz, fx, fy, fz, reach, level));
-    if (fresh) room = Math.min(room, soon);
     // in at once, out again without haste
     if (room < arm) arm = room + Math.min(0.25, (arm - room) * Math.exp(-dt * 26));
+    if (snugly < arm) arm += (snugly - arm) * ease(10, dt);
+    soon = Math.min(soon, snugly);
     if (soon < arm) arm += (soon - arm) * ease(5, dt);
     else if (room >= arm) arm += (Math.min(room, soon) - arm) * ease(fresh ? 1e9 : 2.6, dt);
     v.x = px - fx * arm;
@@ -361,7 +361,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     if (hop > 0.01) v.y += hop * clear(v.x, v.y, v.z, v.x, v.y + hop + 0.12, v.z, 0.05);
     // so far from every wall that the picture does not begin behind it
     solid.push(v.x, v.z, SKIN, v.y - 0.1, 0.2, aside, false);
-    if (aside[2] && Math.hypot(aside[0], aside[1]) < SKIN) ((v.x += aside[0]), (v.z += aside[1]));
+    if (aside[2] && len(aside[0], aside[1]) < SKIN) ((v.x += aside[0]), (v.z += aside[1]));
     // never under the ground, and a hand above the water
     const g = solid.ground(v.x, v.z, v.y - 0.9),
       dives = w.under ?? null,
@@ -369,7 +369,9 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     if (dives !== null && v.y > dives - 0.3) v.y = dives - 0.3; // it goes under with the diver
     if (v.y < floor) {
       // boards overhead (a landing, a porch, a bridge) are no ground to be lifted onto: it stays below them, with the player
-      if (floor > level && ray(px, top, pz, v.x, floor, v.z, 0) < 1) {
+      // (also where one looks up through the opening of a stair: what has a storey under it is a ceiling as long as the head is below)
+      const storey = () => ray(px, top, pz, v.x, floor, v.z, 0) < 1 || solid.ground(v.x, v.z, level - 0.6).y < floor - 1.4;
+      if (floor > level && storey()) {
         arm = Math.min(arm, room);
         v.x = px - fx * arm;
         v.y = top - fy * arm;
@@ -385,7 +387,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       tx = v.x - fx * -far,
       ty = level + (w.up || 0) * (1 - 1.6 * facing) + fy * (far - arm),
       tz = v.z - fz * -far;
-    v.rx = Math.atan2(ty - v.y, Math.hypot(tx - v.x, tz - v.z));
+    v.rx = Math.atan2(ty - v.y, len(tx - v.x, tz - v.z));
     // with little room behind the head would sink out of the lower edge: it stays in the lower third, unless the player looks up
     if (!chase) {
       const head = Math.atan2(
@@ -405,10 +407,10 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
   v.fov += (fov - v.fov) * ease(fresh ? 1e9 : 3, dt);
   v.roll += ((v.calm ? 0 : w.roll || 0) - v.roll) * ease(fresh ? 1e9 : 6, dt);
   v.at = [x, level, z];
-  v.back = Math.max(0.4, Math.hypot(v.x - x, v.y - level, v.z - z));
+  v.back = Math.max(0.4, len3(v.x - x, v.y - level, v.z - z));
   fresh = false;
   if (glide) {
-    glide.long ??= 0.7 + 0.08 * Math.hypot(glide.x - v.x, glide.y - v.y, glide.z - v.z);
+    glide.long ??= 0.7 + 0.08 * len3(glide.x - v.x, glide.y - v.y, glide.z - v.z);
     glide.bow ??= bow(glide, v);
     const k = (glide.t += dt) / glide.long,
       s = 1 - k * k * k * (k * (k * 6 - 15) + 10), // what is left of the old place
@@ -422,7 +424,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       v.rx += (glide.rx - v.rx) * s;
       v.ry += turn(glide.ry - v.ry) * s;
       solid.push(v.x, v.z, SKIN, v.y - 0.1, 0.2, aside, false);
-      if (aside[2] && Math.hypot(aside[0], aside[1]) < SKIN) ((v.x += aside[0]), (v.z += aside[1]));
+      if (aside[2] && len(aside[0], aside[1]) < SKIN) ((v.x += aside[0]), (v.z += aside[1]));
     }
   }
   return v;

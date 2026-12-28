@@ -15,7 +15,7 @@ export { place } from './place.js';
 const { abs, atan2, cos, hypot, max, min, round, sin, PI } = Math;
 const T = -1.8, // the terrace, under the court of the chedi at 0
   FOOT = -36.4, // the foot of the naga stair
-  ROAD = -46.3;
+  ROAD = -43.95; // of the verge where the lower flight begins, as the land of the page has it
 const CROWN = { rain: 0.72, angsana: 0.52, fig: 0.62, mast: 0.2 }; // half the width of a crown for each metre of height
 const LONG = 98.2; // metres the naga stair covers on the plan
 const STAIR = { x: 68.7, z: -129.1, turn: 145.7, steps: 306, w: 7.4 };
@@ -286,9 +286,9 @@ function climb(P) {
     const Q = [[58, -127], [46, -133], [40, -138], [40, -150], [58, -154], [80, -157], [92, -150], [84, -134], [77, -126]]; // prettier-ignore
     g.ink('concrete', 0xb0a48e, { age: 0.7 }).courses([...Q].reverse(), [[0.6, FOOT - 5], [0.12, FOOT - 0.3], [0.12, FOOT]], { lid: false }); // prettier-ignore
     g.ink('setts', 0xa87c62, { age: 0.4 }).flat([...Q].reverse(), FOOT + 0.02);
-    g.at(45, ROAD, -170.5, 180, 1, (g) => {
-      foundation(g, 2.72, FOOT - ROAD, 19.6);
-      nagaStair(g, 58, 5, { rise: (FOOT - ROAD) / 58, tread: 0.3, landings: 29, r: 0.22, head: 1.9, heads: 1, mat: 'slabs', skin: 'wash' }); // prettier-ignore
+    g.at(45, ROAD, -166.3, 180, 1, (g) => {
+      foundation(g, 2.72, FOOT - ROAD, 15.4);
+      nagaStair(g, 44, 5, { rise: (FOOT - ROAD) / 44, tread: 0.3, landings: 22, r: 0.22, head: 1.9, heads: 1, mat: 'slabs', skin: 'wash' }); // prettier-ignore
     });
     g.at(80.6, FOOT, -145, -64, 1, (g) => {
       g.ink('granite', 0x6e6258, { age: 0.25 }).box(0, 0, 0, 5.4, 0.4, 1.2).box(0, 0.4, 0, 4.9, 1.5, 0.45);

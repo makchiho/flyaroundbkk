@@ -11,6 +11,7 @@ import { holiday } from '../folk/who.js';
 import { KINDS, LATE } from './catalog.js';
 import { ROW } from './pile.js';
 import { there } from './hours.js';
+import { goHome } from './homeward.js';
 
 const NEAR = 26, // metres within which they are there
   MOST = { alms: 2, schoolKerb: 2, tables: 3, iceTruck: 1, greenTruck: 1, sandTable: 4 },
@@ -18,7 +19,8 @@ const NEAR = 26, // metres within which they are there
   STOOLS = [[-0.28, 0.58], [0.28, 0.6], [-0.26, -0.6], [0.3, -0.57]]; // prettier-ignore
 const NUMBER = new Map(Object.keys(MOST).map((k) => [KINDS.findIndex((q) => q.name === k), k]));
 const sets = new Map(), // cell -> [{ kind, x, y, z, yaw, seed }]
-  out = new Map(); // id -> who is there
+  out = new Map(), // id -> who is there
+  whose = new Map(); // id -> the thing they belong to
 /** is it a day on which children go to school */
 export function school() {
   const d = clock.date();
@@ -117,12 +119,20 @@ export function update(stands) {
         );
       }
   }
-  const ids = new Set();
+  const ids = new Set(),
+    round = new Set(near('tables', me.x, me.z, NEAR));
   for (const [o, people] of want)
     people.forEach((p, i) => {
       const id = `beside ${o.kind} ${Math.round(p.E * 2)}_${Math.round(p.N * 2)} ${i}`;
       ids.add(id);
-      if (!out.has(id)) out.set(id, folk.put({ id, ...p }) || {});
+      if (!out.has(id)) (out.set(id, folk.put({ id, ...p }) || {}), whose.set(id, o));
     });
-  for (const [id, who] of out) if (!ids.has(id)) (who.remove?.(), out.delete(id));
+  // nobody vanishes from the table when its stand shuts; only if the player has gone
+  for (const [id, who] of out)
+    if (!ids.has(id)) {
+      out.delete(id);
+      if (round.has(whose.get(id))) goHome(who, id.charCodeAt(id.length - 1) + id.charCodeAt(id.length - 3));
+      else who.remove?.();
+      whose.delete(id);
+    }
 }
