@@ -168,5 +168,7 @@ MB of the place alone on the card, before and after; thousands of triangles held
 | Breakfast in Trang | 2.4 to 2.5 | 1, 18, 1 to 1, 18, 0 |
 
 The smith at Ayutthaya: 24.5 to 7.2 MB, for it kept the skins of worn images for good. On the page a place takes 0.5 to 13 MB of scripts and arrays; walls and floors of copies were lists of numbers and are typed arrays now.
-**Weak**: large temples are all plain models (level 1), 44 bytes a corner, and nothing was saved there. Next would be a shorter corner or a nearer `near` on phones (now 0.55 of what the place says). Still of one size on every device: the map of lamplight (512 x 512) and, up to 2.6 MB on the card, the maps of cover and glow. The reliefs are 256 instead of 512 on phones.
+**Weak**: large temples are all plain models (level 1), 44 bytes a corner, and nothing was saved there. Next would be a shorter corner or a nearer `near` on phones (now 0.55 of what the place says). Still of one size on every device: the map of lamplight (512 x 512) and, up to 2.6 MB on the card, the maps of cover and glow.
+
+**Pictures of the look on the card**: the reliefs are one set for all places that stand: 256 x 256 x 33 on phones, 11.5 MB; 512 on computers, 46 MB. They are made when the first place is due, the page keeps no copy, and since now they go 20 s (computers: 2 min) after the last place. Compared on a phone's page at about 2 m, 256 against 512, at Mahathat, Phanom Rung and Phra Singh: joints of tiles and stones are a little wider, else no difference seen. Whoever has flown a mission with a model from js/play/missions/things.js keeps them: it never gives its look back.
 tools/test/place.mjs watches it: at three places as on a phone, the finest comes within reach and all of it goes when the eye does.
