@@ -192,3 +192,12 @@ Three postcards: (1) late afternoon in the station, low sun through the great wi
 - `stir` is a pose for a pan or a vat (`js/th/folk/acts.js`), about a metre before the feet and half a metre high.
 - `W.people(steps)` has the bodies of everybody in the story sewn when it begins (`folk.expect`). Before, the first of them stood there as the crowd's plain figure for some seconds, with empty hands. On a phone it still waits until the place around has been made.
 - On narrow lanes the robot gets stuck behind oncoming and parked cars and is lifted on (three times to the sugar hut). A person can drive round them; nobody has tried yet whether 260 s are fair.
+
+## Lately: a kite, a flute, a stone
+
+- `side/narathiwat`: `kite.js` flies a moon kite behind, over and then ahead of whoever runs (`kite: { step, end, from, look, ahead }` on the mission). The two models are `moonkite` and `kitepole` in `loads.js`. In fast motion its paper shows streaks, for the antialiasing does not know that it moves.
+- `side/rayong`: starts on the new place `banphe-pier`, goes round the north cape of Samet by three points at sea (a straight line runs over land), and ends at the statues of `ko-samet`. `nap: { play, sleep }` lets the player play and the beach fall asleep: `told` in `js/th/ko-samet/flute.js`.
+- `side/satun`: could not be finished before, the "beach" of Hin Ngam was a cliff. Now `hin-ngam` has one of stones.
+- `js/th/kit/pier.js` has `ramp` and `landing` (the stage for boats with its stairs) besides `deck` and `legs`; `prachuap-pier` and `banphe-pier` use them.
+- New hat `kapiyoh` in `js/traffic/figure.js` and `js/th/folk/worn.js`. With it all seven numbers for hats are taken.
+- `side/suphanburi` can be finished, but its old wooden market is a lawn, and the straight way to the landing leads through the river. It needs a place.
