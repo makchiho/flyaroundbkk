@@ -13,6 +13,7 @@
 import { clock, dice } from '../../play/online/clock.js';
 import { ACT } from '../../traffic/wardrobe-acts.js';
 import { LAST, FIXED } from './acts.js';
+import { GENTLE, notices, recovers, spared } from './crash.js';
 import { begin, move } from './fallen.js';
 import { LOW, SEATS, STOOL } from './seats.js';
 
@@ -125,7 +126,11 @@ export class Minds {
     if (this.sign && this.signT > 12 && this.sign !== 'music' && this.sign !== 'dance') this.sign = null;
     // who has come near: the nearest first
     const found = [];
-    w.nearby(me, REACH, (a, i, p, d) => found.push([d, a, i, p[0], p[1], p[2]]));
+    // whoever drives meets people sooner than they are near: the circle runs ahead of the vehicle
+    const v = me.on === 'ride' ? hypot(me.vx, me.vz) : 0,
+      far = min(12, v * 0.7) / (v || 1),
+      mid = { x: me.x + me.vx * far, y: me.y, z: me.z + me.vz * far };
+    w.nearby(mid, REACH, (a, i, p, d) => found.push([d, a, i, p[0], p[1], p[2]]));
     // whoever is behind the camera can wait a little
     const last = (d, x, z) => d + (d > 2.5 && w.seen && !w.seen(x, z) ? 6 : 0);
     for (const q of found) q[0] = last(q[0], q[3], q[5]);
@@ -158,11 +163,12 @@ export class Minds {
         continue;
       }
       this.one(p, dt, now, me);
-      const settled = calm(p);
+      const settled = calm(p),
+        off = min(p.d, hypot(p.x - mid.x, p.z - mid.z));
       // something has come up after all
       if (p.leaving && (p.with || p.ring || p.act)) p.leaving = false;
       if (p.leaving && !p.shown && settled) this.sleep(p);
-      else if (p.d > LEAVE * 1.9 || (p.d > LEAVE && settled)) this.sleep(p);
+      else if (off > LEAVE * 1.9 || (off > LEAVE && settled)) this.sleep(p);
     }
     for (const p of this.guests.values()) this.one(p, dt, now, me);
   }
@@ -246,7 +252,8 @@ export class Minds {
     const out = w.push(bx + p.off[0], bz + p.off[1], BODY, by + STEP, 1.6 - STEP, PUSH);
     p.off[0] += out[0];
     p.off[1] += out[1];
-    if (me.on === 'ride') clear(p, bx, bz, me);
+    // whoever can be hit is hit first (crash.js), and only pushed out if that has not happened
+    if (me.on === 'ride') clear(p, bx, bz, me, spared(p) || hypot(me.vx, me.vz) < GENTLE ? BODY : -0.1);
     const last = p.y;
     p.x = bx + p.off[0];
     p.z = bz + p.off[1];
@@ -303,7 +310,16 @@ export class Minds {
     if (rounds) p.lag += gone;
     p.tempo = 0;
     const at = p.a ? this.world.round(p.a, p.i, -p.lag) : p.place;
-    const on = move(p, dt, at[0], at[1], at[2], this.world);
+    const was = p.fall.phase,
+      { me } = this.world,
+      on = move(p, dt, at[0], at[1], at[2], this.world);
+    // never under the wheels: over the bonnet they are above it
+    if (on && me.on === 'ride' && !(p.fall.f.kind === 'bonnet' && p.fall.phase === 'air')) {
+      const taken = p.fall.carry && p.fall.t < p.fall.carry.secs; // on its way out of the lane
+      clear(p, at[0], at[2], me, taken ? 0 : BODY, !taken);
+      ((p.x = at[0] + p.off[0]), (p.z = at[2] + p.off[1]));
+    }
+    if (on && p.fall.phase !== was && p.fall.phase === 'brush') recovers(this, p);
     if (p.fresh) p.fresh = false;
     if (p.eyesFor > 0 && (p.eyesFor -= dt) <= 0) p.eyes = null;
     if (!on && p.sat) ((p.seat = p.sat), (p.sat = 0));
@@ -412,6 +428,12 @@ export class Minds {
   }
   /** where to go, beside the round: [x, z, how fast (0: at ease)] */
   aside(p, me, dt) {
+    if (p.back) {
+      // a step or two back from what has happened there
+      const { x, z } = p.back;
+      if ((p.back.t -= dt) <= 0) p.back = null;
+      return [p.off[0] + x, p.off[1] + z, 1.1];
+    }
     if (!me.on) return ZERO;
     const rx = p.x - me.x,
       rz = p.z - me.z,
@@ -424,7 +446,7 @@ export class Minds {
           along = rx * ux + rz * uz,
           side = rx * -uz + rz * ux,
           wide = me.size[0] + BODY + 0.35,
-          reach = me.size[1] + 1 + mv * 1.5;
+          reach = me.size[1] + 1 + mv * (p.jumped ? 1.5 : notices(p, mv, this.sign === 'horn'));
         if (along > -me.size[1] - 0.6 && along < reach && abs(side) < wide) {
           const s = side >= 0 ? 1 : -1,
             need = wide + 0.35 - abs(side);
@@ -438,7 +460,7 @@ export class Minds {
           return [
             p.off[0] - uz * s * need,
             p.off[1] + ux * s * need,
-            clamp(need / max(0.18, (along - me.size[1]) / mv - 0.1), 2.6, 5.5),
+            clamp(need / max(0.18, (along - me.size[1]) / mv - 0.1), 2.6, spared(p) ? 5.5 : 3.4),
           ];
         }
       }
@@ -511,21 +533,21 @@ export const SOON = 2.4; // so many times its radius before a spot they begin to
 const ZERO = [0, 0, 0],
   PUSH = [0, 0, 0];
 // The last word: a body never overlaps a vehicle. Whatever is inside its outline is put at the nearest place outside.
-function clear(p, bx, bz, me) {
+function clear(p, bx, bz, me, body = BODY, sideways = false) {
   const c = cos(me.yaw),
     s = sin(me.yaw),
     x = bx + p.off[0] - me.x,
     z = bz + p.off[1] - me.z,
     side = x * c + z * s, // to the right of the vehicle
     fore = x * s - z * c,
-    W = me.size[0] + BODY,
-    L = me.size[1] + BODY,
+    W = me.size[0] + body,
+    L = me.size[1] + body,
     a = W - abs(side),
     b = L - abs(fore);
   if (a <= 0 || b <= 0) return;
   let ds = 0,
     df = 0;
-  if (a < b + 0.6) ds = side < 0 ? -a : a;
+  if (sideways || a < b + 0.6) ds = side < 0 ? -a : a;
   else df = fore < 0 ? -b : b;
   p.off[0] += ds * c + df * s;
   p.off[1] += ds * s - df * c;

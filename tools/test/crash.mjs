@@ -1,94 +1,170 @@
-// node tools/test/crash.mjs [-v]: 200 crashes of every two-wheeler into walls, 20 to 90 km/h, thin parapets to thick houses, at every angle:
-// nobody ever comes out on the far side, and whoever gets up stands clear of the wall on the side they came from
+// node tools/test/crash.mjs [-v] : a vehicle drives into people of the street (js/th/folk/crash.js), with the real rig of js/play/wheels.js.
+// They are hit and thrown clear, all get up again, the vehicle keeps going, and children, monks and people of a story are never touched.
+import assert from 'node:assert/strict';
 import { Rig } from '../../js/play/wheels.js';
 import { SPECS } from '../../js/play/vehicles-specs.js';
-import { Wall, Box } from '../../js/play/shapes.js';
-const loud = process.argv.includes('-v');
-let seed = 11;
-const dice = (a = 0, b = 1) => ((seed = (seed * 16807) % 2147483647), a + ((b - a) * seed) / 2147483647);
-Math.random = () => dice();
-const world = (shapes) => ({
-  wet: 0,
-  // on top of a wall one can lie, as in js/play/solid.js
-  ground(x, z, y = 0) {
-    let best = 0;
-    for (const s of shapes) {
-      const t = s.top?.(x, z, y);
-      if (Number.isFinite(t) && t > best && t <= y) best = t;
-    }
-    return { y: best, nx: 0, ny: 1, nz: 0, kind: 'asphalt' };
-  },
-  push(x, z, r, y, h, out) {
-    const P = { x, z };
-    let hits = 0;
-    for (let k = 0; k < 5; k++) {
-      let any = false;
-      for (const s of shapes) if (s.out(P, r, y, h)) ((any = true), hits++);
-      if (!any) break;
-    }
-    out[0] = P.x - x;
-    out[1] = P.z - z;
-    out[2] = hits;
-    return out;
-  },
-});
-let bad = 0;
-for (const id of ['scooter', 'motorbike', 'moped', 'bicycle'].filter((q) => SPECS[q])) {
-  const S = SPECS[id];
-  let far = 0,
-    close = 0,
-    jump = 0,
-    lies = 0,
-    falls = 0;
-  for (let n = 0; n < 200; n++) {
-    const thick = [0.1, 0.15, 0.2, 0.3, 0.5, 1, 8][n % 7],
-      high = [0.8, 1, 1.2, 3][(n >> 1) % 4],
-      kmh = dice(20, 90),
-      slant = dice(-1.35, 1.35), // 0: straight at it
-      w = 20, // its near face
-      shapes = [
-        thick < 1
-          ? new Wall(w + thick / 2, -300, w + thick / 2, 300, -1, high, -1, high, thick / 2)
-          : new Box(w + thick / 2, 0, 0, thick / 2, 300, -1, high, 'concrete', 0, 0, 0),
-      ],
-      W = world(shapes),
-      r = new Rig(S);
-    r.assist = n & 1;
-    r.place(w - 6, 0.02, 0, slant);
-    const v = kmh / 3.6;
-    r.body.v[0] = r.body.R[0] * v;
-    r.body.v[2] = r.body.R[2] * v;
-    let was = [...r.body.p],
-      past = false,
-      fell = false;
-    for (let t = 0; t < 9; t += 1 / 60) {
-      r.step(1 / 60, { steer: t < 1.5 ? dice(-0.3, 0.3) : 0, gas: t < 0.8 ? 0.5 : 0, back: 0, brake: false, kind: 'keys' }, W);
-      const p = r.body.p;
-      past ||= p[0] > w;
-      fell ||= r.down;
-      if (Math.hypot(p[0] - was[0], p[2] - was[2]) > v / 60 + 0.6) jump++;
-      was = [...p];
-    }
-    falls += fell;
-    if (past || r.body.p[0] > w)
-      (far++,
-        loud && console.log(id, 'through', { thick, high, kmh: kmh | 0, slant: slant.toFixed(2), x: r.body.p[0].toFixed(2) }));
-    else if (fell && w - r.body.p[0] < 0.45 + S.size[1] / 2)
-      (close++,
-        loud &&
-          console.log(id, 'at the wall', {
-            thick,
-            high,
-            kmh: kmh | 0,
-            slant: slant.toFixed(2),
-            left: (w - r.body.p[0]).toFixed(2),
-          }));
-    if (r.down || r.body.R[4] < 0.7) lies++;
+import { bodies, spared } from '../../js/th/folk/crash.js';
+import { Minds, Person } from '../../js/th/folk/mind.js';
+import { dice } from '../../js/play/online/clock.js';
+
+const loud = process.argv.includes('-v'),
+  { hypot, abs, atan2, max, min } = Math,
+  DT = 1 / 60;
+let n = 0;
+const test = (name, f) => (f(), n++, loud && console.log('ok', name));
+const flat = { wet: 0, ground: () => ({ y: 0, nx: 0, ny: 1, nz: 0, kind: 'asphalt' }) };
+const GROWN = { sex: 'm', age: 'grown', role: 'walker', size: 1, close: true };
+
+// one drive along x at v metres a second through people = [{ x, z, who, base, ... }], who stand there
+function drive(id, v, people, { secs = 14, horn = false, seed = 1, stop = 60, each } = {}) {
+  const S = SPECS[id],
+    said = [],
+    me = { x: 0, y: 0, z: 0, vx: v, vz: 0, yaw: Math.PI / 2, on: 'ride', size: [S.size[1] / 2, S.size[0] / 2], high: S.size[2] },
+    w = {
+      me, nearby() {}, rows: () => null, height: () => 0, heard: (p, topic) => said.push([p.id, topic]),
+      push: (x, z, r, y, h, o) => ((o[0] = o[1] = o[2] = 0), o),
+    }, // prettier-ignore
+    M = new Minds(w),
+    list = [],
+    r = new Rig(S);
+  people.forEach((o, i) => {
+    const a = new Float32Array(24);
+    a.key = 'x';
+    a.set([o.x, 0, o.z, 0, o.x, 0, o.z, o.yaw ?? 6 * dice(seed, i, 1), dice(seed, i, 2), 0, 2, 0]);
+    const p = new Person('p' + i, a, 0, { ...GROWN, ...o.who }, [o.x, 0, o.z]);
+    Object.assign(p, { a: null, place: [o.x, 0, o.z], base: o.base ?? null, told: o.told });
+    M.guests.set(p.id, p);
+  });
+  r.place(0, 0.02, 0, 0);
+  for (let t = 0; t < 1; t += DT) r.step(DT, {}, flat);
+  r.body.v[0] = v;
+  for (const q of r.wheels) q.spin = v / q.r;
+  const all = [...M.guests.values()],
+    met = new Set(),
+    world = { ...flat, bodies: () => list };
+  if (horn) M.gesture('horn', true);
+  let least = v;
+  for (let t = 0; t < secs; t += DT) {
+    list.length = 0;
+    const b = r.body;
+    bodies(M, b.p[0], b.p[2], S.size[0] / 2 + 6, list);
+    r.step(DT, b.p[0] < stop ? { gas: 0.35 } : { hand: 1, back: r.speed > 0.5 ? 1 : 0 }, world);
+    for (const e of r.events.splice(0)) if (e.kind === 'person') met.add(e.who);
+    if (b.p[0] < stop) least = min(least, hypot(b.v[0], b.v[2]));
+    Object.assign(me, {
+      x: b.p[0] - b.R[0] * S.cg[0],
+      z: b.p[2] - b.R[2] * S.cg[0],
+      vx: b.v[0],
+      vz: b.v[2],
+      yaw: atan2(b.R[0], -b.R[2]),
+    });
+    M.step(DT, t);
+    each?.(t, all, me, r);
   }
-  console.log(
-    `${id}: 200 crashes, ${falls} falls, ${far} through the wall, ${close} got up closer than half a metre, ${lies} still lying, ${jump} jumps`,
-  );
-  bad += far + close + lies + jump;
+  return { all, met, said, least, r, M };
 }
-if (bad) throw new Error('crash: ' + bad + ' faults');
-console.log('crash ok');
+const row = (seed, k = 10, wide = 0.6) =>
+  Array.from({ length: k }, (_, i) => ({ x: 14 + i * 4.2, z: (dice(seed, i, 5) * 2 - 1) * wide }));
+
+test('a tuk-tuk at 15 m/s through ten people: they fall, all stand again, it drives on', () => {
+  let falls = [],
+    keeps = 1,
+    longest = 0,
+    fastest = 0;
+  for (let k = 0; k < 40; k++) {
+    const down = new Map(),
+      was = new Map();
+    const q = drive('tuktuk', 15, row(k), {
+      seed: k,
+      each(t, all) {
+        for (const p of all) {
+          if (p.fall?.f.keys) down.set(p.id, down.get(p.id) ?? { from: t });
+          const d = down.get(p.id);
+          if (d && !d.to && (!p.fall || p.fall.phase === 'brush')) ((d.to = t), (longest = max(longest, t - d.from)));
+          const old = was.get(p);
+          if (old) fastest = max(fastest, hypot(p.x - old[0], p.z - old[1]) / DT);
+          was.set(p, [p.x, p.z]);
+        }
+      },
+    });
+    falls.push(down.size);
+    for (const d of down.values()) assert.ok(d.to, 'somebody stays on the ground');
+    keeps = min(keeps, q.least / 15);
+  }
+  falls.sort((a, b) => a - b);
+  if (loud) console.log('fall:', falls.join(' '), '| keeps', keeps.toFixed(2), '| up after', longest.toFixed(1), 's | fastest', fastest.toFixed(1), 'm/s'); // prettier-ignore
+  assert.ok(falls[4] >= 8, 'too few fall: ' + falls);
+  assert.ok(keeps > 0.7, 'it keeps only ' + keeps);
+  assert.ok(longest < 12, 'so long on the ground: ' + longest);
+  assert.ok(fastest < 24, 'somebody is moved at a jump: ' + fastest);
+});
+
+test('children, monks, whoever prays or belongs to a story are never touched', () => {
+  const KIND = [
+    { who: { role: 'monk' } },
+    { who: { age: 'child', role: 'school', close: false } },
+    { base: 'pray' },
+    { told: true },
+  ];
+  for (let k = 0; k < 200; k++) {
+    const id = ['tuktuk', 'sedan', 'scooter', 'bus'][k % 4],
+      people = row(k, 8, 1.2).map((o, i) => ({ ...o, ...KIND[(i + k) % 4] }));
+    const q = drive(id, 5 + 20 * dice(k, 7), people, {
+      seed: k,
+      secs: 5,
+      each(t, all, me) {
+        for (const p of all) {
+          assert.ok(!p.fall, 'one of them falls');
+          const out = max(abs(p.x - me.x) - me.size[1], abs(p.z - me.z) - me.size[0]);
+          if (abs(Math.sin(me.yaw)) > 0.999) assert.ok(out > 0.15, `${id}: one of them ${out.toFixed(2)} m from it`);
+        }
+      },
+    });
+    assert.equal(q.met.size, 0);
+    assert.ok(q.all.every(spared));
+  }
+});
+
+test('nobody lies under the wheels, whatever hits them', () => {
+  const deep = {};
+  for (const id of ['tuktuk', 'sedan', 'scooter', 'bus', 'pickup'])
+    for (let k = 0; k < 12; k++)
+      drive(id, 6 + 24 * dice(k, 8), row(k, 8, 0.9), {
+        seed: k,
+        secs: 6,
+        each(t, all, me) {
+          for (const p of all) {
+            if (!p.fall || p.fall.phase === 'air') continue;
+            const u = me.size[1] - abs(p.x - me.x),
+              w = me.size[0] - abs(p.z - me.z);
+            if (abs(Math.sin(me.yaw)) > 0.999) deep[id] = max(deep[id] ?? -9, min(u, w));
+          }
+        },
+      });
+  if (loud) console.log('deepest under it, metres:', deep);
+  for (const id in deep) assert.ok(deep[id] < 0.05, `${id}: ${deep[id]}`);
+});
+
+test('at walking pace nobody falls, and whoever hears the horn gets away', () => {
+  let slow = 0,
+    warned = 0;
+  for (let k = 0; k < 20; k++) {
+    slow += drive('tuktuk', 2, row(k, 4), { seed: k, secs: 8, stop: 12 }).all.filter((p) => p.falls).length;
+    warned += drive('tuktuk', 11, row(k, 6), { seed: k, secs: 6, horn: true }).all.filter((p) => p.falls).length;
+  }
+  if (loud) console.log('fallen at 2 m/s:', slow, 'of 80; at 11 m/s with the horn:', warned, 'of 120');
+  assert.equal(slow, 0);
+  assert.ok(warned < 30);
+});
+
+test('a scooter wobbles and stays up; those near by look, step back and say something', () => {
+  const by = [{ x: 14, z: 0 }, { x: 14, z: 3 }, { x: 16, z: -3 }], // prettier-ignore
+    q = drive('scooter', 10, by, { secs: 9 });
+  assert.equal(q.met.size, 1);
+  assert.ok(!q.r.down, 'the scooter fell');
+  assert.ok(q.least > 7);
+  const [hurt, a, b] = q.all;
+  assert.ok(hurt.falls === 1 && !a.falls && !b.falls);
+  assert.ok(q.said.some(([, s]) => s === 'shock') && q.said.some(([id, s]) => id === hurt.id && s === 'knocked'));
+});
+console.log(`crash: ${n} ok`);
