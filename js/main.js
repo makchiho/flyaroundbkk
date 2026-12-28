@@ -321,8 +321,12 @@ async function boot() {
     if (!home() || !h || h.ready || P.has('nohero') || Math.hypot(e.x - 700, e.z) > 4000) return 1;
     let K = Object.values(h.kits).filter((k) => k.at); // the places outside the district have none
     if (near) {
-      const by = K.filter((k) => Math.hypot(k.at[0] - e.x, k.at[1] + e.z) < FIRST);
-      if (K.length && by.length) K = by;
+      const by = E.Q.slim
+        ? Object.keys(h.kits).filter((n) => h.kits[n].at && h.first(n)).map((n) => h.kits[n]) // prettier-ignore
+        : K.filter((k) => Math.hypot(k.at[0] - e.x, k.at[1] + e.z) < FIRST);
+      // on phones the others are not begun before the first picture: whoever waited for them would wait for ever
+      if (!by.length && K.length && E.Q.slim) return 1;
+      if (by.length) K = by;
     }
     if (near && K.length && K.every((k) => k.stat?.finish !== undefined)) return 1;
     return K.length
@@ -421,6 +425,7 @@ async function boot() {
         bar(1, 'Opening the view');
         E.Q.jobs = raised() === 1 ? pace : 8; // the rest of the district goes up in view, briskly
         E.Q.early = false;
+        apart.first = null;
         setTimeout(() => $('#load video, #load img')?.remove(), 2500);
         shown = true;
         mark(`in-${[10, 20, 40, 80, 160].find((s) => spent < s * 1000) || 'more'}`);
