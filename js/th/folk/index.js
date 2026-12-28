@@ -17,7 +17,7 @@ import { KNEELS } from './temple.js';
 import { fit } from './fit.js';
 import { Stir } from './stir.js';
 import { lamps } from './lamps.js';
-import { Company } from './company.js';
+import { Company, covers } from './company.js';
 import { Things } from './things.js';
 import { Aboard } from './aboard.js';
 import * as traffic from '../../traffic.js';
@@ -291,8 +291,7 @@ function step(dt) {
   for (const p of list) {
     const gone =
       shoulder &&
-      !p.with &&
-      !(filmed && p.told) &&
+      covers(p, filmed) &&
       p.far < 6 &&
       (Math.hypot(p.x - eye.x, p.z - eye.z) < lens ||
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));

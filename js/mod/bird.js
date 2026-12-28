@@ -28,7 +28,7 @@ let ctx,
   mods = null,
   hand = { x: 0, y: 0, flap: 0, dive: 0, land: false, lookX: 0, lookY: 0, idle: 0 },
   read = null; // gives the hand its orders; see Stick in controls.js
-export const onChange = []; // called with 'enter', 'leave', 'steer', 'glide', 'perch', 'away', 'nowhere'
+export const onChange = []; // called with 'enter', 'leave', 'steer', 'glide', 'perch', 'away', 'nowhere', 'down'
 const tell = (w) => onChange.forEach((f) => f(w));
 export const input = (f) => (read = f);
 
@@ -207,6 +207,7 @@ export function from(p, yaw, v) {
 }
 export function leave() {
   if (!on) return;
+  down = 0;
   const { C } = ctx,
     c = E.camera;
   on = draw.bird.on = false;
@@ -234,13 +235,38 @@ export function glide() {
 /** set by js/play/index.js: seat(matrix, steer, dt) -> true, the player's own body sits at the bars; getting off. down() -> true: it is on its way to wherever one can stand below; off() -> true: somebody has got off */
 export const ways = { down: null, off: null, going: null, seat: null };
 /** there is no place to land down there: js/play/index.js finds that out a few pictures later at times */
-export const nowhere = () => tell('nowhere');
+export const nowhere = () => (down > 0 || high() ? sink() : tell('nowhere'));
+// Asked to land from high up it comes down by itself, looking for a place on the way. Boost, or steering up, ends that
+const high = () => F.S.height > 40;
+let down = 0, // seconds left for it
+  ask = 0; // until it is asked again whether there is a place now
+function sink() {
+  if (down > 0) return;
+  down = 40;
+  ask = 0.5;
+  tell('down');
+}
+const glideDown = { x: 0, y: 0, flap: 0, dive: 0 };
+function sinking(dt) {
+  if (F.S.mode !== 'air' || F.S.auto || hand.flap || hand.y > 0.25) return ((down = 0), hand);
+  if ((down -= dt) <= 0) return (tell('nowhere'), hand);
+  if ((ask -= dt) <= 0) {
+    ask = 0.7;
+    // (what it answers later comes through nowhere() and only means: further down)
+    if (F.S.height < 240) ways.down ? ways.down() : F.land();
+  }
+  const h = F.S.height;
+  glideDown.x = hand.x;
+  glideDown.y = h > 150 ? -0.95 : h > 60 ? -0.6 : h > 25 ? -0.3 : 0;
+  glideDown.dive = h > 150 ? 0.6 : 0;
+  return glideDown;
+}
 /** Come down, or where it stands already get off; without js/play/ on the nearest roof, or leave it again */
 export function land() {
   if (!on) return;
   if (F.S.auto) steer();
   if (F.S.mode === 'perch') ways.off?.() || F.takeOff();
-  else if (F.S.mode === 'air' && !(ways.down ? ways.down() : F.land())) nowhere();
+  else if (F.S.mode === 'air' && !down && !(ways.down ? ways.down() : F.land())) nowhere();
 }
 export const current = { place: '', height: 0, kmh: 0 };
 let mode = '';
@@ -248,7 +274,7 @@ function pilot(dt) {
   if (read) read(dt, hand);
   const S = F.S;
   if (hand.land) land();
-  F.step(dt, hand);
+  F.step(dt, down > 0 ? sinking(dt) : hand);
   if (S.mode !== mode) {
     if (S.mode === 'perch') tell('perch');
     else if (mode === 'perch') tell('away');

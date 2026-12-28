@@ -334,8 +334,9 @@ function move(to, o = {}) {
   const open = pin && (pin.of.point || pin.of.deck !== undefined);
   if (pin && !open && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))
     ((how.y = p.y ?? high(p.E, p.N)), (pin = null));
-  // across the country the frames have to come along first
-  if (far > 2500 && play.jump) {
+  // across the country the frames have to come along first. Whoever is on their way still and is sent on (into the scene that a story is taken
+  // up again with) goes the same way: the last journey counts, or the first would end after it, in the old seat
+  if ((far > 2500 || travels()) && play.jump) {
     const mine = (under = Date.now()),
       there = () => under === mine && (under = 0);
     Promise.resolve(
@@ -1077,7 +1078,17 @@ function scene(spec, run) {
       if (a) ((a.extra = true), (a.on = at.point || at.deck !== undefined ? at : null));
     }
   }
-  if (!at && play.mode === 'foot') apart(Object.keys(spec.cast ?? {}));
+  if (!at && play.mode === 'foot') {
+    apart(Object.keys(spec.cast ?? {}));
+    // who stands turns all of themselves to whoever has come, not only the head: the camera counts on their face
+    for (const id in spec.cast ?? {}) {
+      const a = actors.get(id);
+      if (!a || a.sits || a.with || cast(id)?.animal) continue;
+      const to = atan2(me.E - a.E, me.N - a.N),
+        off = turn(to - (a.yaw ?? to));
+      if (abs(off) > 0.4) a.turns = to - Math.sign(off) * 0.15;
+    }
+  }
   const s = new Stage(eyeOf, { ...spec, cast: spec.cast ?? {} }, lines);
   W.stage = s;
   if (spec.pass) railway();
@@ -1470,11 +1481,19 @@ export function painted(share) {
 }
 /** What a step has the player carry in both arms (`load`), or what lies there to be picked up (`lies`: [what, where]) */
 let burden = null;
+// at: a place, or [right, ahead, up, turned] of the place of the scene, for what is set into a wall there
 function lug(what, at) {
   walk.manner.lug = !!what && !at && play.mode === 'foot';
   if (burden && burden !== what) things.wear(burden, null);
   burden = what;
   if (!what) return;
+  if (Array.isArray(at)) {
+    const p = W.stage?.spec.at && W.at(W.stage.spec.at);
+    if (!p) return things.wear(what, null);
+    const [e, n] = side(p.yaw, at[0], at[1]),
+      [x, z] = toScene(p.E + e, p.N + n);
+    return things.wear(what, { x, y: high(p.E, p.N, p.y) + at[2], z, turn: [0, PI - p.yaw + (at[3] ?? 0) * RAD, 0], size: 1 });
+  }
   if (at) {
     const p = W.at(at),
       [x, z] = toScene(p.E, p.N);
