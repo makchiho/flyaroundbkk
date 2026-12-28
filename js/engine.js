@@ -1,5 +1,6 @@
 // Renderer: tile streaming, cached sun shadows, sky, river mirror and the post chain.
 import { learn, measure, sparing as inStretches } from './stretch.js';
+import * as behind from './behind.js';
 import * as ME from './engine.js'; // this file as others see it
 import { grab, blob, again as retry } from './data.js';
 import * as THREE from 'three';
@@ -783,10 +784,46 @@ const level = (o, size) => {
   for (const [s, q] of o.steps) if (s <= size) g = q;
   return g;
 };
-// before the picture or the mirror is drawn: detail smaller than about a pixel is left out
+// A shape so wide that the eye is always within it, a whole district or its ground, would be drawn in full to its far end: there its first lighter copy
+// is drawn from where its detail is too small to see, each stretch by its own distance (js/stretch.js). from: metres
+function shareOut(o, from) {
+  const { a } = o;
+  if (!o.far) {
+    const m = (o.far = new THREE.Mesh(o.steps[1][1], a.material));
+    m.name = a.name;
+    m.matrixAutoUpdate = false;
+    m.renderOrder = a.renderOrder;
+    inStretches(m);
+    a.userData.band = [0, 0];
+    m.userData.band = [0, Infinity];
+    a.addEventListener('removed', () => m.removeFromParent());
+  }
+  const m = o.far;
+  if (a.parent && !m.parent) a.parent.add(m);
+  m.userData.stays = a.userData.stays;
+  m.matrix.copy(a.matrix);
+  m.matrixWorld.copy(a.matrixWorld);
+  m.visible = a.visible;
+  m.material = a.material; // it goes when the shape goes (js/fell.js)
+  a.userData.band[1] = m.userData.band[0] = from;
+}
+const WIDE = 900; // metres
+// before the picture or the mirror is drawn: detail smaller than about a pixel is left out, on phones, whose dots are finer than the eye, than two
 function thinOut(eye, mirror) {
-  const px = (Math.tan((camera.fov * Math.PI) / 360) * 2) / Math.min(T.h || 1080, 1200);
-  for (const o of thinned) o.a.geometry = level(o, o.g.boundingBox.distanceToPoint(eye) * px * (mirror ? 2.5 : o.keen || 1.15));
+  const px = (Math.tan((camera.fov * Math.PI) / 360) * 2) / Math.min(T.h || 1080, 1200),
+    keen = Q.slim ? 2 : 1.15;
+  for (const o of thinned) {
+    const d = o.g.boundingBox.distanceToPoint(eye);
+    o.a.geometry = level(o, d * px * (mirror ? 2.5 : o.keen || keen));
+    if (o.wide === undefined && o.steps.length > 1) {
+      const { min, max } = o.g.boundingBox;
+      o.wide = Math.max(max.x - min.x, max.z - min.z) > WIDE && Object.hasOwn(o.a, 'onBeforeRender') && o.g.index.count > 60000;
+    }
+    if (!o.wide) continue;
+    if (mirror || d > 0) {
+      if (o.far) ((o.far.visible = false), (o.a.userData.band[1] = Infinity));
+    } else shareOut(o, o.steps[1][0] / (px * keen));
+  }
 }
 
 // ---- one 1250 m cell ----
@@ -907,7 +944,7 @@ class Cell {
   }
   // before the picture or the river's mirror is drawn: only what can be seen in it
   pose(mirror) {
-    const on = cone.intersectsBox(this.space),
+    const on = cone.intersectsBox(this.space) && !behind.covers(this.space, 25), // (25: trees)
       d = this.d,
       // away from the banks only tall buildings can show in the water
       // and in a pond only what rises a degree over the land, or stands near
@@ -2536,13 +2573,14 @@ class Quarter {
     const [i, j] = k.split('_').map(Number),
       [x, z] = fileXY(k),
       [lo, hi] = D.ag ? span(D.ag) : [0, 0],
+      most = D.b.reduce((h, v, k) => (k % 4 === 1 && v > h ? v : h), 0), // the tallest house
       s = {
         D,
         i,
         j,
         on: true,
         lacks: null,
-        box: new THREE.Box3(new V3(x - 2700, lo - 50, z - 2700), new V3(x + 2700, hi + 450, z + 2700)),
+        box: new THREE.Box3(new V3(x - 2700, lo - 50, z - 2700), new V3(x + 2700, hi + 15 + most / 20, z + 2700)),
       };
     // places within the file become places within the square
     const { n } = this,
@@ -2585,7 +2623,7 @@ class Quarter {
   move(dx, dz) {
     this.u.uCell.value.x += dx;
     this.u.uCell.value.y += dz;
-    for (const { box } of this.sets) for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
+    for (const { box } of [...this.sets, { box: this.room }]) for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
     const c = this.o?.g.boundingSphere.center;
     if (c) ((c.x += dx), (c.z += dz));
   }
@@ -2593,7 +2631,7 @@ class Quarter {
     this.old = false;
     const L = this.sets.flatMap((s) => (s.on ? s : s.lacks ? { ...s, D: this.left(s) } : [])),
       n = L.reduce((n, s) => n + s.D.a.length, 0),
-      room = new THREE.Box3(),
+      room = (this.room = new THREE.Box3()),
       at = { aA: new Uint16Array(n), aB: new Uint16Array(n) };
     if (L.some((s) => s.D.ag)) at.aG = new Float32Array(n / 2);
     let i = 0;
@@ -2834,6 +2872,7 @@ export function water({ top, bank, quay }) {
       const g = plain(q, null);
       if (q.u) g.setAttribute('aU', new THREE.BufferAttribute(q.u, 1));
       g.computeBoundingSphere();
+      g.computeBoundingBox();
       return frugal(g, true); // whoever read them above has copies
     },
     tops = top.map(geo);
@@ -2976,13 +3015,17 @@ export function frame(dt, focus, dist) {
   camera.projectionMatrix.elements[9] += (jit.y * 2) / T.h;
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   ivp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
+  behind.look(camera);
   posed(camera, false);
   for (const f of hooks.under) f(e);
   land.draw?.({ renderer, camera, focus, dist });
+  for (const q of quarters.values()) if (q.o) behind.drop(q.o.a, q.room);
+  for (const o of shores.concat(banks)) behind.drop(o, o.geometry.boundingBox, o.matrixWorld.elements[12], o.matrixWorld.elements[14]);
   renderer.setRenderTarget(T.main);
   renderer.setClearColor(0, 1);
   renderer.clear();
   renderer.render(scene, camera);
+  behind.done();
   stat.calls = renderer.info.render.calls;
   stat.tris = renderer.info.render.triangles;
   px.set(1 / T.w, 1 / T.h);

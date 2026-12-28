@@ -2,6 +2,7 @@
 // (the eye, the sun's map, the mirror of a pond) looks which boxes it can see and has those stretches drawn in a single call
 // (WEBGL_multi_draw; a card without it draws everything, as before). Order, buffers and programs stay as they are.
 import * as THREE from 'three';
+import { looking, hides } from './behind.js';
 const EACH = 128 * 3, // corners in a stretch
   LEAST = 6000 * 3, // smaller shapes are drawn whole
   REACH = 2, // metres that a shader may move a corner
@@ -16,7 +17,14 @@ let multi = null, // the graphics card's call for several stretches
   from = new Int32Array(512),
   many = new Int32Array(512),
   planes = 20,
-  now = null; // boxes of the shape about to be drawn, tested by `side`
+  now = null, // boxes of the shape about to be drawn, tested by `side`
+  veil = false, // and by what stands before them (js/behind.js): there the boxes are moved so far
+  offX = 0,
+  offY = 0,
+  offZ = 0,
+  band = null, // [from, to]: only what lies so many metres from the eye, on the map
+  eyeX = 0,
+  eyeZ = 0;
 const side = new Float64Array(20); // five planes in the shape's own metres; the far one never matters
 const longer = (o) => {
   const q = new Int32Array(o.length * 2);
@@ -77,11 +85,18 @@ function before(r, scene, camera, g, m) {
   now = (stretches.on && this.frustumCulled && known.get(g.index)) || null;
   if (!now) return;
   M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(this.matrixWorld);
-  const cell = m.uniforms?.uCell?.value;
+  const cell = m.uniforms?.uCell?.value,
+    w = this.matrixWorld.elements;
+  veil = looking(camera);
+  band = this.userData.band;
+  if (band) ((eyeX = camera.matrixWorld.elements[12]), (eyeZ = camera.matrixWorld.elements[14]));
+  [offX, offY, offZ] = [w[12], w[13], w[14]];
   if (cell) {
     let part = moved.get(m);
     if (part === undefined) moved.set(m, (part = m.vertexShader.includes(HALF) ? 0.5 : m.vertexShader.includes(FLAT) ? 0 : -1));
     if (part < 0) return void (now = null); // moved in a way not known here
+    offX += cell.x + cell.z * part;
+    offZ += cell.y - cell.z * part;
     M.multiply(T.makeTranslation(cell.x + cell.z * part, 0, cell.y - cell.z * part));
   }
   const e = M.elements;
@@ -93,6 +108,8 @@ function before(r, scene, camera, g, m) {
   }
 }
 const after = () => (now = null);
+/** for the tools: six numbers a stretch, the middle and half its size */
+export const boxesOf = (g) => known.get(g.index);
 /** o draws only what is in sight of its shape, if that is a large one. For shapes whose shader leaves the corners within REACH of where the arrays
  *  have them; tools/dev/sky/corners.js proof() tells. Whoever sets an onBeforeRender of their own later calls this one from it */
 export function sparing(o) {
@@ -118,7 +135,17 @@ const seen = (s) => {
     )
       return false;
   }
-  return true;
+  if (band) {
+    // what lies across the border is drawn by both, and there is no gap between them
+    const x = Math.abs(now[b] + offX - eyeX),
+      z = Math.abs(now[b + 2] + offZ - eyeZ),
+      p = now[b + 3],
+      q = now[b + 5],
+      u = Math.max(x - p, 0),
+      v = Math.max(z - q, 0);
+    if ((x + p) * (x + p) + (z + q) * (z + q) < band[0] * band[0] || u * u + v * v > band[1] * band[1]) return false;
+  }
+  return !(veil && hides(now[b] + offX, now[b + 1] + offY, now[b + 2] + offZ, now[b + 3], now[b + 4], now[b + 5]));
 };
 /** once, before anything is drawn */
 export function learn(gl) {
