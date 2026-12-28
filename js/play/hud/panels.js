@@ -265,6 +265,33 @@ export function panels({ me, S, ctx, hud }) {
     [me.E, me.N] = toCountry(p.x, p.z);
     showMap();
   });
+  // in the air as on the ground: Esc is the menu, and "Map" the map. The page's own keys would throw one back to the start
+  const air = () => S.root.classList.contains('air') && !S.root.hidden && !open;
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (
+        e.key !== 'Escape' ||
+        e.repeat ||
+        !air() ||
+        /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) ||
+        document.querySelector('dialog[open], #go .chosen')
+      )
+        return;
+      if (document.body.classList.contains('clean')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showMenu();
+    },
+    true,
+  );
+  const leave = page('map').onclick;
+  page('map').onclick = (e) => {
+    if (!air()) return leave?.(e);
+    const { p } = ctx.mods.bird.state;
+    [me.E, me.N] = toCountry(p.x, p.z);
+    showMap();
+  };
   S.$('mini').onclick = () => showMap();
   // the word Map beside those for flying opens the same map as everywhere else, and the flight waits. (It used to leave the flight, and with it the story)
   if (page('map')) page('map').onclick = () => showMap();
@@ -394,6 +421,8 @@ export function panels({ me, S, ctx, hud }) {
       anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
       drive: away('drive'),
       fly: () => page('fly')?.click(),
+      friends: () => play.online ?? (ctx.mods?.missions?.init ? null : undefined), // (the stories are set up after the company)
+      together: () => showMenu('together'),
       async go_on() {
         const [E1, N1, yaw, mode, ride] = kept.last,
           w = await desk.where(E1, N1).catch(() => null);

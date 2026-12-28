@@ -165,7 +165,8 @@ export function storyBoard(root, box) {
       if (l || a)
         box.show(
           {
-            name: who((a || l).who),
+            // (the lamp lights): nobody says that
+            name: !a && l.who === 'crowd' && /^\(.*\)$/.test(l.en) ? '' : who((a || l).who),
             words: own(a || l),
             second: other(a || l),
             side: l?.side === 'radio' ? 'radio' : '',

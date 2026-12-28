@@ -93,6 +93,8 @@ export function together(box, api) {
         kept.told.together = 1;
         keep();
         if (!alone) O.meet();
+        // straight from the link: the first page says who is there and leads to them
+        if (!alone && O.room && (play.mode === 'fly' || play.mode === 'map')) return api.close();
         else {
           if (O.invited) O.leaveRoom();
           O.setAlone(true);
@@ -122,7 +124,8 @@ export function together(box, api) {
     if (O.on) return t('people_out', { n: Math.max(0, (O.many ?? O.near.length + 1) - 1) });
     return O.state === 'alone' ? t('on_joining') : STATES.has(O.state) ? t('on_' + O.state) : t('not_there');
   };
-  let timer = 0;
+  let timer = 0,
+    many = 0;
   const draw = () => {
     const lead = text(stand(), 'lead'),
       name = el(
@@ -141,7 +144,12 @@ export function together(box, api) {
     );
     // it changes while one reads; the rest stays as it is, somebody may be typing a code
     clearInterval(timer);
-    timer = setInterval(() => (lead.isConnected ? lead.textContent !== stand() && (lead.textContent = stand()) : clearInterval(timer)), 700); // prettier-ignore
+    many = O.near.length;
+    timer = setInterval(() => {
+      if (!lead.isConnected) return clearInterval(timer);
+      if (many !== O.near.length && !box.contains(document.activeElement)) return draw(); // somebody has come or gone
+      if (lead.textContent !== stand()) lead.textContent = stand();
+    }, 700);
   };
   if (O.invited || (!O.met && !kept.told.together)) first();
   else draw();

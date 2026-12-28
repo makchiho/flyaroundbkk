@@ -418,19 +418,19 @@ function safety(dt, i, v, fast) {
     if (good.length > 8) good.shift();
   }
   // the pedal down for two seconds and not a metre further (a wall is worked round by itself before that, see swing() in wheels-thing.js): on
-  // an island, against a wall, over a kerb. Another car is pushed out of the way, and takes a little longer
+  // an island, against a wall, over a kerb. Whoever can simply go the other way is left alone longer. Another car is pushed out of the way, and takes a little longer
   const push = I.brake ? 0 : I.gas > 0.5 ? 1 : I.back > 0.5 ? -1 : 0;
   if (!on.hung || hypot(x - on.hung.x, z - on.hung.z) > 1 || on.phase !== 'go') on.hung = { x, z, t: 0 };
-  else if (push) on.hung.t += ahead(x, z, cos(b.heading) * push, -sin(b.heading) * push) ? dt / 2.5 : dt;
-  if (on.hung.t > 2.2) {
+  else if (push && fast < 0.7) on.hung.t += ahead(x, z, cos(b.heading) * push, -sin(b.heading) * push) ? dt / 2.5 : dt;
+  if (on.hung.t > 2.2 && (on.hung.t > 6 || !clear(-push))) {
     on.hung = null;
     say('Free again', 'หลุดแล้ว');
     return loose();
   }
   on.sunk = !S.water && rig.wading > 0.95 ? (on.sunk || 0) + dt : 0;
   const under = solid.ground(x, z, y + 1).y - y;
-  // set down before the street was there: now it lies above the middle of the vehicle, and that is where it belongs
-  on.buried = !S.water && under > 0.25 && under < 2.2 && fast < 2 ? (on.buried || 0) + dt : 0;
+  // set down before the street was there, or before a place had levelled the land: now the wheels are deep in it, and on top is where it belongs
+  on.buried = !S.water && under + S.cg[1] > 0.3 && under < 2.2 && fast < 2 ? (on.buried || 0) + dt : 0;
   if (on.buried > 0.4) {
     on.buried = 0;
     rig.place(x, y + under + 0.05, z, b.heading);
@@ -439,6 +439,20 @@ function safety(dt, i, v, fast) {
     say('That was the water', 'ตกน้ำแล้ว');
     back();
   } else if ((under > 6 && solid.ready(x, z, 6)) || y < -400 || !Number.isFinite(x)) back();
+}
+// all wheels on the ground and nothing in the way for two metres ahead (1) or behind (-1)
+const C = [0, 0, 0];
+function clear(way) {
+  const { rig, S, stand } = on;
+  if (S.water || !way || rig.down || !rig.wheels.every((w) => w.on)) return false;
+  const w = S.size[1] / 2;
+  for (const u of [0.7, 1.4, 2])
+    for (const q of S.two ? [0] : [-w * 0.6, w * 0.6]) {
+      const [x, y, z] = rig.body.at([way * (S.size[0] / 2 + u - w * 0.4), 0, q]),
+        o = solid.push(x, z, w * 0.4, y + 0.3, 1, C, stand);
+      if (abs(o[0]) + abs(o[1]) > 0.02) return false;
+    }
+  return true;
 }
 // hangs fast: onto the street beside it, along the street. With none there, or if that is where it hangs, back to where it last drove well
 function loose() {

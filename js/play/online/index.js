@@ -13,12 +13,12 @@ import { Together, fare } from './together.js';
 import * as others from './others.js';
 import * as solid from '../solid.js';
 import * as ride from './ride.js';
-import { Knocks, Answer } from './crash.js';
+import { Knocks, Answer, turn } from './crash.js';
 import { beds } from '../sleep.js';
 
 // ---- where the server is ----
-// Empty: there is none, everybody plays alone and the menu does not mention it. Once server/ is deployed: 'wss://...workers.dev'
-export const SERVER = '';
+// Empty: there is none, everybody plays alone and the menu does not mention it. No line is opened before somebody presses "Play together"
+export const SERVER = 'wss://flyaroundbkk-online.pk-code-pk.workers.dev';
 const query = new URLSearchParams(globalThis.location?.search ?? '').get('online'),
   here = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname ?? ''),
   url = query === 'no' ? '' : here && /^\d+$/.test(query ?? '') ? `ws://127.0.0.1:${query}` : SERVER;
@@ -340,7 +340,7 @@ function visits(o, w) {
     o.wished = now;
     if (S.quiet || question || hud?.story || play.mode === 'map' || no.has(o.tag) || !o.look || now < (o.hush ?? 0)) return;
     const n = nameOfOther(o);
-    question = { visit: true, by: o, name: n, words: words(`${n.en} wants to come to you`, `${n.th} ขอมาหาคุณ`), till: now + 15000, answer: (yes) => (yes ? ((question = null), net.visit(o, 1)) : refuse()) }; // prettier-ignore
+    question = { visit: true, by: o, name: n, words: words(`${n.en} wants to come to you`, `${n.th} ขอมาหาคุณ`), till: now + 25000, answer: (yes) => (yes ? ((question = null), net.visit(o, 1)) : refuse()) }; // prettier-ignore
   } else if (visiting?.o === o) {
     const late = now > visiting.till;
     visiting = null;
@@ -581,12 +581,16 @@ export const online = {
   visit(id) {
     const o = known(id);
     if (!o?.friend || no.has(o.tag)) return false;
-    if (visiting && clock.now() < visiting.till - 9000) return (hint('One moment', 'แป๊บนึงนะ', 2), true);
-    visiting = { o, till: clock.now() + 20000 };
+    if (visiting && clock.now() < visiting.till - 19000) return (hint('One moment', 'แป๊บนึงนะ', 2), true);
+    visiting = { o, till: clock.now() + 30000 };
     net.visit(o);
     const n = nameOfOther(o);
     hint(`${n.en} is asked whether you may come`, `กำลังถาม ${n.th} ว่าไปหาได้ไหม`);
     return true;
+  },
+  /** the name of the friend who is being asked just now, or null */
+  get asking() {
+    return visiting && clock.now() < visiting.till ? nameOfOther(visiting.o) : null;
   },
   /** a seat in the vehicle of somebody, the first that is free */
   sit(id) {
@@ -606,7 +610,13 @@ export const online = {
     net.bump(o, ix, iz, at?.along, at?.side);
     if (mine) knocks.mine(o.tag, mine[0], mine[1], t);
     // here they give way at once, until their own page says what became of them
-    if (o.view?.id && !o.host) (o.answer ??= new Answer()).knock(ix, iz, t, (net.took ?? 200) + (o.track.delay ?? 200));
+    if (o.view?.id && !o.host) {
+      const [hl, hw] = others.halfOf(o.view.id),
+        a = Math.PI / 2 - o.view.yaw,
+        [l, s] = [(at?.along ?? 0) * hl, (at?.side ?? 0) * hw],
+        w = turn(ix, iz, l * Math.cos(a) + s * Math.sin(a), s * Math.cos(a) - l * Math.sin(a), hl * 2, hw * 2);
+      (o.answer ??= new Answer()).knock(ix, iz, t, (net.took ?? 200) + (o.track.delay ?? 200), w);
+    }
   },
   // for trains, ferries and planes that are at the same place for everybody: carrier(id) -> Matrix4 to scene metres or null;
   // aboard() -> null or { id: whole number, x, y, z, yaw } where I am in there, in its own axes

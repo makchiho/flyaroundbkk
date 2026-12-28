@@ -66,17 +66,23 @@ await p.addInitScript(() => {
   window.go = (n) => ((window.PLAY = n), new Promise((ok) => { let idle = 0; const w = () => ((idle = held.length ? 0 : idle + 1), window.PLAY <= 0 || idle > 100 ? ok() : setTimeout(w, 5)); w(); })); // prettier-ignore
 });
 await p.goto(`http://localhost:8800/${co}/index.html?${opt('query', '')}`);
-const loaded = p
-  .waitForFunction(() => document.querySelector('#load')?.classList.contains('done') || !document.querySelector('#load'), null, {
-    timeout: 900000,
-  })
-  .then(() =>
-    p.evaluate(() => {
-      window.TIMED = true;
-      window.PLAY = 0;
-    }),
-  )
-  .then(() => console.log(sec(), 'on show'));
+const onShow = () =>
+  p
+    .waitForFunction(
+      () => document.querySelector('#load')?.classList.contains('done') || !document.querySelector('#load'),
+      null,
+      {
+        timeout: 900000,
+      },
+    )
+    .then(() =>
+      p.evaluate(() => {
+        window.TIMED = true;
+        window.PLAY = 0;
+      }),
+    )
+    .then(() => console.log(sec(), 'on show'));
+const loaded = onShow();
 const touch = (type) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(fingers).map(([id, [X, Y]]) => ({ x: X, y: Y, id: +id })) }), // prettier-ignore
   // the browser lifts the finger that is named; one that is merely missing from the list stays down until the last one goes
@@ -137,6 +143,8 @@ async function one(cmd) {
     await p.evaluate(() => ((window.TIMED = true), (window.PLAY = 0)));
     return `st-${shots - 1} ` + (await state());
   }
+  // somebody closes the page and opens it again: what is kept is kept
+  if (what === 'reload') return (await p.reload({ waitUntil: 'commit' }), await onShow(), state());
   if (what === 'type') return (await p.keyboard.type(rest), 'typed');
   if (what === 'js') return JSON.stringify(await p.evaluate((c) => (0, eval)(`(async()=>{${c}})()`), rest));
   if (what === 'shot') {

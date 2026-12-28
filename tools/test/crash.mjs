@@ -93,7 +93,7 @@ test('a tuk-tuk at 15 m/s through ten people: they fall, all stand again, it dri
   }
   falls.sort((a, b) => a - b);
   if (loud) console.log('fall:', falls.join(' '), '| keeps', keeps.toFixed(2), '| up after', longest.toFixed(1), 's | fastest', fastest.toFixed(1), 'm/s'); // prettier-ignore
-  assert.ok(falls[4] >= 8, 'too few fall: ' + falls);
+  assert.ok(falls[4] >= 3 && falls[20] >= 5 && falls[36] <= 9, 'some jump clear, more are hit: ' + falls);
   assert.ok(keeps > 0.7, 'it keeps only ' + keeps);
   assert.ok(longest < 12, 'so long on the ground: ' + longest);
   assert.ok(fastest < 24, 'somebody is moved at a jump: ' + fastest);
@@ -178,12 +178,45 @@ test('at walking pace nobody falls, and whoever hears the horn gets away', () =>
 
 test('a scooter wobbles and stays up; those near by look, step back and say something', () => {
   const by = [{ x: 14, z: 0 }, { x: 14, z: 3 }, { x: 16, z: -3 }], // prettier-ignore
-    q = drive('scooter', 10, by, { secs: 9 });
+    // the first who does not get out of its way in time
+    q = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => drive('scooter', 10, by, { secs: 9, seed })).find((d) => d.met.size);
   assert.equal(q.met.size, 1);
   assert.ok(!q.r.down, 'the scooter fell');
   assert.ok(q.least > 7);
   const [hurt, a, b] = q.all;
   assert.ok(hurt.falls === 1 && !a.falls && !b.falls);
   assert.ok(q.said.some(([, s]) => s === 'shock') && q.said.some(([id, s]) => id === hurt.id && s === 'knocked'));
+});
+test('never more than twelve lie there, and nobody on top of another', () => {
+  let most = 0,
+    close = 0;
+  for (let k = 0; k < 8; k++) {
+    const crowd = Array.from({ length: 60 }, (_, i) => ({ x: 12 + 40 * dice(k, i, 6), z: (dice(k, i, 7) * 2 - 1) * 1.6 }));
+    const q = drive('bus', 16, crowd, {
+      seed: k,
+      each(t, all) {
+        const down = all.filter((p) => p.fall?.f.keys);
+        most = max(most, down.length);
+        const lie = down.filter((p) => p.fall.phase === 'sit');
+        lie.forEach((p, i) => lie.forEach((o, j) => j > i && hypot(p.x - o.x, p.z - o.z) < 0.6 && close++));
+      },
+    });
+    assert.ok(q.all.every((p) => !p.fall));
+  }
+  if (loud) console.log('down at once:', most, '| pictures with two in one place:', close);
+  assert.ok(most <= 12);
+  assert.ok(close < 60, 'in each other: ' + close);
+});
+
+test('whoever sat at a table that flew away stands, and does not sit down in the air', () => {
+  const { M, all } = drive('tuktuk', 0.01, [{ x: 30, z: 9 }, { x: 34, z: 9 }], { secs: 0.1 }); // prettier-ignore
+  for (const p of all) {
+    Object.assign(p, { a: Object.assign(new Float32Array(24), { key: 'x' }), i: 0, mode: 3, base: 'sit', seat: 0.45 });
+    p.at = [p.x, 0, p.z];
+  }
+  M.world.round = (a) => all.find((p) => p.a === a).at;
+  M.unseat(30.5, 9, 1.4);
+  for (let t = 0; t < 12; t += DT) M.step(DT, t);
+  assert.ok(!all[0].seat && all[0].base === null && all[1].seat === 0.45);
 });
 console.log(`crash: ${n} ok`);
