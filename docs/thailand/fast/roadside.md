@@ -63,6 +63,10 @@ Walking through Bangkok on a computer all of this layer (with signs, wires and h
 the garbage collector in it), next `furnish` 8.0. As a phone, asked for 18 h: Bangkok 7.6 at most, a small town 8.0. The 36 ms of a rebuilt square was not seen in these
 minutes; it is not proved gone.
 
+An evening in a minute (Nan as a phone, walking, the hour runs from 17 to 22 in 50 s, shops and stands shut all along the way; `bench.cjs --only nan,walk --names --of 'th/houses|th/roadside|mod/signs'
+--js` with a clock that sets the hour): the longest stretch of this layer 9.9 ms (stands lighting up and shutting), of the near houses 9.2, of the goods outside the shops 7.7; a frame 0.11 ms in the
+middle. The 36 ms of the rebuilt square do not come any more. One run. Do not look for such things with play.js: its still page lets near.js choose 400 times a picture, which looks like 95 ms.
+
 ## What did not pay
 
 - Leaving out every sign seen from behind: boards that stand free are two signs back to back, and their edges grew thinner by day at Siam Square. Now only where the edge is
