@@ -99,6 +99,11 @@ function meets(car, b) {
 const car = { x: 0, y: 0, z: 0, c: 1, s: 0, hl: 0, hw: 0, vx: 0, vz: 0, m: 0, tall: 0 };
 export function strike(rig, S, dt, I) {
   if (S.water) return;
+  const t = performance.now();
+  hit(rig, S, dt, I);
+  stats.strike = performance.now() - t;
+}
+function hit(rig, S, dt, I) {
   const b = rig.body,
     [x, y, z] = b.p,
     now = performance.now();
@@ -280,28 +285,31 @@ function body(no, row, from) {
 }
 function thrown(o, f, s, by) {
   const { t } = o,
-    light = o.kg < 30,
+    small = light(o),
     // a bumper meets it low, a wing mirror or a load higher: what is taller than that turns over it
     y = max(t.p[1] + (t.low || -o.c[1]) + 0.05, min(by.y + 0.52, t.p[1] + o.c[1] * 0.9)),
-    up = o.kg < 8 ? 0.42 : light ? 0.3 : 0.16,
+    up = o.kg < 8 ? 0.42 : small ? 0.3 : 0.16,
     l = hypot(1, up);
   // (it is met where it is, not in the middle: how far beside it chance decides)
   const off = (random() - 0.5) * min(0.5, t.half[0]);
-  t.kick(t.p[0] - f.nx * 0.1 - f.nz * off, y, t.p[2] - f.nz * 0.1 + f.nx * off, f.nx / l, up / l, f.nz / l, s * (by === car ? 1.02 : 0.8), light ? 0.3 : 0.12); // prettier-ignore
+  t.kick(t.p[0] - f.nx * 0.1 - f.nz * off, y, t.p[2] - f.nz * 0.1 + f.nx * off, f.nx / l, up / l, f.nz / l, s * (by === car ? 1.02 : 0.8), small ? 0.3 : 0.12); // prettier-ignore
   // it does not stay in front of the car it was hit by
   const on = t.v[0] * f.nx + t.v[2] * f.nz;
   if (by === car && on < s * 1.04) ((t.v[0] += (s * 1.04 - on) * f.nx), (t.v[2] += (s * 1.04 - on) * f.nz));
   // and it goes head over heels, mostly forwards: the bonnet and the wings meet it as well as the bumper
   const spin =
-    (light ? min(9, s * 0.7) : min(6.5, 1.2 + s * 0.65)) *
+    (small ? min(9, s * 0.7) : min(6.5, 1.2 + s * 0.65)) *
     (random() < 0.75 ? 0.75 + random() * 0.5 : -0.6) *
     (by === car ? 1 : 0.8);
   t.w[0] += f.nz * spin;
   t.w[2] -= f.nx * spin;
   t.w[1] += (random() - 0.5) * min(6, s * 0.4);
-  if (!light) t.v[1] = max(t.v[1], min(3, 0.8 + s * 0.18));
-  if (t.v[1] > 5.5) t.v[1] = 5.5;
+  if (!small) t.v[1] = max(t.v[1], min(3, 0.8 + s * 0.18));
+  t.v[1] = min(t.v[1], high(o));
 }
+// how fast something may go up at most: nothing heavy reaches the first floor, however often it is caught
+const light = (o) => o.kg < 30;
+const high = (o) => (o.kg < 5 ? 5.2 : light(o) ? 3.6 : 2.8);
 const small = new Float32Array(ROW);
 function pieces(n, [name, many, x, y, z, tone, size, exact], from, f, s, by) {
   const no = NAMES.indexOf(name),
@@ -352,6 +360,7 @@ function again(o) {
     into + t.v[0] * f.nx + t.v[2] * f.nz,
     0.2,
   );
+  t.v[1] = min(t.v[1], t.p[1] + t.low > car.y + 0.5 ? 1 : high(o));
   t.p[0] += f.nx * min(f.deep, 0.25);
   t.p[2] += f.nz * min(f.deep, 0.25);
   if (into > 2 && time - o.quiet > 0.5) {

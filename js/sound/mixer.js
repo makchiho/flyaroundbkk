@@ -385,6 +385,8 @@ export function need(key, message, then, soon = false) {
 const sound = (name, k, then, soon) => need(name + '#' + k, { name, k }, then, soon);
 /** has a sound made, for whoever knows that it will be wanted in a moment */
 export const fetch = (name, k = 0) => sound(name, k);
+/** the same, and it stays although nobody hears it, as long as this is said again every few seconds */
+export const hold = (name, k = 0) => ctx && (sound(name, k).used = ctx.currentTime);
 
 // ---- a place in the air ----
 // how a thing at x, y, z is heard: loudness, edge (hertz), side -1..1, echo

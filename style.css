@@ -398,6 +398,17 @@ header p {
 @media (pointer: coarse) {
   .fly #wings {
     display: flex;
+    gap: 10px;
+  }
+  /* on a ground of their own, as the buttons on foot: white words alone are lost over pale roofs and clouds */
+  #wings button {
+    height: 50px;
+    padding: 0 16px;
+    border-radius: 25px;
+    background: rgba(5, 8, 12, 0.34);
+  }
+  #wings button:active {
+    background: rgba(5, 8, 12, 0.62);
   }
   /* where one would land stands over the other three: its words are long, and nothing moves when they change */
   #wings #land {

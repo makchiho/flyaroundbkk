@@ -143,16 +143,19 @@ async function one(cmd) {
     require('fs').writeFileSync(f, await pic(4));
     return f + ' ' + rest + ' ' + (await state());
   }
-  if (what === 'film') {
-    const [n, s] = r.map(Number),
+  // race N S KMH: a film while the hands drive along the way that is shown
+  if (what === 'film' || what === 'race') {
+    const [n, s, kmh] = r.map(Number),
       f = file(),
       L = [],
       says = [];
+    if (what === 'race') await p.evaluate((v) => window.HANDS('pilot', 0, v), kmh);
     for (let i = 0; i < n; i++) {
       L.push((await pic(2)).toString('base64'));
       says.push(await state());
       await go(Math.max(1 / HZ, s - 2 / HZ));
     }
+    if (what === 'race') await p.evaluate(() => window.HANDS(null));
     const q = await x.newPage(),
       cols = n > 4 ? 3 : 2,
       w = Math.round(1560 / cols);
