@@ -6,6 +6,8 @@ first table has not been played.
 | played | on | how far |
 | --- | --- | --- |
 | Jet-Ski Race at Koh Larn (east/champion) | computer | all of it: both scenes line by line, the walk to the jet-ski and the race with real keys (won by 28 m); resumed at the last scene |
+| Durians to Chanthaburi (east/pebble) | computer | the tables on foot, both scenes, the load lost on purpose twice; 3 km of the 8 km drive with real keys |
+| A Storm (east/light) | computer | the first and the last scene |
 
 | where | what was wrong | kind | |
 | --- | --- | --- | --- |
@@ -23,3 +25,7 @@ first table has not been played.
 | pebble | father (96) and son (62) looked like twins | 2 | mended with cloth and a hat; one figure for all old men is for `people` |
 | pebble | a dealer called "The crowd" | 3 | mended |
 | pebble | three marks stand in one line at the tables, their distances over each other | 3 | |
+| light, and a dozen lines in other stories | "(the lamp lights ...)" had "The crowd" as its speaker | 3 | mended in js/play/hud/story.js: what is wholly in brackets is said by nobody |
+| light, pebble | hats sat over the eyes of every old man | 2 | mended, `HEADS` in js/th/folk/extras.js |
+| pebble | began in the storm of whatever was played before | 2 | mended, the sky is set |
+| pebble, Raksakchamul Road at Soi 2 | a car turning out of the side street stood across the player's nose for 150 s, the lane before it empty, until the time was up ([picture](gulf/jam.jpg)) | 2 | sent to `walk` |

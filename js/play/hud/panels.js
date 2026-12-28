@@ -425,6 +425,8 @@ export function panels({ me, S, ctx, hud }) {
       anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
       drive: away('drive'),
       fly: () => page('fly')?.click(),
+      friends: () => play.online ?? (ctx.mods?.missions?.init ? null : undefined), // (the stories are set up after the company)
+      together: () => showMenu('together'),
       async go_on() {
         const [E1, N1, yaw, mode, ride] = kept.last,
           w = await desk.where(E1, N1).catch(() => null);

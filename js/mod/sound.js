@@ -173,8 +173,10 @@ function listen() {
     else if (what === 'quit' || what === 'failed') cue('failed');
   });
   game.on('story', (what) => {
-    if (what === 'end') score.mood(null);
-    else if (what === 'done') cue('won');
+    if (what === 'end') {
+      score.mood(null);
+      for (const n of noises.splice(0)) n.stop?.(0.6);
+    } else if (what === 'done') cue('won');
   });
   // somebody has a word for the player: the words are on the screen, the voice is here
   // (0.75, 0.7: so much of the time the lips move, js/th/folk/index.js and js/play/hero/index.js)
@@ -284,7 +286,11 @@ export const cue = (name, how) => {
   if (how === 'music' || !(name in SIGNS || name in NOISES)) return score.mood(name);
   if (!playing) return;
   if (NOISES[name])
-    for (const [w, q] of NOISES[name]) play(w, { patience: 2.5, ...(q.far ? ahead(q.far) : { bus: 'own' }), ...q });
+    for (const [w, q] of NOISES[name]) {
+      const n = play(w, { patience: 2.5, ...(q.far ? ahead(q.far) : { bus: 'own' }), ...q });
+      if (q.last) noises.push(n); // it ends with the story if that is left before
+    }
+  if (noises.length > 12) noises.splice(0, 6);
   if (!SIGNS[name]) return;
   const sign = { cue: SIGNS[name], region: name === 'khaen' ? 'isan' : how };
   desk.duck(0.45, 2.5);
@@ -298,6 +304,7 @@ export const cue = (name, how) => {
     s.onended = () => g.disconnect();
   }, true); // prettier-ignore
 };
+const noises = [];
 const SIGNS = { province: 'province', mission: 'mission', title: 'mission', won: 'won', failed: 'failed', oops: 'failed', stamp: 'stamp', khaen: 'province' }; // prettier-ignore
 // what a story lets one hear in passing: sounds of the bank, `far`: so many metres in front of the player
 /* prettier-ignore */
@@ -1161,7 +1168,7 @@ function struck(ear, under) {
   struckTo = t;
   if (abs(t - from) > 3 || under) return;
   stands.call(from, t);
-  crowd.call(from, t);
+  crowd.call(from, t, !!game.story?.run?.ui?.line);
   soles(ear);
   school();
   brooms();

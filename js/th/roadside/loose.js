@@ -9,12 +9,14 @@
 import * as THREE from 'three';
 import { Q, camera } from '../../engine.js';
 import { hooks } from '../../hooks.js';
+import { O } from '../../land/frame.js';
 import { play } from '../../play/index.js';
 import * as solid from '../../play/solid.js';
 import { burst } from '../../play/wheels-fx.js';
 import * as pile from './pile.js';
 import * as stalls from './stalls.js';
 import * as company from './company.js';
+import * as sets from './sets.js';
 import { KINDS } from './catalog.js';
 import { WEIGHTS, COLOURS } from './weights.js';
 import { shapes } from './solids.js';
@@ -30,7 +32,8 @@ const { abs, min, max, sin, cos, hypot, random } = Math,
   AWAY = 130, // metres from the eye beyond which it may be back, if nobody looks
   FAR = 230;
 export const stats = { ms: 0, most: 0, flying: 0, hits: 0 };
-let list = [], // what is loose near by: { key, i, no, x, y, z, yaw, r, parts }
+let whole = [], // sets.js: near by and still in one piece
+  list = [], // what is loose near by: { key, i, no, x, y, z, yaw, r, parts }
   at = null,
   seen = -1,
   due = 0,
@@ -48,12 +51,17 @@ const ground = (x, z, y) => solid.ground(x, z, y, G),
 // ---- what is near ----
 function gather(x, z) {
   list = [];
-  pile.near(x, z, LOOK, (key, i, no, R, o) => {
-    if (!LOOSE[no] || !pile.there(key, i) || R[o + 1] < -900) return;
-    const s = pile.size(no);
-    if (!s) return;
-    list.push({ key, i, no, x: R[o], y: R[o + 1], z: R[o + 2], yaw: R[o + 3], r: s.round * max(abs(R[o + 4]), abs(R[o + 6])), row: R.subarray(o, o + ROW), parts: null }); // prettier-ignore
+  pile.near(x, z, LOOK, single);
+  whole = [];
+  sets.near(x, z, LOOK, (s) => {
+    whole.push(s);
+    sets.ready(s.name);
   });
+}
+function single(key, i, no, R, o) {
+  if (!LOOSE[no] || !pile.there(key, i) || R[o + 1] < -900) return;
+  const s = pile.size(no);
+  if (s) list.push({ key, i, no, x: R[o], y: R[o + 1], z: R[o + 2], yaw: R[o + 3], r: s.round * max(abs(R[o + 4]), abs(R[o + 6])), row: R.subarray(o, o + ROW), parts: null }); // prettier-ignore
 }
 // where one meets it, seen from above: boxes [x, z, cos, sin, half length, half width, top], those it is solid with, else its own outline
 function outline(n) {
@@ -114,7 +122,7 @@ function hit(rig, S, dt, I) {
     gather(x, z);
     need();
   }
-  if (!list.length && !out.length) return;
+  if (!list.length && !out.length && !whole.length) return;
   const R = b.R,
     l = hypot(R[0], R[2]) || 1,
     fx = R[0] / l,
@@ -143,6 +151,16 @@ function hit(rig, S, dt, I) {
   if (hypot(car.vx, car.vz) < 0.25) return;
   told.length = 0;
   const reach = hypot(car.hl, car.hw);
+  for (let k = whole.length; k-- > 0;) {
+    const n = whole[k];
+    if (hypot(n.x - car.x, n.z - car.z) > reach + n.r || abs(n.y - car.y) > 1.6 || (S.two && n.heavy)) continue;
+    if (!meets(car, n.box) && !(n.high && car.tall > 1.68 && meets(car, n.high))) continue;
+    const all = sets.apart(n);
+    if (!all) continue;
+    whole.splice(k, 1);
+    seen = pile.news;
+    all.K.forEach((no, i) => single(all.id, i, no, all.R, i * ROW));
+  }
   for (let k = list.length; k-- > 0;) {
     const n = list[k];
     if (hypot(n.x - car.x, n.z - car.z) > reach + n.r || abs(n.y - car.y) > 1.6) continue;
@@ -320,7 +338,7 @@ function pieces(n, [name, many, x, y, z, tone, size, exact], from, f, s, by) {
     if (flying() >= MOST + 6) return;
     const u = (exact || many === 1 ? x : (random() * 2 - 1) * max(x, 0.15)) * n.row[4],
       w = (exact || many === 1 ? z : (random() * 2 - 1) * max(z, 0.1)) * n.row[6],
-      g = size * (exact || many === 1 ? 1 : 0.85 + random() * 0.3) * (name === 'umbrella' || name === 'tableBare' ? 1 : 1);
+      g = size * (exact || many === 1 ? 1 : 0.85 + random() * 0.3);
     small.set([n.x + u * c + w * q, n.y + y, n.z - u * q + w * c, n.yaw + (exact ? 0 : random() * 6.28), g, g, g, 0]);
     if (tone === 'own') small.set(n.row.subarray(8, 11), 8);
     else if (tone) colour.set(COLOURS[tone][Math.floor(random() * COLOURS[tone].length)]).toArray(small, 8);
@@ -528,6 +546,8 @@ function restore(eye) {
     gone.add(h);
     back(h);
   }
+  for (const [id, { x, z }] of sets.broken)
+    if (unseen(x - O.x, z - O.z, eye) && ![...homes].some((h) => h.key === id)) sets.together(id);
   // of far too many the oldest small pieces go first, out of sight, then in sight
   for (const o of out) if (!o.awake) lie++;
   const spare = lie > KEEP ? new Set(out.filter((o) => !o.awake).slice(0, lie - KEEP)) : null;
@@ -548,6 +568,7 @@ function back(h) {
 export function clear() {
   for (const h of homes) back(h);
   homes.clear();
+  for (const id of [...sets.broken.keys()]) sets.together(id);
   out.length = pile.air.length = jets.length = 0;
   at = null;
   changed = settled = true;
@@ -555,6 +576,7 @@ export function clear() {
 hooks.shift.push((dx, dz) => {
   at = null;
   list = [];
+  whole = [];
   for (const o of out) ((o.t.p[0] += dx), (o.t.p[2] += dz));
   for (const l of [homes, jets]) for (const h of l) ((h.x += dx), (h.z += dz));
 });

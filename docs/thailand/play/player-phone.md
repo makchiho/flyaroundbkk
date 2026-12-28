@@ -14,7 +14,7 @@ Played with `tools/dev/eyes/phone.mjs` (iPhone 14, real touches). How bad: 1 sto
 | Horn | Its sign looks like "sound", and while the sound is off it does nothing | 2 | mended: the first press switches the sound on (js/play/hud/touch.js, test in firsttouch.mjs) |
 | Garage | Nothing says that one may also take a car from the street | 3 | hud |
 | Patong | Chosen as "Beach", one arrives with one's back to the sea | 3 | eyes |
-| In the air | White words without a ground (Map, Dive, Boost) over pale houses | 3 | mended: a dark ground (style.css); not yet looked at |
+| In the air | White words without a ground (Map, Dive, Boost) over pale houses | 3 | mended: a dark ground (style.css); seen |
 | In the air | Map left the flight, and with it the running story | 1 | mended: the map lies over the flight, which hangs still and goes on (js/play/hud/panels.js) |
 | In the air | No menu to be reached | 2 | mended (play.css) |
 | Race the Canal Boat | Tapped within seconds of opening: an error, and Jit, who speaks first, was never there | 1 | mended (js/play/missions/world.js, test "race" in firsttouch.mjs) |
@@ -27,7 +27,17 @@ Played with `tools/dev/eyes/phone.mjs` (iPhone 14, real touches). How bad: 1 sto
 | The first story at the hatch, [picture](player-phone/pa-jaem.jpg) | Pa Jaem fills the picture as the coarse figure of the crowd: on a phone `near()` in js/th/folk/drawn.js never fetches the fine one | 1 | people |
 | Sideways, [picture](player-phone/compass.jpg) | A road's name on two lines pushes "Ratchathewi, Bangkok" onto the compass; the goal's name lies under the pink button | 3 | hud |
 | At the wheel | No handbrake for the thumb | 2 | mended by hud; not yet played |
+| Coming back | Someone who had left in Chinatown or anywhere within 30 km of Siam was not asked whether to go on there | 2 | mended: from 1 km on (js/play/hud/start.js); seen: the words fit, and one stands there again |
+| On foot under a street tree, [picture](player-phone/leaves.jpg) | Leaves hang to the height of a head and cover the hero and half the picture | 2 | eyes |
+| Start screen, "Anywhere" | "Loading the map" ran off the right edge | 2 | mended (play.css); not yet looked at |
+| End of a story | The pink button shone through from under the card | 3 | mended (play.css); not yet looked at |
+| Second story at the hatch, [picture](player-phone/stool.jpg) | Upright: the red stool stands before Pa Jaem's face while she speaks | 2 | missions |
+| End of a run | "The cabbages have overtaken us" lies over the job and the goal's mark; the new stamp's words lie over the goal's mark | 3 | hud |
 
-Played: start screen, Drive, Walk, Fly, map, menu, Settings, garage, Patong, landing, the first story up to the hatch (upright); Drive, crashing, taking a bus from the
-queue, the race up to 240 m before its end (sideways).
-Not played yet: the end of the first story and of the race, Quality, sound, leaving and coming back, another town by car, a beach on foot, two and three fingers at once.
+Played upright: start screen, Drive, Walk, Fly, map, menu (also in flight), Settings, Quality, sound on, garage, Patong, landing, the first story to its end, Railay (beach, swimming),
+Mountain Truck Run (rolled over, set back on the road loaded within seconds), leaving and coming back, a friend's room link (against `server/dev.sh` with two bots, who do not answer: it says so).
+Played sideways: Drive, crashing, taking a bus from the queue, the race up to 240 m before its end. Turned in the hand while driving; a call with the thumb on the gas: the pedal is let go.
+Pressed wildly while loading: the last press counts.
+Not played: the end of the race, a long drive to another town, two fingers on the map. Whether sound is really heard, and how smoothly it runs, only a real iPhone can tell.
+
+Still open, kind 1: Pa Jaem's face in close-up. Kind 2: parked cars, the rider before the camera, the shots at the station and the hatch, leaves at head height.

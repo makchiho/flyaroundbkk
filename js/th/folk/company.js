@@ -83,6 +83,12 @@ export class Company {
         if (q.p) ((q.p.base = name), self.hold(q.p, name, o));
         return this;
       },
+      /** sit: what one sits on, mud: 0..1. It holds as well for somebody who is not there yet, because they are far away */
+      be(how) {
+        Object.assign(o, how);
+        if (q.p) ((q.p.seat = o.sit ?? 0), (q.p.mud = o.mud ?? 0));
+        return this;
+      },
       face(E, N) {
         q.yaw = Math.atan2(E - q.E, N - q.N);
         if (q.p) q.p.home = q.yaw;
@@ -359,13 +365,16 @@ export class Company {
       const [x, z] = toScene(...g.at(h.x, h.z));
       stop.push({ x, z, y: g.y ?? this.w.height(x, z), r: h.r });
     }
+    // nobody drives over whoever lies in the road
+    for (const p of minds)
+      if (p.fall?.f.keys && p.fall.phase !== 'brush') stop.push({ x: p.x, z: p.z, y: p.y, r: 1.6, care: true });
     if (stop.length || this.stopped) this.w.hold?.(stop);
     this.stopped = stop.length;
     for (const q of this.puts.values()) {
       const d = hypot(q.E - E, q.N - N);
       // however full a temple is: whoever has a part in a story finds room
       if (!q.p && d < COME * (q.o.far ? 2.2 : 1) && (minds.guests.size < 40 || q.id.startsWith('story'))) this.come(q);
-      else if (q.p && d > GO * (q.o.far ? 2.2 : 1)) this.leave(q);
+      else if (q.p && d > (q.p.fell ? 160 : GO * (q.o.far ? 2.2 : 1))) this.leave(q);
       const { p } = q;
       if (q.way) this.walk(q, dt);
       else if (q.o.play !== undefined && p && !p.with) {
