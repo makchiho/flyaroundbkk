@@ -1,5 +1,5 @@
 // The sixteen provinces that are left: one errand each, a few lines and a short ride. Written as a table, made into missions below.
-import { go, ride, say, meet } from '../steps.js';
+import { go, ride, meet } from '../steps.js';
 // province, name, about, who, first part of the places' names, how to get there, what is said on handing it over, what is said last
 // prettier-ignore
 const T = [
@@ -89,8 +89,7 @@ export default T.map(([province, name, about, who, key, by, hand, last]) => ({
       who,
       key + '-door',
       ['ส่งคืนให้ถึงมือ', 'Hand it over'],
-      [['you', '(ยื่นของให้)', '(holds it out)', { act: 'give', wait: 1.6 }], ...hand],
+      [['you', '(ยื่นของให้)', '(holds it out)', { act: 'give', wait: 1.6 }], ...hand, ...last], // the last word too, or it is said to the player's back
     ),
-    say(...last),
   ],
 }));

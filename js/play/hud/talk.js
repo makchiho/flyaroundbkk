@@ -11,8 +11,11 @@ export function talkBox(root) {
     words = el('p', 'said'),
     second = el('p', 'also'),
     list = el('div', 'answers'),
-    more = el('button', 'more');
+    more = el('button', 'more'),
+    key = document.createElement('kbd'),
+    onward = document.createElement('span');
   more.type = 'button';
+  more.append(key, onward);
   box.setAttribute('role', 'log');
   box.append(who, words, second, list, more);
   root.append(box);
@@ -25,12 +28,13 @@ export function talkBox(root) {
   const light = () => [...list.children].forEach((b, i) => b.classList.toggle('at', i === at));
   const choose = (what) => {
     if (n) {
+      if (what === 'next') return false; // Space answers nothing by mistake
       if (what === 'down' || what === 'up') return ((at = (at + (what === 'down' ? 1 : n - 1)) % n), light(), true);
       const i = what === 'ok' ? at : what - 1;
       if (i >= 0 && i < n) return (pick?.(i), true);
       return typeof what === 'number';
     }
-    if (what === 'ok' && can) return (pick?.(-1), true);
+    if ((what === 'ok' || what === 'next') && can) return (pick?.(-1), true);
     return false;
   };
   more.onclick = () => pick?.(-1);
@@ -40,10 +44,10 @@ export function talkBox(root) {
   };
   return {
     show(o, f) {
-      const key = o ? [o.name, o.words, o.second, o.side].join('|') : '';
+      const text = o ? [o.name, o.words, o.second, o.side].join('|') : '';
       pick = f;
-      if (key !== now) {
-        now = key;
+      if (text !== now) {
+        now = text;
         box.classList.toggle('on', !!o);
         if (o) {
           put(who, o.name);
@@ -71,7 +75,9 @@ export function talkBox(root) {
         light();
       }
       can = !!o?.more && !n;
-      put(more, can ? t('go_on_talk') : '');
+      put(onward, can ? t('go_on_talk') : '');
+      put(key, !can || hands.kind === 'touch' ? '' : hands.kind === 'pad' ? 'A' : 'Space');
+      more.hidden = !can;
       hands.choose = o && (n || can) ? choose : null;
     },
   };

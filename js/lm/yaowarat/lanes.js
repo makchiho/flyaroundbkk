@@ -74,7 +74,11 @@ export function* fill(k, put) {
             Y = y + Math.cos(a) * e * s;
           put(r.is(0.62) ? 'stock' : 'heap', X, Y, 0, { a: s > 0 ? a : a + Math.PI, color: r.pick(CANVAS), seed: r() });
         }
-        if (r.is(0.12)) put('barrow', x, y, 0, { a: a + r.in(-0.3, 0.3), color: 0x3a62a8 });
+        if (r.is(0.12)) {
+          // cars come through here: at the side, before the goods
+          const o = (l.w / 2 - 0.75) * (Math.round(x) % 2 ? 1 : -1);
+          put('barrow', x - Math.sin(a) * o, y + Math.cos(a) * o, 0, { a: a + r.in(-0.3, 0.3), color: 0x3a62a8 });
+        }
       });
     }
     people.walkway(KEY, l.P.map(([x, y]) => [x, y, 0]), { width: l.w * 0.5, perMetre: l.market ? 0.3 : 0.08 }); // prettier-ignore

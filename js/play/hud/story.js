@@ -2,6 +2,7 @@
 // ui is the plain state described at the top of js/play/missions/engine.js, its texts are [Thai, English]. null when there is none.
 import { t, clock, money, lang, tongueOf } from './say.js';
 import { ARROWS } from './screen.js';
+import { hands } from '../input.js';
 const { min, max, PI } = Math,
   el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' }),
   // [Thai, English] or { th, en } or words
@@ -27,13 +28,32 @@ export function storyBoard(root, box) {
     card = el('div', 'h-card'),
     c = Object.assign(document.createElement('canvas'), { width: 0, height: 0 }),
     g = c.getContext('2d'),
-    pass = el('button', 'word');
+    pass = el('button', 'word'),
+    // on the glass a tune is played with four buttons under the thumbs, whose turn it is lights up
+    strike = el('div', 'h-strike'),
+    struck = ['left', 'up', 'right', 'use'].map((k) => {
+      const b = el('button');
+      b.type = 'button';
+      b.tabIndex = -1;
+      b.setAttribute('aria-label', k === 'use' ? '●' : { left: '←', up: '↑', right: '→' }[k]);
+      b.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${k === 'use' ? '<circle cx="24" cy="24" r="9"/>' : `<path d="${ARROWS.straight}" transform="rotate(${{ left: -90, up: 0, right: 90 }[k]} 24 25)"/>`}</svg>`;
+      b.onpointerdown = (e) => (e.preventDefault(), e.stopPropagation(), run?.press?.(k));
+      strike.append(b);
+      return [k, b];
+    }),
+    // a whole scene, away at one press: at the edge of the picture, where it lies over nobody
+    skip = el('button', 'h-skip'),
+    key = el('kbd'),
+    gone = () => run?.skip();
   title.append(el('b'), el('span'), el('small'));
-  pass.type = 'button';
+  pass.type = skip.type = 'button';
+  skip.append(key, el('span'));
+  skip.onclick = gone;
+  bars.append(skip);
   again.append(el('b'), pass);
   again.setAttribute('role', 'status');
   lane.append(c, el('p'));
-  root.append(bars, title, again, lane, card);
+  root.append(bars, title, again, lane, strike, card);
   root.querySelector('.h-task').append(meters);
   let shown = null,
     was = '',
@@ -47,6 +67,7 @@ export function storyBoard(root, box) {
   // ---- cooking along: what is to be done comes from the right and has to be done when it meets the ring ----
   const beat = (b) => {
     on(lane, b);
+    on(strike, b);
     if (!b) return;
     const w = c.clientWidth,
       h = c.clientHeight,
@@ -83,9 +104,17 @@ export function storyBoard(root, box) {
       g.strokeStyle = g.fillStyle = '#fff';
       g.lineCap = g.lineJoin = 'round';
       if (n.key === 'use') {
-        g.beginPath();
-        g.arc(0, 0, 6, 0, 7);
-        g.fill();
+        if (hands.kind === 'touch') {
+          g.beginPath();
+          g.arc(0, 0, 6, 0, 7);
+          g.fill();
+        } else {
+          // a dot names no key
+          g.font = '600 20px ' + getComputedStyle(lane).fontFamily;
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText(hands.kind === 'pad' ? 'X' : 'E', 0, 1);
+        }
       } else {
         g.rotate({ left: -PI / 2, right: PI / 2, up: 0, down: PI }[n.key] || 0);
         g.scale(0.46, 0.46);
@@ -97,6 +126,7 @@ export function storyBoard(root, box) {
       g.globalAlpha = 1;
     }
     put(lane.lastChild, next ? own(next) : '');
+    for (const [k, e] of struck) on(e, next?.key === k && next.at - b.t < 0.6);
   };
   const result = (k) => {
     if (k === shown) return;
@@ -131,6 +161,11 @@ export function storyBoard(root, box) {
       run = story;
       const u = story?.ui;
       on(bars, u?.wide);
+      const away = !!u?.wide && !u.ask && !u.beat && (!!u.line || !!u.title);
+      put(skip.lastChild, away ? t('skip') : '');
+      put(key, !away || hands.kind === 'touch' ? '' : hands.kind === 'pad' ? 'B' : 'X');
+      skip.hidden = !away;
+      hands.skip = away ? gone : null;
       if (root.classList.contains('wide') !== !!u?.wide) root.classList.toggle('wide', !!u?.wide);
       on(title, u?.title);
       if (u?.title) {
