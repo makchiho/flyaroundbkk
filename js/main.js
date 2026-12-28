@@ -214,6 +214,9 @@ async function boot() {
   window.B = { E, C, Tr, SPOTS, ll, THREE, mods, queue };
   let last = performance.now();
   const tick = (dt) => {
+    // On phones what stands further off waits until there is a picture, at the start and wherever a journey ends: most of its shapes would only
+    // lie about under the map, and that is the highest moment of the memory
+    if (E.Q.slim) apart.reach = E.Q.early || E.Q.landing ? FIRST + 20 : LIGHT ? 1500 : 2600;
     E.recentre();
     updateMods(dt, E.camera.position);
     C.update(dt);
@@ -457,7 +460,6 @@ async function boot() {
         gov.pause(2000);
         hold(false);
         apart.after = null;
-        if (coarse) apart.reach = LIGHT ? 1500 : 2600; // now the rest of them
         initMods(about, true);
         again.watch({ E, C, mods });
         if (P.has('bench'))

@@ -105,6 +105,8 @@ export const from = (name, f) => {
     owner = was;
   }
 };
+/** The place whose work is being done or queued just now */
+export const owned = () => owner;
 const away = (name, eye) => {
   const p = places.get(name);
   return p && eye ? Math.min(...p.map(([x, y]) => Math.hypot(x - eye.x - O.x, y + eye.z + O.z))) : 0;
@@ -113,13 +115,19 @@ const away = (name, eye) => {
 // On phones work for a place further off than apart.reach waits as well, until somebody comes nearer: it may never be needed, and its shapes
 // would take the room of what is in sight.
 // after: names of places that are not in the first picture; their work waits until that is on show
-export const apart = { reach: Infinity, eye: null, after: null };
+// wait() -> the name of the place that was finished last, as long as its shapes are not on the graphics card yet: until then they take room twice, and
+// no other place made by hand is worked on.
+export const apart = { reach: Infinity, eye: null, after: null, wait: () => null };
 // (but not the rough shape of a place, '~', which is little and there to be seen from afar: a great Buddha on its hill)
+let handing = null; // what wait() said when the jobs were last looked at
 const rests = (of) =>
   of &&
   (apart.after?.has(of) ||
     (!home() && !of.startsWith('th:')) ||
-    (apart.reach < Infinity && !of.endsWith('~') && away(of, apart.eye) > apart.reach));
+    (apart.reach < Infinity && !of.endsWith('~') && away(of, apart.eye) > apart.reach) ||
+    (handing && handing !== of && !of.startsWith('th:')));
+/** Does the work of a place rest just now? Then nobody should wait for it */
+export const resting = rests;
 const took = {};
 // for checks: what is still waiting, and the milliseconds and jobs each part has had
 export const queue = () => ({
@@ -148,6 +156,7 @@ export function runPlain() {
 // The streets round the eye and the nearest place take turns; places further off wait. Each place's own work stays in order.
 export function runJobs(ms = 3, eye = null, streets = false) {
   apart.eye = eye;
+  handing = apart.wait();
   const t = performance.now(),
     far = new Map();
   for (const n of places.keys()) far.set(n, away(n, eye));

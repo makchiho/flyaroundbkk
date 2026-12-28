@@ -100,9 +100,15 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   the telephone (`telBox`, models/plots.js). Not in Bangkok.
 - `strings.js`: the bulbs over a market and in its tents go off half an hour after its last stand (kinds `festoonOut`, `tentOut`: the same without light).
   Who minds a stand goes home when it is under its sheet (stalls.js), and the tables beside it empty with it (company.js).
+- `homeward.js`: before somebody's eyes the guests get up first, eight seconds later the sheet goes over the stand, and its keeper walks off along the pavement
+  (`goHome(who, seed)`, for anybody `folk.put` made). `wayAlong()` looks for a free line every 3 m, round parked things over the kerb if need be; who is stuck
+  steps back and tries again, turns round once, and is taken away when nobody looks or 60 m off. After a jump of the hour they are simply gone (`leap()`).
+  The fourteen keepers stand at the nearest open stands; it used to be the first fourteen met, and a stand right before the player could stay without one.
 - Shops by the hour: `js/shade/opening.js`, one sum for the painted walls, the near houses, the goods and light before the doors and the upright signs. Three
   turns of trades (`TURN`); in an ordinary town about half are shut at nine, noodles and the corner store last. `LIVELY` lists where the evening is long:
-  there, and in Bangkok, the older rule holds number for number (`calm()` is 0).
+  there, and in Bangkok, 0.75 of the shops are open from noon to dusk, then fewer as the windows go dark (`calm()` is 0); only noodles and the corner store open
+  in the evening, up to 0.85. It was 0.7 by day and 0.85 at nightfall for all, and once shutters moved goldsmiths were seen to open in the dark. More than 0.75
+  by day breaks the limit of housemove.mjs: every open shop is a furnished room.
 - `glow.js` pools of lamplight on open ground, one draw call; lamps that stand close share the ground. `addLamps` alone only draws the points of light seen from afar.
   A pool follows the ground: slope, bend along both axes and twist from eight heights, within 8 cm on the slopes of Samet; as a flat disc it was cut off hard.
 - `terrain.js` keeps two tiles of land at most (up to 18 MB each) and nothing four seconds after the last cell. The sheet of the whole country (14 MB) comes only

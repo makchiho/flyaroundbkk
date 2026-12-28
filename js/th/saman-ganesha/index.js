@@ -129,7 +129,7 @@ export function build(P) {
   P.walk([[-16, 8.6], [-4, 9.4], [6, 9], [17, 8.4]], { width: 1.6, perMetre: 0.12, y: 0.06, hours: [6, 20] }); // prettier-ignore
   P.walk([[-12, 24], [6, 25], [16, 29], [14, 42], [-10, 42]], { width: 2.4, perMetre: 0.07, hours: [6, 20] }); // prettier-ignore
   P.smoke([[-3.9, 0.9, 4.2, 0.5, 2], [3.9, 0.9, 4.2, 0.5, 2]]); // prettier-ignore
-  (P.sound('temple', 0, 2, 3, { r: 45 }), P.sound('birds', -14, 6, -10, { r: 40, gain: 0.5 }));
+  (P.sound('bell', 0, 2, 3, { r: 45 }), P.sound('birds', -14, 6, -10, { r: 40, gain: 0.5 }));
   P.point({ id: 'ganesha', name: 'The reclining Ganesha', local: 'พระพิฆเนศปางเสวยสุข', x: 0, y: 1, z: 9, r: 9, kind: 'temple', about: 'Sixteen metres high, twenty-two long, and pink. He removes obstacles, except the traffic on a holiday.' }); // prettier-ignore
   P.point({ id: 'niches', name: 'Thirty-two Ganeshas', local: 'พระพิฆเนศ ๓๒ ปาง', x: -13.4, y: 1, z: -6, r: 3.4, kind: 'temple', about: 'Round the base he sits thirty-two times more, a form for every kind of trouble.' }); // prettier-ignore
 }

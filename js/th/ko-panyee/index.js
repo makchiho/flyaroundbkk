@@ -295,7 +295,7 @@ export function* build(P) {
   P.part('school', { near: 260 }, (g) => {
     // the school of the mosque: three floors, galleries towards the lane
     g.at(-120.5, 0, -81.6, 20, 1, (g) => {
-      g.ink('concrete', 0xa8a294).box(0, DECK - 0.4, 0, 18, 0.4, 39, { under: true });
+      g.ink('concrete', 0xa8a294).box(0, DECK - 0.41, 0, 18, 0.4, 39, { under: true });
       if (g.fine) for (let i = -3; i <= 3; i++) for (const x of [-7.6, -2.6, 2.6, 7.6]) g.box(x, -2.8, i * 6, 0.45, 5.2, 0.45, { no: 'Y' });
       g.ink('wash', 0xe8f0e2).box(-1.4, DECK, 0, 13, 10.2, 36);
       for (let f = 0; f < 3; f++) {
@@ -311,7 +311,7 @@ export function* build(P) {
       g.pop();
     });
     // the yard of the village school, on piles as everything
-    g.ink('concrete', 0xb0ab9e).flat([[-56, 30], [18, 41], [16, 61], [-26, 63], [-61, 57]], DECK - 0.02);
+    g.ink('concrete', 0xb0ab9e).flat([[-56, 30], [18, 41], [16, 61], [-26, 63], [-61, 57]], DECK - 0.06);
     walkway(g, [[-61, DECK - 0.04, 57], [-26, DECK - 0.04, 62.5], [16, DECK - 0.04, 60.5]], { w: 1, down: () => -2.8, sides: [1] });
     if (g.fine) for (let x = -56; x < 18; x += 5) for (const z of [36, 46, 56]) g.box(x + (z - 36) * 0.02, -2.8, z, 0.3, 5.4, 0.3, { no: 'Y' });
     g.at(-10, DECK, 34, 8, 1, (g) => flag(g, 8, 1.8, [[0xb8202e, 1], [0xf4f4f0, 1], [0x2a2f6a, 2], [0xf4f4f0, 1], [0xb8202e, 1]]));
