@@ -10,7 +10,7 @@
 //                             'fuel' at a pump, 'taxi' at a stand of motorbike taxis
 // "use" offers one ware after the other by itself (play.use); behind each counter stands somebody of js/th/folk/ who can be talked to.
 import { toCountry } from '../../land/frame.js';
-import { hour } from '../../engine.js'; // what the sky shows: somebody may have picked another time of day than the clock of all players
+import { hour, Q } from '../../engine.js'; // what the sky shows: somebody may have picked another time of day than the clock of all players
 import { hooks } from '../../hooks.js';
 import { play } from '../../play/index.js';
 import { STANDS, EARLY, shut } from './stands.js';
@@ -22,7 +22,7 @@ import * as homeward from './homeward.js';
 const sets = new Map(), // key of the cell -> stalls
   staffed = new Map(), // id -> who minds it
   told = new Map(), // key -> what to call when a stand there opens or shuts
-  SERVED = 70; // metres within which somebody stands behind the counter
+  SERVED = 150; // metres within which somebody stands behind the counter: nobody comes out of nothing nearer than that
 const TAU = Math.PI * 2,
   WARES = Object.fromEntries(Object.entries(GOODS).map(([k, l]) => [k, l.map((g) => ({ ...g, baht: g.price }))]));
 // a direction in the plan (0 east, against the clock) as play.me.yaw has it
@@ -92,12 +92,16 @@ export function* all() {
 }
 export const at = (key) => sets.get(key);
 export const byKind = (kind) => [...all()].filter((s) => s.kind === kind);
-export const near = (x, z, r = 30) =>
-  [...all()]
-    .map((s) => [Math.hypot(s.x - x, s.z - z), s])
-    .filter((q) => q[0] < r)
-    .sort((a, b) => a[0] - b[0])
-    .map((q) => q[1]);
+export function near(x, z, r = 30) {
+  const found = [];
+  for (const list of sets.values())
+    for (const s of list) {
+      const dx = s.x - x,
+        dz = s.z - z;
+      if (dx * dx + dz * dz < r * r) found.push([Math.hypot(dx, dz), s]);
+    }
+  return found.sort((a, b) => a[0] - b[0]).map((q) => q[1]);
+}
 /** A car has driven into copy `row` of a set (loose.js), or it stands again: nothing is sold there, and whoever minds it goes */
 export function fell(key, row, down) {
   const s = sets.get(key)?.find((q) => q.row === row);
@@ -110,7 +114,7 @@ const timely = (s) => hour >= s.open[0] && hour < s.open[1];
 export const isOpen = (s) => !s.down && (s.late ? s.shown : timely(s)); // late: its hour has come, but somebody is looking
 // Carts change their goods while nobody looks, and go under their sheets when the hour has come; each change costs a new list for the card
 const CLOSING = 8000, // ms
-  KEEPERS = 14; // so many at once
+  KEEPERS = Q.slim ? 18 : 45; // so many at once
 let looked = 0,
   waiting = false;
 function hours() {

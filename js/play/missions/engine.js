@@ -236,7 +236,8 @@ export class Run {
     Object.assign(ui, { goal: s.goal ?? null, more: null, marks: [], route: null, clock: null, meters: [], line: null, ask: null, beat: null, again: null, wide: false }); // prettier-ignore
     if (!again) {
       if (s.hour !== undefined && !['until', 'leap'].includes(s.do)) W.clock(s.hour, s.quick ?? 5);
-      if (s.sky) W.weather(s.sky, s.slow ?? 8);
+      // the pictures of a scene begin with a cut: its sky is there in the first one, and not the rain of whatever was played before
+      if (s.sky) W.weather(s.sky, s.slow ?? (s.do === 'scene' && !s.spec.keep ? 0 : 8));
       if (s.feast) W.feast?.(s.feast);
       if (s.music) W.cue(s.music, 'music');
       for (const w of arr(s.with)) if (!this.along.has(w)) (this.along.add(w), W.company(w, true));
@@ -675,7 +676,17 @@ export const DO = {
     step(run, s, m) {
       if (!m.gone && run.t > 0.9) {
         m.gone = true;
-        run.W.move(s.to, { ride: s.by === 'foot' ? null : (s.by ?? run.W.me.ride?.name ?? null), hour: s.hour, leap: true });
+        // on open water nothing says which way is on: the bow does
+        const p = run.W.at(s.to),
+          n = run.steps[run.i + 1],
+          to = p.kind === 'water' && (n?.to ?? n?.at),
+          q = to && run.W.at(to);
+        run.W.move(s.to, {
+          ride: s.by === 'foot' ? null : (s.by ?? run.W.me.ride?.name ?? null),
+          hour: s.hour,
+          leap: true,
+          ...(q && { yaw: Math.atan2(q.E - p.E, q.N - p.N) }),
+        });
       }
       if (m.gone && run.t > 1.4 && (run.W.settled?.() ?? true)) {
         run.W.fade(0, 0.9);

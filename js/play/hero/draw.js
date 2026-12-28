@@ -62,6 +62,7 @@ export function painting(url) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 8;
     t.ready = again(() => new THREE.ImageLoader().loadAsync(url)).then((i) => ((t.image = i), (t.needsUpdate = true)));
+    t.ready.catch(() => paintings.delete(url)); // whoever asks later gets a new try
     paintings.set(url, t);
   }
   return paintings.get(url);
