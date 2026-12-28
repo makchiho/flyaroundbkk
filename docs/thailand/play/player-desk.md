@@ -26,6 +26,7 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | Food stalls of Yaowarat Road | Stop a pickup dead at 65 km/h; the posts of the awnings stick through the car | 2 | roadside |
 | Canal beside Charoen Nakhon Road (scene -2080, 2094) | A house floats across its mouth, a tree stands in the water | 2 | houses |
 | Motorway 7 at Bang Bo (scene 40740, 12390), 170 km/h | An access road that should pass below crosses all lanes on the level, cars and people with it. Such crossings between Bangkok and Pattaya: 247, 200 of them with under 1.5 m between the two (tools/dev/player/level.mjs) | 2 | ground |
+| Motorway 7, 5 km before Pattaya (country 46155, -87464) | The bridge of a side street has no height: its railings stand across all lanes like a fence, and one can only go round over the grass. Five such places between Bangkok and Pattaya; at 34 more the motorway should be on top | 1 | ground (player-desk/bridge-across-motorway.jpg) |
 | Motorway 7 at Phan Thong (country 56013, -30771) | The motorway is a meadow: grass over the asphalt, wheels in it. The ground only gave way for roads of its own cell, and long ones belong to that of their middle: 236 of 3,749 km round there | 1 | mended, js/cut.js, test tools/test/longroad.mjs; seen at the same place |
 | There, before the canal | The carriageway dips by about a metre: the bridge ends on the slope of the canal, not on its bank | 3 | ground |
 | The same motorway | No crash barrier between the carriageways, bare ground | 3 | ground |
@@ -44,4 +45,4 @@ Taking a car out of the traffic: the driver gets out, steps aside, one gets in, 
 
 ## Not played yet
 
-A ramp, rolling over, the bus, the speedboat, house roofs, the edge of the map, sounds. Pattaya without a break is under way.
+A ramp, rolling over, the bus, the speedboat, house roofs, the edge of the map, sounds. Pattaya: driven from Bang Bo in stretches, up to the fence across the motorway.
