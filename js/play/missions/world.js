@@ -1234,6 +1234,7 @@ function scene(spec, run) {
     act: spec?.keep ? borrowed.act : null,
   });
   if (!spec) {
+    walk.manner.offer = false;
     W.stage = framed = null;
     buildLater(false);
     KEY.uKeyCol.value.set(0, 0, 0);
@@ -1437,6 +1438,7 @@ function spoken(line, how, n) {
   const [who, th, en, o = {}] = line;
   if (how === 'scene' && W.stage)
     (W.stage.line(n, line), W.stage.spec?.pass?.n === n && passes(W.stage.spec.pass, W.stage.spec.at));
+  walk.manner.offer = who === 'you' && o.act === 'give' && how === 'scene' && play.mode === 'foot';
   const p = person(who),
     long = o.wait ?? readTime(th, en),
     words = mouthTime(en, long);
@@ -1548,7 +1550,11 @@ function shoot(dt) {
     c = E.camera,
     f = s?.frame(dt);
   if (!f) return;
-  things.show(s.thing?.id, s.thing);
+  const hand = s.thing?.hand && walk.manner.offer && play.hero?.points?.handR;
+  if (hand) {
+    const [E, N] = toCountry(hand[0], hand[2]);
+    things.show(s.thing.id, { ...s.thing, E, N, y: hand[1] + (things.size(s.thing.id).r > 0.25 ? -0.06 : 0.03) });
+  } else things.show(s.thing?.id, s.thing);
   const cut = framed !== s.shot;
   globalThis.B?.gov?.still(true, cut);
   if (cut) {

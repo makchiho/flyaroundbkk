@@ -34,6 +34,7 @@ export class Stage {
   /** a line begins: another picture, or the same one a little longer */
   line(n, [who, th, en, o = {}] = []) {
     // (the first line is told twice: when the scene is set, and when it is spoken)
+    this.gives = who === 'you' && o.act === 'give';
     if (this.says !== who) this.before = this.says ?? this.spec.said;
     this.says = who;
     const to_ = spokenTo(who, o, this.before);
@@ -353,6 +354,11 @@ export class Stage {
         best = { E: there ? e[0] : E, N: there ? e[1] : N, y, lies: true, table: true };
         break;
       }
+    }
+    // the player holds it out: it lies on their hand (world.js keeps it there), a step nearer to them than to the other
+    if (!best && this.gives && !you.sits && gap > 0.7) {
+      const k = min(0.5, gap * 0.55);
+      best = { E: you.E - sin(to) * k, N: you.N - cos(to) * k, y: you.y + 1.2 - (r > 0.25 ? 0.06 : 0), lies: false, hand: true };
     }
     best ??= { E: p.E + sin(to) * out, N: p.N + cos(to) * out, y: r > 0.25 ? p.y : p.y + 1.18 - mid, lies: r > 0.25 };
     // from the side of the player, past everybody

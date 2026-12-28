@@ -729,6 +729,7 @@ function pose(dt) {
     if (b.act) ((s.act = b.act), (s.t = b.actTime));
     else if (walk.manner.lug) s.act = walk.manner.lug === 'shoulder' ? 'shoulder' : 'lug';
     else if (walk.manner.lamp) s.act = 'lamp';
+    else if (walk.manner.offer) s.act = 'offer';
     else if (walk.manner.down) s.act = walk.manner.down;
     if (b.mode === 'climb') {
       s.t = (b.time * hero.climbTime(b.ledge.high)) / walk.CLIMB(b.ledge.high, b.ledge.pace); // at the body's own pace

@@ -374,6 +374,23 @@ export const ACTS = {
       grip(p, 'R', 0.62, { oppose: 0.7, w });
     },
   },
+  // holds something out to somebody, on the open hand
+  offer: {
+    time: 4,
+    loops: true,
+    do(m, p, t) {
+      const w = ss(0, 0.45, t),
+        c = chest(m, p);
+      bow(p, 0.05 * w);
+      m.c.reach(p, 'R', c.at(-0.13, 1.17, 0.45), {
+        pole: c.way(-0.7, -0.8, -0.3),
+        palm: c.way(0.25, 1, -0.1),
+        along: c.way(0.15, 0.1, 1),
+        w,
+      });
+      grip(p, 'R', 0.3, { oppose: 0.45, w });
+    },
+  },
   // something long over the right shoulder, the hand on it in front; the left arm swings
   shoulder: {
     time: 4,

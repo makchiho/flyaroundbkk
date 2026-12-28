@@ -45,8 +45,8 @@ export const body = {
   breath: 1, // 1 rested, 0 spent: never told, it only makes a very long sprint a little slower
 };
 /** How a story has the player walk: soft: on tiptoe unless the key for running is held; lug: something heavy in both arms ('shoulder': something long over the right one);
- * lamp: a lamp held up in the right hand */
-export const manner = { soft: false, lug: false, lamp: false, down: null }; // down: 'kneel' or 'sitfloor', in a scene
+ * lamp: a lamp held up in the right hand; offer: something held out to somebody */
+export const manner = { soft: false, lug: false, lamp: false, offer: false, down: null }; // down: 'kneel' or 'sitfloor', in a scene
 /** Down, or up again: false if there is no room for it over the head */
 export function duck(on = !body.duck) {
   const b = body;
