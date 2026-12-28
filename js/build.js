@@ -1,35 +1,8 @@
 // Small solid-modelling kit used by the landmarks: everything goes into one vertex-coloured buffer.
 import * as THREE from 'three';
+import { Row } from './row.js';
 export const M = { plain: 0, gold: 1, glass: 2, white: 3, tile: 4, mosaic: 5, leaf: 6, metal: 7, rooms: 8, stone: 9, lamp: 10 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-/** A list of numbers that is only ever added to, one to four at a time, and used again after `length = 0`. A plain list of a hundred thousand
- *  numbers leaves three times its size behind while it grows, and the start of a visit makes thousands of them */
-export class Row {
-  constructor(T = Float32Array, room = 192) {
-    this.a = new T(room);
-    this.length = 0;
-  }
-  push(x, y, z, w) {
-    const n = this.length;
-    if (n + 4 > this.a.length) {
-      const was = this.a;
-      this.a = new was.constructor(was.length * 2);
-      this.a.set(was);
-      was.buffer.transfer?.(0);
-    }
-    this.a[n] = x;
-    if (y === undefined) return (this.length = n + 1);
-    this.a[n + 1] = y;
-    if (z === undefined) return (this.length = n + 2);
-    this.a[n + 2] = z;
-    if (w === undefined) return (this.length = n + 3);
-    this.a[n + 3] = w;
-    return (this.length = n + 4);
-  }
-  copy() {
-    return this.a.slice(0, this.length);
-  }
-}
 const [vA, vB, vC, vN, vE] = [V(), V(), V(), V(), V()],
   three = [vA, vB, vC],
   turned = new THREE.Matrix3();

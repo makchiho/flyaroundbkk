@@ -103,6 +103,7 @@ export const WORDS = {
   // map
   find: ['Find a place', 'ค้นหาสถานที่'],
   go_there: ['Go there', 'ไปที่นั่นเลย'],
+  starts_at: ['You start at {name}.', 'เริ่มที่{name}'],
   take_me: ['Take me there', 'นำทาง'],
   stop_way: ['Stop directions', 'เลิกนำทาง'],
   pin: ['Put a pin here', 'ปักหมุดตรงนี้'],
