@@ -223,7 +223,7 @@ Three evenings a year, 17:36 to 22:12: the eve of the full moon of July, that da
 - dance.js: steps, hands on the rope, clothes. tug.js: the free place on each rope for the player, and the push that moves whoever stands before a wagon out of its way. Only one player sees himself on the rope.
 - `tools/dev/isan/candles.mjs` puts a wagon where one wants it for a picture.
 
-Made up: all five wagons, the order, the numbers, the ring (the real procession goes once through the town, by day as well), the strings of bulbs. No photograph was compared. Weak: no music of its own yet, only the voices of a night market; at the two ends the wagons turn on the spot more sharply than such a wagon could; somebody whose figure is still being sewn stands without the pose until it is there. A troupe shares few bodies (`seed` in js/th/folk/company.js), so that this is short.
+Made up: all five wagons, the order, the numbers, the ring (the real procession goes once through the town, by day as well), the strings of bulbs. No photograph was compared. Two people push at the back of every wagon. The drums are `candle drums` of js/sound. A double keeps the place of somebody whose figure is still being sewn: the crowd's own figure would stand there without the pose (js/th/folk/index.js, `candle `). Weak: the bow at the two ends is 9.8 m wide, more does not fit between the kerbs; a corner of the wagon already comes 30 cm over them. A troupe shares few bodies (`seed` in js/th/folk/company.js), so that this is short.
 
 ## Phones
 
@@ -241,3 +241,17 @@ Measured on 27 December on the emulated page of a phone (393 x 660, touch), 14 s
 
 The kit already draws half as fine there and lets the finest go sooner; nothing else was taken away, for it would be seen. Several things that stand far apart must not share one part: all of them are made at their finest for whoever stands at one. `held.mjs` has `parts()`: which part lies on the card with how many triangles; `stuck.mjs`: why a place does not get on.
 `phone-places.cjs` on ten places of Isan, unpacked page: all are made; the page's highest moment lies between 1378 MB (Hin Sam Wan) and 1609 MB (Sala Kaeo Ku). The lotus lake, with 3 MB on the card, needs 1397: nearly all of it is the page itself, not the place.
+
+Again on 28 December with th/next merged in: Sala Kaeo Ku 1414, Phanom Rung 1356, lotus lake 1262 to 1322 (two runs of the same differ by some 60). Where it comes from: the page stands at about 1200 before the first piece of a place is made; the place's work puts up to 200 on top for half a minute; a minute later the page holds 850 to 930, and 630 to 700 once collected. `PLACE=id` in front of `tools/dev/memory/holders.cjs` and `who.cjs` looks at a place on foot. The page's arrays are 169 MB at Sala Kaeo Ku and 158 at the lake; the forge of the places (smith-worker.js) holds 5 MB once cleaned up.
+
+What the place itself adds, found by leaving it empty at the same spot: Sala Kaeo Ku 1222 without, 1515 with it (two and five runs, from 1367 to 1655), Phanom Rung about 40. Without its people, its trees or its parts it drops by 100 to 200 each time: no single thing is heavy, they all come at the same moment. Two changes: a finished model hands its buffers on to the next (`done()` in js/th/kit/mesh.js; 62 -> 20 MB of arrays used up at Phanom Rung, 56 -> 36 at Sala Kaeo Ku, all 151 places come out byte for byte as before), and on a phone the tailor of js/th/folk begins only when what stands around is made. After both Sala Kaeo Ku needs 1400 on average (1342 to 1517, four runs). With such a spread that is a hint, no proof. With th/next of that night merged in: 1269 and 1292, the lotus lake 1237.
+
+## Pha Taem (`js/th/pha-taem`)
+Picture: `docs/thailand/shots/isan-20.jpg` (half past six on a morning in December).
+- `rock.js` is the ground (`relief`), the wall and the path, all counted in s (metres along the edge from the west) and d (metres out from it): `at(s, d)`, `along(x, z)`, `high(s)`, `wall(s, y)`, `lid(s, d)`, `TRAIL`. 562 m of wall, up to 30 m high.
+- `paint.js` draws the pictures into one canvas (4096 x 2048, on phones half of it), one byte a point, when somebody is within 330 m, and drops them again; the shader lays them on the wall by its U = [1024 + s, metres over the foot]. New pictures go into WALLS.
+- `stone.js` is the look of the sandstone; `index.js` the rock's parts, the two (and a small third) stone mushrooms, ropes, boards, people.
+- The first of January: `'pha-taem'` in `js/th/lanna/evening.js`, offered by the board behind the arrival and by the card of the map (`HOURS` in js/play/hud/known.js, `when(id)`).
+- From the open map: the line of the edge, the path below, the first two groups, Sao Chaliang. Guessed: the height of the wall, its beds, which picture is where, the third painted stretch (the hands), the way up in the east.
+- Two pieces of rock side by side share the points of their middle model at the seam (`ends` in index.js), or cracks open where one is finer than the other.
+- Pictures from any spot of any place: `tools/dev/isan/stand.mjs`.

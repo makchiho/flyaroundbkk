@@ -66,7 +66,7 @@ can begin some metres further on.
 | Ratchaburi | Dragon jars and floating markets. | E -77214, N -23234 | good: a street with shops |
 | Kanchanaburi | A bridge, a railway, emerald water. | `kwai` | the place itself, whole before one |
 | Suphan Buri | A hundred-year-old market and country songs. | its own pin | good: shops of a lane |
-| Nakhon Pathom | The tallest chedi, and sweet pomelo. | its own pin | before the great chedi |
+| Nakhon Pathom | The tallest chedi, and sweet pomelo. | `pathom-chedi` | before the great chedi |
 | Samut Sakhon | Fishing boats and a train through the harbour. | E -26633, N -21527 | good: a street with shops |
 | Samut Songkhram | A market that folds up for the train. | `maeklong` | the place itself, whole before one |
 | Phetchaburi | Palm sugar and a hill of temples. | E -62932, N -71063 | good: a street with shops |

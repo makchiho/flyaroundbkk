@@ -1,6 +1,7 @@
 // The Skytrain through the hero district: viaduct, stations and the people who wait for the trains of js/th/transit.
 import { Q } from '../engine.js';
-import { later } from '../hooks.js';
+import { from, hooks, later, making, places } from '../hooks.js';
+import { home } from '../land/frame.js';
 import { uniforms, slide } from '../rail/shape.js';
 import { draw } from '../rail/sheet.js';
 import * as viaduct from '../rail/viaduct.js';
@@ -22,10 +23,13 @@ export const stats = {
 };
 export const trains = train.list;
 export { line };
+let turn = 0, // how many times it was taken down
+  stands = false;
 export async function init(ctx) {
   const street = !!mods.streets?.ground, // the detailed streets bring their own walkway, and stairs at two of the stations
-    timed = (f) =>
+    timed = (f, n = turn) =>
       later(() => {
+        if (n !== turn) return; // it has been taken down meanwhile
         const t = performance.now();
         f();
         const d = performance.now() - t;
@@ -42,13 +46,36 @@ export async function init(ctx) {
   // the sheet waits for its typeface; nothing else has to
   const sheet = draw().then((t) => (uniforms.tSheet.value = t));
   if (ctx.still) await sheet;
-  [...viaduct.build({ walkway: street }), ...station.build(street)].forEach(timed);
-  timed(() => viaduct.finish().forEach(timed));
-  timed(() => {
-    folk.build();
-    stats.people = folk.count();
+  const build = () => {
+    [...viaduct.build({ walkway: street }), ...station.build(street)].forEach((f) => timed(f));
+    timed(() => viaduct.finish().forEach((f) => timed(f)));
+    timed(() => {
+      folk.build();
+      stats.people = folk.count();
+      later(() => (stands = true)); // after the last of the viaduct
+    });
+  };
+  build();
+  // Phones have no room for it while one is elsewhere in the country (see js/hero/index.js). The first time it is built with the streets, from
+  // then on as a place of its own, nearest first with the blocks
+  if (!small()) return;
+  places.set('siam railway', viaduct.stops.map((S) => [S.x, S.y])); // prettier-ignore
+  let gone = false;
+  hooks.shift.push(() => {
+    if (home()) {
+      if (gone) from('siam railway', build);
+      gone = false;
+    } else if (!gone) {
+      gone = true;
+      stands = false;
+      turn++;
+      viaduct.fall();
+      station.fall();
+      folk.fall();
+    }
   });
 }
+making.push((x, z, reach) => +(turn > 0 && !stands && viaduct.stops.some((S) => Math.hypot(S.x - x, S.y + z) < reach + 100)));
 export function update(dt, eye) {
   const s = small();
   slide(dt, eye);

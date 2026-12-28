@@ -70,6 +70,30 @@ So: dry the same as before within 3 %, in rain about 9 % more (drips and splashe
 After that table was made the far towers moved to a pass of their own. Painting a sky full of storms once (test page): 10550 and 11641 before, 6943 + 5031 after, so up to a tenth dearer; under a closed deck the pass is left out.
 The city was measured before the last changes to mist and lens, which touch neither the scene nor the rain; the mist after them.
 
+### Phones (`PHONE` in js/shade/common.js: coarse pointer, or `?phone=1`)
+What the dots of one frame cost, in ms of the software renderer, corners taken off (`tools/dev/sky/cost.js`; a phone's settings, scene 390 x 664 shown at 780 x 1328). The same view differs by up to 15 % between runs, and by who walks past the eye. Pictures: `docs/thailand/shots/sky-phone-before-after.jpg` (left before, right after).
+
+| | day | day, rain | night, rain | night |
+| --- | --- | --- | --- | --- |
+| on foot at START, before / after | 2273 / 1250 (55 %) | 4701 / 2065 (44 %) | 4050 / 2755 (68 %) | 2585 / 1550 (60 %) |
+| 700 m over Siam, before / after (before the last two cuts) | 2260 / 948 (42 %) | 3210 / 2196 (68 %) | 3184 / 1983 (62 %) | 2467 / 1244 (50 %) |
+
+| a dot of | before | now |
+| --- | --- | --- |
+| Bangkok's ground | big picture, two sizes of photographs and the hand-made ground, each worked out in full, one over the other | only the uppermost (`TOPMOST` in js/engine.js) |
+| antialiasing, at the shown size | 21 reads | 10, and 15 once for every four dots (`AROUND_FS`) |
+| the print, at the shown size | 12 reads | 5; no fringe, streak or grain |
+| haze: sky / ambient shade / shafts | 14 reads / 9 reads / 18 steps | 6 / 4 / 10 |
+| glow | begins at half size | begins at a quarter |
+| shadow | 5 looks | 3 |
+| lamps mirrored in dry streets | 8 steps | 3 |
+| wet ground, for the sheen and again for every mirrored lamp | the whole reckoning each time | once (`SKIN_FS`), then 1 read |
+
+A program with `discard` in it is run for every dot, also for those another ground hides: that alone was 290 of the 300 ms that remained after sorting the grounds. So only what lies at Bangkok's edge has it (`EDGE`). A lit or full-screen shader for phones should have none. How far a real phone follows these numbers nobody has measured.
+
+### The stadium's program (js/lm/stadium/skin.js)
+Seventeen surfaces in one program: 8.0 s with Microsoft's compiler here, any one of them alone .9 to 2.1. Now every surface is a switch (`M0` .. `M16`), and each mesh is cut into at most three parts whose programs know only their own: 2.1 to 2.7 s solid things, 2.1 to 2.9 stand and concourses, 2.3 to 2.7 crowd and seats. Same picture by day, from afar and on the evening of a match; one or two draws more. The same cut will do for any program that is a long list of `if (kind == ..)`.
+
 ## Known faults, worst first
 1. Frame time has only been compared as above: nobody has run it on a real phone or a real graphics card.
 2. Compile time on Windows, fastest of four: SKY_FS 1.3 s (it was 2.6), FAR_FS .7, FOG_FS 1.3, mist .3, of 3 s allowed each. The simulated numbers jump by half when the machine is busy: always take the fastest of several and compare two versions in turns.

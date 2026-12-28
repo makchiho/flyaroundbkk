@@ -11,6 +11,7 @@ import { later } from '../../hooks.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { add, remove } from '../../play/solid.js';
 import { water } from '../../land/sea.js';
+import { settled, tell } from './stones.js';
 import { TILE, plant, plotAt, phases } from './garden.js';
 import { THROUGH, DEEP } from './water.js';
 const { hypot, floor, round, sin, cos, PI, max } = Math,
@@ -323,7 +324,7 @@ const make = ({ P, N, T, I }, most, m) => {
   return { o, g, a, b: a.map((q) => q.array.slice()), most, n: 0, m: 0, tris: I.length / 3 };
 };
 export function init() {
-  const k = Q.near < 2000 ? 0.45 : 1,
+  const k = Q.slim ? 0.45 : 1,
     m = (d) => moving(mat(`${d}${VS}`, `${d}${COMMON}${FS}`, { uAt, uT, uSteep }, { side: THREE.DoubleSide })),
     round = m(''),
     twigs = m('#define BUSH\n');
@@ -368,7 +369,7 @@ const OVER = [
   ['parrot', 0.36, 1, 1, 0.35, 2.6],
 ];
 // what each fish is and how it goes about, worked out once when the corals near by are chosen; the nearest corals come first
-const MOST = 700; // as many as the shoal can draw (swarm.js)
+const MOST = Q.slim ? 110 : 700; // swarm.js draws 280 on a phone, 700 elsewhere, and who comes last is left out: the schools want room as well
 let shoal = [],
   lived = null; // where that was done
 // homes: the corals near by that have fish, the nearest first; out: the list to fill
@@ -381,7 +382,7 @@ function* settle(homes, out) {
     crowds++;
     yield;
     const s = floor(seed * 1e6),
-      many = 90 + floor(70 * dice(s, 1));
+      many = (90 + floor(70 * dice(s, 1))) * (Q.slim ? 0.35 : 1);
     for (let m = 0; m < many; m++) {
       const a = 2 * PI * dice(s, m, 2),
         r = size * (0.3 + 1.1 * Math.sqrt(dice(s, m, 3))),
@@ -496,6 +497,13 @@ function* choose(E, N, x, y0, z, R) {
     }
   ready = true;
 }
+// a place has put blocks into the sea: what was planted round them is planted again, with what grows on them
+tell((list) => {
+  for (const [E, N] of list) {
+    const k = `${floor(E / TILE)},${floor(N / TILE)}`;
+    if (tiles.get(k)) (tiles.delete(k), remove('reef:' + k));
+  }
+});
 export function update(eye, T, sites, w, swim) {
   stat.tris = stat.calls = 0;
   const show = (yes) =>
@@ -526,7 +534,7 @@ export function update(eye, T, sites, w, swim) {
   if (plot) water.uPlot.value.set(...toScene(plot.E, plot.N), plot.r);
   else water.uPlot.value.z = 0;
   uT.value = T % 4096;
-  const R = Q.near < 2000 ? 40 : 66,
+  const R = Q.slim ? 40 : 66,
     I = floor(E / TILE),
     J = floor(N / TILE),
     n = Math.ceil(R / TILE);
@@ -538,7 +546,17 @@ export function update(eye, T, sites, w, swim) {
       waits++;
       later(() => {
         waits--;
-        tiles.set(k, hypot(site.E - E, site.N - N) < site.r + 80 ? firm(k, plant(i, j, site, w)) : []);
+        tiles.set(
+          k,
+          hypot(site.E - E, site.N - N) < site.r + 80
+            ? firm(
+                k,
+                site.wall
+                  ? plant(i, j, site, w)
+                  : [...plant(i, j, site, w), ...settled(i, j, TILE, w)].sort((a, b) => b[5] - a[5]),
+              )
+            : [],
+        );
         stale = true;
       });
     }

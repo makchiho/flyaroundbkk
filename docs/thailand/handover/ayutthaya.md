@@ -221,3 +221,13 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - **To steer oneself**: a long-tail lies beside each landing of the line (`own` in the data; that of Phanan Choeng in its own index.js).
 - `tools/dev/ayutthaya/voyage.mjs`: `sit(line, seconds)` puts one aboard at any point of the round, `before(stretch, kind, n)` in a boat before a thing, `pier`, `beside`, `say`.
 - **Phones**: `images.js` keeps its skins packed in the worker, `roots.js` is plainer with `g.thrift`. The highest moment of the page is while the game itself loads, before any place stands (`tools/dev/ayutthaya/phone.cjs URL -`).
+
+## Twentieth round: the whole way there and back, and phones
+
+- **Ridden once without a break** by the timetable, 18:12, on foot from the pier of Phanan Choeng and back to it (two minutes between pictures), and looked at by day and in rain at single points. Tools: `afloat.mjs` (`use('ayutthaya-round')`, `soon(stop, s)` puts the timetable forward so that a boat comes in soon, `meet`, `sail`).
+- The round takes 3750 s with phase 550: shorter rests at the ends, and by sums over 22500 s no boat of the tour comes nearer than 6.5 m between middles (4.5 before).
+- `river_banks.mjs` clears buildings the map has set into the river within 90 m of a boat's way (39 of them; `SAY=1` lists them).
+- **Which places stand** is decided in js/th/stay.js (pure, tools/test/stay.mjs): `beside: true` in place.js marks surroundings. They come after all others, at most 2 on phones and 4 elsewhere, and never take a stand. Whoever is within 300 m of the middle of a place, or 150 m of its arrival, has that place first.
+- The motor of the long-tail is a real one now (`motor()` in js/th/transit/boats.js).
+- `upright.cjs`: the first picture of a place on a phone, through the menu, or with BACK=1 as a page that opens again after it was closed.
+- Weak: standing in the bow, the camera is now and then pressed close against one's back by the roof. At Mahathat a dark stem of the world's tree shows between the pale limbs. In rain the grass banks shine nearly white.

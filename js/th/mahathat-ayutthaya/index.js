@@ -237,7 +237,7 @@ export function* build(P) {
     yield* bodhiRoots(g);
   });
   P.part('stone head', { near: 70, close: 0, solid: false }, (g) => headInRoots(g.move(TREE[0], 0, TREE[1]).turn(90)));
-  P.tree('rain', TREE[0] - 0.62, TREE[1] - 0.05, 15.2, { wide: 2, y: -0.4, lamp: 0 }); // the crown on the limbs of roots.js; its own trunk stands inside, the foot under the soil: planted higher up, the engine's roots hang in the air. The fig brings props
+  P.tree('rain', TREE[0] - 0.95, TREE[1] - 0.05, 15.2, { wide: 2, y: -0.4, lamp: 0 }); // the crown on the limbs of roots.js; its own trunk stands inside, the foot under the soil: planted higher up, the engine's roots hang in the air. The fig brings props
   P.part('before the head', { near: 80 }, (g) => {
     // a rope at the height of a knee: one sits down here
     const line = [[-44.4, 73.4], [-41.2, 73.4], [-41.2, 82.2], [-44.4, 82.2]]; // prettier-ignore

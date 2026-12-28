@@ -155,6 +155,17 @@ export function room(x, y, z, yaw, back = 3.2, beside = 0.42) {
 }
 // 2: a wall on this side stays out of the picture, 1: the lens fits in, 0: it does not
 const airy = (...a) => (open(...a, 1) ? 2 : open(...a) ? 1 : 0);
+// In a pit, below a quay, beside a terrace: over the edge behind it would look at the player's hair through the railing up there. -> how far back it may
+// stand so as to see the chest too. Only for a step as high as a table and higher: stairs, slopes and stalls are no reason to come closer
+function ledge(x, y, z, fx, fy, fz, reach, level) {
+  const chest = level - 0.6,
+    d = reach + 0.3,
+    k = solid.ray(x, chest, z, x - fx * d, y - fy * d, z - fz * d, 0);
+  if (k >= 1) return reach;
+  const floor = (q) => solid.ground(x - fx * d * q, z - fz * d * q, y + 1).y;
+  if (floor(Math.min(1, k + 0.3 / d)) - floor(Math.max(0, k - 0.3 / d)) < 0.9) return reach;
+  return Math.min(reach, Math.max(0.25, d * k - 0.2));
+}
 // w: { at: [x, y, z] the point it turns about (scene metres), yaw: where the player or vehicle heads, speed,
 //      back, up, side: how far behind, above and beside that point, fov, roll, pitch: tilt it likes to have,
 //      view: 'over' (on foot) | 'chase' | 'bonnet' | 'inside', eye: [x, y, z] for the view from inside,
@@ -325,6 +336,8 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
         // (between two walls close by it is near enough already)
         soon = Math.min(soon, reach + (Math.max(0.9, d * k - 0.3) - reach) * much * (1 - 0.85 * snug));
       }
+    if (!chase) soon = Math.min(soon, ledge(px, top, pz, fx, fy, fz, reach, level));
+    if (fresh) room = Math.min(room, soon);
     // in at once, out again without haste
     if (room < arm) arm = room + Math.min(0.25, (arm - room) * Math.exp(-dt * 26));
     if (soon < arm) arm += (soon - arm) * ease(5, dt);

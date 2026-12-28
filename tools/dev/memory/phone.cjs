@@ -3,7 +3,7 @@
 // The memory is what the page's own process holds, the graphics side not counted. The live Bangkok needs 1092 MB, and phones carry that.
 const fs = require("fs");
 const { chromium, devices } = require("playwright");
-const [url, most = 1300, foot = 1050] = process.argv.slice(2);
+const [url, most = 1110, foot = 920] = process.argv.slice(2);
 const ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
 const phone = { ...devices["iPhone 14"], defaultBrowserType: undefined };
 const bad = [];

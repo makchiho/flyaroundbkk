@@ -11,7 +11,7 @@ const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], 
 export default [
   side({
     id: 'side/likay',
-    name: ['พระเอกหาย', 'The Leading Man Is Missing'],
+    name: ['ขี่รถพาพระเอกลิเกไปโรงให้ทัน', 'Drive an Actor to His Show'],
     about: ['สามร้อยคนรอดูลิเก พระเอกติดอยู่บนทางด่วน', 'Three hundred people wait for the opera. The hero is stuck across town.'],
     at: 'likay-soi',
     who: 'phra_ek',
@@ -153,7 +153,7 @@ export default [
   }),
   side({
     id: 'side/bangkachao',
-    name: ['ทางแคบ', 'The Narrow Way'],
+    name: ['ปั่นจักรยานทางแคบที่บางกะเจ้า', 'Cycle the Narrow Garden Path'],
     about: ['ทางปูนกว้างเมตรครึ่ง ไม่มีราว ข้างล่างคือสวน', 'A concrete path five feet wide. No rail. Garden below.'],
     at: 'kachao-gate',
     who: 'nok',
@@ -251,7 +251,7 @@ export default [
   }),
   side({
     id: 'side/flowers',
-    name: ['ก่อนมะลิจะเหลือง', 'Before the Jasmine Turns'],
+    name: ['ส่งพวงมาลัยข้ามกรุงเทพฯ', 'Rush Flowers Across Bangkok'],
     about: ['มะลิบานได้สิบชั่วโมง รถติดได้สิบเอ็ด', 'Jasmine lasts ten hours. The traffic can last eleven.'],
     at: 'pakkhlong-market',
     who: 'malai',
@@ -336,7 +336,7 @@ export default [
   }),
   side({
     id: 'side/bangpu',
-    name: ['นกนางนวลตัวที่หนึ่ง', 'The First Gull'],
+    name: ['ถ่ายรูปนกนางนวลที่บางปู', 'Photograph Seagulls at Bang Pu'],
     about: ['กล้องส่องทางไกลหนึ่งอัน กับนกที่บินมาจากไซบีเรีย', 'A pair of binoculars, and birds that fly in from Siberia.'],
     at: 'bangpu-gate',
     who: 'local2',
@@ -365,7 +365,7 @@ export default [
   }),
   side({
     id: 'side/kret',
-    name: ['หม้อเอียง', 'The Leaning Pot'],
+    name: ['ปั่นจักรยานที่เกาะเกร็ด', 'Cycle on Koh Kret Island'],
     about: ['หม้อดินใบหนึ่ง ปั้นเอียงโดยตั้งใจ หรือไม่ตั้งใจ', 'A clay pot that leans. On purpose, or not.'],
     at: 'kret-stupa',
     who: 'kret',
@@ -409,7 +409,7 @@ export default [
   }),
   side({
     id: 'side/samutsakhon',
-    name: ['ก่อนเกลือจะละลาย', 'Before the Salt Melts'],
+    name: ['เก็บเกลือหนีฝน', 'Save the Salt From the Rain'],
     about: ['ฝนกำลังมา เกลือทั้งนากองอยู่กลางแจ้ง', 'Rain is coming, and a whole field of salt lies in the open.'],
     at: 'salt-hut',
     who: 'kluea',
@@ -462,7 +462,7 @@ export default [
   }),
   side({
     id: 'side/nakhonsawan',
-    name: ['สองสี', 'Two Colours'],
+    name: ['ขับเรือไปดูแม่น้ำสองสี', 'Boat to Where Two Rivers Meet'],
     about: ['ตรงที่น้ำปิงกับน้ำน่านมาเจอกัน แล้วยังไม่ยอมเข้ากัน', 'Where two rivers meet and take a while to get on.'],
     at: 'paknam-pier',
     who: 'ping',
@@ -490,7 +490,7 @@ export default [
   }),
   side({
     id: 'side/uthaithani',
-    name: ['บ้านเลขที่ลอยน้ำ', 'A House Without a Street'],
+    name: ['พายเรือส่งจดหมาย', 'Deliver a Letter by Rowing Boat'],
     about: ['จดหมายจ่าหน้าถึงบ้านที่ย้ายที่ตามระดับน้ำ', 'A letter to a house that moves up and down with the river.'],
     at: 'sakae-market',
     who: 'phae',
@@ -536,7 +536,7 @@ export default [
   }),
   side({
     id: 'side/angthong',
-    name: ['ไม้กลองข้างเดียว', 'One Drumstick'],
+    name: ['ตีกลองใบยักษ์', 'Play a Giant Drum'],
     about: ['กลองใหญ่ที่สุดในหมู่บ้าน ตีได้ครึ่งจังหวะมาหกปี', 'The biggest drum in the village has kept half a beat for six years.'],
     at: 'drum-yard',
     who: 'klong',
@@ -633,7 +633,7 @@ export default [
   }),
   side({
     id: 'side/suphanburi',
-    name: ['ว่ากลอนสด', 'A Duel in Rhyme'],
+    name: ['ดวลเพลงอีแซว', 'Win a Rhyming Contest'],
     about: [
       'พัดหนึ่งเล่มของแม่เพลงอีแซว ใครจะคืน ต้องว่ากลอนให้ชนะ',
       'The fan of a folk-song queen. To return it you must win an argument in rhyme.',
@@ -669,7 +669,7 @@ export default [
   }),
   side({
     id: 'side/kanchanaburi',
-    name: ['สะพานไม้ตอนเช้า', 'The Wooden Bridge at Dawn'],
+    name: ['เดินข้ามสะพานมอญ', 'Walk the Mon Wooden Bridge'],
     about: ['รองเท้าเด็กคู่หนึ่ง ข้ามสะพานมอญมาแล้วไม่ได้ข้ามกลับ', 'A child’s shoes that crossed the Mon bridge and never went back.'],
     at: 'sangkhla-town',
     who: 'chan',
@@ -697,7 +697,7 @@ export default [
   }),
   side({
     id: 'side/ratchaburi',
-    name: ['โอ่งมังกร', 'The Dragon Jar'],
+    name: ['ส่งโอ่งมังกร', 'Deliver a Dragon Jar'],
     about: ['โอ่งหนึ่งใบ มังกรขาดเล็บไปหนึ่ง เจ้าของเขาตามหาเล็บ', 'A water jar whose dragon lacks one claw. We have the claw.'],
     at: 'jar-works',
     who: 'ong',
@@ -748,7 +748,7 @@ export default [
   }),
   side({
     id: 'side/phetchaburi',
-    name: ['กระบอกตาล', 'Sweet Before Nine'],
+    name: ['เคี่ยวน้ำตาลโตนด', 'Make Palm Sugar'],
     about: ['น้ำตาลสดต้องลงจากต้นก่อนแดดแรง ไม่งั้นเปรี้ยว', 'Palm sap must come down before the sun is up, or it sours.'],
     at: 'tan-grove',
     who: 'tan',
@@ -772,7 +772,7 @@ export default [
   }),
   side({
     id: 'side/prachuap',
-    name: ['ไฟเขียวกลางทะเล', 'The Green Light Out at Sea'],
+    name: ['ออกตามหาในหมู่เรือไดหมึก', 'Search the Squid Boats at Night'],
     about: [
       'แสงสีเขียวที่ขอบฟ้าทุกคืน กับลูกชายที่อยากรู้ว่าพ่ออยู่ดวงไหน',
       'Green lights on the horizon every night. A son wants to know which is his father’s.',
@@ -802,7 +802,7 @@ export default [
   }),
   side({
     id: 'side/chachoengsao',
-    name: ['ร่มใต้ต้นค้างคาว', 'An Umbrella Under the Bats'],
+    name: ['ถ่ายรูปค้างคาวที่วัด', 'Photograph the Temple Bats'],
     about: ['ที่วัดนี้ คนกางร่มทั้งที่ฟ้าใส มีเหตุผล', 'At this temple they put up umbrellas under a clear sky. There’s a reason.'],
     at: 'bat-gate',
     who: 'khang',

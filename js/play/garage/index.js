@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { scene, camera, G } from '../../engine.js';
 import { CARS, trimOf } from '../../traffic/cars.js';
 import { MODELS } from '../../traffic/models.js';
-import { steady } from '../../traffic/fleet.js';
+import { cardOnly, steady } from '../../traffic/fleet.js';
 import { taxiSign, load } from '../../traffic/extras.js';
 import { SPECS } from '../vehicles-specs.js';
 import { SPORTS, OFFROAD, expedition, wing } from './shapes.js';
@@ -74,7 +74,7 @@ const VAN = { ...CARS.van, seats: [1.02, 0.1, 0.85, 1.74] }, // its true dashboa
     bus: [(s, v) => big('bus', s, v), () => ({ trim: MODELS.bus.trim, shader: { bigs: true } }), { variant: 2 }],
     lorry: [(s, v) => big('lorry', s, v), () => ({ trim: MODELS.truck.trim, shader: { bigs: true } }), { variant: 1 }],
     ...Object.fromEntries(['tuktuk', 'frog', 'scooter', 'moped', 'motorbike', 'bicycle', 'samlor'].map((id) => [id, [(s) => openAir(id, s), () => open(SPECS[id].wheels[0].r)]])), // prettier-ignore
-    ...Object.fromEntries(['longtail', 'speedboat', 'jetski'].map((id) => [id, [() => BOATS[id](), () => ({ ...open(0.3), shader: { bikes: true, boats: true } })]])), // prettier-ignore
+    ...Object.fromEntries(['longtail', 'kolae', 'speedboat', 'jetski'].map((id) => [id, [() => BOATS[id](), () => ({ ...open(0.3), shader: { bikes: true, boats: true } })]])), // prettier-ignore
     etan: [STORY.etan, () => open(0.35)],
     soundtruck: [STORY.soundtruck, () => ({ trim: MODELS.truck.trim, shader: { bigs: true } }), { variant: 1 }],
     rowboat: [STORY.rowboat, () => ({ ...open(0.3), shader: { bikes: true, boats: true } })],
@@ -101,6 +101,7 @@ export const PAINTS = {
   bicycle: [0x1c6a5a, 0xb02a24, 0x20262c, 0x2a5a9a],
   samlor: [0x1f6a3f, 0x8f1f1a, 0x24489a],
   longtail: [0x2a86b8, 0xc83a24, 0x2f9a58],
+  kolae: [0x2b8f9a, 0xe8dcc0, 0x2f7f4e, 0xd8902a],
   speedboat: [0x1a4f8a, 0xb02420, 0x2a2e33],
   jetski: [0xd84018, 0x1f6fc0, 0x7ab020],
   etan: [0x1c5fb0, 0xc8381c, 0x2a8a3c, 0xd88a10],
@@ -131,7 +132,7 @@ export function make(id, look = {}) {
     group = new THREE.Group(),
     mesh = (parts, material, order) => {
       if (!parts) return null;
-      const m = new THREE.Mesh(parts.geo(), material);
+      const m = new THREE.Mesh(cardOnly(parts.geo()), material);
       m.frustumCulled = false;
       m.matrixAutoUpdate = false;
       m.renderOrder = order;
@@ -150,6 +151,7 @@ export function make(id, look = {}) {
   scene.add(group);
   const seen = new THREE.Vector3(NaN);
   const tris = [model.body, model.glass, model.inside].reduce((s, p) => s + (p ? p.tris : 0), 0);
+  model.body = model.glass = model.inside = null; // what they were built with is as big again
   const it = {
     id,
     spec,

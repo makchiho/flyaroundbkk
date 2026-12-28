@@ -1,8 +1,9 @@
 // The flight along the railways: a picture from the air every so many kilometres, twenty-four to a sheet, and a list of what looks wrong by number.
-//   node tools/dev/transit/flight.mjs OUT [--every 2] [--long 8] [--minutes 95] [--port 8811] [--list] [--bare] [line | line:km | line:km-km ...]
+//   node tools/dev/transit/flight.mjs OUT [--every 2] [--long 8] [--minutes 95] [--port 8811] [--list] [--bare] [--map URL] [line | line:km | line:km-km ...]
 // Without lines: all of them, the city's and the short ones every `every` km, those over 100 km every `long` km; what several lines share only once.
 // line:km is that one place, line:km-km the stretch every `every` km. --list says only what it would do. Places without a map tile are left out,
 // and counted: there is nothing to judge there (--bare takes them along).
+// --map http://localhost:8800/NAME takes the map from the workshop's server, which has the tiles of the whole country (tools/dev/setup.sh).
 // It opens a small page of its own on that port unless one is there already, and goes on where it stopped: what OUT/flight.json holds is not flown
 // again. Delete OUT to begin anew. Some 20 seconds a picture without a graphics card.
 // By number, 120 m to either side of each picture (js/play/solid.js knows only what is near):
@@ -25,6 +26,7 @@ for (let a = process.argv.slice(2); a.length;) {
   const k = a.shift();
   if (k === '--list' || k === '--bare') o[k.slice(2)] = true;
   else if (/^--(every|long|minutes|port)$/.test(k)) o[k.slice(2)] = +a.shift();
+  else if (k === '--map') o.map = a.shift();
   else if (out === null) out = k;
   else names.push(k);
 }
@@ -38,7 +40,8 @@ const file = (f) => {
 const { readLines } = await import(new URL('js/th/transit/lines.js', root)),
   read = async (f) => file('js/th/transit/data/' + f),
   L = await readLines(read),
-  index = JSON.parse(readFileSync(at('th/map/index.json'))).land,
+  index = (o.map ? await (await fetch(o.map + '/th/map/index.json')).json() : JSON.parse(readFileSync(at('th/map/index.json'))))
+    .land,
   mod = (v) => ((v % 4) + 4) % 4;
 for (const l of L) await l.curve(read);
 const tile = (E, N) => {
@@ -192,7 +195,7 @@ const answers = () =>
     () => false,
   );
 if (todo.length && !(await answers())) {
-  page = spawn(process.execPath, [at('tools/dev/transit/live.cjs'), 'serve', '--port', String(o.port), '--full', '--w', '640', '--h', '360'], { cwd: at('.'), stdio: 'ignore' }); // prettier-ignore
+  page = spawn(process.execPath, [at('tools/dev/transit/live.cjs'), 'serve', '--port', String(o.port), '--full', '--w', '640', '--h', '360'], { cwd: at('.'), stdio: 'ignore', env: { ...process.env, ...(o.map && { THAI_MAP: o.map }) } }); // prettier-ignore
   let gone = false;
   page.on('exit', () => (gone = true));
   while (!(await answers())) {
@@ -208,7 +211,7 @@ for (const [id, km] of todo) {
   );
   let d = null;
   try {
-    d = JSON.parse(text.split('\n')[0]);
+    d = JSON.parse(text.split('\n').find((q) => q.startsWith('{"picture')));
   } catch {}
   if (!d?.picture) {
     console.log(`${id} ${km}: ${text.slice(0, 300)}`);

@@ -130,7 +130,7 @@ export function build(P) {
   P.copies('posts', { near: 90, far: 400 }, (g) => lampPost(g, 3.5, { style: 'lantern', colour: 0x2e2a26 }), POSTS.map(([x, z]) => [x, 0.04, z])); // prettier-ignore
   for (const [x, z] of POSTS) P.lamp(x, 3.5, z, 0.17, 0xffc98a);
   const strings = [];
-  for (let k = 1; k < POSTS.length; k++) for (let i = 0; i < 7; i++) strings.push([3.9, hung(0, 0, i, 7) - 0.42, mix(POSTS[k - 1][1], POSTS[k][1], (i + 0.5) / 7), i * 40, 1, PAPER[(i + k * 3) % 7]]); // prettier-ignore
+  for (let k = 1; k < POSTS.length; k++) for (let i = 0; i < 7; i++) strings.push([3.9, hung(0, 0, i, 7) + 0.005, mix(POSTS[k - 1][1], POSTS[k][1], (i + 0.5) / 7), i * 40, 1, PAPER[(i + k * 3) % 7]]); // prettier-ignore
   P.copies('paper lanterns', { near: 60, close: 9, far: 300, solid: false }, (g) => lantern(g, 0.3, COPY), strings);
   P.part('cords', { near: 60, solid: false, cast: false }, (g) => {
     g.ink('plain', 0x2a2622);

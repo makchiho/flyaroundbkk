@@ -12,6 +12,7 @@ calls, on the common clock; leave it out for what suits the kind. Any name of th
 Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that runs; plain `water` is a stream, from r = 65 on a waterfall.
 
 - `bell`: temple.bell every 45 s
+- `far bell`: temple.bell every 45 s
 - `bells`: temple.chimes
 - `beach bar`: 
 - `street music`: 
@@ -27,6 +28,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `crowd`: crowd.hall, talk.man every 12 s, talk.woman every 11 s, laugh.child every 40 s
 - `party street`: crowd.night, laugh.woman every 9 s, laugh.man every 11 s, shout.man every 40 s, shout.woman every 60 s, crowd.cheer every 50 s
 - `kitchen`: fry, wok.clank every 8 s, mortar every 14 s, knife every 9 s
+- `river kitchen`: water.lap, crowd.night, fry, plates every 5 s, talk.woman every 9 s, talk.man every 11 s, wok.clank every 13 s, laugh.woman every 37 s, laugh.man every 53 s
+- `shadow play`: 
 - `northern band`: band.north
 - `ghost drums`: dance.ghosts
 - `ghost bells`: dance.bells
@@ -42,7 +45,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `canal`: water.lap
 - `fountain`: water.stream
 - `surf`: sea.wave every 7 s, water.lap
-- `far sea`: sea.far
+- `far sea`: sea.far, sea.swell
 - `bamboo floor`: 
 - `old planks`: 
 - `wet rock`: 
@@ -168,7 +171,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `wind.pump` goes on, -34 at 5 m, to 130 m
 
 ## sea
-- `sea.far` goes on, -32 at 3 m, to 200 m
+- `sea.far` goes on, -35 at 3 m, to 200 m
+- `sea.swell` goes on, -35 at 3 m, to 200 m
 - `sea.wave` n 5, -25 at 14 m, to 420 m
 - `sea.ripple` n 5, -30 at 10 m, to 260 m
 
@@ -282,6 +286,9 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## glass
 - `glass.stir` n 5, -37 at 1.6 m, to 28 m
+
+## plates
+- `plates` n 6, -34 at 2 m, to 45 m
 
 ## radio
 - `radio.news` goes on, -39 at 1.6 m, to 26 m
@@ -537,6 +544,13 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 ## clap
 - `clap.few` n 3, -30 at 3 m, to 50 m
 
+## shadow
+- `shadow.pi` goes on, -26 at 6 m, to 170 m
+- `shadow.band` goes on, -21 at 6 m, to 170 m
+- `shadow.clown` n 12, -20 at 5 m, to 75 m
+- `shadow.hermit` n 3, -22 at 5 m, to 75 m
+- `shadow.giant` n 3, -20 at 5 m, to 75 m
+
 ## engines
 
 `sound.engine(kind)`: scooter, bigbike, tuktuk, car, taxi, sports, suv, pickup, songthaew, van, bus, truck, etan, longtail, speedboat, jetski, ferry, loco, electric, bicycle, samlor, rowboat
@@ -561,10 +575,10 @@ quiet, home, dusk, dawn, garden, lotus, lake, light, stars, wonder, krathong, be
 - `lofi` เพลงฟังสบาย (Calm Music), 104.7: slow and quiet
 - `southern` เพลงพื้นบ้านใต้ (Southern Folk), 89.9: drums and dances of the south
 - `news` ข่าวและจราจร (News and Traffic), 106.1: news and traffic
-- `77.7` คลื่น 77.7 (77.7), 77.7: a voice reads out lost things at night. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `forest` เทปจากเขาใหญ่ (The Forest Tape), 88.1: sounds of the forest. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `morlam` รถแห่ไม่มีดับ (The Truck That Never Stops), 90.6: fast dance music from the northeast. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `baba` ร้านกาแฟโกปี๊ (The Kopi Shop), 94.3: old dance music. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `i-saew` พ่อเพลงแม่เพลง (Duel in Rhyme), 97.0: two singers answer each other. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `khaen` หลังม่าน (Behind the Curtain), 93.5: a bamboo mouth organ. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `77.7-live` คลื่น 77.7 สด (77.7, live), 77.7: a voice reads out found things. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `77.7` ประกาศของหาย 77.7 (Lost and Found 77.7), 77.7: a voice reads out lost things at night. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `forest` เสียงป่าเขาใหญ่ (Khao Yai Forest Sounds), 88.1: sounds of the forest. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `morlam` หมอลำซิ่ง (Mor Lam Dance Songs), 90.6: fast dance music from the northeast. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `baba` เพลงเต้นรำยุคเก่า (Old Dance Music), 94.3: old dance music. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `i-saew` เพลงอีแซว ร้องโต้กัน (Singing Contest), 97.0: two singers answer each other. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `khaen` เดี่ยวแคน (Khaen Mouth Organ), 93.5: a bamboo mouth organ. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `77.7-live` ประกาศของที่ได้คืน 77.7 (Found Things 77.7), 77.7: a voice reads out found things. A gift of a story: on the dial once `sound.radio.given(ids)` has its id

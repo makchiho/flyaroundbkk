@@ -82,8 +82,8 @@ const REED = [1, 0.9, 0.85, 0.7, 0.6, 0.55, 0.4, 0.35, 0.25, 0.2, 0.16, 0.12, 0.
 /* prettier-ignore */
 export const town = {
   // ---- traffic from afar ----
-  'city.wash': { loop: true, level: -37, sr: 32000, make: (sr, r) => {
-    const sec = 19, o = both(() => noiseLoop(sr, r, sec, pink, ['low', 850, 0.5], ['high', 60], ['peak', 190, 0.7, 3]));
+  'city.wash': { loop: true, whole: true, level: -37, sr: 32000, make: (sr, r) => {
+    const sec = 17, o = both(() => noiseLoop(sr, r, sec, pink, ['low', 850, 0.5], ['high', 60], ['peak', 190, 0.7, 3]));
     o.forEach((d) => gain(d, 0.55));
     // one after another somebody goes by, two streets away
     for (let k = 0; k < 26; k++) {
@@ -186,8 +186,20 @@ export const town = {
     for (let i = 0; i < k; i++) L.push([i / hz + r.to(0, 0.012), modes(0.2, sr, [[f * r.to(0.985, 1.015), 0.05, 0.6], [f * 1.94, 0.03, 0.35], [f * 3.1, 0.015, 0.15]], 0.0006), r.to(0.35, 1) * (i % 2 ? 0.7 : 1)]);
     return series(sr, 2.2, L);
   } },
+  // a table that eats: spoon and fork on china, now a dish pushed over the wood, now one set down on another
+  'plates': { n: 6, level: -34, ref: 2, reach: 45, make(sr, r) {
+    const L = [], china = r.to(1250, 1700), n = r.int(3, 7);
+    let t = 0.02;
+    for (let i = 0; i < n; i++) {
+      const f = china * r.to(0.97, 1.03), v = r.to(0.35, 1);
+      L.push([t, gain(modes(0.3, sr, [[f, 0.045, 0.7], [f * 2.32, 0.035, 0.5], [f * 3.87, 0.02, 0.3], [r.to(5200, 6100), 0.03, 0.22]], 0.0005), v)]);
+      t += r() < 0.35 ? r.to(0.07, 0.13) : r.to(0.2, 0.5);
+    }
+    if (r() < 0.6) L.push([t, gain(modes(0.4, sr, [[china * 0.62, 0.07, 1], [china * 1.49, 0.05, 0.6], [china * 2.4, 0.03, 0.3], [310, 0.03, 0.8]], 0.0008), 1.1)]);
+    return series(sr, t + 0.5, L);
+  } },
   // the morning's news from a small radio on a shelf: one who reads, one who reports, a signal between; nobody can say what about
-  'radio.news': { n: 2, loop: true, level: -39, ref: 1.6, reach: 26, sr: VOICE, make(sr, r) {
+  'radio.news': { n: 2, loop: true, whole: true, level: -39, ref: 1.6, reach: 26, sr: VOICE, make(sr, r) {
     const sec = 21, o = secs(sec, sr);
     let t = 0.2;
     for (let i = 0; t < sec - 2.5; i++) {
@@ -300,7 +312,7 @@ export const town = {
     for (let j = 0; j < 4; j++) { let t = r() * 17; for (let i = 0, m = r.int(1, 6); i < m; i++, t += r.to(0.09, 0.4)) put(b, t, r() ** 1.5 * 0.9 + 0.05); }
   }) },
   // the evening chant, all on one note but for small steps, one breathing while the others go on; syllables, never a word
-  'temple.chant': { loop: true, level: -33, ref: 12, reach: 330, sr: 32000, make(sr, r) {
+  'temple.chant': { loop: true, beat: true, level: -33, ref: 12, reach: 330, sr: 32000, make(sr, r) {
     const sec = 21, f = 116, beat = 0.27, plan = [];
     // what they sing together: long and short syllables, now and then a tone up or a third down
     for (let t = 0; t < sec - 0.2;) { const long = r.is(0.35), end = plan.length % 13 === 12, d = beat * (end ? 4 : long ? 2 : 1); plan.push([t, min(d, sec - t), end ? 0 : r.weigh([[0, 7], [2, 2.2], [-3, 1.4]]), r.pick('aaaiuoeOA'.split(''))]); t += d; }

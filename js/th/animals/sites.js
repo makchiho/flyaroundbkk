@@ -57,6 +57,7 @@ export const SITES = [
   S('elephant', 101.3597, 14.454, 700, { n: 3, wild: true }), // the salt lick at Nong Phak Chi
   // a mud hole by a country road (js/th/buffalo-wallow); mire: how far from its middle they lie, metres
   S('buffalo', 99.123408, 18.798855, 20, { n: 6, one: true, mire: 3.4 }),
+  S('buffalo', 100.069741, 14.569551, 20, { n: 7, one: true, mire: 3.4 }), // the same in the plain of Suphan Buri; js/th/buffalo-wallow-suphan
   S('deer', 101.362, 14.452, 700, { n: 6 }),
   S('elephant', 99.62, 12.06, 1200, { n: 7, wild: true }),
   S('deer', 101.373, 14.4385, 900, { n: 7 }), // Khao Yai, by the visitors' centre
@@ -120,6 +121,8 @@ export const SITES = [
   S('shoal', 99.81491, 10.11649, 60, { schools: OVER(-1.9) }), // Ko Nang Yuan, the Japanese gardens in the eastern bay
   // Similan, in the bay itself, and along the edge of the reef
   S('shoal', 97.64705, 8.66647, 60, { schools: LOW }),
+  // Emerald Cave of Ko Muk, the little water between the tunnel and the sand; js/th/morakot
+  S('shoal', 99.287326, 7.374217, 20, { schools: [['sergeant', 26, [-0.8, 0, -0.9], 2.2, 1.6, 0.6, 0.5, 1]] }),
   S('shoal', 97.64675, 8.66638, 60, {
     schools: [
       ['fusilier', 170, [0, 0, -3.6], 9, 34, 1.4, 1.8, 0.5],
@@ -157,6 +160,9 @@ export const SITES = [
   S('turtle', 97.65, 8.57, 2500),
   S('turtle', 99.835, 10.09, 1500),
   S('turtle', 97.88, 9.42, 3000),
+  // on the sand of Ko Lipe two dogs near the fire bowl; ghost crabs of Maya Bay between the rope and the wood
+  S('dog', 99.304143, 6.486432, 4, { one: true, n: 2, spot: ['sand'] }),
+  S('crab', 98.766001, 7.676646, 9, { one: true, n: 12, spot: ['sand'] }),
   // every temple built by hand has its four dogs
   ...list
     .filter((p) => /^Wat |That Phanom|Pathom Chedi/.test(p.name))

@@ -5,10 +5,13 @@
 //   rock    p: how wet
 import { M } from '../kit/mats.js';
 export const SHOAL = 16; // fish that can be seen at once
-export const skin = (fish) => ({
-  uniforms: { uFish: { value: fish } }, // x, z in metres of the place, which way, how deep it swims
+// fall: how much water comes down in this season, 0..1 (what has the highest seed runs dry first), how much denser it falls than at Erawan, how old and
+// overgrown the rock is
+export const skin = (fish, fall = [1, 0, 0]) => ({
+  uniforms: { uFish: { value: fish }, uFall: { value: fall } }, // fish: x, z in metres of the place, which way, how deep it swims
   glsl: `
 uniform vec4 uFish[${SHOAL}];
+uniform float uFall[3];
 vec4 nz(vec2 p, float lod) { return textureLod(tNoise, p, lod); }
 float fold(float a) { return 1. - abs(2. * a - 1.); }
 // the net of light that ripples throw on the ground of a pool
@@ -131,6 +134,7 @@ float carp(vec2 q, float way, float beat, float soft) {
       // lower down it is as much air as water, and at the foot it stands in its own spray
       a += smoothstep(2.4, 0., vW.y) * big * (.16 + puff);
       a = mix(a, drops * 2.6 + hair * 1.6 + .30 * much * vX.x + .25 * burst - .22, loose) * side;
+      a = (a + .34 * uFall[1] * (1. - loose) * smoothstep(0., 1.2, vE.y)) * smoothstep(seed * .62 - .02, seed * .62 + .3, uFall[0]) - .26 * (1. - uFall[0]);
       a = clamp(a * 1.12 - .04, 0., 1.);
       if (a * mix(.95, .5, loose) <= g0) discard;
       // glassy green where it is thin and still whole, white where there is air in it
@@ -172,12 +176,12 @@ float carp(vec2 q, float way, float beat, float soft) {
     float drape = hang.r * .6 + fine.g * .4;
     slope = slope * .10 + vec2((fine.r - .5) * 1.1 + (hang.g - .5) * .8, (grain.g - .5) * .6) * mix(.35, 1., steep) + (pit.rg - .5) * .5;
     vec3 young = mix(vec3(.56, .47, .32), vec3(.84, .78, .64), drape), aged = mix(vec3(.17, .165, .145), vec3(.44, .41, .34), drape);
-    float years = smoothstep(.42, .68, n1.r * .42 + n2.g * .2 + hang.b * .48 - wet * .20);
+    float years = smoothstep(.42, .68, n1.r * .42 + n2.g * .2 + hang.b * .48 - wet * .20 + uFall[2] * (.10 + .55 * (nz(vL.xy * vec2(.011, .006) + .3, lod - 5.).g - .5)));
     vec3 r = mix(young, aged, years) * (.66 + .62 * fine.g) * (.84 + .32 * grain.r) * mix(.62, 1., smoothstep(.27, .42, pit.b)); // full of holes, as tufa is
     r = mix(r, r * vec3(1.12, .82, .55), smoothstep(.5, .7, hang.a) * .5);
     alb = mix(alb, r * mix(vec3(1.06), vC.rgb / max(max(vC.r, vC.g), .1), .35), .92);
     // moss: a fur on every shoulder, and in hanging tufts beside the water
-    float fur = smoothstep(.46, .62, n2.r * .45 + grain.b * .22 + n1.b * .25 + max(up, 0.) * .30 + wet * (1. - wet) * .55 - .08);
+    float fur = smoothstep(.46, .62, n2.r * .45 + grain.b * .22 + n1.b * .25 + max(up, 0.) * .30 + wet * (1. - wet) * .55 - .08 + uFall[2] * (.05 + .75 * (nz(vL.xy * vec2(.008, .0045) + .7, lod - 5.).b - .5)));
     vec3 green = mix(vec3(.035, .070, .012), vec3(.13, .20, .030), grain.g * .7 + n2.b * .5);
     alb = mix(alb, green, fur * .92);
     slope += (grain.rg - .5) * 1.6 * fur;

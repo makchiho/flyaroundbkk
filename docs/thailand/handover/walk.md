@@ -256,3 +256,14 @@ Wat Arun beyond.
 - **`solid.street()` does not know every carriageway**: a wide road is one line on the map, and js/traffic/net.js makes two of it (`divided`), so beside
   Rama I Road one got off among motorbikes, 10 m from "the street". below.js now asks the traffic's own streets (`gather()`, `road()`). Ordinary landings
   (spot.js) never stand on asphalt and were not affected. Whoever asks solid.street "is this a road?" should know it.
+- **Lids**: see NEWS and the head of `lids()` in js/th/kit/solids.js. 2.4 m over a floor walls end for shoulders (TALL), 3.7 m for the lens (LENS). They add 4 % to the shapes of all places. What tools/test/overhead.mjs
+  lets pass (`FEW`): up to 5 of 48 looks round one spot that end behind a board or in the corner of a rock (Bua Tong's lime, the boards of Hua Hin). It does not know trees, the houses of js/th/houses and Bangkok's own places.
+- **Restart** (`stood`, `again()`, `late` in js/play/index.js): first on what lies there, and once the place stands on its own floor; the second try used to ask whether the ground under the feet was finished,
+  not the ground at the goal. If the right spot was found at once only the height changes, the view stays. Seen in tools/dev/walk/restart.cjs on a phone page: hot waterfall, Trang, Richelieu, Maeklong, Sakae Krang, Phu Thok.
+- **Lumphini**: its mound and its 13 bridges are one shape that throws no shadow and is no flat ground; `stay()` hands neither to the solids, so one sank to the neck and walked through the bridges, on every
+  machine. js/lm/lumphini/ground.js tells `hooks.shape` itself now, as the skywalk does. Whoever draws ground with `stay(g, m, null, 0, name)` has to do the same. The hut on the mound stood in it up to its eaves.
+  From the lake the flat lawn hung overhead: it is cut out by a stencil that is right only for an eye above it.
+- **Crouching is a squat now** (from `hero`): 1.2 m of room are enough once one is down (SHORT), 1.42 m on the way (BENT, js/play/walk.js). tools/test/walk.mjs goes under boards at 1.3 m.
+- tools/test/below.mjs calls one of 31 ways down in Chiang Mai too slow: 2.4 s from 35 m, the limit is 2.3. The landing is right; left as it is.
+- **Cars behind a walker in a soi** (js/traffic/sim.js, `meets()` and `fits()`): they go round whoever stands or walks there if the street is wide enough and nobody comes the other way, also on the other side of them; behind somebody who runs they stay. In lanes of 3.3 m there is no room past the middle: they stop and hoot. Measure: tools/dev/walk/soi.js; whether anybody is run over: crossing.js.
+- **Camera below an edge** (js/play/camera.js, `ledge()`): in a pit or under a quay, where a step of 0.9 m or more behind hides the chest, it stays on the player's side of the edge instead of looking through the railing above. Stairs, slopes and stalls do not count. Seen in the kiln pit of Sangkhalok only.

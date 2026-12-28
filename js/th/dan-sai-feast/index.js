@@ -7,6 +7,7 @@ import { bring } from '../folk/more.js';
 import { stall } from '../kit/houses.js';
 import { CLOTH, GHOSTS, mask, THINGS } from '../dan-sai/mask.js';
 import { dummy, pen, soft } from '../dan-sai/figure.js';
+import { LANE } from './lane.js';
 export { place } from './place.js';
 const { sin, cos, PI, hypot, floor, atan2, abs, max, min } = Math;
 const SHOW = [[9.5, 11], [15.4, 17.6]], HOURS = [9, 18]; // prettier-ignore
@@ -14,8 +15,6 @@ const N = 32,
   ROUND = 46,
   GO = 29,
   PACE = 0.42; // as in js/th/dan-sai/dance.js: so long they go, then they stand and whirl // prettier-ignore
-// the middle of the lane, clockwise seen from above
-const LANE = [[-17.8, 1.4], [-14.8, -15.5], [-10.8, -23.5], [-2.3, -34.6], [4.1, -41.5], [9.8, -46.1], [16, -49.7], [20.1, -51.1], [37.6, -54.5], [48.6, -55.6], [62.6, -56], [61.3, 18.1], [53.3, 28.2], [49.2, 31.1], [42.4, 34.2], [36.9, 35.4], [15, 37], [7, 36.3], [-0.6, 34.1], [-7, 30.8], [-9.7, 28.2], [-12.3, 24.4], [-14.7, 18.5]]; // prettier-ignore
 const LONG = LANE.map((p, i) => hypot(LANE[(i + 1) % LANE.length][0] - p[0], LANE[(i + 1) % LANE.length][1] - p[1]));
 const L = LONG.reduce((a, b) => a + b, 0);
 function on(s) {
@@ -65,7 +64,7 @@ export function build(P) {
     const now = SHOW.some(([a, b]) => hour >= a && hour < b);
     if (!now) {
       if (shown) {
-        doubles.forEach((c) => c.rows.forEach((_, i) => c.set(i, GONE)));
+        for (const c of doubles) for (let i = 0; i < c.n; i++) c.set(i, GONE);
         for (const c of [...giants.flat(), cart]) c.set(0, GONE);
         shown = false;
       }
@@ -95,7 +94,7 @@ export function build(P) {
         near.delete(i);
         q = null;
       }
-      const there = !!folk?.minds?.get('feast ghost ' + i)?.fit; // from then on the crowd draws them
+      const there = q && (folk.minds?.get(q.id)?.shown ?? 0) > 0.5;
       const b = ((time + i * 0.17) / 1.24) * PI * 2; // the double hops and swings with the beat
       doubles[i % 8].set(i >> 3, there ? GONE : [x, y + 0.09 * abs(sin(b)), z, turn + 16 * sin(b), 1]);
     }

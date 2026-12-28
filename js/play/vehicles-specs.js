@@ -459,6 +459,37 @@ export const SPECS = {
     sound: 'longtail',
     horn: 'horn.boat',
   },
+  kolae: {
+    label: { en: 'Kolae boat', th: 'เรือกอและ' },
+    kind: 'boat',
+    price: 11000,
+    water: true,
+    size: [11.4, 1.9, 1.9],
+    mass: 1350,
+    cg: [-0.9, 0.28, 0],
+    draught: 0.24,
+    hull: { flat: 0.55, bow: 0.42, rise: 1.0, plane: 5.5, lift: 0.8, keel: 0.62 },
+    thrust: 4300,
+    top: 15.5,
+    turn: 0.85,
+    shaft: { at: [-4.7, 0.62, 0], long: 4.2, swing: 0.72 },
+    engine: { idle: 700, max: 3600, brisk: 5 },
+    feet: [
+      [-3.86, 0.09, -0.06],
+      [-4.0, 0.09, 0.26],
+    ],
+    tiller: [
+      [-3.72, 1.18, 0.1],
+      [-3.54, 1.2, 0.1],
+    ],
+    view: { chase: [11.5, 3.1, 1.5, 58], bonnet: [4.6, 1.25, 0], eye: [-3.75, 1.75, 0.1], look: 0.12 },
+    seats: [
+      { style: 'stand', hip: [-3.9, 1.0, 0.1], lean: 0.05 },
+      ...[2.2, 1.2, 0.2, -0.8, -1.8].map((x) => ({ style: 'boat', hip: [x, 0.32, x % 0.4 > 0.1 ? 0.2 : -0.2], lean: 0.12 })),
+    ],
+    sound: 'longtail',
+    horn: 'horn.boat',
+  },
   speedboat: {
     label: { en: 'Speedboat', th: 'เรือเร็ว' },
     kind: 'boat',
@@ -659,6 +690,8 @@ export const SPECS = {
     seats: [
       { style: 'car', hip: [2.34, 1.46, 0.6], lean: 0.12 },
       { style: 'car', hip: [2.34, 1.46, -0.6], lean: 0.14 },
+      // up on the deck with the band, on the benches along the rail
+      ...[-0.15, -0.8].flatMap((x) => [{ style: 'car', hip: [x, 3.32, 0.72], lean: 0.06, yaw: 1.2 }, { style: 'car', hip: [x, 3.32, -0.72], lean: 0.06, yaw: -1.2 }]), // prettier-ignore
     ],
     bars: hold([2.86, 1.76, 0.6], 0.95, 0.23),
     sound: 'truck',
@@ -726,7 +759,7 @@ SPECS.frog = {
   ],
   bars: { at: [0.7, 1.03, 0], w: 0.26 },
 };
-export const LIST = ['tuktuk', 'scooter', 'motorbike', 'sedan', 'taxi', 'pickup', 'songthaew', 'van', 'bus', 'lorry', 'sports', 'offroad', 'bicycle', 'samlor', 'longtail', 'speedboat', 'jetski', 'hatch', 'suv', 'moped', 'frog', 'etan', 'soundtruck', 'rowboat']; // prettier-ignore
+export const LIST = ['tuktuk', 'scooter', 'motorbike', 'sedan', 'taxi', 'pickup', 'songthaew', 'van', 'bus', 'lorry', 'sports', 'offroad', 'bicycle', 'samlor', 'longtail', 'speedboat', 'jetski', 'hatch', 'suv', 'moped', 'frog', 'etan', 'soundtruck', 'rowboat', 'kolae']; // prettier-ignore
 for (const id of LIST) {
   const s = SPECS[id];
   s.id = id;

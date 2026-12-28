@@ -20,7 +20,7 @@ export default [
   {
     id: 'east/elephants',
     line: 'east',
-    name: ['ช้างไปก่อน', 'Elephants First'],
+    name: ['ดูช้างป่าตอนกลางคืน', 'See Wild Elephants at Night'],
     about: ['เทปเสียงหนึ่งม้วน ข้างในมีคนร้องเพลงบนยอดไม้', 'A cassette. On it, somebody sings from the top of a tree.'],
     after: ['bkk/board'],
     at: 'khaoyai-gate',
@@ -141,7 +141,7 @@ export default [
   {
     id: 'east/champion',
     line: 'east',
-    name: ['แชมป์เก่า', 'The Old Champion'],
+    name: ['แข่งเจ็ตสกีที่เกาะล้าน', 'Jet-Ski Race at Koh Larn'],
     about: ['ถ้วยรางวัลเจ็ตสกี ปี 2530 เจ้าของอายุเจ็ดสิบเก้า', 'A jet-ski trophy from 1987. Its owner is seventy-nine.'],
     after: ['east/elephants'],
     at: 'pattaya-pier',
@@ -203,7 +203,7 @@ export default [
   {
     id: 'east/pebble',
     line: 'east',
-    name: ['ก้อนกรวดในกล่องลูกอม', 'The Pebble in the Sweets Tin'],
+    name: ['ส่งทุเรียนเข้าเมืองจันท์', 'Deliver Durians to Chanthaburi'],
     about: ['หินหนึ่งก้อนในกล่องลูกอม ที่ถนนค้าพลอยเมืองจันท์', 'A stone in a sweets tin, on the gem street of Chanthaburi.'],
     after: ['east/champion'],
     at: 'chan-gems',
@@ -344,7 +344,7 @@ export default [
   {
     id: 'east/light',
     line: 'east',
-    name: ['หลอดไฟดวงสุดท้าย', 'The Last Bulb'],
+    name: ['นำเรือเข้าฝั่งกลางพายุ', 'Guide Boats Home in a Storm'],
     about: ['หลอดไฟประภาคาร ห่อเสื้อกันหนาวสามตัว คืนพายุเข้า', 'A lighthouse bulb wrapped in three jumpers, on the night of a storm.'],
     after: ['east/pebble'],
     at: 'laemngop-pier',

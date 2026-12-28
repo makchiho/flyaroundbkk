@@ -20,7 +20,7 @@ import { O } from '../land/frame.js';
 import { old } from '../land/height.js';
 import { pool as pond } from '../th/pads.js'; // ponds and canals the places draw themselves
 import { hooks, later } from '../hooks.js';
-import { NONE, Box, Wall, Post, Tri, Water } from './shapes.js';
+import { NONE, Box, Wall, Post, Tri, Lid, Water } from './shapes.js';
 import { CellSource, WildSource, StoneSource } from './cells.js';
 const SIDE = 8, // of a square
   STEP_UP = 1.2,
@@ -394,28 +394,39 @@ export function water({ top, bank }) {
     source(id, s);
   };
   const around = (X, Z) => [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)];
-  top.forEach(({ p, i }, k) =>
-    sheet('water:' + k, p, 32, {
-      list: i,
-      each: 3,
-      mid: (_, v) => {
-        const [a, b, c] = [i[v] * 3, i[v + 1] * 3, i[v + 2] * 3];
-        return around([p[a], p[b], p[c]], [p[a + 2], p[b + 2], p[c + 2]]);
-      },
-      make: (v, put) => {
-        const [a, b, c] = [i[v] * 3, i[v + 1] * 3, i[v + 2] * 3];
-        put(new Water(p[a], p[a + 2], p[b], p[b + 2], p[c], p[c + 2], WL));
-      },
-    }),
-  );
-  bank.forEach(({ p }, k) =>
-    sheet('bank:' + k, p, 16, {
+  // Their arrays go to the graphics card and are gone afterwards. What is needed here is far less: of a bank, which has four corners, where it
+  // begins and ends
+  const ends = (p) => {
+    const q = new Float32Array(p.length / 3);
+    for (let v = 0, n = 0; v < p.length; v += 12)
+      ((q[n++] = p[v]), (q[n++] = p[v + 2]), (q[n++] = p[v + 3]), (q[n++] = p[v + 5]));
+    return q;
+  };
+  top
+    .map(({ p, i }) => ({ p: p.slice(), i: i.slice() }))
+    .forEach(({ p, i }, k) =>
+      sheet('water:' + k, p, 32, {
+        list: i,
+        each: 3,
+        mid: (_, v) => {
+          const [a, b, c] = [i[v] * 3, i[v + 1] * 3, i[v + 2] * 3];
+          return around([p[a], p[b], p[c]], [p[a + 2], p[b + 2], p[c + 2]]);
+        },
+        make: (v, put) => {
+          const [a, b, c] = [i[v] * 3, i[v + 1] * 3, i[v + 2] * 3];
+          put(new Water(p[a], p[a + 2], p[b], p[b + 2], p[c], p[c + 2], WL));
+        },
+      }),
+    );
+  bank.forEach(({ p: all }, k) => {
+    const p = ends(all);
+    sheet('bank:' + k, all, 16, {
       list: p,
-      each: 12,
-      mid: (_, v) => around([p[v], p[v + 3]], [p[v + 2], p[v + 5]]),
-      make: (v, put) => put(new Wall(p[v], p[v + 2], p[v + 3], p[v + 5], BED - 1, -0.05, BED - 1, -0.05, 0.02)),
-    }),
-  );
+      each: 4,
+      mid: (_, v) => around([p[v], p[v + 2]], [p[v + 1], p[v + 3]]),
+      make: (v, put) => put(new Wall(p[v], p[v + 1], p[v + 2], p[v + 3], BED - 1, -0.05, BED - 1, -0.05, 0.02)),
+    });
+  });
 }
 const KINDS = ['concrete', 'wood', 'metal', 'grass', 'sand', 'water'];
 // A place modelled by hand: { x, y, z, yaw: where its 0, 0, 0 lies in the scene, turned like three.js' rotation.y; box: [x0, y0, z0, x1, y1, z1];
@@ -423,10 +434,14 @@ const KINDS = ['concrete', 'wood', 'metal', 'grass', 'sand', 'water'];
 //   posts: [x, z, r, y0, y1, ...]                        round things
 //   boxes: [x, z, yaw, halfLength, halfWidth, y0, y1, ...]  solid blocks one can stand on
 //   floors: [x0, y0, z0, x1, y1, z1, x2, y2, z2, ...]    triangles to stand on; steeper than 50 degrees they are walls
+//   lids: triangles as in floors, roofs of thatch and bare ceilings: they stop the camera and whatever else asks ray(), not feet and shoulders
 //   kinds: one a floor triangle, a place in KINDS        all in metres of the place itself. The arrays are kept, not copied
 //   step, from: walls and floors are counted in steps of so many metres from there [x, y, z], see pack() in soup.js }
 // It stays where it is in the country when the frame of the scene shifts. add() with the same id replaces it.
-export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, floors, kinds, box, step = 1, from = [0, 0, 0] }) {
+export function add(
+  id,
+  { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, floors, kinds, lids, box, step = 1, from = [0, 0, 0] },
+) {
   const X = x + O.x,
     Z = z + O.z,
     c = Math.cos(yaw),
@@ -450,6 +465,7 @@ export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, flo
     for (let k = 0; k < (posts?.length || 0); k += 5) wide(posts[k], posts[k + 1]);
     for (let k = 0; k < (boxes?.length || 0); k += 7) wide(boxes[k], boxes[k + 1]);
     for (let k = 0; k < (floors?.length || 0); k += 3) wide(ux(floors[k]), uz(floors[k + 2]));
+    for (let k = 0; k < (lids?.length || 0); k += 3) wide(ux(lids[k]), uz(lids[k + 2]));
   }
   if (x0 > x1) return drop(id);
   const size = Math.max(x1 - x0, z1 - z0) + 0.01,
@@ -488,24 +504,24 @@ export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, flo
         put(new Box(px(a, b), pz(a, b), yaw + turn, hl, hw, y + lo, y + hi));
       },
     });
-  if (floors?.length)
-    q.todo.push({
-      list: floors,
-      each: 9,
-      mid: (a, k) => {
-        const u = ux((a[k] + a[k + 3] + a[k + 6]) / 3),
-          w = uz((a[k + 2] + a[k + 5] + a[k + 8]) / 3);
-        return [px(u, w), pz(u, w)];
-      },
-      make: (k, put) => {
-        const f = floors,
-          v = (i) => {
+  for (const f of [floors, lids])
+    if (f?.length)
+      q.todo.push({
+        list: f,
+        each: 9,
+        mid: (a, k) => {
+          const u = ux((a[k] + a[k + 3] + a[k + 6]) / 3),
+            w = uz((a[k + 2] + a[k + 5] + a[k + 8]) / 3);
+          return [px(u, w), pz(u, w)];
+        },
+        make: (k, put) => {
+          const v = (i) => {
             const [a, h, b] = [ux(f[k + i]), uy(f[k + i + 1]), uz(f[k + i + 2])];
             return [px(a, b), y + h, pz(a, b)];
           };
-        put(new Tri(...v(0), ...v(3), ...v(6), KINDS[kinds?.[k / 9] || 0]));
-      },
-    });
+          put(f === lids ? new Lid(...v(0), ...v(3), ...v(6)) : new Tri(...v(0), ...v(3), ...v(6), KINDS[kinds?.[k / 9] || 0]));
+        },
+      });
   source(id, q);
   underfoot(q);
   if (floors?.length || boxes?.length)

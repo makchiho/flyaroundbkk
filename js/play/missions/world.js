@@ -10,7 +10,8 @@ import { view } from '../camera.js';
 import { land } from '../../land/index.js';
 import { here as sky } from '../../sky/index.js';
 import { sunTimes } from '../../sky/almanac.js';
-import { toCountry, toScene } from '../../land/frame.js';
+import { geo, toCountry, toScene } from '../../land/frame.js';
+import { place as YARD, STOCKS } from '../../th/kolae-yard/place.js';
 import { hooks, waiting } from '../../hooks.js';
 import { purse, kept, keep } from '../hud/save.js';
 import { SPECS } from '../vehicles-specs.js';
@@ -26,6 +27,7 @@ import { who as cast, whereabouts } from './cast.js';
 import { body, does, sits } from './bodies.js';
 import { Stage } from './stage.js';
 import { eye } from '../../th/fire-boat/state.js';
+import { CLOTH, told as borrowed } from '../../th/nang-talung/play.js';
 import { among } from '../lanes.js';
 const { hypot, sin, cos, atan2, max, min, PI, exp, abs } = Math,
   RAD = PI / 180,
@@ -137,6 +139,7 @@ export const W = {
     const [x, z] = toScene(me.E, me.N);
     if (!since) began = Date.now();
     since += 1;
+    if (travels()) return false;
     // up on a terrace one waits until the terrace is there
     if (goal?.point) point(goal, [goal.E, goal.N]);
     if (goal?.kind === 'roof' && !goal.floor && (goal.point || above(goal) === undefined) && Date.now() - began < 25e3)
@@ -179,7 +182,9 @@ let pin = null,
   sun = null,
   began = 0, // when that was, ms
   quiet = 0, // pictures in a row with nothing left to build
-  since = 0;
+  since = 0,
+  under = 0; // on the way across the country since then, ms: until one is there one still sits in the old seat, at the old place
+const travels = () => under && Date.now() - under < 25e3;
 /** ground under a point, metres above the sea */
 export const high = (e, n, y = null) => {
   const [x, z] = toScene(e, n);
@@ -316,8 +321,11 @@ function move(to, o = {}) {
   if (pin && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))
     ((how.y = p.y ?? high(p.E, p.N)), (pin = null));
   // across the country the frames have to come along first
-  if (far > 2500 && play.jump) play.jump(p.E, p.N, { mode: id ? 'drive' : 'foot', yaw, ride: id });
-  else play.enter(id ? 'drive' : 'foot', how);
+  if (far > 2500 && play.jump) {
+    const mine = (under = Date.now()),
+      there = () => under === mine && (under = 0);
+    Promise.resolve(play.jump(p.E, p.N, { mode: id ? 'drive' : 'foot', yaw, ride: id, look: how.look })).then(there, there);
+  } else play.enter(id ? 'drive' : 'foot', how);
   [me.E, me.N] = [p.E, p.N];
 }
 
@@ -360,6 +368,7 @@ W.beasts = (steps) => {
   const t = JSON.stringify(steps);
   if (/"(tok)"/.test(t)) play.animals?.ready?.('dog');
   if (t.includes('"monkey"')) play.animals?.ready?.('macaque');
+  if (t.includes('"pod"')) play.animals?.ready?.('dolphin');
   if (t.includes('"lizard"')) play.animals?.ready?.('monitor');
   if (t.includes('"billy"')) play.animals?.ready?.('goat');
   for (const k of ['elephant', 'buffalo', 'pony']) if (t.includes(`"kind":"${k}"`)) play.animals?.ready?.(k);
@@ -395,15 +404,6 @@ function furry(a, C) {
 }
 const person = (id) => actors.get(id)?.api?.person ?? null;
 // somebody comes along: on foot a step behind, else in the seat
-// the boat one has just been taken out of does not stay beside the one one sits in
-function lonely(id) {
-  const sweep = () => {
-    for (const s of [...(veh?.stands ?? [])])
-      if (s.mine && s.id === id && s !== play.ride?.stand && hypot(s.x - play.me.x, s.z - play.me.z) < 90) gone(s);
-  };
-  sweep();
-  setTimeout(sweep, 400);
-}
 function company(id, on) {
   const a = actors.get(id);
   if (!on) {
@@ -664,7 +664,7 @@ function whereCar(name) {
 }
 // they are put there once the ground is
 function park() {
-  if (!veh) return;
+  if (!veh || travels()) return;
   // put into the seat of a new one: that is the one of the story now, and the old one does not stay behind in the ditch
   if (lent && play.mode === 'drive' && play.ride?.stand) {
     const c = [...cars.values()].reverse().find((c) => c.ride === lent && !c.wing);
@@ -708,7 +708,7 @@ function mover(key, o) {
   // the one that took it is the one that runs
   if (LOOSE[o.kind] && actors.get(key)?.extra) actor(key, null);
   if (!m && LOOSE[o.kind]) return void movers.set(key, { kind: o.kind, stand: null, loose: LOOSE[o.kind], away: () => (things.wear(o.kind, null), things.wear('glasses', null), off(m_(key))) }); // prettier-ignore
-  if (!m) movers.set(key, { id: RIDES[o.kind].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]), kind: o.kind, who: o.who, stand: null }); // prettier-ignore
+  if (!m) movers.set(key, { id: RIDES[o.kind].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]), kind: o.kind, who: o.who, n: o.n, stand: null }); // prettier-ignore
 }
 function pose(key, e, n, yaw, v) {
   const m = movers.get(key);
@@ -719,7 +719,8 @@ function pose(key, e, n, yaw, v) {
   if (m.loose) return ((m.led = true), m.loose(m));
   // under a bridge no water is found: as high as before
   const y = SPECS[m.id].water ? (solid.wet(x, z) ?? m.stand?.y ?? 0) : high(e, n, m.stand?.y ? m.stand.y + 1 : null);
-  if (!m.stand) m.stand = veh.leave({ id: m.id, x, z, y, a, led: true, look: PAINT[m.kind] });
+  if (!m.stand)
+    m.stand = veh.leave({ id: m.id, x, z, y, a, led: true, look: PAINT[m.kind] ?? (m.n && { colour: veh.paintOf(m.id, m.n) }) });
   const s = m.stand;
   Object.assign(s, { x, z, y: s.y + (y - s.y) * 0.4, a: s.a + turn(a - s.a) * 0.3, v, va: 0 });
   s.vx = v * cos(s.a);
@@ -781,6 +782,8 @@ function onNose(id, g) {
 // what is known by its colour
 const PAINT = {
   blackpickup: { colour: [0.022, 0.024, 0.029], seed: 0.31 },
+  flytuk: { colour: [0.42, 0.016, 0.02], seed: 0.31 }, // Number One, before it takes off
+  van: { colour: [0.012, 0.17, 0.075], seed: 0.31 }, // the puppet troupe's
   songthaew: { colour: [0.45, 0.02, 0.02], seed: 0.31 }, // the red trucks of Chiang Mai: the only ones the story drives
 };
 // whoever steers sits in it, unless they are standing somewhere else in the story just now
@@ -886,7 +889,7 @@ const eyeOf = {
       if (!a.api) return null;
       const [E, N] = p && !p.fresh ? toCountry(p.x, p.z) : [a.E, a.N],
         off = hypot(E - a.E, N - a.N) < 6;
-      return { E: off ? E : a.E, N: off ? N : a.N, y: p?.y ?? a.y ?? high(a.E, a.N), yaw: p && !p.fresh ? p.yaw : a.yaw, tall: a.tall, sits: a.sits, eyes: a.eyes }; // prettier-ignore
+      return { E: off ? E : a.E, N: off ? N : a.N, y: p?.y ?? a.y ?? high(a.E, a.N), yaw: p && !p.fresh ? p.yaw : a.yaw, tall: a.tall, sits: a.sits, eyes: a.eyes, rides: !!(a.with && a.inside) }; // prettier-ignore
     }
     const up = band.get(id);
     if (up) return { E: up.E, N: up.N, y: up.y, yaw: up.yaw, tall: up.tall };
@@ -899,6 +902,14 @@ const eyeOf = {
       [x, z] = toScene(p.E, p.N);
     return { ...p, y: p.kind !== 'roof' ? dry(p.E, p.N) : p.floor ? p.y : solid.ground(x, z, 400, G).y };
   },
+  /** the middle of the cloth of the shadow theatre, and which way it faces */
+  cloth() {
+    const p = standing.get('nang-talung');
+    if (!p?.at) return null;
+    const [E, N] = toCountry(...p.toScene(0, CLOTH.z)),
+      [a, b] = toCountry(...p.toScene(0, CLOTH.z + 1));
+    return { E, N, y: p.y0 + CLOTH.foot + CLOTH.high / 2, yaw: atan2(a - E, b - N) };
+  },
   high: dry,
   up: () => W.soars?.() ?? null,
   passing: () => performance.now() < gone_,
@@ -910,6 +921,10 @@ const eyeOf = {
   },
 };
 function scene(spec, run) {
+  Object.assign(borrowed, {
+    on: spec?.at === 'phatthalung-stage' || !!(spec?.keep && borrowed.on),
+    act: spec?.keep ? borrowed.act : null,
+  });
   if (!spec) {
     W.stage = framed = null;
     KEY.uKeyCol.value.set(0, 0, 0);
@@ -948,8 +963,13 @@ function scene(spec, run) {
     if (at.kind === 'water') {
       // a place that says which way one looks there turns the boat as well
       const turned = P[spec.at]?.[3] !== undefined && (abs(turn(q.yaw - me.yaw)) > 0.12 || hypot(q.E - me.E, q.N - me.N) > 1.5);
-      if (turned || hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60))
-        (move(q, { ride: me.ride?.name, yaw: turned ? q.yaw : undefined }), lonely(play.ride?.id));
+      const [x, z] = toScene(q.E, q.N),
+        y = solid.wet(x, z);
+      // the boat one sits in is shifted; a second one is only fetched when there is none, or from far away
+      if (turned && play.ride?.put && y !== null)
+        (play.ride.put(x, y, z, PI / 2 - q.yaw), ([me.E, me.N, me.yaw] = [q.E, q.N, q.yaw]));
+      else if (turned || hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60))
+        move(q, { ride: me.ride?.name, yaw: turned ? q.yaw : undefined });
     } else if (play.mode !== 'foot' || hypot(q.E - me.E, q.N - me.N) > 1) move(q, { ride: null, yaw: q.yaw });
     if (spec.back) me.yaw = q.yaw;
     if (spec.you[3] === 'mud' && play.hero?.soil) play.hero.soil.mud = 0.8; // until the mission is over
@@ -1098,6 +1118,7 @@ function spoken(line, how, n) {
       a = actors.get(who);
     // who sits down in the middle of a talk stays down
     if (seat && a) ((a.sits = p.seat = seat), (a.pose = o.act), a.api.act(act));
+    if (o.act === 'stand' && a?.sits) ((a.sits = p.seat = 0), (a.pose = 'stand'), a.api.act('stand'));
   }
   if (o.walk && how === 'scene') sends(o.walk);
   // who is looked at: the one named, else whoever spoke before, else the player
@@ -1106,7 +1127,13 @@ function spoken(line, how, n) {
       const q = person(from),
         t = eyeOf.who(at);
       if (!q || !t) return;
-      const [x, z] = toScene(t.E, t.N);
+      let [x, z] = toScene(t.E, t.N);
+      // who does not see turns an ear to a voice, and looks past whoever it belongs to
+      if (from === 'mek') {
+        const a = actors.get('mek'),
+          [ax, az] = toScene(a.E, a.N);
+        [x, z] = [x - (z - az) * 0.55, z + (x - ax) * 0.55];
+      }
       q.see(x, t.y + t.tall * 0.92, z, 9);
     };
   look(who, to);
@@ -1177,7 +1204,11 @@ function shoot(dt) {
     f = s?.frame(dt);
   if (!f) return;
   things.show(s.thing?.id, s.thing);
-  if (framed !== s.shot) ((framed = s.shot), clear_(s, f));
+  if (framed !== s.shot) {
+    framed = s.shot;
+    clear_(s, f);
+    if (borrowed.on && s.shot?.[0] === 'screen') borrowed.act = s.shot[1];
+  }
   // nobody is left out for standing before the player, as they are in play (js/play/index.js)
   E.G.uVeil.value.w = 0;
   if (E.G.uTalk) E.G.uTalk.value.w = 0;
@@ -1327,6 +1358,19 @@ function hush() {
   dogs.clear();
 }
 const sounds = (name, g, gain) => mods.sound?.play?.(name, { x: g.x, y: g.y + 0.4, z: g.z, gain });
+/** The last line on the last boat of the yard at Sai Buri (js/th/kolae-yard), 0..1 of it */
+let wet = 0;
+export function painted(share) {
+  const at = P['saiburi-yard'],
+    here = share > 0 && hypot(me.E - at[0], me.N - at[1]) < 260;
+  if (!here) return wet && ((wet = 0), things.wear('bowwave', null));
+  wet = share;
+  const [e, n] = geo(YARD.lon, YARD.lat),
+    a = (YARD.yaw * PI) / 180,
+    [X, Y, Z] = STOCKS,
+    [x, z] = toScene(e + cos(a) * X - sin(a) * Z, n - sin(a) * X - cos(a) * Z);
+  things.wear('bowwave', { x, y: Y, z, turn: [0, -a, 0], size: 1, share });
+}
 /** What a step has the player carry in both arms (`load`), or what lies there to be picked up (`lies`: [what, where]) */
 let burden = null;
 function lug(what, at) {
@@ -1414,6 +1458,11 @@ export function ease(run, dt) {
   walk.manner.soft = s.do === 'sneak' && run.m.ear > 0.02 && !W.stage; // out of earshot one walks as always
   // they lie there before anybody creeps past them
   guard(s.dogs ? s : ([1, 2].map((k) => run.steps[run.i + k]).find((q) => q?.dogs) ?? s), s.dogs ? run.m : {}, dt);
+  // pod: [from, to] of the way: dolphins keep the boat company, two on the left, one on the right
+  const far = s.pod && play.mode === 'drive' ? (run.m.p ?? 0) : -1;
+  play.animals?.escort?.(
+    far >= 0 && far >= s.pod[0] && far <= s.pod[1] ? { yaw: PI / 2 - play.me.yaw, v: abs(me.v ?? 0) } : null,
+  );
   const load = s.load ?? s.spec?.load;
   if (load) lug(load);
   else lug(...(s.lies ?? s.spec?.lies ?? [null]));
