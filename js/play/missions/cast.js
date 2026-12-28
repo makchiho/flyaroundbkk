@@ -93,7 +93,7 @@ export const CAST = {
     voice: 'Low, unhurried, amused. Hears weather, engines and lies. Leaves pauses in.',
     look: L('woman', 72, 1.64, { skin: 'ac7f60', hair: ['cropped', 'c6c2be'], top: ['shirt', '33425c'], low: ['trousers', '5a5148'], shoes: ['boots', '3a2417'], wear: ['dark glasses', 'scarf:clouds', 'white cane'] }), // prettier-ignore
     side: 'c9b6ff',
-    days: [[0, 24, 'betong-hut', 'radio']],
+    days: [[0, 24, 'betong-hut', 'sit']],
     hum: [],
   },
 

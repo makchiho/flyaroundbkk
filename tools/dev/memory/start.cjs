@@ -1,5 +1,6 @@
 // NODE_PATH=$(npm root -g) node tools/dev/memory/start.cjs DIST OUT.json : a phone’s start on a packed page in ~/thai/DIST. Second by second
 // HALF: a folder with what tools/half.py makes, where th/half is missing. Prints
+// PLACE: the id of a place in js/th/list.js; the page then goes on there, on foot, as one does that had to begin anew (js/again.js).
 // what the process, the page and every worker hold (MB: used / taken / arrays), and the highest moment before and after setting foot
 const { chromium, devices } = require('playwright'),
   http = require('http'),
@@ -90,6 +91,19 @@ srv.listen(0, async () => {
     }
     rows.push({ t: +((Date.now() - t0) / 1000).toFixed(2), rss: Math.round(rss()), page: last.page?.v, w: t });
   }, 250);
+  if (process.env.PLACE) {
+    const js = path.join(__dirname, '../../../js/th/'),
+      { list } = await import(js + 'list.js'),
+      { site } = await import(js + 'site.js'),
+      place = list.find((q) => q.id === process.env.PLACE),
+      go = place.arrive || { x: 0, z: 40, yaw: 0 },
+      [E, N] = site(place).toCountry(go.x, go.z),
+      yaw = (((place.yaw || 0) + (go.yaw || 0)) * Math.PI) / 180;
+    await p.addInitScript(
+      (n) => sessionStorage.setItem('city-back', n),
+      JSON.stringify({ mode: 'foot', E, N, up: 0, yaw, pit: 0.1, d: 100, v: 0, hour: 10, tries: 0 }),
+    );
+  }
   await p.goto(`http://localhost:${srv.address().port}/`, { waitUntil: 'commit' });
   await p.waitForFunction(() => document.querySelector('#load')?.classList.contains('done'), null, {
     timeout: 150000,
@@ -99,8 +113,8 @@ srv.listen(0, async () => {
   await p.waitForTimeout(3000);
   const start = peak;
   peak = 0;
-  await p.evaluate(() => document.querySelector('#go button[data-t=walk]').click());
-  await p.waitForTimeout(25000);
+  if (!process.env.PLACE) await p.evaluate(() => document.querySelector('#go button[data-t=walk]').click());
+  await p.waitForTimeout(process.env.PLACE ? 60000 : 25000);
   clearInterval(tick);
   clearInterval(iv);
   fs.writeFileSync(process.argv[3], JSON.stringify(rows));
@@ -108,7 +122,7 @@ srv.listen(0, async () => {
   const step = 4;
   for (let i = 0; i < rows.length; i += step) {
     const q = rows[i];
-    if (q.t > up + 12) break;
+    if (q.t > up + (process.env.PLACE ? 60 : 12)) break;
     console.log(
       String(q.t).padStart(6),
       String(q.rss).padStart(5),

@@ -65,7 +65,6 @@ const { Place } = await import(root + 'js/th/kit/place.js'),
   dir = new URL('js/th/', root),
   args = process.argv.slice(2),
   phone = args.includes('--phone'),
-  K = phone ? 0.55 : 1, // as update() and fill() in js/th/kit/place.js
   over = args.includes('--over') ? +args.splice(args.indexOf('--over'), 2)[1] : 0,
   names = args.filter((n) => !n.startsWith('-')),
   all = readdirSync(dir).filter((n) => n !== 'kit' && existsSync(new URL(n + '/place.js', dir))),
@@ -158,11 +157,11 @@ async function look(name) {
         p.of
           ? level(p.of, x, y, z) < 2
             ? 0
-            : d < min(p.close * K, phone ? 12 : 1e9)
+            : d < P.finest(p)
               ? 2
               : 1
-          : d < p.near * K
-            ? p.close && d < min(p.close * K, phone ? 12 : 1e9)
+          : d < P.nearer(p)
+            ? p.close && d < P.finest(p)
               ? 2
               : 1
             : 0)(gap(p.box, x, y, z)); // pieces of a finest model: Shape.nook()
@@ -220,7 +219,12 @@ async function look(name) {
   const held = (x, y, z) => {
     let n = 0;
     for (const p of P.parts) for (let l = level(p, x, y, z); l > 0; l--) n += bytes.get(`part ${[p.k, l]}`) ?? 0; // prettier-ignore
-    for (const [q, m] of bytes) if (!q.startsWith('part')) n += m;
+    for (const [q, m] of bytes) if (!/^(part|copy)/.test(q)) n += m;
+    // the finer models of a row are there while one of it is near: comeAndGo() in js/th/kit/place.js
+    for (const c of P.sets) {
+      const d = min(...c.all.map(({ p, big }) => hypot(p[0] - x, p[1] - y, p[2] - z) / big));
+      for (const l of [0, 1, 2]) if (!l || d < c.r[l * 2 - 1] * 1.15) n += bytes.get(`copy ${[c.k, l]}`) ?? 0;
+    }
     return n;
   };
   const text = `${name}: ${k(B[0])} at x ${round(B[1])}, z ${round(B[3])}, floor ${B[2].toFixed(1)}${phone ? `, ${(held(B[1], B[2] + 1.7, B[3]) / 1e6).toFixed(1)} MB` : ''}; median ${k(L[L.length >> 1][0])}; ${P.parts.length} parts; most by ${who.slice(0, 5).map(([n, w]) => `${w} ${k(n)}`).join(', ')}`; // prettier-ignore
