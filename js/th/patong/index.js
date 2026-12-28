@@ -198,7 +198,7 @@ export function build(P) {
     for (let k = 1; k < n; k++) { const t = k / n; bulbs.push([a[0] + (b[0] - a[0]) * t, Y - 0.12 - 2.6 * t * (1 - t), a[1] + (b[1] - a[1]) * t, 0, 1, [0xffd890, 0xff80b0, 0x90e0ff, 0xffd890][(i + (k >> 2)) % 4]]); } // prettier-ignore
   }
   P.part('strings of light', { near: 70, close: 0, solid: false, cast: false }, (g) => {
-    for (const [x, Y, z, , , c] of bulbs) g.ink('lamp', c, { glow: 0.5 }).ball(x, Y, z, 0.085, 0.11, 0.085, g.fine ? 6 : 3); // prettier-ignore
+    for (const [x, Y, z, , , c] of bulbs) g.ink('lamp', c, { glow: 0.5 }).ball(x, Y, z, 0.085, 0.11, 0.085, g.fine && !P.small ? 6 : 3); // prettier-ignore
     if (g.fine) for (const [a, b, Y] of wires) g.ink('metal', 0x222224).tube(Array.from({ length: 8 }, (_, i) => ((t) => [a[0] + (b[0] - a[0]) * t, Y - 2.6 * t * (1 - t), a[1] + (b[1] - a[1]) * t, 0.012])(i / 7)), 3, { caps: false }); // prettier-ignore
   });
 
@@ -274,18 +274,21 @@ export function build(P) {
   const PAINT = [0xc8261e, 0x2a5aa8, 0xe8e8e4, 0x1e1e22, 0xe04a8a, 0x3a9a8a, 0xf0b020], bikes = []; // prettier-ignore
   for (const [x, z, a, n] of [[36, -46, 32, 11], [5, 24, 212, 8], [-7, 45, 208, 12], [-24, 80, 208, 10], [-46, 124, 207, 9]]) for (let i = 0; i < n; i++) { if (any(x + i, z) < 0.14) continue; const t = (a * PI) / 180, X = x + sin(t) * i * 0.74, Z = z + cos(t) * i * 0.74; bikes.push([X, Z, a - 90 + 8 * (any(i, x) - 0.5), PAINT[floor(any(i, z) * 7)]]); } // prettier-ignore
   const POLES = [[60, -84], [48.5, -47.1], [31, -21.9], [9, 17], [-8, 50], [-24, 82], [-41, 115], [-58, 148]]; // prettier-ignore
-  P.part('beach road', { near: 110, close: 14 }, function* (g) {
-    for (const [x, b, z, a, , c] of tuks) (g.at(x, b, z, a, 1, (g) => tuktuk(g, c)), yield); // prettier-ignore
-    for (const [x, z, a, c] of bikes)
+  // in three pieces along the shore: only the one a visitor stands in is there in its finest shape
+  for (const [part, from, to] of [['north', -1e3, -35], ['middle', -35, 40], ['south', 40, 1e3]]) P.part('beach road ' + part, { near: 110, close: 14 }, function* (g) {
+    const here = (z) => z >= from && z < to;
+    for (const [x, b, z, a, , c] of tuks) if (here(z)) (g.at(x, b, z, a, 1, (g) => tuktuk(g, c)), yield); // prettier-ignore
+    for (const [x, z, a, c] of bikes) if (here(z))
       g.at(x, y(x, z) + 0.02, z, a, 1, (g) =>
         g.fine ? scooter(g, c) : g.ink('plain', c).box(0, 0.25, -0.15, 0.24, 0.6, 1.4, { no: 'x' }),
       );
     yield;
-    for (const [x, z] of POLES) g.at(x, y(x, z) - 0.2, z, TURN + 90, 1, (g) => pole(g, 9.4));
-    if (g.fine) POLES.slice(1).forEach((q, i) => { const p = POLES[i]; cables(g, [p[0], y(...p) + 9.2, p[1]], [q[0], y(...q) + 9.2, q[1]], g.close ? 9 : 6); }); // prettier-ignore
-    for (const [x, z] of front) g.at(x, y(x, z), z, 0, 1, (g) => lampPost(g, 4.2, { colour: 0x2a4a5a }));
-    for (const z of [-120, -98, -76, -54, 37, 59, 81, 103, 125, 147, 169]) { const x = between(LAND, z) + 6.4; g.at(x, y(x, z), z, 270 + slant, 1, (g) => bench(g, 2)); } // prettier-ignore
-    for (const [z, goods, c] of [[-90, 'fruit', 1], [-60, 'food', 2], [50, 'food', 0], [86, 'fruit', 4], [120, 'cloth', 5]]) { const x = between(LAND, z) + 9; g.at(x, y(x, z), z, 270 + slant, 1, (g) => stall(g, 2.4, { goods, cover: 'parasol', colour: COATS[c], seed: z })); } // prettier-ignore
+    for (const [x, z] of POLES) if (here(z)) g.at(x, y(x, z) - 0.2, z, TURN + 90, 1, (g) => pole(g, 9.4));
+    if (g.fine) POLES.slice(1).forEach((q, i) => { const p = POLES[i]; if (here(p[1])) cables(g, [p[0], y(...p) + 9.2, p[1]], [q[0], y(...q) + 9.2, q[1]], g.close ? 9 : 6); }); // prettier-ignore
+    for (const [x, z] of front) if (here(z)) g.at(x, y(x, z), z, 0, 1, (g) => lampPost(g, 4.2, { colour: 0x2a4a5a }));
+    for (const z of [-120, -98, -76, -54, 37, 59, 81, 103, 125, 147, 169]) if (here(z)) { const x = between(LAND, z) + 6.4; g.at(x, y(x, z), z, 270 + slant, 1, (g) => bench(g, 2)); } // prettier-ignore
+    for (const [z, goods, c] of [[-90, 'fruit', 1], [-60, 'food', 2], [50, 'food', 0], [86, 'fruit', 4], [120, 'cloth', 5]]) if (here(z)) { const x = between(LAND, z) + 9; g.at(x, y(x, z), z, 270 + slant, 1, (g) => stall(g, 2.4, { goods, cover: 'parasol', colour: COATS[c], seed: z })); } // prettier-ignore
+    if (part !== 'middle') return;
     const x = -14, z = -4; // prettier-ignore
     g.at(x, y(x, z), z, 74, 1, (g) => {
       g.ink('granite', 0x8a8680, { age: 0.3 }).box(0, -0.4, 0, 20.5, 0.75, 1.5);

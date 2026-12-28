@@ -148,6 +148,10 @@ export class Line {
     this.plan = null;
     this.asked = null;
   }
+  /** what each table of the plan is: 'special', 'freight', ... */
+  get runs() {
+    return [...new Set((RULES[this.id]?.order ?? []).filter(Boolean))];
+  }
   // whose rails these are, if not its own: [line, metres on it, the stretch], else null
   same(s) {
     if (this.on) for (const q of this.on) if (s >= q[0] && s < q[1]) return [q[2], s + q[3], q];

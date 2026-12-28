@@ -24,3 +24,19 @@ export function held() {
   const mb = (n) => +(n / 1e6).toFixed(1);
   return JSON.stringify({ places: mb(pools), pages, rest: mb(other), arrays: mb(arrays), textures: renderer.info.memory.textures, heap: mb(performance.memory?.usedJSHeapSize || 0), most: Object.entries(rest).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, v]) => `${n} ${mb(v)}`) }); // prettier-ignore
 }
+
+// thousands of triangles of each part that lie on the card just now, the heaviest first: name, how many, at which level, how far it is drawn finer
+export async function parts() {
+  const { standing } = await import('../../../js/th/index.js'), all = {}, pools = new Set(), names = {}; // prettier-ignore
+  for (const o of standing.values()) {
+    pools.add(o.pool);
+    for (const p of o.parts) names[p.k] = p.name;
+  }
+  for (const p of pools)
+    for (const g of p.pages ?? [])
+      for (const e of [...g.near, ...g.far]) {
+        const k = (e.set?.name ?? names[e.k] ?? e.k) + (g.far.includes(e) ? ' far' : ' ' + (e.level ?? ''));
+        all[k] = (all[k] || 0) + (e.count || 0) / 3e3;
+      }
+  return JSON.stringify(Object.entries(all).sort((a, b) => b[1] - a[1]).slice(0, 24).map(([n, v]) => n + ' ' + v.toFixed(1))); // prettier-ignore
+}

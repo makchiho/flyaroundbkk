@@ -876,9 +876,9 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
     /**
      * Down into the picture of a place, its name on it, and away when the world itself stands there. words: { name, line };
      * share() -> { of: 0 to 1, what: which part is being fetched, foot: whether one can stand there }. Twelve seconds, then one sees what there
-     * is; without ground underfoot a minute at most
+     * is; without ground underfoot a minute at most. ready(): the last thing before the map goes, a promise
      */
-    async dive(E, N, words, share) {
+    async dive(E, N, words, share, ready) {
       const t0 = performance.now(),
         box = $('.a-there'),
         [title, second, line, bar, what] = box.children,
@@ -914,6 +914,7 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
         what.textContent = bar.hidden ? '' : t(s.what);
         await wait(80);
       }
+      if (open) await ready?.();
       root.classList.add('gone');
       await wait(700);
       root.classList.remove('going', 'gone');

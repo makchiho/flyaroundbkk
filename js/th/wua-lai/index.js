@@ -1,18 +1,15 @@
-// Wua Lai, the street of the silversmiths, on the days without a market: open workshops with their smiths at the anvil, and at the end of the lane the
-// ordination hall of Wat Si Suphan, clad in silver and aluminium. From the open map: street, lanes, the outline and the place of the hall.
-// Guessed: which house is a workshop and what each looks like, the gate at the mouth of the lane, the height of the hall and its patterns.
+// Wua Lai, the street of the silversmiths, on the days without a market: open workshops with their smiths at the anvil. At the end of the lane stands the
+// silver hall of Wat Si Suphan (../silver-temple). From the open map: street and lanes.
+// Guessed: which house is a workshop and what each looks like, the gate at the mouth of the lane.
 import { house } from '../chiang-khan/house.js';
 import { bench, plant } from '../chiang-khan/index.js';
 import { country, guests } from '../andaman-life.js';
 import { hash } from '../../land/noise.js';
-import { hall } from '../kit/halls.js';
 import { lampPost } from '../kit/parts.js';
 import { wares } from '../walking-street/goods.js';
+import { PALE, SILVER, disc } from './silver.js';
 export { place } from './place.js';
 const { sin, cos, PI, round } = Math;
-const SILVER = 0xd2d6dc, PALE = 0xe6e8ec; // prettier-ignore
-const HALL = [-26.3, 122.4, 284]; // x, z and its line from the map; the front to the lane, which is north-east
-export const COURT = [[-55, 117.6], [-38, 115], [-13.6, 108.4], [-10.6, 121], [-15.5, 131.5], [-37, 136.6], [-55.4, 131]]; // prettier-ignore
 const front = (x) => 9.9 - 0.079 * (x + 50); // the row of houses on the side of the lane
 // [x, width, kind, what is written over the door]
 const HOUSES = [
@@ -30,11 +27,6 @@ const HOUSES = [
 ];
 const TONES = [0x8a6242, 0x9a7a56, 0x75543a, 0xa08c70, 0x7f6448];
 const bowl = (g, r, h) => g.round([[r * 0.42, 0], [r * 0.5, h * 0.1], [r * 0.9, h * 0.55], [r, h], [r * 0.95, h], [r * 0.8, h * 0.55], [0, h * 0.16]], g.close ? 18 : 9); // prettier-ignore
-/** a disc of beaten silver R across half its width, in the plane z = 0, looking to +z */
-const disc = (g, R) => {
-  g.push().tilt(90).round([[1, 0], [0.95, 0.07], [0.65, 0.01], [0.6, 0.06], [0.25, 0.02], [0.2, 0.08], [0, 0.09]].map(([a, b]) => [a * R, b * R]), g.close ? 24 : 10).pop(); // prettier-ignore
-  if (g.close) for (let i = 0; i < 12; i++) g.ball(sin((i * PI) / 6) * R * 0.8, cos((i * PI) / 6) * R * 0.8, 0.03 * R, R * 0.09, R * 0.09, R * 0.05, 6); // prettier-ignore
-};
 // where the smith sits: in the middle of a bay, not behind a leaf of the door
 const spot = (k, w) => (k === 2 ? w * 0.12 : 0);
 /** what stands in a workshop: glass counters with the finished work, bowls on shelves, plates on the wall, at the front the place of the smith */
@@ -66,21 +58,6 @@ const models = (P) => [
   { w: 6.6, d: 12, below: inside(P, 2), above: 'shutters', base: 'plaster', seed: 12, roof: 0x8a5a40 },
   { w: 7.2, d: 12, below: inside(P, 3), above: 'gallery', base: 'plaster', seed: 14 },
 ];
-/** the ordination hall: roof, walls and gables of silver, aluminium and tin, on every field a disc that was beaten by hand */
-function silver(g) {
-  const W = ['steel', SILVER, { age: 0.12, glow: 0.8 }];
-  hall(g, { style: 'lanna', w: 9, l: 17.6, floor: 0.9, wall: 3.6, bays: 5, porch: [1, 0], aisles: 0, front: 1, steps: 2.2, cheeks: false, altar: false, base: ['wash', 0xc6cad0], stepMat: 'granite', walls: ['kanok', SILVER, { p: 1, age: 0.12, glow: 1 }], inner: ['steel', 0xa4a8ae, { age: 0.2 }], columns: { r: 0.24, mat: 'steel', colour: PALE, lotus: false }, windows: { w: 0.8, h: 1.7, y: 0.8 }, frame: { skin: 'steel', colour: PALE, door: 'steel', doorColour: 0x8c9299 }, roof: { h: 5.6, laps: 3, front: 2, back: 1, field: 0x8f959c, board: 'steel', gable: 'steel', ground: 0xb8bcc2, chofaHeight: 1.6, comb: 0.5 } }); // prettier-ignore
-  if (!g.fine) return g;
-  g.ink('steel', PALE, { age: 0.08, glow: 1 }).at(0, 6.0, 9.45, 0, 1, (g) => { disc(g, 0.7); for (const [x, y, q] of [[1.3, -1.15, 0.42], [1.9, -2.15, 0.3], [0.45, -1.3, 0.3]]) for (const s of [-1, 1]) g.at(s * x, y, 0, 0, 1, (g) => disc(g, q)); }); // prettier-ignore
-  for (const s of [90, -90])
-    g.at(0, 0.9, -1.6, s, 1, (g) => {
-      for (let i = 0; i < 4; i++) g.ink(...W).at((i - 1.5) * 3.5 + 1.75, 1.9, 4.24, 0, 1, (g) => disc(g, 0.52));
-      g.ink(...W)
-        .box(0, 0.1, 4.22, 13.4, 0.16, 0.1)
-        .box(0, 3.1, 4.22, 13.4, 0.16, 0.1);
-    });
-  return g;
-}
 /** the gate over the mouth of the lane: two posts and a bow of beaten tin with the name of the temple */
 function gate(g, P) {
   g.both((g) => g.at(2.7, 0, 0, 0, 1, (g) => {
@@ -94,7 +71,7 @@ function gate(g, P) {
   g.ink('kanok', SILVER, { p: 1, glow: 1 }).plate([[-2.3, 4.7], [2.3, 4.7], [1.4, 5.0], [0.5, 5.2], [0, 5.75], [-0.5, 5.2], [-1.4, 5.0]], 0.05, 0.1); // prettier-ignore
 }
 export function build(P) {
-  P.flood(0xe2e8ff, 1.7, 11);
+  P.flood(0xe2e8ff, 1.3, 9);
   const MODELS = models(P);
   const row = HOUSES.map(([x, w, k], i) => [x, P.ground(x, front(x)) + 0.02, front(x), 184.5, [w / MODELS[k].w, 1, 1], TONES[i % 5], 0.4 * hash(i, 3)]); // prettier-ignore
   MODELS.forEach((o, k) => P.copies('workshops ' + (k + 1), { near: 90, close: 15, solid: true }, (g) => house(g, o), row.filter((_, i) => HOUSES[i][2] === k))); // prettier-ignore
@@ -107,10 +84,6 @@ export function build(P) {
     for (const [a, b] of [[-95, -65], [-56, -4]]) P.paving(g, [[a, front(a) - 2.0], [b, front(b) - 2.0], [b, front(b) + 0.3], [a, front(a) + 0.3]], { mat: 'slabs', colour: 0xb8b0a2, ink: { age: 0.5 }, lift: 0.12, kerb: 0.12 }); // prettier-ignore
   });
   P.part('gate of the lane', { near: 140, close: 16 }, (g) => g.at(-60.9, P.ground(-60.9, 13), 13, 188, 1, (g) => gate(g, P)));
-  // ---- the hall ----
-  const [hx, hz, ht] = HALL, Y = P.ground(hx, hz); // prettier-ignore
-  P.part('silver hall', { near: 200, close: 20 }, (g) => g.at(hx, Y + 0.02, hz, ht, 1, silver));
-  P.part('court', { near: 120, solid: false }, (g) => P.paving(g, COURT, { mat: 'slabs', colour: 0xc4c0b8, ink: { age: 0.35 }, lift: 0.05 })); // prettier-ignore
   // ---- the board that says when the market is, on the other pavement, in the view of whoever arrives ----
   P.part('board', { near: 60, close: 10 }, (g) => g.at(-54.0, P.ground(-54, -0.3), -0.3, 212, 0.75, (g) => {
     g.ink('teak', 0x4a3020, { age: 0.4 }).both((g) => g.box(1.06, 0, 0, 0.1, 2.15, 0.1)).box(0, 2.1, 0, 2.5, 0.08, 0.3);
@@ -122,8 +95,6 @@ export function build(P) {
   posts.forEach(([x, y, z]) => P.lamp(x, y + 3.3, z, 0.5, 0xffdcb0));
   row.forEach(([x, y, z]) => P.lamp(x, y + 2.6, z + 1.4, 0.45, 0xffd09a));
   for (const [x, z] of [[-57.5, 38], [-54.5, 62], [-54, 84], [-60, 112]]) P.lamp(x, P.ground(x, z) + 3.4, z, 0.4, 0xffdcb0); // prettier-ignore
-  // the hall stands in a cool light of its own
-  for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1], [0, 0]]) { const t = (ht * PI) / 180, lx = a * 6.4, lz = b * 7 + (a ? 0 : 11.5); P.lamp(hx + lx * cos(t) + lz * sin(t), Y + 2.6, hz - lx * sin(t) + lz * cos(t), 0.75, 0xdfe8ff, { spark: false }); } // prettier-ignore
   const pots = []; // prettier-ignore
   row.forEach(([x, y, z], i) => { for (const s of [-1, 1]) if (hash(i, s + 5) < 0.75) pots.push([x + s * 2.7, y + 0.12, z - 0.5, hash(i, s) * 360, 0.7 + 0.4 * hash(i, s + 9)]); }); // prettier-ignore
   P.copies('plants', { near: 45, close: 9 }, plant, pots);
@@ -141,7 +112,6 @@ function life(P, row) {
   P.walk([[-94, 11.4], [-66, 9.2]], { width: 1, perMetre: 0.05, hours: [7, 21] }); // prettier-ignore
   P.walk([[-55, 8.2], [-5, 4.4]], { width: 1, perMetre: 0.06, hours: [7, 21] }); // prettier-ignore
   P.walk([[-60, 10], [-56.5, 46], [-53, 74]], { width: 1.6, perMetre: 0.05, hours: [7, 20] }); // prettier-ignore
-  P.crowd(-44, 121.5, 4, 1.6, { turn: 80, hours: [8, 20], snap: { share: 0.5 } });
   // smiths at their blocks: every second house by day, two of them into the evening
   const at = [4, 3, 6, 9, 1]; // prettier-ignore
   guests(P, [-50, 8], [8, 21], (folk, say) =>
@@ -154,7 +124,5 @@ function life(P, row) {
     }),
   );
   P.sound('birds', -30, 6, 60, { r: 60, gain: 0.5 });
-  P.sound('bell', HALL[0], 5, HALL[1], { r: 40, gain: 0.3, every: 50 });
   P.point({ id: 'wua-lai', name: 'The smiths of Wua Lai', local: 'ช่างเงินวัวลาย', x: -51.6, z: 8.4, r: 4, kind: 'view', about: 'A bowl is filled with resin, turned over and beaten from outside; then the resin is melted out and the pattern pushed up from within. A good one takes weeks.' }); // prettier-ignore
-  P.point({ id: 'silver-hall', name: 'The Silver Hall', local: 'อุโบสถเงิน วัดศรีสุพรรณ', x: HALL[0] - 14, z: HALL[1] + 3, r: 6, kind: 'shrine', about: 'The smiths of the quarter clad this ordination hall with silver, aluminium and tin early in this century. By the custom of the north only men go inside; the walls are meant to be read from without.' }); // prettier-ignore
 }
