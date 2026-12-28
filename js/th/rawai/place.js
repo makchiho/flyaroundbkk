@@ -1,6 +1,7 @@
 export const place = {
   id: 'rawai',
   name: 'Rawai: the pier and the long-tails',
+  names: ['Rawai Beach', 'Rawai Pier'],
   local: 'หาดราไวย์',
   lon: 98.3275,
   lat: 7.773,

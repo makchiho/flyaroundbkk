@@ -36,7 +36,12 @@ export function auto(id, o = {}) {
       still += dt;
       // a machine that flew itself takes over again when no hand moves
       if (play.mode === 'fly' && r.i > 1 && B.mods.bird.state.auto) B.mods.bird.steer();
-      if (r.ui.goal?.[1] === 'Go on foot' && me.ride && me.v < 1) H.use = still % 1 < 0.2;
+      const down = /^(Go on foot|Stop and get)/.test(r.ui.goal?.[1] ?? '');
+      if (down && play.mode === 'drive' && me.v < 9) {
+        H.steer = H.gas = 0;
+        H.back = me.v > 0.6 ? 0.8 : 0;
+        H.use = me.v < 1 && still % 1 < 0.2;
+      } else if (down && me.ride && me.v < 1) H.use = still % 1 < 0.2;
       else if (r.ui.ask) {
         if (still > 1.5) r.choose(r.ui.ask.of[(o.pick ?? 0) % r.ui.ask.of.length].i);
       } else if (s.do === 'cook' && r.ui.beat) {
@@ -51,7 +56,9 @@ export function auto(id, o = {}) {
           K =
             s.do === 'tune'
               ? { ...r.W.at(s.at), r: 8 }
-              : (r.ui.marks.find((q) => q.kind === 'gate' || q.kind === 'ride') ?? along(r, me) ?? m);
+              : (r.ui.marks.find((q) => q.kind === 'gate' || q.kind === 'ride') ??
+                (m?.kind === 'photo' && !m.r ? m : along(r, me)) ??
+                m);
         if (K) {
           const dE = K.E - me.E,
             dN = K.N - me.N,
@@ -74,7 +81,7 @@ export function auto(id, o = {}) {
           } else if (play.mode === 'foot') {
             if ((queue -= dt) > 0 && K.kind === 'ride'); // on the way to its door: a step now would call that off
             else if (K.kind === 'ride' && d < 5.5 && ['in', 'fly'].includes(play.offer?.id)) ((H.use = true), (queue = 5));
-            else if (d > (K.kind === 'who' ? 1.5 : 1)) {
+            else if (d > (s.shy ? s.shy + 2 : K.kind === 'who' ? 1.5 : 1)) {
               camera.view.yaw = yaw;
               H.move = [0, 1];
               H.run = d > 6 && r.step_.do !== 'sneak' && !r.step_.hush;
@@ -118,6 +125,7 @@ export function auto(id, o = {}) {
               }
               most = Math.min(most, slow(room.d - 3 - v * 0.7, Math.max(0, room.v)));
               if (room.d < 2.5) most = 0;
+              if (s.do === 'hold' && s.still && d < (s.r ?? 5) * 0.8) most = stuck = still = 0; // there one stops, on the road
               const end = Math.hypot((m?.E ?? K.E) - me.E, (m?.N ?? K.N) - me.N);
               most = Math.min(most, slow(end - 10, 2.6));
             }
@@ -142,6 +150,7 @@ export function auto(id, o = {}) {
             stuck = (queue += dt) < 20 ? Math.min(stuck, 3) : stuck; // in a queue one waits
           else queue = 0;
           last = q;
+          if (s.shy && d < s.shy + 6) stuck = still = 0; // it waits because whoever it goes with waits
           if (
             stuck > 4 ||
             still >

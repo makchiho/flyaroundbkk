@@ -11,6 +11,7 @@ import { clock } from '../play/online/clock.js';
 import { list } from './list.js';
 import { stay } from './stay.js';
 import { site } from './site.js';
+import { sound } from '../play/hud/finder.js';
 export const places = list;
 // Far from the eye the country has only coarse heights. There a place stands as a rough one: its outline from afar, on the land as it is seen
 // from there. Once the fine land has come it is made again out of sight, and takes the other's stand when it is complete.
@@ -135,9 +136,9 @@ const stand = (p, s, a) => {
   return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: a.y ?? 0, pitch: a.pitch };
 };
 /** Whoever goes to a place itself arrives where its place.js says, not on the nearest pavement: E, N is near its own point or near one of `spots`,
- *  [[id, E, N], ...], that it answers to. -> { id, E, N, yaw, y } or null; y over the zero of the place;
+ *  [[id, E, N], ...], that it answers to, or within 1400 m of it and called by its name. -> { id, E, N, yaw, y } or null; y over the zero of the place;
  *  pitch: how the first look tilts, up is plus, for what is too tall for the picture (left out: a little down) */
-export function arrival(E, N, spots = []) {
+export function arrival(E, N, spots = [], name = '') {
   const near = (e, n) => Math.hypot(e - E, n - N) < 40;
   for (const p of list) {
     const a = p.arrive,
@@ -150,8 +151,21 @@ export function arrival(E, N, spots = []) {
     for (const a of p.views ?? []) if (spots.some(([id, e, n]) => id === a.of && near(e, n))) return stand(p, sites.get(p.id), a);
   for (const [id, e, n] of spots)
     if (SIGHTS[id] && near(e, n)) return { ...SIGHTS[id], id, yaw: (SIGHTS[id].yaw * Math.PI) / 180, y: 0 };
-  return null;
+  // found by its name in the lists of the whole country, whose point for it may lie a good way off (an airport: the middle of the runway)
+  let best = null,
+    least = 1400;
+  if (name)
+    for (const p of list) {
+      if (!p.arrive || !called(p, name)) continue;
+      const a = stand(p, sites.get(p.id), p.arrive),
+        d = Math.hypot(a.E - E, a.N - N);
+      if (d < least) ((least = d), (best = a));
+    }
+  return best;
 }
+const words = (s) => sound(s.split(/[:,]/)[0].replace(/^the /i, '')) + ' ';
+/** Is that a name of this place? The whole or how it begins ("Karon" for Karon Beach), or one of `names` in place.js */
+const called = (p, name) => words(name).length > 3 && [p.name, ...(p.names ?? [])].some((n) => words(n).startsWith(words(name)));
 /** where one stands after a flight to the airport with that id, if its hall is built (place.js: airport, arrive), else null; as arrival() */
 export function terminal(airport) {
   const p = list.find((q) => q.airport === airport && q.arrive);

@@ -7,7 +7,13 @@
 //   node tools/dev/missions/live.cjs story bkk/sit /abs/prefix [--every 4] [--from 3] [--to 9] [--pick 1]
 //                                              the robot plays it; a picture at every step, every line of a scene and every so many seconds
 //   node tools/dev/missions/live.cjs stack            where the page is stuck, when it does not answer
+//   node tools/dev/missions/live.cjs key KeyW+ShiftLeft 3     real keys, held for 3 s of the game (0: a short press); the hands of the robot rest
+//   node tools/dev/missions/live.cjs touch 0.2,0.8>0.2,0.6 3 [more fingers]   real fingers on a phone, in shares of the screen: laid down at the first point, slid to the
+//                                              second, held for 3 s, lifted. 0: a tap
+//   node tools/dev/missions/live.cjs resume east/champion 6 [seconds]    takes a story up again at a step, as after a reload (open a fresh page for each), at the pace of the
+//                                              clock on the wall; prints what changes: step, mode, line, whether everybody of the scene is there
 //   node tools/dev/missions/live.cjs close
+// open --co NAME: which checkout under the page server (missions); --phone: an iPhone 14, with touch
 const http = require('http'),
   a = process.argv.slice(2),
   what = a.shift(),
@@ -15,7 +21,7 @@ const http = require('http'),
   rest = [];
 while (a.length) {
   const k = a.shift();
-  if (k === '--full' || k === '--ui') o[k.slice(2)] = 1;
+  if (k === '--full' || k === '--ui' || k === '--phone') o[k.slice(2)] = 1;
   else if (k.startsWith('--')) o[k.slice(2)] = a.shift();
   else rest.push(k);
 }
@@ -30,20 +36,21 @@ if (what !== 'open') {
 } else open();
 
 async function open() {
-  const { chromium } = require('playwright'),
+  const { chromium, devices } = require('playwright'),
     t0 = Date.now(),
     said = [],
     b = await chromium.launch({
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
     }),
-    p = await b.newPage({ viewport: { width: +o.w, height: +o.h } });
+    { defaultBrowserType, ...iphone } = devices['iPhone 14'],
+    p = await b.newPage(o.phone ? { ...iphone, deviceScaleFactor: 1 } : { viewport: { width: +o.w, height: +o.h } });
   p.setDefaultTimeout(600000);
   p.on('pageerror', (e) => said.push('PAGEERROR ' + (e.stack || e.message).slice(0, 500)));
   p.on('console', (m) => {
     if (['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text())) said.push(m.type() + ' ' + m.text().replace(/[\s\S]*?(ERROR[^\n]*)[\s\S]*/, '$1').slice(0, 500)); // prettier-ignore
   });
   await p.goto(
-    `http://localhost:8800/${process.env.CO || 'missions'}/index.html?still&hud&n=1${o.full ? '' : '&lite'}${rest[0] ?? ''}&at=100.5123,13.7435,160,0,25`,
+    `http://localhost:8800/${o.co ?? process.env.CO ?? 'missions'}/index.html?still&hud&n=1${o.full ? '' : '&lite'}${rest[0] ?? ''}&at=100.5123,13.7435,160,0,25`,
   );
   await p.waitForFunction(() => document.title === 'ready');
   await p.evaluate(async () => {
@@ -54,7 +61,8 @@ async function open() {
       hand = { move: [0, 0], look: [0, 0] },
       T = { t: 0, hand };
     Object.assign(window, { play, walk, solid, camera, T });
-    play.read = () => {
+    T.eyes = play.read; // what the page itself makes of keys and fingers
+    T.robot = play.read = () => {
       const i = play.input;
       for (const k of ['run', 'jump', 'use', 'brake', 'horn', 'lights', 'view', 'reset']) i[k] = !!hand[k];
       i.move = [...hand.move];
@@ -90,10 +98,11 @@ async function open() {
       }
       for (let k = 0; k < Math.min(n, 3); k++) {
         updateMods(k ? 0 : 0.0001, E.camera.position);
+        C.update(0); // as the game does: in a scene nobody fades for standing before the player
         E.frame(k ? 0 : 0.016, C.t, C.d);
       }
       // the light through a row of doors goes out unless it is asked for before every picture
-      for (let k = 3; k < n; k++) (updateMods(0, E.camera.position), E.frame(0, C.t, C.d));
+      for (let k = 3; k < n; k++) (updateMods(0, E.camera.position), C.update(0), E.frame(0, C.t, C.d));
       return { calls: E.stat.calls, tris: E.stat.tris };
     };
     await imp('tools/dev/missions/auto.js');
@@ -114,7 +123,29 @@ async function open() {
     js: ([c]) => js(c),
     shot: ([f, n]) => shot(f, n),
     run: ([s, u]) => p.evaluate(([s, u]) => T.run(s, u), [+s, u || 'false']),
+    resume: ([id, i, sec]) =>
+      p.evaluate(
+        async ([id, i, sec]) => {
+          story.quit();
+          story.book.open = () => true;
+          story.book.s.at = { id, i, v: {}, a: [], t: 0, r: 0 };
+          story.start(id);
+          const out = [],
+            t0 = performance.now();
+          for (let t = 0, last = ''; t < sec && story.run; t += 1 / 30) {
+            T.step(1 / 30);
+            await new Promise((r) => setTimeout(r, Math.max(0, t * 1000 - (performance.now() - t0))));
+            const r = story.run,
+              cast = Object.keys(r?.step_?.spec?.cast ?? {}),
+              k = r && [r.i, play.mode, r.ui.line?.n ?? '-', cast.filter((c) => !r.W.where(c)?.api?.person).join('+') || 'all there'].join(' '); // prettier-ignore
+            if (k && k !== last) out.push(t.toFixed(1) + ': ' + (last = k));
+          }
+          return out.join('\n');
+        },
+        [id, +i, +(sec ?? 30)],
+      ),
     async story([id, pre], q) {
+      await js('play.read = T.robot');
       const every = +(q.every ?? 6),
         out = [],
         end = Date.now() + 1000 * (q.real ?? 100);
@@ -142,6 +173,29 @@ async function open() {
       }
       out.push(...(await js('const l = AUTO.log.slice(T.shown); T.shown = AUTO.log.length; return l')));
       return out.join('\n');
+    },
+    async key([keys, sec = 0]) {
+      const l = keys.split('+');
+      await js('play.read = T.eyes; if (T.plain) T.step = T.plain');
+      for (const k of l) await p.keyboard.down(k);
+      await js(`await T.run(${Math.max(+sec, 0.1)})`);
+      for (const k of l.reverse()) await p.keyboard.up(k);
+      await js('await T.run(0.1)');
+      return JSON.stringify(await say());
+    },
+    async touch([way, sec = 0, ...more]) {
+      const v = p.viewportSize(),
+        F = [way, ...more].map((w) => w.split('>').map((q) => q.split(',').map(Number))),
+        at = (k) => F.map((f, id) => ({ id, x: (f[k] ?? f[0])[0] * v.width, y: (f[k] ?? f[0])[1] * v.height })),
+        send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+      await js('play.read = T.eyes; if (T.plain) T.step = T.plain');
+      await send('touchStart', at(0));
+      await js('await T.run(0.07)');
+      if (F.some((f) => f[1])) await send('touchMove', at(1));
+      await js(`await T.run(${Math.max(+sec, 0.07)})`);
+      await send('touchEnd', []);
+      await js('await T.run(0.1)');
+      return JSON.stringify(await say());
     },
     close: () => (setTimeout(() => b.close().then(() => process.exit(0)), 50), 'closed'),
   };

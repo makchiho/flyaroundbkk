@@ -31,6 +31,8 @@ export class Governor {
     this.hitches = this.late = 0;
     this.tried = -1; // the rung being tried on the way up
     this.fall = null; // { from, pace }: where the way down began
+    this.held = false;
+    this.owed = null; // where it wants to go as soon as it may
   }
   // forget the frames so far and look away for a while
   pause(ms) {
@@ -39,11 +41,25 @@ export class Governor {
     this.blind = ms;
   }
   go(level) {
-    this.level = Math.max(0, Math.min(this.rungs - 1, level));
+    level = Math.max(0, Math.min(this.rungs - 1, level));
+    // another rung is another size of every picture: a stand-still, and not while somebody speaks in a scene
+    if (this.held) {
+      this.owed = level;
+      return this.pause(700);
+    }
+    this.level = level;
     this.apply(this.level);
     this.quiet = 0;
     this.late = 0;
     this.pause(700);
+  }
+  /** a scene is on: the rung stays until a cut (cut: this is one), and is not raised at all before the scene is over */
+  still(on, cut = false) {
+    const owed = this.owed;
+    this.held = false;
+    if (owed !== null && owed !== this.level && (!on || (cut && owed > this.level))) this.go(owed);
+    if (!on || cut) this.owed = null;
+    this.held = on;
   }
   // a rung picked by the visitor stays, however slow it is. null: up to this again, which begins afresh
   fix(rung) {
@@ -137,7 +153,11 @@ export class Governor {
     }
     const up = Math.max(this.level - (this.eager ? 2 : 1), Math.min(0, this.level - 1));
     // with a fast display the time left over can be seen; with a common one it has to be tried
-    if (up >= 0 && this.quiet >= (this.eager ? 1000 : pace < 12.5 || this.goal === HALF ? 3000 : 9000) && this.now > this.until[up]) {
+    if (
+      up >= 0 &&
+      this.quiet >= (this.eager ? 1000 : pace < 12.5 || this.goal === HALF ? 3000 : 9000) &&
+      this.now > this.until[up]
+    ) {
       this.tried = up;
       this.go(up);
     }

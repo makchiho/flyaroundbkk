@@ -17,7 +17,7 @@ export function menu(api) {
   root.setAttribute('data-t-label', 'menu');
   let open = false,
     now = '';
-  const WORDS = ['resume', 'map', 'stories', 'jobs', 'passport', 'garage', 'wardrobe', 'departures', 'together', 'radio', 'photo', 'sky', 'settings', 'overview']; // prettier-ignore
+  const WORDS = ['resume', 'map', 'stories', 'jobs', 'passport', 'garage', 'wardrobe', 'departures', 'together', 'radio', 'photo', 'sky', 'settings', 'overview', 'above']; // prettier-ignore
   const build = () => {
     nav.replaceChildren(
       ...WORDS.filter((w) => api.has(w)).map((w) => {
@@ -31,6 +31,14 @@ export function menu(api) {
     back.textContent = t('menu');
     dress(root);
     root.setAttribute('aria-label', t('menu'));
+  };
+  // opened in the first seconds, while the stories and the trains are still on their way: their words come when they do
+  let waits = 0;
+  const grow = () => {
+    if (WORDS.filter((w) => api.has(w)).length === nav.children.length) return;
+    const was = nav.contains(document.activeElement) && document.activeElement.dataset.page;
+    build();
+    if (was) nav.querySelector(`[data-page=${was}]`)?.focus({ focusVisible: hands.kind !== 'touch' });
   };
   const go = (w) => {
     now = w;
@@ -51,6 +59,7 @@ export function menu(api) {
   const hide = () => {
     if (!open) return;
     open = false;
+    clearInterval(waits);
     root.hidden = true;
     api.shut();
   };
@@ -106,6 +115,7 @@ export function menu(api) {
       title.textContent = '';
       inner.replaceChildren();
       build();
+      waits = setInterval(grow, 500);
       if (w) go(w);
       else nav.firstElementChild?.focus({ focusVisible: hands.kind !== 'touch' });
     },

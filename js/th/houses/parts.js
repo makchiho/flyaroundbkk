@@ -130,7 +130,7 @@ export function door(m, x0, x1, y1, z, c, { n = 1, r = 0.4, fine = true, open = 
     const a = x0 + i * st,
       left = i < n / 2;
     if (open && fine) {
-      // ajar: a dark room behind, the leaf turned inwards
+      // ajar: a dark room behind, the leaf turned inwards, and before it the steel grille that is always locked: one sees in and does not walk in
       m.ink([0.03, 0.028, 0.025], M.plain).wall(a, a + st, 0, y1, z - 0.02);
       m.put(left ? a : a + st, 0, z, left ? 1.35 : -1.35, (m) => m.ink(c, M.wood, r * 255, 14, 40, 255).box(left ? 0 : -st, left ? st : 0, 0.01, y1, -0.03, 0.01)); // prettier-ignore
       continue;
@@ -145,6 +145,7 @@ export function door(m, x0, x1, y1, z, c, { n = 1, r = 0.4, fine = true, open = 
       m.ink(dim(c, 0.72), M.wood, r * 255, 14, 40, 255).box(a + st * 0.17, a + st * 0.83, y1 * p, y1 * q, z, z + 0.014, 'db');
     m.ink(0x9a8a5a, M.steel).block(left && n > 1 ? a + st - 0.07 : a + (n > 1 ? 0.07 : st - 0.08), 0.98, z + 0.03, 0.03, 0.12, 0.05, 'b'); // prettier-ignore
   }
+  if (open && fine) bars(m, x0, x1, 0.02, y1, z + 0.02, Math.floor(r * 9999), false);
   return m;
 }
 export const bars = (m, x0, x1, y0, y1, z, key, two = true) => {
