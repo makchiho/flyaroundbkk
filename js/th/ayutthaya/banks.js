@@ -207,7 +207,10 @@ export function build(P, id) {
   P.copies('boats', { near: 40, close: 0, far: 450, rock: 90 }, skiff, boats);
   P.copies('green afloat', { near: 35, close: 8, far: 500, solid: false }, green, leaves);
   if (seats.length) P.seat(seats, { hours: [16.5, 22.5] });
-  for (const q of kitchens) P.sound('market', q[0], q[1] + 1.4, q[2], { r: 45, gain: 0.5 });
+  for (const q of kitchens) P.sound('river kitchen', q[0], q[1] + 1.4, q[2], { r: 45 });
+  // water under the landings, and frogs in the reeds here and there where the bank lies between houses
+  for (const q of piers) P.sound('water.lap', q[0], q[1] - 0.6, q[2], { r: 30 });
+  leaves.forEach((q, i) => i % 9 === 4 && P.sound('frogs', q[0], q[1] + 0.2, q[2], { r: 40, gain: 0.8 }));
   if (own.length) P.here(() => typeof document !== 'undefined' && document.baseURI && import('../airport/rank.js').then((m) => m.rank(P, { cars: own.map(([x, z, turn, y]) => ({ id: 'longtail', x, z, y, turn })) })).catch((e) => console.warn('long-tail', e.message))); // prettier-ignore
   // who sits on the edge of the boards with the feet over the water, in the cool of the evening and of the morning
   let folk = null;

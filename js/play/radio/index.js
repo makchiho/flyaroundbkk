@@ -100,7 +100,15 @@ export class Radio {
       talk: !!this.song?.talk,
     };
   }
-  ready = () => this.alive() && this.desk.ctx && this.desk.worker;
+  ready() {
+    const { ctx, worker } = this.desk;
+    // the desk was taken down and built afresh: a receiver of the old one is no good any more
+    if (this.chain && this.chain.out.context !== ctx) {
+      Object.assign(this, { chain: null, end: 0 });
+      if (this.once) this.once.till = 0;
+    }
+    return this.alive() && ctx && worker;
+  }
   level = () => this.loud * { car: 0.62, phone: 0.4, stall: 1 }[this.where];
   // after a pause of the page, or when the sound is switched on: to where the clock is
   wake() {
