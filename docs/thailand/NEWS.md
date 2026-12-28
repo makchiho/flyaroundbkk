@@ -1,5 +1,8 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Pictures that fail are asked for again** (`roadside`, js/data.js): `again(get)` tries three times, `blob(url)` throws on 404 instead of handing on the server's page. "The source image
+  could not be decoded" was just that: a missing `th/half/` picture. Use both wherever a picture is fetched by hand.
+- **`walk.put(x, z, yaw)` in scripts wants a height away from the coast**: without one it looks near sea level and puts you under the ground. `walk.pavement(x, z)` finds a free spot and its `y`.
 - **A buffalo wallow by the road** (`animals`, js/th/buffalo-wallow): buffalo in the mud from ten to four, egrets on their backs. Whoever builds a village with a mud hole: a site `buffalo` with `one` and `mire` in js/th/animals/sites.js brings the herd.
 - **Elephants bathe in the evening** (`animals`, js/th/elephant-river, js/th/animals/bath.js): from four to a quarter past six in the Mae Taeng, with keepers and visitors. Transparent things of your own: do not send their material through `moving()` (traffic/moving.js), it makes them opaque.
 - **Edges of flaking lime and of plaster on brick are clean** (kit, shade.js): they were rows of dark dots at arm's length. In a skin of your own: never take `dFdx` of a `smoothstep` that is thinner than a pixel; take it of the smooth value inside and multiply by the steepness.

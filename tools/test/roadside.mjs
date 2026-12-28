@@ -8,7 +8,7 @@ import { mapIndex, has, mapTile } from '../../js/land/mapfiles.js';
 import { furnish } from '../../js/th/roadside/rules.js';
 import { survey } from '../../js/th/roadside/terrain.js';
 import * as land from '../../js/land/height.js';
-import { KINDS, present } from '../../js/th/roadside/catalog.js';
+import { KINDS, present, PAVE } from '../../js/th/roadside/catalog.js';
 import { MODELS } from '../../js/th/roadside/models/index.js';
 import { STANDS, EARLY } from '../../js/th/roadside/stands.js';
 import { GOODS } from '../../js/th/roadside/goods.js';
@@ -42,6 +42,27 @@ for (const [day, early] of Object.entries(EARLY)) {
 {
   const g = new Ground(40, null, (x) => x > 5);
   assert(!g.free(4.6, 0, 0.6) && g.free(4.2, 0, 0.6), 'over the edge of a plot');
+}
+// a town: walls or wire round an empty plot between two houses, behind the pavement, with a way in; and nothing that belongs on a highway
+{
+  const N = 640,
+    row = Array.from({ length: 9 }, (_, i) => [-240 + i * 60, 24, 14, 10, 0, 7, 1]),
+    boxes = Float32Array.from([...row, ...row.map((b) => [b[0], -24, ...b.slice(2)])].flat()),
+    road = { x: [-300, 0, 120, 200], y: [0, 0, 0, 60], w: 8, c: 3, f: 0, g: null, h: null, name: null },
+    kinds = {};
+  let found = 0;
+  for (let i = 0; i < 6; i++) {
+    const o = furnish({ mid: [30000 + i * 1250, 90000], half: N / 2, old: false, month: 1, roads: [road], next: [], boxes, cover: new Uint8Array(64).fill(6), points: [], trees: [], floors: null, sea: null, homes: 2000, schools: [], bars: [], walls: [], beach: [], fronts: new Int32Array(18).fill(-1) }); // prettier-ignore
+    o.K.forEach((k, q) => {
+      const name = KINDS[k].name;
+      kinds[name] = (kinds[name] || 0) + 1;
+      if (!/^wall(Block|Iron)$/.test(name) || o.rows[q * 16] > 110) return;
+      found++;
+      assert(Math.abs(o.rows[q * 16 + 2]) > 4 + PAVE[3], 'a wall on the pavement');
+    });
+  }
+  assert(found > 10, 'no walls round empty plots');
+  assert(!kinds.guide, 'guide posts on a pavement');
 }
 // the yard of a school ends two metres from the street, but before its gate
 {
