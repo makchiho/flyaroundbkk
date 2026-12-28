@@ -19,6 +19,7 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | A column or a tub dead ahead, pedal down | Turned a little to and fro and never got round, any vehicle | 2 | mended: it picks a side and keeps to it |
 | Getting out | The body was drawn in the vehicle for one more picture; seen with the long-tail | 2 | mended (found by the lead) |
 | Siam, a motorbike of the traffic, 130 m off | Vanished in the picture (`regulate` in js/traffic/sim.js) | 2 | `walk` |
+| Rowing boat backwards on open water | Set down 200 m away: rowing starts so slowly that it passed for stuck | 1 | mended: ten seconds of patience on open water |
 | Phone | No hand-brake | 2 | mended by `player-phone`: swings to 50 degrees and is caught |
 | Into the canal at Charoen Nakhon Road | Out after 2 s, dry, on a road 75 m on | 3 | left: it is the last free place |
 | Yaowarat, scene -2007, 67 | A tuk-tuk went through a glass front into a shop (told by `hero`, not found again) | 2 | houses |
@@ -50,7 +51,9 @@ before a column dead ahead was driven round, the second after it. One motorbike 
 | sound truck | 0 | 1 | 1 | |
 | saloon | 0 | 1 | 4 | |
 
-On the phone only the saloon, one minute, mostly straight on.
+On the phone, two minutes each by `clumsy.py --phone`: tuk-tuk, taxi (twice, other traffic each time), motorbike, pick-up, frog, bus, scooter, sports car, moped.
+Carried off: taxi 3 and 0, sports car 1, moped 1, the others 0. On the river by Yaowarat with keys, two minutes each: long-tail 1 (between the bank and a
+corner), speedboat 0, jet-ski 0, rowing boat 1 (the fault above).
 
 ## Not played
-The ten minutes for each vehicle that the order asks for. Boats. Outside Bangkok. Night and rain. With sound. On a real phone.
+The ten minutes for each vehicle that the order asks for. Boats by touch. Outside Bangkok. Night (only the long-tail at dusk) and rain. With sound. On a real phone.
