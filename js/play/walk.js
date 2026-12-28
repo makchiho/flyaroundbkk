@@ -310,6 +310,8 @@ const open = (x, z) => {
 };
 const hit = [0, 0, 0],
   lies = {};
+let under = false, // a floor goes through the body
+  tick = 0; // seconds since that was looked at
 const ahead = (x, z, way, far) => {
   for (let d = 0.2; d <= far; d += 0.2) if (!open(x + Math.sin(way) * d, z - Math.cos(way) * d)) return false;
   return true;
@@ -541,6 +543,14 @@ export function step(dt, i, yaw, pitch = 0) {
       }
       b.y = y;
     }
+  }
+  // with the boards of a jetty or a raised path through the body, come up under it out of the water or down a bank: no room to stand there, so up on it
+  if (b.mode === 'foot' && !b.duck && b.low === 0 && (tick += dt) > 0.2) {
+    tick = 0;
+    const { y } = solid.ground(b.x, b.z, b.y + 0.4, lies),
+      in_ = y > b.y + STEP && y < b.y + 1.6 && len(...solid.push(b.x, b.z, R, y + STEP, TALL - STEP, hit)) < 0.05;
+    if (in_ && under) ((b.y = y), solid.ground(b.x, b.z, y, g));
+    under = in_;
   }
   b.on = g.on;
   b.kind = g.kind;

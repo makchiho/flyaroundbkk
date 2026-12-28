@@ -1,5 +1,5 @@
 // Bangkok's corners and the river plain: small things, taken home.
-import { go, ride, off, fly, leap, race, chase, follow, find, photo, sneak, cook, until, hold, say, meet, scene, choose, label, jump } from '../steps.js'; // prettier-ignore
+import { go, ride, off, fly, leap, race, chase, follow, find, photo, sneak, cook, until, hold, say, meet, scene, choose, label, jump, put } from '../steps.js'; // prettier-ignore
 // both of them on the bank below the bridge, his boat behind them
 const FINISH = {
   at: 'saensaep-end',
@@ -175,8 +175,11 @@ export default [
       meet('nok', 'kachao-gate', ['พบน้องนกที่ปากทางสวน', 'Meet Nok where the path begins'], [
         ['nok', 'ไข่เป็ดสามสิบฟอง ต้องไปถึงยายก่อนหกโมง', 'Thirty duck eggs. Gran needs them by six.'],
         ['nok', 'หนูทำหล่นเมื่อวาน วันก่อนด้วย วันนี้พี่ลอง', 'I dropped them yesterday. And the day before. Today, you.', { act: 'give' }],
-      ], { scene: { hour: 16.6 } }), // prettier-ignore
-      ride('bicycle', 'kachao-gate', { as: 'eggs' }),
+      ], { scene: { hour: 16.6, at: 'kachao-gate', cast: { nok: [2.3, 3, 186] }, you: [2.1, 1.3, 6], stands: [['eggs', 'bicycle', 'kachao-bike']], shots: {
+        0: ['spot', [3.5, -2.3, 1.7], [1.2, 4, 0.95], 50, -0.3], 1: ['close', 'nok'],
+      } } }), // prettier-ignore
+      ride('bicycle', 'kachao-bike', { as: 'eggs' }),
+      put({ lizard: [{ E: 4039.03, N: -5661, y: 1.16, yaw: 5.55, kind: 'path' }, { pose: 'bask' }] }), // is there already when one comes round the bend
       go('kachao-mid', {
         by: 'bicycle',
         carry: 'eggs',
@@ -198,15 +201,16 @@ export default [
           ],
         ],
       }),
+      // the path bends to the right here: [right, ahead] of where it lies across it
       scene(
         {
           at: 'kachao-mid',
           you: [0.1, 0, 0],
-          cast: { lizard: [0, 5.2, 80] },
+          cast: { lizard: [1.45, 5.2, 113, 'bask'] },
           shots: {
-            0: ['spot', [0.9, 10.2, 1.5], [0.1, 3, 0.45], 42, 0.3],
+            0: ['spot', [3.1, 9.6, 1.25], [1.1, 3.6, 0.55], 44, -0.2],
             1: ['close', 'lizard'],
-            2: ['spot', [-0.75, -2.3, 2.05], [0.5, 6, 0.1], 46, 0.1],
+            2: ['spot', [-0.95, -2.3, 2.05], [1.2, 5, 0.25], 44, 0.1],
           },
         },
         ['lizard', '(นอนขวางทาง)', '(is lying across the path)', { wait: 2.8 }],
@@ -219,7 +223,7 @@ export default [
         ['กริ๊ง กริ๊ง', 'Ring the bell.', { to: 'bell' }],
       ),
       label('bell'),
-      scene({ keep: true, cast: { lizard: [0, 5.2, 80] }, shots: { 0: ['close', 'lizard'] } }, [
+      scene({ keep: true, cast: { lizard: [1.45, 5.2, 113, 'bask'] }, shots: { 0: ['close', 'lizard'] } }, [
         'lizard',
         '(มองกระดิ่ง แล้วมองไข่)',
         '(looks at the bell. Then at the eggs.)',
@@ -227,8 +231,12 @@ export default [
       ]),
       label('polite'),
       scene(
-        { keep: true, cast: { lizard: [0, 5.2, 80] }, shots: { 0: ['spot', [1.6, -0.6, 1.5], [0.6, 6.4, 0.2], 46, 0.1] } },
-        ['lizard', '(ลุกขึ้น ไม่รีบ)', '(gets up. Takes his time.)', { wait: 4.5, walk: ['lizard', [[0.7, 5.3], [1.9, 5.9], [2.3, 9]], { v: 0.6, then: 'stand' }] }], // prettier-ignore
+        {
+          keep: true,
+          cast: { lizard: [1.45, 5.2, 113, 'bask'] },
+          shots: { 0: ['spot', [0.1, 0.9, 1.35], [1, 5.6, 0.1], 46, 0.05] },
+        },
+        ['lizard', '(ลุกขึ้น ไม่รีบ)', '(gets up. Takes his time.)', { wait: 4.5, walk: ['lizard', [[0.7, 5.5], [-0.3, 5.9], [-1.6, 7.6]], { v: 0.6, then: 'stand' }] }], // prettier-ignore
       ),
       go('kachao-end', {
         by: 'bicycle',
@@ -246,6 +254,7 @@ export default [
           hour: 17.4,
           shots: {
             0: ['close', 'nuan'],
+            1: ['close', 'nuan'], // Nok has only just come and is not seen before the next line
             2: ['two', 'nok', 'nuan'],
             4: ['close', 'nok'],
             6: ['spot', [3.4, -3.2, 1.6], [-0.8, 4, 1.3], 50, 0.4],

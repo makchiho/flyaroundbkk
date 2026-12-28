@@ -72,7 +72,7 @@ export const title = (th, en, sub) => ({ do: 'title', th, en, sub });
 // ---- the book-keeping ----
 export const set = (vars) => ({ do: 'set', vars });
 export const give = (gifts) => ({ do: 'give', gifts });
-/** People put into the world, or taken out of it: put({ ploy: 'hlp-hall' }), put({ ploy: null }) */
+/** People put into the world, or taken out of it: put({ ploy: 'hlp-hall' }), put({ ploy: null }); in a pose: put({ ploy: ['hlp-hall', { pose: 'sit' }] }) */
 export const put = (who) => ({ do: 'put', who });
 export const when = (cond, then, other = []) => ({ do: 'when', cond, then, other });
 export const label = (name) => ({ do: 'label', name });

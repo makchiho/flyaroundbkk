@@ -183,7 +183,7 @@ export class Run {
       if (s.if && !holds(s.if, this)) continue;
       if (s.do === 'set') Object.assign(this.vars, s.vars);
       else if (s.do === 'give') this.W.give(s.gifts, this.mission);
-      else if (s.do === 'put') for (const k in s.who) this.W.actor(k, s.who[k]);
+      else if (s.do === 'put') for (const k in s.who) this.W.actor(k, ...(Array.isArray(s.who[k]) ? s.who[k] : [s.who[k]]));
       else break;
     }
     this.i = i;
@@ -451,7 +451,13 @@ export class Run {
       const R = RIDES[want];
       this.ui.goal = [`กลับไปขึ้น${R.th}`, `Back to the ${R.en}`];
       if (at && (R.water || R.air || gap(at, this.W.me) < 600)) this.mark(at, 'ride', 3, null, undefined, [R.th, R.en]);
-      else if (this.t > (this.m.sent ?? 0) + 12) ((this.m.sent = this.t), this.W.vehicle(want, want, null)); // it is brought to you
+      else if (this.t > (this.m.sent === undefined ? 1.5 : this.m.sent + 12)) {
+        // it is brought to you; on a way that no map knows onto the way itself, or it would lie in the ditch beside it
+        this.m.sent = this.t;
+        let to = null;
+        if (s.lane) this.W.path([s.lane, s.to], null, (way) => { const q = onto(way, this.W.me); if (q.d < 6) to = { E: q.E, N: q.N, yaw: q.yaw, stays: true }; }); // prettier-ignore
+        this.W.vehicle(want, want, to, !!to);
+      }
     }
     return false;
   }
@@ -506,11 +512,15 @@ export const DO = {
         else run.mark(p, s.mark ?? 'go', r, s.to);
         // over the edge of it there is no way back up on wheels: one is set down again where one left it
         const inner = (q.i > 1 || W.at(s.lane).kind !== 'road') && q.i < w.length - 3;
-        if (q.d < 0.6 && inner) m.good = q;
-        m.over = inner && q.d > 1.2 && (m.good || q.d < 4) ? (m.over ?? 0) + dt : 0;
+        // beside a raised way one is off it as well, however near: what counts then is how low one is
+        const high = W.me.y ?? 0,
+          low = !!m.good && high < m.high - 0.5;
+        if (q.d < 0.6 && inner && !low) ((m.good = q), (m.high = high));
+        W.rim?.(inner && !low && W.me.ride ? q : null);
+        m.over = inner && (low || (q.d > 1.2 && (m.good || q.d < 4))) ? (m.over ?? 0) + dt : 0;
         if (m.over > 0.7) {
           const { E, N, yaw } = m.good ?? q;
-          run.back = { ...run.back, E, N, yaw, ride: W.me.ride?.name ?? run.back.ride, exact: true };
+          run.back = { ...run.back, E, N, yaw, y: m.high ?? run.back.y, ride: W.me.ride?.name ?? run.back.ride, exact: true };
           return { fail: 'edge' };
         }
       } else run.mark(p, s.mark ?? 'go', r, s.to);

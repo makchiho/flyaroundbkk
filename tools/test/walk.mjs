@@ -308,4 +308,18 @@ thing(500, [...block(3, 0, 0.75, 0.4, 1.5), ...block(3, -1.2, 0.75, 0.4, 1.5), .
 at(0, 500);
 go(6, { move: [0, 1] });
 assert(b.x < X + 3 && Math.abs(b.z - Z - 500) < 0.05, 'three side by side are a wall');
+// a raised path a metre and a bit over the ground, of faces only, as the places are measured: in the middle of it nothing pushes. Whoever comes to walk
+// there, out of the water or down a bank, is up on it a moment later and does not wade on through the boards
+const deck = [0, 1.15, -1.5, 12, 1.15, -1.5, 12, 1.15, 1.5, 0, 1.15, -1.5, 12, 1.15, 1.5, 0, 1.15, 1.5];
+thing(540, [], { floors: deck });
+for (const move of [
+  [0, 0],
+  [0, 0.5],
+]) {
+  // prettier-ignore
+  at(3, 540);
+  b.y = 0; // come up under it
+  go(1, { move });
+  near(b.y, 1.15, 0.02, 'up on the raised path');
+}
 console.log('walk ok');

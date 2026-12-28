@@ -65,11 +65,15 @@ export const story = {
     }
     // or to where it was left
     if (left) {
-      const o = sofar(flatten(m.steps).steps, left.i, W),
-        q = o.at && W.at(o.at);
-      if (q && Math.hypot(q.E - me.E, q.N - me.N) > 400) {
+      const { steps } = flatten(m.steps),
+        o = sofar(steps, left.i, W),
+        now = steps[left.i],
+        // a scene sets one down by itself, on foot: on wheels one would come out in the next street, far from it, a moment later
+        stage = now?.spec?.at && now.spec.you && W.at(now.spec.at).kind !== 'water' ? now.spec.at : null,
+        q = (stage ?? o.at) && W.at(stage ?? o.at);
+      if (q && Math.hypot(q.E - me.E, q.N - me.N) > (stage ? 60 : 400)) {
         W.fade(1, 0);
-        W.move(o.at, { ride: o.ride, leap: true });
+        W.move(stage ?? o.at, { ride: stage ? null : o.ride, leap: true });
         arrive = 0.6;
       }
     }

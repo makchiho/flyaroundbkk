@@ -90,7 +90,8 @@ export class Company {
       },
       move(E, N, y = null, yaw = q.yaw) {
         Object.assign(q, { E, N, y, yaw, way: null });
-        if (q.p) ((q.p.home = yaw), (q.p.fresh = true));
+        // the step aside they had taken belonged to the place where they stood
+        if (q.p) ((q.p.home = yaw), (q.p.fresh = true), q.p.off.fill(0), q.p.offV.fill(0));
         return this;
       },
       /** carried along by whoever draws them: only where they belong now, no step of their own */

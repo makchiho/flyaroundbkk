@@ -215,4 +215,14 @@ test('whoever plays a part in a story stays known as such, on open ground and on
     assert.ok(!C.puts.get('stall/7').p?.starring);
   }
 });
+test('whoever is set somewhere else stands there, however far they had stepped aside before', () => {
+  const { C, now } = stage();
+  const api = C.put({ id: 'story/somebody', E: 3, N: 2, yaw: 0, row: 0, role: 'local' });
+  for (let i = 0; i < 20; i++) C.step(0.1, now);
+  const { p } = C.puts.get('story/somebody');
+  p.off = [8.5, 6.6]; // a bicycle came through
+  p.offV = [0.9, 0];
+  api.move(6, 4);
+  assert.deepEqual([...p.off, ...p.offV], [0, 0, 0, 0]);
+});
 console.log(n, 'groups of checks passed');

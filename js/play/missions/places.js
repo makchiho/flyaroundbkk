@@ -59,6 +59,7 @@ export default {
   'wedding-yard': [-1512.4, -2094.2, 'path', 90],
   'wedding-lane': [-1554.5, -2093.1, 'road', 354],
   'kachao-gate': [4201, -5685.3, 'road', 287],
+  'kachao-bike': [4197.7, -5683.1, 'road', 296],
   'kachao-mid': [4045.9, -5650.8, 'path', 205],
   'kachao-end': [3877, -5617.4, 'path', 0],
   'bangpu-gate': [13582.1, -25133.3, 'field', 192], // on the pier, js/th/bang-pu

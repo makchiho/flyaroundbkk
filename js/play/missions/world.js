@@ -135,6 +135,12 @@ export const W = {
     W.book?.gifts(g);
   },
   train: () => null, // until js/th/transit has seats: the journey is a cut
+  // the rim of a narrow way, for this one moment (js/play/rim.js); q: the nearest point of its middle
+  rim(q) {
+    if (!q) return;
+    const [x, z] = toScene(q.E, q.N);
+    play.rim = { x, z, a: PI / 2 - q.yaw };
+  },
   settled: () => {
     const [x, z] = toScene(me.E, me.N);
     if (!since) began = Date.now();
@@ -305,7 +311,7 @@ function move(to, o = {}) {
       id,
       x,
       z,
-      y: high(p.E, p.N),
+      y: high(p.E, p.N, p.y === undefined ? null : p.y + 0.5), // on the raised way again, not under it
       a: PI / 2 - yaw,
       mine: true,
       look: PAINT[o.ride] ?? looks[o.ride],
@@ -399,7 +405,7 @@ W.beasts = (steps) => {
   if (t.includes('"kind":"hat"')) things.wear('hat', null, true);
 };
 /** An animal with a part, behind the same handle as a person: the dog of the counter, the monkey of Lopburi */
-const PAWS = { graze: 'graze', nap: 'sleep', sit: 'sit', eat: 'eat', sleep: 'sleep' },
+const PAWS = { graze: 'graze', nap: 'sleep', sit: 'sit', eat: 'eat', sleep: 'sleep', bask: 'bask' },
   paws = (pose) => PAWS[pose] ?? 'stand';
 function furry(a, C) {
   if (!play.animals?.put) return null;
@@ -894,7 +900,8 @@ export function onDeck(D, i) {
 }
 
 // ---- scenes ----
-let before_ = null; // who moved the camera until now
+let set = null, // where the scene was put
+  before_ = null; // who moved the camera until now
 const eyeOf = {
   aspect: () => E.camera.aspect,
   who(id) {
@@ -1001,7 +1008,11 @@ function scene(spec, run) {
         (play.ride.put(x, y, z, PI / 2 - q.yaw), ([me.E, me.N, me.yaw] = [q.E, q.N, q.yaw]));
       else if (turned || hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60))
         move(q, { ride: me.ride?.name, yaw: turned ? q.yaw : undefined });
-    } else if (play.mode !== 'foot' || hypot(q.E - me.E, q.N - me.N) > 1 || (q.y !== undefined && abs((me.y ?? q.y) - q.y) > 2.2))
+    } else if (
+      play.mode !== 'foot' ||
+      hypot(q.E - me.E, q.N - me.N) > 0.35 ||
+      (q.y !== undefined && abs((me.y ?? q.y) - q.y) > 2.2)
+    )
       move(q, { ride: null, yaw: q.yaw });
     if (spec.back) me.yaw = q.yaw;
     if (spec.you[3] === 'mud' && play.hero?.soil) play.hero.soil.mud = 0.8; // until the mission is over
@@ -1021,6 +1032,8 @@ function scene(spec, run) {
     }
   }
   if (!at && play.mode === 'foot') apart(Object.keys(spec.cast ?? {}));
+  // the place itself may still be on its way, with a point of its own for the scene (points.js): then it is set again, behind the curtain
+  set = at ? { spec, run, E: at.E, N: at.N, y: at.y } : null;
   const s = new Stage(eyeOf, { ...spec, said: heard, cast: spec.cast ?? {} }, lines);
   W.stage = s;
   if (spec.pass) railway();
@@ -1270,7 +1283,13 @@ function shoot(dt) {
 let hauled = 0;
 /** before the mission's step */
 export function read(dt) {
+  play.rim = null;
   sense(dt);
+  if (set && (!W.stage || set.run.over || (set.run.talk?.n ?? 1) > 0 || set.run.talk.t > 0.6)) set = null;
+  else if (set) {
+    const at = W.at(set.spec.at);
+    if (hypot(at.E - set.E, at.N - set.N) > 0.5 || abs((at.y ?? 0) - (set.y ?? at.y ?? 0)) > 0.5) scene(set.spec, set.run);
+  }
   // a load lies in the back for as long as the step says so; while time stands still nobody says anything
   if (dt > 0 && hauled && !--hauled) things.load(null);
   // whoever was set down for a scene gets a camera of their own a moment later: the scene keeps the picture

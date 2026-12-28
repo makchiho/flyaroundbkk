@@ -9,6 +9,7 @@ import { SPECS } from './vehicles-specs.js';
 import { Rig, SURFACE } from './wheels.js';
 import { Boat } from './wheels-water.js';
 import { ajar } from './hero/getin.js';
+import { rim } from './rim.js';
 import { swell } from './wheels-waves.js';
 import { make } from './garage/index.js';
 import * as vehicles from './vehicles.js';
@@ -290,6 +291,7 @@ function step(dt) {
   rig.assist = play.assist;
   const h0 = rig.body.heading;
   rig.step(dt, I, world);
+  if (play.rim) rim(rig.body, play.rim, 0.46, dt); // a raised path in a story
   on.turned = -wrap(rig.body.heading - h0);
   for (const e of rig.events) happened(e);
   if (rig.wheels) seams(fast);
