@@ -836,7 +836,7 @@ export default [
         ['nok', 'เขาออกไปแล้ว นู่น ไฟเขียวนั่น ...หนึ่งในสี่สิบดวง', 'He’s out already. There, the green light. ...One of forty.', { act: 'point' }],
         ['nok', 'น้องหนูโบกมือให้ผิดดวงทุกคืน', 'My little brother waves at the wrong one every night.', { mood: 'soft' }],
       ], { hour: 19.2, sky: 'clear', way: 'prachuap-pier', scene: { at: 'prachuap-corner', hour: 19.3, you: [-0.6, -0.5, 55], cast: { nok: [0.7, 0.3, 235] }, shots: {
-        0: ['spot', [2.9, -1.7, 1.6], [-1.2, 2.2, 1.15], 46, 0.35], 1: ['spot', [-1.6, -2.6, 2.1], [1.2, 30, 2.4], 44, 0.6], 2: ['close', 'nok'],
+        0: ['spot', [-1.9, 1.7, 1.55], [0.3, -0.25, 0.95], 46, 0.25], 1: ['spot', [-1.6, -2.6, 2.1], [1.2, 30, 2.4], 44, 0.6], 2: ['close', 'nok'],
       } } }), // prettier-ignore
       ride('speedboat', 'prachuap-water', { as: 'squid', way: 'prachuap-corner' }),
       find(['squid-1', 'squid-2', 'squid-3'], { by: 'speedboat', r: 24, is: 'squid-3', goal: ['ไล่ถามทีละดวงไฟ', 'From light to light, and ask'], music: 'sea', lines: {

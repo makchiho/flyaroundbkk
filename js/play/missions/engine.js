@@ -61,6 +61,25 @@ export function onto(w, me) {
   }
   return q;
 }
+/** The next bend of a way on foot, one after the other, if it is clearly longer than the straight line (stairs, round a railing); else null. m keeps that and how far one has come */
+export function bends(w, me, m) {
+  if (!w?.length) return null;
+  m.k ??= 0;
+  // near enough to a later piece of it: that far one has come, also by a short cut
+  for (let i = m.k; i < w.length; i++) {
+    if (hypot(w[i][0] - me.E, w[i][1] - me.N) < 0.9) m.k = i + 1;
+    else if (i > m.k && onto([w[i - 1], w[i]], me).d < 0.8) m.k = i;
+  }
+  const next = w[m.k],
+    end = w.at(-1);
+  if (!next) return null;
+  if (m.round === undefined) {
+    let left = hypot(next[0] - me.E, next[1] - me.N);
+    for (let i = m.k + 1; i < w.length; i++) left += hypot(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1]);
+    m.round = left > 1.3 * hypot(end[0] - me.E, end[1] - me.N) + 2;
+  }
+  return m.round ? { E: next[0], N: next[1] } : null;
+}
 const THE_WAY_IN = ['ทางเข้า', 'The way in'];
 /** Where a story stands before its step i: { at: a place's id, ride: a name or null, hour, sky }, for whoever takes it up again in the middle */
 export function sofar(steps, i, W) {
@@ -335,7 +354,7 @@ export class Run {
     ui.more = null;
     const r = DO[s.do].step(this, s, m, dt);
     // the last steps on foot need no signpost: the mark stands there
-    if (ui.route?.by === 'foot' && ui.marks.length && gap(W.me, ui.route) < 90) ui.route = null;
+    if (ui.route?.by === 'foot' && ui.marks.length && gap(W.me, ui.route) < 90 && !m.bend) ui.route = null;
     this.chatter(s, m, dt);
     if (this.steps[this.i] !== s || this.over) return;
     if (r) {
@@ -543,8 +562,9 @@ export const DO = {
         d = gap(W.me, p);
       m.p = 1 - d / (farther(m, d) || 1);
       if (W.me.ride && fits(s.kind, W.me.ride)) return true;
-      run.mark(p, 'ride', 3, s.at, undefined, [RIDES[s.kind].th, RIDES[s.kind].en]);
       if (s.way && !m.way) W.path([s.way, s.at], null, (way) => (m.way = way)); // as in go
+      const bend = (m.bend = W.me.ride ? null : bends(m.way, W.me, m)); // down the stairs, not over the railing
+      run.mark(bend || p, bend ? 'go' : 'ride', bend ? 1.2 : 3, s.at, undefined, [RIDES[s.kind].th, RIDES[s.kind].en]);
       run.ui.route = { E: p.E, N: p.N, by: 'foot', line: m.way };
       run.ui.goal = s.goal ?? [`ขึ้น${RIDES[s.kind].th}`, `Get ${RIDES[s.kind].astride ? 'on' : 'into'} the ${RIDES[s.kind].en}`];
     },
