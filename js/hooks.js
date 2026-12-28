@@ -118,12 +118,11 @@ const away = (name, eye) => {
 // no other place made by hand is worked on.
 export const apart = { reach: Infinity, eye: null, wait: () => null };
 // (but not the rough shape of a place, '~', which is little and there to be seen from afar: a great Buddha on its hill)
+/** Is a place so far off that a phone leaves its work undone? */
+export const beyond = (of) => apart.reach < Infinity && !of.endsWith('~') && away(of, apart.eye) > apart.reach;
 let handing = null; // what wait() said when the jobs were last looked at
 const rests = (of) =>
-  of &&
-  ((!home() && !of.startsWith('th:')) ||
-    (apart.reach < Infinity && !of.endsWith('~') && away(of, apart.eye) > apart.reach) ||
-    (handing && handing !== of && !of.startsWith('th:')));
+  of && ((!home() && !of.startsWith('th:')) || beyond(of) || (handing && handing !== of && !of.startsWith('th:')));
 /** Does the work of a place rest just now? Then nobody should wait for it */
 export const resting = rests;
 const took = {};

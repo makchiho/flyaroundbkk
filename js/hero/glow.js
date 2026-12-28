@@ -1,7 +1,7 @@
 // What Siam and Asok shed on themselves after dark. When the blocks stand, every sign, screen, street lamp, shop front and platform is added up
 // on a map of its quarter (js/lightmap.js), three metres to a dot, and from then on colours the walls, roofs, tracks, trains and streets round it.
-import { G, Q, camera } from '../engine.js';
-import { apart } from '../hooks.js';
+import { G } from '../engine.js';
+import { beyond } from '../hooks.js';
 import { home } from '../land/frame.js';
 import { LightMap } from '../lightmap.js';
 import { addLights } from '../shade/rain.js';
@@ -22,10 +22,8 @@ const SHOP = [
 // The blocks of Siam that stand, once none is still to come. Phones do not build what is further off than they see: they do not wait for it, or a
 // weak one would have the whole night without the light of a single sign, and add it when it has come
 function stand(kits) {
-  const names = Object.keys(kits).filter((n) => n !== 'asok'),
-    { x, z } = camera.position,
-    coming = ({ at, stat }) => !stat && !(Q.slim && at && Math.hypot(at[0] - x, at[1] + z) > apart.reach + 250);
-  return names.some((n) => coming(kits[n])) ? [] : names.filter((n) => kits[n].stat);
+  const names = Object.keys(kits).filter((n) => kits[n].at && n !== 'asok'); // other places have kits as well
+  return names.some((n) => !kits[n].stat && !beyond('siam ' + n)) ? [] : names.filter((n) => kits[n].stat);
 }
 const maps = [
   {
