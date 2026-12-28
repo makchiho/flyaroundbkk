@@ -14,6 +14,7 @@ import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
 import { atWork, given, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
+import { scrap } from './row.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
 import { initLights, updateLights } from './lights.js';
@@ -520,7 +521,6 @@ function handBack() {
   scrap(this.array);
   this.array = null;
 }
-const scrap = (a) => a?.buffer.byteLength && a.buffer.transfer?.(0);
 const unsent = [],
   sent = (g) => !(g.isInstancedBufferGeometry ? g.attributes.aA || g.attributes.iA : g.attributes.position).array;
 // alone: nobody else reads its arrays
