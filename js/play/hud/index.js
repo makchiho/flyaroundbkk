@@ -12,7 +12,7 @@ import { desk } from './desk.js';
 import { way, lead, stop, follow, onWay } from './way.js';
 import { begin as tour } from './tour.js';
 import { kept, keep, once, onMoney } from './save.js';
-import { WORDS, t, own, onTongue, metres, minutes, money, lang } from './say.js';
+import { WORDS, t, own, tight, onTongue, metres, minutes, money, lang } from './say.js';
 import { panels } from './panels.js';
 import * as todo from './todo.js';
 import { first, begin, hand, tick as firstTick, choosy, allowed, settling } from './first.js';
@@ -453,16 +453,16 @@ function words(now) {
     leave = o || now < cloudy ? '' : out;
   const key = hands.kind === 'pad' ? 'X' : 'E';
   S.tukKey(o?.id === 'fetch' && hands.kind !== 'touch' ? key : '');
-  const also = verb && o?.also ? own(o.also) : '';
+  const also = verb && o?.also ? tight(own(o.also)) : '';
   S.ask(
     key,
-    o && o.id !== 'out' ? verb : S.$('keys').classList.contains('on') ? '' : leave,
+    o && o.id !== 'out' ? tight(verb) : S.$('keys').classList.contains('on') ? '' : leave,
     hands.kind === 'pad' ? 'A' : t('space'),
     also,
   ); // the row of keys says it already
   pads.show(
     play.mode === 'foot' && play.body?.mode === 'swim' ? 'swim' : play.mode,
-    verb || leave,
+    tight(verb || leave),
     also && { words: also, wish: o.also.by },
   );
   S.root.classList.toggle('facing', !!hud.facing);
