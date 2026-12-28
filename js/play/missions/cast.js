@@ -317,6 +317,12 @@ export const GUESTS = {
   }), // red lotus
   chanida: one('หมอชะนี', 'Dr. Gibbon', 'woman', 48, { top: ['field shirt', '56604a'], wear: ['headphones'] }), // gibbons
   jood: one('ยายจู๊ด', 'Yai Jood', 'woman', 79, { top: ['wetsuit', 'd13f7a'], hair: ['short', 'd6d2cc'] }), // jet-ski champion
+  khluen: one('น้องคลื่น', 'Khluen', 'boy', 12, {
+    tall: 1.42,
+    top: ['tee', '2f8fb0'],
+    low: ['shorts', '33486a'],
+    shoes: ['none', '3a2c22'],
+  }), // her grandson
   thien: one('เฮียเทียน', 'Hia Thien', 'man', 62, { top: ['shirt', 'f1ecd9'], wear: ['loupe'] }), // gems
   sri: one('ป้าศรี', 'Pa Sri', 'woman', 57, { top: ['tee', 'df7f34'], wear: ['apron:274f3a'] }), // railway market
   wichai: one('ผู้ใหญ่ชัย', 'Headman Chai', 'man', 68, { top: ['shirt', '33425c'] }), // the drowned village
@@ -401,7 +407,12 @@ export const GUESTS = {
   uncle2: one('แบมะ', 'Bae Ma', 'man', 47, { top: ['shirt', '3f7a8c'], wear: ['straw hat'] }),
   uncle3: one('แบซู', 'Bae Su', 'man', 66, { top: ['long shirt', 'e0c070'], hair: ['short', 'c9c5bf'] }),
   uncle4: one('แบยี', 'Bae Yi', 'man', 38, { top: ['polo', '4a6a3a'] }),
-  wauson: one('น้องอาดัม', 'Adam', 'boy', 9, { tall: 1.3, top: ['tee', 'e0ac34'], low: ['shorts', '2c4a6e'], shoes: ['none', '3a2c22'] }), // his grandson
+  wauson: one('น้องอาดัม', 'Adam', 'boy', 9, {
+    tall: 1.3,
+    top: ['tee', 'e0ac34'],
+    low: ['shorts', '2c4a6e'],
+    shoes: ['none', '3a2c22'],
+  }), // his grandson
   wau: one('แบวาว', 'Bae Wau', 'man', 61, { top: ['long shirt', 'dfe6e0'], wear: ['kapiyoh cap:f2efe6'] }),
   nora: one('ครูโนรา', 'Kru Nora', 'woman', 68, { top: ['bead vest', 'c9a23a'] }),
   // small returns

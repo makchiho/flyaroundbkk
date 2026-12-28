@@ -40,7 +40,7 @@ class Socket {
 }
 for (const k of ['fetch', 'EventSource', 'XMLHttpRequest'])
   globalThis[k] = function (u) {
-    if (/^(file:|http:\/\/localhost:8800\/)/.test(String(u))) return Promise.reject(new Error('no files here')); // the game's own files
+    if (/^(file:|http:\/\/localhost:8800\/|data\/)/.test(String(u))) return Promise.reject(new Error('no files here')); // the game's own files
     asked.push(k + ' ' + u);
     return Promise.reject(new Error('no net'));
   };

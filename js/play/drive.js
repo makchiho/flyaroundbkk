@@ -17,6 +17,7 @@ import * as fx from './wheels-fx.js';
 import { play } from './index.js';
 import { furnished, wheel } from './spot.js';
 import * as solid from './solid.js';
+import * as roadside from '../th/roadside/loose.js';
 import * as rear from './rear.js';
 import { view as eye, cut } from './camera.js';
 import { ahead } from './around.js';
@@ -74,19 +75,45 @@ const G = { fixed: true }, // stands on what does not move; the rest is met as b
       for (const o of boxes) if (abs(o.x - x) < r + o.hl && abs(o.z - z) < r + o.hl) close.push(o);
       return close;
     },
+    bodies: () => folk,
   };
-const near = [];
+const near = [],
+  folk = []; // people who can be knocked over, from play.bodies
 // another player's: gets the push over the network
-const pushOther = (b, h, m) => play.online?.bump?.(b.player, cl(h.jx / m, -15, 15), cl(h.jz / m, -15, 15));
+function pushOther(b, h, m) {
+  if (!h.jx && !h.jz) return; // only made room
+  const c = cos(b.yaw),
+    s = sin(b.yaw),
+    x = h.x - b.x,
+    z = h.z - b.z,
+    at = { along: cl((x * c - z * s) / b.hl, -1, 1), side: cl((x * s + z * c) / b.hw, -1, 1) };
+  play.online?.bump?.(b.player, cl(h.jx / m, -15, 15), cl(h.jz / m, -15, 15), at, [-h.jx / on.S.mass, -h.jz / on.S.mass]);
+}
 function look(x, z) {
-  near.length = boxes.length = 0;
+  near.length = boxes.length = folk.length = 0;
+  for (const f of play.bodies) f(x, z, on.S.size[0] / 2 + 6, folk);
   vehicles.solids(x, z, 14, near);
   vehicles.others(x, z, 14, near);
   for (const f of play.crowds || []) f(x, z, 14, near); // whoever else has something in the way: js/play/index.js, movers
   for (const b of near) {
     if (b.id === on.stand || !Number.isFinite(b.x + b.z + b.yaw + b.v)) continue; // somebody else's slip must not become ours
-    const m = b.m ?? SPECS[b.ride?.id]?.mass ?? 1200;
-    boxes.push({ x: b.x, z: b.z, a: b.yaw, hl: b.hl, hw: b.hw, y0: b.y0, y1: b.y1, vx: b.v * cos(b.yaw), vz: -b.v * sin(b.yaw), m, soft: b.ride?.from === 'traffic', hit: (h) => (b.player !== undefined ? pushOther(b, h, m) : b.ride ? vehicles.shove(b, h) : b.hit?.(h)) }); // prettier-ignore
+    const m = b.m ?? vehicles.massOf(b);
+    // the others are taken for lighter than they are: whoever ploughs through them keeps going
+    const light = b.ride ? 0.55 : 1,
+      s = b.ride?.from === 'stand' ? b.ride.v : null;
+    const o = { x: b.x, z: b.z, a: b.yaw, hl: b.hl, hw: b.hw, y0: b.y0, y1: b.y1, vx: s && !s.homing ? s.vx : b.vx ?? b.v * cos(b.yaw), vz: s && !s.homing ? s.vz : b.vz ?? -b.v * sin(b.yaw), m: m * light, light, two: !!SPECS[b.ride?.id]?.two, soft: b.ride?.from === 'traffic', hit: null }; // prettier-ignore
+    o.hit = (h) => {
+      h.light = light;
+      if (b.player !== undefined) return pushOther(b, h, m);
+      if (!b.ride) return b.hit?.(h);
+      vehicles.shove(b, h);
+      // several steps fall into one picture: the next one finds it where this one has put it
+      if (b.ride.from !== 'stand') return;
+      o.soft = false;
+      const { v } = b.ride;
+      [o.x, o.z, o.vx, o.vz] = [v.x, v.z, v.vx, v.vz];
+    };
+    boxes.push(o);
   }
 }
 
@@ -116,6 +143,9 @@ function sit(seated) {
   const { S, stand: s } = on;
   s.driven = s.mine = true;
   s.car = null; // its driver has given it away
+  s.hurt = undefined;
+  s.homing = false;
+  s.down = s.roll = s.vx = s.vz = s.va = 0;
   s.asked = 0;
   on.rig = S.water ? new Boat(S) : new Rig(S);
   const p = cos(s.pitch),
@@ -289,6 +319,7 @@ function step(dt) {
   look(rig.body.p[0], rig.body.p[2]);
   rig.assist = play.assist;
   const h0 = rig.body.heading;
+  roadside.strike(rig, S, dt, I);
   rig.step(dt, I, world);
   on.turned = -wrap(rig.body.heading - h0);
   for (const e of rig.events) happened(e);
@@ -359,11 +390,11 @@ function safety(dt, i, v, fast) {
     good.push({ E: E1, N: N1, y: y - S.cg[1] + 0.1, a: b.heading, id: on.id });
     if (good.length > 8) good.shift();
   }
-  // the pedal down for five seconds and not a metre further: on an island, against a wall, over a kerb. Behind another car one waits
+  // the pedal down for four seconds and not a metre further (a wall is worked round by itself after one, see swing() in wheels-thing.js): on an island, against a wall, over a kerb. Behind another car one waits
   const push = I.brake ? 0 : I.gas > 0.5 ? 1 : I.back > 0.5 ? -1 : 0;
   if (!on.hung || hypot(x - on.hung.x, z - on.hung.z) > 1 || on.phase !== 'go') on.hung = { x, z, t: 0 };
   else if (push) on.hung.t += ahead(x, z, cos(b.heading) * push, -sin(b.heading) * push) ? dt / 5 : dt;
-  if (on.hung.t > 5) {
+  if (on.hung.t > 4) {
     on.hung = null;
     say('Free again', 'หลุดแล้ว');
     return loose();
@@ -391,8 +422,20 @@ function loose() {
   rig.place(p.x, p.y + 0.05, p.z, p.a);
   cut(PI / 2 - p.a);
 }
+// in the middle of a river, and no good place is known: the nearest street on a bank. null: it is not in the water, or there is none
+function ashore(x, z) {
+  if (solid.wet(x, z) === null) return null;
+  for (let r = 15; r < 600; r += 15)
+    for (let i = 0, n = Math.ceil(r / 4); i < n; i++) {
+      const px = x + cos((i / n) * 2 * PI) * r,
+        pz = z + sin((i / n) * 2 * PI) * r,
+        q = solid.wet(px, pz) === null && solid.street(px, pz, 14);
+      if (q && solid.wet(q.x, q.z) === null) return [q.x, q.z];
+    }
+  return null;
+}
 function back() {
-  const { rig, id } = on;
+  const { rig, id, S } = on;
   let g = null;
   // a little way back, not just before the edge
   for (let k = max(0, good.length - 3); k >= 0 && !g; k--) if (good[k]?.id === id) g = good[k];
@@ -404,7 +447,8 @@ function back() {
   } else {
     const [x, y, z] = Number.isFinite(rig.body.p[0]) ? rig.body.p : [play.me.x, play.me.y, play.me.z],
       to = rig.body.heading || 0,
-      p = vehicles.room(id, x, z, PI / 2 - to, on.stand) || { x, y, z, a: to };
+      dry = S.water ? null : ashore(x, z),
+      p = vehicles.room(id, ...(dry || [x, z]), PI / 2 - to, on.stand) || { x, y, z, a: to };
     rig.place(p.x, p.y + 0.05, p.z, p.a);
   }
   cut(PI / 2 - rig.body.heading);
@@ -428,11 +472,15 @@ function seams(fast) {
   if (greeted()) horn.beep(rig.body.p);
 }
 // ---- what the physics has to tell ----
-function happened({ kind, power, at }) {
+function happened({ kind, power, at, into, who, h }) {
   const { S, rig, stand: s } = on;
-  if (kind === 'bump') {
+  if (kind === 'person') {
+    play.tell('knock', { what: 'person', who, x: h.x, y: h.y, z: h.z, vx: h.vx, vz: h.vz, mass: h.mass, speed: power });
+    play.tell('bump', cl(power / 30, 0, 0.35));
+    if (power > 1.5) horn.bump(min(power, 9) * 0.5, at, S, 'person');
+  } else if (kind === 'bump') {
     play.tell('bump', cl(power / 9));
-    horn.bump(power, at, S);
+    horn.bump(power, at, S, into === 'ground' ? undefined : into);
     if (power > 2.2 && !S.two && at) {
       const p = rig.body.inside(at),
         l = hypot(p[0], p[2]) || 1,
@@ -750,6 +798,7 @@ function camera() {
       S.two || S.water ? null : { x: p[0], z: p[2], yaw: b.heading, hl: S.size[0] / 2, hw: S.size[1] / 2, y1: p[1] + S.size[2] },
     roll: S.two ? tilt * 0.1 : 0,
     view: 'chase',
+    come: on.phase === 'in' ? 3.5 / on.took : 0, // behind it by the time the engine runs, whichever side one came from
     clear: S.water, // no blur behind it
     swing: v < -1 ? 0.25 : 1,
   };
@@ -759,9 +808,16 @@ hooks.shift.push((dx, dz) => {
   fx.shift(dx, dz);
 });
 // another player ran into us
-play.on('pushed', (ix, iz) => {
-  const v = on?.rig?.body.v;
-  if (v && Number.isFinite(ix + iz)) ((v[0] += ix), (v[2] += iz));
+play.on('pushed', (ix, iz, id, at) => {
+  const b = on?.rig?.body;
+  if (!b || !Number.isFinite(ix + iz)) return;
+  const { S, rig } = on,
+    hard = hypot(ix, iz),
+    P = b.at([((at?.along ?? 0) * S.size[0]) / 2, 0, ((at?.side ?? 0) * S.size[1]) / 2]).slice();
+  P[1] = b.p[1]; // at the height of its middle: it is turned round, not over
+  b.hit(P, ix * S.mass, 0, iz * S.mass);
+  if (hard > 0.6) happened({ kind: 'bump', power: hard, at: P });
+  if (S.two && hard > S.two.falls) rig.fall?.(hard);
 });
 // what the driver of a car hears you ask: the model can be begun
 play.on('hail', (s) => fetch(s));

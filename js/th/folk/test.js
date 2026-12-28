@@ -65,7 +65,7 @@ const S = (window.S = {
     E.camera.updateMatrixWorld();
   },
   step(dt) {
-    runJobs(20); // the painted figures come in pieces
+    while (jobs.length) runJobs(200); // the figures come in little pieces of work
     people.update(dt, E.camera.position);
     S.each?.(dt);
   },
@@ -107,8 +107,8 @@ const S = (window.S = {
     for (let i = 0; i < 1500; i++) {
       S.step(0.05);
       await new Promise((f) => setTimeout(f, 60));
-      const s = folk.stats();
-      if (i > 8 && s.waiting === 0 && s.people > 0 && [...folk.minds].every((p) => !p.fit || p.shown >= 1)) break;
+      // painted ones (drawn.js) are there when their figure is, sewn ones (close.js) when they have faded in
+      if (i > 8 && [...folk.minds].every((p) => p.drawn || p.shown >= 1 || (p.model < 0 && !p.fit))) break;
     }
     for (let i = 0; i < 12; i++) S.step(0.05);
     console.log(JSON.stringify(folk.stats()));

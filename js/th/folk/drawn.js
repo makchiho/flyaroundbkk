@@ -41,14 +41,15 @@ const { abs, floor, max, min, sin, hypot, PI } = Math,
   SOFT = 0.1, // over the last tenth of a level two are drawn, each with the dots the other lacks
   TALL = 1.72;
 
-// what a face does, in one number: lids, mouth, smile, brows, thirty-two steps each
+// what a face does, in one number: lids, mouth, smile, brows, thirty-two steps each, and whether the left eye winks
 const TOLD = `
-vec4 told(float c) { return vec4(mod(c, 32.) / 31., mod(floor(c / 32.), 32.) / 31., mod(floor(c / 1024.), 32.) / 15. - 1., floor(c / 32768.) / 15. - 1.); }
+vec4 told(float c) { return vec4(mod(c, 32.) / 31., mod(floor(c / 32.), 32.) / 31., mod(floor(c / 1024.), 32.) / 15. - 1., mod(floor(c / 32768.), 32.) / 15. - 1.); }
+float lids(float c, float side) { return max(told(c).x, step(1048576., c) * step(0., side)); }
 `,
   step32 = (x) => floor(min(1, max(0, x)) * 31 + 0.5),
   sided = (x) => floor(min(1, max(-1, x)) * 15 + 15.5);
-export const tell = (shut = 0, open = 0, smile = 0, brows = 0) =>
-  step32(shut) + 32 * step32(open) + 1024 * sided(smile) + 32768 * sided(brows);
+export const tell = (shut = 0, open = 0, smile = 0, brows = 0, wink = 0) =>
+  (wink > 0.5 ? 1048576 : 0) + step32(shut) + 32 * step32(open) + 1024 * sided(smile) + 32768 * sided(brows);
 const MOVE = (SHARES, FOOT = '') => `
 attribute vec4 aB, aS, iA, iB, iC, iE, iF; attribute vec2 iD; ${FOOT}
 uniform highp sampler2D tMoves, tLive; uniform vec3 uAway, uCam; uniform vec2 uHeadAt, uBand;
@@ -147,7 +148,7 @@ vec3 under(vec3 a, vec3 m) {
 const NEAR = `${COMMON}
 ${VARY.replace('varying vec2 vUv;', 'varying vec2 vUv; varying vec3 vP, vE, vN; varying vec4 vT;')}
 ${TOLD}
-#define uLook vec3(vEye.xy, told(vEye.z).x)
+#define uLook vec3(vEye.xy, lids(vEye.z, side))
 #define uSay told(vEye.z).yzw
 #define uSoaked vEye.w
 vec4 topped();
@@ -180,7 +181,7 @@ ${
   l > 1
     ? ''
     : `${TOLD}
-#define uLook vec3(vEye.xy, told(vEye.z).x)
+#define uLook vec3(vEye.xy, lids(vEye.z, side))
 ${ALIVE}`
 }
 void main() {
@@ -633,9 +634,9 @@ export class Drawn {
       q = p.body;
     EYES[0] = ball * sin(g[0]);
     EYES[1] = ball * sin(g[1]);
-    const [shut, open, smile, brows] = p.stir?.face ?? [0, 0, 0, 0],
+    const [shut, open, smile, brows, wink] = p.stir?.face ?? AWAKE,
       [glad, high] = f.m.mien ?? NONE;
-    EYES[2] = tell(shut, open, smile + glad, brows + high);
+    EYES[2] = tell(shut, open, smile + glad, brows + high, wink);
     const [x, y, z, turn, scale] = q && posed ? [q.x, q.y, q.z, PI - q.yaw, q.scale] : [p.x, p.y, p.z, PI - p.yaw, (p.who.size * 1.7) / TALL]; // prettier-ignore
     this.put(f, x, y, z, turn, row, -(f.live + 1), w, scale, c, b, 1 - (p.thin ?? 0), EYES, p.soaked ?? 0, on);
     if (posed) f.live++;
@@ -678,6 +679,7 @@ export class Drawn {
   }
 }
 const PLACE = [0, 0, 0, 0, 1],
+  AWAKE = [0, 0, 0, 0, 0],
   CALM = tell(),
   NONE = [0, 0, CALM],
   EYES = [0, 0, 0];

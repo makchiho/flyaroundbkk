@@ -436,6 +436,13 @@ export function glint(p, power) {
   for (let k = min(14, power * 2); k-- > 0;)
     puff(p[0], p[1], p[2], wide(6), random() * 3, wide(6), 0.25 + random() * 0.3, 0.03, 0.02, GLOW, 0.9, [1, 0.6, 0.22]);
 }
+/** n puffs of a kind (0 dust, 1 spray, 2 smoke, 3 drops or splinters, 4 sparks) from about x, y, z with the speed vx, vy, vz, each a little off by
+ *  `spread`; for what is knocked over beside the road (js/th/roadside/loose.js) */
+export function burst(kind, x, y, z, vx, vy, vz, spread, n, colour, size = 1) {
+  const drop = kind > 2.5;
+  for (; n-- > 0;)
+    puff(x + wide(0.5 * size), y + random() * 0.4 * size, z + wide(0.5 * size), vx + wide(spread), vy + random() * spread * 0.5, vz + wide(spread), (drop ? 0.45 : 0.8) + random() * 0.6, (drop ? 0.045 : 0.35) * size, (drop ? 0.03 : 1.5) * size, kind, drop ? 0.95 : 0.42, colour); // prettier-ignore
+}
 export function stop() {
   own.on = wake.on = false;
   strips.clear();
