@@ -3,6 +3,21 @@
 Branch `th/walk` (here `walk`). `S` is `$HOME/thai`. Read the heads of js/play/index.js and js/play/solid.js first: the contract is there.
 
 
+## Traffic that does not vanish, and nobody stays stuck (28 December, evening)
+
+- `seen` in js/traffic/sim.js: every vehicle is asked by itself whether it may go or come: farther than 170 m, or behind the lens, or (75 m and more)
+  behind a house. `Tr.sim.seen.behind` (js/play/around.js) sends the rays. At a dead end a car stops until nobody looks.
+- `node tools/dev/drive/watch.mjs PLACE [minutes] [near] [--phone]` plays and says who came, went, leapt or faded, from which line, and if it was
+  seen. Ends with 1 if so. A cut of the camera (6 m in a picture) starts anew: what a cut hides is not counted.
+- `onWay` (js/traffic/net.js) swings the lanes round the corners of a street over 5 m; boats have the same in js/traffic/river.js, and turn round at
+  the end of their reach if one of its ends is nearer than 2.5 km.
+- js/play/pocket.js: who pushes for 4.5 s, stays within 0.7 m and really has no way out (a flood on a grid of 0.3 m, 2 ms, asked once) is taken back
+  to where they last walked. Not on what moves.
+- `round()` (js/play/walk.js) also gets one along a wall past a pot or a bench at its foot (`along`, `slant`). Up to 0.8 m off, or one would go round
+  every table one walks at.
+- `node tools/dev/walk/rough.mjs lon,lat ... [--minutes] [--seed]`: runs, jumps, falls off roofs, gets in and out, turns; every eight seconds: does
+  one get away from here? It is blind to what is drawn and not solid, such as the gold shops' counters: for that, pictures (tools/dev/player/roam.mjs).
+
 ## What is behind the player (28 December)
 
 - `ledge()` in camera.js was made for pits and quays, but took every parked car for a terrace and drew the camera into the hair. What comes down again within 5.5 m is no edge any more.

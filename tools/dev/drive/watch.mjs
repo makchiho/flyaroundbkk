@@ -94,7 +94,10 @@ function look(dt) {
   for (const v of cars)
     if (!v.own) put1(v, 'car', (v.x + v.rx) / 2, v.h, -(v.y + v.ry) / 2, Math.max(v.fade || 0, v.quit || 0), v.v, v);
   for (const P of Tr.parked.values()) for (const v of P) put1(v, 'parked', v.x, v.y ?? eye.y - 1.5, v.z, 0, 0);
-  for (const s of play.vehicles.stands) put1(s, s.driven ? 'mine' : 'stand', s.x, s.y, s.z, 0, Math.hypot(s.vx || 0, s.vz || 0));
+  for (const s of play.vehicles.stands) {
+    const own = s.driven ? play.me : s; // (the stand itself learns where it is when one gets out)
+    put1(s, s.driven ? 'mine' : 'stand', own.x, own.y, own.z, 0, Math.hypot(s.vx || 0, s.vz || 0, s.driven ? 20 : 0));
+  }
   for (const b of river.boats || []) if (b.at) put1(b, 'boat', b.at[0], 0, -b.at[1], 0, b.v);
   const cut = before && Math.hypot(eye.x + O.x - before[0], eye.z + O.z - before[1]) > 6; // the eye was put elsewhere: another picture altogether
   before = [eye.x + O.x, eye.z + O.z];
