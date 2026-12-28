@@ -44,7 +44,9 @@ const w = {
   push(b, k) {
     if (!wall.on) return;
     const a = (b.x - wall.x) * wall.nx + (b.z - wall.z) * wall.nz - k;
-    if (a < 0) ((b.x -= wall.nx * a), (b.z -= wall.nz * a));
+    // 0.4 m thick: whoever is past the middle of it comes out on the far side, as in the game
+    const out = a >= 0 ? 0 : a + k > -0.2 ? -a : a + k > -0.4 - k ? -(a + k + 0.4 + k) : 0;
+    ((b.x += wall.nx * out), (b.z += wall.nz * out));
   },
 };
 const rows = [];
@@ -87,6 +89,7 @@ for (const id of KINDS) {
       const off = max(b.B.size * b.scale * 0.35 + 0.3, abs(miss * 1) + hw + 0.6 + r());
       ((wall.x = b.x - wall.nx * off), (wall.z = b.z - wall.nz * off), (wall.on = true));
     }
+    c.dt = k % 4 === 1 ? 1 / 12 : 1 / 60; // every fourth one on a slow computer
     c.cars = [car];
     const rig = !K.flies && k % 10 === 3 ? rigOf(b.B, (models[b.kind] ??= grow(b.B, [2]))) : null,
       feet = rig?.legs ? feetOf(rig) : null;

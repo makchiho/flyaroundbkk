@@ -646,12 +646,37 @@ export class Beast {
     }
     return this.isPenned;
   }
+  // cornered: of all directions the one that is free for longest and leads furthest out of the way of the vehicle
+  escape(o, c) {
+    const { q, nx, nz, fx, fz } = o,
+      b = (this.x - q.x) * nx + (this.z - q.z) * nz,
+      slow = abs(q.v) < (this.h.K.big ? 8.5 : 14);
+    let best = -1e9;
+    for (let i = 0; i < 12; i++) {
+      const a = (i * PI) / 6,
+        ex = fx * cos(a) + nx * sin(a),
+        ez = fz * cos(a) + nz * sin(a);
+      // not again where something has just held it
+      if (this.held > c.T && ex * this.hx + ez * this.hz > 0.6) continue;
+      const r = this.free(c.w, ex, ez, 5);
+      if (r < 0.8) continue;
+      // so far from the middle of its way in the end; ahead of it only as long as that is quick enough, towards it never for long
+      const score = min(4, abs(b + ex * nx * r + ez * nz * r)) + 0.35 * r + cos(a) * (slow ? 2.5 : -0.3) - (cos(a) < -0.8 ? 3 : 0);
+      if (score > best) ((best = score), (this.ox = ex), (this.oz = ez));
+    }
+    if (best > -1e9) this.slips = c.T + 0.45;
+  }
   // how much of that way is free, for its whole length
   free(w, ex, ez, far) {
     const own = this.B.size * 0.4 * this.scale,
       long = far + own,
       k = w.way(this.x, this.y, this.z, this.x + ex * long, this.z + ez * long);
     if (k < 0.97) return max(0, k * long - own);
+    // a rail at the height of its breast stops a large one, though it could look through below
+    if (this.h.K.big) {
+      const rail = w.way(this.x, this.y + 0.55 * this.B.height * this.scale, this.z, this.x + ex * long, this.z + ez * long);
+      if (rail < 0.97) return max(0, rail * long - own);
+    }
     // water stops nobody who stands in it already, nor whoever bathes every day
     if (this.in > 0 || this.kind === 'elephant' || this.kind === 'buffalo') return far;
     return w.dry(this.x + ex * far, this.z + ez * far, this.h.K) ? far : far * 0.5;
@@ -693,13 +718,13 @@ export class Beast {
         this.looks = c.T + 0.1;
         this.from = [this.x, this.z];
         this.room = free(this.side, need);
-        // a wall there, and somebody steering on at it: along the wall, ahead of the vehicle
-        if (this.room < need * 0.7 && abs(q.v) < (this.h.K.big ? 8.5 : 14)) this.slips = c.T + 0.4;
+        // a wall there, and somebody steering on at it: out by the best way there is
+        if (this.room < need * 0.7 && (this.held > c.T || abs(q.v) < (this.h.K.big ? 8.5 : 14))) this.escape(o, c);
       }
     }
     if (o.quick && this.slips > c.T) {
       this.haste = max(o.quick, run * 1.7, min(9.5, abs(q.v) * 1.1));
-      return [this.x + o.fx * 3, this.z + o.fz * 3];
+      return [this.x + this.ox * 3, this.z + this.oz * 3];
     }
     ((this.threat ??= {}), (this.threat.id = q.id), (this.threat.x = q.x), (this.threat.z = q.z));
     const far = min(
@@ -713,6 +738,14 @@ export class Beast {
       min(run * 1.7, ((far + 0.2) / max(0.12, left - 0.25)) * 1.15),
     );
     return [this.x + ex(this.side) * far, this.z + ez(this.side) * far];
+  }
+  // a step, in short pieces: whoever runs when pictures come slowly would be through a wall before anything could hold it
+  go(w, dx, dz, far) {
+    const n = far ? 1 : min(12, Math.ceil(hypot(dx, dz) / 0.1));
+    for (let i = 0; i < n; i++) {
+      ((this.x += dx / n), (this.z += dz / n));
+      if (!far) w.push(this, this.B.trunk?.[1] ?? 0.1);
+    }
   }
   // in a hurry they run side by side, not through one another; nobody is pushed back towards the vehicle
   among(dt) {
@@ -809,14 +842,21 @@ export class Beast {
       v = this.rush = q + cl(to - q, -40 * dt, (K.big ? 9 : 26) * dt);
       const k = d > 1e-4 ? min(1, (v * dt) / d) : 0;
       if (k) this.goes = atan2(-dz, dx); // its feet have to know
-      ((this.x += dx * k), (this.z += dz * k), (this.v = v));
+      const x0 = this.x,
+        z0 = this.z;
+      this.go(w, dx * k, dz * k, far);
+      this.v = v;
+      // something holds it: it does not go on butting against that
+      if (k && hypot(this.x - x0, this.z - z0) < 0.3 * k * d) {
+        this.from = [this.x, this.z];
+        this.room = this.slips = this.looks = this.rush = this.v = 0;
+        ((this.held = c.T + 0.6), (this.hx = dx / d), (this.hz = dz / d));
+      }
       if (K === KIND.frog) this.open = v > 0.2 ? 1 : 0;
     } else {
       this.rush = 0;
-      this.x += cos(g) * v * dt;
-      this.z -= sin(g) * v * dt;
+      this.go(w, cos(g) * v * dt, -sin(g) * v * dt, far);
     }
-    if (!far && v > 0) w.push(this, this.B.trunk?.[1] ?? 0.1);
     if (this.mode === 'dodge' || this.mode === 'flee') this.among(dt);
     this.beside(c);
     // the ground under it, and how it slopes

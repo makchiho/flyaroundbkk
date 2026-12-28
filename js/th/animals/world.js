@@ -220,7 +220,9 @@ export const w = {
   },
   push(b, r) {
     if (!solid.stat.blocks) return;
-    solid.push(b.x, b.z, Math.max(0.12, r * b.scale), b.y, 0.4, o3, b);
+    // a large one in a hurry does not go through the rails of a fence either
+    const high = b.h.K.big && b.mode !== 'calm' ? Math.max(0.4, 0.6 * b.B.height * b.scale) : 0.4;
+    solid.push(b.x, b.z, Math.max(0.12, r * b.scale), b.y, high, o3, b);
     b.x += o3[0];
     b.z += o3[1];
   },
