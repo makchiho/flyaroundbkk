@@ -19,6 +19,7 @@ export default {
   'salong-terrace': 'mae-salong/@0.5',
   'mahasarakham-hall': 'khaen-stage/wings',
   'prachuap-pier': 'prachuap-pier/@2.9',
+  'cheowlan-pier': 'cheow-lan/@0.5',
   'banphe-pier': 'banphe-pier/@2.6',
   'tan-top': 'palm-grove/@10.4',
   'prachuap-corner': 'prachuap-pier/corner',
