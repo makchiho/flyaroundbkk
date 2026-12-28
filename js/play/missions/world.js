@@ -14,6 +14,7 @@ import { geo, toCountry, toScene } from '../../land/frame.js';
 import { place as YARD, STOCKS } from '../../th/kolae-yard/place.js';
 import { buildLater, calm, hooks, waiting } from '../../hooks.js';
 import { purse, kept, keep } from '../hud/save.js';
+import { t } from '../hud/say.js';
 import { SPECS } from '../vehicles-specs.js';
 import P from './places.js';
 import POINTS from './points.js';
@@ -111,6 +112,9 @@ export const W = {
     calm.dark = k > 0; // what is still to be built is built now
     dark.style.transition = `opacity ${sec}s ease`;
     dark.style.opacity = k;
+    // a cut is over sooner than this; where it takes longer it says that something is coming
+    dark.classList.toggle('long', k > 0);
+    if (k > 0) dark.firstChild.textContent = t('wait_dark');
   },
   move,
   actor,
@@ -158,7 +162,9 @@ export const W = {
     // work comes in waves with nothing to do in between: it has to be quiet for a while
     quiet = solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z) ? quiet + 1 : 0;
     // what does not come at all keeps nobody waiting for ever; but many quick pictures are no proof of that
-    return (since > 900 && Date.now() - began > 25e3) || quiet > 20;
+    const ms = Date.now() - began;
+    // (nor does a slow machine sit in the dark until it has made 900 of them)
+    return (since > 900 && ms > 25e3) || (since > 20 && ms > 40e3) || quiet > 20;
   },
   where: (id) => actors.get(id) ?? null,
   done: () => W.saved?.(),
@@ -1701,6 +1707,7 @@ export async function init(c) {
   dark = document.createElement('div');
   dark.id = 'curtain';
   dark.style.cssText = 'position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:4';
+  dark.append(document.createElement('p'));
   document.body.append(dark);
   import('../../th/folk/index.js').then((m) => m.folk.up.then(() => (folk = m.folk)), () => {}); // prettier-ignore
   import('../vehicles.js').then((m) => (veh = m), () => {}); // prettier-ignore
