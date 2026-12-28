@@ -1654,7 +1654,9 @@ export async function init(c) {
   dark.id = 'curtain';
   dark.style.cssText = 'position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:4';
   document.body.append(dark);
-  import('../../th/folk/index.js').then((m) => (folk = m.folk), () => {}); // prettier-ignore
+  // its file is here before it has begun (start() there): whoever is put into it by then is lost, and somebody speaks whom nobody sees
+  const come = (f) => (f.company === null ? void setTimeout(come, 50, f) : (folk = f));
+  import('../../th/folk/index.js').then((m) => come(m.folk), () => {}); // prettier-ignore
   import('../vehicles.js').then((m) => (veh = m), () => {}); // prettier-ignore
   play.on('bump', (p) => (shook = max(shook, p)));
   play.on('photo', () => (shot = true));

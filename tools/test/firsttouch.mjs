@@ -86,6 +86,13 @@ const CASES = {
     await drag(put, 120, 420, 90, 0);
     await until(p, () => !BIRD.auto, 'the story: a finger steers', 1);
   },
+  // tapped at once, before the crowd has begun: whoever speaks in the first scene stands there all the same
+  async race({ p }) {
+    await p.locator('#go .card').nth(1).tap();
+    await until(p, () => document.body.classList.contains('telling'), 'the first scene of the race', 60);
+    const there = () => ['yot', 'jit'].every((id) => [...PL.folk.minds].some((q) => q.id === 'story/' + id));
+    await until(p, there, 'both who speak in it', 5);
+  },
   async walk({ p, put }) {
     await p.locator('#go [data-go=walk]').tap();
     await until(p, () => PL.mode === 'foot' && document.querySelector('#hud > .stick')?.checkVisibility(), 'on foot');
@@ -141,5 +148,5 @@ for (const [name, run] of Object.entries(CASES)) {
 }
 await b.close();
 server?.close();
-console.log(bad ? `firsttouch: ${bad} wrong` : 'firsttouch ok: the first story, Walk, Drive, Fly');
+console.log(bad ? `firsttouch: ${bad} wrong` : 'firsttouch ok: the first story, the race, Walk, Drive, Fly');
 process.exit(bad ? 1 : 0);
