@@ -369,7 +369,7 @@ const OVER = [
   ['parrot', 0.36, 1, 1, 0.35, 2.6],
 ];
 // what each fish is and how it goes about, worked out once when the corals near by are chosen; the nearest corals come first
-const MOST = 700; // as many as the shoal can draw (swarm.js)
+const MOST = Q.slim ? 110 : 700; // swarm.js draws 280 on a phone, 700 elsewhere, and who comes last is left out: the schools want room as well
 let shoal = [],
   lived = null; // where that was done
 // homes: the corals near by that have fish, the nearest first; out: the list to fill
@@ -382,7 +382,7 @@ function* settle(homes, out) {
     crowds++;
     yield;
     const s = floor(seed * 1e6),
-      many = 90 + floor(70 * dice(s, 1));
+      many = (90 + floor(70 * dice(s, 1))) * (Q.slim ? 0.35 : 1);
     for (let m = 0; m < many; m++) {
       const a = 2 * PI * dice(s, m, 2),
         r = size * (0.3 + 1.1 * Math.sqrt(dice(s, m, 3))),
