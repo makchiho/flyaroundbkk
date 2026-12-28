@@ -13,6 +13,8 @@ const FAKES = [
   [/\/engine\.js$/, fake('export let hour = w.hour; export const following = () => w.follow; export const setHour = (h) => ((hour = w.hour = h)); export const setDay = (d) => ((w.day = d)); export const followClock = (f, h) => ((w.follow = f), (hour = w.hour = h));')], // prettier-ignore
   [/\/play\/index\.js$/, fake('export const play = w.play;')],
   [/\/sky\/index\.js$/, fake('export const here = { get day() { return w.day; } };')],
+  [/\/yipeng\.js$/, fake('export const fullMoon = () => 9800;')],
+  [/\/(feast|day)\.js$/, fake('export const next = () => 9700;')],
 ];
 registerHooks({
   resolve: (s, c, next) => {
