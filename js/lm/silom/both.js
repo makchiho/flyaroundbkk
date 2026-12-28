@@ -71,6 +71,7 @@ export class Near {
     this.near = true;
     this.todo = null; // see slowly() in ../steps.js
   }
+  // for calls that share a counter or dice: f does them as one piece
   on(f) {
     this.todo ? this.todo.push(f) : f();
     return this;
@@ -108,6 +109,11 @@ export class Far {
     this.near = false;
     const ink = b.ink.bind(b);
     b.ink = (c, m = 0) => ink(c, FEW[m] ?? m);
+  }
+  // several calls that belong together, see Near
+  on(f) {
+    f();
+    return this;
   }
   look(style, tint) {
     const n = style?.name ?? style,
