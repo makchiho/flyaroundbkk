@@ -173,3 +173,5 @@ Three postcards: (1) late afternoon in the station, low sun through the great wi
   4.5 m over the zero of that place. Such a goal is only reached on its own floor, its mark hangs there, and after a failure one is put back on the floor one stood on.
   The ways round the rock are in `ways.js` (`way:` of a `go`), made from `js/th/phu-thok/way.js`; they have to be made anew when that changes.
 - Poses: `lap` for a monk who receives people; the fourth word of `you` (`kneel`) works in the scene of a `meet` too.
+- `side/chachoengsao` walks under the angsana in which `js/th/animals` hangs its colony at Bang Khla (`bat-tree-1` is that tree: the tallest that stands free; if the trees there change, look
+  again) and turns round at the river, where they fly over one's head. They leave by the light now, not by the clock.

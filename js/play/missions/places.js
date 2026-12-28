@@ -103,11 +103,11 @@ export default {
   'squid-1': [-76800, -214000, 'water'],
   'squid-2': [-75900, -215100, 'water'],
   'squid-3': [-75300, -213600, 'water'],
-  'bat-gate': [72699.5, -1950.4, 'side', 52],
-  'bat-tree-1': [72690, -1895, 'field'],
-  'bat-tree-2': [72672, -1862, 'field'],
-  'bat-river': [72631.2, -1806.9, 'shore', 326],
-  'bat-sky': [72500, -1700, 'roof'],
+  'bat-gate': [72653, -1946, 'field', 350],
+  'bat-tree-1': [72646.7, -1913.5, 'field'], // the angsana the colony hangs in: js/th/animals
+  'bat-tree-2': [72640, -1893, 'field'],
+  'bat-river': [72608, -1848, 'path', 150], // look back: they come over one's head
+  'bat-sky': [72646, -1914, 'roof'],
   // north
   'ayu-mahathat-gate': [3440.1, 67869.1, 'road', 83],
   'ayu-wall-mahathat': [3607.6, 67750.9, 'path', 84],
