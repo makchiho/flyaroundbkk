@@ -97,3 +97,17 @@ the shops' signs (js/hero/sign.js, js/hero/pathum/hospital.js), the print of the
   one picture of 100 ms also came with nothing opened, so single long ones there are not surely the menu's. Measured once each, with a script that is not in the repository.
 - Driving along a way, phone, `cost.mjs --only drive`: 0.27 ms of script a picture for all that is written over it, 0.2 ms styles, 0.17 ms layout, paint and layers. The small map is the
   dearest single thing with 0.05 to 0.08 ms. What the graphics card pays for it cannot be measured here.
+
+### Until the tap is taken up (28 December, night)
+
+**A correction.** "3 s pass on the laptop before the game has taken the tap up" was measured with the 126 single files of the checkout, each level of which waits for a picture. A visitor has
+the packed page. There (`tools/build.mjs`, laptop size, nothing drawn, files local) it was 0.5 to 1.2 s, and 0.2 to 0.3 s on the phone. The 5 to 6 s between `shown` and `foot` of
+`tools/dev/eyes/minute.cjs` are not the game's either: the browser that tests presses 4.7 to 5.4 s after the first picture; from the press to `foot` it was 0.15 to 0.4 s (50 Mbit/s, four runs).
+Nothing single holds the page: pictures of 150 to 500 ms on this machine, and between them the parts of the game set up one after the other.
+
+- `hud`, which takes up the tap, is set up before `online` (js/mods.js): packed laptop 0.6, 0.6, 0.9 s (was 1.0, 1.1, 0.5), phone 0.17, 0.19, 0.22 s (was 0.29, 0.24, 0.20).
+  A small gain, partly within the noise.
+- What is being done ("Loading the street") stands under the word in the next picture, not after four seconds, and "Landing ..." from the first quarter of a second of the way down, not
+  after three and on the first way down never. From tap to first step there is always a word now.
+- Packed, tap to first step, three runs each in turns: laptop 7.0 s before (6.5 - 7.6), 7.6 after (6.5 - 8.7), phone 3.1 before, 2.7 after. **The laptop is no faster by this**: what it
+  waits for is the street, not the tap.
