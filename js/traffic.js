@@ -403,7 +403,7 @@ export function update(dt, eye) {
           -cy,
           v.an,
           v.col,
-          v.vr + 8 * v.tone + (v.ajar ? 0.45 * v.ajar : 0),
+          (v.real && v.m === 'frog' ? 0 : v.vr) + 8 * v.tone + (v.ajar ? 0.45 * v.ajar : 0),
           Math.atan(slope),
           -v.roll,
           -(v.run / MODELS[k].trim[0][2]) % 6.2832,

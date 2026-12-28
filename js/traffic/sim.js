@@ -729,7 +729,7 @@ function calls(v, w, dt) {
   )
     return 1e3;
   const s = h.p - v.p - v.nose;
-  if (s > 45 || (!v.stood && (s < -2 || s < (v.v * v.v) / 7))) return 1e3;
+  if (s > 45 || (!v.stood && (s < -2 || (v.v > 1 && s < (v.v * v.v) / 7)))) return 1e3;
   if (v.v < 0.1 && (s < 2.5 || v.stood)) {
     const stay = 10 + ((v.sd * 91.3) % 1) * 5;
     v.stood = (v.stood || 0) + dt;

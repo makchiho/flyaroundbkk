@@ -25,7 +25,7 @@ import { emit } from './many.js';
 import { transit, flights, placeCar, poolFor, passing, hold, railTop, rise, houseAt } from './index.js';
 const { cos, sin, abs, max, min, PI, hypot } = Math,
   UP = 1.6, // eyes of who stands, and of who sits, above the floor and the seat
-  SAT = 0.74,
+  SAT = 0.74, // (a seat under a low roof has its own: sat)
   FORE = 0.16,
   view = play.view;
 const kindOf = (id) => KINDS[id] ?? { th: '', en: '' };
@@ -614,7 +614,11 @@ play.mode_('aboard', {
   camera() {
     const p = part(),
       s = me.seat,
-      eye = [s ? s.hip[0] : me.x, s ? s.hip[1] + SAT : (floorAt(p, me.x, me.z) ?? p.model.floor) + UP, s ? s.hip[2] : me.z],
+      eye = [
+        s ? s.hip[0] : me.x,
+        s ? s.hip[1] + (s.sat ?? SAT) : (floorAt(p, me.x, me.z) ?? p.model.floor) + UP,
+        s ? s.hip[2] : me.z,
+      ],
       heading = PI / 2 - at.a;
     if (outside) {
       const long = me.trip.back ?? (me.trip.kind === 'train' ? 24 : p.model.half * (me.trip.kind === 'road' ? 3 : 2.1));

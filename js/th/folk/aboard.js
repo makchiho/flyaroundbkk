@@ -22,6 +22,21 @@ const LOAD = {
     share: 0.85,
   },
 };
+// Ayutthaya's tuk-tuk: room for two on the bench along either side. They sit on the right one, that by the kerb stays free for whoever waves; those that carry somebody are its second look (vr 1), whose painted
+// passengers stay away meanwhile (v.real, see js/traffic.js)
+const FROG = {
+  roles: ['tourist', 'walker', 'market', 'tourist', 'campus'],
+  most: 2,
+  feet: 0.4,
+  seat: 0.17, // they duck a little: the helmet is low
+  out: 0.46,
+  share: 1,
+  spots: [
+    [-0.42, -1],
+    [-1.08, -1],
+  ],
+};
+const loadOf = (v) => (v.m === 'frog' ? v.vr === 1 && FROG : v.k === 'pickup' && LOAD[v.vr]);
 export class Aboard {
   constructor(world, cars, most = 2) {
     Object.assign(this, { w: world, cars, most });
@@ -66,16 +81,18 @@ export class Aboard {
     for (const [v, list] of this.on)
       if (!this.cars.has(v) || v.fade > 0.3 || hypot(v.x - eye.x, v.y + eye.z) > GO) {
         for (const p of list) ((p.gone = true), this.w.forget?.(p), this.w.minds.guests.delete(p.id));
+        v.real = false;
         this.on.delete(v);
       }
-    if (this.on.size >= this.most) return;
     for (const v of this.cars) {
-      const L = v.k === 'pickup' && LOAD[v.vr];
+      const L = loadOf(v);
+      // full, but for the one that stands right here or in which the player sits
+      if (this.on.size >= this.most + (L && hypot(v.x - eye.x, v.y + eye.z) < 6 ? 1 : 0)) continue;
       if (!L || v.an === undefined || v.fade || this.on.has(v) || hypot(v.x - eye.x, v.y + eye.z) > COME) continue;
       const seed = floor(v.sd * 1e9);
       if (dice(seed, 1) > L.share) continue;
       this.on.set(v, this.fill(v, L, seed));
-      if (this.on.size >= this.most) return;
+      v.real = true;
     }
   }
   fill(v, L, seed) {
@@ -93,7 +110,7 @@ export class Aboard {
       const p = new Person(`aboard ${seed} ${i}`, row, 0, whoIs(row, 12, row[8], role, this.w.region()), [v.x, v.h, -v.y]),
         side = i % 2 ? 1 : -1,
         size = p.who.size;
-      Object.assign(p, { a: null, base: null, seat: L.seat, feet: L.feet, ridden: true, mute: true, place: [v.x, v.h, -v.y], berth: [BED.x0 - 0.35 - (floor(i / 2) + (side > 0 ? 0.3 : 0)) * 0.52 * size, side * L.out] }); // prettier-ignore
+      Object.assign(p, { a: null, base: null, seat: L.seat, feet: L.feet - (L.spots ? Math.max(0, size - 0.95) * 0.7 : 0), ridden: true, mute: true, place: [v.x, v.h, -v.y], berth: L.spots ? [L.spots[i][0], L.spots[i][1] * L.out] : [BED.x0 - 0.35 - (floor(i / 2) + (side > 0 ? 0.3 : 0)) * 0.52 * size, side * L.out] }); // prettier-ignore
       this.w.minds.guests.set(p.id, p);
       return p;
     });
