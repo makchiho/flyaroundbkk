@@ -148,7 +148,9 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   test allows one, none deeper than 0.15 m.
 - Ayutthaya's tuk-tuk with the nose of a frog: js/traffic/frog.js, after the parked one of js/th/ayutthaya/frog.js; id `frog` in the garage, model
   `frog` in the traffic, where the simulation knows it as `tuk` (`frogs` in js/traffic/region.js: all tuk-tuks of the town). Taken from the traffic and
-  driven in the browser: shots/drive-frog.jpg. Not tried: as a passenger (js/th/transit/street.js has its benches), with other players.
+  driven in the browser: shots/drive-frog.jpg. As a passenger: shots/drive-frog-ride.jpg (KIND.frog in js/th/transit/street.js; `sat`: eyes lower than
+  elsewhere, the helmet is low). The player sits on the bench by the kerb, up to two real people on the other one (FROG in js/th/folk/aboard.js; the painted
+  passengers of the model stay away then, `v.real`). Asking to stop and getting off were tried by script. Not tried: with other players, on a phone.
 - Expressways (js/traffic/express.js, models js/th/roadside/models/express.js, picture shots/drive-tollway.jpg): posts under the lights of js/static.js,
   boards with the real exits, walls against the noise, kilometres, toll gates at the ways up. Where they belong comes from the open map with
   `node tools/express.mjs` into js/next/express.js (run it again when th/net or data/t*.png change); the test is tools/test/express.mjs. 299 of 319 boards,
@@ -193,6 +195,20 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   aR, read as `vM`). Some 57 % more points for the asphalt of a dense town (tools/test/mouth.mjs). Bangkok's squares are as they were.
 - What windscreens, wipers and headlamps cost: by the software renderer, heavy rain at night, 960 wide, six turns each with and without: nothing that
   stands out of the noise of 3 %. So phones keep them. Not measured on a real phone.
+- Bus stops, people and doors (picture drive-bus-stop.jpg): `v.ajar` (0 to 1) is how far the doors are open; it goes to the shader as the fraction of the
+  variant (0.45 at most, so that rounding still finds the variant). js/traffic/boarding.js, called by js/play/around.js: within 85 m of a stop up to
+  three people wait (one on phones), get in at the front door, one to three get out at the middle one, new ones come along the pavement. They are people of
+  js/th/folk (`put`, `walk`), beside the crowd that stands there anyway. The kerb railing is open 6 m to either side of a shelter (js/hero/open-rail.js).
+  Tests: tools/test/boarding.mjs, halts.mjs. Coaches (look 4) do not open, the old red ones (1) always stand open.
+- The first ride, played on an emulated phone (tools/dev/eyes/phone.mjs, the clock of the signals moved along with the game; picture drive-first-phone.jpg).
+  "Drive" used to begin 450 m before the first light and right behind a side street where everybody waited for everybody: 120 to 130 s to the first corner,
+  141 s to Siam Square. Now 250 m before it (LANE in js/play/hud/panels.js): about 80 s and 98 s. "Walk": 6 s to the tuk-tuk, the corner some 20 s after
+  getting in, the square after 85 s. One ride each; in the simulation (36 rides each) the mean to the corner went from 155 to 102 s.
+  What did it: on pieces shorter than 40 m cars stay in lane (`keep` in sim.js; both lanes used to choose the same "emptier" one on a stub of 5 m);
+  `calm.r`: whoever drives finds short queues at lights up to 450 m off, on foot 160 m. The rest is the red light itself.
+  Tried without gain, so not in: swapping no lanes on long pieces, and right of way for the main street over a soi.
+- The pink line keeps 1.7 m off a median (js/play/hud/clear.js, tools/test/clear.mjs): the map knows only the middle of the whole of Rama I Road, and the
+  line ran less than a metre from the kerb with the pillars.
 - Known: junctions let few through from the side street at 17 h, since the next queue stands across them. More green after the people on foot was
   tried and measured (8 runs each): no gain, taken out again.
   Not tried: a person who walks.

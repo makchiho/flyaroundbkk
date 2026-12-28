@@ -7,7 +7,10 @@ import { transit } from '../../../js/th/transit/index.js';
 import { boat, aboard } from '../../../js/th/transit/ride.js';
 import { play } from '../../../js/play/index.js';
 import { toCountry, toScene } from '../../../js/land/frame.js';
-const line = () => transit.boats.find((v) => v.id === 'ayutthaya');
+let id = 'ayutthaya';
+/** the other line round the island: T.use('ayutthaya-round') */
+export const use = (which) => (id = which);
+const line = () => transit.boats.find((v) => v.id === id);
 export function where() {
   const v = line(), t = transit.time(), out = []; // prettier-ignore
   v.each(t, (no, way, k, s, sp) => {
@@ -38,7 +41,7 @@ export async function meet(name) {
   const q = best[1], until = transit.time() + best[0] + 6;
   while (transit.time() < until) await new Promise((r) => setTimeout(r, 500));
   // to the edge, before the door
-  const w = [0, 1, 2, 3].map((no) => { const [way, s] = v.where(no, transit.time()); return v.place(way, s, { v }); }).sort((a, b) => Math.hypot(a.E - q.E0, a.N - q.N0) - Math.hypot(b.E - q.E0, b.N - q.N0))[0]; // prettier-ignore
+  const w = Array.from({ length: line().boats }, (_, no) => no).map((no) => { const [way, s] = v.where(no, transit.time()); return v.place(way, s, { v }); }).sort((a, b) => Math.hypot(a.E - q.E0, a.N - q.N0) - Math.hypot(b.E - q.E0, b.N - q.N0))[0]; // prettier-ignore
   const d = v.boat.door[0], side = q.jetty + 4.6, E = w.E + Math.cos(w.a) * d, N = w.N + Math.sin(w.a) * d, off = side - ((E - q.E0) * Math.cos(q.out) + (N - q.N0) * Math.sin(q.out)); // prettier-ignore
   const [x, z] = toScene(E + Math.cos(q.out) * off, N + Math.sin(q.out) * off);
   play.enter('foot', { x, z, y: solid.ground(x, z, 5).y + 0.05, yaw: Math.PI / 2 - q.out });
@@ -84,7 +87,7 @@ export async function sail(to) {
 export async function bow(name, before = 60) {
   for (let i = 0; i < 1600; i++) {
     const v = line(), t = transit.time(); // prettier-ignore
-    for (const no of [0, 1, 2, 3]) {
+    for (const no of Array.from({ length: line().boats }, (_, no) => no)) {
       const [way, s] = v.where(no, t), a = v.ahead(no, way, t)[0];
       if (way !== -1 || !a?.station.en.includes(name)) continue;
       const p = v.place(way, s, { v }), far = Math.hypot(p.E - a.station.E0, p.N - a.station.N0);
@@ -99,9 +102,15 @@ export async function bow(name, before = 60) {
 /** on to a seat of the boat whose next stop is this one on the way up; waits until there is one */
 export async function toward(name) {
   for (let i = 0; i < 1200; i++) {
-    const v = line(), t = transit.time(), no = [0, 1, 2, 3].find((no) => { const [way] = v.where(no, t); return way === 1 && v.ahead(no, way, t)[0]?.station.en.includes(name); }); // prettier-ignore
+    const v = line(), t = transit.time(), no = Array.from({ length: line().boats }, (_, no) => no).find((no) => { const [way] = v.where(no, t); return way === 1 && v.ahead(no, way, t)[0]?.station.en.includes(name); }); // prettier-ignore
     if (no !== undefined) return on(no);
     await new Promise((r) => setTimeout(r, 500));
   }
   return 'none ' + where();
+}
+/** the timetable is put forward so that a boat comes in at this stop in `s` seconds */
+export function soon(name, s = 30) {
+  const v = line(), t = transit.time(), a = v.arrivals(v.stations.find((q) => q.en.includes(name)), t, 1)[0]; // prettier-ignore
+  v.phase -= a.in - s;
+  return Math.round(a.in) + ' s';
 }

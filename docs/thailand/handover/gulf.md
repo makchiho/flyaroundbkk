@@ -19,8 +19,11 @@ Fourteen places by hand; two of them for the evening: `hua-hin-night` and `ampha
 | `nang-yuan` | 4k / 9k (without wood, land and boats) | morning, late light and night from the viewpoint, on foot in the game: beach, bar, stair, footbridge, pier with the boat of the timetable |
 | `mahathat-nakhon` | 21k / 215k, dearest spot 489k (great hall; `tools/dev/worst.mjs`): no more there | morning, late light and night on foot in the game: arrival, gate, court, gallery, stair hall, great hall, from the air at dusk |
 | `songkhla-old-town` | 9k / 145k, dearest spot 176k (`worst.mjs`) | morning, late light, dusk and night on foot in the game: arrival, road, mill, lane, quay, pier, swimming in the lake |
+| `phraya-nakhon` | 5k / 254k, on phones 127k and 7 MB (`worst.mjs`) | 8, 9:48, 10:30, 11:18, 13, 17:18 and 21 h from the landing; path, lookout, mouth, stair, floor; walked down by keys; iPhone upright at 10:30 and 15 h |
 
 Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all well".
+
+All pins of these places as an iPhone, upright, by the jump from the map: `tools/dev/gulf/pins-phone.cjs` (it says in metres of the place where one stands). Seen: songkhla-pier at six (on the pier, the sun behind the hut), samila, damnoen, maeklong, amphawa, ko-samui, province-93 in the evening; the other places with `tools/dev/memory/phone-places.cjs`, which sets one down on the next street and not at the gate.
 
 ### Files
 - `js/th/market/`: shared by all markets: `goods.js`, `stalls.js` (its `parasol` is the canopy alone, 1 m in radius: give it a pole and a height), `boats.js`, `folk.js`, `smoke.js` smoke, steam and incense in one draw call.
@@ -143,6 +146,8 @@ Postcards: `gulf-city-pillar.jpg`, `gulf-pier-sunset.jpg` Songkhla; `gulf-nang-t
 ## Phatthalung: the shadow theatre (`nang-talung`) and the lake (`thale-noi`)
 
 - `nang-talung`: a hut on the green by the road to the cave temple; that one stands there is made up. Show from 19 to 23 h: a round of 120 s (LOOP) that follows the common clock: tree, hermit, two clowns with arm and jaw of their own, giant, the rider on the cloud from the story `south/shadow`. Figures in `puppets.js`, all our own. By day the carver's table and finished hides. The story's point `phatthalung-stage` and the pin of the province lie before the cloth now.
+- Its sound (`js/sound/shadow.js`, `bank/south.js`, times in `js/th/nang-talung/play.js`): band (two goblet drums, a barrel drum, gongs, cymbals) and oboe as two loops of 20 s, six to a round; the oboe rests while somebody speaks. Hermit, two clowns, giant: wordless voices at the moment their mouths move; laughter from the mats. `sound.mjs` holds mouths and voices together. Heard in the page (`tools/dev/sound/live.mjs`), judged by levels and spectrogram, not by ear.
+- The story borrows the cloth: `told` in `play.js`; the shot `['screen', what]` (`stage.js`) films it: `pilot`, `blur`, `land`, `counter`, `low`, `fog`, `dark`. Used by south/shadow, seen upright and wide (`tools/dev/missions/live.cjs story south/shadow PRE --from 6 --to 7`; that page wants a link `~/thai/missions` to the repository).
 - Not done: no voice and no drums are heard; the mats and chairs stay out all day; behind the cloth nobody holds the sticks.
 - `thale-noi`: the long pier of the open map with its hut. Eight buffalo (js/th/animals, `put`) swim a round of their own beside it from 6 to 18.4 h; the first follows the common clock gently, so two players may see them some metres apart. Lilies and egrets are those of `lotus-lake` (two functions exported there). No boat can be hired. The road on stilts over the lake is not built.
 - In `js/th/animals/index.js` one line: the box of a large animal is never lower than a step, or a calf climbs its own back into the sky.
@@ -157,3 +162,17 @@ Postcards: `gulf-city-pillar.jpg`, `gulf-pier-sunset.jpg` Songkhla; `gulf-nang-t
 ## Hin Ta on the lowered land
 
 - The lane from the village has a pad of its own that takes the hill of the survey away; two puddles of the map's sea are dried. `dry: true` also gives the land its height of the survey back (the lowering by the sea ends there): a large dry pad raised towers of rock at its rim. Give each dry pad a height of its own.
+
+## Phraya Nakhon Cave (`phraya-nakhon`, the pin sam-roi-yot)
+Picture: shots/gulf-cave.jpg. Real: the hill (survey), the path from Laem Sala beach and the mouth (open map). Made up: form, depth and stair of both chambers, and where in them the pavilion stands.
+- `place.js` presses the land down to 100 m under the outline `PIT`; over it stands one hollow rock (`karst()`, `CUTS` in index.js), whose crown is the survey's (`LAND`, every 10 m). `ways` puts rock
+  under the stair. After any change to the rock: `node tools/dev/andaman/hold.mjs phraya-nakhon`; the files of th/karst want `node tools/karst.mjs`.
+- **The beam is the sun itself**: `P.damp(..., { day: true })` makes the air thick, the shadow maps cut it. The hole lies 22 m east of the pavilion and is 62 m long from north to south, worked out
+  with `heavens()` of js/sky/almanac.js so that the sun is on the roof at 10:30 from December to June. Seen at 10:30 on 28 December, 20 March, 21 June and 10 October (`E.setDay`): in June it first fell beside the roof, so the hole reaches far to the north.
+- `dark.js` runs before the haze (`hooks.pass.lit`), or the beam would go dark with the walls. It asks the shadow maps what the sun strikes; everything else gets what sky it sees through the two holes, and
+  light from the spot on the floor. For an eye down there, what is not seen through a hole is black: cracks between tiles of rock. By night it lets the lanterns be (`LAMPS`; their places stand in the shader too).
+- `close: 62` of the rock keeps the whole chamber in fine tiles: with 34 there was a seam full of daylight beside the beam.
+- `pitch` of `arrive` is in radians.
+- The air is only thick while the sun falls into the chamber (end of `look()`); at other hours it would be a grey veil. `HOUR` of tools/dev/sukhothai/upright.cjs holds since then: before, the clock took it away.
+- Weak: the way back up has not been walked by keys; no monkeys, no bats; the hut at the start of the path is a hut of the kit; the crown of the hill between the trees shows moss drawn out long.
+- `js/th/trail.js`: `even()` and `lay()`, paths over uneven ground, taken out of ang-thong.

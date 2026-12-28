@@ -245,3 +245,24 @@ The kit already draws half as fine there and lets the finest go sooner; nothing 
 Again on 28 December with th/next merged in: Sala Kaeo Ku 1414, Phanom Rung 1356, lotus lake 1262 to 1322 (two runs of the same differ by some 60). Where it comes from: the page stands at about 1200 before the first piece of a place is made; the place's work puts up to 200 on top for half a minute; a minute later the page holds 850 to 930, and 630 to 700 once collected. `PLACE=id` in front of `tools/dev/memory/holders.cjs` and `who.cjs` looks at a place on foot. The page's arrays are 169 MB at Sala Kaeo Ku and 158 at the lake; the forge of the places (smith-worker.js) holds 5 MB once cleaned up.
 
 What the place itself adds, found by leaving it empty at the same spot: Sala Kaeo Ku 1222 without, 1515 with it (two and five runs, from 1367 to 1655), Phanom Rung about 40. Without its people, its trees or its parts it drops by 100 to 200 each time: no single thing is heavy, they all come at the same moment. Two changes: a finished model hands its buffers on to the next (`done()` in js/th/kit/mesh.js; 62 -> 20 MB of arrays used up at Phanom Rung, 56 -> 36 at Sala Kaeo Ku, all 151 places come out byte for byte as before), and on a phone the tailor of js/th/folk begins only when what stands around is made. After both Sala Kaeo Ku needs 1400 on average (1342 to 1517, four runs). With such a spread that is a hint, no proof. With th/next of that night merged in: 1269 and 1292, the lotus lake 1237.
+
+## Pha Taem (`js/th/pha-taem`)
+Picture: `docs/thailand/shots/isan-20.jpg` (half past six on a morning in December).
+- `rock.js` is the ground (`relief`), the wall and the path, all counted in s (metres along the edge from the west) and d (metres out from it): `at(s, d)`, `along(x, z)`, `high(s)`, `wall(s, y)`, `lid(s, d)`, `TRAIL`. 562 m of wall, up to 30 m high.
+- `paint.js` draws the pictures into one canvas (4096 x 2048, on phones half of it), one byte a point, when somebody is within 330 m, and drops them again; the shader lays them on the wall by its U = [1024 + s, metres over the foot]. New pictures go into WALLS.
+- `stone.js` is the look of the sandstone; `index.js` the rock's parts, the two (and a small third) stone mushrooms, ropes, boards, people.
+- The first of January: `'pha-taem'` in `js/th/lanna/evening.js`, offered by the board behind the arrival and by the card of the map (`HOURS` in js/play/hud/known.js, `when(id)`).
+- From the open map: the line of the edge, the path below, the first two groups, Sao Chaliang. Guessed: the height of the wall, its beds, which picture is where, the third painted stretch (the hands), the way up in the east.
+- Two pieces of rock side by side share the points of their middle model at the seam (`ends` in index.js), or cracks open where one is finer than the other.
+- Pictures from any spot of any place: `tools/dev/isan/stand.mjs`.
+- `P.bump({ lids })` in `cliff()`: the painted wall and the overhang once more, coarse, for the camera alone (tools/test/overhead.mjs).
+
+## The rockets of Yasothon (`js/th/yasothon-rockets`)
+Picture: `docs/thailand/shots/isan-21.jpg` (four seconds after the fire). Friday to Sunday in the middle of May, half past eight to six; by the card of the map on any day.
+- `times.js` is the whole feast by the clock, 810 s long: fires at 0, 165, 330 and 495; the last one stays on its ramp and its four builders go into the mud. The crew is behind the rope 8 s before every fire, the road is 89 m or more from the ramp. Change nothing there without checking both.
+- `way.js` the road round the field, `wagons.js` four wagons, `people.js` how those move who watch, carry, run and sit in the mud, `trail.js` the smoke (own shader, one draw), `visit.js` what whoever comes by the card finds, the sounds, and that nobody is run over.
+- Ropes, dancers and drummers come from `js/th/ubon-candles` (`dance.js`, `figures.js`, `road.js`): what is changed there is changed here.
+- The street 'phayathaen' in `js/traffic/closed.js` keeps the cars off the road round the park.
+- For pictures: `tools/dev/isan/rockets.mjs` (`feast()`, `hold(T)`, `state()`). The page's clock runs on while a slow machine draws: without `hold` a picture shows a later second.
+- From the open map: park, field, road. Guessed: where ramps, tent, rope, stalls and mud are; the wagons go through the town a day earlier in truth. The sounds (js/sound/bank/feast.js) were measured, not listened to.
+- A film of any place: `tools/dev/isan/clip.cjs`.

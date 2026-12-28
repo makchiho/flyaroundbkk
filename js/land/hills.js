@@ -1,17 +1,37 @@
 // The small hills of limestone that the filter of the heights took for roofs and trees, given back: js/land/hills/, one small file for a square
 // of 80 km, only where there are any, written by tools/dev/ground/hills/hills.py. Read by js/land/sources.js for whoever asks for heights.
-import { table } from '../data.js';
+import { table } from './unpack.js';
+import { scrap } from '../row.js';
 const POINTS = 512, // steps of 39 m along a tile, four tiles to a square
   sheets = new Map();
-let squares = null;
+let squares = null,
+  said = false;
+// These hills are an extra: a file that is missing, broken or does not answer must never keep the land waiting. Once more tried, then there are none
+async function extra(get) {
+  try {
+    return await get();
+  } catch {
+    try {
+      await new Promise((ok) => setTimeout(ok, 400));
+      return await get();
+    } catch (e) {
+      if (!said) console.warn('land: small hills are left out,', e?.message || e);
+      said = true;
+      return null;
+    }
+  }
+}
+const PATIENCE = 6000; // ms for a file of a few kilobytes
 async function sheet(a, b) {
-  squares ??= import('./hills/list.js').then((m) => m.squares);
+  squares ??= extra(() => import('./hills/list.js').then((m) => m.squares));
   const k = a + '_' + b;
-  if (!(await squares).has(k)) return null;
+  if (!(await squares)?.has(k)) return null;
   if (!sheets.has(k)) {
-    const p = table(new URL(`./hills/${k}.png`, import.meta.url).href).then(boxes);
-    sheets.set(k, p);
-    p.catch(() => sheets.delete(k));
+    const url = new URL(`./hills/${k}.png`, import.meta.url).href;
+    sheets.set(
+      k,
+      extra(() => table(url, { signal: AbortSignal.timeout(PATIENCE) }).then(boxes)),
+    );
   }
   return sheets.get(k);
 }
@@ -29,6 +49,8 @@ function boxes({ c: { unit }, b, v }) {
       }
     out.push({ x, y, w, h, v: o, unit });
   }
+  scrap(b);
+  scrap(v);
   return out;
 }
 /** Adds to the heights h of tile A, B, n x n of them (513 or 1025) from the south-west corner, what is missing; one metre is `unit` of h */

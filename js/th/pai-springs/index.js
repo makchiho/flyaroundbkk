@@ -18,6 +18,13 @@ const POOLS = [
 ]; // prettier-ignore
 const LIFT = 0.16; // of the water over the ground of its pool
 const edge = ([x, z, , r], i, k = 1, n = 22) => Array.from({ length: n }, (_, j) => { const a = (j / n) * 2 * PI, q = r * k * (1 + 0.14 * sin(a * 2 + i * 1.7) + 0.08 * sin(a * 3 + i * 2.9)); return [x + cos(a) * q * 1.12, z + sin(a) * q * 0.92]; }); // prettier-ignore
+// flat stones to sit on at the two pools one may bathe in, the feet in the water; where they lie there is no boulder. Pool, and the way there from its
+// middle in radians; `taken`: somebody sits there
+const RIM = [[3, 0.5, 1], [3, 0.85, 1], [3, -1.9, 1], [3, -0.6], [3, 2.4], [4, 0.2, 1], [4, 0.5, 1], [4, 2.2, 1], [4, -1.2, 1], [4, 1.2], [4, -2.1]].map(([i, w, taken]) => {
+  const [x, z, y, r] = POOLS[i], a = PI / 2 - w, q = r * (1 + 0.14 * sin(a * 2 + i * 1.7) + 0.08 * sin(a * 3 + i * 2.9)); // the edge, as above
+  const u = cos(a) * q * 1.12, v = sin(a) * q * 0.92, k = 1 - 0.16 / hypot(u, v); // prettier-ignore
+  return { i, taken, row: [x + u * k, y + 0.36, z + v * k, (Math.atan2(-u, -v) * 180) / PI] };
+}); // prettier-ignore
 const WALK = [[-104, -50], [-86, -48], [-72, -46], [-58, -36], [-46, -31], [-32, -20], [-16, -9], [-5, 7], [8, 7], [18, -1], [27, -4.5]]; // prettier-ignore
 export function build(P) {
   P.flood(0xffd6a0, 0.7, 7);
@@ -36,7 +43,9 @@ export function build(P) {
       }
       P.basin(g, edge(p, i), y + LIFT, { rim: 0.3, high: 0.1, deep: 0.5, mat: 'rock', ink: { age: 0.3 }, colour: p[5], calm: 0.5 }); // prettier-ignore
       const E = edge(p, i, 1.05, g.fine ? 30 : 12);
+      for (const { row } of RIM.filter((q) => q.i === i)) g.ink('rock', 0x8d877a, { age: 0.5, q: 0.2 }).at(row[0], y - 0.1, row[2], row[3], 1, (g) => g.box(0, 0, -0.12, 0.62, 0.46, 0.62, { top: 0.9 })); // prettier-ignore
       E.forEach(([a, b], j) => {
+        if (RIM.some((q) => q.i === i && hypot(q.row[0] - a, q.row[2] - b) < 1.35)) return;
         const s = (r * 0.055 + 0.13) * (0.7 + d() * 0.9) * (g.fine ? 1 : 1.9);
         g.ink('rock', [0x8d877a, 0x7a7568, 0x9c9484, 0x6d6a5c][(d() * 4) | 0], { age: 0.4, q: 0.25 * d() });
         g.at(a, y + 0.03, b, d() * 360, 1, (g) => g.ball(0, s * 0.35, 0, s * 1.25, s * 0.8, s, 8));
@@ -127,8 +136,12 @@ export function build(P) {
     ['yang', 48, -16, 22], ['angsana', 50, 6, 19, 5], ['jungle1', 30, 12, 20], ['angsana', 22, -34, 18, 5], ['teak', 4, -40, 21], ['angsana', -8, 24, 19, 5], ['jungle1', -32, 4, 21], ['yang', -46, -14, 20], ['angsana', -20, -58, 19, 5], ['jungle1', -40, -66, 22], ['angsana', 38, -44, 18, 5], ['teak', 58, -36, 21], ['bamboo', 34, 4, 11], ['jungle1', -66, -90, 21], ['angsana', -50, -84, 19, 5], ['yang', 14, 32, 21], ['jungle1', 44, 22, 20], ['angsana', -28, 20, 18, 5], ['bamboo', -14, -50, 12],
   ]) P.tree(kind, x, z, h, wide ? { wide } : {});
   // feet in the warm water
-  const rim = (i, a) => { const [x, z, y, r] = POOLS[i], s = sin(a), c = cos(a); return [x + s * r * 1.28, y + 0.34, z + c * r * 1.08, (a * 180) / PI + 180]; }; // prettier-ignore
-  P.seat([rim(3, 0.5), rim(3, 0.85), rim(3, -1.9), rim(4, 0.2), rim(4, 0.5), rim(4, 2.2), rim(4, -1.2)]);
+  P.seat(RIM.filter((q) => q.taken).map((q) => q.row));
+  P.chairs(RIM.map((q) => q.row));
+  // a bench in the steam of the hottest pool
+  const [bx, bz, ba] = [20.9, -15.4, 68], by = P.ground(bx, bz); // prettier-ignore
+  P.part('bench by the hot pool', { near: 50 }, (g) => g.at(bx, by, bz, ba, 1, (g) => bench(g, 1.8, 'teak', 0x7a5a3c)));
+  P.chairs([-0.45, 0.45].map((k) => [bx + k * cos((ba * PI) / 180), by + 0.45, bz - k * sin((ba * PI) / 180), ba]));
   P.crowd(26, -5.5, 4, 1.8, { turn: 180 });
   P.crowd(-88, -53, 4, 2.6); // on the sand before the pavilion, not in its floor
   P.crowd(-56, -38, 3, 1.5);

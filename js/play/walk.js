@@ -11,7 +11,8 @@ const R = 0.28, // half as wide as the shoulders
   WALK = 1.55,
   TIPTOE = 1.05,
   CREEP = 0.85,
-  SHORT = 1.42, // how tall the figure is when it crouches (js/play/hero/modes.js)
+  SHORT = 1.2, // how tall the figure is when it squats (js/play/hero/modes.js): its crown is at 1.1 m
+  BENT = 1.42, // and on the way down and up
   JOG = 3.4,
   SPRINT = 6.4,
   TURN = Math.PI * 2;
@@ -288,7 +289,9 @@ export const stand = () => {
   body.seat = null;
   // from an edge one gets up backwards
   const far = s?.brink ? -0.25 : 0.55;
-  if (s) put(s.x + Math.sin(s.yaw) * far, s.z - Math.cos(s.yaw) * far, s.yaw, body.y + (s.brink ? s.high : 0));
+  if (s?.out)
+    put(...s.out); // a seat that moves says itself where one gets off: [x, z, yaw, y]
+  else if (s) put(s.x + Math.sin(s.yaw) * far, s.z - Math.cos(s.yaw) * far, s.yaw, body.y + (s.brink ? s.high : 0));
   else to('foot');
 };
 // One step. i: { move: [right, forward], run, jump }, yaw and pitch: where the camera looks. Tells what happened as a list of names.
@@ -303,7 +306,7 @@ export function step(dt, i, yaw, pitch = 0) {
   else if (b.duck && (i.jump || i.run) && duck(false) && i.jump) i = { ...i, jump: false };
   if (b.mode !== 'foot') b.duck = false;
   b.low += cl((b.duck ? 1 : 0) - b.low, -4.5 * dt, 4.5 * dt);
-  const tall = b.duck ? SHORT : TALL;
+  const tall = !b.duck ? TALL : b.low === 1 ? SHORT : BENT;
   want = i.jump && !b.duck ? 0.16 : Math.max(0, want - dt);
   const push = Math.min(1, Math.hypot(i.move[0], i.move[1])),
     way = push > 0.08 ? yaw + Math.atan2(i.move[0], i.move[1]) : null;

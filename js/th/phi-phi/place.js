@@ -35,7 +35,7 @@ export const place = {
   local: 'เกาะพีพีดอน',
   lon: 98.774,
   lat: 7.74,
-  arrive: { of: 'phi-phi', x: -350, z: 206, y: 2.7, yaw: 40 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'phi-phi', x: 427, z: -632, y: 160, yaw: 227, pitch: -0.1 }, // where a visitor stands first: over both bays, at the edge of the summit
   level: 0, // heights are metres above the sea
   reach: 6000,
   // under the roof of the pier, not on the sand beside it
@@ -53,6 +53,10 @@ export const place = {
   ],
   // sand up to the promenade and the bars: the picture from space has lawn there
   ground: [
+    // the summit: trodden where people stand and look, bare rock along the edge, grass (the first outline counts)
+    { poly: [[423, -626], [430, -625], [434, -634], [446, -643], [443, -649], [430, -640]], kind: 7 },
+    { poly: [[440, -607], [429, -610], [419, -615], [411, -623], [406, -633], [403, -644], [417, -646], [419, -638], [422, -632], [428, -626], [434, -623], [442, -621]], kind: 13 },
+    { poly: [[444, -706], [473, -698], [494, -677], [502, -648], [494, -619], [473, -598], [444, -590], [415, -598], [394, -619], [386, -648], [394, -677], [415, -698]], kind: 3 },
     { poly: [[-352, 146], [-330, 150], [-279, 139], [-223, 155], [-133, 199], [-35, 227], [-30, 250], [-150, 217], [-240, 192], [-352, 160]], kind: 8 },
     { poly: [[-352, -26], [-340, -21], [-218, -95], [-46, -283], [-32, -300], [-60, -300], [-212, -120], [-316, -48]], kind: 8 },
   ], // prettier-ignore

@@ -104,6 +104,7 @@ export function people() {
   // in the entrance hall: to the trains and back, before and behind the counters, on the seats' side of the shops
   way([[-31, 96], [-31, 40], [-29, 8]], 0.06, 9, 0.9); // prettier-ignore
   way([[-60, 40], [30, 40]], 0.06, 8, 0.35); // prettier-ignore
+  way([[-46.5, -94], [-46.5, -44], [-34, -27]], 0.06, 6, 0.5); // prettier-ignore
   for (const s of DESKS) {
     crowd(key(), ...world(s, DESK - 1.6), 0.06, 1, 0.05, ANG - Math.PI / 2);
     group(s, DESK + 3.2, 0.06, 4, 1, ANG + Math.PI / 2);

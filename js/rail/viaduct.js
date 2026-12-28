@@ -427,17 +427,25 @@ export function glow() {
     }
   return L;
 }
-const shown = [];
+const shown = [],
+  up = []; // all that stands
 export const finish = () =>
   [...chunks.values()].map((C) => () => {
     const big = show(C.big),
       fine = show(C.fine, { shadow: false });
+    up.push(...[big, fine].filter(Boolean));
     if (fine) shown.push({ part: fine, c: fine.mesh.geometry.boundingSphere });
     C.big = C.fine = null;
     tris.big += big?.tris || 0;
     tris.fine += fine?.tris || 0;
   });
 export const tris = { big: 0, fine: 0 };
+// takes it all down; build() and finish() put it up again
+export function fall() {
+  up.splice(0).forEach((o) => o.fall());
+  shown.length = tris.big = tris.fine = 0;
+  chunks.clear();
+}
 export function update(eye, range) {
   for (const s of shown)
     s.part.visible = Math.hypot(s.c.center.x - eye.x, s.c.center.y - eye.y, s.c.center.z - eye.z) < s.c.radius + range;

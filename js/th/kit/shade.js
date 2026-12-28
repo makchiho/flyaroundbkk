@@ -333,6 +333,14 @@ void main() {
     alb = mix(alb, mix(vec3(.75, .10, .22), vec3(.9, .55, .08), step(.5, vX.y)), fl);
     ao *= .55 + .45 * smoothstep(.1, .6, R.b);
   }
+  if (id == ${M.granite} && up > .8) {
+    // a floor of granite is sawn slabs, 60 cm square, a joint of 4 mm between them; no two are quite of one grey
+    vec2 f = vW / .6, e = (.5 - abs(fract(f) - .5)) * .6, k = h22(mod(floor(f), 509.));
+    float fine = 1. - smoothstep(.02, .09, px), wide = max(.002, px * .5), line = (1. - smoothstep(wide, wide + max(px, .002), min(e.x, e.y))) * .002 / wide;
+    alb *= mix(1., .90 + .18 * k.x, fine) * mix(vec3(1.), vec3(1.03, 1., .96), k.y);
+    alb *= 1. - .62 * line;
+    ro += line * .3 + (k.y - .5) * .10 * fine;
+  }
   // what the relief itself darkens, and what lies in its gaps
   float gap = C.x > 1.5 && C.x < 2.5 ? m : 0.;
   alb *= max(.12, 1. + tone);
@@ -435,7 +443,8 @@ void main() {
   }
   if (id == ${M.wash} || id == ${M.paint} || id == ${M.concrete}) {
     // coats of lime laid on year after year come off in flakes; hair cracks run through what is left
-    float t = n4.r * .45 + n2.b * .55 + n1.r * .12, k = .30 + .28 * age, w = max(fwidth(t), .004), off = clamp((k - t) / w + .5, 0., 1.) * step(.2, age);
+    // (their outline from the noise without its finest grain, or they are crumbs of single dots)
+    float t = textureLod(tNoise, q * 2.1, 2.5).r * .45 + n2.b * .55 + n1.r * .12, k = .30 + .28 * age, w = max(fwidth(t), .004), off = clamp((k - t) / w + .5, 0., 1.) * step(.2, age);
     alb = mix(alb, alb * vec3(.80, .74, .64) * (.85 + .3 * n4.b), off * .75);
     layer = k - t;
     float e = max(.012, 2.5 * w), u = clamp(layer / e + .5, 0., 1.);
@@ -446,7 +455,9 @@ void main() {
   // ---- relief to light ----
   // the edges of layers catch the light like the relief does
   vec2 dr = steep * vec2(dFdx(layer), dFdy(layer)) * (1. - smoothstep(.006, .03, px));
-  vec3 n = normalize(N - T * inversesqrt(max(dot(T, T), 1e-20)) * crease - (T * slope.x + K * slope.y) * im - (qx * dr.x + qy * dr.y) / max(dot(dx, qx), 1e-12) * .7);
+  vec3 edge = (qx * dr.x + qy * dr.y) / max(dot(dx, qx), 1e-12) * .7;
+  edge *= inversesqrt(1. + 2. * dot(edge, edge)); // a chip is never steeper than this: upright its rim is a row of black dots
+  vec3 n = normalize(N - T * inversesqrt(max(dot(T, T), 1e-20)) * crease - (T * slope.x + K * slope.y) * im - edge);
   mat3 turn = mat3(modelMatrix);
   vec3 Nw = normalize(turn * n);
   ao *= 1. - .35 * gap - .45 * pit * pit;

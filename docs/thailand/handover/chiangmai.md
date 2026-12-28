@@ -281,5 +281,24 @@ Before and after `far()` (`lanna/index.js`), which draws the long distances of h
 Not measured: the memory of the whole page at these places, and a real phone.
 `tools/dev/memory/phone-places.cjs` puts the visitor at the gate the way a real arrival does, waits for the veil to lift and says how far from the gate they stand.
 Looked at on such a phone at 10 h, at the gate: every place here but the three evening markets. Repaired by it: at Chiang Mai Gate one arrived inside a shop (and was moved aside), at the springs of Pai a tree stood in the camera's way, the lanterns on the Ping hung 42 cm under their cords.
-On weekdays `sunday-street` does not stand, and whoever comes is put on the plot beside the road: its own spot lies in the lane, among the cars.
-In the markets the grills are solid now; tables were already.
+On weekdays `sunday-street` does not stand; visitors arrive on its spot in the lane all the same (`zero()` in `js/th/index.js` answers with the `level` of a market that is away). For a minute there on a Monday at 10 h no vehicle touched the player; one scooter waited close behind.
+Phones hold three places at a time (`MOST`), those deepest within their reach: the Sunday market came fourth at its own east end and never stood there, hence its reach of 1500. `node tools/test/crowded.mjs` looks for that at every place of the country.
+Evening markets on such a phone at 19 h: `HOUR=19 DAY=0 WITH=sunday-street WALK=25 node tools/dev/memory/phone-places.cjs URL OUT sunday-street`.
+What the Sunday market costs a phone, 28 December, highest moment of the page's process after arriving, about 16:30, unpacked page, four runs each: Sunday 1411, 1417, 1429, 1539 (mean 1449); an ordinary Monday at the same spot 1356, 1361, 1451, 1521 (mean 1422). Two runs each with the place left empty 1385, 1444, and with the market but without its people 1398, 1460. The market is lost in the spread; the peak mostly comes 5 to 15 s after landing and belongs to the page and its helpers. At the end, a minute after landing, Sunday held about 100 MB more on average (985 to 1322, wide spread); after a collection both hold the same. At 19 h: 1334 and 1406. The 1712 measured before came from a checkout without `th/half` (`tools/half.py`) and an older state of the code; which of the two made how much was not taken apart.
+The visitor stands at the side of the lane and looks along it, the stalls ahead on the right: turned 13 degrees further towards them, walking straight on ended at the first table after 10 m; now 64 m in 25 s.
+In the markets the grills are solid now, tables were already; walked against in the game in the four streets that have grills (the Saturday street has none).
+
+## Arrivals, the mountain road, the night on both banks
+
+- 18 arrivals seen on the real page at phone size, half past four. The three weakest were mended: `pai-springs` (now over the steaming pool; flat stones at the
+  rim of pools 4 and 5 and a bench to sit on), `pai-view` (in front of the swing, which one can sit on: `swing.js`, a seat that moves; it has `out`, where one
+  gets off, which `js/play/walk.js` reads), `chiangmai-walls` (on the pavement at the Chiang Mai Gate, with the stools of the market to sit on).
+  The swing ride was seen in the still mode only, not played on the live page. Little to do within twenty steps: `doi-suthep`, `chedi-luang`, `phra-singh`,
+  `hariphunchai`, `khantoke`, `pai-launch`.
+- Up Doi Suthep: no songthaew can be asked to go there, they drive wherever the road goes. At the wheel of one it works, driven by a pilot in rounds from about
+  1 km up Huay Kaew Road to the last houses below the temple (route index 874 of 908); the pilot lost the route there, so the last bends were not driven.
+  No jumps, no holes; 36 km/h is a good pace. In several hairpins one runs up behind cars that stand in a queue. With nobody at the wheel nearby the same
+  three bends showed no jam in 150 s each, so it is likely the player's own car that starts it; not proven.
+- The lower flight at the road was 2.5 m too low: its naga heads stood in the lane, sunk to the neck. It now has 44 steps from a verge at -43.95. The number of
+  steps and that height come from the land of the page, not from a survey.
+- Ping, evening of Yi Peng: the east bank had lamps and one person. It now has guests along the brink and two rings with a lantern.

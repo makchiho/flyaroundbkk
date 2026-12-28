@@ -20,11 +20,12 @@ import { terminal } from '../index.js';
 import { CABIN, FLOOR as CARPET } from './cabin.js';
 import { show } from './clouds.js';
 import { giveWay, look } from './aloft.js';
+import { NAME as LAKE } from './lake.js';
 import { emit } from './many.js';
 import { transit, flights, placeCar, poolFor, passing, hold, railTop, rise, houseAt } from './index.js';
 const { cos, sin, abs, max, min, PI, hypot } = Math,
   UP = 1.6, // eyes of who stands, and of who sits, above the floor and the seat
-  SAT = 0.74,
+  SAT = 0.74, // (a seat under a low roof has its own: sat)
   FORE = 0.16,
   view = play.view;
 const kindOf = (id) => KINDS[id] ?? { th: '', en: '' };
@@ -454,8 +455,25 @@ function dream(dt) {
     asleep = null;
   }
 }
+/** the floating train: the one that stands on the lake just now, or the next to come there: { trip, in: seconds, 0: it is there } */
+function floating(t = transit.time()) {
+  const l = transit.lines.find((l) => l.joined),
+    q = l?.plan && l.stations.find((q) => q.en === LAKE);
+  if (!q) return null;
+  let best = null;
+  l.each(t, q.s - 2, q.s + 2, (no, way, kind, s, v) => {
+    const S = v === 0 && l.stay(no, way, t);
+    if (S && S[1] > 90) best = { trip: () => train(l, no, way), in: 0 };
+  });
+  const [a] = l.arrivals(q, t, 3).filter((a) => a.in > 5);
+  return best ?? (a && { trip: () => train(l, a.no, a.way), in: a.in });
+}
+const float = (f, words) => doze(() => aboard(f.trip(), { seat: true }), words);
 /** on to a station further on: aboard the one that is just coming in there, or, when none is, on to its platform */
 export function sleep(q) {
+  // nobody is put down on a bridge in the middle of a lake
+  const f = q.en === LAKE && floating();
+  if (f) return float(f, { en: q.en, th: q.th });
   const T = me.trip,
     t = transit.time(),
     [a] = T.next(q, t).filter((a) => a.in > 40);
@@ -596,7 +614,11 @@ play.mode_('aboard', {
   camera() {
     const p = part(),
       s = me.seat,
-      eye = [s ? s.hip[0] : me.x, s ? s.hip[1] + SAT : (floorAt(p, me.x, me.z) ?? p.model.floor) + UP, s ? s.hip[2] : me.z],
+      eye = [
+        s ? s.hip[0] : me.x,
+        s ? s.hip[1] + (s.sat ?? SAT) : (floorAt(p, me.x, me.z) ?? p.model.floor) + UP,
+        s ? s.hip[2] : me.z,
+      ],
       heading = PI / 2 - at.a;
     if (outside) {
       const long = me.trip.back ?? (me.trip.kind === 'train' ? 24 : p.model.half * (me.trip.kind === 'road' ? 3 : 2.1));
@@ -764,6 +786,15 @@ function straight(p, way) {
     .find((d) => (l.water ? l.where(d.no, t)[0] === way : l.where(d.no, way, t)));
   if (gone) doze(() => aboard(make(gone.no), { seat: true }), { en: l.water ? l.en : `To ${gone.train.to.en}`, th: l.water ? l.th : `ไป${gone.train.to.th}` }); // prettier-ignore
 }
+// at the stations where the floating train calls
+function toLake(s) {
+  const l = transit.lines.find((l) => l.joined),
+    there = l?.plan?.tables[0].stops.some((q) => q.station?.en === s.en || q.station?.en === s.q.en),
+    f = there && floating();
+  if (!f) return [];
+  const m = Math.max(1, Math.round(f.in / 60));
+  return [{ label: f.in ? { en: `Floating train: on the Pa Sak lake in ${m} min`, th: `รถไฟลอยน้ำ ถึงเขื่อนป่าสักใน ${m} นาที` } : { en: 'Floating train: on the Pa Sak lake now', th: 'รถไฟลอยน้ำ จอดกลางเขื่อนป่าสักแล้ว' }, use: () => float(f, { en: 'The floating train', th: 'รถไฟลอยน้ำ' }) }]; // prettier-ignore
+}
 function menu() {
   const T = me.trip;
   if (T) {
@@ -781,7 +812,7 @@ function menu() {
         .map((a) => a.station)
         .filter(Boolean),
       // the next two, the great ones, and the last
-      far = A.filter((q, i) => i < 2 || i === A.length - 1 || q.rank <= 2).slice(-7);
+      far = A.filter((q, i) => i < 2 || i === A.length - 1 || q.rank <= 2 || q.en === LAKE).slice(-7);
     for (const q of far) list.push({ label: { en: `Sleep until ${q.en}`, th: `หลับจนถึง${q.th}` }, use: () => sleep(q) });
     return list;
   }
@@ -805,6 +836,7 @@ function menu() {
       label: { en: `Ride to ${q.to.en} now`, th: `ไป${q.to.th}เลย` },
       use: () => straight(q.p, q.d.way),
     }))
+    .concat(toLake(s))
     .concat(coaches);
 }
 Object.assign(transit, { fly, flight, board: departures, around, menu, doorNear, aboard, me, riding: () => (me.trip ? { trip: me.trip, at, now } : null) }); // prettier-ignore
