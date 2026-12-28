@@ -819,10 +819,11 @@ export async function init({ still }) {
   hooks.cell.unshift(guideTraffic);
   const less = small();
   const S = new Sheet(),
+    U = new Sheet(), // a second ground a hand's breadth under the first, all of it: what shows where two pieces do not quite meet
     M = new Marks();
   for (const r of D.under) {
     const k = r.map((q) => open(q));
-    later(() => fill(S, k, 10, -0.035));
+    later(() => fill(U, k, 10, -0.035));
   }
   const LEVEL = new Set([0, 1, 2, 3]),
     polys = D.ground.map(([k, ...r]) => [k, r.map((q) => open(q))]),
@@ -845,9 +846,18 @@ export async function init({ still }) {
   const grid = v(new THREE.Vector2(Math.cos(D.grid), Math.sin(D.grid)));
   let letters = null;
   later(() => (letters = atlas()));
-  later(() =>
-    meshes.push(S.mesh(HERO_VS, HERO_FS, { ...lampUniforms, uGrid: grid }, { side: 2, ...(PHONE && OVER) }, PHONE ? -16 : -4.6)),
-  );
+  const lay = (S, order, more) =>
+    S.mesh(
+      HERO_VS,
+      HERO_FS,
+      { ...lampUniforms, uGrid: grid },
+      { side: 2, ...(PHONE && OVER), ...more },
+      (PHONE ? -16 : -4.6) + order,
+    );
+  later(() => meshes.push(lay(S, 0)));
+  // after the first, which hides nearly all of it: drawn before, every dot of the streets was worked out twice. Pushed back a little, or from high
+  // above it would lie as near as the first
+  later(() => lay(U, 0.01, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }));
   if (PHONE)
     later(() => {
       const s = new Sheet();
