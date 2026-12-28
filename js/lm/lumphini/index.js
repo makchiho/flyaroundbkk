@@ -41,7 +41,8 @@ function* build(o) {
   yield ground.flat(o.flat);
   yield low.push(ground.lane(o.lane));
   yield low.push(ground.solid(o.solid));
-  yield grove(trees, few);
+  yield* grove(trees, few);
+  yield;
   yield beams(trees, few);
   addLamps(
     'lumphini',

@@ -1,5 +1,6 @@
 // Lettering for the signs: one sheet with every Chinese character, Thai letter and short word they use. Three things are drawn in three
 // channels: red the filled letter, green its outline as a bent glass tube, blue the haze of light round it.
+import { pace } from '../steps.js';
 import * as THREE from 'three';
 import { later } from '../../hooks.js';
 import { inStrips } from '../../strips.js';
@@ -140,7 +141,9 @@ export function paint(done) {
     c.restore();
   };
   const step = () => {
-    for (const g of want.splice(0, 12)) one(g);
+    const due = pace();
+    do one(want.shift());
+    while (want.length && !due());
     if (want.length) return later(step);
     const t = new THREE.CanvasTexture(can);
     t.flipY = false;

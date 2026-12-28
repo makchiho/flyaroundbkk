@@ -43,7 +43,7 @@ export async function init(ctx) {
 }
 export const update = (dt, eye) => watch(eye, camera);
 export default function* (k) {
-  grounds(k);
+  yield* grounds(k);
   lights(k);
   yield* avenue(k);
 }

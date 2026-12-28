@@ -69,31 +69,31 @@ export class Near {
   constructor(k) {
     this.k = k;
     this.near = true;
+    this.todo = null; // see slowly() in ../steps.js
+  }
+  on(f) {
+    this.todo ? this.todo.push(f) : f();
+    return this;
   }
   mass(P, y0, y1, style, o = {}) {
     const [roof, program] = split(P, o.roof);
-    this.k.tower(P, y0, y1, style, { ...o, roof });
-    if (program) gear(this.k, P, y1, roof, program);
-    return this;
+    this.on(() => this.k.tower(P, y0, y1, style, { ...o, roof }));
+    return program ? this.on(() => gear(this.k, P, y1, roof, program)) : this;
   }
   shell(S, style, o = {}) {
     const { pts, y } = S[S.length - 1],
       [roof, program] = split(pts, o.closed === false ? false : o.roof);
-    this.k.shell(S, style, { ...o, roof });
-    if (program) gear(this.k, pts, y, roof, program);
-    return this;
+    this.on(() => this.k.shell(S, style, { ...o, roof }));
+    return program ? this.on(() => gear(this.k, pts, y, roof, program)) : this;
   }
   flat(P, y, style, o) {
-    this.k.flat(P, y, style, o);
-    return this;
+    return this.on(() => this.k.flat(P, y, style, o));
   }
   solid(f) {
-    this.k.solid(f);
-    return this;
+    return this.on(() => this.k.solid(f));
   }
   fine(f) {
-    f(this.k);
-    return this;
+    return this.on(() => f(this.k));
   }
   far() {
     return this;

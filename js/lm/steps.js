@@ -25,3 +25,28 @@ export function all(it) {
   while (!r.done);
   return r.value;
 }
+/**
+ * f(t) puts a building up with one call of t after another, t.on(what each does): they are noted down first and then done a few at a time. What the
+ * building asks the kit for later on (k.step) waits until all of it stands, so everything comes in the order it would have come in one go
+ */
+export function* slowly(k, t, f, ms = 4) {
+  const due = pace(ms),
+    held = [];
+  t.todo = [];
+  let list = [];
+  try {
+    f(t);
+  } finally {
+    [list, t.todo] = [t.todo, null];
+    k.step = (g) => held.push(g);
+    try {
+      for (const g of list) {
+        g();
+        if (due()) yield;
+      }
+    } finally {
+      delete k.step; // the kit's own again
+      for (const g of held) k.step(g);
+    }
+  }
+}

@@ -1,6 +1,7 @@
 // The park's ground. One flat sheet covers everything inside the fence. What lies where (asphalt, paths, sand, flower beds, the shade of the
 // crowns, the light under the lamps) is painted once from the plan into three small maps, and the shader turns that into grass, fallen
 // leaves, kerbs and worn tar. The same surface is used for the palm mound, the grassy banks of the lakes, the bridge decks and the cycle lane.
+import { pace } from '../steps.js';
 import * as THREE from 'three';
 import { spent, hooks } from '../../hooks.js';
 import * as E from '../../engine.js';
@@ -237,7 +238,7 @@ const trace = (c, L, bend) => {
     c.closePath();
   }
 };
-function sheet(size, paint) {
+function* sheet(size, paint) {
   const v = document.createElement('canvas');
   v.width = v.height = size;
   const c = v.getContext('2d', { alpha: false, willReadFrequently: true });
@@ -266,7 +267,8 @@ function sheet(size, paint) {
       c.restore();
     }
   };
-  paint(c, fill);
+  yield* paint(c, fill);
+  yield;
   const t = new THREE.CanvasTexture(v);
   t.flipY = false;
   t.anisotropy = 8;
@@ -278,22 +280,30 @@ const WIDE = [0.72, 0.84, 0.62, 0.5, 0.5, 0.52, 0.4, 0.16, 0.7, 0.46, 0.44, 0.5,
 export function* paint(small, trees, lights) {
   const big = small ? 1024 : 2048,
     half = big / 2;
-  maps.tLay.value = sheet(big, (c, fill) => {
+  maps.tLay.value = yield* sheet(big, function* (c, fill) {
     fill(PLAN.ROADS, small ? '#400000' : '#f00', 5, small);
+    yield;
     fill(PLAN.PATHS, small ? '#004000' : '#0f0', 3, small);
+    yield;
     fill(PLAN.PAVED, '#00f');
+    yield;
     fill([PLAZA, disc(CIRCLE[2]), ...PANELS], '#00f');
   });
   yield;
-  maps.tBed.value = sheet(half, (c, fill) => {
+  maps.tBed.value = yield* sheet(half, function* (c, fill) {
     fill([...PLAN.SOIL, ...PITS.map((p) => disc(1.1, 12, p))], '#f00');
+    yield;
     fill(PLAN.BEDS, '#0f0');
+    yield;
     fill([disc(11.4), disc(8.8)], '#0f0');
+    yield;
     fill(PLAN.COURTS, '#00f');
   });
   yield;
-  maps.tShade.value = sheet(half, (c, fill) => {
+  maps.tShade.value = yield* sheet(half, function* (c, fill) {
+    const due = pace();
     for (const [x, y, h, k] of trees) {
+      if (due()) yield;
       const r = h * WIDE[k] * 1.05,
         g = c.createRadialGradient(x, -y, 0, x, -y, r);
       g.addColorStop(0, `rgba(150,0,0,1)`);
@@ -303,6 +313,7 @@ export function* paint(small, trees, lights) {
       c.fillRect(x - r, -y - r, 2 * r, 2 * r);
     }
     for (const [x, y, r, k] of lights) {
+      if (due()) yield;
       const g = c.createRadialGradient(x, -y, 0, x, -y, r);
       for (let i = 0; i <= 8; i++) {
         const t = i / 8;

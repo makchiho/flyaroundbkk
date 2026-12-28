@@ -10,6 +10,7 @@ import * as sathorn from './sathorn.js';
 import * as silom from './silom.js';
 import * as rama4 from './rama4.js';
 import { one, OTHERS } from './others.js';
+import { slowly } from '../steps.js';
 import { shadowsDirty } from '../../engine.js';
 import { hero } from '../../hero/index.js';
 
@@ -69,7 +70,7 @@ export default function* fine(k) {
   yield* maha.near(t);
   for (const f of [baiyoke, rainbow, ...TOWERS]) {
     try {
-      f(t);
+      yield* slowly(k, t, f);
     } catch (e) {
       console.error('silom:', f.name, e.stack || e);
     }
