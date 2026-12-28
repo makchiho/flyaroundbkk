@@ -125,6 +125,27 @@ test('the outline itself: whoever is put inside is outside afterwards', () => {
     assert.ok(inside({ x: 3 + p.off[0], z: -7 + p.off[1] }, me) < 1e-9);
   }
 });
+test('nobody walks through the legs of a player who lies on the ground', () => {
+  let least = 9,
+    back = 0;
+  for (let k = 0; k < 20; k++) {
+    const w = town(1, 100 + k, 0),
+      M = new Minds(w, 9),
+      a = w.rows();
+    a.set([0, 0, -14, 0, 0, 0, 14, 1.2, 0.3 + k / 50, 0, 0, 0], 0);
+    w.me.lies = true;
+    w.me.x = (k - 10) * 0.08;
+    run(M, w, 22, () => {
+      for (const p of M) {
+        // legs reach 1 m to one side of them, whichever way they lie
+        least = Math.min(least, Math.hypot(p.x - w.me.x, p.z - w.me.z));
+        if (p.z > 4) back = Math.max(back, 1);
+      }
+    });
+  }
+  assert.ok(least > 1.05, 'so near: ' + least);
+  assert.ok(back, 'they get past');
+});
 test('people make room for somebody on foot, and go on afterwards', () => {
   let close = 0,
     all = 0;

@@ -28,6 +28,7 @@ Kind 1: breaks the game or the picture. 2: one sees at once that something is wr
 | the same (from `player-desk`: Henri Dunant Road) | people who jumped aside stood inside each other | 2 | mended (`room` in mind.js): in the test 755 pictures before, none after |
 | the same, some seconds later | walkers who squeeze past the standing tuk-tuk overlap, 3 to 6 pairs of 37 | 3 | open, mine |
 | hats, close by (Yai Bua, Nid) | a hat vanished when its wearer stood between the lens and the player, and the bun came through the crown | 2 | mended: js/th/folk/things.js (`worn`), extras.js (`SKULL`) |
+| from `hero`: the player lies on the ground | passers-by walked through their legs | 2 | mended: 1.4 m of room (`me.lies`, js/th/folk/mind.js and index.js); in the page nobody nearer than 1.36 m; tools/test/folkmind.mjs |
 | a full market street for a film | somebody close before the lens dissolves in dots | 3 | as it is meant: they would cover the player |
 
 Not played yet: the other 84 of the cast close by, the real scenes with tools/dev/missions/live.cjs, any of this on a

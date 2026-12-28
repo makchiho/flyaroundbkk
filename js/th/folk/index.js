@@ -169,6 +169,7 @@ function sense(dt) {
     return c.y < land.at(c.x, c.z) + 40;
   }
   Object.assign(me, { x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, yaw: p.yaw, on: play.ride ? 'ride' : 'foot' });
+  me.lies = m === 'foot' && !!walk.body?.fall; // on the ground they are longer than wide
   // whoever sits in a train or a boat threatens nobody on the platform
   if (m === 'aboard' && play.ride?.kind !== 'road') Object.assign(me, { vx: 0, vz: 0, on: '' });
   if (play.ride) {

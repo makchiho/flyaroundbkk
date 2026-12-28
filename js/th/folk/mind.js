@@ -573,7 +573,9 @@ export class Minds {
       mx = rx + vx * t,
       mz = rz + vz * t,
       miss = hypot(mx, mz);
-    if (p.d < 5 && miss < 0.8 && (mv > 0.2 || p.d < 0.75)) {
+    // (whoever has fallen lies there almost two metres long: nobody walks through their legs)
+    const room = me.lies ? 1.4 : 0.8;
+    if (p.d < 5 && miss < room && (mv > 0.2 || me.lies || p.d < 0.75)) {
       if ((p.mode > 2.5 && p.mode < 3.5) || p.kneels || p.base === 'pray' || p.base === 'lap') return ZERO; // on a stool or on the knees one stays
       let sx, sz;
       if (pv > 0.3 || mv > 0.3) {
@@ -584,7 +586,7 @@ export class Minds {
           s = abs(side) < 0.08 ? -1 : side > 0 ? 1 : -1;
         ((sx = -hz * s), (sz = hx * s));
       } else ((sx = rx / (p.d || 1)), (sz = rz / (p.d || 1)));
-      const need = 0.85 - miss;
+      const need = room + 0.05 - miss;
       if (p.d < 0.6 && mv > 0.5 && p.calm < 5) this.bump(p, me); // prettier-ignore
       p.hold = 0.8;
       p.last = [p.off[0] + sx * need, p.off[1] + sz * need];
