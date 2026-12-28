@@ -103,8 +103,17 @@ export function wake() {
     3,
     () => new Worker(new URL('js/th/roadside/worker.js', document.baseURI), { type: 'module', name: 'roadside' }),
   );
-  worker.onerror = (e) => console.error('roadside', e.message);
-  worker.onmessage = ({ data }) => (data.model !== undefined ? arrived(data) : ears.get(data.id)?.(data));
+  worker.onerror = (e) => {
+    console.error('roadside', e.message);
+    worker.rest();
+    lost();
+  };
+  worker.onlost = lost;
+  worker.onmessage = ({ data }) => {
+    if (data.model !== undefined) return arrived(data);
+    if (data.err) console.error('roadside', data.err);
+    ears.get(data.id)?.(data.err ? null : data);
+  };
   if (home()) worker.postMessage({ wake: true });
 }
 hooks.shift.push((dx, dz) => {
@@ -120,7 +129,14 @@ hooks.shift.push((dx, dz) => {
   }
   at = null;
 });
-// asks the worker for something other than a model
+// The worker is gone and has left questions unanswered: the models are asked for again with the next filling, three times at most, and whoever waits
+// for something else hears null
+function lost() {
+  for (const k of kinds) if (k.asked && !k.here && (k.tries = (k.tries || 0) + 1) < 3) k.asked = k.first = false;
+  for (const f of [...ears.values()]) f(null);
+  dirty = true;
+}
+// asks the worker for something other than a model; null: no answer, ask again
 const ears = new Map();
 let asks = 0;
 export const ask = (what, move = []) =>
@@ -131,6 +147,8 @@ export const ask = (what, move = []) =>
   });
 const todo = [];
 function arrived({ model, levels, lo, hi }) {
+  if (kinds[model].here) return;
+  kinds[model].here = true;
   todo.push(() => {
     const k = kinds[model],
       made = new Map();
@@ -174,6 +192,12 @@ const want = (k, i) => {
   if (k.asked) return;
   k.asked = true;
   worker.postMessage({ model: i });
+};
+// before all others
+const hurry = (k, i) => {
+  if (k.first) return;
+  worker.postMessage({ model: i, first: true, again: k.asked });
+  k.asked = k.first = true;
 };
 /** blocks: when the copies come in the order of the squares they stand in, [{ x, z, r: their middle and reach, from, to, range }, ...] */
 export function set(key, { kinds: K, rows, blocks = null }) {
@@ -254,9 +278,7 @@ export function stands(x, z, r = 25) {
         const k = kinds[K[i]];
         if (k.levels || Math.hypot(rows[i * ROW] - x, rows[i * ROW + 2] - z) > r) continue;
         all = false;
-        if (k.first) continue;
-        worker.postMessage({ model: K[i], first: true, again: k.asked });
-        k.asked = k.first = true;
+        hurry(k, K[i]);
       }
     }
   return all;
@@ -285,6 +307,8 @@ function fill(eye, up) {
   for (const L of lists) L.n = 0;
   late.length = 0;
   stats.copies = 0;
+  let close = 40, // what is missing right beside the eye goes before what is 200 m away
+    missing = -1;
   const near = [];
   for (const c of cells.values())
     for (const b of c.blocks) {
@@ -306,6 +330,7 @@ function fill(eye, up) {
       if (d > range || c.gone?.[j]) continue;
       if (!k.levels) {
         want(k, no);
+        if (d < close) ((close = d), (missing = no));
         continue;
       }
       const s = far * ease * (k.keen || 1),
@@ -325,6 +350,7 @@ function fill(eye, up) {
       put(B, R, i, l.at + l.big * BIG, l.small, SMALL, shrink);
     }
   }
+  if (missing >= 0) hurry(kinds[missing], missing);
   SA.coarse = SA.n;
   SB.coarse = SB.n;
   for (let j = 0; j < late.length; j += 4) {
