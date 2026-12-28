@@ -19,7 +19,10 @@ registerHooks({
       return { url: js(`const any = () => [0, 0, 1, 1];
 export const UV = new Proxy({}, { get: (_, k) => (k === 'strip' || k === 'map' || k === 'tickets' || k === 'vending' ? [0, 0, 1, 1] : any) });`), shortCircuit: true }; // prettier-ignore
     if (own && n.endsWith('/people.js'))
-      return { url: js('export const lead = () => {}, strideOf = () => 1, outfitOf = () => 0;'), shortCircuit: true };
+      return {
+        url: js('export const leadFrom = () => {}, strideParts = () => ({ size: 1, root: 1, sway: 1 }), outfitOf = () => 0;'),
+        shortCircuit: true,
+      };
     return next(n, c);
   },
   load: (u, c, next) => {

@@ -85,7 +85,7 @@ export function* build(P) {
   // ---- the terrace, the great prang, four small ones ----
   P.part('terrace', { near: 320 }, function* (g) {
     old(g, 0.05, 0.55);
-    yield* worn(g, square(33.4), [[0.3, 0], [0.3, 0.3], [0.05, 0.42], [0, 1.1], [0.16, 1.18], [0.16, FLOOR]], { seed: 5, wear: 0.16, lid: false }); // prettier-ignore
+    yield* worn(g, square(33.4), [[0.3, 0], [0.3, 0.3], [0.05, 0.42], [0, 1.1], [0.16, 1.18], [0.16, FLOOR]], { seed: 5, wear: 0.16, lid: 'kerb' }); // prettier-ignore
     g.ink('bricks', 0x92573f, { age: 0.9 }).flat(square(33), FLOOR - 0.06);
     old(g, 0.05, 0.45);
     for (let i = 0; i < 4; i++) for (const x of i % 2 ? [0] : [-8, 8]) g.at(0, 0, 0, i * 90, 1, (g) => g.at(x, 0, 16.7, 0, 1, (g) => wornStair(g, 2.4, FLOOR, 1.9, { seed: i + x, rise: 0.23, cheeks: 0.4 }))); // prettier-ignore
@@ -131,7 +131,7 @@ export function* build(P) {
         const parts = way ? [[-9.7, -1.4], [1.4, 9.7]] : [[-9.7, 9.7]]; // prettier-ignore
         for (const [k, [p, q]] of parts.entries()) {
           g.push().move(x + (p + q) / 2, 0, M);
-          yield* worn(g, square(q - p, 5.4), [[0.16, 0], [0.16, 0.28], [0, 0.36], [0, 0.82], [0.12, 0.88], [0.12, HALL]], { seed: seed + k * 7, lid: false }); // prettier-ignore
+          yield* worn(g, square(q - p, 5.4), [[0.16, 0], [0.16, 0.28], [0, 0.36], [0, 0.82], [0.12, 0.88], [0.12, HALL]], { seed: seed + k * 7, lid: 'kerb' }); // prettier-ignore
           g.ink('brick', 0x95583c, { p: 0.06, q: 0.7, age: 0.8 }).flat(square(q - p, 5.3), HALL - 0.05);
           g.pop();
         }
@@ -187,7 +187,7 @@ export function* build(P) {
   P.part('ordination hall', { near: 260, close: 24 }, function* (g) {
     g.push().move(0, 0, 67.4);
     old(g, 0.1, 0.6);
-    yield* worn(g, square(20.4, 46.8), [[0.2, 0], [0.2, 0.35], [0, 0.45], [0, 0.85], [0.15, 0.92], [0.15, 1.1]], { seed: 71, lid: false, wear: 0.15 }); // prettier-ignore
+    yield* worn(g, square(20.4, 46.8), [[0.2, 0], [0.2, 0.35], [0, 0.45], [0, 0.85], [0.15, 0.92], [0.15, 1.1]], { seed: 71, lid: 'kerb', wear: 0.15 }); // prettier-ignore
     g.ink('lawn', 0x6b7a38, { p: 0.35, age: 0.4 }).flat(square(20), 1.02);
     g.ink('lawn', 0x6b7a38, { p: 0.35, age: 0.4 }).flat([[10, 23.2], [10, -23.2], [-10, -23.2], [-10, 23.2]], 1.03); // prettier-ignore
     old(g, 0.14, 0.45);
@@ -200,7 +200,7 @@ export function* build(P) {
         [0, 1.42],
         [0, 1.85],
       ],
-      { seed: 72, lid: false },
+      { seed: 72, lid: 'kerb' },
     );
     g.ink('brick', 0x95583c, { p: 0.05, q: 0.75, age: 0.85 }).flat(square(14.4, 36.8), 1.8);
     old(g, 0.05, 0.45);
@@ -291,7 +291,7 @@ export function* build(P) {
         [0, 0.36],
         [0, 0.72],
       ],
-      { seed: 120, lid: false, wear: 0.15 },
+      { seed: 120, lid: 'kerb', wear: 0.15 },
     );
     g.ink('lawn', 0x6b7a38, { p: 0.35, age: 0.4 }).flat(square(10.2, 42.2), 0.66);
     const r = dice(121);

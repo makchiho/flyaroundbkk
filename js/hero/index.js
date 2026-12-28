@@ -3,7 +3,7 @@
 import { G, Q, camera, dbg, shadowsDirty } from '../engine.js';
 import { apart, hooks, later, from, making, owned, places } from '../hooks.js';
 import { home } from '../land/frame.js';
-import { heroData } from './list.js';
+import { heroData, ASTRAY } from './list.js';
 import { Styles } from './style.js';
 import { presets } from './styles.js';
 import { Field } from './pool.js';
@@ -54,7 +54,11 @@ export async function init(ctx) {
   // buildings that a block models although they stand in another block's list
   sys.claimed = new Set(mods.flatMap((m) => m.claims || []));
   const build = (n, i) => {
-    const k = (hero.kits[n] = new Kit(n, data[n], sys)),
+    const k = (hero.kits[n] = new Kit(
+        n,
+        data[n].filter((b) => !ASTRAY.includes(b.id)),
+        sys,
+      )),
       L = data[n];
     k.at = [0, 1].map((c) => L.reduce((s, b) => s + b.c[c], 0) / L.length); // its middle, metres east and north
     // each block is a place of its own, so the nearest is finished before the next is begun
@@ -101,7 +105,8 @@ let again = false, // they are being built once more. The first time nothing is 
   last = null, // the kit that was finished last
   since = 0;
 apart.wait = () => {
-  if (last && (last.gone || last.sent() || performance.now() - since > PATIENCE)) last = null;
+  // (behind the loading screen nothing is drawn, so nothing would ever be taken: there only the few blocks in the first picture are built)
+  if (last && (Q.early || last.gone || last.sent() || performance.now() - since > PATIENCE)) last = null;
   return last && last.place;
 };
 // Builds one block with its kit in small bites: f(k) or function*(k)

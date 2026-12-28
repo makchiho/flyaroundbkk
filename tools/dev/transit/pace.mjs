@@ -40,22 +40,23 @@ tr.timed((name)=>{const t=performance.now();if(name===''){k=0}else{const q=name=
 for(let i=-120;i<${n};i++){on=i>=0;x+=Math.sin(a)*P[3]/60;z-=Math.cos(a)*P[3]/60;c.set(x,Math.max(g,land.at(x,z),land.water(x,z)??-99)+P[2],z);T.clock+=1/60;const t=performance.now();B.mods.transit.update(1/60,c);if(on)all.push(performance.now()-t);await new Promise(r=>setTimeout(r,on&&i%4?0:4))}
 tr.timed(null);const f=(v)=>{v.sort((p,q)=>p-q);return [v[v.length>>1],v[Math.floor(v.length*.99)],v[v.length-1]].map(q=>+q.toFixed(2))};
 return JSON.stringify({all:f(all),by:Object.entries(by).map(([q,v])=>[q,...f(v)]).sort((p,q)=>q[1]-p[1]||q[2]-p[2]),stat:tr.transit.stat})`;
-for (const name of names) {
-  const t = await run(js(PLACES[name]));
-  let d;
-  try {
-    d = JSON.parse(
-      JSON.parse(
-        t
-          .slice(0, t.lastIndexOf('"') + 1)
-          .split('\n')
-          .find((l) => l.startsWith('"')),
-      ),
-    );
-  } catch {
-    console.log(name, t.slice(0, 400));
-    continue;
+if (process.argv[1]?.endsWith('pace.mjs'))
+  for (const name of names) {
+    const t = await run(js(PLACES[name]));
+    let d;
+    try {
+      d = JSON.parse(
+        JSON.parse(
+          t
+            .slice(0, t.lastIndexOf('"') + 1)
+            .split('\n')
+            .find((l) => l.startsWith('"')),
+        ),
+      );
+    } catch {
+      console.log(name, t.slice(0, 400));
+      continue;
+    }
+    console.log(name.padEnd(13), d.all.join(' / '), JSON.stringify(d.stat));
+    for (const [q, ...v] of d.by) if (v[0] >= 0.03 || v[1] >= 0.3 || v[2] >= 3) console.log('   ', q.padEnd(34), v.join(' / '));
   }
-  console.log(name.padEnd(13), d.all.join(' / '), JSON.stringify(d.stat));
-  for (const [q, ...v] of d.by) if (v[0] >= 0.03 || v[1] >= 0.3 || v[2] >= 3) console.log('   ', q.padEnd(34), v.join(' / '));
-}

@@ -20,6 +20,7 @@ Run by name before a push that touches any of this: `rail-folk station-ways walk
 
 ## Tools
 
+- `node tools/dev/eyes/minute.cjs FOLDER OUT.json [--phone] [--slow 4] [--step --late]`: a stranger's first minute on a slow line, file by file; what came of it: `docs/thailand/fast/eyes.md`.
 - `HOUR=11 tools/dev/eyes/ordinary.sh NAME [place ...]`: walks through ordinary streets, not the famous ones; pictures in `$THAI/shots/ordinary`.
 
 Stairs of the walkway: `data/hero-ground.json` stays as it is; where a foot was in the road, `js/hero/stairs.js` says where the stair stands instead.

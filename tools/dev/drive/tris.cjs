@@ -1,4 +1,5 @@
-// What the vehicles add to one picture: draw calls and triangles in all its passes, by model and by distance, beside those of the whole picture.
+// What the vehicles add to one picture: draw calls and triangles in all its passes, by model and by distance, beside those of the whole picture
+// (that total is too high: shapes drawn in stretches, js/stretch.js, are counted whole; tools/dev/fast/bench.cjs has the true one).
 //   node tools/dev/drive/tris.cjs CHECKOUT [--at E,N in metres] [--yaw 0] [--hour 18] [--slim] [--top 40]
 const { chromium } = require('playwright'),
   a = process.argv.slice(2),

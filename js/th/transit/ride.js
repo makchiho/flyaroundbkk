@@ -4,6 +4,7 @@
 //
 //   aboard(trip, { part, x, z, seat })   trip: what train() or boat() make
 //   transit.menu(), transit.board(id), transit.around(x, z, r)   for the page "Trains and boats" of the interface
+import { len } from '../../play/len.js';
 import { play, solid, camera } from '../../play/index.js';
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
@@ -12,7 +13,7 @@ import { O } from '../../land/frame.js';
 import { CARS } from './cars.js';
 import { consist } from './consist.js';
 import { KINDS } from './lines.js';
-import { HEAD } from './water.js';
+import { HEAD, moored } from './water.js';
 import { placeBoat, level } from './afloat.js';
 import { world as placeIn, matrix, lean } from './axes.js';
 import * as journey from './journey.js';
@@ -23,7 +24,7 @@ import { giveWay, look } from './aloft.js';
 import { NAME as LAKE } from './lake.js';
 import { emit } from './many.js';
 import { transit, flights, placeCar, poolFor, passing, hold, railTop, rise, houseAt } from './index.js';
-const { cos, sin, abs, max, min, PI, hypot } = Math,
+const { cos, sin, abs, max, min, PI } = Math,
   UP = 1.6, // eyes of who stands, and of who sits, above the floor and the seat
   SAT = 0.74, // (a seat under a low roof has its own: sat)
   FORE = 0.16,
@@ -89,7 +90,7 @@ export function boat(v, no, way) {
     get to() {
       const ends = this.way > 0 ? [S[S.length - 1], S[0]] : [S[0], S[S.length - 1]];
       // for the first half of its stay at the end of its way it still counts as coming: whoever gets on there goes back
-      return S.length > 1 && abs(W.v) < 0.05 && hypot(ends[0].E - W.E, ends[0].N - W.N) < 12 ? ends[1] : ends[0];
+      return S.length > 1 && abs(W.v) < 0.05 && len(ends[0].E - W.E, ends[0].N - W.N) < 12 ? ends[1] : ends[0];
     },
     parts: [{ name: v.trade.model, model: m, at: 0, turned: false }],
     when(t) {
@@ -101,7 +102,7 @@ export function boat(v, no, way) {
     place: (i, w, out) => Object.assign(out, w),
     here(w) {
       if (abs(w.v) > 0.05) return null;
-      return S.find((q) => hypot(q.E - w.E, q.N - w.N) < 12) ?? null;
+      return moored(S, w.E, w.N);
     },
     ahead: (t) => v.ahead(no, W.way, t),
     next: (q, t) => v.arrivals(q, t, 4).filter((a) => S.length < 3 || a.way === way).map((a) => ({ in: a.in, trip: () => boat(v, a.no, a.way) })), // prettier-ignore
@@ -188,7 +189,7 @@ export function draw(eye, t) {
 flights.push((E0, N0, r, t, f) => {
   if (me.trip?.kind !== 'plane') return;
   const w = me.trip.when(t);
-  if (w && hypot(w.E - E0, w.N - N0) < r) f('plane', me.trip.line, me.trip.no, 1, { ...w, kind: 'j' });
+  if (w && len(w.E - E0, w.N - N0) < r) f('plane', me.trip.line, me.trip.no, 1, { ...w, kind: 'j' });
 });
 /** gets on the next flight there, at a window */
 export function fly(a, b) {
@@ -207,7 +208,7 @@ export function fly(a, b) {
 const airport = (x, z) => {
   const E = x + O.x,
     N = -(z + O.z);
-  return transit.fields?.find((f) => hypot(f.E - E, f.N - N) < 3500 && journey.serves(f)) ?? null;
+  return transit.fields?.find((f) => len(f.E - E, f.N - N) < 3500 && journey.serves(f)) ?? null;
 };
 
 // ---- where one is in there ----
@@ -266,14 +267,14 @@ function through(x, z) {
 }
 function walk(dt) {
   const [r, f] = play.input.move;
-  const v = (play.input.run ? 2.6 : 1.35) * min(1, hypot(r, f));
+  const v = (play.input.run ? 2.6 : 1.35) * min(1, len(r, f));
   me.step += v * dt;
   me.speed = v;
   // the doors shut: whoever stands in them steps back in
   if (part().model.slides && abs(me.z) > SHUT && me.z * me.trip.open(part(), now, hold()) <= 0)
     me.z -= Math.sign(me.z) * min(dt * 1.5, abs(me.z) - SHUT + 0.01);
   if (!v) return;
-  const l = hypot(r, f),
+  const l = len(r, f),
     yaw = view.yaw,
     // over the ground, then in the axes of the carriage
     wx = (sin(yaw) * f + cos(yaw) * r) / l,
@@ -299,7 +300,7 @@ function walk(dt) {
   }
   // round the posts
   for (const x of p.model.posts ?? [])
-    if (hypot(me.x - x, me.z) < 0.27) me.z = Math.sign(me.z || r || 1) * Math.sqrt(0.0729 - (me.x - x) ** 2);
+    if (len(me.x - x, me.z) < 0.27) me.z = Math.sign(me.z || r || 1) * Math.sqrt(0.0729 - (me.x - x) ** 2);
   through(me.x, me.z);
 }
 const SHUT = 0.95; // so far from the middle one stands clear of the doors
@@ -316,7 +317,7 @@ export function doorNear(x, y, z, reach, t) {
       trip.place(i, w, at);
       const dx = x - (at.E - O.x),
         dz = z - (-at.N - O.z);
-      if (hypot(dx, dz) > p.model.half + 6) return;
+      if (len(dx, dz) > p.model.half + 6) return;
       if (trip.kind === 'boat') {
         // over the side, wherever the pier is
         const c = cos(at.a),
@@ -329,7 +330,7 @@ export function doorNear(x, y, z, reach, t) {
       }
       for (const [u, v] of doorsOf(p, trip.open?.(p, w, t))) {
         const q = world(u, p.model.floor, v * 1.25),
-          d = hypot(q[0] - x, q[2] - z);
+          d = len(q[0] - x, q[2] - z);
         if (d < reach + 0.4 && abs(q[1] - y) < 2.6 && (!best || d < best.d)) best = { trip, part: i, x: u, z: v, d }; // prettier-ignore
       }
     });
@@ -349,7 +350,7 @@ function outOf() {
   const p = part();
   if (me.trip.beside) return me.trip.beside();
   if (me.trip.kind === 'boat') {
-    const q = me.trip.here(now) ?? me.trip.line.stations.reduce((a, b) => (hypot(a.E - at.E, a.N - at.N) < hypot(b.E - at.E, b.N - at.N) ? a : b)); // prettier-ignore
+    const q = me.trip.here(now) ?? me.trip.line.stations.reduce((a, b) => (len(a.E - at.E, a.N - at.N) < len(b.E - at.E, b.N - at.N) ? a : b)); // prettier-ignore
     const r = q.jetty + (me.trip.line.kind === 'car' ? -4 : HEAD - 2.6),
       E = q.E0 + cos(q.out) * r,
       N = q.N0 + sin(q.out) * r,
@@ -358,7 +359,7 @@ function outOf() {
     return { x, z, y: solid.ground(x, z, level(E, N) + 2.5).y, yaw: view.yaw };
   }
   const open = me.trip.open?.(p, now, hold()) || 0,
-    doors = doorsOf(p, open || 1).sort((a, b) => hypot(a[0] - me.x, a[1] - me.z) - hypot(b[0] - me.x, b[1] - me.z)),
+    doors = doorsOf(p, open || 1).sort((a, b) => len(a[0] - me.x, a[1] - me.z) - len(b[0] - me.x, b[1] - me.z)),
     x = doors.length ? doors[0][0] : me.x,
     // where one looks, if there is a platform there; else the other side
     sides = p.model.slides && open ? [open] : me.z < 0 ? [-1, 1] : [1, -1];
@@ -385,7 +386,7 @@ export function aboard(trip, how = {}) {
     for (const r of rects(p)) {
       const x = max(r[0] + 0.02, min(r[2] - 0.02, me.x)),
         z = max(r[1] + 0.02, min(r[3] - 0.02, me.z)),
-        d = hypot(x - me.x, z - me.z);
+        d = len(x - me.x, z - me.z);
       if (!b || d < b[2]) b = [x, z, d];
     }
     [me.x, me.z] = b;
@@ -487,16 +488,32 @@ export function sleep(q) {
     { en: q.en, th: q.th },
   );
 }
+// the outer end of a pier, looking over the water
+const head = (q) => {
+  const r = q.jetty + (q.line.kind === 'car' ? -4 : HEAD - 2.6);
+  return { E: q.E0 + cos(q.out) * r, N: q.N0 + sin(q.out) * r, yaw: PI / 2 - q.out, y: level(q.E, q.N) + 0.7 };
+};
+/** the pier of that name near E, N (the map has it a street further back), or null: { E, N, yaw, y } */
+function pierAt(E, N, name) {
+  const word = (name || '').toLowerCase();
+  let best = null,
+    d = 300;
+  for (const l of transit.boats || [])
+    for (const q of l.stations) {
+      const e = len(q.E - E, q.N - N);
+      if (q.jetty !== undefined && e < d && (word.startsWith(q.en.toLowerCase()) || (e < 60 && /\bpier\b/.test(word))))
+        ((best = q), (d = e));
+    }
+  return best && head(best);
+}
 /** on foot to the platform or pier of a station */
 export function put(q) {
   let E = q.E,
     N = q.N,
     yaw = 0,
     y = 0;
-  if (q.line?.water) {
-    const r = q.jetty + (q.line.kind === 'car' ? -4 : HEAD - 2.6);
-    ((E = q.E0 + cos(q.out) * r), (N = q.N0 + sin(q.out) * r), (yaw = PI / 2 - q.out), (y = level(q.E, q.N) + 0.7));
-  } else {
+  if (q.line?.water) ({ E, N, yaw, y } = head(q));
+  else {
     const l = q.line,
       p = [0, 0, 0, 0, 0];
     l.course.at(q.s, p);
@@ -565,18 +582,25 @@ play.mode_('aboard', {
           middle = from.length / 2;
         // the one with the best view, near the middle of the carriage
         me.seat = from.reduce(
-          (a, q, i) => ((q.score = (q.view ?? 0.5) - Math.abs(i - middle) * 0.02) > (a?.score ?? -9) ? q : a),
+          (a, q, i) =>
+            (q.score = (q.view ?? 0.5) - Math.abs(i - middle) * 0.02 + (T.kind === 'boat' ? abs(q.hip[2]) * 0.6 : 0)) >
+            (a?.score ?? -9)
+              ? q
+              : a,
           null,
         );
         me.want = null;
         // on a boat's bench that looks astern one looks out over the wake, not at the wall behind it
         if (T.kind === 'boat' && me.seat.f < 0) camera.cut(PI / 2 - at.a + PI);
+        // on one that looks ahead over the side to the river: straight on there are seats and a roof, on an upright phone nothing else
+        else if (T.kind === 'boat' && !me.seat.side && abs(me.seat.hip[2]) > 0.6)
+          camera.cut(PI / 2 - at.a + Math.sign(me.seat.hip[2]) * (globalThis.innerHeight > globalThis.innerWidth ? 1.05 : 0.7));
       }
     }
     if (!me.seat) {
       walk(dt);
       if (play.mode !== 'aboard') return; // out by the open door
-    } else if (T.kind !== 'road' && hypot(...play.input.move) > 0.6 && me.sat > 0.6) up();
+    } else if (T.kind !== 'road' && len(...play.input.move) > 0.6 && me.sat > 0.6) up();
     me.sat = (me.sat ?? 0) + dt;
     T.place(me.part, now, at);
     // two sat down on one seat at the same moment: one of them moves up
@@ -672,7 +696,7 @@ function up() {
   for (const r of rects(p)) {
     const x = max(r[0] + 0.05, min(r[2] - 0.05, s.hip[0] + (s.f || 0) * 0.2)),
       z = max(r[1] + 0.05, min(r[3] - 0.05, s.hip[2])),
-      d = hypot(x - s.hip[0], z - s.hip[2]);
+      d = len(x - s.hip[0], z - s.hip[2]);
     if (!b || d < b[2]) b = [x, z, d];
   }
   if (b) [me.x, me.z] = b;
@@ -689,7 +713,7 @@ function offer() {
   if (h || (T.kind === 'train' && stands(now.v))) {
     const near = me.seat
       ? null
-      : doorsOf(p, T.open?.(p, now, hold())).find((d) => hypot(d[0] - me.x, d[1] - me.z) < (T.kind === 'boat' ? 3 : 1.4));
+      : doorsOf(p, T.open?.(p, now, hold())).find((d) => len(d[0] - me.x, d[1] - me.z) < (T.kind === 'boat' ? 3 : 1.4));
     if (near) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: h?.en ? { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` } : { en: 'Get off', th: 'ลง' }, go: () => leave() }; // prettier-ignore
   }
   // on the street it stops where one likes
@@ -697,10 +721,12 @@ function offer() {
     if (stands(now.v)) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', go: () => leave() };
     return T.asks ? { id: 'stop', d: 0, en: 'Ask to stop here', th: 'จอดด้วย', go: () => (T.asks?.(), (T.asks = null)) } : null;
   }
+  // at a stop whoever sits wants to get off, or sits on; to walk about one just walks
+  if (me.seat && h?.en) return { id: 'off', d: 0, en: 'Get off', th: 'ลง', say: { en: `Get off: ${h.en}`, th: `ลงที่${h.th}` }, go: () => leave() }; // prettier-ignore
   if (me.seat) return { id: 'stand', d: 0, en: 'Stand up', th: 'ลุกขึ้น', go: up };
   let best = null;
   for (const s of seats()) {
-    const d = hypot(s.hip[0] - me.x, s.hip[2] - me.z);
+    const d = len(s.hip[0] - me.x, s.hip[2] - me.z);
     // the nearest one towards which one looks
     const a = view.yaw - (PI / 2 - at.a),
       ahead = (s.hip[0] - me.x) * cos(a) + (s.hip[2] - me.z) * sin(a);
@@ -724,6 +750,34 @@ play.use('transit', (m, reach) => {
   };
 });
 
+// on a pier from which nothing goes for a while: what the page of trains and boats can do as well, offered where one waits
+let next = null, // { q, d, until }: asked anew every second
+  told = null; // the pier where one has been told how long it takes
+play.use('wait', (m) => {
+  if (!transit.ready || asleep || play.ride) return null;
+  const E = m.x + O.x,
+    N = -(m.z + O.z);
+  for (const l of transit.boats || [])
+    for (const q of l.stations) {
+      if (q.jetty === undefined || len(q.E0 - E, q.N0 - N) > q.jetty + 40) continue;
+      const h = head(q);
+      if (len(h.E - E, h.N - N) > 7 || abs(h.y - m.y) > 1.6) continue;
+      const t = transit.time();
+      if (next?.q !== q || t > next.until || t < next.until - 1) next = { q, d: l.departures(q, t, 3).filter((d) => d.train.to)[0], until: t + 1 }; // prettier-ignore
+      const { d } = next;
+      if (!d || d.in < 45) return null; // it can be seen coming
+      if (!under(q, d.way)) {
+        const m = Math.max(1, Math.round(d.in / 60));
+        if (told !== q) play.tell('hint', { en: `The next boat comes in ${m} min`, th: `เรือเที่ยวถัดไปอีก ${m} นาที` }, 5);
+        told = q;
+        return null;
+      }
+      const { to } = d.train;
+      return { id: 'wait', d: 2.3, en: 'Take the next boat', th: 'ขึ้นเรือเที่ยวถัดไป', say: { en: `Next boat to ${to.en}`, th: `เรือเที่ยวถัดไป ${to.th}` }, go: () => straight(q, d.way) }; // prettier-ignore
+    }
+  return null;
+});
+
 // at every gate one flight, always the same: whoever stands before it can get on
 play.use('gate', (m, reach) => {
   if (!transit.ready || asleep || play.mode !== 'foot') return null;
@@ -731,7 +785,7 @@ play.use('gate', (m, reach) => {
   if (!f) return null;
   const E = m.x + O.x,
     N = -(m.z + O.z),
-    i = f.stands.findIndex((s) => hypot(s.at[0] - E, s.at[1] - N) < 26),
+    i = f.stands.findIndex((s) => len(s.at[0] - E, s.at[1] - N) < 26),
     to = i < 0 ? [] : journey.flightsFrom(transit.fields, f);
   if (!to.length) return null;
   const b = to[i % to.length];
@@ -746,7 +800,7 @@ const stationOf = (id) => {
   return null;
 };
 // stations of several lines at the same place are one
-const group = (q) => all().flatMap((l) => (l.course || l.water ? l.stations.filter((p) => p === q || (p.en === q.en && hypot(p.E - q.E, p.N - q.N) < 700)) : [])); // prettier-ignore
+const group = (q) => all().flatMap((l) => (l.course || l.water ? l.stations.filter((p) => p === q || (p.en === q.en && len(p.E - q.E, p.N - q.N) < 700)) : [])); // prettier-ignore
 /** what leaves there next: [{ line, name, to, in }] */
 function departures(id, n = 6) {
   const q = stationOf(id),
@@ -770,7 +824,7 @@ function around(x, z, r = 1500) {
   for (const l of all())
     for (const q of l.stations) {
       if (q.E === undefined) continue;
-      const d = hypot(q.E - E, q.N - N);
+      const d = len(q.E - E, q.N - N);
       if (d < r && !out.some((o) => o.en === q.en)) out.push({ id: `${l.id}/${q.i}`, th: q.th, en: q.en, d, q });
     }
   return out.sort((a, b) => a.d - b.d);
@@ -778,15 +832,35 @@ function around(x, z, r = 1500) {
 // not waiting: into the one that left there last and is still under way
 function straight(p, way) {
   const l = p.line,
-    t = transit.time(),
-    make = (no) => (l.water ? boat(l, no, way) : train(l, no, way)),
-    back = l.water ? l.round : 5400;
-  const gone = l
-    .departures(p, t - back, 40)
-    .filter((d) => d.way === way && d.at < t - 20 && d.train.kind !== 'freight')
-    .reverse()
-    .find((d) => (l.water ? l.where(d.no, t)[0] === way : l.where(d.no, way, t)));
-  if (gone) doze(() => aboard(make(gone.no), { seat: true }), { en: l.water ? l.en : `To ${gone.train.to.en}`, th: l.water ? l.th : `ไป${gone.train.to.th}` }); // prettier-ignore
+    r = under(p, way);
+  if (r) doze(() => aboard(l.water ? boat(l, r.no, way) : train(l, r.no, way), { seat: true }), { en: l.water ? l.en : `To ${r.to.en}`, th: l.water ? l.th : `ไป${r.to.th}` }); // prettier-ignore
+}
+/** the one that has left p that way and is not there yet, for a boat else the next that is on its way to p: { no, to }, or null */
+function under(p, way) {
+  const l = p.line,
+    t = transit.time();
+  if (!l.water) {
+    const d = l
+      .departures(p, t - 5400, 40)
+      .filter((d) => d.way === way && d.at < t - 20 && d.train.kind !== 'freight')
+      .reverse()
+      .find((d) => l.where(d.no, way, t));
+    return d ? { no: d.no, to: d.train.to } : null;
+  }
+  // (a boat goes to and fro all day: the one that left last may long since have turned round and begin again at the other end)
+  let past = null,
+    next = null;
+  for (let no = 0; no < l.boats; no++) {
+    if (l.where(no, t)[0] !== way) continue;
+    const A = l.ahead(no, way, t),
+      here = A.find((c) => c.station === p),
+      left = A.at(-1)?.in ?? 0;
+    if (here) {
+      if (!next || here.in < next.in) next = { no, in: here.in };
+    } else if (left > 25 && (!past || left > past.left)) past = { no, left };
+  }
+  const q = past ?? (next && next.in < 600 ? next : null);
+  return q && { no: q.no, to: l.train(q.no, way).to };
 }
 // at the stations where the floating train calls
 function toLake(s) {
@@ -832,7 +906,7 @@ function menu() {
   if (!s) return coaches;
   const seen = new Set();
   return departures(s.id, 8)
-    .filter((q) => q.in > 70 && !seen.has(q.to.en) && seen.add(q.to.en))
+    .filter((q) => q.in > 70 && !seen.has(q.to.en) && under(q.p, q.d.way) && seen.add(q.to.en))
     .slice(0, 3)
     .map((q) => ({
       label: { en: `Ride to ${q.to.en} now`, th: `ไป${q.to.th}เลย` },
@@ -841,7 +915,7 @@ function menu() {
     .concat(toLake(s))
     .concat(coaches);
 }
-Object.assign(transit, { fly, flight, board: departures, around, menu, doorNear, aboard, me, riding: () => (me.trip ? { trip: me.trip, at, now } : null) }); // prettier-ignore
+Object.assign(transit, { fly, flight, board: departures, around, pierAt, menu, doorNear, aboard, me, riding: () => (me.trip ? { trip: me.trip, at, now } : null) }); // prettier-ignore
 play.transit = transit;
 /** once a frame, also when nobody rides */
 // The name of the stop stays for three seconds after one has got off, and goes at once when one walks on. The page itself gives words more time
@@ -860,7 +934,7 @@ function unname(dt) {
     return;
   }
   if (!named.off) ((named.x = x), (named.z = z));
-  if ((named.off += dt) > 3 || hypot(x - named.x, z - named.z) > 1.2) (play.tell('hint', '', 0), (named = null));
+  if ((named.off += dt) > 3 || len(x - named.x, z - named.z) > 1.2) (play.tell('hint', '', 0), (named = null));
 }
 export const update = (dt) => (dream(dt), unname(dt));
 
@@ -876,7 +950,7 @@ play.movers.push((x, z, r, out) => {
       const m = line.boat,
         X = w.E - O.x,
         Z = -w.N - O.z;
-      if (hypot(X - x, Z - z) < r + m.half) out.push({ x: X, z: Z, y0: w.h - 1, y1: w.h + m.floor + (m.floor > 3 ? 0 : 0.2), yaw: w.a, hl: m.half * 0.96, hw: m.side * 0.94, v: w.v, id: line.id + no }); // prettier-ignore
+      if (len(X - x, Z - z) < r + m.half) out.push({ x: X, z: Z, y0: w.h - 1, y1: w.h + m.floor + (m.floor > 3 ? 0 : 0.2), yaw: w.a, hl: m.half * 0.96, hw: m.side * 0.94, v: w.v, id: line.id + no }); // prettier-ignore
       return;
     }
     const con = consist(line, line.kindOf(no), no, way);
@@ -886,7 +960,7 @@ play.movers.push((x, z, r, out) => {
       placeCar(line, way, w.s, c.at, M.bogies, W2);
       const X = W2.E - O.x,
         Z = -W2.N - O.z;
-      if (hypot(X - x, Z - z) > r + M.half) continue;
+      if (len(X - x, Z - z) > r + M.half) continue;
       out.push({
         x: X,
         z: Z,

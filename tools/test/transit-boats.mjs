@@ -1,7 +1,7 @@
 // Boats on schedule, without pictures: node tools/test/transit-boats.mjs
 import { readFile } from 'node:fs/promises';
 import { water } from './city.mjs';
-import { readWater, clear } from '../../js/th/transit/water.js';
+import { readWater, clear, moored } from '../../js/th/transit/water.js';
 import { BOATS } from '../../js/th/transit/boats.js';
 import { POSTS, mooring, doing, bollard, pieces, whistled } from '../../js/th/transit/rope.js';
 const base = new URL('../../js/th/transit/data/', import.meta.url),
@@ -197,6 +197,26 @@ for (const v of V) {
     ok(stops > 0 && long >= stops, v.id, long, 'long whistles at', stops, 'stops');
   }
   console.log('rope: held', held / 4, 's, bollard at most', far.toFixed(1), 'm away, at most', most, 'pieces');
+}
+// at every call one can get off: the boat lies at that pier, and at no other
+{
+  let n = 0;
+  for (const v of V)
+    for (const c of v.calls) {
+      const w = v.where(0, v.phase + (c.come + c.go) / 2),
+        p = v.place(w[0], w[1]);
+      n++;
+      ok(
+        moored(v.stations, p.E, p.N) === c.station,
+        v.id,
+        c.station.en,
+        'way',
+        c.way,
+        'lies at',
+        moored(v.stations, p.E, p.N)?.en ?? 'no pier',
+      );
+    }
+  console.log(n, 'calls where one can get off');
 }
 void BOATS;
 console.log(bad ? `${bad} faults` : 'all well');

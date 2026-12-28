@@ -31,7 +31,7 @@ export function* build(P) {
   P.part('great prang', { near: 420, close: 34 }, function* (g) {
     g.push().move(PRANG[0], 0, PRANG[1] + 0.5);
     old(g, 0.12, 0.5, 0.85);
-    yield* worn(g, square(43.8, 45.2), [[0.2, 0], [0.2, 0.3], [0, 0.4], [0, 0.72], [0.12, 0.8], [0.12, COURT]], { seed: 1501, lid: false, wear: 0.12, cell: 1.2 }); // prettier-ignore
+    yield* worn(g, square(43.8, 45.2), [[0.2, 0], [0.2, 0.3], [0, 0.4], [0, 0.72], [0.12, 0.8], [0.12, COURT]], { seed: 1501, lid: 'kerb', wear: 0.12, cell: 1.2 }); // prettier-ignore
     g.ink('brick', 0x95604a, { p: 0.06, q: 0.7, age: 0.9 }).flat(square(43.6, 45), COURT - 0.04);
     old(g, 0.05, 0.5);
     for (const x of [-9, 9]) g.at(x, 0, 22.6, 0, 1, (g) => wornStair(g, 2.6, COURT, 1.6, { seed: 1503 + x, cheeks: 0.35, rise: 0.22 }));
@@ -71,7 +71,7 @@ export function* build(P) {
         const a = e > 0 ? gap : -half, b = e > 0 ? half : -gap, l = b - a, n = Math.round(l / 9), off = s === 0 ? 1.8 : 0; // prettier-ignore
         old(g, 0.08, 0.6);
         g.push().move((a + b) / 2 + off, 0, d - 2.6);
-        yield* worn(g, square(l, 5.2), [[0.12, 0], [0.12, 0.25], [0, 0.32], [0, 0.62]], { seed: 1541 + s * 2 + e, lid: false, cell: 1.3 }); // prettier-ignore
+        yield* worn(g, square(l, 5.2), [[0.12, 0], [0.12, 0.25], [0, 0.32], [0, 0.62]], { seed: 1541 + s * 2 + e, lid: 'kerb', cell: 1.3 }); // prettier-ignore
         g.ink('brick', 0x95583c, { p: 0.06, q: 0.8, age: 0.85 }).flat(square(l, 5.2), 0.58);
         g.pop();
         for (let k = 0; k < n; k++) {
@@ -115,7 +115,7 @@ export function* build(P) {
     // what stood behind it towards the prang
     g.push().move(0.5, 0, -27);
     old(g, 0.12, 0.5);
-    yield* worn(g, square(11.3, 5.4), [[0.2, 0], [0.2, 0.5], [0, 0.6], [0, 1.35]], { seed: 1660, wear: 0.16, lid: false }); // prettier-ignore
+    yield* worn(g, square(11.3, 5.4), [[0.2, 0], [0.2, 0.5], [0, 0.6], [0, 1.35]], { seed: 1660, wear: 0.16, lid: 'kerb' }); // prettier-ignore
     g.ink('brick', 0x95583c, { p: 0.05, q: 0.75, age: 0.85 }).flat(square(11.1, 5.2), 1.3);
     g.pop();
   });
