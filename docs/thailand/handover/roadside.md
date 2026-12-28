@@ -98,7 +98,9 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   tells how wide the pavement of a line is: no crash barrier (unless the land falls away), no guide post stands on one. Models in `models/plots.js`.
 - `glow.js` pools of lamplight on open ground, one draw call; lamps that stand close share the ground. `addLamps` alone only draws the points of light seen from afar.
   A pool follows the ground: slope, bend along both axes and twist from eight heights, within 8 cm on the slopes of Samet; as a flat disc it was cut off hard.
-- `terrain.js` keeps two tiles of land at most (8.7 MB each, 35 to 40 MB for a moment where four corners meet) and none ten seconds after the last cell.
+- `terrain.js` keeps two tiles of land at most (up to 18 MB each) and nothing four seconds after the last cell. The sheet of the whole country (14 MB) comes only
+  where a tile is missing (`H.keep.far = false`) and goes too (`H.forget()`). The worker holds 2.4 MB of arrays at rest on Ko Lipe and 1.8 in Patong; it was 16 in both, and
+  34 for whoever measured while a cell had just been laid out. Ten places by the sea, inland and at the border gave the same answers before and after.
 - `fumes.js` smoke and steam of open stands within 75 m, one draw call. `stead.js` gives Bangkok's hand-made districts the new models.
 - `siam.js` sets the pavements of Rama I Road at Siam by hand (a list: side of the road, east, metres from the kerb, what): sellers, a queue,
   motorcycle taxis, a market of eight awnings, two guards. Called at the end of `js/hero/furniture.js`; `lay()` in `stead.js` does the laying.

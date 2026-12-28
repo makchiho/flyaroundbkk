@@ -1,5 +1,7 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Workers that ask for heights can hold much less** (`roadside`, js/land/height.js): `H.keep.far = false` leaves the sheet of the whole country (14 MB) away unless a tile is missing, `H.forget()` lets go of
+  everything between two pieces of work. Only for a worker that calls `need()` before each of them and draws nothing far away.
 - **Pictures that fail are asked for again** (`roadside`, js/data.js): `again(get)` tries three times, `blob(url)` throws on 404 instead of handing on the server's page. "The source image
   could not be decoded" was just that: a missing `th/half/` picture. Use both wherever a picture is fetched by hand.
 - **`walk.put(x, z, yaw)` in scripts wants a height away from the coast**: without one it looks near sea level and puts you under the ground. `walk.pavement(x, z)` finds a free spot and its `y`.

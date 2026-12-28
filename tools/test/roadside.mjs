@@ -248,6 +248,7 @@ if (process.env.DUMP) await writeFile(process.env.DUMP, JSON.stringify(dump));
   const cell = { mid: [-131125, -801875], boxes: new Float32Array([-292.97, -605.47, 9, 9, 0, 4, 1]), roads: [] };
   if (has(...cell.mid.map((v, i) => Math.floor((v + [25500, 30000][i]) / 5000)))) {
     await survey(cell);
+    assert(land.keep.far === false, 'the sheet of the whole country in the worker of the roadside');
     assert.equal(cell.cover[8], 6); // a house stands there
     assert(![0, 9].includes(cell.cover[9]) && ![0, 9].includes(cell.cover[40]));
     assert(cell.sea.a.includes(1) && cell.sea.a.includes(0));
