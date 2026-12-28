@@ -227,6 +227,18 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 the whole country, 28 MB, only where a square of 80 km is lacking. A tile keeps its metres to the shore in full only within 250 m of water
 (`squared()` in height.js); its raw heights are gone as soon as it is made.
 
+28 December, in the browser as a phone (`PLACE=ko-lipe node tools/dev/ground/worker-live.cjs URL 45`: the most there was from arriving on): 133 to 153 MB
+before, 93 to 102 after, three runs each. What did it, and what to keep in mind:
+- Two thirds of the peak was rubbish. js/land/unpack.js reads the packed files piece by piece and gives every piece back; bytes() of js/data.js cannot.
+  Of the 48 tiles further out only the heights are unpacked (`files.tile(A, B, ['h'])`).
+- Large tables go by `scrap()` the moment they are given up: tiles in height.js, pictures and tables of houses through js/land/spent.js, which waits until
+  every piece of work that was under way is done. Whoever keeps a tile over an `await` holds an empty one: ask `tile()` again.
+- The distance to the shore is worked out in strips of 256 rows; the picture of the whole country is unpacked in 16 parts (it was 28 MB in one).
+- `sum` in worker-memory.mjs is a checksum of all pieces: it must stay the same when only memory was the aim. `peak` there does not see the browser's rubbish.
+
+Files the land can do without (hills, rock.js of a place, map tiles, pictures) may be missing, broken or silent: `node tools/test/lost-files.mjs`. The tiles and
+the wide squares are the land itself; without them it waits and asks again.
+
 ## Ponds that are shade
 
 The satellite saw the shade of cliffs by the sea as ponds, up to 200 m high on a slope, and the sea at their foot climbed towards them. `shades()` in
