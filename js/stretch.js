@@ -9,8 +9,9 @@ const EACH = 128 * 3, // corners in a stretch
   known = new WeakMap(), // the index buffer -> its boxes, for shapes may share one
   M = new THREE.Matrix4(),
   T = new THREE.Matrix4();
-/** on: false draws everything, to compare (tools/dev/sky/corners.js) */
-export const stretches = { on: true };
+/** on: false draws everything, to compare (tools/dev/sky/corners.js) ; gap: so many unseen stretches between two seen ones are drawn along, for over
+ *  Metal every stretch is a draw call of its own */
+export const stretches = { on: true, gap: 8 };
 let multi = null, // the graphics card's call for several stretches
   from = new Int32Array(512),
   many = new Int32Array(512),
@@ -131,26 +132,22 @@ export function learn(gl) {
       end = start + count,
       small = Math.floor(((now.length / 6) * 16) / 17); // boxes of single stretches
     let n = 0,
-      open = false;
+      last = -1e9; // the stretch drawn last
     for (let s = Math.floor(start / EACH); s * EACH < end; s++) {
       if (!(s & 15) && !seen(small + (s >> 4))) {
-        open = false;
         s += 15;
         continue;
       }
-      if (!seen(s)) {
-        open = false;
-        continue;
-      }
+      if (!seen(s)) continue;
       const a = Math.max(start, s * EACH),
         b = Math.min(end, (s + 1) * EACH);
-      if (open) many[n - 1] = b - from[n - 1] / size;
+      if (s - last <= stretches.gap + 1) many[n - 1] = b - from[n - 1] / size;
       else {
         if (n === from.length) [from, many] = [from, many].map((o) => longer(o));
         from[n] = a * size;
         many[n++] = b - a;
-        open = true;
       }
+      last = s;
     }
     if (n === 1) whole.call(gl, mode, many[0], type, from[0]);
     else if (n) multi.multiDrawElementsWEBGL(mode, many, 0, type, from, 0, n);
