@@ -254,6 +254,15 @@ function told(profile, from, to, most) {
         p = await c.newPage(),
         wrong = [];
       p.setDefaultTimeout(400e3);
+      // what the page's own process holds, its helpers with it, the graphics side not; the highest since it was last asked for
+      const mine = (await (await b.newBrowserCDPSession()).send('SystemInfo.getProcessInfo')).processInfo.filter((q) => q.type === 'renderer').map((q) => q.id); // prettier-ignore
+      let peak = 0;
+      const look = setInterval(() => {
+        for (const id of mine)
+          try {
+            peak = Math.max(peak, +(/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${id}/status`, 'utf8'))?.[1] || 0) / 1024);
+          } catch {} // it is gone
+      }, 200);
       p.on('pageerror', (e) => wrong.push(e.message.slice(0, 160)));
       p.on('console', (m) => m.type() === 'error' && wrong.push(m.text().slice(0, 160)));
       await p.addInitScript(before);
@@ -277,6 +286,7 @@ function told(profile, from, to, most) {
         });
         if (NAMES) await cdp.send('Profiler.start');
         // 5 ms that nobody else spends: ties the clock of the profile to the clock of the page
+        peak = 0;
         const t0 = await p.evaluate(() => {
           const R = window.__fast;
           R.frames.length = R.long.length = 0;
@@ -300,7 +310,17 @@ function told(profile, from, to, most) {
           R.steer = null;
           return { frames, long, state: { ...state }, mode: window.B.mods.play?.play.mode ?? 'fly' };
         });
-        const row = { who: kindOf, place, kind, mode: r.mode, ride: on.ride, way: Math.round(r.state.way), back: r.state.back };
+        const mb = Math.round(peak);
+        const row = {
+          mb,
+          who: kindOf,
+          place,
+          kind,
+          mode: r.mode,
+          ride: on.ride,
+          way: Math.round(r.state.way),
+          back: r.state.back,
+        };
         const ms = up(r.frames.map((f) => f.ms)),
           T = up(r.frames.map((f) => f.tris || 0)),
           K = up(r.frames.map((f) => f.calls || 0)),
@@ -308,7 +328,7 @@ function told(profile, from, to, most) {
           L = r.long.filter((q) => q[1] >= 50);
         Object.assign(row, { frames: ms.length, mid: +at(ms, 0.5).toFixed(1), slow: +at(ms, 0.99).toFixed(1), worst: +at(ms, 1).toFixed(0), long: L.length, longest: Math.round(Math.max(0, ...L.map((q) => q[1]))), tris: [at(T, 0.5), at(T, 1)].map((v) => +(v / 1e6).toFixed(2)), calls: [at(K, 0.5), at(K, 1)], bits: [at(B, 0.5), at(B, 1)], wrong: [...new Set(wrong.splice(0))].slice(0, 5) }); // prettier-ignore
         rows.push(row);
-        console.log(`${kindOf.padEnd(6)}${place.padEnd(11)}${kind.padEnd(6)} frame ${row.mid} / ${row.slow} / ${row.worst} ms, over 50: ${row.long} (longest ${row.longest}), ${row.tris.join(' / ')} M, ${row.calls.join(' / ')} calls, ${row.bits.join(' / ')} stretches; ${row.way} m in ${row.frames} frames, set down again ${row.back}${row.mode === { walk: 'foot', drive: 'drive', fly: 'fly' }[kind] ? '' : ', NOT ' + kind + ' but ' + row.mode}${row.wrong.length ? '\n   ' + row.wrong.join('\n   ') : ''}`); // prettier-ignore
+        console.log(`${kindOf.padEnd(6)}${place.padEnd(11)}${kind.padEnd(6)} frame ${row.mid} / ${row.slow} / ${row.worst} ms, over 50: ${row.long} (longest ${row.longest}), ${row.tris.join(' / ')} M, ${row.calls.join(' / ')} calls, ${row.bits.join(' / ')} stretches, ${row.mb} MB; ${row.way} m in ${row.frames} frames, set down again ${row.back}${row.mode === { walk: 'foot', drive: 'drive', fly: 'fly' }[kind] ? '' : ', NOT ' + kind + ' but ' + row.mode}${row.wrong.length ? '\n   ' + row.wrong.join('\n   ') : ''}`); // prettier-ignore
         if (NAMES) {
           const { profile } = await cdp.send('Profiler.stop');
           const mark = profile.nodes.filter((n) => n.callFrame.functionName === '__mark').map((n) => n.id);
@@ -334,6 +354,7 @@ function told(profile, from, to, most) {
         }
         if (OUT) fs.writeFileSync(OUT, JSON.stringify(rows));
       }
+      clearInterval(look);
       await c.close();
     }
     await b.close();
