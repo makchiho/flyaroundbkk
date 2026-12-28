@@ -35,6 +35,12 @@ export class Thing {
       if (spec.two || z - r < 0.08) this.feelers.push([u, 0, r]);
       else this.feelers.push([u, z - r, r], [u, r - z, r]);
     }
+    // and across nose and tail, so close together that no post slips in between
+    const gaps = spec.two ? 0 : Math.ceil(((z - r) * 2) / 0.42);
+    for (let i = 1; i < gaps; i++) {
+      const q = mix(r - z, z - r, i / gaps);
+      this.feelers.push([x - r, q, r], [r - x, q, r]);
+    }
     this.assist = 1; // 1 keeps you on the road, 0 leaves you alone with it
     this.events = []; // { kind: 'bump' | 'land' | 'fall' | 'up' | 'shift' | 'splash', power, at }
     this.was = this.body.save();
@@ -272,7 +278,7 @@ export class Thing {
       s = b.v[0] * R[0] + b.v[2] * R[2] < 0 ? -1 : 1, // backwards it is the tail
       into = -ahead * s;
     // (nose on it stays nose on for a second; whoever keeps the pedal down is worked round it, to the side the hands ask for)
-    const pressed = (this.press || 0) > 0.8;
+    const pressed = (this.press || 0) > 0.5;
     if (into < -0.02 || (into > 0.95 && !pressed)) return;
     // which way round is out: about the upright axis
     let side = (R[2] * nx - R[0] * nz) * s > 0 ? 1 : -1;
