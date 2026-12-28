@@ -19,14 +19,14 @@ function clap(g, ink, x0, x1, y0, y1, z, r) {
     g.quad([x0, y, z + 0.022], [x1, y, z + 0.022], [x1, t, z + 0.004], [x0, t, z + 0.004], { U: [[(i + 0.04) * 0.16, v], [(i + 0.04) * 0.16, v + l], [(i + 0.96) * 0.16, v + l], [(i + 0.96) * 0.16, v]] }); // prettier-ignore
   }
 }
-/** a pair of leaves with slats, hinged at both sides of an opening w x h, its foot at y = 0; ajar in degrees */
-function leaves(g, ink, w, h, ajar, slats = true) {
+/** a pair of leaves with slats, hinged at both sides of an opening w x h, its foot at y = 0; ajar in degrees; near: do people ever come close to it */
+function leaves(g, ink, w, h, ajar, slats = true, near = true) {
   for (const s of [-1, 1])
     g.at((s * w) / 2, 0, 0.03, s * ajar, 1, (g) => {
       const c = (-s * w) / 4, l = w / 2 - 0.012; // prettier-ignore
       ink();
       g.box(c, 0, 0, l, h, 0.035);
-      if (!g.close) return;
+      if (!g.close || !near) return;
       const n = slats ? max(4, round(h / 0.15)) : 3;
       for (const q of [-1, 1]) for (let i = 0; i < n; i++) g.box(c, 0.05 + (i * (h - 0.1)) / n, q * 0.024, l - 0.12, slats ? 0.05 : (h - 0.34) / n, 0.02, { no: slats ? 'zxX' : 'z' }); // prettier-ignore
     });
@@ -57,10 +57,10 @@ function room(g, w, d, h, trade, r) {
       g.ink('teak', 0x7a5636, { age: 0.3 }).box(w / 2 - 0.24, 0.4 + k * 0.52, -d * 0.52, 0.42, 0.035, d * 0.72);
       for (let i = 0, n = floor(d * 1.9); i < n; i++) {
         const z = -d * 0.18 - (i + 0.5) * ((d * 0.7) / n), y = 0.435 + k * 0.52; // prettier-ignore
-        if (trade === 'cloth') g.ink('cloth', pick()).box(w / 2 - 0.24, y, z, 0.32, 0.1 + 0.24 * r(), 0.28);
+        if (trade === 'cloth') g.ink('cloth', pick()).box(w / 2 - 0.24, y, z, 0.32, 0.1 + 0.24 * r(), 0.28, { no: 'Xzy' });
         else if (g.close)
-          g.ink('glaze', pick()).at(w / 2 - 0.24, y, z, 0, 1, (g) => g.round([[0.06, 0], [0.1, 0.09], [0.09, 0.2], [0.045, 0.25], [0.06, 0.29]].slice(0, g.thrift ? 4 : 5), g.thrift ? 3.6 : 6, { lid: true })); // prettier-ignore
-        else g.ink('glaze', pick()).box(w / 2 - 0.24, y, z, 0.17, 0.26, 0.17);
+          g.ink('glaze', pick()).at(w / 2 - 0.24, y, z, 0, 1, (g) => g.round(g.thrift ? (i < n / 3 ? [[0.06, 0], [0.1, 0.09], [0.09, 0.2], [0.045, 0.25]] : [[0.08, 0], [0.097, 0.15], [0.045, 0.25]]) : [[0.06, 0], [0.1, 0.09], [0.09, 0.2], [0.045, 0.25], [0.06, 0.29]], g.thrift ? 3.6 : 6, { lid: true })); // prettier-ignore
+        else g.ink('glaze', pick()).box(w / 2 - 0.24, y, z, 0.17, 0.26, 0.17, { no: 'Xzy' });
       }
     }
   });
@@ -150,15 +150,15 @@ export function house(
       for (const s of [-1, 1])
         g.at((s * w) / 2, 0, -d / 2, s * 90, 1, (g) => {
           if (!masonry) clap(g, teak, -d / 2, d / 2, y1, H - 0.05, 0, r);
-          for (const k of [-0.3, 0, 0.3]) g.at(k * d, y1 + 0.85, 0.03, 0, 1, (g) => { behind(g, 0.9, 1.35, r() < 0.3, 0.005); leaves(g, doors, 0.9, 1.35, r() < 0.5 ? 3 : 150); edge().box(0, 1.35, 0.04, 1.1, 0.08, 0.1).box(0, -0.08, 0.04, 1.1, 0.08, 0.12); }); // prettier-ignore
+          for (const k of [-0.3, 0, 0.3]) g.at(k * d, y1 + 0.85, 0.03, 0, 1, (g) => { behind(g, 0.9, 1.35, r() < 0.3, 0.005); leaves(g, doors, 0.9, 1.35, r() < 0.5 ? 3 : 150, true, !(g.thrift && k * s > 0)); edge().box(0, 1.35, 0.04, 1.1, 0.08, 0.1).box(0, -0.08, 0.04, 1.1, 0.08, 0.12); }); // prettier-ignore
         });
   }
   if (g.fine)
     g.at(0, 0, -d, 180, 1, (g) => {
-      for (const k of [-0.33, 0, 0.33]) g.at(k * w, y1 + 0.85, 0.03, 0, 1, (g) => { behind(g, 0.95, 1.4, r() < 0.3, 0.005); leaves(g, doors, 0.95, 1.4, r() < 0.5 ? 3 : 150); edge().box(0, 1.4, 0.04, 1.15, 0.08, 0.1).box(0, -0.08, 0.04, 1.15, 0.08, 0.12); }); // prettier-ignore
+      for (const k of [-0.33, 0, 0.33]) g.at(k * w, y1 + 0.85, 0.03, 0, 1, (g) => { behind(g, 0.95, 1.4, r() < 0.3, 0.005); leaves(g, doors, 0.95, 1.4, r() < 0.5 ? 3 : 150, true, !g.thrift); edge().box(0, 1.4, 0.04, 1.15, 0.08, 0.1).box(0, -0.08, 0.04, 1.15, 0.08, 0.12); }); // prettier-ignore
       g.at(-w * 0.2, F, 0.03, 0, 1, (g) => {
         behind(g, 1.2, 2.2, false, 0.005);
-        leaves(g, doors, 1.2, 2.2, 4);
+        leaves(g, doors, 1.2, 2.2, 4, true, !g.thrift); // a phone draws this finely only for who stands before the front, a house's depth away
         edge().box(0, 2.2, 0.04, 1.4, 0.1, 0.1);
       });
     });
