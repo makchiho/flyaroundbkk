@@ -24,6 +24,7 @@ export const FIRST = {
   64: 'sukhothai',
   71: 'kwai',
   73: 'pathom-chedi',
+  74: 'mahachai',
   75: 'maeklong',
   80: 'wat-mahathat-nst',
   81: 'railay',
