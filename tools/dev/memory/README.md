@@ -46,6 +46,7 @@ here, 12 the second time), and all within 2.5 km stands when the map goes down.
 
 - What a block gives to something all share has to go through its kit (`k.site()`, signs, `k.prop()`), or it is there twice. Counters of a file start anew with the block: `twice.cjs` finds them.
 - Still there: Lumphini (some 14 MB), Wat Pho's distant shape (4), the ground of the district (some 6), Yaowarat, the river and the old town if one has been there.
+
 ## The start on a phone, 28 December
 
 Highest moment of the page's process, three runs each: 1384 to 1490 MB before, 1028 to 1061 after (limit in `phone.cjs`: 1110); on foot 717 to 790 (limit 850).
