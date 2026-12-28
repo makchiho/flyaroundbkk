@@ -25,6 +25,10 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | 90 km/h on the pavement of Henri Dunant Road | The car stood still for a second while the speed went from 89 to 97 | 1 | mended, js/play/wheels-thing.js, with a test, tools/test/held.mjs; the place itself not driven again since |
 | Food stalls of Yaowarat Road | Stop a pickup dead at 65 km/h; the posts of the awnings stick through the car | 2 | roadside |
 | Canal beside Charoen Nakhon Road (scene -2080, 2094) | A house floats across its mouth, a tree stands in the water | 2 | houses |
+| Motorway 7 at Bang Bo (scene 40740, 12390), 170 km/h | An access road that should pass below crosses all lanes on the level, cars and people with it. Such crossings between Bangkok and Pattaya: 247, 200 of them with under 1.5 m between the two (tools/dev/player/level.mjs) | 2 | ground |
+| Motorway 7 at Phan Thong (country 56013, -30771) | The motorway is a meadow: grass over the asphalt, wheels in it. The ground only gave way for roads of its own cell, and long ones belong to that of their middle: 236 of 3,749 km round there | 1 | mended, js/cut.js, test tools/test/longroad.mjs; seen at the same place |
+| There, before the canal | The carriageway dips by about a metre: the bridge ends on the slope of the canal, not on its bank | 3 | ground |
+| The same motorway | No crash barrier between the carriageways, bare ground | 3 | ground |
 | Flying straight on for 25 s without moving the mouse | The tuk-tuk flies off by itself and the start menu lies over the picture | 1 | mended: three minutes, js/ui.js; not yet seen |
 | Flying at 390 m, E | "Too high to land", although the line had said that E lands | 2 | mended by somebody else: it comes down from any height; not yet seen |
 | People stepping aside | A man and a woman stood inside each other | 2 | people |

@@ -10,7 +10,7 @@ import { CAST, GUESTS, who, whereabouts } from '../../js/play/missions/cast.js';
 import { CONDITIONS } from '../../js/play/missions/cond.js';
 import { RIDES } from '../../js/play/missions/rides.js';
 import { flatten, width } from '../../js/play/missions/steps.js';
-import { Run, bends } from '../../js/play/missions/engine.js';
+import { Run, bends, whence } from '../../js/play/missions/engine.js';
 import ITEMS from '../../js/play/missions/items.js';
 import P from '../../js/play/missions/places.js';
 import POINTS from '../../js/play/missions/points.js';
@@ -233,6 +233,23 @@ for (const m of ALL) {
   } catch (e) {
     bad(m.id, 'after failures', e.stack.split('\n').slice(0, 3).join(' '));
   }
+  // every scene skipped as soon as it can be: the story goes on all the same
+  try {
+    const long = [];
+    play(m, {
+      legs,
+      each(run) {
+        const s = run.step_;
+        if (!s || !run.ui.line || !['meet', 'scene'].includes(s.do)) return;
+        if (long.at(-1)?.[0] !== run.i) long.push([run.i, run.t]);
+        else if (run.t < long.at(-1)[1] + (s.spec?.least ?? 0) && run.t > long.at(-1)[1] + 0.5)
+          bad(m.id, 'step', run.i, 'goes on after Skip');
+        run.skip();
+      },
+    });
+  } catch (e) {
+    bad(m.id, 'skipping', e.stack.split('\n').slice(0, 3).join(' '));
+  }
   // left and taken up again, or somebody joins: at every step, from nothing but what is shared
   try {
     const at = new Set();
@@ -302,6 +319,17 @@ for (const m of ALL) {
   run.step(0.05);
   if (!run.t && run.i === was) bad(m.id, 'stands still after the curtain of the feast');
 }
+// what "use" does in a step is offered in that step alone
+for (const m of ALL) {
+  const i = m.steps.findIndex((s) => s.do === 'photo');
+  if (i < 0 || !m.steps[i + 1]) continue;
+  const W = new World(),
+    run = new Run(m, W);
+  run.enter(i + 1);
+  run.ui.press = ['ถ่ายรูป', 'Take the picture'];
+  for (let k = 0; k < 3; k++) run.step(0.05);
+  if (run.ui.press && run.step_.do !== 'photo') bad(m.id, 'still offers to take the picture');
+}
 // how long it takes, and whether the time allowed is fair: a calm driver needs a quarter less than there is
 for (const m of ALL) {
   const r = took[m.id];
@@ -334,6 +362,17 @@ for (const m of ALL) {
   for (const [, how] of text.matchAll(/look\.mat\(([^)]*)\)/g))
     if (how.split(',').length < 5) bad('things', `look.mat(${how}) names no sort of material`);
 }
+// ---- what is chased has a body, and a story left in the middle finds its stage again ----
+const loose = [...readFileSync('js/play/missions/world.js', 'utf8').match(/const LOOSE = \{[\s\S]*?\n\};/)[0].matchAll(/^  (\w+)\(m/gm)].map((q) => q[1]); // prettier-ignore
+for (const m of ALL) {
+  const S = flatten(m.steps).steps;
+  S.forEach((s, i) => {
+    if (s.kind && !RIDES[s.kind] && !loose.includes(s.kind)) bad(m.id, i, s.do, 'nothing is drawn for', s.kind);
+    if (s.spec?.keep && S[whence(S, i)].spec?.keep)
+      bad(m.id, i, 'goes on with a scene, and whoever left it there finds no stage');
+  });
+}
+
 // ---- down the stairs, not over the railing: the mark follows the way for as long as it is clearly longer than the straight line ----
 {
   const w = [[0, 0], [10, 0], [10, 6], [0, 6]], // prettier-ignore

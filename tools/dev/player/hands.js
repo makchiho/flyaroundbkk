@@ -101,9 +101,27 @@
       // a = seconds, b = km/h it would like, c = metres left of the middle of the way
       const at = play.ride && line();
       if (!at) return void window.HANDS(null);
+      // the lane with the most room before it, and no change of mind without a reason
+      if (!((job.n = (job.n || 0) + 1) % 12) && job.c === undefined) {
+        const dx = Math.sin(me.yaw), dz = -Math.cos(me.yaw), // prettier-ignore
+          room = (c) => {
+            let r = 90;
+            for (const o of [...B.Tr.sim.cars, ...play.vehicles.stands]) {
+              const car = o.rx !== undefined,
+                x = (car ? (o.x + o.rx) / 2 : o.x) - me.x, z = (car ? -(o.y + o.ry) / 2 : o.z) - me.z, // prettier-ignore
+                u = x * dx + z * dz;
+              if (u < 3 || u > r || o.driven) continue;
+              const q = at(u, c);
+              if (Math.hypot(q[0] - me.x - x, q[1] - me.z - z) < 2.3) r = u + Math.max(0, (car ? o.v : 0) * 2);
+            }
+            return r;
+          };
+        let best = room((job.lane ??= 2)) + 12;
+        for (const c of [3.4, 0, -3.4]) if (room(c) > best) ((best = room(c)), (job.lane = c));
+      }
       const v = play.ride.speed,
-        aim = at(5 + Math.abs(v) * 0.75, job.c ?? 2),
-        far = at(16 + Math.abs(v) * 1.8, job.c ?? 2),
+        aim = at(5 + Math.abs(v) * 0.75, job.c ?? job.lane ?? 2),
+        far = at(16 + Math.abs(v) * 1.8, job.c ?? job.lane ?? 2),
         off = turn(Math.atan2(aim[0] - me.x, me.z - aim[1]) - me.yaw),
         bend = Math.abs(turn(Math.atan2(far[0] - aim[0], aim[1] - far[1]) - me.yaw)),
         want = Math.min(job.b || 70, bend > 0.9 ? 28 : bend > 0.5 ? 42 : bend > 0.25 ? 70 : 400) / 3.6;

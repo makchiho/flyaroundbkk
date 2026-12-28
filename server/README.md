@@ -21,6 +21,7 @@ npm i wrangler ws                      # somewhere outside the repository, then 
 server/dev.sh                          # port 8791; WORLD=yes server/dev.sh: with the open world
 node server/test.mjs                   # starts and stops a server of its own on 8791
 node server/pages.mjs                  # two real clients meet (with dev.sh running)
+node server/sixteen.mjs                # a full room, eight cars and eight on foot: is anybody missing, does anybody jump (with dev.sh running)
 node tools/test/online-same.mjs        # two pages: the same trains, weather, lightning, people and lights at the same moment; needs no server
 node tools/test/online-words.mjs       # nothing but ready phrases and names from the lists reaches a screen; needs no server
 node server/bots.mjs 30 60             # 30 players for a minute

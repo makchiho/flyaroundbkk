@@ -5,7 +5,25 @@ import { read, S1, S2 } from '../houses/rules.js';
 import { O } from '../../land/frame.js';
 import { clock } from '../../play/online/clock.js';
 // rest(): waits for the next frame if this one has had its share; false when the cell is gone
-export async function collect(cell, D, rest) {
+// around: the cells of the page, key -> D. Bangkok's old tiles keep a street in one cell however far it runs into the next
+const BESIDE = 30;
+function reaching(cell, around) {
+  const out = [];
+  for (let i = -1; i < 2; i++)
+    for (let j = -1; j < 2; j++) {
+      const D = (i || j) && around.get(cell.cx + i + '_' + (cell.cy + j));
+      for (const L of (D && D.cars) || []) {
+        if (L.h) continue; // overhead
+        const x = L.x.map((v) => v + i * S),
+          y = L.y.map((v) => v + j * S),
+          far = S / 2 + BESIDE;
+        if (Math.min(...x) < far && Math.max(...x) > -far && Math.min(...y) < far && Math.max(...y) > -far)
+          out.push({ x, y, w: L.w, c: L.c, f: L.f, g: null, h: null, name: null });
+      }
+    }
+  return out;
+}
+export async function collect(cell, D, rest, around) {
   let cx, cy;
   const centre = () => ((cx = GX + (cell.cx + 0.5) * S), (cy = GY + (cell.cy + 0.5) * S)),
     // the scene may be measured from another point by the time we go on
@@ -55,7 +73,7 @@ export async function collect(cell, D, rest) {
       old: !cell.wild,
       month: clock.date().month,
       roads,
-      next: cell.wild ? D.beside || [] : [],
+      next: cell.wild ? D.beside || [] : reaching(cell, around),
       boxes: keep(Float32Array.from(B)),
       floors: D.ag ? Y : null,
       fronts: F,

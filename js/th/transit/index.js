@@ -42,6 +42,7 @@ import { Still, rest, says } from './still.js';
 import { many, emit, begin, flush, tally, says as written } from './many.js';
 import { board, table, needed } from './text.js';
 import { shared } from './skin.js';
+import { DEEP, below } from './under.js';
 // the lines of the city that run
 const RUNS = ['sukhumvit', 'silom', 'blue', 'purple', 'airlink', 'pink', 'yellow'],
   runs = (l) => !l.city || !!l.rails;
@@ -613,8 +614,9 @@ export function placeCar(line, way_, s, ahead, half, out) {
     ny = A[1] + A[2] * pa * 1,
     ex2 = B[0] - B[3] * pb * 1,
     ny2 = B[1] + B[2] * pb * 1,
-    ha = ta ? ta[1] : railTop(line, a),
-    hb = tb ? tb[1] : railTop(line, b);
+    down = line.city && below(line, s, way_), // the whole train at once, see ride.js
+    ha = down ? DEEP : ta ? ta[1] : railTop(line, a),
+    hb = down ? DEEP : tb ? tb[1] : railTop(line, b);
   out.E = (ex + ex2) / 2;
   out.N = (ny + ny2) / 2;
   out.h = (ha + hb) / 2;
@@ -635,6 +637,7 @@ export function passing(E0, N0, r, t, f, city = true) {
     if (!runs(l) || (l.city && !city)) continue;
     for (let q = 0; q < S.length; q += 2)
       l.each(t, S[q] - (l.city ? 400 : 150), S[q + 1] + 150, (no, way_, kind, s, v) => {
+        if (l.city && below(l, s, way_)) return; // it is in nobody's way and nobody sees it
         l.course.at(s, A);
         if (len(A[0] - E0, A[1] - N0) < r)
           f('train', l, no, way_, {
@@ -692,7 +695,7 @@ function trains(eye, t) {
           const d = len(A[0] - E0, A[1] - N0);
           if (d > far) continue;
           placeCar(l, way_, s, c.at, M.bogies, at);
-          if (l.city && at.h < 1) continue; // in the tunnel
+          if (l.city && at.h < 1 && !mine) continue; // in the tunnel
           const lod = d < d0 ? 0 : d < d1 ? 1 : 2;
           const p = poolFor(c.name, lod);
           if (!p) continue;
@@ -705,7 +708,7 @@ function trains(eye, t) {
           if (l.city ? open > 0 : stop) flags |= 16;
           if (l.city) {
             flags |= (c.turned ? -side : side) > 0 ? 128 : 256;
-            if (d < 500) cars.push([at.E - O.x, at.h, -at.N - O.z, at.a, v, first]);
+            if (d < 500 && at.h > 0) cars.push([at.E - O.x, at.h, -at.N - O.z, at.a, v, first]);
           }
           emit(p, at.E - O.x, at.h, -at.N - O.z, a, c.turned ? -at.pitch : at.pitch, c.turned ? -at.roll : at.roll, c.livery, flags, c.seed, (x * (c.turned ? -way_ : way_)) % 500, l.city ? open - 1 : 0, full); // prettier-ignore
         }
@@ -823,8 +826,21 @@ export const life = {
 const clockAt = new Float64Array(1);
 let turnOf = 0,
   held = null;
-/** the time of this frame, for who moves before the picture does; anew: a frame begins, where nothing is drawn (tests) */
-export const hold = (anew) => (held = (anew ? null : held) ?? transit.time());
+// The clock is asked whenever its turn comes in a picture, some thousandths of a second sooner or later, and at 80 km/h that is a shake of centimetres
+// from picture to picture. So the time goes on by the length of the picture, and is led gently back to the clock.
+let before = 0;
+export function even(real, dt) {
+  const next = before + dt,
+    off = real - next;
+  return (before = dt > 0 && Math.abs(off) < 0.12 ? next + off * 0.04 : real);
+}
+/** the time of this frame, for who moves before the picture does (and says how long it is); anew: a frame begins, where nothing is drawn (tests) */
+export function hold(anew, dt = 0) {
+  if (held !== null && !anew) return held;
+  const real = transit.time();
+  if (!anew && !dt && Math.abs(real - before) < 0.15) return before; // asked between two pictures
+  return (held = even(real, dt));
+}
 // One part that fails must not stop the trains, buses and boats of the whole country with it: it is told once, and left out when it goes on failing
 const faults = new Map(); // part -> how often
 function safely(f, ...a) {
@@ -841,7 +857,7 @@ let lap = null; // f(name) after each part of a frame, for tools/dev/transit/pac
 export const timed = (f) => (lap = f);
 export function update(dt, eye) {
   if (!transit.ready) return;
-  const t = (clockAt[0] = held ?? transit.time()),
+  const t = (clockAt[0] = hold(false, dt)),
     E0 = eye.x + O.x,
     N0 = -(eye.z + O.z);
   lap?.('');
