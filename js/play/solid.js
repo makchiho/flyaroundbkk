@@ -1,3 +1,4 @@
+import { len, len3 } from './len.js';
 // What you stand on and what you bump into: see the contract below. Everything near the player lies in a grid of small squares; it is
 // made block by block, in jobs, from sources that know a piece of the country each: the cells of the generated city (cells.js), the water
 // of Bangkok, and places modelled by hand (add). Kept in country metres, z minus north, so that nothing has to move when the frame of the
@@ -24,8 +25,8 @@ import { NONE, Box, Wall, Post, Tri, Lid, Water } from './shapes.js';
 import { CellSource, WildSource, StoneSource } from './cells.js';
 const SIDE = 8, // of a square
   STEP_UP = 1.2,
-  RANGE = 300, // metres round the player where everything is there
-  KEEP = 480, // and beyond which it goes
+  RANGE = 300, // metres round the player where everything is there: so far off the animals of the old city look for a place (js/th/animals/index.js)
+  KEEP = 345, // and beyond which it goes
   ALOFT = 150, // the same for who flies over it
   WL = -1.6, // the water of Bangkok
   BED = -3.6,
@@ -36,6 +37,8 @@ const squares = new Map(),
 export const tune = { range: 1 }; // phones: less
 export const stat = { blocks: 0, shapes: 0 };
 let mark = 0;
+/** for tools/dev/walk/weight.js */
+export const inner = () => ({ squares, sources, atlas, wide });
 
 // ---- the grid ----
 // within: [x0, z0, x1, z1], only the squares there: for shapes so big that several blocks share them
@@ -96,12 +99,53 @@ function build(source, i, j) {
   });
 }
 // how far a block, or a whole source, is from a place
-const away = (x0, z0, side, x, z) => Math.hypot(Math.max(x0 - x, 0, x - x0 - side), Math.max(z0 - z, 0, z - z0 - side));
+const away = (x0, z0, side, x, z) => {
+  const a = x < x0 ? x0 - x : x > x0 + side ? x - x0 - side : 0,
+    b = z < z0 ? z0 - z : z > z0 + side ? z - z0 - side : 0;
+  return a && b ? Math.sqrt(a * a + b * b) : a + b;
+};
+// The sources by squares of a kilometre, for there are two thousand of them; those that reach over many squares on a list of their own
+const KM = 1000,
+  atlas = new Map(),
+  wide = new Set();
+const over = (s, f) => {
+  const w = s.side * s.n,
+    [a, b, c, d] = [s.x0, s.x0 + w, s.z0, s.z0 + w].map((v) => Math.floor(v / KM));
+  if ((b - a + 1) * (d - c + 1) > 36) return f(wide);
+  for (let i = a; i <= b; i++)
+    for (let j = c; j <= d; j++) {
+      const k = keyOf(i, j);
+      let q = atlas.get(k);
+      if (!q) atlas.set(k, (q = new Set()));
+      f(q);
+      if (!q.size) atlas.delete(k);
+    }
+};
+const met = [];
+let asked = 0;
+/** the sources that reach within r metres, in a list that is used again at the next question */
+function by(X, Z, r) {
+  const m = ++asked;
+  met.length = 0;
+  for (const s of wide) if (away(s.x0, s.z0, s.side * s.n, X, Z) <= r) met.push(s);
+  const [a, b, c, d] = [Math.floor((X - r) / KM), Math.floor((X + r) / KM), Math.floor((Z - r) / KM), Math.floor((Z + r) / KM)];
+  for (let i = a; i <= b; i++)
+    for (let j = c; j <= d; j++) {
+      const q = atlas.get(keyOf(i, j));
+      if (q)
+        for (const s of q)
+          if (s.asked !== m) {
+            s.asked = m;
+            if (away(s.x0, s.z0, s.side * s.n, X, Z) <= r) met.push(s);
+          }
+    }
+  return met;
+}
 // the nearest thing left to do within r metres: [source, i, j]; all: also what still waits for its outlines
 function next(X, Z, r, all = false) {
   let best = null,
     far = r;
-  for (const s of sources.values()) {
+  for (const s of by(X, Z, r)) {
     const whole = away(s.x0, s.z0, s.side * s.n, X, Z);
     if (whole >= far) continue;
     if (s.sorted && (s.blocks.size >= s.bins.size || !(all || s.ready))) continue; // all of it is there, or cannot come yet
@@ -133,7 +177,7 @@ function next(X, Z, r, all = false) {
 // all that is left to do within r metres, the nearest last: near() works through it without looking again after every block
 function left(X, Z, r) {
   const L = [];
-  for (const s of sources.values()) {
+  for (const s of by(X, Z, r)) {
     const whole = away(s.x0, s.z0, s.side * s.n, X, Z);
     if (whole >= r) continue;
     if (!s.sorted) {
@@ -182,7 +226,7 @@ export function near(x, z, aloft = false) {
   feet = aloft ? null : [X, Z];
   const r = aloft ? ALOFT : RANGE * tune.range,
     keep = aloft ? ALOFT * 1.6 : KEEP * tune.range;
-  if (!here || fresh || Math.hypot(here[0] - X, here[1] - Z) > 15) {
+  if (!here || fresh || len(here[0] - X, here[1] - Z) > 15) {
     here = [X, Z];
     idle = 0;
     todo = [];
@@ -229,7 +273,7 @@ export function ready(x, z, r = 12) {
   if (!land.ready(x, z)) return false;
   // the cell of this very spot: a neighbour's roads run on over the edge and are there first, but the road here is not among them
   let any = false;
-  for (const s of sources.values()) if (s.cell && s.own(X, Z)) any = true;
+  for (const s of by(X, Z, 0)) if (s.cell && s.own(X, Z)) any = true;
   // at sea no cell ever comes
   return (any || !!hooks.bare?.(X, -Z)) && !next(X, Z, r, true);
 }
@@ -269,6 +313,7 @@ const source = (id, s) => {
   s.blocks = new Map();
   s.alive = true;
   sources.set(id, s);
+  over(s, (q) => q.add(s));
   fresh = true;
 };
 const drop = (id) => {
@@ -277,6 +322,7 @@ const drop = (id) => {
   for (const b of s.blocks.values()) clear(b);
   s.alive = false;
   sources.delete(id);
+  over(s, (q) => q.delete(s));
   news.tell(s);
   for (const f of hooks.floor) f(id, null);
 };
@@ -428,6 +474,8 @@ export function water({ top, bank }) {
     });
   });
 }
+// into how many blocks a side of `size` metres is cut: as many as it takes, for a thing whose copies stand all over the city must not be made all at once
+const cut = (size, side) => Math.max(1, Math.min(4096, Math.round(size / side)));
 const KINDS = ['concrete', 'wood', 'metal', 'grass', 'sand', 'water'];
 // A place modelled by hand: { x, y, z, yaw: where its 0, 0, 0 lies in the scene, turned like three.js' rotation.y; box: [x0, y0, z0, x1, y1, z1];
 //   walls: [ax, az, bx, bz, y0, y1, ...]                 upright faces, solid from both sides
@@ -469,7 +517,7 @@ export function add(
   }
   if (x0 > x1) return drop(id);
   const size = Math.max(x1 - x0, z1 - z0) + 0.01,
-    n = Math.max(1, Math.min(32, Math.round(size / 60))),
+    n = cut(size, 60),
     q = new Sorted(x0, z0, size / n, n);
   if (walls?.length)
     q.todo.push({
@@ -541,7 +589,7 @@ export function many(id, rows, blocks, frame = [O.x, O.z], kind = 'metal') {
   if (x0 > x1 || !blocks.length) return drop(id);
   const [X, Z] = frame,
     size = Math.max(x1 - x0, z1 - z0) + 0.01,
-    n = Math.max(1, Math.min(16, Math.round(size / 80))),
+    n = cut(size, 80),
     q = new Sorted(x0 + X, z0 + Z, size / n, n);
   q.todo.push({
     list: rows,
@@ -571,7 +619,7 @@ export function many(id, rows, blocks, frame = [O.x, O.z], kind = 'metal') {
 }
 
 // ---- what moves ----
-let movers = [];
+const movers = [];
 const pool = [];
 const sound = (m) => {
   if (Number.isFinite(m.x + m.z + m.y0 + m.y1 + m.yaw + m.hl + m.hw)) return true;
@@ -583,8 +631,10 @@ const sound = (m) => {
   return false; // else whoever touches it is nowhere too
 };
 export function moving(list) {
-  movers = list.filter(sound).map((m, i) => {
-    const b = (pool[i] ??= new Box(0, 0, 0, 1, 1, 0, 1));
+  movers.length = 0;
+  for (const m of list) {
+    if (!sound(m)) continue;
+    const b = (pool[movers.length] ??= new Box(0, 0, 0, 1, 1, 0, 1));
     b.x = m.x + O.x;
     b.z = m.z + O.z;
     b.c = Math.cos(m.yaw);
@@ -595,8 +645,8 @@ export function moving(list) {
     b.y1 = m.y1;
     b.kind = m.kind || 'metal';
     b.who = m.id ?? m;
-    return b;
-  });
+    movers.push(b);
+  }
 }
 
 // ---- the questions ----
@@ -685,15 +735,16 @@ export function ground(x, z, y = 0, out = {}) {
     }
   }
   out.on = null;
-  for (const s of out.fixed ? [] : movers) {
-    // out.fixed: only what does not move
-    const h = s.top(X, Z, lim);
-    if (h > best) {
-      best = h;
-      shape = s;
-      out.on = s.who;
+  // out.fixed: only what does not move
+  if (!out.fixed)
+    for (const s of movers) {
+      const h = s.top(X, Z, lim);
+      if (h > best) {
+        best = h;
+        shape = s;
+        out.on = s.who;
+      }
     }
-  }
   if (shape) {
     kind = shape.kind;
     shape.up(X, Z, n3);
@@ -703,7 +754,7 @@ export function ground(x, z, y = 0, out = {}) {
     const dx = bent.bx - bent.ax,
       dz = bent.bz - bent.az,
       k = -(bent.yb - bent.ya) / (dx * dx + dz * dz || 1),
-      m = 1 / Math.hypot(dx * k, 1, dz * k);
+      m = 1 / len3(dx * k, 1, dz * k);
     n3[0] = dx * k * m;
     n3[1] = m;
     n3[2] = dz * k * m;
@@ -743,11 +794,12 @@ export function push(x, z, r, y, h, out = [0, 0, 0], me = null) {
           }
         }
       }
-    for (const s of me === false ? [] : movers)
-      if (s.who !== me && s.out(P, r, y, h)) {
-        any = true;
-        hits++;
-      }
+    if (me !== false)
+      for (const s of movers)
+        if (s.who !== me && s.out(P, r, y, h)) {
+          any = true;
+          hits++;
+        }
     if (!any) break;
   }
   out[0] = P.x - x - O.x;
@@ -810,7 +862,7 @@ export function ray(ax, ay, az, bx, by, bz, thin = 0.35, still = false) {
   }
   if (!still) for (const s of movers) best = Math.min(best, s.cut(R));
   // and the land itself: looked at every two metres
-  const l = Math.hypot(R.dx, R.dz),
+  const l = len(R.dx, R.dz),
     n = land.on ? Math.min(60, Math.ceil(l / 2)) || 1 : 1;
   let was = ay - land.at(ax, az);
   for (let k = 1; k <= n; k++) {
@@ -893,7 +945,7 @@ export function street(x, z, r = 40) {
   if (!best) return null;
   const dx = best.bx - best.ax,
     dz = best.bz - best.az,
-    l = Math.hypot(dx, dz) || 1,
+    l = len(dx, dz) || 1,
     t = Math.max(0, Math.min(1, ((X - best.ax) * dx + (Z - best.az) * dz) / (l * l)));
   return {
     x: best.ax + dx * t - O.x,

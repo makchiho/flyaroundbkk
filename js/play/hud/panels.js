@@ -69,6 +69,7 @@ export function panels({ me, S, ctx, hud }) {
       whole = 0; // since when everything about the feet stands
     [E1, N1, how] = better(E1, N1, how);
     open = hud.panel = 'dive';
+    S.left();
     play.paused = false;
     if (how.mode !== 'fly' && ctx.mods?.bird?.flying?.()) ctx.mods.bird.leave();
     jump(E1, N1, how)

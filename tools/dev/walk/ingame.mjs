@@ -80,7 +80,7 @@ const cost = () => {
   const a = took.slice(-600).sort((p, q) => p - q);
   return `${a.length} steps: middle ${a[a.length >> 1].toFixed(2)} ms, one in twenty over ${a[Math.floor(a.length * 0.95)].toFixed(2)}, worst ${a.at(-1).toFixed(1)}`;
 };
-Object.assign(globalThis, { B, E, C, play, walk, solid, camera, land, O, go, settle, state, map, cost, wait });
+Object.assign(globalThis, { B, E, C, play, walk, solid, camera, land, O, go, settle, state, map, cost, wait, took, step, hand });
 const [X, N] = (await import('../../../js/land/frame.js')).geo(lon, lat),
   [x, z] = m.toScene(X, N);
 play.enter('foot', { x, z, ...(at.split(',').length > 2 && { yaw: (yaw * Math.PI) / 180 }) });
