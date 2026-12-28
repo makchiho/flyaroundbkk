@@ -5,7 +5,17 @@ const HOME = 'flyaroundbkk.vercel.app',
   FAR = 'https://flyaroundbkk.pk-code-pk.workers.dev/';
 let far = globalThis.location?.hostname === HOME ? FAR : '',
   misses = 0;
+/** Without a connection nothing fails: it waits until there is one again, and is asked for then (a tunnel, a lift, flight mode) */
 export async function grab(url, how) {
+  for (;;)
+    try {
+      return await ask(url, how);
+    } catch (e) {
+      if (globalThis.navigator?.onLine !== false || how?.signal?.aborted) throw e;
+      await new Promise((ok) => addEventListener('online', ok, { once: true }));
+    }
+}
+async function ask(url, how) {
   // (what index.html has asked for beforehand is on its way from the page's own host)
   const name = far && /(?:^|\/)data\/([\w.-]+)$/.exec(url)?.[1],
     file = name && !globalThis.document?.querySelector(`link[rel=preload][href="data/${name}"]`) ? name : '';

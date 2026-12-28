@@ -52,7 +52,7 @@ export default [
             ['jaem', 'เขาว่าจะต่อ ว่ามาตั้งแต่ปีสี่สอง', 'They are about to extend it. They have been since 1999.'],
           ],
           [
-            ['tonkhao', 'หนูต้นข้าว ฝ่ายปฏิบัติการ อายุสิบเอ็ด', 'Ton Khao. Operations. Eleven.', { at: 0.25 }],
+            ['tonkhao', 'หนูต้นข้าว ฝ่ายปฏิบัติการ ช่วงปิดเทอม', 'Ton Khao. Operations. Until term starts.', { at: 0.25 }],
             ['tonkhao', 'ความสูงตอนนี้ผิดกฎหมายอย่างน้อยสามฉบับ', 'Your present altitude breaks at least three laws.'],
           ],
           [
@@ -82,7 +82,7 @@ export default [
       scene(
         {
           at: 'hlp-front',
-          cast: { jaem: [0.6, 3.4, 200, 'umbrella'], tonkhao: [1.9, 3.1, 215, 'map'], tok: [-0.6, 2.6, 160, 'sit'] },
+          cast: { jaem: [0.6, 3.4, 200, 'stand'], tonkhao: [1.9, 3.1, 215, 'map'], tok: [-0.6, 2.6, 160, 'sit'] },
           you: [0, 0, 10],
           shots: {
             0: ['toward', 'hlp-roof', 5.5, 0.34],

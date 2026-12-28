@@ -102,6 +102,13 @@ export function sofar(steps, i, W) {
   }
   return o;
 }
+/** Where a story that was left at step i goes on: a question, or a scene that only goes on with other shots, needs the stage of the scene before it */
+export function whence(steps, i) {
+  const on = (s) => s.spec?.keep || s.do === 'choose';
+  let k = i;
+  while (k > 0 && steps[k] && (on(steps[k]) || ['jump', 'set'].includes(steps[k].do))) k--;
+  return steps[i] && on(steps[i]) && ['scene', 'meet'].includes(steps[k].do) ? k : i;
+}
 export const blank = () => ({
   mission: null, // { id, name, line }
   goal: null, // ['ไทย', 'English']: the one thing to do now
@@ -280,6 +287,11 @@ export class Run {
   }
 
   // ---- what the player says to it ----
+  /** A picture has been taken with the camera of the interface */
+  snapped() {
+    const s = this.step_;
+    if (s && !this.over) DO[s.do].snapped?.(this, s, this.m);
+  }
   /** The next line at once */
   say() {
     this.talk?.next();
@@ -287,8 +299,13 @@ export class Run {
   /** The whole scene */
   skip() {
     if (this.step_?.do === 'title') this.t = 99;
-    else if (this.talk && this.step_ && ['scene', 'meet', 'say', 'choose'].includes(this.step_.do))
+    else if (this.talk && this.step_ && ['scene', 'meet', 'say', 'choose'].includes(this.step_.do)) {
+      // as if one had watched: the weather that would have come with a line is there, and no time is served out
+      const sky = this.talk.lines.slice(this.talk.said + 1).findLast((l) => l[3]?.sky)?.[3].sky;
+      if (sky) this.W.weather(sky, 1);
       this.talk.n = this.talk.lines.length;
+      this.t = Math.max(this.t, (this.step_.spec?.least ?? 0) + 0.01);
+    }
   }
   choose(k) {
     this.m.chosen = k;
@@ -326,6 +343,7 @@ export class Run {
       ride: this.back.ride ?? (by.length === 1 && by[0] !== 'foot' && !RIDES[by[0]].water && !RIDES[by[0]].air ? by[0] : null),
       again: true,
     });
+    this.out = true; // on foot: with the goal before one's eyes, not behind one's back
     this.enter(this.i, true);
   }
 
@@ -349,9 +367,20 @@ export class Run {
     this.t += dt;
     const s = this.step_,
       m = this.m;
+    // just climbed out: one comes back to where one then stood, not to the rail one was climbing over
+    if (
+      this.t < 1.6 &&
+      !this.tries &&
+      this.steps[this.i - 1]?.do === 'off' &&
+      !W.me.ride &&
+      (W.me.floor ?? 0) >= (this.back.y ?? 0) - 0.3
+    )
+      this.back = this.first = { ...this.back, E: W.me.E, N: W.me.N, y: W.me.floor, up: W.me.up, yaw: W.me.yaw };
+    // whoever plays in the next scene stands there before one comes, and what is held up in it is made
+    if ((this.ahead = (this.ahead ?? 0) - dt) < 0) ((this.ahead = 0.4), W.soon?.(this.coming()));
     ui.marks.length = ui.meters.length = 0;
     ui.goal = s.goal ?? null;
-    ui.more = null;
+    ui.more = ui.press = null;
     const r = DO[s.do].step(this, s, m, dt);
     // out of a scene one looks where it goes on, or the goal lies behind one's back and one runs towards the camera
     if (this.out && !this.staged && (ui.marks.length || this.t > 0.5)) {
@@ -441,6 +470,21 @@ export class Run {
       }
     }
     this.ui.line = this.talk?.show() ?? null;
+  }
+
+  /** The next scene or talk, if nothing is still to be decided before it and no more than two other steps are left: a step or null */
+  coming() {
+    for (let i = this.i + 1, n = 0; i < this.steps.length && n < 3; i++) {
+      const s = this.steps[i];
+      if (['scene', 'meet'].includes(s.do)) return s.if && !holds(s.if, this) ? null : s;
+      if (s.if || s.do === 'choose' || s.do === 'leap' || s.do === 'train') return null;
+      if (s.do === 'jump') {
+        if (s.unless) return null;
+        i = this.where(s.to) - 1;
+        n++;
+      } else if (!['set', 'give', 'put', 'title', 'say'].includes(s.do)) n++;
+    }
+    return null;
   }
 
   // ---- small helpers for the steps ----
@@ -786,6 +830,11 @@ export const DO = {
     },
   },
   photo: {
+    /** the camera of the interface has taken one: is it the picture that was wanted? */
+    snapped(run, s, m) {
+      const { W } = run;
+      if (gap(W.me, W.at(s.from ?? s.of)) <= (s.r ?? (s.from ? 12 : 60)) && W.sees(W.at(s.of)) < 0.35) m.taken = true;
+    },
     step(run, s, m) {
       const { W, ui } = run,
         o = W.at(s.of),
@@ -802,6 +851,7 @@ export const DO = {
       const off = W.sees(o);
       ui.more = off < 0.35 ? ['ได้มุมแล้ว กดถ่าย', 'That’s the one. Take it.'] : ['หันกล้องหาให้เจอ', 'Turn until you see it'];
       run.mark(o, 'photo', 0, s.of);
+      if (m.taken) return (W.cue('shutter'), true); // with the camera of the interface
       if (off < 0.35) ui.press = ['ถ่ายรูป', 'Take the picture'];
       if (!(W.shot || W.use)) return;
       if (off < 0.35) return (W.cue('shutter'), true);
@@ -889,7 +939,7 @@ export const DO = {
             m.notes.findLastIndex((n) => n.at <= run.t + 0.06),
           ),
           [a, b] = [m.notes[k].at, m.notes[k + 1]?.at ?? m.long];
-        W.beat?.(s, k, cl((run.t - a) / (b - a)), k !== m.k && run.t >= a - 0.06);
+        W.beat?.(s, k, cl((run.t - a) / (b - a)), k !== m.k && run.t >= a - 0.06, run.t, m.notes);
         if (run.t >= a - 0.06) m.k = k;
       }
       ui.beat = { t: run.t, notes: m.notes, score, of: m.long, dish: s.dish };
@@ -995,9 +1045,11 @@ export const DO = {
       const { at, you, keep } = s.spec;
       // a cut to somewhere else: dark until the place stands
       m.dark = at && you && !keep && gap(run.W.me, run.W.at(at)) > 120 ? 0.3 : 0;
-      if (m.dark) run.W.fade(1, 0);
       run.talk = new Talk(s.lines, run, 'scene');
       run.stage(s.spec);
+      // nor does anybody turn up out of nothing: a short dark until all of them stand there
+      if (at && !keep && !(run.W.ready?.() ?? true)) m.dark ||= 0.15;
+      if (m.dark) run.W.fade(1, 0);
       run.ui.wide = true;
     },
     step(run, s, m, dt) {
