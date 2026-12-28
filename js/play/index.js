@@ -950,6 +950,8 @@ export function update(dt) {
     if (play.ride !== had && (play.ride || play.mode === 'foot')) {
       play.input.use = false; // that press is spent: else who gets on beside the door is off again at once
       play.step(1 / 240);
+      // and a key pressed twice does not put whoever has just got off into the next thing that stands there
+      if (play.mode === 'foot') ((play.offer = seen = was = null), (asked = 0.9));
     }
     press(dt, use);
     keep(dt);
