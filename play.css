@@ -3479,6 +3479,52 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
 #hud.wide[data-hand='touch'] > .h-talk {
   bottom: calc(9.5vh + 14px);
 }
+/* a tune on the glass: four buttons to strike instead of the stick and the pads */
+.h-strike {
+  display: none;
+}
+#hud[data-hand='touch']:has(.h-beat.on) > :is(.stick, .pads, .h-menu, .h-photo) {
+  opacity: 0;
+  pointer-events: none;
+}
+#hud[data-hand='touch'] > .h-strike.on {
+  left: max(var(--r), 14px);
+  right: max(var(--r), 14px);
+  bottom: calc(var(--b) + 24px);
+  display: flex;
+  gap: 10px;
+  pointer-events: none;
+}
+.h-strike button {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  background: rgba(10, 14, 24, 0.5);
+  pointer-events: auto;
+  touch-action: none;
+}
+.h-strike button:nth-child(3) {
+  margin-left: auto;
+}
+.h-strike button:is(.on, :active) {
+  border-color: #fff;
+  background: rgba(217, 19, 110, 0.85);
+}
+.h-strike svg {
+  width: 34px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.h-strike circle {
+  fill: #fff;
+}
 @media (max-height: 480px) {
   #hud.wide[data-hand='touch'] > .h-talk {
     bottom: calc(9.5vh + 4px);

@@ -1322,6 +1322,7 @@ function beat(s, k, u, now, t, notes) {
   st.thing = { id: 'football', E: a[0] + (b[0] - a[0]) * u, N: a[1] + (b[1] - a[1]) * u, y: a[2] + (b[2] - a[2]) * u + up, yaw: (k + u) * 2, lies: true }; // prettier-ignore
 }
 W.beat = beat;
+W.press = (k) => (pressed[k] = true); // struck on the glass while a tune is on
 /** A real train on cue: the timetable of its line is put forward or back so that its nose comes to that place in so many seconds. The noise,
  *  the gates and the awnings go by the same timetable. way: 1 towards growing metres of the line, -1 the other; on: its nose so
  *  many metres past the place; hold: it stands there while the scene is on */
