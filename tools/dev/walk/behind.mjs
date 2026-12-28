@@ -44,3 +44,20 @@ for (const [k, name] of Object.keys(things).entries()) {
   go(2, 0, 3);
   console.log(`${name}: ${a}; turning once worst ${b} m a frame, walking off ${f(worst)}; perched ${f(inner().perched ?? 0)}`);
 }
+// a bite: round to the side within a second and a half, and back again
+{
+  const x = X, z = X + 60; // prettier-ignore
+  let show = 1.35, all = ''; // prettier-ignore
+  cut(0);
+  for (let t = 0; t < 7; t += dt) {
+    if (t > 4) show = undefined;
+    follow(
+      dt,
+      { at: [x, 1.42, z], yaw: 0, speed: t < 0.3 ? 1 : 0, back: 2.9, up: 0.28, side: 0.42, fov: 54, view: 'over', show },
+      [0, 0],
+      'touch',
+    );
+    if (Math.floor(t) !== Math.floor(t + dt)) all += ` ${((view.yaw * 180) / PI).toFixed(0)}°`;
+  }
+  console.log('a bite, by the second:' + all);
+}

@@ -104,6 +104,7 @@ export function above(b, x, y, z) {
 const ROUND = [0, 0.7, -0.7];
 const PERCH = [0.4, 0.7, 1, 1.3, 1.7]; // so much higher it may stand on foot, to look over what is behind it
 const LENS = 0.1; // metres to each side of its middle that it needs at the very least
+let shown = null; // see w.show
 let peep = 0,
   perch = 0, // so high it wants to stand to look over something low behind it, and how high it does
   perched = 0,
@@ -183,6 +184,7 @@ function ledge(x, y, z, fx, fy, fz, reach, level) {
 //      way: where it really goes, which is not where it heads when a wall is in the way,
 //      rise: how much further up it goes where there is no room behind,
 //      face: [x, y, z] of whom one talks with: it comes round and closer until that face stands in the upper half, and waits while the player looks about,
+//      show: a direction to look from for a moment, by itself,
 //      swing: how strongly it comes round behind by itself, 0 to 1, come: how fast it turns to yaw at once (getting in) }
 // look: [right, up] radians the player has turned it by; kind: 'keys' | 'pad' | 'touch'
 export function follow(dt, w, look = [0, 0], kind = 'keys') {
@@ -227,6 +229,15 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     const k = ease(w.come, dt);
     v.yaw = turn(v.yaw + turn(w.yaw - v.yaw) * k);
     v.pitch += (-0.1 - v.pitch) * k;
+  }
+  // to show something for a moment, and then back to where it looked; whoever looks about or walks off has it as it is
+  if (w.show !== undefined && !shown && quiet > 0.4 && !(w.speed > 0.2)) shown = { back: v.yaw, t: 0 };
+  if (shown) {
+    const over = w.show === undefined;
+    if (over) shown.t += dt;
+    if (quiet < 0.2 || (w.speed || 0) > 0.4 || inside || shown.t > 2.5)
+      shown = shown.t > 2.5 || over ? null : { ...shown, off: true };
+    if (shown && !shown.off) v.yaw = turn(v.yaw + cl(turn((over ? shown.back : w.show) - v.yaw) * 2.6, -1.5, 1.5) * dt);
   }
   facing += ((w.face && !inside ? 1 : 0) - facing) * ease(fresh ? 1e9 : 3, dt);
   if (facing < 0.01) facing = 0;
