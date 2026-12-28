@@ -1,5 +1,6 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **The first minute is measured** (`eyes`, docs/thailand/fast/eyes.md): `node tools/dev/eyes/minute.cjs FOLDER OUT.json --phone --slow 4 --list --step` serves a packed page over a slow line and says when the first picture and the first step are there, and what every file waited for. In js/hooks.js: `sooner(f)` for work somebody waits for in the air (`awaited.at`), `apart.after` for places not in the first picture. `data/water.png` new: `node tools/shore.mjs` as well.
 - **Every arrival has been seen again** (`eyes`, docs/thailand/arrivals.md): 40 more provinces have a first spot on a street with shops, six islands and beaches one on the sand (`FIRST`, `SPOTS` in js/play/hud/arrive.js). js/play/spot.js counts house fronts along the street and keeps to the street one was sent to; `node tools/dev/eyes/street.mjs` finds such streets for a town.
 - **Tests that open the page themselves (jump, arrive-late, landings, page) must be started without tools/dev/drive/hook-game.mjs**: with it they wait for ever.
 - **Shops of ordinary towns close by trade and hour** (`roadside`, js/shade/opening.js): uniform `uShops`, in the workers `opening()`. A place made by hand whose street is busy at night in an
