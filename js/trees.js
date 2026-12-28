@@ -41,6 +41,7 @@ export const U = {
   uBk: cols('w'),
   uBloom: all((s) => s.bloom),
   uSize: all((s) => new V3(s.wide * s.H, s.H, 0)),
+  uPic: v(SPECIES.map((_, i) => i)), // whose pictures each kind shows, see lend()
   uNear: v(new V3(0.005, 0.01, 0.02)), // how far the three weights of the models reach, in metres
   uTreePx: v(new V2(1080, 192)),
   uFoot: v(0.001),
@@ -55,7 +56,8 @@ let E,
   shots,
   grower, // the worker that grows them
   ready,
-  slim = false; // the models were grown for a phone
+  slim = false, // the models were grown for a phone
+  keen = false; // stills wait for every kind
 // On phones only the kinds round the visitor are waited for, the others come one by one while the world is on show
 export const growing = () => (slim ? early() : todo > 0);
 /** for the tools: millions of bytes the trees have on the graphics card */
@@ -108,6 +110,7 @@ export function initTrees(engine, small) {
   U.tBark.value = new THREE.DataArrayTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, 1);
   U.tBark.value.needsUpdate = true;
   slim = small;
+  if (slim) lend();
   hire();
   ready = Promise.all([E.loadTex('js/tree/leaves-half.webp').then((t) => (U.tLeaf.value = t)), studio()]);
   grower.postMessage({ bark: new URL('js/tree/bark.webp', document.baseURI).href, small });
@@ -144,6 +147,7 @@ function hire() {
         drop(g.slot, ['near']); // it was only there to be photographed
         todo--;
         finish(!line.size);
+        lend(g.slot);
         done();
       });
     later(() => {
@@ -169,8 +173,10 @@ const line = new Map(), // kinds still to be grown -> metres to the nearest squa
   here = new V3(1e9, 0, 0); // the eye
 let busy = false; // a worker is out, or what it brought is being put up
 const early = () => {
-  if (busy && todo > line.size) return true;
-  for (const d of line.values()) if (d < 900) return true;
+  if (keen) return todo > 0;
+  // the first of each form is there: the others borrow its pictures until theirs are taken
+  const own = new Set([...taken].map(form));
+  for (const k of asked) if (form(k) < 3 && !own.has(form(k)) && (line.get(k) ?? 0) < 900) return true;
   return false;
 };
 function quit() {
@@ -185,16 +191,35 @@ function next() {
   if (busy || !studied) return;
   let slot = -1,
     part = CLOSE;
-  for (const k of close.keys()) if (!slots[k].arm?.G && close.get(k) < Infinity) slot = k;
-  if (slot < 0) {
-    part = FAR;
-    for (const [k, d] of line) if (slot < 0 || d < line.get(slot)) slot = k;
+  // first one of each form that nobody has yet, so that every tree has something to borrow (lend); then the kinds round the visitor, their models
+  // for close up, and what stands further off
+  const own = new Set([...taken].map(form)),
+    turn = (k) => line.get(k) - (own.has(form(k)) ? 0 : 1e6);
+  for (const k of line.keys()) if (slot < 0 || turn(k) < turn(slot)) slot = k;
+  if (slot >= 0 && turn(slot) < 0) part = FAR;
+  else {
+    const k = [...close.keys()].find((k) => !slots[k].arm?.G && close.get(k) < Infinity);
+    if (k === undefined) part = FAR;
+    else slot = k;
   }
   if (slot < 0) return;
   if (part === FAR) line.delete(slot);
   busy = true;
   hire();
   grower.postMessage({ slot, small: true, part, weights: PART[part] });
+}
+// Until a kind has been photographed its trees show the pictures of one that has, in their own colours: a palm those of a palm if there is one, and
+// among those the one with the most similar crown
+const LOW = ['banana', 'pandan'].map((k) => slotOf[k]), // no palm should begin as a banana
+  PALM = ['coconut', 'royal', 'sugar', 'oilpalm', 'beachpalm', 'treefern'].map((k) => slotOf[k]),
+  SLENDER = ['mast', 'bamboo', 'rubber', 'yang', 'teak', 'teak2', 'casuarina', 'pine', 'young'].map((k) => slotOf[k]),
+  form = (k) => (LOW.includes(k) ? 3 : PALM.includes(k) ? 2 : SLENDER.includes(k) ? 1 : 0),
+  taken = new Set(); // these have pictures of their own
+function lend(slot) {
+  if (slot !== undefined) taken.add(slot);
+  const far = (k, q) =>
+    k === q ? -1 : Math.abs(SPECIES[k].wide - SPECIES[q].wide) + (form(k) === form(q) ? 0 : 1 + Math.abs(form(k) - form(q)));
+  SPECIES.forEach((_, k) => (U.uPic.value[k] = [...taken].reduce((a, q) => (a < 0 || far(k, q) < far(k, a) ? q : a), -1)));
 }
 const NONE = new THREE.BufferGeometry();
 function drop(slot, names) {
@@ -219,7 +244,7 @@ function closeBy(L) {
   for (const c of L) {
     if (c.d > 25) break;
     const k = kindOf(c.k);
-    if (!slots[k]) continue;
+    if (!slots[k]) continue; // it stands there as a picture: see updateTrees()
     if (!slots[k].arm?.G) reach = Math.min(reach, c.d);
     if (seen.has(k) || n >= 4) continue;
     seen.add(k);
@@ -637,6 +662,7 @@ export function updateTrees(eye, cam, Q) {
     }
   }
   here.copy(eye);
+  keen = !!Q.keen;
   if (todo && !slim) return;
   cam.getWorldDirection(D);
   if (models !== (Q.treeModels !== false)) at = null;
@@ -697,6 +723,10 @@ export function updateTrees(eye, cam, Q) {
   // a computer on its light level has the full models: too heavy for it at arm's length
   goal[0] = models && (slim || !phone) ? Math.min(upto(most[0], 1e3) / 1.16, phone ? 9 : 10) : 0.005;
   if (slim && models) {
+    // the models end before the first tree whose kind has none yet: from there on there are pictures, borrowed ones for that tree
+    for (const c of L) if (line.get(kindOf(c.k)) >= 0) line.set(kindOf(c.k), c.d - 1000);
+    const bare = L.find((c) => !slots[kindOf(c.k)]?.mid);
+    if (bare) for (const i of [0, 1, 2]) goal[i] = Math.max([0.005, 0.01, 0.02][i], Math.min(goal[i], bare.d / 1.2));
     const free = closeBy(L) / 1.16;
     goal[0] = Math.min(goal[0], free);
     goal[1] = Math.min(goal[1], free);
