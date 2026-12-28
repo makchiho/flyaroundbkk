@@ -784,6 +784,13 @@ export class Place {
     this.mirrors(true);
     E.shadowsDirty();
   }
+  // metres at which its plain model comes: on phones a little over half of what the place says; and at a large temple what is low (galleries, walls)
+  // waits until 80 m. Not what is tall: a tower without its carving is seen from the foot of the stairs
+  nearer(p) {
+    if (!this.small) return p.near;
+    const r = p.near * 0.55;
+    return r > 80 && this.tally.far > 10000 && p.box[4] - p.box[1] < 7 ? 80 : r;
+  }
   // metres at which its finest model comes
   finest(p) {
     return this.small ? min(p.close * 0.55, FINEST) : p.close;
@@ -955,7 +962,6 @@ export class Place {
     if (this.state !== 'on') return;
     const [x, z] = this.toLocal(eye.x, eye.z),
       y = eye.y - this.y0,
-      k = this.small ? 0.55 : 1,
       leap = hypot(x - this.eye[0], y - this.eye[1], z - this.eye[2]) > 60;
     this.eye = [x, y, z];
     this.look.u.uEyeL.value.set(x, y, z);
@@ -978,7 +984,7 @@ export class Place {
         show[p.k] = p.s;
         continue;
       }
-      let want = d < p.near * k ? (p.close && d < this.finest(p) ? 2 : 1) : 0;
+      let want = d < this.nearer(p) ? (p.close && d < this.finest(p) ? 2 : 1) : 0;
       if (this.level !== null) want = this.level;
       if (this.rough) want = 0;
       if (want >= 1 && !p.state[1]) wish.push([d, p, 1]);
@@ -991,7 +997,7 @@ export class Place {
       show[p.k] = p.aloft ? 2 : p.s; // as if it were near, but there is no such model
       if (was < 0.5 !== p.s < 0.5) E.shadowsDirty();
       for (const [l, r] of [
-        [1, p.near * k],
+        [1, this.nearer(p)],
         [2, this.finest(p)],
       ])
         // prettier-ignore

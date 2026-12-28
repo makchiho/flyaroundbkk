@@ -1,5 +1,10 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Workers that ask for heights can hold much less** (`roadside`, js/land/height.js): `H.keep.far = false` leaves the sheet of the whole country (14 MB) away unless a tile is missing, `H.forget()` lets go of
+  everything between two pieces of work. Only for a worker that calls `need()` before each of them and draws nothing far away.
+- **Pictures that fail are asked for again** (`roadside`, js/data.js): `again(get)` tries three times, `blob(url)` throws on 404 instead of handing on the server's page. "The source image
+  could not be decoded" was just that: a missing `th/half/` picture. Use both wherever a picture is fetched by hand.
+- **`walk.put(x, z, yaw)` in scripts wants a height away from the coast**: without one it looks near sea level and puts you under the ground. `walk.pavement(x, z)` finds a free spot and its `y`.
 - **The camera stays under every roof** (`walk`): thatch and ceilings of which only the underside is drawn stopped nobody, the camera neither, so it rose into them (huts, beach bars, the
   pier of Rawai, some thirty places). The kit now works out `lids` (js/th/kit/solids.js): solid for `solid.ray()` alone, not for feet and shoulders. By hand: `P.bump({ lids: [[nine numbers a triangle]] })`.
   Nobody has to change anything. Cloth and `solid(false)` stay as they were: the shader leaves them out before the lens. Test over all places, one minute:
