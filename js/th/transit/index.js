@@ -33,9 +33,9 @@ import { bedOf } from './iron.js';
 import { hallOf, busy } from './passengers.js';
 import * as noise from './noise.js';
 import { guard } from './aside.js';
-import { Still } from './still.js';
-import { many, emit, begin, flush, tally } from './many.js';
-import { board, table } from './text.js';
+import { Still, rest, says } from './still.js';
+import { many, emit, begin, flush, tally, says as written } from './many.js';
+import { board, table, needed } from './text.js';
 import { shared } from './skin.js';
 // the lines of the city that run
 const RUNS = ['sukhumvit', 'silom', 'blue', 'purple', 'airlink', 'pink', 'yellow'],
@@ -556,13 +556,25 @@ export function pool(name, lod) {
         later(() =>
           pools.set(
             k,
-            Object.assign(many(d, name === 'rope' ? 60 : MOST[lod], { name: 'transit ' + k }), { seats: d.seats, beds: d.beds }),
+            Object.assign(many(d, name === 'rope' ? 60 : MOST[lod], { name: 'transit ' + k }), {
+              seats: d.seats,
+              beds: d.beds,
+              far: lod === 2,
+            }),
           ),
         ),
       )
       .catch(tell);
   }
+  if (p) p.used = performance.now();
   return p;
+}
+// models nobody has asked for in a while go, and the empty buffers of what stands; told every few seconds
+function tidy() {
+  const ms = E.Q.slim ? 12000 : 60000,
+    now = performance.now();
+  for (const [k, p] of pools) if (p && now - p.used > ms) (p.drop(), pools.delete(k));
+  rest(ms);
 }
 /** how high the platforms of a station are above the rails */
 /** metres up the line from the station to the middle of its house, or to where its platform is, if a road runs across it */
@@ -723,6 +735,8 @@ export async function init() {
   crossing.init({ near, owns, graded, railTop, stand, poolFor, lines: () => transit.lines });
   signal.init({ near, owns, graded, railTop, poolFor, small });
   afloat.init({ mine: () => transit.mine, ask, stand, poolFor, share: small() ? 0.5 : 1 }).then((L) => (transit.boats = L), tell);
+  // the sheet of letters is there only while something with writing on it can be read
+  needed((eye) => written(!E.Q.slim) || says(eye.x, eye.z, E.Q.slim ? 260 : 900));
   const json = (name) => fetch(new URL('./data/' + name, import.meta.url)).then((r) => r.json());
   aloft.init({ ask, json, poolFor, wanted, tell, share: small() ? 0.5 : 1 }).then((F) => (transit.fields = F), tell);
   ask('tie').then((d) => (tiePool = many(d, 700, { name: 'transit tie', shade: false }))).catch(tell); // prettier-ignore
@@ -804,6 +818,7 @@ export function update(dt, eye) {
     E0 = eye.x + O.x,
     N0 = -(eye.z + O.z);
   if (Math.hypot(E0 - near.E, N0 - near.N) > 120) survey(E0, N0);
+  if (turnOf % 200 === 0) tidy();
   if (turnOf++ % 6 === 0) {
     lay(E0, N0, eye.y);
     bed.update(!flying);
