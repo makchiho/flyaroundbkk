@@ -293,7 +293,26 @@ function out(s) {
   const [dx, dz] = spot(...S.door),
     front = spot(S.size[0] / 2 + 0.7, S.door[1] * 0.8),
     across = spot(S.size[0] / 2 + 0.7, -S.door[1] * 0.8);
-  folk.push({ s, seed, who: P.outfitOf(seed, 'walk'), idle: P.outfitOf(seed, 'stand'), x: dx, z: dz, y: s.y, a: s.a, v: 0, step: seed, path: S.two ? [[kx, kz]] : [front, across, [kx, kz]], wait: S.two ? 0.5 : 1 }); // prettier-ignore
+  folk.push({ s, seed, who: P.outfitOf(seed, 'walk'), idle: P.outfitOf(seed, 'stand'), x: dx, z: dz, y: s.y, a: s.a, v: 0, step: seed, path: S.two ? [[kx, kz]] : [front, across, [kx, kz]], wait: S.two ? 0.5 : 1, hurt: S.two && s.vx * s.vx + s.vz * s.vz > 4 ? { p: null, t: 0, down: false } : null }); // prettier-ignore
+}
+// Whoever was on a motorbike that is run into goes down with it: for so long one of the people in the street (js/th/folk), who can fall
+function thrown(f, dt) {
+  const h = f.hurt,
+    all = play.folk;
+  if (!h.p) {
+    if (!all?.put) return void (f.hurt = null);
+    const [E, N] = toCountry(f.x, f.z);
+    h.p = all.put({ id: 'rider ' + f.seed, E, N, y: f.y, yaw: PI / 2 - f.a, row: f.who });
+    h.push = [f.s.vx * 0.85, f.s.vz * 0.85];
+  }
+  const p = h.p.person;
+  h.t += dt;
+  if (p && !h.down) h.down = !!all.knock(p, h.push);
+  // up again, or it never came to that
+  if (h.down ? p?.fall && h.t < 14 : h.t < 0.4) return;
+  if (h.down && p) ((f.x = p.x), (f.y = p.y), (f.z = p.z), (f.a = PI / 2 - p.yaw));
+  h.p.remove();
+  f.hurt = null;
 }
 function people(dt) {
   const P = crowd;
@@ -301,9 +320,11 @@ function people(dt) {
     const f = folk[i],
       far = hypot(f.x - play.me.x, f.z - play.me.z);
     if (far > 160) {
+      f.hurt?.p?.remove();
       folk.splice(i, 1);
       continue;
     }
+    if (f.hurt && (thrown(f, dt), f.hurt)) continue;
     if ((f.wait -= dt) > 0) f.v = 0;
     else if (f.path.length) {
       const [tx, tz] = f.path[0],

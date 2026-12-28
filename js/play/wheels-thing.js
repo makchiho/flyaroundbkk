@@ -159,7 +159,7 @@ export class Thing {
       if (!c) continue;
       const Q = [c.x, mix(y, b.p[1], 0.9), c.z],
         // the pedal down against it for a moment: then it is pushed out of the way, whatever it weighs
-        m = (o.m || 1e9) * ((this.press || 0) > 0.5 && o.m < 1e5 ? 0.3 : 1),
+        m = (this.press || 0) > 0.5 && o.m < 1e5 ? min(o.m * 0.3, S.mass * 1.2) : o.m || 1e9,
         // the traffic never moves whoever stands: only what one drives into it oneself counts, and otherwise it is the other that gives way
         soft = o.soft,
         mine = -(b.v[0] * c.nx + b.v[2] * c.nz),
