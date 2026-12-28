@@ -27,6 +27,16 @@ for (const p of places.filter((p) => p.arrive)) {
   assert.ok(Math.abs(b) < 1e-6);
   n++;
 }
+// a second famous spot of a place
+for (const p of places)
+  for (const v of p.views ?? []) {
+    const f = spots.find((q) => q[0] === v.of);
+    assert.ok(f, `${p.id}: nothing famous is called ${v.of}`);
+    const a = arrival(f[1], f[2], spots),
+      want = site(p).toCountry(v.x, v.z);
+    assert.ok(a?.id === p.id && Math.hypot(a.E - want[0], a.N - want[1]) < 0.01, `${v.of}: arrives elsewhere`);
+    n++;
+  }
 // the sights of the city without a place.js: each is famous, not far from its point on the map, and found
 const { SIGHTS } = await import(root + 'js/th/sights.js');
 for (const [id, { E, N, yaw }] of Object.entries(SIGHTS)) {
@@ -38,4 +48,18 @@ for (const [id, { E, N, yaw }] of Object.entries(SIGHTS)) {
   n++;
 }
 assert.equal(arrival(0, 0, spots), null);
+// a province sends whoever walks to a famous place or a point of its own (js/play/hud/arrive.js), never far out of it
+const { FIRST, SPOTS, arriveAt } = await import(root + 'js/play/hud/arrive.js'),
+  { PROVINCES } = await import(root + 'js/play/hud/thailand.js');
+for (const id of Object.keys(SPOTS)) assert.ok(FAMOUS.some((f) => f[0] === id), `nothing famous is called ${id}`); // prettier-ignore
+for (const [number, to] of Object.entries(FIRST)) {
+  const p = PROVINCES.find((q) => q[0] === +number);
+  assert.ok(p, `no province ${number}`);
+  assert.ok(typeof to === 'object' || FAMOUS.some((f) => f[0] === to), `${p[1]}: nothing famous is called ${to}`);
+  const [E, N] = geo(p[3], p[4]),
+    a = arriveAt(E, N);
+  assert.ok(a && Math.hypot(a.E - E, a.N - N) < 100000, `${p[1]}: arrives too far away`);
+  if (a.yaw !== undefined) assert.ok(Math.abs(a.yaw) < 7, `${p[1]}: the bearing is in degrees`);
+}
+assert.equal(arriveAt(0, 0), null);
 console.log(`arrive ok, ${n} places`);

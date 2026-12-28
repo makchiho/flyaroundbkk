@@ -16,8 +16,8 @@ const SIDE = 5000,
   Q = N / SIDE,
   CELL = SIDE / 4,
   FAR = 700; // so far a road may reach into the next tile
-const tables = new Map(),
-  KEEP = 5;
+export const keep = { most: 5 }; // tables to hold on to, 4 MB each
+const tables = new Map();
 let ready = null;
 // fills a thick line from a to b (metres from the tile's corner), r wide on each side, where nothing higher stands
 function line(o, ax, ay, bx, by, r, v) {
@@ -167,7 +167,7 @@ function table(a, b) {
   if (t === undefined) t = has(a, b) ? whole(a, b) : null;
   tables.delete(k);
   tables.set(k, t);
-  while (tables.size > KEEP) tables.delete(tables.keys().next().value);
+  while (tables.size > keep.most) tables.delete(tables.keys().next().value);
   return t;
 }
 /**

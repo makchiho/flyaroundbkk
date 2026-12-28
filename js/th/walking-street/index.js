@@ -209,6 +209,11 @@ export function market(
     }
   });
   for (const [k, rows] of seats) folk(k, 'seat', rows, {});
+  // and a free stool for whoever comes by, while the tables stand
+  sections.forEach((s, k) => {
+    const rows = tables.filter((t) => t[3] === k).flatMap(([x, z, t]) => [0, 90, 180, 270].map((q) => { const b = ((t + q) * PI) / 180; return [x + 0.66 * sin(b), P.ground(x, z) + 0.5, z + 0.66 * cos(b), t + q + 180]; })); // prettier-ignore
+    if (rows.length) P.chairs(rows, () => s.up >= GOODS);
+  });
   // those who stroll, in stretches of six sections
   for (let k = 0; k * SECTION * 6 < B - A; k++) {
     const x = A + k * SECTION * 6, end = Math.min(B + 6, x + 6 * SECTION), way = (a, b, off) => [0, 1, 2, 3].map((i) => on(a + ((b - a) * i) / 3, off).slice(0, 2)); // prettier-ignore

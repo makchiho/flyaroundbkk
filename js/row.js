@@ -30,3 +30,13 @@ export class Row {
     return this.a.slice(0, this.length);
   }
 }
+// The numbers are in `a`. Whoever takes a Row for a plain list and asks for row[5] hears of it, instead of getting nothing without a word
+Object.setPrototypeOf(
+  Row.prototype,
+  new Proxy(Object.prototype, {
+    get(t, k, me) {
+      if (typeof k === 'string' && k >= '0' && k < ':') throw new TypeError(`a Row has no [${k}]: its numbers are in .a`);
+      return Reflect.get(t, k, me);
+    },
+  }),
+);

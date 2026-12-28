@@ -25,6 +25,9 @@ import * as smoke from './smoke.js';
 import { trees } from './woods.js';
 import { guest, puppet as led } from './guests.js';
 import * as pieces from './pieces.js';
+import * as spray from './spray.js';
+import { attend } from './keepers.js';
+import { FROM, TO } from './bath.js';
 import * as flocks from './flocks.js';
 import { dive } from './swimmers.js';
 import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
@@ -335,8 +338,30 @@ function body(b, px, dt) {
   A.low = b.up > 0.5 ? 0.55 : 1;
   show.add(cast, A, r[2], px, feet && !air ? F : null);
   if (b.fruit && b.kind === 'macaque' && abs(px) > 14 && (b.loot > c.T || b.found > c.T || b.grab > 0.62)) inHand(b, rig, s);
+  if (b.kind === 'elephant' && b.in > 0.2) splash(b, rig, s);
   stat.bodies++;
   return true;
+}
+function splash(b, rig, s) {
+  const y = w.water(b.x, b.z),
+    e = E.camera.position;
+  if (y === null || hypot(b.x - e.x, b.z - e.z) > 140) return;
+  spray.rings(b.x, y, b.z, 4.6 * s ** 0.5, b.seed);
+  if (!(b.jet > 0)) return;
+  const { X, no } = rig,
+    i = no.trunk6 * 3,
+    j = no.trunk5 * 3,
+    end = (k) => X[i + k] + (X[i + k] - X[j + k]) * 0.6;
+  spray.jet(b.x + end(0) * s, b.y + end(1) * s, b.z + end(2) * s, b.yaw, s, b.jet, y - e.y);
+}
+// the people who belong to a herd in the river, once for both its groups
+function bathers() {
+  const L = [];
+  if (c.hour > FROM - 0.3 && c.hour < TO)
+    for (const q of squares.values())
+      for (const h of q.herds)
+        if (h.ford && h.d < 260 && floor(h.site.E / 128) === h.i) L.push({ key: h.key, seed: h.seed, ford: h.ford });
+  attend(L, w, c.x.rain);
 }
 // the piece it has: in the hand that took it, in both hands while it sits and eats, in the mouth on the way
 function inHand(b, rig, s) {
@@ -706,6 +731,7 @@ export function init(ctx) {
   ({ Tr } = ctx);
   show.init();
   pieces.init();
+  spray.init();
   swarm.init();
   on = true;
   // large animals are in the way of people and vehicles
@@ -777,6 +803,7 @@ export function update(dt, eye) {
   meet(dt, eye);
   show.begin(E.camera);
   pieces.begin(E.camera);
+  spray.begin(E.camera);
   swarm.begin(E.camera);
   cand.length = 0;
   for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
@@ -814,6 +841,8 @@ export function update(dt, eye) {
   deep.look(eye, c.T, w);
   show.end();
   pieces.end();
+  spray.end(c.T);
+  if (tick % 30 === 7) bathers();
   swarm.end();
   // whom the traffic has to wait for
   large.length = 0;
@@ -828,8 +857,8 @@ export function update(dt, eye) {
   }
   stat.squares = squares.size;
   stat.small = swarm.stat.flying + swarm.stat.swimming;
-  stat.tris = pieces.stat.tris + show.stat.tris + swarm.stat.tris + reef.stat.tris;
-  stat.calls = pieces.stat.calls + show.stat.calls + swarm.stat.calls + reef.stat.calls;
+  stat.tris = spray.stat.tris + pieces.stat.tris + show.stat.tris + swarm.stat.tris + reef.stat.tris;
+  stat.calls = spray.stat.calls + pieces.stat.calls + show.stat.calls + swarm.stat.calls + reef.stat.calls;
   smoke.end(stat);
   const ms = performance.now() - t0;
   stat.ms += (ms - stat.ms) * 0.05;

@@ -76,7 +76,7 @@ export function open(r, phone, lite) {
   make(tCover);
   uniforms.tLand.value = tLand;
   cover.uniforms.tCover_.value = tCover;
-  hands = [hand('land heights'), phone ? null : hand('land colours')];
+  hands = [hand(phone ? 'land, all in one' : 'land heights'), phone ? null : hand('land colours')];
   hands[1] ??= hands[0];
 }
 // writes part of a piece, `wide` x `high` places in all, into a table on the card
@@ -201,7 +201,13 @@ const lights = new Set();
 // the surveyed heights of the tiles within twenty kilometres
 function further(E, N_) {
   const [a, b] = height.tileOf(E - 19000, N_ - 19000),
-    [c, d] = height.tileOf(E + 19000, N_ + 19000);
+    [c, d] = height.tileOf(E + 19000, N_ + 19000),
+    [m, n] = height.tileOf(E, N_);
+  // (the worker lets go of those a little further off: loadLight() in height.js)
+  for (const k of lights) {
+    const [A, B] = k.split('_');
+    if (Math.max(Math.abs(A - m), Math.abs(B - n)) > 3) lights.delete(k);
+  }
   for (let B = b; B <= d; B++)
     for (let A = a; A <= c; A++) {
       const k = A + '_' + B;

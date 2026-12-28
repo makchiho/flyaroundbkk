@@ -153,7 +153,7 @@ export function hall(g, o) {
           g.at(q.x, q.y, 0, 0, 1, (g) =>
             frame(g, q.w, q.h, { crown: S.style === 'central' ? 'flame' : 'plain', leaves: 'open', t, ...S.frame }),
           );
-        if (g.fine && H === S.wall) g.ink(W[0], W[1], { age: 0.4 }).box(0, 0, 0.06, L, 0.45, 0.12, { top: [1, 0.6] }).box(0, H - 0.35, 0.05, L, 0.2, 0.12, { under: true }); // prettier-ignore
+        if (g.fine && H === S.wall) g.ink(W[0], W[1], { p: W[2]?.p, age: 0.4 }).box(0, 0, 0.06, L, 0.45, 0.12, { top: [1, 0.6] }).box(0, H - 0.35, 0.05, L, 0.2, 0.12, { under: true }); // prettier-ignore
       });
     for (const [z, a, k] of [
       [in1, 0, S.open === 'half' ? 0 : S.front],

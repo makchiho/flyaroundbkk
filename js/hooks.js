@@ -113,7 +113,10 @@ const away = (name, eye) => {
 // On phones work for a place further off than apart.reach waits as well, until somebody comes nearer: it may never be needed, and its shapes
 // would take the room of what is in sight.
 export const apart = { reach: Infinity, eye: null };
-const rests = (of) => of && ((!home() && !of.startsWith('th:')) || (apart.reach < Infinity && away(of, apart.eye) > apart.reach));
+// (but not the rough shape of a place, '~', which is little and there to be seen from afar: a great Buddha on its hill)
+const rests = (of) =>
+  of &&
+  ((!home() && !of.startsWith('th:')) || (apart.reach < Infinity && !of.endsWith('~') && away(of, apart.eye) > apart.reach));
 const took = {};
 // for checks: what is still waiting, and the milliseconds and jobs each part has had
 export const queue = () => ({

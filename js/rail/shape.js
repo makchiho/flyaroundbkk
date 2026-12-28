@@ -322,8 +322,8 @@ export function show(shape, { shadow = true, order = 0 } = {}) {
   const clear = [];
   for (let i = 0; i < shape.i.length; i += 3) {
     const a = shape.i[i] * 4,
-      k = shape.k[a];
-    if (k === K.glass || k === K.barrier || (k === K.bars && shape.k[a + 1] === 2))
+      k = shape.k.a[a];
+    if (k === K.glass || k === K.barrier || (k === K.bars && shape.k.a[a + 1] === 2))
       clear.push(shape.i[i], shape.i[i + 1], shape.i[i + 2]);
   }
   const g = frugal(shape.geometry()),

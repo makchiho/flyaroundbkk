@@ -1,7 +1,7 @@
 // A broad-leaved tree out of a short description (js/tree/kinds.js): trunk with its roots, limbs, twigs, and leaves for each of the three weights.
 import { add, mul, dot, cross, len, unit, mix, lerp, clamp, smooth, Luck, UP, TAU } from './maths.js';
 import { colonise, thicken, calm, limbsOf } from './skeleton.js';
-import { Mesh, way, lightField } from './mesh.js';
+import { Mesh, way, lightField, wanted } from './mesh.js';
 
 // how wide the crown is at share q of its height, from points [q, r]
 const curve = (L, q) => {
@@ -415,6 +415,7 @@ export function broadleaf(o, seed) {
       o.thick,
     );
   const weights = [0, 1, 2].map((w) => {
+    if (!wanted.weights.includes(w)) return null;
     const M = new Mesh(light, w, o.H);
     for (const l of limbs) {
       const P = way(N, l),
