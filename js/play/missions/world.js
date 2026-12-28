@@ -433,7 +433,7 @@ function actor(id, place, o = {}) {
     if (C && !C.animal && folk) {
       const b = body(id, C.look);
       a.tall = b.tall;
-      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits || undefined, mute: !o.own, mud: a.pose === 'mud' ? 0.85 : 0, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
+      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, seed: b.seed, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits || undefined, mute: !o.own, mud: a.pose === 'mud' ? 0.85 : 0, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
     } else if (C?.animal) ((a.tall = 0.5), (a.yaw = o.yaw ?? a.yaw), (a.api = furry(a, C)));
   }
   return a;
@@ -454,7 +454,7 @@ W.people = (steps) => {
       if (v && typeof v === 'object') for (const k in v) (Array.isArray(v) || look(k), look(v[k]));
     };
   look(steps);
-  folk?.expect?.([...ids].filter((id) => !actors.has(id)).slice(0, 9).map((id) => { const b = body(id, cast(id).look); return { id: 'story/' + id, row: b.row, role: b.role }; })); // prettier-ignore
+  folk?.expect?.([...ids].filter((id) => !actors.has(id)).slice(0, 9).map((id) => { const b = body(id, cast(id).look); return { id: 'story/' + id, row: b.row, seed: b.seed, role: b.role }; })); // prettier-ignore
 };
 /** the animals of a mission get their bodies as it begins, not when they are first looked at */
 W.beasts = (steps) => {
@@ -1001,7 +1001,7 @@ function helm(m, key) {
     y = s.y + hy - 0.262 * b.tall,
     [E, N] = toCountry(x, z),
     yaw = PI / 2 - s.a;
-  m.api ??= folk.put({ id: 'story at the wheel ' + key, E, N, y, yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: 'steer', sit: 0.36, mute: true }); // prettier-ignore
+  m.api ??= folk.put({ id: 'story at the wheel ' + key, E, N, y, yaw, row: b.row, seed: b.seed, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: 'steer', sit: 0.36, mute: true }); // prettier-ignore
   m.api.goes?.(E, N, y, yaw);
   const p = m.api.person;
   if (p) Object.assign(p, { ridden: true, x, y, z, yaw, home: yaw, place: [x, y, z], act: null, base: 'steer' });
@@ -1040,7 +1040,7 @@ export function onDeck(D, i) {
       C = cast(id);
     if (!b) {
       b = body(id, C.look);
-      b.api = folk.put({ id: 'story on deck ' + id, E, N, y: at(1), yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(act), mute: true }); // prettier-ignore
+      b.api = folk.put({ id: 'story on deck ' + id, E, N, y: at(1), yaw, row: b.row, seed: b.seed, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(act), mute: true }); // prettier-ignore
       band.set(id, b);
     }
     Object.assign(b, { E, N, y: at(1), yaw });

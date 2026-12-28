@@ -473,7 +473,13 @@ function ready(p) {
   if (p.a && p.mode > 2.5 && p.mode < 3.5) p.seat = p.high ?? STOOL;
   p.drawn = !!painted?.takes(p);
   if (p.drawn) close?.forget(p);
-  p.stir = new Stir(p, p.fit?.look ?? { sex: p.who.sex }, p.who.size * 1.7, p.drawn ? painted.rest(p) : null);
+  p.stir = new Stir(
+    p,
+    p.fit?.look ?? { sex: p.who.sex },
+    p.who.size * 1.7,
+    p.drawn ? painted.rest(p) : null,
+    p.drawn ? painted.front(p) : 0,
+  );
   p.body = p.stir.poser;
 }
 
@@ -844,7 +850,7 @@ export function start() {
   (play.bodies ??= []).push((x, z, r, out) => bodies(minds, x, z, r, out));
   play.on('knock', (e) => SAT.has(e.what) && minds.unseat(e.x, e.z, 1.4));
   things = new Things(phone() ? 90 : 170);
-  company = new Company(Object.assign(outdoors, { minds, now }));
+  company = new Company(Object.assign(outdoors, { minds, now, most: phone() ? 40 : 90 }));
   risen();
   aboard = new Aboard(outdoors, traffic.sim.cars, phone() ? 1 : 3);
   import('./close.js').then((m) => (Bodies = m.Close)).catch((e) => console.error('folk, close up:', e.stack || e));

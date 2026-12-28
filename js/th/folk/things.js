@@ -51,6 +51,7 @@ const buffer = (s) => {
   g.setIndex(new THREE.BufferAttribute(new Uint32Array(s.index), 1));
   return g;
 };
+const PLAIN = { longdrum: [0.45, 0.05, 0.02] }; // what has no colour of its own is lacquered red
 export class Things {
   /** own: shapes of somebody else's, by name, for a draw of their own */
   constructor(most = 160, own = null, called = 'folk things') {
@@ -120,7 +121,11 @@ export class Things {
   /** in somebody's hand, on the head or before the belly: see hold.js */
   hold(name, poser, where, colour = null) {
     const [x, y, z, at] = held(name, poser, where);
-    this.put(name, H.set(x[0], y[0], z[0], at[0], x[1], y[1], z[1], at[1], x[2], y[2], z[2], at[2], 0, 0, 0, 1), colour);
+    this.put(
+      name,
+      H.set(x[0], y[0], z[0], at[0], x[1], y[1], z[1], at[1], x[2], y[2], z[2], at[2], 0, 0, 0, 1),
+      colour ?? PLAIN[name] ?? null,
+    );
   }
   end() {
     for (let i = this.n; i < this.was; i++) this.mesh.setVisibleAt(this.ids[i], false);

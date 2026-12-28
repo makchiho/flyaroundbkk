@@ -18,7 +18,7 @@ import { painting } from '../../play/hero/draw.js';
 import { chinned, elbows, smoothed, wrists } from '../../play/hero/mend.js';
 import { BONE } from '../../play/hero/rig.js';
 import { LAMP_GLSL, U as STALL } from './lamps.js';
-import { Bones, CLIPS, MODELS, Table, calmed, colours, barefoot, doing, extras, modelOf, shape } from './model.js';
+import { Bones, CLIPS, MODELS, Table, calmed, colours, barefoot, doing, extras, frontOf, modelOf, shape } from './model.js';
 import { Extras, HEADS, PRESS } from './extras.js';
 
 const { abs, floor, max, min, sin, hypot, PI } = Math,
@@ -136,11 +136,15 @@ const FADE = `
 bool away(float much) { return much != 1. && (much > 0. ? ign() >= much : ign() < -much); }`;
 // the grey of a collar counts as hair on some: below the head nothing does
 const MASK = `
-vec3 masked(vec2 uv) { vec3 m = texture2D(tMask, uv).rgb; if (vB.y < uHeadAt.y) m.r = min(m.r, m.b); return m; }
+uniform float uMend; // 1: the old lady, 2: the older man, whose hair is short: what counts as hair below the neck is his shirt
+vec3 masked(vec2 uv) {
+  vec3 m = texture2D(tMask, uv).rgb;
+  if (vB.y < uHeadAt.y) { if (uMend > 1.5 && vB.y > .8) m.b = max(m.b, m.r * (1. - m.g)), m.r = 0.; else m.r = min(m.r, m.b); }
+  return m;
+}
 // what is worn under an open shirt is painted white: it takes a colour, and with that of the shirt the two become one
-uniform float uMend;
 vec3 under(vec3 a, vec3 m) {
-  if (uMend > .5) {
+  if (uMend > .5 && uMend < 1.5) {
     // the mask of this one has holes along the seams of the trousers and the edge of the cardigan, where the paint of before looked through
     float legs = smoothstep(.13, .15, vB.y) * (1. - smoothstep(.84, .86, vB.y)) * (1. - smoothstep(.28, .3, abs(vB.x))),
       hole = smoothstep(.9, .92, vB.y) * (1. - smoothstep(1.38, 1.4, vB.y)) * (1. - smoothstep(.3, .6, max(m.r, max(m.g, m.b)))) * smoothstep(2.2, 3., a.r / max(a.b, .004));
@@ -343,7 +347,7 @@ class Figure {
       ...KEY, ...STALL, uAway, tMoves: v(given(halves(T.data, T.width, T.height))), tLive: v(floats(this.rows, T.width, live())),
       uHeadAt: v(new THREE.Vector2(B.bind[h.bones.indexOf('head')][1], this.m.nape ?? 0)),
     }; // prettier-ignore
-    this.uni.uMend = v(this.m.name === 'granny' ? 1 : 0);
+    this.uni.uMend = v({ granny: 1, uncle: 2 }[this.m.name] ?? 0);
     this.uni.uBand = v(new THREE.Vector2(...HEADS[this.m.name]));
     // of the table the page keeps what hats and bags follow: twelve numbers of the head and twelve of the chest
     this.hangs = [h.bones.indexOf('head') * 12, h.bones.indexOf('chest') * 12];
@@ -641,6 +645,10 @@ export class Drawn {
   rest(p) {
     return this.figures[p.model].bones.rest;
   }
+  /** how far hands before the body have to keep off it */
+  front(p) {
+    return frontOf(p.model, shape(p.look, 0, p.seed)[0]);
+  }
   /** somebody awake. posed: their poser stands as it should this frame */
   person(p, t, dt, posed) {
     const f = this.figures[p.model],
@@ -663,7 +671,23 @@ export class Drawn {
       [glad, high] = f.m.mien ?? NONE;
     EYES[2] = tell(shut, open, smile + glad, brows + high, wink);
     const [x, y, z, turn, scale] = q && posed ? [q.x, q.y, q.z, PI - q.yaw, q.scale] : [p.x, p.y, p.z, PI - p.yaw, (p.who.size * 1.7) / TALL]; // prettier-ignore
-    this.put(f, x, y, z, turn, row, -(f.live + 1), w, scale, c, b, 1 - (p.thin ?? 0), EYES, min(p.soaked ?? 0, 1) + 2 * Math.round((p.mud ?? 0) * 10), on); // wet and muddy in one number
+    this.put(
+      f,
+      x,
+      y,
+      z,
+      turn,
+      row,
+      -(f.live + 1),
+      w,
+      scale,
+      c,
+      b,
+      1 - (p.thin ?? 0),
+      EYES,
+      min(p.soaked ?? 0, 1) + 2 * Math.round((p.mud ?? 0) * 10),
+      on,
+    ); // wet and muddy in one number
     if (posed) f.live++;
     p.shown = p.leaving ? p.live : 1; // mind.js lets them go back to their round when nothing of it shows any more
   }
