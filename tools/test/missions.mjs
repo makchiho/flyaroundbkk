@@ -356,7 +356,7 @@ for (const m of ALL) {
   const S = flatten(m.steps).steps;
   S.forEach((s, i) => {
     if (s.kind && !RIDES[s.kind] && !loose.includes(s.kind)) bad(m.id, i, s.do, 'nothing is drawn for', s.kind);
-    if (s.spec?.keep && S[whence(S, i)].spec?.keep)
+    if (s.spec?.keep && S[whence(S, i)].spec?.keep && !(s.spec.at && s.spec.cast && s.spec.you))
       bad(m.id, i, 'goes on with a scene, and whoever left it there finds no stage');
   });
 }

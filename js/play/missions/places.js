@@ -139,6 +139,7 @@ export default {
   'lop-prang': [8197.4, 117121.7, 'path', 1],
   'lampang-platform': [-115198, 501050.7, 'rail', 125],
   'khuntan-platform': [-137492, 525604, 'path', 168],
+  'khuntan-roof': [-137491.7, 525594.9, 'path', 168],
   'khuntan-yard': [-137504, 525618, 'path', 22],
   'cnx-thaphae': [-166203.6, 557343.8, 'road', 157],
   'cnx-warorot': [-165392, 557592.4, 'road', 165],

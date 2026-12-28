@@ -257,16 +257,17 @@ export default [
       }),
       scene(
         {
-          at: 'khuntan-platform',
-          cast: { prasit: [0.3, 2.2, 190, 'stand'], ploy: [-1.3, 1.7, 150, 'eat'] },
-          you: [-0.4, 0, 10],
+          // under the roof: it pours, and not everybody has an umbrella
+          at: 'khuntan-roof',
+          cast: { prasit: [-0.1, 0.85, 190, 'stand'], ploy: [0.6, 0, 275, 'stand'] },
+          you: [-0.15, -0.95, 10],
           // the southbound stands beside them, its nose at the mouth of the tunnel
-          pass: { n: 0, line: 'north', way: -1, sec: 0, on: 11, hold: true },
+          pass: { n: 0, line: 'north', way: -1, sec: 0, on: 2, hold: true },
           shots: {
-            0: ['spot', [1.4, -5.5, 2.2], [-3.2, 12, 1.7], 46],
+            0: ['spot', [-1.2, -7, 1.6], [-2.4, 6, 1.6], 46],
             1: ['close', 'prasit'],
-            2: ['two', 'ploy', 'you'],
-            3: ['spot', [1.6, -2.4, 1.8], [-2.2, 12, 1.9], 34, 0.12],
+            2: ['close', 'ploy'],
+            3: ['spot', [-2.2, -3.2, 1.5], [-2.2, 9, 2], 40, 0.12],
             4: ['over', 'you', 'prasit'],
           },
         },
