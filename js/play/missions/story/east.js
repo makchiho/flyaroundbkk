@@ -164,7 +164,7 @@ export default [
       race('jood', ['pattaya-water', 'larn-w', 'larn-n', 'larn-e', 'pattaya-water-in'], {
         kind: 'jetski',
         by: 'jetski',
-        pace: 17,
+        pace: 23.5, // what the player's own does on a straight: who takes the bends well wins by a length or two
         lost: 'lost',
         goal: ['แข่งกับยายจู๊ดรอบอ่าว', 'Race Yai Jood round the bay'],
         music: 'race',
