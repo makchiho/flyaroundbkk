@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mat, renderer, scene, shadowScene, S, GX, GY, Q, G, shadowsDirty } from '../../engine.js';
 import { given, hooks, spent, unseen } from '../../hooks.js';
-import { inStrips } from '../../strips.js';
+import { fromStrips, HIGH, inStrips } from '../../strips.js';
 import { O, home } from '../../land/frame.js';
 import { YAOWARAT, away } from '../../shade/low.js';
 import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
@@ -39,22 +39,42 @@ const SOLID = nearFS(false),
   goods = { value: null }, // grey until the sheet is painted
   look = (there) => ({ tGoods: goods, uAway: away, uFade: { value: there } });
 
+// A helper paints the sheet (sheet-worker.js); a page for a single picture, or one whose helper cannot, does it here
 function paint() {
+  goods.value = given(new THREE.DataTexture(new Uint8Array([138, 130, 116, 255]), 1, 1));
   // on a phone in half size from the start, and not only in the end as spent() would have it: that took 24 MB more while it was painted
-  const k = Q.slim ? 0.5 : 1,
-    c = Object.assign(document.createElement('canvas'), { width: SIZE[0] * k, height: SIZE[1] * k }),
-    t = new THREE.CanvasTexture(c);
+  const k = Q.slim ? 0.5 : 1;
+  if (still || !globalThis.OffscreenCanvas || !globalThis.Worker) return here(k);
+  const w = new Worker(new URL('./sheet-worker.js', import.meta.url), { type: 'module', name: 'goods' }),
+    end = (strips) => {
+      clearTimeout(late);
+      w.onmessage = w.onerror = null;
+      w.terminate();
+      if (!strips) return here(k);
+      const t = like(new THREE.Texture());
+      fromStrips(t, SIZE[0] * k, SIZE[1] * k, strips, () => (goods.value = t));
+    },
+    late = setTimeout(end, 40000);
+  w.onmessage = ({ data }) => end(data.strips);
+  w.onerror = () => end();
+  w.postMessage({ k, high: HIGH });
+}
+function like(t) {
   t.colorSpace = THREE.NoColorSpace;
   t.flipY = false; // goodsAt() in shade.js counts the rows from the top
   t.anisotropy = 4;
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
+  return t;
+}
+function here(k) {
+  const c = Object.assign(document.createElement('canvas'), { width: SIZE[0] * k, height: SIZE[1] * k }),
+    t = like(new THREE.CanvasTexture(c));
   // painted by the page itself: handed to the card stroke by stroke it took 40 times as long while the city was coming, up to 200 ms a square
   const g = c.getContext('2d', { willReadFrequently: true });
   g.fillStyle = '#8a8274';
   g.scale(k, k);
   g.fillRect(0, 0, ...SIZE);
-  goods.value = given(new THREE.DataTexture(new Uint8Array([138, 130, 116, 255]), 1, 1));
   const list = sheetJobs(g),
     done = () => (still ? (renderer.initTexture(spent(t)), (goods.value = t)) : inStrips(t, () => (goods.value = t)));
   // what lies on a shelf is seen from a few steps away, not in the first picture. The last one hands the sheet to the card, a strip at a time, which

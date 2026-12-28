@@ -106,10 +106,12 @@ export const TALL = [
 ].map((r) => r.map(word));
 
 // ---- web fonts; the fallbacks above cover a visitor who has none of them ----
+export const LETTERS =
+  'https://fonts.googleapis.com/css2?family=Chonburi&family=Kanit:wght@700;800&family=Mitr:wght@600&family=Sriracha&display=swap';
 export async function fonts(ms = 6000, text = JSON.stringify(WIDE) + JSON.stringify(TALL) + '金') {
   const han = [...new Set(text.replace(/[^\u4e00-\u9fff]/g, ''))].join('');
   const css = [
-    'https://fonts.googleapis.com/css2?family=Chonburi&family=Kanit:wght@700;800&family=Mitr:wght@600&family=Sriracha&display=swap',
+    LETTERS,
     'https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&display=swap&text=' + encodeURIComponent(han),
   ];
   const wait = (p) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);

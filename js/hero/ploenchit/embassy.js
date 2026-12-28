@@ -152,9 +152,18 @@ export function* embassy(k) {
   };
   const M = section(rib(0)).length - 1,
     place = (q, x, y) => [...at(q.u + q.r[0] * x, q.v + q.r[1] * x), q.z + y - (q.bank * x) / q.w],
+    // the sheet asks for the same few hundred places along the path tens of thousands of times: 160 ms in one go, and a twentieth of it remembered
+    kept = new Map(),
+    cut = (t) => {
+      let e = kept.get(t);
+      if (!e) {
+        const q = rib(t);
+        kept.set(t, (e = [q, section(q)]));
+      }
+      return e;
+    },
     ribbon = (t, r) => {
-      const q = rib(t),
-        S = section(q),
+      const [q, S] = cut(t),
         j = min(M - 1, Math.floor(r * M)),
         s = r * M - j;
       return place(q, S[j][0] + (S[j + 1][0] - S[j][0]) * s, S[j][1] + (S[j + 1][1] - S[j][1]) * s);
@@ -169,8 +178,7 @@ export function* embassy(k) {
     last = q;
   }
   const across = (t, r) => {
-    const q = rib(t),
-      S = section(q),
+    const S = cut(t)[1],
       m = Math.round(r * M),
       mid = M / 2;
     let s = 0;

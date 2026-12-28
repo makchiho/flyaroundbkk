@@ -147,7 +147,11 @@ export function wheel(x, z, room, S) {
   }
   return best;
 }
-export function choose(x, z, yaw, sun = null, over = null, either = false) {
+export function choose(...o) {
+  for (let it = choosing(...o), q; ;) if ((q = it.next()).done) return q.value;
+}
+/** the same in small steps, for whoever can wait a few pictures: 160 ms and more in one go is a jolt just when the new place comes into view */
+export function* choosing(x, z, yaw, sun = null, over = null, either = false) {
   if (Math.hypot(START[0] - O.x - x, -START[1] - O.z - z) < 1) return known(x, z);
   const o = over || { x, z },
     distant = (s) => Math.hypot(s.x - o.x, s.z - o.z) > 195;
@@ -159,7 +163,6 @@ export function choose(x, z, yaw, sun = null, over = null, either = false) {
   if (yaw === undefined) return first;
   const fx = Math.sin(yaw),
     fz = -Math.cos(yaw),
-    t0 = performance.now(),
     tries = ALONG.flatMap((a) => ACROSS.map((b) => [a, b])).sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
   // of ten looks to both sides of the street that way, how many end at the front of a house close by: a row of shops has them all, a lawn none
   const rows = (s, q, way) => {
@@ -196,7 +199,10 @@ export function choose(x, z, yaw, sun = null, over = null, either = false) {
   }
   let best = first,
     most = -1e9,
-    wrong = 9;
+    wrong = 9,
+    ms = 0, // at work, without the pictures in between
+    t0 = performance.now();
+  const pause = () => (ms += performance.now() - t0);
   Object.assign(last, { tries: 0, of: spots.length });
   for (const p of spots) {
     const s = p ? walk.pavement(...p, 10) : first,
@@ -208,6 +214,9 @@ export function choose(x, z, yaw, sun = null, over = null, either = false) {
         n = faults(s, way),
         front = q ? rows(s, q, way) : 0;
       if (either) {
+        pause();
+        yield;
+        t0 = performance.now();
         const m = faults(s, way + Math.PI),
           back = q ? rows(s, q, way + Math.PI) : 0;
         if (m < n || (m === n && ahead(s, way + Math.PI) * 0.12 + back > ahead(s, way) * 0.12 + front + 0.24))
@@ -222,12 +231,14 @@ export function choose(x, z, yaw, sun = null, over = null, either = false) {
           -20 * n + ahead(s, way) * 0.12 + (lit ? 1.5 : 0) - off * 0.04 + (either ? life(s, q, way) + front * (town ? 2 : 1) : 0);
       if (worth > most) ((most = worth), (best = either ? { ...s, yaw: way, good: !n } : s), (wrong = n));
     }
-    // it is a moment in which the picture stands: longer only as long as nothing good has been found
-    const ms = performance.now() - t0;
+    // longer only as long as nothing good has been found
+    pause();
     Object.assign(last, { ms, wrong });
     last.tries++;
     const [some, none] = either ? tune.far : tune.ms;
     if (ms > none || (ms > some && !wrong)) break;
+    yield;
+    t0 = performance.now();
   }
   return (wrong && district(x, z) && known(o.x, o.z)) || best;
 }

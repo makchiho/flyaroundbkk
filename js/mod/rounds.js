@@ -102,7 +102,12 @@ const part = (v) => v - floor(v);
 
 /** The best stretch near the line a-b, both [x, y, z] in the scene: null when it is free as it is, else { a, b, run }: run metres long,
  *  0 when there is no room at all */
-export function fit(a, b, side = 0) {
+export const fit = (a, b, side) => whole(fits(a, b, side));
+// in small steps, for tidy(): a way through a market is tried at up to 36 places, and one alone took 20 ms
+const whole = (it) => {
+  for (let q; ;) if ((q = it.next()).done) return q.value;
+};
+function* fits(a, b, side = 0) {
   const L = hypot(b[0] - a[0], b[2] - a[2]),
     n = max(1, Math.ceil(L / 0.6)),
     ux = (b[0] - a[0]) / (L || 1),
@@ -126,6 +131,7 @@ export function fit(a, b, side = 0) {
       let from = 0,
         all = true;
       for (let i = 0; i <= n + 1; i++) {
+        yield;
         if (i <= n && ok(p(i / n, off), r, keep)) continue;
         if (i <= n) all = false;
         const run = ((i - 1 - from) / n) * L;
@@ -140,14 +146,15 @@ export function fit(a, b, side = 0) {
   return best;
 }
 /** row i of a as it was laid: `was`, its first twelve numbers with x and z measured in the country; epoch: see people.js */
-export function lay(a, i, was, epoch, stands) {
+export const lay = (...o) => whole(lays(...o));
+function* lays(a, i, was, epoch, stands) {
   for (let k = 0; k < 12; k++) a[i + k] = was[k];
   for (const k of [0, 4]) ((a[i + k] = was[k] - O.x), (a[i + k + 2] = was[k + 2] - O.z));
   const m = was[10],
     A = [a[i], a[i + 1], a[i + 2]];
   if (m < 0.5) {
     const B = [a[i + 4], a[i + 5], a[i + 6]],
-      q = fit(A, B, was[11]);
+      q = yield* fits(A, B, was[11]);
     if (!q) return;
     if (q.a) (a.set(q.a, i), a.set(q.b, i + 4));
     if (q.run < 2) return void still(a, i, !q.a, was);
@@ -173,6 +180,7 @@ function still(a, i, gone, was) {
 }
 
 let todo = [],
+  at = null, // the round that is being laid, over several pictures if need be
   wait = 0;
 const known = new Map(); // squares of 40 m -> are all solid things there? Asked once in a round of looking
 const there = (x, z) => {
@@ -185,7 +193,7 @@ const there = (x, z) => {
  *  has another round than before. */
 export function tidy(store, eye, dt, epoch, place, hour = 12, ms = 0.6, sees = null) {
   wait -= dt;
-  if (!todo.length) {
+  if (!todo.length && !at) {
     if (wait > 0) return false;
     wait = 0.5;
     known.clear();
@@ -212,10 +220,39 @@ export function tidy(store, eye, dt, epoch, place, hour = 12, ms = 0.6, sees = n
     todo.sort((p, q) => q[0] - p[0]); // the nearest last: they are taken from the end
     if (!todo.length) return false;
   }
-  const t = performance.now(),
-    old = [];
+  const t = performance.now();
   let changed = false;
-  while (todo.length && performance.now() - t < ms) {
+  while ((at || todo.length) && performance.now() - t < ms) {
+    if (at) {
+      const { s, a, i, first, it, since, x, z, row } = at,
+        j = i / W;
+      if (s.a !== a || a.up?.has(i) || i >= a.length || O.x !== x || O.z !== z || a[i] !== at.is[0] || a[i + 2] !== at.is[1]) {
+        at = null; // no longer who it was, or measured from elsewhere: next time
+        continue;
+      }
+      pious = a.roles?.[j] === 'monk';
+      const { done } = it.next();
+      pious = false;
+      if (!done) continue;
+      at = null;
+      if (s.seen[j] >= 0) {
+        const p = place(a, i);
+        if (hypot(p[0] - eye.x, p[2] - eye.z) < NEAR || sees?.(p)) continue;
+      }
+      s.seen[j] = since;
+      if (row.some((v, k) => abs(v - a[i + k]) > 1e-3)) {
+        changed = true;
+        a.set(row, i);
+        s.laid.set(i, first);
+        for (const k of [i, i + 4]) {
+          s.x0 = min(s.x0, a[k]);
+          s.x1 = max(s.x1, a[k]);
+          s.z0 = min(s.z0, a[k + 2]);
+          s.z1 = max(s.z1, a[k + 2]);
+        }
+      }
+      continue;
+    }
     const [, s, i] = todo.pop(),
       { a } = s,
       j = i / W;
@@ -240,21 +277,9 @@ export function tidy(store, eye, dt, epoch, place, hour = 12, ms = 0.6, sees = n
       first = Array.from(a.subarray(i, i + 12));
       for (const k of [0, 4]) ((first[k] += O.x), (first[k + 2] += O.z));
     }
-    for (let k = 0; k < 12; k++) old[k] = a[i + k];
-    pious = a.roles?.[j] === 'monk';
-    lay(a, i, first, epoch, STRAYS.test(a.key));
-    pious = false;
-    s.seen[j] = solid.news.at;
-    if (old.some((v, k) => abs(v - a[i + k]) > 1e-3)) {
-      changed = true;
-      s.laid.set(i, first);
-      for (const k of [i, i + 4]) {
-        s.x0 = min(s.x0, a[k]);
-        s.x1 = max(s.x1, a[k]);
-        s.z0 = min(s.z0, a[k + 2]);
-        s.z1 = max(s.z1, a[k + 2]);
-      }
-    }
+    // beside the row that is on the screen, which gets it when it is ready
+    const row = new Float32Array(12);
+    at = { s, a, i, first, row, it: lays(row, 0, first, epoch, STRAYS.test(a.key)), since: solid.news.at, x: O.x, z: O.z, is: [a[i], a[i + 2]] }; // prettier-ignore
   }
   return changed;
 }
