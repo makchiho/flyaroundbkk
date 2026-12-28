@@ -12,6 +12,9 @@
       { "name": "GATE", "class_name": "Gate" },
       { "name": "HALL", "class_name": "Hall" },
     ],
+    // A new upload reaches those who are in at once: the line breaks and their page knocks again by itself. Left out, Cloudflare may take
+    // 300 seconds, and so long OPEN = no would leave people in
+    "code_update_strategy": { "mode": "immediate" },
   },
   "exports": {
     "Gate": { "type": "durable-object", "storage": "sqlite" },
