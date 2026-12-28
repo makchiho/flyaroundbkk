@@ -1264,8 +1264,10 @@ function scene(spec, run) {
       const a = actors.get(id);
       if (!a || a.sits || a.with || cast(id)?.animal) continue;
       const to = atan2(me.E - a.E, me.N - a.N),
-        off = turn(to - (a.yaw ?? to));
-      if (abs(off) > 0.4) a.turns = to - Math.sign(off) * 0.15;
+        now = a.api?.person?.yaw ?? a.yaw;
+      // not made yet: made looking that way
+      if (now === undefined) a.yaw = to;
+      else if (abs(turn(to - now)) > 0.4) a.turns = to - Math.sign(turn(to - now)) * 0.15;
     }
   }
   const s = new Stage(eyeOf, { ...spec, said: heard, cast: spec.cast ?? {} }, lines);
@@ -1472,12 +1474,16 @@ function spoken(line, how, n) {
     who === 'you' ? words : 0,
   );
   // spoken to somebody by name who stands behind them: then the whole body turns, not only the head
-  const me_ = actors.get(who),
-    t = o.look && how === 'scene' && me_ && !me_.sits && !me_.with && eyeOf.who(o.look);
-  if (t && p) {
-    const yaw = atan2(t.E - me_.E, t.N - me_.N);
-    if (abs(turn(yaw - p.yaw)) > 1.2) me_.turns = yaw - Math.sign(turn(yaw - p.yaw)) * 0.4;
-  }
+  // (and whoever is spoken to by name does not go on showing their back)
+  const faces = (id, at) => {
+    const a = actors.get(id),
+      q = a?.api?.person,
+      t = q && !a.sits && !a.with && !cast(id)?.animal && eyeOf.who(at);
+    if (!t) return;
+    const yaw = atan2(t.E - a.E, t.N - a.N);
+    if (abs(turn(yaw - q.yaw)) > 1.2) a.turns = yaw - Math.sign(turn(yaw - q.yaw)) * 0.4;
+  };
+  if (o.look && how === 'scene') (faces(who, o.look), faces(o.look, who));
   if (how === 'scene') for (const id of W.stage?.cast ?? []) if (id !== who) look(id, who);
   heard = who;
   W.said?.(line, how);
