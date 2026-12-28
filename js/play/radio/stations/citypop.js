@@ -5,8 +5,8 @@ import { SCALE, chart, over, tune, ladder, gaps } from '../theory.js';
 import { comp, bass, fill, answer } from '../hands.js';
 export const slot = 188;
 export const names = {
-  titles: [['ไฟเหลืองบนถนนเปียก', 'Yellow Lights, Wet Road'], ['สองทุ่มที่สยามฝั่งโน้น', 'Eight at Night Across Town'], ['ขับไปไม่มีที่หมาย', 'Driving Nowhere'], ['รถไฟฟ้าขบวนสุดท้าย', 'The Last Skytrain'], ['ดาดฟ้าชั้นสามสิบ', 'Thirtieth Floor Roof'], ['เทปม้วนเก่า', 'An Old Cassette'], ['สระว่ายน้ำตอนเที่ยงคืน', 'Midnight Pool'], ['โทรหาฉันหน่อย', 'Call Me Sometime'], ['ลมทะเลในเมือง', 'Sea Wind Downtown'], ['นีออนสีชมพู', 'Pink Neon']],
-  bands: [['พัดลมเพดาน', 'Ceiling Fan'], ['โซดามะนาว', 'Lime Soda'], ['วินมอเตอร์ไซค์', 'Motorcycle Rank'], ['กันสาดสีฟ้า', 'Blue Awning']],
+  titles: [['ไฟบนถนนเปียก', 'Lights in the Rain'], ['สองทุ่มในเมือง', 'Evening in Town'], ['ขับไปไม่มีที่หมาย', 'Driving Nowhere'], ['รถไฟฟ้าเที่ยวดึก', 'The Last Skytrain'], ['บนดาดฟ้า', 'On the Roof'], ['เทปม้วนเก่า', 'An Old Cassette'], ['สระน้ำเที่ยงคืน', 'Midnight Pool'], ['โทรหาฉันหน่อย', 'Call Me Sometime'], ['ลมทะเลในเมือง', 'Sea Wind Downtown'], ['นีออนสีชมพู', 'Pink Neon']],
+  bands: [['ร้องเดี่ยว', 'singer']],
 }; // prettier-ignore
 export function compose(seed) {
   const s = new Song({
