@@ -380,13 +380,14 @@ class Sorted {
 export const watered = () => sources.has('water:0');
 // The water of the flat old area: { top: [{ p, i }], bank: [{ p }] } as js/static.js makes it. Its banks go down three metres from the ground.
 export function water({ top, bank }) {
-  const sheet = (id, p, n, todo) => {
+  // p: corners, `each` numbers apiece, x first and z `z` further on
+  const sheet = (id, p, n, todo, each = 3, z = 2) => {
     let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (let v = 0; v < p.length; v += 3) {
+    for (let v = 0; v < p.length; v += each) {
       x0 = Math.min(x0, p[v]);
       x1 = Math.max(x1, p[v]);
-      z0 = Math.min(z0, p[v + 2]);
-      z1 = Math.max(z1, p[v + 2]);
+      z0 = Math.min(z0, p[v + z]);
+      z1 = Math.max(z1, p[v + z]);
     }
     const s = new Sorted(x0, z0, Math.max(x1 - x0, z1 - z0) / n + 0.01, n);
     s.shared = true;
@@ -408,14 +409,18 @@ export function water({ top, bank }) {
       },
     }),
   );
-  bank.forEach(({ p }, k) =>
-    sheet('bank:' + k, p, 16, {
-      list: p,
-      each: 12,
-      mid: (_, v) => around([p[v], p[v + 3]], [p[v + 2], p[v + 5]]),
-      make: (v, put) => put(new Wall(p[v], p[v + 2], p[v + 3], p[v + 5], BED - 1, -0.05, BED - 1, -0.05, 0.02)),
-    }),
-  );
+  bank.forEach(({ p }, k) => {
+    // a piece of bank has four corners; only its two ends seen from above are kept. All of it is thirteen megabytes, as long as the page is open
+    const e = new Float32Array(p.length / 3);
+    for (let v = 0, n = 0; v < p.length; v += 12) for (const i of [0, 2, 3, 5]) e[n++] = p[v + i];
+    const todo = {
+      list: e,
+      each: 4,
+      mid: (_, v) => around([e[v], e[v + 2]], [e[v + 1], e[v + 3]]),
+      make: (v, put) => put(new Wall(e[v], e[v + 1], e[v + 2], e[v + 3], BED - 1, -0.05, BED - 1, -0.05, 0.02)),
+    };
+    sheet('bank:' + k, e, 16, todo, 2, 1);
+  });
 }
 const KINDS = ['concrete', 'wood', 'metal', 'grass', 'sand', 'water'];
 // A place modelled by hand: { x, y, z, yaw: where its 0, 0, 0 lies in the scene, turned like three.js' rotation.y; box: [x0, y0, z0, x1, y1, z1];
