@@ -2,81 +2,21 @@
 import { hash } from '../../land/noise.js';
 import { stall } from '../kit/houses.js';
 import { bench } from '../kit/parts.js';
+import { deck, legs, WHITE } from '../kit/pier.js';
 import { TOP, SEA, FLOORS, EDGES, RAIL } from './place.js';
 export { place } from './place.js';
-const { round, ceil, hypot, atan2, PI, max, min } = Math;
+const { max, min, PI } = Math;
 const BED = -5.2;
-const WHITE = 0xe6e2d6, FOOT = -78; // prettier-ignore
+const FOOT = -78;
 export function build(P) {
-  // ---- the floor, its edge beam ----
-  FLOORS.forEach(([a, b, c, d], k) => {
-    const n = ceil((d - c) / 60);
-    for (let i = 0; i < n; i++)
-      P.part(`floor ${k} ${i}`, { near: 90, far: 2200 }, (g) => {
-        const z0 = c + ((d - c) * i) / n, z1 = c + ((d - c) * (i + 1)) / n, m = g.fine ? round((z1 - z0) / 6) : 1; // prettier-ignore
-        for (let j = 0; j < m; j++) {
-          const [p, q] = [z0 + ((z1 - z0) * j) / m, z0 + ((z1 - z0) * (j + 1)) / m];
-          g.ink('concrete', [0xa8a294, 0xa09a8c, 0xaea899][Math.floor(3 * hash(j, i, k))], { age: 0.4 }).quad(
-            [a, TOP, q],
-            [b, TOP, q],
-            [b, TOP, p],
-            [a, TOP, p],
-          );
-          if (g.fine)
-            g.ink('plain', 0x4a463e).quad(
-              [a, TOP + 0.012, q],
-              [b, TOP + 0.012, q],
-              [b, TOP + 0.012, q - 0.03],
-              [a, TOP + 0.012, q - 0.03],
-            );
-        }
-        g.solid(false)
-          .ink('concrete', 0x6e695e)
-          .quad([a, TOP - 0.45, z0], [b, TOP - 0.45, z0], [b, TOP - 0.45, z1], [a, TOP - 0.45, z1])
-          .solid(true);
-        // the white line down the middle of the road
-        if (!k && g.fine) for (let z = z0 + 2; z < z1; z += 7) g.ink('plain', 0xd8d4c4).quad([-0.06, TOP + 0.013, z + 3], [0.06, TOP + 0.013, z + 3], [0.06, TOP + 0.013, z], [-0.06, TOP + 0.013, z]); // prettier-ignore
-      });
-  });
-  // ---- the rail in lengths of some three metres: a post, a broad coping, little columns under it ----
-  const bays = [], posts = []; // prettier-ignore
-  for (const [a, b, c, d] of EDGES) {
-    const l = hypot(c - a, d - b), n = max(1, round(l / 3)), t = (atan2(c - a, d - b) * 180) / PI; // prettier-ignore
-    for (let i = 0; i < n; i++) bays.push([a + ((c - a) * i) / n, TOP, b + ((d - b) * i) / n, t, [1, 1, l / n / 3], WHITE]); // prettier-ignore
-    posts.push([c, TOP, d, t, 1, WHITE]);
-  }
-  const post = (g) => {
-    g.box(0, -0.5, 0, 0.24, RAIL + 0.46, 0.24).box(0, RAIL - 0.04, 0, 0.32, 0.06, 0.32);
-    if (g.close) g.ball(0, RAIL + 0.02, 0, 0.1, 0.06, 0.1, 8);
-  };
-  P.copies('rail', { near: 60, close: 16, far: 1700, solid: true }, (g) => {
-    g.ink('concrete', 0xff00ff, { age: 0.35 });
-    if (!g.fine) return void g.box(0, -0.5, 1.5, 0.12, 0.62, 3).box(0, RAIL - 0.12, 1.5, 0.2, 0.12, 3).box(0, 0, 0, 0.24, RAIL, 0.24); // prettier-ignore
-    post(g);
-    g.box(0, -0.5, 1.5, 0.14, 0.62, 3).box(0, RAIL - 0.12, 1.5, 0.22, 0.12, 3, { under: true });
-    g.solid(false);
-    for (let i = 0; i < 9; i++) {
-      const z = 0.36 + i * 0.285;
-      g.at(0, 0, z, 0, 1, (g) => (g.close ? g.round([[0.05, 0.12], [0.075, 0.3], [0.035, 0.62], [0.06, 0.9]], 7) : g.box(0, 0.12, 0, 0.09, 0.78, 0.09))); // prettier-ignore
-    }
-    // a wall no foot gets through
-    g.solid(true);
-  }, bays); // prettier-ignore
-  P.copies('last posts', { near: 60, close: 16, far: 900, solid: true }, (g) => { g.ink('concrete', 0xff00ff, { age: 0.35 }); post(g); }, posts); // prettier-ignore
+  deck(P, { floors: FLOORS, edges: EDGES, top: TOP, rail: RAIL });
   // ---- what it stands on ----
   const piles = [], heads = []; // prettier-ignore
-  for (let z = 6; z < 338; z += 9) (heads.push([0, 0, z, 0]), [-6, 0, 6].forEach((x) => piles.push([x, BED, z, 0])));
-  for (let z = 342; z < 451; z += 9) for (const x of [-20, -12, -4, 4, 12, 20]) piles.push([x, BED, z, 0]);
-  for (const s of [-1, 1]) for (const z of [408, 418, 428]) for (const x of [30, 40]) piles.push([s * x, BED, z, 0]);
-  for (const s of [-1, 1]) for (const m of [81.5, 171.5, 262]) for (const z of [-8, 8]) piles.push([s * 10.4, BED, m + z, 0]);
-  P.copies('piles', { near: 90, close: 20, far: 900, solid: true }, (g) => {
-    const h = TOP - 0.4 - BED;
-    g.ink('concrete', 0x8c867a, { age: 0.8 });
-    g.close ? g.round([[0.26, 0], [0.26, h]], 12) : g.box(0, 0, 0, 0.46, h, 0.46);
-    // what the tide leaves on them
-    if (g.fine) g.ink('mud', 0x3c3a2c).round([[0.29, SEA - BED - 0.9], [0.33, SEA - BED - 0.3], [0.3, SEA - BED + 0.45], [0.262, SEA - BED + 0.62]], g.close ? 12 : 6);
-  }, piles); // prettier-ignore
-  P.copies('heads', { near: 90, far: 700, solid: true }, (g) => g.ink('concrete', 0x8c867a, { age: 0.7 }).box(0, TOP - 0.95, 0, 14, 0.5, 0.6, { under: true }), heads); // prettier-ignore
+  for (let z = 6; z < 338; z += 9) (heads.push([z, 14]), [-6, 0, 6].forEach((x) => piles.push([x, z])));
+  for (let z = 342; z < 451; z += 9) for (const x of [-20, -12, -4, 4, 12, 20]) piles.push([x, z]);
+  for (const s of [-1, 1]) for (const z of [408, 418, 428]) for (const x of [30, 40]) piles.push([s * x, z]);
+  for (const s of [-1, 1]) for (const m of [81.5, 171.5, 262]) for (const z of [-8, 8]) piles.push([s * 10.4, m + z]);
+  legs(P, { piles, heads, top: TOP, bed: BED, sea: SEA });
   // ---- the way up from the land ----
   P.part('ramp', { near: 160, far: 900 }, (g) => {
     const n = 26, Y = (z) => { const k = min(1, max(0, (z - FOOT) / -FOOT)), e = k * k * (3 - 2 * k), u = P.ground(z * -0.03, z); return u + 0.05 + (TOP - u - 0.05) * e; }; // prettier-ignore

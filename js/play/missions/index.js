@@ -302,8 +302,8 @@ function shown(dt) {
   parade?.draw(me, dt, world.high, run.i > 2 ? W.vehicle.where(P.car) : null);
   const F = run.mission.fleet;
   if (F && !fleet && ctx.E.scene) fleet = new Fleet(ctx.E, F);
-  light.out = !!F && run.i < F.lit;
-  fleet?.draw(me, dt, !light.out);
+  light.out = !!F && !F.calm && run.i < F.lit;
+  fleet?.draw(me, dt, !light.out, run.i, run.talk?.n ?? 0);
   const C = run.mission.pupils;
   if (C && !pupils && ctx.E.scene && run.i >= C.step - 1) pupils = new Pupils(ctx.E, C, world.people);
   pupils?.draw(me, dt, run.i, run.talk?.n ?? run.ui.line?.n ?? 0);
