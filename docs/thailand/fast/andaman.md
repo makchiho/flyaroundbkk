@@ -85,9 +85,12 @@ Middle and dearest frame of forty. What others did in the meantime (copies and s
 | Similan, the beach by day | 1334k | 1111k | 55, 60 |
 | Similan by night | 1293k | 1044k | 48, 52 |
 | Tiger Cave, gate at the foot of the stair | 1692k | 1444k | 171, 174 |
+| Tiger Cave, gate and steps by day | 1683k | 1365k | 179, 180 |
+| Tiger Cave, gate and steps by night | 1932k | 1414k | 186, 190 |
 | Maya Bay, along the boardwalk | 1506k | 1197k | 47, 52 |
 
-Nothing differs in them but people, birds and clouds, which move.
+Nothing built or grown differs in them; people, birds and clouds move. **Open:** the macaques at the foot of the stair stood in both daytime pictures of before and in none of three of now (`?still`).
+In the running game (th/next of 28 December, morning at the gate) one sat on the grass, so they are not gone; whether there are fewer is not known.
 
 ## Tried, and no gain
 
