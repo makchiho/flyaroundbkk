@@ -230,7 +230,9 @@ export function avenuesUnder(x, y, cell, w, h) {
   return out;
 }
 export function setAvenues({ x, y, cell, w, h, map }) {
-  map = Uint16Array.from(map, (q) => (q ? half(q) : 0)); // as on the sheet: it is kept for the way back
+  const bits = new Uint16Array(map.length); // as on the sheet: it is kept for the way back
+  for (let i = 0; i < bits.length; i++) if (map[i]) bits[i] = half(map[i]);
+  map = bits;
   laid = [{ slot: 3, x, y, cell, w, h, at: [0, 0] }, map];
   steps(lay(...laid));
   city = (px, py) => {
