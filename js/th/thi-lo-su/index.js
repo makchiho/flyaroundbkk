@@ -8,7 +8,7 @@ import { cascade } from '../erawan-falls/brook.js';
 import { GREY, LIME, boulder, brook, creeper, falling, feeder, fern, ferny, hanging, pool, rock, stream, strikes } from '../erawan-falls/rock.js'; // prettier-ignore
 import { place } from './place.js';
 import { BROOK, DECK, STEPS, TRAIL, out, outlet, shore, step } from './steps.js';
-import { bush, green } from './green.js';
+import { bush, green, highBush } from './green.js';
 export { place };
 const { sin, cos, PI, hypot, atan2, max, min, round } = Math;
 const spot = (q, x, z, y) => { const [X, Z] = out(q, x, z); return [X, q.y + y, Z]; }; // prettier-ignore
@@ -53,11 +53,17 @@ export function build(P) {
   // ---- what grows on the wall and round the pools ----
   const few = P.small ? 2 : 1;
   const all = (f) => STEPS.flatMap((q, n) => f(q, n).filter((_, i) => i % few === 0).map((r, i) => [q, n, r, i])); // prettier-ignore
-  P.copies('bush', { near: 34, close: 9, far: 700, cast: false }, bush, all((q, n) => green(q, n * 13)).map(([q, n, [x, y, z, s], i]) => [...spot(q, x, z, y), q.turn + ((i * 47 + n) % 50) - 25, [s * 2.1, s * 1.5, s * 1.5]])); // prettier-ignore
+  const wild = all((q, n) => green(q, n * 13)), hung = ([q, n, [x, y, z, s], i]) => [...spot(q, x, z, y), q.turn + ((i * 47 + n) % 50) - 25, [s * 2.1, s * 1.5, s * 1.5]], high = ([q, , [x, y, z]]) => { const [a, , b] = spot(q, x, z, y); return P.small && min(...TRAIL.map((L) => way(L, a, b))) > 45; }; // prettier-ignore
+  P.copies('bush', { near: 34, close: 9, far: 700, cast: false }, bush, wild.filter((r) => !high(r)).map(hung)); // prettier-ignore
+  if (P.small) P.copies('bush on high', { near: 20, close: 9, far: 700, cast: false }, highBush, wild.filter(high).map(hung)); // prettier-ignore
   const taken = (x, z, d) => TRAIL.some((L) => way(L, x, z) < d) || BROOK.some(([L]) => way(L, x, z) < d + 1.5) || hypot(x - DECK.x, z - DECK.z) < 11 || STEPS.some((q) => inside(q, x, z)); // prettier-ignore
   // undergrowth on the banks before the falls, where the forest stands open
   const banks = [], rnd = dice(5), BANK = [[20, 34, 74, 66], [76, 54, 146, 78], [-52, 40, -36, 100], [44, -10, 68, 26], [8, 98, 40, 112]]; // prettier-ignore
   for (const [x0, z0, x1, z1] of BANK) for (let i = ((x1 - x0) * (z1 - z0)) / (15 * few); i > 0; i--) { const x = x0 + (x1 - x0) * rnd(), z = z0 + (z1 - z0) * rnd(), s = 0.8 + 1.5 * rnd() ** 2; if (!taken(x, z, 1.6 + s * 0.5)) banks.push([x, P.ground(x, z) + s * 0.25, z, rnd() * 360, [s * 1.3, s, s * 1.2]]); } // prettier-ignore
+  // the near shore of the lagoon: blocks at the water's edge with green between them
+  RIM.forEach(([x, z, R], i) =>
+    banks.push([x + 1.1, P.ground(x + 1.1, z + 1) - 0.1, z + 1, i * 67, [R * 1.5, R * 1.1, R * 1.4]]),
+  );
   P.copies('undergrowth', { near: 26, close: 9, far: 260, cast: false }, bush, banks);
   P.copies('fern', { near: 22, far: 110, cast: false }, fern, all(ferny).map(([q, n, [x, y, z, s], i]) => [...spot(q, x, z, y), i * 77 + n, s * 1.3, i % 3 ? 0x4c7a30 : 0x3d6a2c])); // prettier-ignore
   P.copies('creeper', { near: 22, far: 190, cast: false }, creeper, all(hanging).filter((_, i) => i % 2 === 0).map(([q, n, [x, y, z, l], i]) => [...spot(q, x, z, y), q.turn + ((i * 37 + n) % 40) - 20, [2.6, l * 2.2, 2]])); // prettier-ignore
@@ -77,6 +83,7 @@ export function build(P) {
   // blocks that came down
   P.part('stones', { near: 110, close: P.small ? 0 : 20 }, (g) => {
     if (!g.fine) return;
+    RIM.forEach(([x, z, R], i) => g.at(x, 0.12, z, i * 71, 1, (g) => boulder(g, 0, 0, 0, R, i + 40, i % 3 ? LIME : GREY)));
     STEPS.forEach((q, n) => {
       if (q.y > 25) return;
       const r = dice(n + 7);
@@ -128,6 +135,8 @@ export function build(P) {
   P.point({ id: 'water', name: 'The terrace', local: 'แอ่งน้ำ', x: 24, z: 74, y: -6.5, r: 5, kind: 'view', about: { en: 'The brook comes from the upper valley through a gap in the ridge. In Karen the name of the falls means black waterfall.', th: 'ลำห้วยไหลจากหุบเขาด้านบนผ่านช่องเขา ชื่อทีลอซูในภาษากะเหรี่ยงแปลว่าน้ำตกดำ' } }); // prettier-ignore
   P.point({ id: 'forest', name: 'The forest of bamboo', local: 'ป่าไผ่', x: -152, z: 378, r: 7, kind: 'view', about: { en: 'The last part of the way from the station of the rangers, one and a half kilometres through bamboo.', th: 'ช่วงท้ายของทางเดิน 1.5 กิโลเมตรจากที่ทำการเขตฯ ผ่านป่าไผ่' } }); // prettier-ignore
 }
+// blocks along the near shore of the lagoon: x, z, how large
+const RIM = [[17.5, 40.6, 0.8], [20.4, 39.2, 1.2], [23.2, 38.6, 0.7], [26, 37.4, 1.1], [28.9, 35.8, 1.5], [31.2, 36.6, 1], [33.4, 34.4, 1.3], [35.2, 31.4, 0.9], [36, 28.2, 1.4], [35.6, 24.6, 0.8]]; // prettier-ignore
 // where spray stands before the wall, for the bow: x, z, how high, how much
 const BOW = [[-118, 16, 30, 0], [-92, 24, 44, 0.8], [-62, 34, 50, 1], [-24, 36, 56, 1], [14, 34, 60, 1], [44, 40, 52, 0.95], [72, 58, 46, 0.9], [100, 64, 40, 0.8], [132, 56, 34, 0]]; // prettier-ignore
 const under = ({ x, z, turn }, a, b) => { const s = sin((turn * PI) / 180), c = cos((turn * PI) / 180); return [x + a * c + b * s, z - a * s + b * c]; }; // prettier-ignore
