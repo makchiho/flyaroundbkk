@@ -81,11 +81,11 @@ export function build(P) {
   }
 
   // ---- the houses of Bangla Road ----
-  // both sides of the street together, three at a time; on a phone each for itself (in the quiet east two), so that only the one at hand is drawn fine
+  // both sides of the street together, three at a time; on a phone each for itself (but for two pairs, a place has 64 parts at most), so that only the one at hand is drawn fine
   {
     const L = [...H].sort((a, b) => a.s - b.s);
     for (let i = 0, k = 1, n; i < L.length; i += n, k++) {
-      n = P.small ? (i < 40 ? 1 : 2) : 3;
+      n = P.small ? (i < 38 || i > 41 ? 1 : 2) : 3;
       const some = L.slice(i, i + n);
       P.part(`bangla ${k}`, { near: 75, close: P.small ? 1.5 : 5 }, function* (g) {
         for (const h of some) {
@@ -215,7 +215,7 @@ export function build(P) {
   }
   P.part('strings of light', { near: 70, close: 0, solid: false, cast: false }, (g) => {
     for (const [x, Y, z, , , c] of bulbs) g.ink('lamp', c, { glow: 0.5 }).ball(x, Y, z, 0.085, 0.11, 0.085, g.fine && !P.small ? 6 : 3); // prettier-ignore
-    if (g.fine) for (const [a, b, Y] of wires) g.ink('metal', 0x222224).tube(Array.from({ length: 8 }, (_, i) => ((t) => [a[0] + (b[0] - a[0]) * t, Y - 2.6 * t * (1 - t), a[1] + (b[1] - a[1]) * t, 0.012])(i / 7)), 3, { caps: false }); // prettier-ignore
+    if (g.fine) for (const [a, b, Y] of wires) g.ink('metal', 0x222224).tube(Array.from({ length: P.small ? 5 : 8 }, (_, i, n = P.small ? 4 : 7) => ((t) => [a[0] + (b[0] - a[0]) * t, Y - 2.6 * t * (1 - t), a[1] + (b[1] - a[1]) * t, 0.012])(i / n)), 3, { caps: false }); // prettier-ignore
   });
 
   yard(P, W, TURN);

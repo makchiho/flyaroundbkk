@@ -77,7 +77,7 @@ and says what is guessed.
 
 - First pictures upright on a phone (390x844), all looked at: turned or moved were Patong (the arch, not the painted wall), Karon (sea, castle, kites), Kata, Chalong, Big Buddha (nearer, `pitch` 0.2). The Old Town
   stands as it was: its lane showed in all of six tries, reopened page or not.
-- Triangles on a phone: `node tools/dev/worst.mjs PLACE --phone`. Worst spots: Patong 252k (was 337k; on a computer 498k), Old Town 282k (336k), Promthep 169k (307k), Big Buddha 329k (347k), Chalong 406k. On
+- Triangles on a phone: `node tools/dev/worst.mjs PLACE --phone`. Worst spots: Patong 241k (was 337k; on a computer 498k), Old Town 282k (336k), Promthep 169k (307k), Big Buddha 329k (347k), Chalong 398k. On
   a phone the houses of Bangla Road are parts of their own (64 parts, the most there may be), those of the Old Town a side each.
 - `patong/index.js` asks for the large boards first, in a fixed order: the sheet of signs is nearly full there, and parts are made in the order one comes to them. New boards: look whether "the sheet is full" is said.
 - Kites of Karon (`karon/kites.js`) stand down the wind of js/shade/wind.js; who holds them steps round when it turns.
