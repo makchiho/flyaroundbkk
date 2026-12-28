@@ -56,6 +56,18 @@ Measured on the way, each against the state before it, so the seconds do not add
 
 `js/land/shore.bin` has to be made anew (`node tools/shore.mjs`) whenever `data/water.png` is.
 
+## When a file does not come
+
+`minute.cjs --hang data/t4_6`: the first question for that square never gets an answer. Phone, seconds to the first picture, three runs each (undisturbed 12.7 - 13.8):
+
+| | before | after |
+| --- | --- | --- |
+| a square of the queue hangs | 44.6 44.7 44.6 | **17.1 17.0 17.2** |
+| the first square hangs | 45.0 45.4 (two runs) | **13.2 14.0 13.9** |
+
+js/data.js `grab` asks once more when no answer has begun after 8 s; js/engine.js `fetchAhead` holds the next square up for 4 s at most. Not covered: a file that begins
+to come and then stops half way.
+
 ## What did not help
 
 - The tool itself was wrong twice, and looked like a loss of others': it went by metres walked between two looks, and it let calls of `WEBGL_multi_draw` through, which this

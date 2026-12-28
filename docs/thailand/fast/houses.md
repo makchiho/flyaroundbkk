@@ -79,3 +79,45 @@ not made anew in each: near houses in shadow maps on the phone 20 -> 18k Chiang 
 - One program of the near houses is still made during play (about 30 ms, Isan, computer): the water's mirror turns the side of every material and three.js then makes
   a second program the first time it sees each of them there. That is the mirror's to solve.
 - Bytes sent to the card: an earlier list from here was far too high (whole arrays counted for small writes). Mended; 45 to 220 MB on the phone for a whole way.
+
+## Every task over 50 ms on three drives
+
+`node tools/dev/fast/bench.cjs URL desk --ways tools/dev/houses/drives.json --secs 180 --only drive --tasks 80 [--names]` (ways: `tools/dev/houses/drives.mjs`).
+Three minutes by car through each town, hands on the wheel as a player's. One run each. The profile itself makes tasks longer, so the count that matters is
+the packed page without it:
+
+| | Yaowarat | old town | Hat Yai |
+| --- | --- | --- | --- |
+| computer, packed: tasks over 50 ms (longest) | 19 (254) | 16 (148) | 8 (63) |
+| computer, with names | 55 (246) | 16 (154) | 4 (99) |
+| phone, with names | 26 (111) | 8 (147) | 3 (93) |
+| computer, packed: ms middle / slowest hundredth | 14.1 / 30.6 | 11.6 / 28.9 | 11.5 / 25.4 |
+
+By cause, from the runs with names (milliseconds of the task; what is in brackets is the share of the line named):
+
+| what | where | tasks |
+| --- | --- | --- |
+| a floodlit shape is cut fine in one go, for each corner new small arrays | `js/lm/river/floodlit.js:39-68` | 195 (161), 162 (108), 112 (42) |
+| pictures of 2048 x 2048 and 2048 x 4096 go to the card in one go | signs of the hand-made blocks (`tSign`, `js/hero/`): 42; ground of the palace (`tMap`, `js/lm/palace/`): 34; `js/lm/yaowarat/glyphs.js` (`tGlyph`): 73 | 142, 97, 64 |
+| the palace's ground is blurred in one go | `js/lm/palace/ground.js:81, 117` | phone 82 (63) |
+| steps of a model that are longer than a frame | `js/lm/bridges/bencha.js:440` (30), `:552` (30), `js/lm/bridges/figures.js:48` (16), `js/lm/lumphini/halls.js:385` (37), `ground.js:427` (23), `index.js:57` | 66, 74, 68; phone 14 tasks of 51 to 98 |
+| last step of a block, signs of the pier | `js/hero/kit.js:750` (47), `js/lm/pho/tatien.js:11` by `js/hero/sign.js:278` (29 to 36) | 101, 66; phone 53 |
+| a program is asked for its uniforms before it is ready | `js/upload.js:15` | phone 144 (92), 68 (33), 60 (22) |
+| the plan of the free ground is read back from a canvas | `js/mod/people.js:394` (`getImageData`, 30 to 35) | 61, 62; phone 53 |
+| words of all liveries are measured at once | `js/th/transit/text.js:228` (29) | 75 |
+| what is solid in a place | `js/play/places.js:80`, `js/play/soup.js:16, 118` (16 to 18) | 68, 61, 91 |
+| the sharpness changes: every buffer is made anew | `js/govern.js:32` to `js/engine.js:2744` | 246, 154, 133, 125, 88, 84, 74, 62, 56, 54 |
+| memory is tidied up | the browser; 15 to 106 ms | about 8; phone 9, up to 147 |
+
+The sharpness: nearly all of that time is spent waiting for the graphics process, which is software here. How long a real card takes nobody has measured.
+The rest, some 25 tasks of 50 to 90 ms in Yaowarat with names, has no single cause: a heavy frame in which several parts have work, most of them between second
+27 and 29, when the blocks at the river arrive. None of all these came from the near or the painted houses.
+
+## Sheds on lanes
+
+Of 17.6 million boxes in the country 3.5 million are under 30 m², and 20,000 of these have their middle on a lane; in Bangkok 7,100 of 525,000. Ten looked at on a
+plan, with the streets: the seven from the middle of a lane bar it, none is part of a row. `js/aside.js` leaves them out now (`SHED`). On main streets 4,800 had their
+middle on the carriageway; there the old rule holds: half are left out, the others stood within an arm's length of the kerb and are set back to it. Checked in three squares
+of Bangkok and one of Chiang Mai: 390 of 170,476 houses gone, none moved, 106 neighbours look to another side. Some 5 ms more a square, in the worker.
+Not caught: what stands between two carriageways, as the tin shed at Henri Dunant did (126 in all): a traffic island may well have a police box.
+Seen in the game before and after: a soi in Thonburi and a fork in the north of Bangkok (`pairs.cjs soi fork`).
