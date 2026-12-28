@@ -2,18 +2,19 @@
 import { P } from './make.js';
 import { SLAB, LAWNS, CLOISTER, CLIPPED } from './plan.js';
 import { clipped } from './outer.js';
-import * as THREE from 'three';
-import { spent } from '../../hooks.js';
+import earcut from '../../../lib/earcut.js';
+import { LAMPS } from './lamps.js';
 const X0 = -4480,
   Y1 = 856,
-  WIDE = 536,
-  DEEP = 536;
-export const uMap = [X0, -Y1, 1 / WIDE, 1 / DEEP];
+  WIDE = 536;
+// in the yard there is no page
+const sheet = (n) =>
+  globalThis.document ? Object.assign(document.createElement('canvas'), { width: n, height: n }) : new OffscreenCanvas(n, n);
+const done = (c) => c.transferToImageBitmap?.() ?? c;
 // red: lawn, green: paving (dark: asphalt), blue: lamplight
 export function paint(size) {
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d', { willReadFrequently: false }),
+  const c = sheet(size),
+    g = c.getContext('2d', { willReadFrequently: false }),
     k = size / WIDE,
     path = (Q, close = true) => {
       g.beginPath();
@@ -74,18 +75,13 @@ export function paint(size) {
   fill(CLOISTER, 'rgb(0,0,46)');
   for (const [x, y, r, b] of LIGHTS) pool(x, y, r, b);
   for (const [x, y] of LAMPS) pool(x, y, 9, 190);
-  return texture(c);
+  return done(c);
 }
 // What stands above the ground, seen from the sky and blurred: red for the shade at the foot of walls and under eaves, green (wider)
 // for the floodlight that spills round lit buildings. m: the light mesh of everything, starts: [first index, part], share: light by part
 export function spread(m, starts, skip, share) {
   const size = 1024,
     k = size / WIDE,
-    sheet = (n) => {
-      const c = document.createElement('canvas');
-      c.width = c.height = n;
-      return c;
-    },
     draw = (col) => {
       const c = sheet(size),
         g = c.getContext('2d');
@@ -131,17 +127,7 @@ export function spread(m, starts, skip, share) {
   g.imageSmoothingQuality = 'high';
   g.drawImage(blur(draw(() => 'rgb(255,0,0)'), 200, 256), 0, 0, size / 2, size / 2); // prettier-ignore
   g.drawImage(blur(draw((v) => `rgb(0,${Math.round(255 * Math.min(1, v * v))},0)`), 72, 96), 0, 0, size / 2, size / 2); // prettier-ignore
-  return texture(out);
-}
-function texture(c) {
-  const t = new THREE.CanvasTexture(c);
-  t.flipY = false;
-  t.colorSpace = THREE.NoColorSpace;
-  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.magFilter = THREE.LinearFilter;
-  t.anisotropy = 8;
-  return spent(t, true);
+  return done(out);
 }
 // lawn before the European palace, a stadium shape; k: scale
 const oval = (k) =>
@@ -157,22 +143,14 @@ const LIGHTS = [
   [-4064, 745, 26, 90], [-4068, 700, 26, 90], [-4266, 600, 46, 130], [-4300, 598, 30, 100], [-4232, 598, 30, 100], [-4350, 594, 36, 140], [-4187, 610, 38, 90], [-4090, 628, 40, 70],
   [-4100, 555, 20, 80], [-4281, 832, 18, 130], [-4132, 835, 16, 110], [-4026, 772, 16, 110], [-3988, 549, 16, 110],
 ]; // prettier-ignore
-// lamp posts along the roads and lawns
-const run = (a, b, n) =>
-  Array.from({ length: n }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / (n - 1), a[1] + ((b[1] - a[1]) * i) / (n - 1)]);
-export const LAMPS = [
-  ...run([-4285, 806], [-4279, 690], 6), ...run([-4268.6, 802], [-4264.6, 742], 4), ...run([-4380, 758], [-4298, 757], 5), ...run([-4420, 674], [-4290, 674], 6),
-  ...run([-4310, 595.5], [-4224, 601], 5), ...run([-4298, 640], [-4246, 643], 3), ...run([-4146, 662], [-4048, 668], 5), ...run([-4024, 650], [-4014, 566], 5),
-  ...run([-4130, 594], [-4040, 598], 5), ...run([-4066.5, 580], [-4066.5, 500], 4), ...run([-4180, 716], [-4176, 690], 2), ...run([-4090, 712], [-4096, 736], 2), ...run([-4150, 733], [-4110, 735], 3), ...run([-4150, 681], [-4104, 684.5], 3),
-]; // prettier-ignore
 export function slab(m) {
   m.at(0, 0, 0, 0);
-  const sh = SLAB.map(([x, y]) => new THREE.Vector2(x, y)),
-    tri = THREE.ShapeUtils.triangulateShape(sh, []);
+  const cut = earcut(SLAB.flat()),
+    tri = Array.from({ length: cut.length / 3 }, (_, i) => cut.slice(i * 3, i * 3 + 3));
   m.ink(0xffffff, P.ground);
   const at = SLAB.map(([x, y]) => m.v(x, 0.3, -y, 0, 1, 0, x, y));
   for (const [a, b, c] of tri) {
-    const q = (sh[b].x - sh[a].x) * (sh[c].y - sh[a].y) - (sh[c].x - sh[a].x) * (sh[b].y - sh[a].y);
+    const q = (SLAB[b][0] - SLAB[a][0]) * (SLAB[c][1] - SLAB[a][1]) - (SLAB[c][0] - SLAB[a][0]) * (SLAB[b][1] - SLAB[a][1]);
     q > 0 ? m.tri(at[a], at[b], at[c]) : m.tri(at[a], at[c], at[b]);
   }
   m.ink(0xb9b2a6, P.stone);

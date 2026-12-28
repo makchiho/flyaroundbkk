@@ -8,6 +8,8 @@ import { SOLID_VS, SOLID_FS } from '../../hero/solid.js';
 import { lights } from '../../hero/pool.js';
 import { lin } from '../../hero/style.js';
 import { Build } from '../../build.js';
+import { scrap } from '../../row.js';
+import { pace, walk } from '../steps.js';
 const VS = SOLID_VS.replace('void main() {', 'attribute vec3 aF;\nvarying vec3 vF;\nvoid main() {\n  vF = aF;'),
   FS = SOLID_FS.replace('void main() {', 'varying vec3 vF;\nvoid main() {')
     // rain has drawn grey runs down the plaster
@@ -35,43 +37,93 @@ const VS = SOLID_VS.replace('void main() {', 'attribute vec3 aF;\nvarying vec3 v
 const DVS = 'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
   DFS = 'void main(){gl_FragColor=vec4(1.);}';
 let main, shade;
+// A list of numbers that grows without a new small array for every corner
+class Out {
+  constructor(size, room) {
+    this.size = size;
+    this.a = new Float32Array(room * size);
+    this.n = 0;
+  }
+  // corner number i of S, of which this keeps the numbers from `at` on
+  add(S, i, at) {
+    const { size } = this;
+    if (this.n + size > this.a.length) {
+      const was = this.a;
+      this.a = new Float32Array(was.length * 2);
+      this.a.set(was);
+      scrap(was);
+    }
+    for (let j = 0; j < size; j++) this.a[this.n++] = S[i * WIDE + at + j];
+  }
+}
+const KEYS = ['position', 'normal', 'aC', 'aM', 'aW'],
+  WIDE = 12, // numbers of a corner: place, normal, colour, material, two for the pattern
+  DEEP = 12; // no edge is halved more often
 // cuts long edges in half until none is longer than `cut`, the same way on both sides of an edge, so no cracks open
-function split(g, cut) {
-  const A = ['position', 'normal', 'aC', 'aM', 'aW'].map((n) => g.attributes[n]),
-    out = A.map(() => []),
-    size = A.map((a) => a.itemSize),
-    get = (i) => A.map((a, k) => Array.from(a.array.subarray(i * size[k], (i + 1) * size[k]))),
-    half = (p, q) => p.map((a, k) => (k === 3 ? a : a.map((v, j) => (v + q[k][j]) / 2))),
-    len = (p, q) => Math.hypot(p[0][0] - q[0][0], p[0][1] - q[0][1], p[0][2] - q[0][2]);
+function* split(g, cut) {
+  const A = KEYS.map((n) => g.attributes[n].array),
+    size = KEYS.map((n) => g.attributes[n].itemSize),
+    from = size.map((_, k) => size.slice(0, k).reduce((a, b) => a + b, 0)),
+    count = g.attributes.position.count,
+    out = size.map((n) => new Out(n, count * 2)),
+    // the three corners of a triangle, then the middles that were set on the way down, one for each step
+    S = new Float64Array((3 + DEEP + 1) * WIDE),
+    due = pace();
+  const len = (p, q) => {
+    p *= WIDE;
+    q *= WIDE;
+    return Math.hypot(S[p] - S[q], S[p + 1] - S[q + 1], S[p + 2] - S[q + 2]);
+  };
+  const half = (p, q, o) => {
+    for (let j = 0; j < WIDE; j++) S[o * WIDE + j] = (S[p * WIDE + j] + S[q * WIDE + j]) / 2;
+    S[o * WIDE + from[3]] = S[p * WIDE + from[3]]; // the material is that of the first
+  };
   const walk = (a, b, c, d) => {
-    const l = [len(a, b), len(b, c), len(c, a)],
-      m = Math.max(...l);
-    if (m <= cut || d > 12) {
-      for (const v of [a, b, c]) v.forEach((x, k) => out[k].push(...x));
+    const x = len(a, b),
+      y = len(b, c),
+      z = len(c, a),
+      m = Math.max(x, y, z);
+    if (m <= cut || d > DEEP) {
+      for (let k = 0; k < out.length; k++) (out[k].add(S, a, from[k]), out[k].add(S, b, from[k]), out[k].add(S, c, from[k]));
       return;
     }
-    if (m === l[0]) { const h = half(a, b); walk(a, h, c, d + 1); walk(h, b, c, d + 1); } // prettier-ignore
-    else if (m === l[1]) { const h = half(b, c); walk(a, b, h, d + 1); walk(a, h, c, d + 1); } // prettier-ignore
-    else { const h = half(c, a); walk(a, b, h, d + 1); walk(h, b, c, d + 1); } // prettier-ignore
+    const h = 3 + d;
+    if (m === x) (half(a, b, h), walk(a, h, c, d + 1), walk(h, b, c, d + 1));
+    else if (m === y) (half(b, c, h), walk(a, b, h, d + 1), walk(a, h, c, d + 1));
+    else (half(c, a, h), walk(a, b, h, d + 1), walk(h, b, c, d + 1));
   };
-  for (let i = 0; i < A[0].count; i += 3) walk(get(i), get(i + 1), get(i + 2), 0);
+  for (let i = 0; i < count; i += 3) {
+    for (let v = 0; v < 3; v++)
+      for (let k = 0; k < A.length; k++)
+        for (let j = 0; j < size[k]; j++) S[v * WIDE + from[k] + j] = A[k][(i + v) * size[k] + j];
+    walk(0, 1, 2, 0);
+    if (due()) yield;
+  }
   const o = new THREE.BufferGeometry();
-  ['position', 'normal', 'aC', 'aM', 'aW'].forEach((n, k) =>
-    o.setAttribute(n, new THREE.BufferAttribute(new Float32Array(out[k]), size[k])),
-  );
+  KEYS.forEach((n, k) => {
+    o.setAttribute(n, new THREE.BufferAttribute(out[k].a.slice(0, out[k].n), size[k]));
+    scrap(out[k].a);
+  });
   return o;
 }
 export const BRICK = 36; // one more material, beside those of the kit
 // lamps: { at: [east, north, height], aim: [east, north, height], color, power, wide: half angle of the cone in radians, near: metres at which
 // the light has fallen to half }
 export function floodlit(k, lamps, f, { cut = 4.5 } = {}) {
-  k.step(() => {
+  walk(k, function* () {
     const b = new Build();
-    f(b);
-    const g = split(b.geo(), cut),
-      P = g.attributes.position.array,
+    // the model itself may be a function* and give way as well
+    const it = f(b);
+    if (it?.next) yield* it;
+    yield;
+    const plain = b.geo();
+    yield;
+    const g = yield* split(plain, cut);
+    yield;
+    const P = g.attributes.position.array,
       N = g.attributes.normal.array,
       F = new Float32Array(P.length),
+      due = pace(),
       S = lamps.map(({ at, aim, color = 0xffd9a8, power = 1, wide = 0.7, near = 9 }) => {
         const d = aim && [aim[0] - at[0], aim[2] - at[2], -(aim[1] - at[1])],
           l = d && Math.hypot(...d);
@@ -83,7 +135,8 @@ export function floodlit(k, lamps, f, { cut = 4.5 } = {}) {
           r: near * near,
         };
       });
-    for (let i = 0; i < P.length; i += 3)
+    for (let i = 0; i < P.length; i += 3) {
+      if (i % 192 === 0 && due()) yield;
       for (const s of S) {
         const x = s.p[0] - P[i],
           y = s.p[1] - P[i + 1],
@@ -101,6 +154,8 @@ export function floodlit(k, lamps, f, { cut = 4.5 } = {}) {
         if (e < 1e-4) continue;
         for (let j = 0; j < 3; j++) F[i + j] += s.c[j] * e;
       }
+    }
+    yield;
     g.setAttribute('aF', new THREE.BufferAttribute(F, 3));
     g.computeBoundingSphere();
     main ??= mat(VS, COMMON + FS, { ...lights }, { side: 2 });

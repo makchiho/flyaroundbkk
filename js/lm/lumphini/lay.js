@@ -200,6 +200,6 @@ function string(R, tidy) {
 }
 const shores = [];
 export const shoreline = () => shores;
-export function* layShores() {
-  for (const w of PLAN.WATER) yield shores.push(string(read(w), 0.07));
-}
+// the page has them from the yard
+export const setShores = (S) => void shores.splice(0, shores.length, ...S);
+export const layShores = () => setShores(PLAN.WATER.map((w) => string(read(w), 0.07)));
