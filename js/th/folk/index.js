@@ -292,7 +292,7 @@ function step(dt) {
     const gone =
       shoulder &&
       !p.with &&
-      !(filmed && p.told) &&
+      !(filmed && p.cast) &&
       p.far < 6 &&
       (Math.hypot(p.x - eye.x, p.z - eye.z) < lens ||
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));

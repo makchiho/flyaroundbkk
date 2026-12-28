@@ -73,6 +73,8 @@ function tailor(P, k, lean = 0.12) {
   to(P, 'footR', k, 0.1, 0.07, 0.3, -0.5, 0.9);
   to(P, 'knee', k, 0.95, 0.95);
 }
+/** how far a mouth is open that says something, t seconds from the first word: some four syllables a second, no two alike; between words the lips meet */
+export const syllables = (t) => (0.12 + (0.5 + 0.25 * sin(t * 9.1)) * (0.5 + 0.5 * sin(t * 25 - 1.2 + 1.6 * sin(t * 7.3)))) * ss(-0.95, -0.7, sin(t * 3.4 + 0.3)); // prettier-ignore
 // somebody who talks: hands that say it too, in phrases with rests between them
 function speak(P, k, t, sd) {
   const p = t * 0.42 + sd * 31,
@@ -88,8 +90,8 @@ function speak(P, k, t, sd) {
     for (const q of [s, o]) hand(P, q, on * k, [0.2, -0.24 + beat, 0.28], [0.1, 0.2, 0.97], [-0.9, 0.35, 0], 'open', 0.4);
   else if (kind < 0.78) hand(P, s, on * k, [0.1, -0.1 + beat * 1.5, 0.27], [-0.2, 0.8, 0.5], [-0.6, -0.2, 0.75], 'pinch', 0.35);
   else if (kind < 0.88) hand(P, s, on * k, [0.05, -0.17, 0.16], [-0.75, 0.3, -0.35], [0, 0, -1], 'open', 0.35); // "me?"
-  const syll = max(0, sin(t * 11.3 + sin(t * 2.1) * 2)) * (0.5 + 0.5 * slow(t * 1.3 + sd * 5));
-  face(P, k, null, 0.12 + 0.5 * max(0, syll), 0.25 * slow(t * 0.9 + sd));
+  // half of the time it is the other one's turn
+  face(P, k, null, syllables(t + sd * 60) * ss(-0.35, -0.1, slow(t * 0.35 + sd * 20)), 0.25 * slow(t * 0.9 + sd));
   plus(P, 'head', k, 0.05 * sin(t * 2.6 + sd * 7), 0.04 * slow(t * 0.8), 0.06 * slow(t * 1.1));
 }
 /** the wok at time t: how the left hand moves (y, z, tip), whether the ladle keeps off, how high the food is, 0..1, for the bit that leaves `late` */

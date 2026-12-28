@@ -2,9 +2,10 @@
 // turns eyes and head to what they look at, and puts their feet on the ground. No drawing and no browser in here.
 //
 //   const s = new Stir(person, look, tall);   s.step(dt, t, { wx, lit, height });   s.poser is the posed skeleton
-import { MAN, WOMAN, rest } from '../../play/hero/rig.js';
-import { AT, Poser, clamp, fresh, gait, mix, slow, ss, strideOf } from './pose.js';
-import { ACTS, FIXED, LAST } from './acts.js';
+import { BONE, MAN, WOMAN, rest } from '../../play/hero/rig.js';
+import { AT, Poser, clamp, fresh, gait, h1, mix, slow, ss, strideOf } from './pose.js';
+import { ACTS, FIXED, LAST, syllables } from './acts.js';
+import { Gaze } from '../../play/hero/gaze.js';
 
 const { sin, cos, atan2, hypot, abs, min, max, PI } = Math,
   turnTo = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
@@ -42,8 +43,11 @@ export class Stir {
     this.on = new Map(); // act -> { k, t }
     this.lap = bones ? 0.035 : look.legs?.skirt ? 0.04 : 0.012 + 0.03 * (this.body.belly ?? 0); // how thick the cloth over the thighs lies, for hands that rest there
     this.P = fresh();
-    this.head = [0, 0]; // turned to the left, down
-    this.eye = [0, 0];
+    let n = 0;
+    this.gaze = new Gaze(() => h1(p.seed * 57 + ++n * 0.618)); // where the eyes rest and when they blink, everybody in their own time
+    this.gaze.blink = 1 + 3 * h1(p.seed * 91);
+    this.said = 0; // seconds since the first word
+    this.face = [0, 0, 0, 0]; // for a painted one: eyes shut 0..1, mouth open 0..1, smile and brows -1..1, see SAYS in js/play/hero/shade-whole.js
     this.aim = 0; // how far the head is with what they look at
     this.smile = 0.1;
     this.high = null;
@@ -119,9 +123,10 @@ export class Stir {
   }
   // eyes first, the head after them, the chest a little
   look(dt, t) {
-    const { p, P } = this,
+    const { p, P, gaze: G } = this,
       h = AT.head,
-      f = AT.face;
+      f = AT.face,
+      asleep = p.base === 'doze' || p.base === 'pray';
     let yaw = 0,
       pitch = 0,
       on = 0;
@@ -130,41 +135,48 @@ export class Stir {
         dz = p.eyes[2] - p.z,
         a = -turnTo(atan2(dx, -dz) - p.yaw);
       if (abs(a) < 2.1) {
+        // from where the eyes are now: somebody on a stool looks up to one who stands
+        const own = this.first
+          ? p.y + this.tall * 0.93
+          : this.poser.toScene([0, this.poser.p[BONE.head * 3 + 1], 0])[1] + 0.07 * this.poser.scale;
         yaw = clamp(a, -1.35, 1.35);
-        pitch = clamp(atan2(p.y + this.tall * 0.93 - p.eyes[1], max(0.3, hypot(dx, dz))), -0.7, 0.8);
+        pitch = clamp(atan2(own - p.eyes[1], max(0.3, hypot(dx, dz))), -0.7, 0.8);
         on = 1;
       }
     }
+    // whoever is at work or on the way only glances aside; in the tables of the crowd (dt is 0) nobody looks about
+    const calm = p.go < 0.3 && !p.act && !p.base;
+    G.step(this.first ? 0 : dt, { yaw, pitch, held: !!on, face: !!on, calm });
     this.aim += (on - this.aim) * ease(on ? 7 : 3, this.first ? 9 : dt);
-    if (on) {
-      const k = ease(8, this.first ? 9 : dt);
-      this.head[0] += (yaw - this.head[0]) * k;
-      this.head[1] += (pitch - this.head[1]) * k;
-    }
-    const was = P[h + 2],
-      a = this.aim;
-    // a head never turns the whole way: the eyes do the rest
-    P[h + 2] = mix(P[h + 2], this.head[0] * 0.86, a);
-    P[h] = mix(P[h], this.head[1] * 0.8, a);
-    P[AT.chest + 2] += clamp(this.head[0], -0.8, 0.8) * 0.18 * a * (1 - p.go * 0.6);
-    // the eyes of somebody who looks at nothing in particular jump from one thing to the next
-    const j = Math.floor(t * 0.7 + p.seed * 31),
-      r = (n) => (sin(j * 12.9898 + n * 78.233 + p.seed * 43.7) * 43758.5453) % 1,
-      side = on ? (yaw - P[h + 2]) * 1.6 : r(1) * 0.55 + (P[h + 2] - was),
-      down = on ? (pitch - P[h]) * 1.6 : r(2) * 0.25,
-      q = ease(26, this.first ? 9 : dt);
-    this.eye[0] += (clamp(side, -1, 1) - this.eye[0]) * q;
-    this.eye[1] += (clamp(down, -0.5, 0.5) - this.eye[1]) * q;
-    P[f + 4] = clamp(P[f + 4] + this.eye[0], -1, 1);
-    P[f + 5] = clamp(P[f + 5] + this.eye[1], -0.5, 0.5);
+    const a = this.aim,
+      [y0, x0] = [P[h + 2], P[h]],
+      free = on || asleep ? 0 : calm ? 0.8 : 0.35;
+    // a head never turns the whole way: the eyes do the rest. A little of what the act does with it stays, or nobody would nod
+    P[h + 2] = mix(y0, G.head[0] + clamp(y0, -0.3, 0.3) * 0.25, a) + G.head[0] * free * (1 - a);
+    P[h] = mix(x0, G.head[1] + clamp(x0, -0.3, 0.3) * 0.25, a) + G.head[1] * free * (1 - a);
+    P[AT.chest + 2] += clamp(G.head[0], -0.8, 0.8) * 0.2 * a * (1 - p.go * 0.6);
+    // what is left to the eyes: to the left and down, radians
+    const side = on ? G.at[0] - P[h + 2] : G.eye[0] * (calm ? 1 : 0.5),
+      down = on ? G.at[1] - P[h] : G.eye[1] * (calm ? 1 : 0.5);
+    P[f + 4] = clamp((on ? 0 : P[f + 4]) + side / 0.45, -0.95, 0.95);
+    P[f + 5] = clamp((on ? 0 : P[f + 5]) + down / 0.8, -0.32, 0.5);
+    // lids come down for a blink, in sleep, and a little with a look down
+    P[f + 3] = asleep ? 1 : max(P[f + 3], G.shut);
     // the mood shows
     const m = p.speak > 0 || p.act || p.with || p.eyes ? (SMILE[p.mood] ?? 0.3) : 0.12 + 0.4 * ((p.seed * 7.3) % 1) ** 2; // most people here look friendly, some lost in thought
     this.smile += (m - this.smile) * ease(5, this.first ? 9 : dt);
     P[f] = max(P[f], this.smile);
     if (p.mood === 'cross') P[f + 2] = min(P[f + 2], -0.6 * ss(0, 0.3, -this.smile));
+    // the mouth opens with the first word and is closed with the last; the brows go up with some of them
     if (p.speak > 0) {
-      const v = slow(t * 11 + p.seed * 9) * 0.5 + 0.5;
-      P[f + 1] = max(P[f + 1], v * v * 0.55 * min(1, p.speak * 4));
-    }
+      this.said += dt;
+      P[f + 1] = syllables(this.said) * ss(0, 0.1, this.said) * ss(0, 0.15, p.speak);
+      P[f + 2] += 0.5 * ss(0.35, 0.8, slow(this.said * 1.7 + p.seed * 9)) * ss(0, 0.3, p.speak);
+    } else this.said = 0;
+    const lids = P[f + 3];
+    this.face[0] = clamp(lids < 0.6 ? lids * 0.5 + 0.3 * ss(0.15, 0.5, P[f + 5]) : lids);
+    this.face[1] = clamp((P[f + 1] - 0.05) / 0.75);
+    this.face[2] = clamp((P[f] - 0.3) * 1.2, -1, 1);
+    this.face[3] = clamp(P[f + 2], -1, 1);
   }
 }

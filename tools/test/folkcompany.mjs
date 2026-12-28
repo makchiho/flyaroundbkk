@@ -204,4 +204,12 @@ test('monks do not sit down in the middle of a crowd, and the search for a scene
     }
   }
 });
+test('the cast of a story stays known as such while the ground is looked up: the lens may go close to it', () => {
+  const { C, now } = stage();
+  C.put({ id: 'story/jaem', E: 3, N: 2, role: 'market' });
+  C.put({ id: 'passer', E: 4, N: 6, role: 'walker' });
+  for (let i = 0; i < 30; i++) C.step(0.1, now);
+  assert.equal(C.puts.get('story/jaem').p?.cast, true);
+  assert.equal(C.puts.get('passer').p?.cast, false);
+});
 console.log(n, 'groups of checks passed');

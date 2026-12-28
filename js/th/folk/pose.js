@@ -211,11 +211,10 @@ export function gait(P, w) {
     const g0 = h ? at.gripL : at.gripR;
     for (let i = 0; i < 5; i++) P[g0 + i] = mix(0.18 + 0.06 * i + 0.1 * own, 0.72, run);
   }
-  // faces are never quite still
-  const blink = (t * (0.21 + 0.1 * h1(sd * 5)) + sd * 17) % 1;
+  // faces are never quite still; blinks and glances are the business of stir.js
   const face = at.face;
   set3(P, face, 0.12 * h1(sd * 3), 0, 0.1 * slow(t * 0.3 + sd * 8));
-  set3(P, face + 3, blink > 0.972 ? 1 : 0, 0.5 * slow(t * 0.61 + sd * 44) * still, 0);
+  set3(P, face + 3, 0, 0, 0);
   return P;
 }
 

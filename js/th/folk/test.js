@@ -65,6 +65,7 @@ const S = (window.S = {
     E.camera.updateMatrixWorld();
   },
   step(dt) {
+    runJobs(20); // the painted figures come in pieces
     people.update(dt, E.camera.position);
     S.each?.(dt);
   },

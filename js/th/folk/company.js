@@ -108,7 +108,7 @@ export class Company {
   come(q) {
     const p = this.made(q);
     q.p = p;
-    p.told = q.id.startsWith('story'); // one of a story's cast
+    p.cast = q.id.startsWith('story/'); // one of a story's cast: not `told` below, which says that somebody knows the floor
     this.w.minds.guests.set(q.id, p);
     this.hold(p, q.act, q.o);
   }

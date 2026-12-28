@@ -26,6 +26,7 @@ import { BONE } from '../hero/rig.js';
 import { who as cast, whereabouts } from './cast.js';
 import { body, does, sits } from './bodies.js';
 import { Stage } from './stage.js';
+import { mouthTime, readTime } from './steps.js';
 import { eye } from '../../th/fire-boat/state.js';
 import { CLOTH, told as borrowed } from '../../th/nang-talung/play.js';
 import { among } from '../lanes.js';
@@ -1132,14 +1133,18 @@ function apart(cast) {
     if (q) return move(q, { ride: null, yaw: q.yaw });
   }
 }
+// how high over their place somebody's eyes are, also of who sits
+const gazeOf = (t) => t.eyes ?? t.tall * 0.92 * (t.sits ? (t.sits < 0.2 ? 0.52 : 0.76) : 1);
 // somebody says something: a new picture, a gesture, heads turn
 function spoken(line, how, n) {
   const [who, th, en, o = {}] = line;
   if (how === 'scene' && W.stage)
     (W.stage.line(n, line), W.stage.spec?.pass?.n === n && passes(W.stage.spec.pass, W.stage.spec.at));
-  const p = person(who);
+  const p = person(who),
+    long = o.wait ?? readTime(th, en),
+    words = mouthTime(en, long);
   if (p) {
-    p.speak = 1 + en.length * 0.04;
+    p.speak = words;
     p.mood = o.mood ?? 'plain';
     const act = o.act && does(o.act);
     if (act) p.do(act);
@@ -1163,9 +1168,20 @@ function spoken(line, how, n) {
           [ax, az] = toScene(a.E, a.N);
         [x, z] = [x - (z - az) * 0.55, z + (x - ax) * 0.55];
       }
-      q.see(x, t.y + t.tall * 0.92, z, 9);
+      q.see(x, t.y + gazeOf(t), z, 9);
     };
   look(who, to);
+  // the player listens as well, or speaks
+  play.hero?.self?.().manners?.attends?.(
+    () => {
+      const t = eyeOf.who(who === 'you' ? to : who);
+      if (!t || (who === 'you' && to === 'you')) return null;
+      const [x, z] = toScene(t.E, t.N);
+      return [x, t.y + gazeOf(t), z];
+    },
+    long + 0.4,
+    who === 'you' ? words : 0,
+  );
   // spoken to somebody by name who stands behind them: then the whole body turns, not only the head
   const me_ = actors.get(who),
     t = o.look && how === 'scene' && me_ && !me_.sits && !me_.with && eyeOf.who(o.look);
