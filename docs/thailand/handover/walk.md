@@ -265,3 +265,4 @@ Wat Arun beyond.
   From the lake the flat lawn hung overhead: it is cut out by a stencil that is right only for an eye above it.
 - **Crouching is a squat now** (from `hero`): 1.2 m of room are enough once one is down (SHORT), 1.42 m on the way (BENT, js/play/walk.js). tools/test/walk.mjs goes under boards at 1.3 m.
 - tools/test/below.mjs calls one of 31 ways down in Chiang Mai too slow: 2.4 s from 35 m, the limit is 2.3. The landing is right; left as it is.
+- **Cars behind a walker in a soi** (js/traffic/sim.js, `meets()` and `fits()`): they go round whoever stands or walks there if the street is wide enough and nobody comes the other way, also on the other side of them; behind somebody who runs they stay. In lanes of 3.3 m there is no room past the middle: they stop and hoot. Measure: tools/dev/walk/soi.js; whether anybody is run over: crossing.js.
