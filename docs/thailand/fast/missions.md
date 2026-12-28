@@ -64,6 +64,11 @@ smoothly it goes on a real phone.
   the first seconds, and what was said stood on the tuk-tuk. All mended and seen again on the packed page.
 - **Canal Race**: whole, 4:46, lost against the boat. **Whoever lost it from more than 150 m behind saw black until the end of the story**, card included, and was told they had won. Mended and seen again on the packed
   page; the same fault sat in five more races.
+- **Race the Canal Boat** (the same story, later the same day): the race can be won. The boat puts in twice, the second time just before
+  the finish, where it lies up to 90 s until one is within 20 m, and it dawdles when more than 70 m ahead. On the packed phone page: won in
+  4:35 with two falls on the way (one lift by the robot's helper, 24 m near the end), lost in 7:20 by a rider who never goes over 19 km/h, both in
+  light and with the right words and the card. In the simulation 29 km/h wins, 25 km/h loses. A robot that waits behind every car lost
+  three times before, and twice more while the last pier lay before the red light at Asok; it now rides past those who stand, as one does on a scooter. The boat itself is not seen from the road.
 - **Mountain Truck Run**: 8:23. The robot was carried past the last 700 m or more, where traffic held it up, so nobody has driven the whole of that road on the packed phone page.
 
 ## Done
