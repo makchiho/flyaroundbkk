@@ -1,14 +1,22 @@
 // Paints the boards of a place in plain lettering, Thai and English: see signs.js
 import * as THREE from 'three';
 export class Lettering {
+  /** small: a phone. There the picture leaves the page once the card has it, and is painted again if more boards come */
+  constructor(small = false) {
+    this.small = small;
+    this.all = [];
+    this.tall = 128;
+  }
   /** adds boards to the sheet, once the letters are there, and calls done(texture) */
   paint(boards, done) {
     if (!boards?.length) return;
+    this.all.push(...boards);
     const go = () => this.gone || done(this.draw(boards));
     document.fonts?.load ? document.fonts.load('600 40px Kanit', 'กA').then(go, go) : go();
   }
   end() {
     this.gone = true;
+    clearTimeout(this.wait);
     if (this.canvas) this.canvas.width = this.canvas.height = 0;
   }
   // The boards count in a sheet of 1024 x 2048, but most places have a handful: the canvas is only as tall as they need, and grows when more come
@@ -16,18 +24,22 @@ export class Lettering {
   room(boards) {
     const need = Math.max(...boards.map((s) => s.y + s.H + 2)),
       was = this.canvas;
-    let h = was?.height ?? 128;
+    let h = this.tall;
     while (h < need && h < 2048) h *= 2;
-    if (was?.height === h) return;
+    if (was && this.tall === h) return;
     this.canvas = Object.assign(document.createElement('canvas'), { width: 1024, height: h });
-    if (!was) return;
-    this.canvas.getContext('2d').drawImage(was, 0, 0);
-    was.width = was.height = 0;
-    if (!this.map) return;
-    this.map.dispose(); // three.js cannot change the size of a picture that is on the card
-    this.map.image = this.canvas;
+    if (was) {
+      this.canvas.getContext('2d').drawImage(was, 0, 0);
+      was.width = was.height = 0;
+    }
+    if (this.map) {
+      if (this.tall !== h) this.map.dispose(); // three.js cannot change the size of a picture that is on the card
+      this.map.image = this.canvas;
+    }
+    this.tall = h;
   }
   draw(boards) {
+    if (!this.canvas) boards = this.all;
     this.room(boards);
     const x = this.canvas.getContext('2d'),
       css = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -69,6 +81,15 @@ export class Lettering {
       this.map.generateMipmaps = true;
       this.map.minFilter = THREE.LinearMipmapLinearFilter;
       this.map.anisotropy = 8;
+    }
+    if (this.small) {
+      this.map.onUpdate = () => {
+        clearTimeout(this.wait);
+        this.wait = setTimeout(() => {
+          if (this.canvas) this.canvas.width = this.canvas.height = 0;
+          this.canvas = null;
+        }, 6000);
+      };
     }
     return this.map;
   }

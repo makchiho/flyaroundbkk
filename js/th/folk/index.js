@@ -31,6 +31,7 @@ import { nameOf } from './names.js';
 
 const { sin, cos, hypot, abs, min, max, floor, PI } = Math,
   phone = () => E.Q.near < 2000;
+let waited = 0; // seconds that the bodies have been wanted
 let minds = null,
   Bodies = null, // the class Close, once its file is there
   close = null, // the detailed bodies; without them the crowd's own figures do
@@ -281,7 +282,9 @@ function step(dt) {
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
   }
   // their buffers, 12 MB on a phone, are made when somebody is near for the first time: who only flies never needs them
-  if (!close && Bodies && list.some((p) => p.fit)) close = new Bodies(phone() ? { big: 2, small: 10 } : { big: 4, small: 22 });
+  // On a phone they wait until what stands around is made: both at once is where a page is closed for want of memory
+  if (!close && Bodies && list.some((p) => p.fit) && (!phone() || E.idle() || (waited += dt) > 25))
+    close = new Bodies(phone() ? { big: 2, small: 10 } : { big: 4, small: 22 });
   close?.show(list, eye, dt);
   // ---- what they hold and what stands about ----
   things.begin();
@@ -304,7 +307,7 @@ function step(dt) {
   lamps.end();
   things.end();
   for (const p of minds) {
-    if (LIES.has(p.base) || (p.far < 30 && (p.act ?? p.base)?.startsWith('ghost '))) continue; // the crowd's figure has no mask
+    if (LIES.has(p.base) || (p.far < 30 && /^(ghost|candle) /.test(p.act ?? p.base))) continue; // the crowd's figure has no mask and holds no rope: their places draw a double until the body is there
     const sit = p.seat > 0 || (p.mode > 2.5 && p.mode < 3.5);
     people.lead(
       p.x,

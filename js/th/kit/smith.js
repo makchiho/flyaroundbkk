@@ -32,6 +32,12 @@ export class Smith {
     if (g.level === 2) for (let i = 0; i < g.n; i++) g.G[i * 2 + 1] |= 0x8000;
     return { ...(g.i && g.arrays()), box: g.bounds(), tris: g.tris, any: g.i > 0, boards, ...more };
   }
+  // the same, and the model's own buffers go to the next one
+  last(g, more) {
+    const o = this.out(g, more);
+    g.done();
+    return o;
+  }
   /** every part at level 0 in one mesh; boxes: the extent of each */
   async far() {
     const g = new Shape(0), boxes = [], starts = []; // prettier-ignore
@@ -102,7 +108,7 @@ export class Smith {
     let hits = null;
     if (level === 1 && g.i && !p.of) hits = hitsOf(g, p.solid, this.stands);
     if (hits && !hits.walls.length && !hits.floors.length) hits = null;
-    return this.out(g, { hits, nooks: g.nooks?.length ? this.split(p, g.nooks) : null });
+    return this.last(g, { hits, nooks: g.nooks?.length ? this.split(p, g.nooks) : null });
   }
   // new parts from what a model has set apart; the same ones when it is made again
   split(p, nooks) {
@@ -120,12 +126,12 @@ export class Smith {
     g.thrift = this.P.small;
     g.part = CHUNKS + k;
     await finish(c.model(g));
-    return this.out(g, { hits: level === 1 ? hitsOf(g, c.solid) : null });
+    return this.last(g, { hits: level === 1 ? hitsOf(g, c.solid) : null });
   }
   async mover(k) {
     const g = new Shape(1);
     await finish(this.P.movers[k].model(g));
-    return this.out(g);
+    return this.last(g);
   }
 }
 /** the buffers of an answer, to be handed over instead of copied */

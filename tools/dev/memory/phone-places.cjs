@@ -70,7 +70,7 @@ const want = ids.length ? ids : ["phumin", "si-sanphet", "phuket-old-town"];
     // that beginning knows no height, and may have looked for a spot of its own beside the road: once more, the way visitors of a place arrive
     await p.evaluate(
       async ([E, N, yaw, id, y]) => {
-        const [{ play }, { toScene }] = await Promise.all(["play/index.js", "land/frame.js"].map((f) => import(new URL("js/" + f, location.href).href)));
+        const { play, toScene } = window.B.mods.play; // not by its file: the packed page has none of that name
         const [x, z] = toScene(E, N);
         play.enter("foot", { x, z, yaw, spot: { id, y } });
       },
@@ -83,9 +83,8 @@ const want = ids.length ? ids : ["phumin", "si-sanphet", "phuket-old-town"];
     // and do they stand at the gate, or was that spot taken?
     const from = await p.evaluate(
       async ([E, N]) => {
-        const [{ play }, { toCountry }] = await Promise.all(["play/index.js", "land/frame.js"].map((f) => import(new URL("js/" + f, location.href).href)));
-        const [e, n] = toCountry(play.me.x, play.me.z);
-        return Math.hypot(e - E, n - N);
+        const { play, O } = window.B.mods.play;
+        return Math.hypot(play.me.x + O.x - E, -(play.me.z + O.z) - N);
       },
       [E, N],
     );

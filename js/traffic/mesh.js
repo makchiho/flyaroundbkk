@@ -1,10 +1,12 @@
 // The modelling kit (kit.js) and the geometry it ends in: a vertex is twelve floats: position, normal, colour (aC), surface kind + 32 x part (aM),
 // two free numbers for the shader (aW).
 import * as THREE from 'three';
+import { scrap } from '../row.js';
 import { Kit, N } from './kit.js';
 export { mix, ss, curve } from './kit.js';
 export class Mesh extends Kit {
-  geo() {
+  /** last: nothing more is made with this one, so that its workshop, a megabyte, can go */
+  geo(last = false) {
     const g = new THREE.BufferGeometry(),
       b = new THREE.InterleavedBuffer(this.v.slice(0, this.nv * N), N);
     [
@@ -17,6 +19,10 @@ export class Mesh extends Kit {
     g.setIndex(
       new THREE.BufferAttribute(this.nv < 65536 ? new Uint16Array(this.i.subarray(0, this.ni)) : this.i.slice(0, this.ni), 1),
     );
+    if (last) {
+      scrap(this.v);
+      scrap(this.i);
+    }
     return g;
   }
 }
