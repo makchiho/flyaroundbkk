@@ -246,7 +246,8 @@ function umbrella(g, h, r) {
 // ---- the way up from the road ----
 function climb(P) {
   const { x, z, turn, steps, w } = STAIR, a = (turn * PI) / 180, at = (d, side) => [x - Math.sin(a) * d + Math.cos(a) * side, z - Math.cos(a) * d - Math.sin(a) * side]; // prettier-ignore
-  P.part('naga stair', { near: far(P, 340), close: 16 }, (g) =>
+  // from the terrace nobody sees it: it lies below the wall. A phone draws it fine only for who is on it or before it
+  P.part('naga stair', { near: P.small ? 45 : 340, close: 16 }, (g) =>
     g.at(x, FOOT, z, turn, 1, (g) => {
       greatStair(g, steps, w, { rise: (T - FOOT) / steps, tread: LONG / steps, r: 0.44, head: 5, deep: 3.6 });
       // a hand rail up the middle
