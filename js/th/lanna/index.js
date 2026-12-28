@@ -302,3 +302,7 @@ export const hedge = (g, line, w = 0.6, h = 0.6, colour = 0x47682c, flowers = 0)
 };
 export const circle = (r, n = 24, x = 0, z = 0, from = 0, to = 360) => Array.from({ length: n }, (_, i) => ((a) => [x + sin(a) * r, z + cos(a) * r])(((from + ((to - from) * i) / (to - from >= 360 ? n : n - 1)) * PI) / 180)); // prettier-ignore
 export const rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]; // prettier-ignore
+
+/** how far away a part of a place is still drawn finely: P.part(name, { near: far(P, 260) }, ...). A phone holds all that is fine on its card and shows nothing of it
+ *  on a hall sixty metres off, so there the long distances are drawn in */
+export const far = (P, near) => (P.small && near > 60 ? Math.round(45 + near * 0.22) : near);

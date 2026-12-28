@@ -48,7 +48,8 @@ and says what is guessed.
   facing the table and gets up backwards. js/play/walk.js finds benches alone, but there one looks to where one came from, and wants 48 cm of width.
   What stands in `P.moves` is drawn at level 1 only: `g.close` is never true there. The neighbours are Songkhla's `house()`, the tuk-tuk Ayutthaya's.
   `order.js` **a word at a counter, and it stands on the table where one sits down**, eaten in four mouthfuls by itself: `order(P, { at, hours, dish, ask, answer, by, tray, bites })` in build(), for any place whose
-  seats come from chairs(). Paid through `eaten()` of js/play/hud/todo.js. Only oneself sees it. It eats by itself because js/play/index.js offers a seated player nothing but "Stand up".
+  seats come from chairs(). Paid through `eaten()` of js/play/hud/todo.js. Only oneself sees it. Each press of the key is a mouthful: `seat.offer` (js/play/walk.js of `walk`), filled from `meals` in chairs.js; without that
+  change of `walk` it is eaten by itself.
   The tables empty one by one from 10.1 to 10.9 h; at 11 the doors wait until the visitor is out (`front.open`), then they shut and are solid. The clock on the back wall follows the hour of the sky.
   Guessed: the house, its neighbours, the shop and its name. Worst spot 60k before order.js. Seen in the game on foot at 5.7, 7.3, 10.9, 11.03 and 14 h (phuket-trang-order.jpg). Not seen: rain, phone.
 
@@ -56,6 +57,23 @@ and says what is guessed.
   each visitor's own, not that of all. Seen at 7.2 h at the western sheet only (docs/thailand/shots/phuket-rawai-catch.jpg).
 - Karon: two blocks of the map turn bare backs to the beach at z 659 to 722; palms and tamarinds stand before them now. Seen at 16.5 h from the water and from the grass
   (phuket-karon-back.jpg), the road by day before that. The shrine's roof in the Old Town is orange-brown at noon.
+
+- Hot waterfall: `rings.js` **water that answers**, for any still water: `rings(P)` draws up to 96 rings and drops in one call, `touch(P, water, at)` of `touch.js` puts them round the visitor's own body, `at(x, y, z)` says where
+  water is. A third of the bathers stays until 20 h under two lanterns. Whoever sits in water has `dry: true`, or an umbrella hovers over them in the rain. Seen at 16 and 19.3 h and in the rain at 15 h
+  (phuket-hot-evening.jpg). Not heard: the splash.
+- Old Town: `ways()` in index.js lays the rounds of Thalang Road house by house, only where a person fits between kerb and pillars (`strip()`); no pots where the pavement is narrow. In the game 0 of 84
+  rounds touched anything solid (solid.push, 0.12 m, near x -75 and x 60); the old lines gave 1 of 43 by the same measure.
+- Samet Nangshe: the coffee stall has a flat lean-to, its top 2.8 m over the deck, so that the bay is seen from the tents behind it (phuket-samet-hut.jpg).
+
+- Karon: `kites.js` what goes on where one arrives, 14.5 to 18.4 h: four kites on their strings (a star, a snake, two with tails), who holds them, a sandcastle with two builders, football from 15.5 h. Where a
+  kite hangs follows from the clock. In the rain (`dry()`) all of them are gone and the castle stands alone. `acts.js`: the gestures `kite` and `build`. The wind there is drawn, not taken from the weather.
+  Seen on foot at 16.4, 17.2 and 17.6 h and in the rain at 16.4 (phuket-karon-kites.jpg). Not seen: phone.
+
+- Emerald Pool: the giants have their full height; `wings()` (wood.js, also used by the hot waterfall) is only the wings at the foot, sunk into the trunk of the tree itself.
+
+- On a phone (iPhone 14 emulated, 19 h, at the arrival; buffers of the place on the card, the signs and shared pictures not counted): Old Town 36 MB (was 42), Patong 24 (was 28), Chalong 23, Trang 7, Emerald
+  Pool 6, Karon 5, hot waterfall 5. On the page's side their buffers hold nothing. `P.small` is true there: no folding door leaves in the Old Town (only open or shut), lanterns without their finest shape, bulbs of
+  four sides in Bangla Road. The beach road of Patong is three parts now, on every machine. Not seen on a phone: the doors at their hour.
 
 Newer files: `patong/grime.js` (painted flanks, machines, crates, scooters, poles, cables), `patong/hotel.js` (hotels and thatched restaurants
 along the beach road, on their outlines), `phuket-old-town/worn.js` (plaster gone, drains, cables, washing, strings of rain at the eaves),

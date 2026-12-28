@@ -4,8 +4,8 @@ export default [
   {
     id: 'bkk/sit',
     line: 'bkk',
-    name: ['ห้ามนั่ง', 'Do Not Sit'],
-    about: ['คุณได้งานเฝ้าห้องของหาย คืนแรกเขาให้ปัดฝุ่นรถคันหนึ่ง', 'You have a job at lost property. First night: dust one vehicle.'],
+    name: ['ขับตุ๊กตุ๊กบินได้', 'Fly a Tuk-Tuk'],
+    about: ['งานคืนแรกที่ห้องของหาย มีตุ๊กตุ๊กคันหนึ่งที่บินได้', 'Your first night at the lost property office. One of the tuk-tuks can fly.'],
     after: [],
     self: true, // begins by itself, in the opening flight
     at: 'siam-air',

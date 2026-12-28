@@ -1,24 +1,34 @@
 // Which files the map is drawn from, square by square: Bangkok's own (data/) where it lies, the country's (th/) everywhere else. For the
 // worker that draws (ink-worker.js) and the one that finds ways (desk-worker.js); each keeps what it has read for a while.
-import { table, grab } from '../../data.js';
+import { table, grab, bytes } from '../../data.js';
 import { CITY } from '../../city.js';
 import { own } from '../../border.js';
 import { INK, shown } from './ink.js';
 import { linesOf, mainLines, TILE, WEST, SOUTH } from './roads.js';
-import { mapIndex, mapTile, has, farView } from '../../land/mapfiles.js';
+import { mapIndex, mapTile, has, farView, unpack, keepPacks } from '../../land/mapfiles.js';
 import * as land from '../../land/files.js';
 import { relief, shores } from './relief.js';
-import { netFiles, landOf, LAND } from './nets.js';
+import { netFiles, landOf, brief, LAND } from './nets.js';
 import { areas } from './areas.js';
 export const base =
   typeof document === 'undefined' ? new URL('../../../', import.meta.url).href : new URL('./', document.baseURI).href;
 land.setRoot(base + 'th/land/');
+/** On a phone (helper.js calls the worker so): less is kept, and the hills are drawn at half the size */
+export const SMALL = globalThis.name === 'small';
 const inTown = own;
-/** Remembers the last n answers; one that failed may be asked for again */
-export const recall = (n, f) => {
-  const M = new Map();
+/** Remembers the last n answers, on a phone only until nobody has asked for them for a few seconds; one that failed may be asked for again */
+export const HOLD = SMALL ? 4000 : 0;
+export const recall = (n, f, ms = HOLD) => {
+  const M = new Map(),
+    T = new Map();
   return (key, ...a) => {
     let v = M.get(key);
+    if (ms) {
+      clearTimeout(T.get(key));
+      const t = setTimeout(() => (M.delete(key), T.delete(key)), ms);
+      t.unref?.(); // in Node nobody waits for it
+      T.set(key, t);
+    }
     if (v !== undefined) (M.delete(key), M.set(key, v));
     else {
       M.set(key, (v = f(key, ...a)));
@@ -29,11 +39,13 @@ export const recall = (n, f) => {
   };
 };
 export const grabJson = (u) => grab(base + u).then((r) => (r.ok ? r.json() : null)).catch(() => null); // prettier-ignore
-export const index = recall(1, () => grabJson('data/index.json'));
-const country = recall(1, () => mapIndex(base + 'th/map/').then(() => true, () => false)), // prettier-ignore
-  nets = netFiles(base + 'th/net/');
+export const index = recall(1, () => grabJson('data/index.json'), 0);
+const country = recall(1, () => mapIndex(base + 'th/map/').then(() => true, () => false), 0); // prettier-ignore
+/** The road network, shared by whoever draws it and whoever finds ways in it */
+export const nets = netFiles(base + 'th/net/', SMALL ? 2 : 6, HOLD);
+if (SMALL) keepPacks(3);
 /** One map tile of 5 km, cut into its sixteen squares of 1250 m: [{ E, N, roads, houses }], or [] where there is nothing */
-export const tile = recall(30, async (key) => {
+export const tile = recall(SMALL ? 4 : 30, async (key) => {
   const [a, b] = key.split('_').map(Number);
   let T;
   if (inTown(a, b)) {
@@ -90,23 +102,68 @@ const box = (l) => {
 };
 export const touches = (b, E0, N0, E1, N1) => b[0] < E1 && b[2] > E0 && b[1] < N1 && b[3] > N0;
 /** The outlines of the water: [{ x, y, rings, box }] */
-export const water = recall(1, async () => {
-  const T = await table(base + 'data/water.png'),
+const waters = brief(() => table(base + 'data/water.png'));
+/** key 'i_j': what touches that square of 10 km; 'all': only what is wide enough to be seen from far */
+const waterOf = recall(SMALL ? 4 : 12, async (key) => {
+  const T = await waters(),
+    [i0, j0] = key.split('_').map(Number),
     W = [];
   for (let i = 0, r = 0, v = 0; i < T.r.length; i++) {
     const s = v,
       rings = [0];
     for (let k = 0; k < T.r[i]; k++, r++) rings.push((v += T.n[r]) - s);
-    W.push(box({ x: T.x.subarray(s, v), y: T.y.subarray(s, v), rings }));
+    const w = box({ x: T.x.subarray(s, v), y: T.y.subarray(s, v), rings }),
+      b = w.box;
+    if (key === 'all' ? b[2] - b[0] < 24 && b[3] - b[1] < 24 : !touches(b, i0 * WET, j0 * WET, (i0 + 1) * WET, (j0 + 1) * WET))
+      continue;
+    // of its own: a part of the table would hold on to all of it
+    ((w.x = w.x.slice()), (w.y = w.y.slice()));
+    W.push(w);
   }
   return W;
 });
+const WET = 10000;
+export async function water(E0, N0, E1, N1, k) {
+  if (k > 12) return waterOf('all');
+  const L = range(E0 / WET, E1 / WET).flatMap((i) => range(N0 / WET, N1 / WET).map((j) => waterOf(i + '_' + j)));
+  // one that lies in two squares would be drawn twice, which nobody sees
+  return (await Promise.all(L)).flat();
+}
 /** Provinces and districts, see areas.js; null where they are not to be had */
-export const borders = recall(1, () => areas(base + 'th/areas.png').catch(() => null));
+export const outlines = brief(() => bytes(base + 'th/areas.png').then(unpack));
+const BORDER = 80000;
+/** key 'p': the provinces of the whole country; 'i_j': provinces and districts that touch that square of 80 km */
+export const borders = recall(4, async (key) => {
+  try {
+    const t = await outlines();
+    if (key === 'p') return await areas(t, null, 'p');
+    const [i, j] = key.split('_').map(Number);
+    return await areas(t, [i * BORDER, j * BORDER, (i + 1) * BORDER, (j + 1) * BORDER]);
+  } catch {
+    return null;
+  }
+});
+/** The outlines round a point */
+export const bordersAt = (E, N) => borders(Math.floor(E / BORDER) + '_' + Math.floor(N / BORDER));
+// [districts, provinces] between two corners
+async function linesOfAreas(E0, N0, E1, N1, k) {
+  const L = k >= 96 ? [await borders('p')] : [];
+  // one after the other: what is kept is little
+  if (k < 96)
+    for (const i of range(E0 / BORDER, E1 / BORDER))
+      for (const j of range(N0 / BORDER, N1 / BORDER)) L.push(await borders(i + '_' + j));
+  const D = new Map(),
+    P = new Map();
+  for (const A of L) {
+    for (const q of A?.districts ?? []) if (touches(q.box, E0, N0, E1, N1)) D.set(q.id, q);
+    for (const q of A?.provinces ?? []) if (q.rings.length && touches(q.box, E0, N0, E1, N1)) P.set(q.id, q);
+  }
+  return L.some(Boolean) ? [[...D.values()], [...P.values()]] : null;
+}
 
 // ---- the ground ----
 // 20 km, 80 km or the whole country, whichever is just fine enough: { E, N, w, h metres, pic a canvas }
-const there = recall(1, () => grabJson('th/land/index.json')),
+const there = recall(1, () => grabJson('th/land/index.json'), 0),
   KINDS = {
     g: { side: 20000, read: land.tile, list: 'tiles' },
     m: { side: 80000, read: land.wide, list: 'wide' },
@@ -132,7 +189,7 @@ const soften = ({ w, h, data }, beside) => {
   }
 };
 let coarse = null; // the whole country, once it has been painted: it serves until the finer hills are ready
-const ground = recall(14, async (key) => {
+const ground = recall(SMALL ? 4 : 14, async (key) => {
   const I = await there(0);
   if (key === 'far') {
     if (I && !I.far) return null;
@@ -143,7 +200,7 @@ const ground = recall(14, async (key) => {
       N: T.c.n,
       w: T.c.step * (T.c.cols - 1),
       h: T.c.step * (T.c.rows - 1),
-      pic: canvasOf(relief(T, 1000)),
+      pic: canvasOf(relief(T, SMALL ? 500 : 1000)),
     });
   }
   const [kind, name] = key.split(' '),
@@ -155,7 +212,7 @@ const ground = recall(14, async (key) => {
   T.size = K.side;
   const E = land.WEST + a * K.side,
     N = land.SOUTH + b * K.side;
-  const P = relief(T);
+  const P = relief(T, SMALL ? 512 : 1024);
   if (I?.[K.list]) soften(P, (x, y) => I[K.list].includes(`${a + x}_${b + y}`));
   return { E, N, w: K.side, h: K.side, pic: canvasOf(P), wet: kind === 'g' ? shores(T, E, N) : null };
 });
@@ -192,20 +249,27 @@ const layDown =
 
 // ---- the roads between two corners ----
 // the main roads of the whole country by squares of 20 km, coarser and coarser classes further out
-const byLand = recall(1, async () => {
+const byLand = brief(async () => {
   const M = await nets.main();
   if (!M) return null;
+  // only the numbers of the roads are sorted: each of them as an object of its own would be a hundred thousand
   const G = new Map();
   for (let e = 0; e < M.edges; e++) {
-    const x = M.px.subarray(M.at[e], M.at[e + 1]),
-      y = M.py.subarray(M.at[e], M.at[e + 1]),
-      l = { x, y, c: M.c[e], f: M.f[e], w: [22, 16, 13, 10, 8][M.c[e]] || 6 },
-      key = landOf(x[0], y[0]).join('_');
-    (G.get(key) ?? G.set(key, []).get(key)).push(l);
+    const key = landOf(M.px[M.at[e]], M.py[M.at[e]]).join('_');
+    (G.get(key) ?? G.set(key, []).get(key)).push(e);
   }
-  return G;
-});
-const farLines = recall(8, async (key) => {
+  return (key, k) =>
+    (G.get(key) || [])
+      .filter((e) => shown(M.c[e], k))
+      .map((e) => ({
+        x: M.px.subarray(M.at[e], M.at[e + 1]),
+        y: M.py.subarray(M.at[e], M.at[e + 1]),
+        c: M.c[e],
+        f: M.f[e],
+        w: [22, 16, 13, 10, 8][M.c[e]] || 6,
+      }));
+}, HOLD || 10000);
+const farLines = recall(SMALL ? 3 : 8, async (key) => {
   const [X, Z] = key.split('_').map(Number),
     V = (await country(0)) && (await farView(X, Z).catch(() => null));
   if (!V?.major) return [];
@@ -218,7 +282,7 @@ const farLines = recall(8, async (key) => {
   }
   return L;
 });
-const netLines = recall(8, async (key) => {
+const netLines = recall(SMALL ? 3 : 8, async (key) => {
   const F = await nets.file(key).catch(() => null);
   if (!F) return [];
   const L = [];
@@ -241,11 +305,12 @@ const netLines = recall(8, async (key) => {
 async function distant(E0, N0, E1, N1, k) {
   const [a0, b0] = landOf(E0, N0),
     [a1, b1] = landOf(E1, N1),
-    G = await byLand(0).catch(() => null);
+    // a small piece of the country does not need the roads of all of it
+    near = k <= 24,
+    G = near ? null : await byLand().catch(() => null);
   if (G) {
     const L = [];
-    for (let a = a0 - 1; a <= a1 + 1; a++)
-      for (let b = b0 - 1; b <= b1 + 1; b++) for (const l of G.get(a + '_' + b) || []) if (shown(l.c, k)) L.push(l);
+    for (let a = a0 - 1; a <= a1 + 1; a++) for (let b = b0 - 1; b <= b1 + 1; b++) for (const l of G(a + '_' + b, k)) L.push(l);
     return L;
   }
   // until that is there: Bangkok's own main roads, and what the squares of the country hold
@@ -253,7 +318,7 @@ async function distant(E0, N0, E1, N1, k) {
   if (k < 60)
     for (let a = a0; a <= a1; a++)
       for (let b = b0; b <= b1; b++) (a < 0 || b < 0 || a > 3 || b > 2) && L.push(netLines(a + '_' + b));
-  if (k < 600)
+  if (k < 600 && !near)
     for (const X of range(E0 / 80000 + 0.5, E1 / 80000 + 0.5))
       for (const Z of range(-N1 / 80000 + 0.5, -N0 / 80000 + 0.5)) L.push(farLines(X + '_' + Z));
   const R = await Promise.all(L.map((p) => p.catch(() => [])));
@@ -268,20 +333,19 @@ export async function gather(E0, N0, E1, N1, k) {
     D = { roads: [], houses: [], water: [], parks: CITY.parks || [], base: null, wet: [], borders: null, late: null },
     old = E1 > WEST && E0 < WEST + 70000 && N1 > SOUTH && N0 < SOUTH + 60000, // where Bangkok's own files lie
     hills = async () => {
-      const [L, A] = await Promise.all([grounds(E0, N0, E1, N1, k), k > 6 ? borders(0) : null]);
+      const [L, A] = await Promise.all([grounds(E0, N0, E1, N1, k), k > 6 ? linesOfAreas(E0, N0, E1, N1, k) : null]);
       if (L.length) D.base = layDown(L);
       // the shores themselves are finer than any picture of them; Bangkok has its own
       if (k <= 24)
         D.wet = L.filter((q) => q.wet && !(q.E >= WEST && q.E < WEST + 70000 && q.N >= SOUTH && q.N < SOUTH + 60000)).map((q) => q.wet); // prettier-ignore
-      const seen = (l) => l.filter((q) => touches(q.box, E0, N0, E1, N1));
-      if (A) D.borders = [k < 96 ? seen(A.districts) : [], seen(A.provinces)];
+      if (A) D.borders = A;
       D.late = null;
     };
   D.late = hills;
   // away from Bangkok a map without its hills is an empty sheet: there the coarse ones are worth the wait, which is once
   if (!coarse && !old) await ground('far').catch(() => null);
   if (coarse) D.base = layDown([coarse]);
-  const W = old || k > 24 ? water(0).catch(() => []) : [];
+  const W = old || k > 24 ? water(E0, N0, E1, N1, k).catch(() => []) : [];
   if (k <= 8 && !(old && k > 4)) {
     const T = await Promise.all(
       range((E0 - pad - WEST) / TILE, (E1 + pad - WEST) / TILE).flatMap((a) =>

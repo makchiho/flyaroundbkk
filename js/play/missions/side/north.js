@@ -57,10 +57,33 @@ export default [
       leap('kwan-water', { by: 'rowboat', title: ['กลางกว๊านพะเยา', 'Out on Kwan Phayao', 'วัดติโลกอาราม / Wat Tilok Aram'] }),
       go('kwan-1', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['พายตามขบวนเรือเทียน', 'Follow the candle boats'], music: 'quiet', talk: [['pon', '(เบา ๆ) สามรอบนะ รอบหนึ่งให้พระ รอบหนึ่งให้คนที่ไป', '(softly) Three times round. One for the Buddha, one for those who’ve gone.']] }), // prettier-ignore
       go('kwan-2', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['เวียนขวารอบวัดกลางน้ำ', 'Clockwise, round the island'], talk: [['pon', 'รอบที่สาม ให้ใครก็ได้ ไม่ต้องบอก', 'The third is for whoever you like. You needn’t say.']] }), // prettier-ignore
-      go('kwan-3', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['อีกนิดเดียว', 'Nearly round'] }),
-      say(
-        ['pon', '...ยังติดอยู่ เก่งมาก', '...Still burning. Well rowed.'],
-        ['tonkhao', '(วิทยุ) หนูให้รอบที่สามกับแม่ บอกไว้เฉย ๆ', '(radio) I gave my third to Mum. Just so it’s on file.'],
+      go('kwan-3', {
+        by: 'rowboat',
+        hush: 2.6,
+        r: 16,
+        carry: 'candle',
+        goal: ['รอบแรก ชิดขวาไว้', 'The first time round. Keep the altar on your right.'],
+      }),
+      go('kwan-1', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['รอบที่สอง', 'The second time round'], talk: [['pon', '(เบา ๆ) ตอนฉันเด็ก หน้าน้ำแล้งยังเห็นยอดเจดีย์', '(softly) When I was a boy, in dry years you could see the tip of the spire.']] }), // prettier-ignore
+      go('kwan-2', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['รอบที่สาม อีกนิดเดียว', 'The third. Nearly there.'] }),
+      leap('kwan-altar', { by: 'foot', title: ['ขึ้นเกาะ', 'Ashore on the island', 'หลวงพ่อศิลา / Luang Pho Sila'] }),
+      scene(
+        {
+          at: 'kwan-altar',
+          cast: { pon: [1.05, 0.35, -12, 'kneel'] },
+          you: [-0.35, 0.5, 6, 'kneel'],
+          shots: {
+            0: ['spot', [1.6, -5.6, 1.5], [-0.4, 6, 2.1], 46, 0.14],
+            1: ['close', 'pon'],
+            2: ['spot', [-2.4, 4.6, 1.1], [0.7, -1, 0.9], 50, 0.1],
+            3: ['spot', [7, -13, 5.5], [-1.2, 5, 1], 44, 0.16],
+          },
+          music: 'home',
+        },
+        ['you', '(วางเทียนลงบนขั้นหิน)', '(sets the candle down on the stone step)', { wait: 4 }],
+        ['pon', '...ยังติดอยู่ เก่งมาก', '...Still burning. Well rowed.', { mood: 'soft' }],
+        ['pon', 'รอบที่สาม ฉันให้เมียฉัน ให้มาสิบหกปีแล้ว', 'My third is for my wife. Sixteen years now.', { wait: 3 }],
+        ['tonkhao', '(วิทยุ) หนูให้รอบที่สามกับแม่ บอกไว้เฉย ๆ', '(radio) I gave my third to Mum. Just so it’s on file.', { wait: 4 }],
       ),
     ],
   }),
@@ -295,8 +318,8 @@ export default [
   side({
     id: 'side/phetchabun',
     after: [], // one of the three that are open from the beginning
-    name: ['กะหล่ำไม่มีเบรก', 'Cabbages Have No Brakes'],
-    about: ['กะหล่ำปลีสองตันจากภูทับเบิก ลงเขา', 'Two tonnes of cabbage, coming down off Phu Thap Boek.'],
+    name: ['รถกะหล่ำลงเขา', 'Mountain Truck Run'],
+    about: ['ขับรถบรรทุกกะหล่ำสองตันลงจากภูทับเบิกให้ถึงตลาด', 'Drive two tonnes of cabbage down Phu Thap Boek without losing the load.'],
     at: 'thapboek-rows',
     who: 'jai',
     minutes: 7,

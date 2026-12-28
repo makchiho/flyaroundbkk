@@ -60,7 +60,7 @@ const NAMES = [
   ['บ้านระเบียงไม้', 'WOODEN BALCONY INN'], ['มะพร้าวแก้วป้าคำ', 'AUNT KHAM’S COCONUT SWEETS'],
 ]; // prettier-ignore
 const raise = ([x, y, z, t], h) => [x, y + h, z, t];
-function lantern(g) {
+export function lantern(g) {
   g.ink('rope', 0x2a2420).box(0, 0.36, 0, 0.012, 0.3, 0.012);
   g.ink('lamp', COPY).round(
     [
@@ -92,7 +92,7 @@ function lantern(g) {
         8,
       );
 }
-function plant(g) {
+export function plant(g) {
   g.ink('concrete', 0xa0664a).round(
     [
       [0.15, 0],
@@ -113,13 +113,13 @@ function plant(g) {
     g.sheet((u, v) => [(u - 0.5) * 0.15 * Math.sin(PI * (0.1 + 0.85 * v)), l * v, 0.1 * v * v], 1, 3, { thick: 0.004 }).pop();
   }
 }
-function bench(g) {
+export function bench(g) {
   g.ink('teak', 0x6a4830, { age: 0.6 })
     .box(0, 0.4, 0, 1.7, 0.05, 0.42)
     .both((g) => g.box(0.72, 0, 0, 0.06, 0.4, 0.36));
   if (g.fine) g.box(0, 0.14, 0, 1.4, 0.05, 0.05);
 }
-function bicycle(g) {
+export function bicycle(g) {
   // the old black kind with a basket; it leans on its stand
   const wheel = (z) => g.push().move(0, 0.34, z).turn(90).ink('plain', 0x1c1c1c).tube(Array.from({ length: g.sides(20, 9) }, (_, i, n = g.sides(20, 9)) => [0.32 * Math.cos((i / n) * 2 * PI), 0.32 * Math.sin((i / n) * 2 * PI), 0, 0.02]), 4, { closed: true, caps: false }).pop(); // prettier-ignore
   g.push().roll(7);
@@ -233,7 +233,8 @@ function bank(P, lots, here, tables) {
     sets(g, 1.3, 0.4);
     if (g.fine) g.ink('china', 0xeeeadc).round([[0.05, 0.72], [0.09, 0.82], [0, 0.82]], 8).ink('lamp', 0xffc070).ball(-1.3, 0.8, 0, 0.05, 0.07, 0.05, 7);
   }, tables); // prettier-ignore
-  P.seat(tables.filter((_, i) => i % 2).map(([x, h, z, t]) => { const a = (t * PI) / 180; return [x + Math.cos(a) * 0.68, h + 0.455, z - Math.sin(a) * 0.68, t + 90]; }), { hours: [7, 21] }); // prettier-ignore
+  P.seat(tables.filter((_, i) => i % 2).map(([x, h, z, t]) => { const a = (t * PI) / 180; return [x + Math.cos(a) * 0.68 + Math.sin(a) * 0.4, h + 0.455, z - Math.sin(a) * 0.68 + Math.cos(a) * 0.4, t + 90]; }), { hours: [7, 21] }); // prettier-ignore
+  P.chairs(tables.flatMap(([x, h, z, t]) => { const a = (t * PI) / 180; return [[-1.92, 0, 90], [-0.68, 0, -90], [0.68, 0.4, 90], [1.92, 0.4, -90]].map(([u, v, to]) => [x + Math.cos(a) * u + Math.sin(a) * v, h + 0.455, z - Math.sin(a) * u + Math.cos(a) * v, t + to]); })); // prettier-ignore
   decks.forEach(([x, h, z], i) => i % 2 || P.lamp(x, h + 2.4, z - 2, 0.6, 0xffc27a));
 }
 const nearest = (x, z) => { let d = 99; for (let i = 1; i < PROM.length; i++) { const [a, b] = PROM[i - 1], [c, e] = PROM[i], u = c - a, v = e - b, t = min(1, max(0, ((x - a) * u + (z - b) * v) / (u * u + v * v))); d = min(d, hypot(x - a - u * t, z - b - v * t)); } return d; }; // prettier-ignore

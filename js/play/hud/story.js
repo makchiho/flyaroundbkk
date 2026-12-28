@@ -25,7 +25,7 @@ export function storyBoard(root, box) {
     meters = el('div', 'h-meters'),
     lane = el('div', 'h-beat'),
     card = el('div', 'h-card'),
-    c = document.createElement('canvas'),
+    c = Object.assign(document.createElement('canvas'), { width: 0, height: 0 }),
     g = c.getContext('2d'),
     pass = el('button', 'word');
   title.append(el('b'), el('span'), el('small'));
@@ -183,6 +183,6 @@ export function storyBoard(root, box) {
         quit: false,
       };
     },
-    marks: (story) => (story?.ui?.marks || []).map((m) => ({ E: m.E, N: m.N, kind: m.kind === 'ride' ? 'ride' : 'job', r: m.r, h: m.h, quiet: m.quiet, name: own(typeof m.name === 'string' ? story.who?.(m.name) : m.name) })), // prettier-ignore
+    marks: (story) => (story?.ui?.marks || []).map((m) => ({ E: m.E, N: m.N, kind: m.kind === 'ride' ? 'ride' : 'job', r: m.r, h: m.h, quiet: m.quiet, peak: m.kind === 'peak', y: m.kind === 'peak' ? m.y : undefined, name: own(typeof m.name === 'string' ? story.who?.(m.name) : m.name) })), // prettier-ignore
   };
 }

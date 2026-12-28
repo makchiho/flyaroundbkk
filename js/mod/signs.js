@@ -40,7 +40,9 @@ function paint(t, jobs, after) {
     t.dispose();
     t.image = c;
     spent(t);
-    after?.(t.image.width / 2048);
+    const k = t.image.width / 2048; // before the canvas is emptied
+    renderer.initTexture(t); // to the card at once, or the canvas stays until the first shop comes near
+    after?.(k);
   });
 }
 // The first picture waits for three designs of each kind of shop; until then the other six of the nine are copies of those. They are painted on
@@ -1194,7 +1196,9 @@ function dressWall(r, b, w, out) {
       } else
         for (let i = 0; i < 2; i++)
           if (rnd(key, i) < 0.45) {
-            const u = (rnd(key, i + 5) - 0.5) * l * 0.8,
+            const at = (rnd(key, i + 5) - 0.5) * l * 0.8,
+              k = Math.round((at + l / 2) / 3.7) * 3.7, // in the country between two windows, side() in js/th/houses/shops.js
+              u = away.value && l > 5 ? Math.min(Math.max(k, 0.6), l - 0.6) - l / 2 : at,
               y = 2.6 + Math.floor(rnd(key, i + 9) * (H - 3));
             put('ac', u, y, 0, 1, 1, 1, 0, W1, rnd(key, i + 3));
             put('stain', u, y, 0.012, 1, Math.min(y, 1.6 + 2.2 * rnd(key, i + 7)), 1, 0, W1, rnd(key, i + 3));

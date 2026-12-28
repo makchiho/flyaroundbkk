@@ -1,7 +1,7 @@
 // Plays the game by script and takes pictures: node play.js CHECKOUT /abs/out.png --at lon,lat[,yaw] [options] "script"
 //   --at 100.51,13.74[,90]   where to start (degrees; yaw 0 looks north, 90 east). Or --en east,north[,yaw] in country metres
 //   --mode foot              the mode to begin with ('foot', 'drive', 'fly', 'map'); --how '{"y":12}' = more for play.enter(mode, how)
-//   --hour 17.5  --rain|--storm|--haze|--clear  --w 800 --h 450  --n 8 (frames that make one picture)  --full (not only 2 km round)  --phone
+//   --hour 17.5  --rain|--storm|--haze|--clear  --w 800 --h 450  --n 8 (frames that make one picture)  --full (not only 2 km round)  --phone  --dpr 2
 //   --js "code"              run once before the start (async, with B, play, walk, solid, camera in reach)
 //   --most 4                 minutes the script may take once the city is up
 //   --cols 2                 pictures per row          --log   prints the state every half second of the game
@@ -61,7 +61,10 @@ process.on('SIGINT', () => process.exit(1));
     b = await chromium.launch({
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
     }),
-    p = await b.newPage({ viewport: { width: +o.w, height: +o.h }, ...(o.phone && { isMobile: true, hasTouch: true }) });
+    p = await b.newPage({
+      viewport: { width: +o.w, height: +o.h },
+      ...(o.phone && { isMobile: true, hasTouch: true, deviceScaleFactor: +(o.dpr || 1) }),
+    });
   p.setDefaultTimeout(600000); // a busy machine takes minutes to bring the city up
   let told = 0;
   p.on('pageerror', (e) =>

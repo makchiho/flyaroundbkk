@@ -187,6 +187,7 @@ const ASKS = {
 const EVENINGS = [
   { id: 'ping', ask: ['Yi Peng tonight? We go to the lanterns together.', 'คืนนี้ไปยี่เป็งกันไหม ไปดูโคมด้วยกัน'] },
   { id: 'sa-si', ask: ['Loy Krathong tonight? We go there together.', 'คืนนี้ไปลอยกระทงกันไหม ไปด้วยกันนะ'] },
+  { id: 'dan-sai', ask: ['The ghosts of Dan Sai today? We go there together.', 'วันนี้ไปดูผีตาโขนที่ด่านซ้ายกันไหม ไปด้วยกันนะ'] },
 ];
 let tonight = null; // { x: which, mine: begun by me, due: there is a friend who has not heard of it }
 function evening(now, own) {
@@ -284,16 +285,38 @@ function comeAlong(g) {
   if (Math.hypot(g.by.s.E - me.E, g.by.s.N - me.N) > 15 || play.mode !== 'foot') come(g.by);
   shut = clock.now() + 2500;
 }
+let beside = null; // { g, till, landed }: to whom I still have to be brought, once it is known where they are and I have landed
+play.on('place', () => beside && (beside.landed = true));
+function toThem(now) {
+  const { g, till, landed } = beside,
+    o = g.by;
+  if (now > till || g.state === 'over' || play.mode === 'map') return void (beside = null);
+  if (!landed || !o.s || play.mode !== 'foot') return;
+  const [E, N] = toCountry(play.me.x, play.me.z),
+    d = Math.hypot(o.s.E - E, o.s.N - N);
+  if (d > 3000) return;
+  beside = null;
+  if (d > 6) come(o);
+}
 async function goAlong(g) {
   if (!games.join(g)) return;
   if (net.riding) net.off();
+  // beside the one who asked, who may have been put down at another corner of the place
+  const b = { g, till: Infinity, landed: false };
   try {
+    beside = b;
     await (await import('../../th/lanna/evening.js')).go(EVENINGS[g.x].id, { with: true });
+    b.till = clock.now() + 60e3;
     // everybody is set down at the same spot: not into somebody who stands there already
     let k = 0;
     for (const o of net.others.values()) if (o.s && Math.hypot(o.s.E - me.E, o.s.N - me.N) < 1) k++;
-    if (k && play.mode === 'foot') play.enter('foot', { x: play.me.x + Math.cos(me.yaw) * 1.2 * k, z: play.me.z + Math.sin(me.yaw) * 1.2 * k, yaw: me.yaw, again: true }); // prettier-ignore
+    // (stood: on the same floor, or a better place would be looked for, fifty metres off)
+    if (k && play.mode === 'foot') {
+      b.landed = false;
+      play.enter('foot', { x: play.me.x + Math.cos(me.yaw) * 1.2 * k, z: play.me.z + Math.sin(me.yaw) * 1.2 * k, yaw: me.yaw, again: true, stood: play.me.y }); // prettier-ignore
+    }
   } catch (e) {
+    beside = null;
     console.error('evening', e);
     games.leave(g);
   }
@@ -337,6 +360,12 @@ function come(o) {
     E = p.E - Math.sin(p.yaw) * back + Math.cos(p.yaw) * side,
     N = p.N - Math.cos(p.yaw) * back - Math.sin(p.yaw) * side;
   if (net.riding) net.off();
+  // on a ferry or in a train: the country there first, then beside them, wherever it has got to meanwhile
+  const deck = () => o.s?.on && !o.host && online.board?.(o.s.on.id, o.s.on.x, o.s.on.z);
+  if (o.s?.on && online.board) {
+    if (Math.hypot(p.E - me.E, p.N - me.N) < 1500 || !play.jump) return void deck();
+    return void Promise.resolve(play.jump(p.E, p.N, { mode: 'foot', yaw: p.yaw, found: true, stood: p.y })).then(() => o.look && net.others.has(o.tag) && deck()); // prettier-ignore
+  }
   // found: to them, not to the nearest street; stood: on their floor, be it a pier, a raft or a hall
   if (play.jump) play.jump(E, N, { mode: 'foot', yaw: p.yaw, found: true, stood: p.y });
   else {
@@ -577,6 +606,7 @@ export const online = {
   // js/th/transit/together.js fills both in
   carrier: null,
   aboard: null,
+  board: null, // (id, x, z): I step in there beside somebody
   /** what my hands do just now, for whoever moves my body while I sit: null or { act, t } */
   get doing() {
     return doing();
@@ -667,6 +697,7 @@ function now_and_then(dt) {
   if (visiting && now > visiting.till) ((visiting = null), hint('No answer', 'ไม่มีคำตอบ'));
   evenings(now);
   story(now);
+  if (beside) toThem(now);
   sleepers(now);
   const g = games.mine();
   if (g?.soon && now > g.soon) ((g.soon = 0), games.start(g));

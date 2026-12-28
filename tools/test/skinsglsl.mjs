@@ -17,7 +17,7 @@ const root = new URL('../../', import.meta.url),
   );
 if (!names.length) throw new Error('no such place');
 // places whose files make a material of their own, beside the kit's: each has to be made in page() below
-const OWN = ['erawan-falls/mist.js', 'lanna/yipeng.js', 'market/smoke.js'],
+const OWN = ['erawan-falls/mist.js', 'lanna/yipeng.js', 'market/smoke.js', 'hot-waterfall/rings.js', 'nakhon-pathom/bulbs.js', 'bang-bao-light/beam.js'],
   PARTS = ['kit', 'animals', 'transit', 'folk', 'houses', 'roadside', 'beach', 'humans']; // these have tests of their own (humans: "whole figure" in heroglsl.mjs)
 for (const d of readdirSync(new URL('js/th/', root), { withFileTypes: true }))
   if (d.isDirectory() && !PARTS.includes(d.name))
@@ -150,6 +150,11 @@ async function page({ names, loud }) {
     [[0, 0, 0, 1, 0, 1]],
     [[0, 0, 0, 1]],
   );
+  (await import('/js/th/nakhon-pathom/bulbs.js')).bulbs({ id: 'bulbs', look: materials('bulbs'), pose() {} }, [[0, 0, 0]]);
+  (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible = true;
+  (await import('/js/th/bang-bao-light/beam.js')).beam({ id: 'beam', at: [0, 0], y0: 6, state: 'near' }); // stands in a scene of its own, see late.js
+  const { lights } = await import('/js/th/late.js');
+  if (lights().length < 2) out.bad.push('the lighthouse has no beam: look at late.js');
   // an evening of the festival, at a place that has it
   yipeng.force(1);
   yipeng.stand.all = () => [{ rows: { festival: true, lamps: [], people: [] }, state: 'on' }];
@@ -161,7 +166,7 @@ async function page({ names, loud }) {
   } catch {} // the layers are made before the first of them flies
   const own = E.scene.children.filter((o) => !was.has(o) && o.material);
   if (!own.some((o) => o.name === 'yi peng')) out.bad.push('the lanterns were not made: look at yipeng.js');
-  for (const o of own) {
+  for (const o of [...own, ...lights()]) {
     const e = check(o.material);
     if (e) out.bad.push(`${o.name}: ${e}`);
   }

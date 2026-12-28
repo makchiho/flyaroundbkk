@@ -789,6 +789,16 @@ export const DO = {
       m.p = 1 - d / (far || 1);
       if (!run.aboard(s)) return;
       // the aerial points where the bonnet points: turn, and the needle moves
+      if (s.peaks) {
+        // two summits that stand in line from one place only: they are marked, and slide together or apart as one goes
+        const [a, b] = s.peaks.map(([E, N]) => Math.atan2(E - W.me.E, N - W.me.N)),
+          off = Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+        for (const [E, N, y, th, en] of s.peaks) ui.marks.push({ E, N, y, h: 4, r: 1, kind: 'peak', at: null, name: [th, en] });
+        ui.meters.push({ id: 'peaks', th: 'ซ้อนกัน', en: 'In line', v: cl(0.8 * exp(-off / 0.05) + 0.2 * m.p) });
+        if (run.t > (s.patience ?? 150))
+          ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
+        return d < reach(s, W.me);
+      }
       const to = Math.atan2(p.E - W.me.E, p.N - W.me.N) - W.me.yaw,
         face = (1 + Math.cos(to)) / 2;
       ui.meters.push({ id: 'signal', th: 'สัญญาณ', en: 'Signal', v: cl((0.25 + 0.75 * m.p) * (0.35 + 0.65 * face)) });

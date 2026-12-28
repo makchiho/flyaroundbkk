@@ -127,6 +127,11 @@ The city was measured before the last changes to mist and lens, which touch neit
 - Pockets of damp air: `js/sky/damp.js`, asked for by `P.damp()` of a place. Judged at Erawan's fourth pool at 8.5 h
   (`P.damp(28, 21, -112, 17, 10)`): shafts through the leaves on to the water, best with the sun ahead and to one side. Keep a pocket below the
   crowns, or the haze in front of the leaves turns flat. Not seen yet: inside a hall, more than one pocket at once, its cost on a real card.
+- Dark squares on a wet lane were the foot of a green wall: `lawn()` (js/shade/rain.js) took its lowest 9 cm for grass and left copies of it dry.
+  It now asks a second height a little further up the picture, which climbs on a wall and stays on a lawn.
+- `shadow()`, `cloudSh()` and `lit()` (js/shade/common.js) are laid out for Microsoft's compiler: one way through, places worked out first, one
+  look at the sky for the mirror and the mirage. Do not put loops or early returns back. A land program fell from about 10.7 to 9 s on a slow
+  machine (runs scatter by a third). The mirage itself has not been seen in a picture since: on the road tried it showed neither before nor after.
 - Microsoft's compiler: its time grows faster than the size of a program, so several small ones beat one big one. Long `else if` chains (forty and
   more) run out of memory: four chains with a counter instead (js/th/transit/skin.js). Clothes are drawn in four sorts (`sortOf()`, close.js).
   tools/test/shaders.mjs reports shaders as missed when the machine is busy: run it alone before believing that.

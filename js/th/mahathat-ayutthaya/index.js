@@ -5,6 +5,7 @@ import { COPY } from '../kit/mats.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { around, before, bodhiRoots, broken, dice, door, enclosures, floodlight, hallRuin, headInRoots, heaps, noise, old, ruin, seated, steps, tower, tuft, tufts, worn, wornColumn, wornStair, wornWall } from '../ayutthaya/index.js'; // prettier-ignore
 import { housings, skin } from '../ayutthaya/index.js';
+import { low } from '../../play/low.js';
 export { place } from './place.js';
 // the great prang on the map: a cross with cut corners
 const CROSS = [[-5, -14.9], [-3.5, -16.4], [3.5, -16.4], [5, -14.9], [5, -8.4], [8.5, -4.9], [14.2, -4.9], [15.7, -3.5], [15.7, 3.9], [14.2, 5.3], [8.5, 5.3], [5, 8.8], [5, 15.2], [3.6, 16.7], [-3.6, 16.7], [-5, 15.2], [-5, 8.8], [-8.5, 5.3], [-14.4, 5.3], [-15.9, 3.9], [-15.9, -3.4], [-14.4, -4.9], [-8.5, -4.9], [-5, -8.4]].reverse(); // prettier-ignore
@@ -293,6 +294,7 @@ export function* build(P) {
   P.walk([[-28, 28], [28, 28], [28, -26], [-26, -26], [-28, 28]], { width: 2.5, perMetre: 0.04 }); // prettier-ignore
   P.sound('birds', -40, 8, 70, { r: 70 });
   P.sound('birds', 60, 8, -30, { r: 70 });
+  low(P, [[-39, 77.8, 3.2]]); // one keeps one's own head below the image's
   P.point({ id: 'head', name: 'The head in the roots', local: 'เศียรพระในรากโพธิ์', x: -39, z: 77.8, r: 4, kind: 'shrine', about: 'Nobody knows how the head came to lie here; the roots of the bodhi tree grew round it. People sit down for a picture, so that no one stands higher than the Buddha.' }); // prettier-ignore
   P.point({ id: 'prang', name: 'The fallen prang', local: 'พระปรางค์ประธาน', x: 0, z: 31, r: 4, kind: 'view', about: 'The great prang broke down twice, in 1904 and in 1911. Its foot of laterite and brick still carries the stairs.' }); // prettier-ignore
   P.point({ id: 'images', name: 'Images along the gallery', local: 'พระพุทธรูปในระเบียงคด', x: 30, z: 38, r: 4, kind: 'shrine', about: 'Rows of seated images lined the gallery. The city was burnt in 1767; most have been without heads since then or since the years of the treasure hunters.' }); // prettier-ignore

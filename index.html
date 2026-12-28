@@ -83,6 +83,21 @@
 </dialog>
 
 <div id="load" role="status"><img src="load.jpg" alt=""><b data-city="land">Thailand</b><small data-city="begin">You begin in Bangkok</small><p id="loadNote"></p><span id="loadText">Starting</span><small id="loadWhy"></small><i><em id="loadBar"></em></i></div>
+<script>
+  // Before js/main.js can say anything a slow line has many seconds of files to bring: the bar goes by what has come, up to a fifth, and main.js goes on from there
+  window.sofar = 0;
+  if (window.PerformanceObserver) {
+    var come = 0;
+    new PerformanceObserver(function (list, me) {
+      var words = document.getElementById('loadText');
+      if (window.B || !words || !/^(Starting|Loading, \d+%)$/.test(words.textContent)) return me.disconnect(); // it has something else to say
+      list.getEntries().forEach(function (e) { come += e.encodedBodySize || 0; });
+      window.sofar = 0.2 * (1 - Math.exp(-come / 4e6));
+      document.getElementById('loadBar').style.transform = 'scaleX(' + window.sofar.toFixed(3) + ')';
+      words.textContent = 'Loading, ' + Math.round(window.sofar * 100) + '%';
+    }).observe({ type: 'resource', buffered: true });
+  }
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
