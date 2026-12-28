@@ -266,7 +266,7 @@ export function build(P) {
       STALLS.forEach(([s, t, a, goods], i) => {
         if (!here([s])) return;
         const [x, z] = W(s, t);
-        g.at(x, y(x, z) + 0.05, z, a + TURN, 1, (g) => {
+        g.nook((g) => g.at(x, y(x, z) + 0.05, z, a + TURN, 1, (g) => {
           stall(g, 2, {
             goods,
             cover: i % 2 ? 'parasol' : 'awning',
@@ -278,7 +278,7 @@ export function build(P) {
               .ink('neon', GLOWS[i % 6])
               .box(0, 2.05, 0.4, 1.7, 0.04, 0.04, { under: true })
               .solid(true);
-        });
+        }), P.small ? 6 : 12); // each comes in full by itself
       });
     }),
   );
@@ -303,7 +303,7 @@ export function build(P) {
     if (g.fine) POLES.slice(1).forEach((q, i) => { const p = POLES[i]; if (here(p[1])) cables(g, [p[0], y(...p) + 9.2, p[1]], [q[0], y(...q) + 9.2, q[1]], g.close ? 9 : 6); }); // prettier-ignore
     for (const [x, z] of front) if (here(z)) g.at(x, y(x, z), z, 0, 1, (g) => lampPost(g, 4.2, { colour: 0x2a4a5a }));
     for (const z of [-120, -98, -76, -54, 37, 59, 81, 103, 125, 147, 169]) if (here(z)) { const x = between(LAND, z) + 6.4; g.at(x, y(x, z), z, 270 + slant, 1, (g) => bench(g, 2)); } // prettier-ignore
-    for (const [z, goods, c] of [[-90, 'fruit', 1], [-60, 'food', 2], [50, 'food', 0], [86, 'fruit', 4], [120, 'cloth', 5]]) if (here(z)) { const x = between(LAND, z) + 9; g.at(x, y(x, z), z, 270 + slant, 1, (g) => stall(g, 2.4, { goods, cover: 'parasol', colour: COATS[c], seed: z })); } // prettier-ignore
+    for (const [z, goods, c] of [[-90, 'fruit', 1], [-60, 'food', 2], [50, 'food', 0], [86, 'fruit', 4], [120, 'cloth', 5]]) if (here(z)) { const x = between(LAND, z) + 9; g.nook((g) => g.at(x, y(x, z), z, 270 + slant, 1, (g) => stall(g, 2.4, { goods, cover: 'parasol', colour: COATS[c], seed: z })), P.small ? 7 : 14); } // prettier-ignore
     if (part !== 'middle') return;
     const x = -14, z = -4; // prettier-ignore
     g.at(x, y(x, z), z, 74, 1, (g) => {

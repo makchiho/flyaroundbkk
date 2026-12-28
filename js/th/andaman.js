@@ -176,7 +176,8 @@ export function buoys(P, name, line, every = 3, colour = 0xe8641e) {
   });
 }
 // ---- ways and stalls ----
-/** A way on piles along points [x, y, z], its floor at y. o: w, mat, rail: 'steel' | 'rope' | 0, sides: [-1, 1] which have one, down(x, z): what the piles stand on, piles: metres between */
+/** A way on piles along points [x, y, z], its floor at y. o: w, mat, rail: 'steel' | 'rope' | 0, sides: [-1, 1] which have one, down(x, z): what the piles stand on, piles: metres between;
+ *  only(x, z): draw but the stretches whose middle lies there, so that a long way can be cut into parts and looks the same */
 export function walkway(
   g,
   line,
@@ -191,6 +192,7 @@ export function walkway(
     thick = 0.22,
     age = 0.5,
     pile = 0.24,
+    only,
   } = {},
 ) {
   const Q = [];
@@ -207,6 +209,7 @@ export function walkway(
   const at = (i, s, y = 0) => [Q[i][0] + N[i][0] * s, Q[i][1] + y, Q[i][2] + N[i][1] * s];
   g.push();
   for (let i = 0; i + 1 < Q.length; i++) {
+    if (only && !only((Q[i][0] + Q[i + 1][0]) / 2, (Q[i][2] + Q[i + 1][2]) / 2)) continue;
     const A = Q[i], B = Q[i + 1], run = hypot(B[0] - A[0], B[2] - A[2]), rise = B[1] - A[1], n = g.fine && abs(rise) / run > 0.28 ? max(1, round(abs(rise) / 0.18)) : 1; // prettier-ignore
     g.ink(mat, colour, { age, q: mat === 'teak' ? 1 : 0 });
     const L = (s, t, y) => { const a = at(i, s), b = at(i + 1, s); return [a[0] + (b[0] - a[0]) * t, y, a[2] + (b[2] - a[2]) * t]; }; // prettier-ignore
@@ -228,7 +231,7 @@ export function walkway(
       g.ink(mat === 'teak' ? 'bark' : 'concrete', mat === 'teak' ? 0x6a5a48 : undefined, { age: 0.8 });
       for (const s of [-1, 1]) {
         const p = at(i, s * (w / 2 - 0.15), -thick), d = down(p[0], p[2]); // prettier-ignore
-        if (p[1] > d) g.tube([[p[0], d, p[2], pile / 2], [p[0], p[1], p[2], pile / 2]], 6); // prettier-ignore
+        if (p[1] > d) g.tube([[p[0], d, p[2], pile / 2], [p[0], p[1], p[2], pile / 2]], 6, { caps: false }); // prettier-ignore
       }
     }
   }

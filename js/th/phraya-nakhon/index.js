@@ -39,7 +39,7 @@ export function* build(P) {
     ways: [{ pts: [...STAIR.slice(2).map(([x, y, z]) => [x, y - 0.95, z]), [DECK[0], DECK[1] - 0.95, DECK[2]]], w: 4.4, up: 5, down: 14 }], cuts: CUTS, trees: 6.5, tall: [5, 11],
     // a bridge that was left when the roof came down
     hangs: [{ pts: [[-19, 128, -12, 4.2], [-6, 126.4, -15, 2.5], [6, 126.2, -16.5, 2.1], [15, 127.4, -15, 3], [24, 128, -12, 5]], rough: 1 }],
-    fine: [[16, 2, 14]],
+    fine: [[16, 2, 14]], seal: (x, y, z) => y > FLOOR && y < 142 && hypot(x - 22, z - 48) < 48, // the walls and the roof of the great chamber
     keep: (x, z, y) => hypot(x - DECK[0], z - DECK[2]) > 5 && !(y < 120 && STAIR.some((p) => hypot(p[0] - x, p[2] - z) < 4)),
   }); // prettier-ignore
   const ground = (x, z) => P.ground(x, z);
@@ -52,31 +52,59 @@ export function* build(P) {
     ['young', 38, 46, 6, 250], ['pandan', 25, 57, 2.4, 90], ['young', 10, 58, 4.4, 170], ['banana', 39, 33, 3.6, 20], ['banana', 41, 30.5, 3, 140], ['pandan', 2, 50, 2.2, 210], ['young', 0, 42, 3.4, 30],
     ['young', 48, 43, 5, 90], ['pandan', 40, 58, 2.6, 190], ['banana', 19, 64, 3.4, 260], ['young', 3, 30, 2.4, 320], ['jungle2', 14, 70, 11, 80], ['pandan', 12, 56, 2.1, 20], ['banana', 5, 60, 3, 70],
   ]) if (rock.f(x, FLOOR + 1.5, z) < -0.5) P.tree(kind, x, z, h, { turn, lamp: 0 }); // prettier-ignore
-  litter(P, 'leaves', [[6, 30], [5, 50], [20, 57], [32, 46], [30, 30], [16, 27]], { y: ground, w: 9, n: 7, leaves: 0.9 }); // prettier-ignore
+  litter(P, 'leaves', [[6, 30], [5, 50], [20, 57], [32, 46], [30, 30], [16, 27]], { y: ground, w: 9, n: 11, leaves: 0.94 }); // prettier-ignore
+  litter(P, 'leaves before the stair', [[24, 22], [27, 32], [25, 47], [38, 54]], { y: ground, w: 6, n: 16, seed: 4, leaves: 0.92 }); // prettier-ignore
+  // what came down with the blocks, down to the size of a fist: thick round them, thinner between
+  const bits = [],
+    chance = (i, k) => (((sin(i * 91.7 + k * 47.3) * 43758.5) % 1) + 1) % 1;
+  for (let i = 0; i < 230; i++) {
+    const [a, b, r] = i % 5 ? FALLEN[i % FALLEN.length] : [6 + 34 * chance(i, 5), 24 + 38 * chance(i, 6), 0], turn = chance(i, 1) * 2 * PI, d = r * 1.1 + 4.2 * chance(i, 2) ** 2; // prettier-ignore
+    const x = a + d * sin(turn), z = b + d * cos(turn), size = 0.07 + 0.3 * chance(i, 3) ** 3; // prettier-ignore
+    if (hypot(x - HALL.x, z - HALL.z) > 6.6 && rock.f(x, FLOOR + 1.5, z) < -0.5)
+      bits.push([x, ground(x, z) - size * 0.2, z, i * 77, size]);
+  }
+  P.copies('stones', { near: 60, far: 160 }, (g) => (g.fine ? boulder(g, 0, 0, 0, 1, 5, 0x8f8a7c, 8) : g.ink('rock', 0x8f8a7c, { q: 0.45, age: 0.6 }).ball(0, 0, 0, 1.1, 0.7, 0.9, 5)), bits); // prettier-ignore
   // what came down when the roof fell in, under the holes
   P.part('fallen', { near: 130, close: 16 }, (g) => {
     for (const [i, [x, z, r]] of FALLEN.entries()) boulder(g, x, FLOOR + r * 0.12, z, r, i + 3, i % 3 ? 0x8f8a7c : 0x7f8270);
   });
   // ---- the ways ----
-  const stairs = { w: 1.7, mat: 'sandstone', colour: 0x7d7566, rail: 'rope', pile: 0, thick: 0.6, age: 1 };
+  const stairs = {
+    w: 1.7,
+    mat: 'sandstone',
+    colour: 0x7d7566,
+    rail: 'rope',
+    pile: 0,
+    thick: 0.6,
+    age: 1,
+  };
   P.part('stair', { near: 120, close: 20 }, (g) => {
     g.solid(false);
     walkway(g, STAIR, stairs);
     walkway(g, FROM, { ...stairs, w: 1.5 });
     g.solid(true);
     g.at(DECK[0], DECK[1], DECK[2], 0, 1, (g) => {
-      g.ink('slabs', 0xa39a88, { age: 0.8 }).box(0, -5, 0, 5.6, 4.98, 5, { under: true });
+      g.ink('slabs', 0xa39a88, { age: 0.8 }).box(0, -5, 0, 5.6, 4.98, 5, {
+        under: true,
+      });
       g.at(-2.1, 0, -0.6, 90, 1, (g) => bench(g, 1.9, 'teak', 0x7a5c3e));
     });
   });
   // nobody falls over the ropes
-  P.bump({ walls: [...sides(STAIR, 0.92), ...EDGE.slice(1).map((b, i) => [...EDGE[i], ...b, DECK[1] - 1, DECK[1] + 1.1])] });
+  P.bump({
+    walls: [...sides(STAIR, 0.92), ...EDGE.slice(1).map((b, i) => [...EDGE[i], ...b, DECK[1] - 1, DECK[1] + 1.1])],
+  });
   P.bump({ floors: [...belt(STAIR, 1.7), ...belt(FROM, 1.5)] });
   const up = lay(P, TRAIL, 0.7, 3),
     way = lay(P, SEA, 0.8, 4);
   for (let i = 0; i + 1 < up.length; i += 30)
     P.part('trail ' + i, { near: 60, close: 0 }, (g) =>
-      walkway(g, up.slice(i, i + 31), { ...stairs, w: 1.6, piles: 3, thick: 0.5 }),
+      walkway(g, up.slice(i, i + 31), {
+        ...stairs,
+        w: 1.6,
+        piles: 3,
+        thick: 0.5,
+      }),
     );
   P.part('path', { near: 90, close: 0 }, (g) => P.path(g, SEA, 1.8, { mat: 'sand', colour: 0xcbb890, lift: 0.05, step: 3 }));
   up.forEach(([x, , z], i) => {
@@ -84,7 +112,10 @@ export function* build(P) {
     for (const side of [-1, 1]) {
       const r = (((sin(i * 12.99 + side * 78.2) * 43758.5) % 1) + 1) % 1, d = side * (2.2 + 2.2 * r), X = x + u * d, Z = z + v * d; // prettier-ignore
       if ((i + side) % 2 && up.every((p) => hypot(p[0] - X, p[2] - Z) > 1.8) && hypot(X - 84, Z + 205) > 14)
-        P.tree(r < 0.25 ? 'bamboo' : 'mango', X, Z, 1.2 + 1.9 * r, { turn: r * 3600, lamp: 0 });
+        P.tree(r < 0.25 ? 'bamboo' : 'mango', X, Z, 1.2 + 1.9 * r, {
+          turn: r * 3600,
+          lamp: 0,
+        });
     }
   });
   P.part('signs', { near: 90, close: 14 }, (g) => {
@@ -98,7 +129,13 @@ export function* build(P) {
     board(-4.6, -58, 180, ['ทางลงถ้ำ', 'DOWN TO THE CAVE'], 1.7);
     for (const [x, z, t] of [[84, -198, 60], [30, -152, 160], [270, -390, 40]]) g.at(x, ground(x, z), z, t, 1, (g) => bench(g, 1.9, 'teak', 0x7a5c3e)); // prettier-ignore
     g.at(301, ground(301, -412), -412, 200, 1, (g) =>
-      shack(P, g, 'food', { w: 6, d: 4.4, sign: ['น้ำ ผลไม้', 'DRINKS & FRUIT'], seed: 4, roof: true }),
+      shack(P, g, 'food', {
+        w: 6,
+        d: 4.4,
+        sign: ['น้ำ ผลไม้', 'DRINKS & FRUIT'],
+        seed: 4,
+        roof: true,
+      }),
     );
   });
   fleet(
@@ -125,7 +162,12 @@ export function* build(P) {
   });
   // ---- who is there: most come for the light ----
   const best = [9.6, 11.7];
-  P.crowd(DECK[0] + 1.5, DECK[2] + 0.4, 2, 0.6, { y: DECK[1], turn: -28, hours: [8.5, 15.5], snap: { share: 0.6 } });
+  P.crowd(DECK[0] + 1.5, DECK[2] + 0.4, 2, 0.6, {
+    y: DECK[1],
+    turn: -28,
+    hours: [8.5, 15.5],
+    snap: { share: 0.6 },
+  });
   P.crowd(26, 31, 3, 1.4, { turn: -50, hours: best, snap: { share: 0.75 } });
   P.crowd(7, 33, 2, 0.8, { turn: 60, hours: [9, 15], snap: { share: 0.3 } });
   P.walk(

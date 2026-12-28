@@ -146,6 +146,13 @@ export class Beast {
       H = this.B.height * 0.3;
     return max(this.y / s - H, min(this.y / s + H, w.ground(x * s, z * s, this.y) / s));
   }
+  // the ground where it is, while it stays there: asked again after half a second, for finer ground may have come
+  firm(w, y) {
+    const m = (this.memo ??= { x: NaN, z: 0, y: 0, from: 0, wet: null, n: 0 });
+    if (m.x !== this.x || m.z !== this.z || abs(m.from - y) > 0.4 || --m.n < 0)
+      ((m.x = this.x), (m.z = this.z), (m.from = y), (m.y = w.ground(this.x, this.z, y)), (m.wet = w.water(this.x, this.z)), (m.n = 24 + (this.s % 9))); // prettier-ignore
+    return m;
+  }
   // the scene is measured from another point
   move(dx, dz) {
     this.x += dx;
@@ -533,11 +540,13 @@ export class Beast {
     for (const q of cars) {
       const v = abs(q.v || 0);
       if (v < 1.2 || q.beast) continue;
+      const rx = this.x - q.x,
+        rz = this.z - q.z;
+      // most are far away
+      if (abs(rx) + abs(rz) > 1.5 * (q.hl + 2 + v * 2.1 + q.hw + 0.5 + this.B.size * this.scale)) continue;
       const k = q.v < 0 ? -1 : 1,
         fx = cos(q.yaw) * k,
         fz = -sin(q.yaw) * k,
-        rx = this.x - q.x,
-        rz = this.z - q.z,
         a = rx * fx + rz * fz,
         b = rx * -fz + rz * fx, // to its right
         r = q.hw + 0.5 + this.B.size * this.scale * 0.35;
@@ -603,9 +612,10 @@ export class Beast {
             : I.top
           : this.h.jumps && this.mode === 'calm'
             ? this.level(this.x, this.z, I, w)
-            : w.ground(this.x, this.z, this.y) + high;
+            : this.firm(w, this.y).y + high;
     const mud = I?.act === 'soak' && this.h.site?.mire && this.mode === 'calm',
-      wet = w.water(this.x, this.z) ?? (mud ? y + 0.2 : null); // as deep as js/th/buffalo-wallow draws it
+      wet =
+        (this.memo?.x === this.x && this.memo.z === this.z ? this.memo.wet : w.water(this.x, this.z)) ?? (mud ? y + 0.2 : null); // as deep as js/th/buffalo-wallow draws it
     // a calf lies where it is shallow, or nothing of it would show
     let on = mud && this.scale < 0.9 ? y + (1 - this.scale) * 0.55 : y;
     this.swims = 0;

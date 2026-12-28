@@ -170,12 +170,12 @@ function ashore(v) {
 const ask = () => (off_ = true);
 // brakes gently, and stands for as long as it takes
 function stop(v) {
-  v.v00 ??= v.v0;
+  v.v00 ||= v.v0;
   if (v.v < 0.9) v.held = 0.4;
   else v.v0 = v.v / (1 + SOFT / v.a) ** 0.25;
 }
 function go(v) {
-  if (v.v00) ((v.v0 = max(v.v0, v.v00)), delete v.v00);
+  if (v.v00) ((v.v0 = max(v.v0, v.v00)), (v.v00 = 0));
 }
 /** gets on */
 export function take(v) {
@@ -346,8 +346,13 @@ export function update(dt) {
   const { v } = wants;
   wants.t += dt;
   const d = hypot(v.x - play.me.x, -v.y - play.me.z);
-  if (!Tr.sim.cars.has(v) || wants.t > 25 || (d > 22 && wants.t > 6) || play.mode !== 'foot') return (go(v), (wants = null));
-  stop(v);
+  // how far it still is to whoever waved, along the way it drives: it rolls up to them and does not stop where it was, thirty metres off and
+  // perhaps behind their back
+  const b = beside(v),
+    ahead = (play.me.x - b.x) * cos(v.an) - (play.me.z - b.z) * sin(v.an);
+  if (!Tr.sim.cars.has(v) || wants.t > 25 || (d > 22 && wants.t > 6 && ahead < 0) || d > 60 || play.mode !== 'foot')
+    return (go(v), (wants = null));
+  if (ahead < (v.v * v.v) / (2 * SOFT) + 1.5) stop(v);
 }
 // a coach says where it goes
 function goes(v) {

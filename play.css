@@ -1644,6 +1644,11 @@
   font-size: 17px;
   font-weight: 400;
 }
+/* fading, they are no longer to be touched: a thumb that comes down on them now wants to walk or steer */
+:is(.play, .fly, .story, .reading, .bare, .clean) #go,
+:is(.play, .fly, .story, .reading, .bare, .clean) #go * {
+  pointer-events: none;
+}
 :is(.play, .fly, .story, .reading, .bare, .clean) #go {
   opacity: 0;
   visibility: hidden;
@@ -1681,7 +1686,7 @@
   }
 }
 /* a story may already be speaking over the opening flight: above the first words, and nothing else beside them */
-body:has(#go):not(.play, .fly) #hud > :is(.h-mini, .h-task, .h-turn, .h-menu, .h-photo, .h-say, .pads, .stick) {
+body:has(#go):not(.play, .fly, .story) #hud > :is(.h-mini, .h-task, .h-turn, .h-menu, .h-photo, .h-say, .pads, .stick) {
   opacity: 0;
   visibility: hidden;
 }
@@ -1922,6 +1927,11 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 /* ---- words that stand in the world ---- */
 .h-over {
   inset: 0;
+  contain: strict; /* what moves in here concerns nobody else on the page */
+}
+/* moved by the graphics card, not painted again at every step */
+.h-over > .go.on {
+  will-change: transform;
 }
 .h-over > div {
   position: absolute;
@@ -1982,6 +1992,17 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
   border: 2px solid #fff;
   border-radius: 50%;
   background: var(--lit);
+}
+/* out of the picture: an arrow that says which way to turn; pointing down, it is behind one */
+.h-over .go.edge::after {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  border: 0;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M9 2 15.5 15.5 9 12.2 2.5 15.5Z' fill='%23ff4f9d' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transform: rotate(var(--turn, 0deg));
 }
 
 /* ---- missions ---- */
@@ -3139,7 +3160,7 @@ body:has(#go .chosen) {
 }
 
 /* the small map waits until the start has faded */
-body:has(#go) #hud.air > .h-mini {
+body:has(#go):not(.story) #hud.air > .h-mini {
   opacity: 0;
 }
 /* while the page says how one steers, no goal is named yet (js/play/hud/tour.js) */
@@ -3425,4 +3446,27 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
 #hud.no-photo > .h-photo {
   opacity: 0;
   visibility: hidden !important;
+}
+/* the longest names of places in two lines, not three, on a narrow phone */
+@media (max-width: 400px) {
+  .a-card h2 {
+    font-size: 26px;
+  }
+}
+/* what is said in the air stands before pale roofs too */
+.fly #hint:not(:empty) {
+  isolation: isolate;
+}
+.fly #hint:not(:empty)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -30px -56px;
+  background: radial-gradient(
+    closest-side,
+    rgba(5, 8, 12, 0.46),
+    rgba(5, 8, 12, 0.38) 35%,
+    rgba(5, 8, 12, 0.18) 65%,
+    transparent
+  );
 }

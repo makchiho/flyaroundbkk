@@ -2,6 +2,8 @@
 // that they stop, wait and hoot (js/traffic/sim.js, guests). When js/play/vehicles.js is there it knows them all itself (solids).
 import { play } from './index.js';
 import { hooks } from '../hooks.js';
+import { each } from '../traffic/about.js';
+import { len } from './len.js';
 import { Q } from '../engine.js';
 import { O, toCountry } from '../land/frame.js';
 import * as boarding from '../traffic/boarding.js';
@@ -11,11 +13,22 @@ let TYPES = null,
   at = null,
   since = 9;
 const me = { x: 0, y: 0, h: 0, r: 0.45, vx: 0, vy: 0, care: false };
-const box = (v, x, y, z, yaw, speed) => {
-  const [L, W, H] = TYPES[v.k]?.size || [4.5, 1.8, 1.5];
-  // a motorbike with somebody on it is taller than the bike
-  return { x, z, y0: y, y1: y + H, yaw, hl: L / 2, hw: W / 2, v: speed, id: v };
+const PLAIN = [4.5, 1.8, 1.5];
+// b: a box to use again
+const box = (v, x, y, z, yaw, speed, b = {}) => {
+  const size = TYPES[v.k]?.size || PLAIN;
+  b.x = x;
+  b.z = z;
+  b.y0 = y;
+  b.y1 = y + size[2]; // a motorbike with somebody on it is taller than the bike
+  b.yaw = yaw;
+  b.hl = size[0] / 2;
+  b.hw = size[1] / 2;
+  b.v = speed;
+  b.id = v;
+  return b;
 };
+const boxes = []; // used again
 function parked(x, z) {
   stood = [];
   for (const list of Tr.parked.values()) {
@@ -29,14 +42,16 @@ function parked(x, z) {
 play.movers.push((x, z, r, out) => {
   if (!Tr || !TYPES) return;
   if (play.vehicles?.solids) return play.vehicles.solids(x, z, r, out);
-  if (!at || Math.hypot(at[0] - x, at[1] - z) > 8 || ++since > 60) parked(x, z);
-  out.push(...stood);
-  for (const v of Tr.sim.cars) {
-    if (v.rx === undefined || Math.abs(v.x - x) > r || Math.abs(-v.y - z) > r) continue;
+  if (!at || len(at[0] - x, at[1] - z) > 8 || ++since > 60) parked(x, z);
+  for (const b of stood) out.push(b);
+  let n = 0;
+  each(x, z, r, (v) => {
+    if (v.rx === undefined) return;
     const L = TYPES[v.k]?.size[0] || 4.5,
       k = v.nose - L / 2; // from the front axle to the middle
-    out.push(box(v, v.x + Math.cos(v.an) * k, (v.h + v.rh) / 2, -(v.y + Math.sin(v.an) * k), v.an, v.v));
-  }
+    boxes[n] = box(v, v.x + Math.cos(v.an) * k, (v.h + v.rh) / 2, -(v.y + Math.sin(v.an) * k), v.an, v.v, boxes[n]);
+    out.push(boxes[n++]);
+  });
 });
 // a driver has lost patience: play.on('hoot', (x, y, z, car) => {})
 export function start(ctx, types) {

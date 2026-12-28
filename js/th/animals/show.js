@@ -3,7 +3,7 @@
 //   show.begin(camera); show.add(cast, a) ...; show.end()
 // a: { x, y, z (scene, the ground between the feet), scale, rig (solved into show.row(a)), coat: [4 numbers], blink, seed, wet, mud, marks, girth }; those that swim: { level: height of the water's surface, clear: how fast it swallows what is in it }
 import * as THREE from 'three';
-import { G, Q, mat, scene, renderer } from '../../engine.js';
+import { G, Q, mat, scene, renderer, stages } from '../../engine.js';
 import { moving, ashore } from '../../traffic/moving.js';
 import { rigOf } from './rig.js';
 import { KINDS } from './kinds/index.js';
@@ -144,6 +144,9 @@ function initGround() {
       blending: THREE.CustomBlending,
       blendSrc: THREE.ZeroFactor,
       blendDst: THREE.OneMinusSrcAlphaFactor,
+      // the picture's own alpha says how a point moves (js/shade/post.js): hands off
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
       blendEquation: THREE.AddEquation,
       depthWrite: false,
       transparent: true,
@@ -159,6 +162,7 @@ function initGround() {
 }
 export function init() {
   if (bones) return;
+  stages.push(dark); // or its program would be made in the middle of a frame, when the first animal comes
   ROWS = phone() ? 48 : 96;
   bones = new Float32Array(WIDE * 3 * 4 * ROWS);
   const t = new THREE.DataTexture(bones, WIDE * 3, ROWS, THREE.RGBAFormat, THREE.FloatType);
@@ -193,14 +197,25 @@ export function begin(camera) {
   uSunE.value.set(-s.z, 0, s.x).normalize();
   uSunF.value.crossVectors(uSunE.value, s).normalize();
 }
-// how large an animal is on the screen, in pixels, or 0 when it is out of view (its shadow may still be seen)
-export function size(K, x, y, z, scale = 1) {
+// is any of a ball in the picture?
+export function seen(x, y, z, r) {
+  ball.center.set(x, y, z);
+  ball.radius = r;
+  return cone.intersectsSphere(ball);
+}
+// how large an animal is on the screen, in pixels; less than 0 when only its shadow may be seen, 0 when it is out of view
+export function size(K, x, y, z, scale = 1, up = 0) {
   const r = K.size * scale * 0.7;
   ball.center.set(x, y + K.height * 0.5 * scale, z);
   ball.radius = r * 1.6;
   const d = Math.max(0.3, X.subVectors(ball.center, cam.position).length()),
     p = (tall * r * 1.4) / d;
-  return cone.intersectsSphere(ball) ? p : d < 25 ? -p : 0;
+  if (cone.intersectsSphere(ball)) return p;
+  if (d > 25) return 0;
+  // its shadow lies on the other side of the sun: a ball round the whole of it
+  const s = G.uSun.value,
+    long = Math.min(20, ((up + K.height * scale) / Math.max(0.05, s.y)) * 0.5);
+  return seen(x - s.x * long, y - up * 0.5, z - s.z * long, ball.radius + long) ? -p : 0;
 }
 // room for the bones of one more animal: [numbers, where they start, row] or null when all is taken
 export const room = () => (used < ROWS ? [bones, used * WIDE * 12, used++] : null);

@@ -625,10 +625,10 @@ const at = { E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0 };
 /** flights with somebody on board (ride.js) tell passing() of themselves */
 export const flights = [];
 /** what is about within r metres of a point of the country: f('train' | 'boat' | 'plane', line, no, way, { s, v, E, N, h }, or what placeBoat
-    gives, or where the aeroplane is) */
-export function passing(E0, N0, r, t, f) {
+    gives, or where the aeroplane is); city = false: without the electric trains of the city, which are many */
+export function passing(E0, N0, r, t, f, city = true) {
   for (const [l, S] of near.lines) {
-    if (!runs(l)) continue;
+    if (!runs(l) || (l.city && !city)) continue;
     for (let q = 0; q < S.length; q += 2)
       l.each(t, S[q] - (l.city ? 400 : 150), S[q + 1] + 150, (no, way_, kind, s, v) => {
         l.course.at(s, A);

@@ -77,6 +77,7 @@ export function cafe(g, H, { w, d, h }) {
     // shelves on the back wall, the board of prices between them
     for (const y of [1.55, 2.0]) {
       g.ink('teak', L.wood).box(cx + m * l * 0.27, y, -d + 0.16, l * 0.44, 0.04, 0.26, { under: true });
+      if (g.fine && !g.close) for (let i = 0; i < 7; i++) { const e = (i + floor(y * 2)) % 3; g.ink(e ? 'glaze' : 'leaf', e ? [L.low, 0xe8dcc0, L.cloth, 0xb8c0b0][(i * 3 + floor(y * 5)) % 4] : 0x4a7a3a).box(cx + m * l * 0.27 + ((i + 0.5) / 7 - 0.5) * l * 0.42, y + 0.04, -d + 0.17, e ? 0.12 : 0.17, e ? 0.24 : 0.28, 0.12, { no: 'Yz' }); } // prettier-ignore
       if (g.close) for (let i = 0; i < 7; i++) { const X = cx + m * l * 0.27 + ((i + 0.5) / 7 - 0.5) * l * 0.42; if ((i + floor(y * 2)) % 3) g.ink('glaze', [L.low, 0xe8dcc0, L.cloth, 0xb8c0b0][(i * 3 + floor(y * 5)) % 4]).round([[0.05, 0], [0.07, 0.05], [0.065, 0.2], [0.04, 0.23], [0.045, 0.26]].map(([r, q]) => [r, y + 0.04 + q]), 8, { at: [X, -d + 0.17] }); else g.ink('leaf', 0x4a7a3a, { q: 0.6 }).ball(X, y + 0.2, -d + 0.18, 0.1, 0.13, 0.1, 7).ink('glaze', 0xa8562e).round([[0.05, y + 0.04], [0.07, y + 0.13]], 8, { at: [X, -d + 0.17] }); } // prettier-ignore
     }
     if (H.menu) g.at(cx - m * l * 0.2, 1.5, -d + 0.05, 0, 1, (g) => H.menu(g));
