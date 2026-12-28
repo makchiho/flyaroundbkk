@@ -4,6 +4,7 @@ import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
 import { arm, clown, giant, hermit, jaw, kit, rider, tree } from './puppets.js';
 import { keepers } from '../market/keepers.js';
+import { LOOP, SHOW, speaks } from './play.js';
 export { place } from './place.js';
 const { sin, cos, PI, min, max, floor } = Math;
 const Z = -10.4, // the cloth
@@ -13,10 +14,8 @@ const Z = -10.4, // the cloth
   FOOT = 2.35, // lower edge of the cloth, and its size
   WIDE = 4.7,
   HIGH = 2.05;
-const SHOW = [19, 23],
-  DAY = [8.5, 17.5];
+const DAY = [8.5, 17.5];
 const between = (h, [a, b]) => h >= a && h < b;
-const LOOP = 120; // seconds: the tree, the hermit, the clowns, the giant, the rider on the cloud, the tree again
 const ease = (t) => { const x = min(1, max(0, t)); return x * x * (3 - 2 * x); }; // prettier-ignore
 /** up from behind the lower edge at a, down again at b, seconds of the loop */
 const up = (t, a, b) => ease((t - a) / 1.6) * (1 - ease((t - b + 1.6) / 1.6));
@@ -102,10 +101,10 @@ export function build(P) {
   act('tree', (g) => tree(g, true), (o, t) => { const s = max(up(t, 0, 13), up(t, 107, 120)); (o.position.set(0.05 * sin(t * 0.9), FOOT + 0.06 - HID * (1 - s), Z + 0.045), (o.rotation.z = 0.05 * sin(t * 2.3) + 0.02 * sin(t * 7))); return s; }); // prettier-ignore
   act('hermit', (g) => hermit(g, true), (o, t) => { const s = up(t, 12, 32), x = -1.7 + ((t - 12) / 20) * 3.2; (o.position.set(x, FOOT + 0.05 + 0.03 * Math.abs(sin(t * 3.2)) - HID * (1 - s), Z + 0.05), (o.rotation.z = 0.06 * sin(t * 3.2))); return s; }); // prettier-ignore
   // two who talk: a, the one on the left, b on the right and turned round. One speaks for some seconds, then the other
-  const talk = (t) => floor((t - 32) / 3.4) % 2, chat = (t) => Math.abs(sin(t * 9.3)) * (0.5 + 0.5 * sin(t * 2.1)); // prettier-ignore
+  const chat = (t) => Math.abs(sin(t * 9.3)) * (0.5 + 0.5 * sin(t * 2.1)); // prettier-ignore
   [0, 1].forEach((who) => {
     const side = who ? -1 : 1, h = who ? 0.8 : 1; // prettier-ignore
-    const stand = (t) => { const s = max(up(t, 31, 66), up(t, 92 + who, 106)), on = talk(t) === who; return { s, x: -side * (0.95 + 0.12 * sin(t * 0.7 + who * 2)), y: FOOT + 0.05 + (on ? 0.035 * Math.abs(sin(t * 5)) : 0) - HID * (1 - s), r: side * (0.05 * sin(t * 1.7 + who) + (on ? 0.05 : -0.03)), on }; }; // prettier-ignore
+    const stand = (t) => { const s = max(up(t, 31, 66), up(t, 92 + who, 106)), on = speaks(t) === who; return { s, x: -side * (0.95 + 0.12 * sin(t * 0.7 + who * 2)), y: FOOT + 0.05 + (on ? 0.035 * Math.abs(sin(t * 5)) : 0) - HID * (1 - s), r: side * (0.05 * sin(t * 1.7 + who) + (on ? 0.05 : -0.03)), on }; }; // prettier-ignore
     const joint = (o, q, X, Y, z, turn) => { const c = cos(q.r), n = sin(q.r); (o.position.set(q.x + (side * X * c - Y * n) * TALL, q.y + (side * X * n + Y * c) * TALL, Z + z), o.rotation.set(0, who ? PI : 0, 0)); (o.rotation.order = 'ZYX'), (o.rotation.z = q.r + side * turn); return q.s; }; // prettier-ignore
     // whoever is turned round shows the other face of the hide: drawn on both, a hair apart
     const two = (f) => (g) => (f(g), g.push().size(1, 1, -1), f(g), g.pop());
@@ -239,6 +238,8 @@ export function build(P) {
       }
     })).catch((e) => console.warn('nang talung', e)); // prettier-ignore
   });
+  P.sound('shadow play', 0, FOOT + 0.8, Z - 0.8, { r: 60 }); // what they play and say: js/sound/shadow.js
+  P.sound('crickets', 0, 0.5, -15, { r: 45, gain: 0.6 });
   P.point({ id: 'nang-talung-cloth', name: 'The cloth', local: 'จอหนัง', x: 0, z: Z + 3.2, r: 3.5, about: 'One person moves every figure and speaks every voice, often until two in the morning. The clowns talk about whoever is in the audience.' }); // prettier-ignore
   P.point({ id: 'nang-talung-carver', name: 'The carver', local: 'ช่างแกะหนัง', x: TABLE[0] - 1.6, z: TABLE[1], r: 2.2, about: 'Hide of cattle, scraped until light comes through, then cut with dozens of small punches and stained on both sides.' }); // prettier-ignore
 }

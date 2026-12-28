@@ -120,7 +120,7 @@ for (const f of fs.readdirSync(th, { recursive: true }))
   if (/\.js$/.test(f) && !/^kit/.test(f))
     for (const [, kind] of fs.readFileSync(new URL(f, th), 'utf8').matchAll(/\bP\.sound\(\s*'([^']+)'/g))
       assert(
-        ['still', 'wild', 'beach bar', 'street music', 'bamboo floor', 'old planks', 'wet rock', 'soft masts'].includes(kind) ||
+        ['still', 'wild', 'beach bar', 'street music', 'shadow play', 'bamboo floor', 'old planks', 'wet rock', 'soft masts'].includes(kind) ||
           sounds(kind, 40, 0, BANK).length, // (these have no sound of their own)
         `${f} asks for an unknown sound: ${kind}`,
       );
@@ -334,6 +334,24 @@ assert(whole.length > 18 && whole.length < 26);
       const at = starts(id, begins),
         foot = ((at % 5000) + 15) / step - land;
       assert(at >= begins && at < begins + step + 1e-6 && Math.abs(foot - Math.round(foot)) < 1e-6, id);
+    }
+  }
+  // the shadow theatre: the band comes out even with the round of the play, and whoever moves his mouth is the one who is heard, never two at once
+  {
+    const { SHADOW } = await import('../../js/sound/bank/pace.js'),
+      { cues } = await import('../../js/sound/shadow.js'),
+      { LOOP, speaks } = await import('../../js/th/nang-talung/play.js'),
+      n = LOOP / (SHADOW.beat * SHADOW.beats);
+    assert(Math.abs(n - Math.round(n)) < 1e-9, 'the band of the shadow theatre does not come out even');
+    for (const round of [0, 3, 250007]) {
+      let end = 0;
+      for (const [t, name, k] of cues(round)) {
+        if (!name.startsWith('shadow.')) continue;
+        assert(t >= end - 0.05 && t < LOOP, `${name} at ${t} s speaks while another does`);
+        const sr = 16000, s = BANK[name];
+        end = t + s.make(sr, dice(7 + (k % s.n)), k % s.n).length / sr;
+        if (name === 'shadow.clown') assert(speaks(t) === k % 2 && speaks(end - 0.2) === k % 2, `clown ${k} at ${t} s`);
+      }
     }
   }
   // the ghosts of Dan Sai: a stroke falls when a foot comes down, 0.42 of the way through their double step

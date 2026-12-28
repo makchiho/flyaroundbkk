@@ -50,6 +50,7 @@ export const KINDS = {
   'party street': () => [go('crowd.night', late, 1.8), now('laugh.woman', 9, late, 1.3), now('laugh.man', 11, late, 1.3), now('shout.man', 40, late, 0.5), now('shout.woman', 60, late, 0.4), now('crowd.cheer', 50, late, 0.35)],
   kitchen: () => [go('fry', sum(open, evening)), now('wok.clank', 8, sum(open, evening)), now('mortar', 14, open), now('knife', 9, open)],
   // salo, sueng and drums on a mat in the street, at a dinner, at a fair
+  'shadow play': () => [], // band and voices of the shadow theatre, 19 to 23 h (shadow.js); z of the place is where the audience sits
   'northern band': () => [go('band.north', sum(open, evening))],
   // Phi Ta Khon at Dan Sai, when they dance there: the drummers, and the bells at the hips of the ghosts
   'ghost drums': () => [go('dance.ghosts', ghosts)],
