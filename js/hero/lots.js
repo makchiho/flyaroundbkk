@@ -84,7 +84,9 @@ export function clear(inside) {
     I = mesh.geometry.index;
   let any = false;
   for (let i = 0; i < I.count; i += 3) {
-    const [a, b, c] = [I.array[i] * 3, I.array[i + 1] * 3, I.array[i + 2] * 3];
+    const a = I.array[i] * 3,
+      b = I.array[i + 1] * 3,
+      c = I.array[i + 2] * 3;
     if (a === b || !inside((p[a] + p[b] + p[c]) / 3, -(p[a + 2] + p[b + 2] + p[c + 2]) / 3)) continue;
     I.array[i + 1] = I.array[i + 2] = I.array[i];
     any = true;

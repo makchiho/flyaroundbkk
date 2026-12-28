@@ -743,7 +743,8 @@ export class Kit {
         const n = this.solids.reduce((a, q) => a + q[i].length, 0),
           o = new Float32Array(n);
         let at = 0;
-        for (const q of this.solids) (o.set(q[i], at), (at += q[i].length));
+        // (each piece goes as soon as it is in: this is the moment at which a block takes the most room)
+        for (const q of this.solids) (o.set(q[i], at), (at += q[i].length), (q[i] = null));
         g.setAttribute(k, new THREE.BufferAttribute(o, w));
       });
       g.computeBoundingSphere();

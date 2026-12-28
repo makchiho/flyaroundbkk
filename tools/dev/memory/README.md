@@ -30,3 +30,7 @@ What keeps it small:
 - A painted canvas: `spent(t)` in js/hooks.js. One that is only shown far away waits until then.
 - A function that is kept holds everything beside it: let go of big things by hand (`done()` in js/play/soup.js).
 - Back in Bangkok after a journey some 80 MB wait for a minute until the card has taken them; that is no leak.
+
+What a block of the district from Siam to Ploenchit costs on a phone's page (28 December, collected after every 25 ms of building): alive at most 11 to 21 MB, Erawan 27;
+thrown away on the way 33 to 68 MB, Erawan 100 (it was 145: vectors made for every triangle in `Build.tri()`, all ribbons of a tower in one job). The styles, small
+models and signs they share take 2 MB. A difference between two pages taken at their highest moment is mostly what has not been collected yet: collect first.

@@ -62,9 +62,10 @@ export const normals = (P, closed = true) =>
     return [x / l, y / l];
   });
 const put = (b, p, n, u, w, f = 1) => {
+  const { col } = b;
   b.p.push(p[0], p[2], -p[1]);
   b.n.push(n[0], n[2], -n[1]);
-  b.c.push(b.col[0] * f, b.col[1] * f, b.col[2] * f);
+  b.c.push(col[0] * f, col[1] * f, col[2] * f);
   b.m.push(b.mat);
   b.u.push(u, w);
 };
@@ -101,16 +102,19 @@ export function sweep(b, rows, { closed = false, fade } = {}) {
         q = side(i + 1),
         l = hypot(R[k][0] - R[i][0], R[k][1] - R[i][1]),
         flat = abs(me[2]) > 0.8,
-        u = (z, w, q) => (flat ? [-9e3, 0] : [z, w[2] - rows[0][q][2]]), // metres along, metres above the first row
+        // metres along, metres above the first row
+        a = flat ? -9e3 : d,
+        z = flat ? -9e3 : d + l,
+        up = (w, q) => (flat ? 0 : w[2] - rows[0][q][2]),
         [A, B, C, D] = [R[i], R[k], S[k], S[i]],
         g = fade ? fade(i) : 1,
         h = fade ? fade(k) : 1;
-      put(b, A, p, ...u(d, A, i), g);
-      put(b, B, q, ...u(d + l, B, k), h);
-      put(b, C, q, ...u(d + l, C, k), h);
-      put(b, A, p, ...u(d, A, i), g);
-      put(b, C, q, ...u(d + l, C, k), h);
-      put(b, D, p, ...u(d, D, i), g);
+      put(b, A, p, a, up(A, i), g);
+      put(b, B, q, z, up(B, k), h);
+      put(b, C, q, z, up(C, k), h);
+      put(b, A, p, a, up(A, i), g);
+      put(b, C, q, z, up(C, k), h);
+      put(b, D, p, a, up(D, i), g);
       d += l;
     }
   }

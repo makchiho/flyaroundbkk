@@ -2,6 +2,11 @@
 import * as THREE from 'three';
 export const M = { plain: 0, gold: 1, glass: 2, white: 3, tile: 4, mosaic: 5, leaf: 6, metal: 7, rooms: 8, stone: 9, lamp: 10 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+// for the sums of tri(): a block has a hundred thousand triangles, and vectors of their own for each were most of what a phone threw away
+const corner = [V(), V(), V()],
+  edge = V(),
+  way = V(),
+  turned = new THREE.Matrix3();
 export class Build {
   constructor() {
     this.p = [];
@@ -48,20 +53,23 @@ export class Build {
     return this;
   }
   tri(a, b, c, N, U) {
-    const A = a.clone().applyMatrix4(this.t),
-      B = b.clone().applyMatrix4(this.t),
-      C = c.clone().applyMatrix4(this.t),
-      f = N ? null : B.clone().sub(A).cross(C.clone().sub(A)).normalize();
-    const nm = N && new THREE.Matrix3().getNormalMatrix(this.t);
-    [A, B, C].forEach((q, i) => {
-      this.p.push(q.x, q.y, q.z);
-      const g = N ? N[i].clone().applyMatrix3(nm).normalize() : f;
-      this.n.push(g.x, g.y, g.z);
-      this.c.push(...this.col);
-      this.m.push(this.mat);
-      const w = U ? U[i] : [0, 0];
-      this.u.push(w[0], w[1]);
-    });
+    const { t, p, n, m, u, mat } = this,
+      [red, green, blue] = this.col;
+    corner[0].copy(a).applyMatrix4(t);
+    corner[1].copy(b).applyMatrix4(t);
+    corner[2].copy(c).applyMatrix4(t);
+    if (N) turned.getNormalMatrix(t);
+    else way.copy(corner[1]).sub(corner[0]).cross(edge.copy(corner[2]).sub(corner[0])).normalize();
+    for (let i = 0; i < 3; i++) {
+      const q = corner[i];
+      if (N) way.copy(N[i]).applyMatrix3(turned).normalize();
+      p.push(q.x, q.y, q.z);
+      n.push(way.x, way.y, way.z);
+      this.c.push(red, green, blue);
+      m.push(mat);
+      if (U) u.push(U[i][0], U[i][1]);
+      else u.push(0, 0);
+    }
   }
   quad(a, b, c, d, N, U) {
     this.tri(a, b, c, N && [N[0], N[1], N[2]], U && [U[0], U[1], U[2]]);
