@@ -20,14 +20,21 @@ export function gives(W, S, E, N, lo, hi) {
       for (let j = Math.floor((S - SOUTH) / u); j <= Math.floor((N - SOUTH) / u); j++) {
         const q = spot(i, j),
           v = m.get(q);
-        if (!v) m.set(q, [lo, hi]);
+        if (!v) m.set(q, [lo, hi, 1]);
         else {
+          v[2]++;
           if (lo < v[0]) v[0] = lo;
           if (hi > v[1]) v[1] = hi;
         }
       }
   }
 }
+/** how many pieces of road reach into the square of 2^n units with its south-west corner at E, N; 0: none */
+export const laid = (E, N, n) => {
+  const k = Math.min(7, Math.max(2, n)),
+    u = UNIT * 2 ** k;
+  return beds[k - 2].get(spot(Math.floor((E - WEST + 1) / u), Math.floor((N - SOUTH + 1) / u)))?.[2] ?? 0;
+};
 /** all of it is forgotten; true if there was much */
 export const forgets = (most) => beds[0].size > most && (beds.forEach((m) => m.clear()), true);
 // lowest and highest ground with some room, whether water and dry ground are there (1, 2), and the rise without the room, in a square that starts at place i, j of the units and is 2^n units wide
@@ -80,7 +87,7 @@ export function relief(i, j, n) {
 }
 /**
  * eye: { x, z } in the scene, up: metres above the ground, K: how fine, sees(x0, y0, z0, x1, y1, z1): 0 out of sight, 1 partly, 2 wholly in sight,
- * put(x, z, side, n, lo, hi, wet, flat): draws one, flat: half the mesh will do, for it rises less than one sees from here; x is its west edge and z its south edge in the scene.
+ * put(x, z, side, n, r, d): draws one, r: what relief() says, d: metres to the eye; x is its west edge and z its south edge in the scene.
  */
 export function select(eye, up, K, sees, put, { least = 0, far = FAR, want = null } = {}) {
   // want(rise, side): a square may be left out; rise: metres between its lowest and highest ground, -1 as long as that is unknown
@@ -99,9 +106,7 @@ export function select(eye, up, K, sees, put, { least = 0, far = FAR, want = nul
     const r = relief(i, j, n),
       lo = r[0],
       hi = r[1],
-      wet = r[2],
-      rise = r[3],
-      flat = rise >= 0 && rise < 0.005 * d && d > 150; // what is lost by it is about an eighth of the rise, under a dot of the picture
+      rise = r[3];
     if (inside < 2) {
       inside = sees(E - O.x, lo, -N - s - O.z, E + s - O.x, hi, -N - O.z);
       if (!inside) return;
@@ -112,7 +117,7 @@ export function select(eye, up, K, sees, put, { least = 0, far = FAR, want = nul
       cut(i + h, j, n - 1, inside);
       cut(i, j + h, n - 1, inside);
       cut(i + h, j + h, n - 1, inside);
-    } else if (!want || want(rise, s)) put(E - O.x, -N - O.z, s, n, lo, hi, wet, flat);
+    } else if (!want || want(rise, s)) put(E - O.x, -N - O.z, s, n, r, d);
   };
   const w = 2 ** TOP;
   for (let j = Math.floor((eN - far - SOUTH) / size); j <= Math.floor((eN + far - SOUTH) / size); j++)

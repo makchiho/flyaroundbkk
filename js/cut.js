@@ -175,8 +175,8 @@ export function cutLand(x, z) {
     cx = Math.floor(u),
     cy = Math.floor(v),
     cell = cellAt(cx + '_' + cy);
-  if (cell && !cell.wild) return raw;
   best = 0;
+  if (cell && !cell.wild) return raw;
   const X = (u - cx - 0.5) * S,
     Y = (v - cy - 0.5) * S,
     see = (i, j) => {
@@ -192,6 +192,8 @@ export function cutLand(x, z) {
   if (i && j) see(i, j);
   return raw + (bed - raw) * Math.min(1, best);
 }
+/** how much of what cutLand() has just answered is the road's doing: 1 on the road, falling to 0 down its bank */
+export const cutShare = () => Math.max(0, Math.min(1, best));
 /** the same for what lies flat beside a road: there the ground is drawn a hand lower (js/shade/land.js), and this goes most of the way with it */
 export function lieLand(x, z) {
   const y = cutLand(x, z),
