@@ -39,7 +39,7 @@ export function* build(P) {
   prints(P, 'footprints', [[[13, 5], [19, 8], [25, 14]], [[14, 9], [22, 6], [27, -2]], [[13, 14], [20, 15]]], { y: beach }); // prettier-ignore
   litter(P, 'leaves', [[24, -6], [28, 6], [24, 17], [14, 20]], { y: beach, w: 5, n: 6, leaves: 0.85 }); // prettier-ignore
   for (const [kind, x, z, h, turn] of [
-    ['jungle1', 27.5, 11, 13, 40], ['fig', 24, 18.5, 10, 200], ['coconut', 26, -2, 9, 300], ['coconut', 22.5, -6, 7, 250], ['jungle2', 16, 21.5, 11, 90], ['pandan', 27, 4.5, 3.2, 0],
+    ['jungle1', 27.5, 11, 13, 40], ['fig', 24, 18.5, 10, 200], ['coconut', 26, -2, 9, 300], ['coconut', 22.5, -6, 7, 250], ['jungle2', 16, 21.5, 11, 90], ['pandan', 28.5, 4.5, 3.2, 0],
     ['pandan', 21, 20, 2.8, 80], ['hibiscus', 27.6, 7.5, 2.4, 10], ['young', 24.5, -4.5, 2.6, 120], ['young', 28, 0.5, 2.2, 220], ['young', 19, 21.5, 2.4, 300], ['pandan', 11.5, 20.5, 2.3, 170],
   ]) P.tree(kind, x, z, h, { y: beach(x, z) - 0.1, turn, lamp: 0, roots: true }); // prettier-ignore
   // ---- before the mouth ----

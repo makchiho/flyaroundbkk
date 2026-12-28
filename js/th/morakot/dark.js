@@ -20,8 +20,8 @@ void main() {
   vec4 s = textureLod(tC, vUv, 0.);
   vec3 p = ray * (uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x)));
   // water is there for the eye, but not in the depths: where the ray meets it first, that is the point
-  float t = (uHow.x - uCam.y) / min(ray.y, -1e-4);
-  if (ray.y < 0. && uCam.y > uHow.x && t < length(p) / length(ray)) p = ray * t;
+  float wet = 0., t = (uHow.x - uCam.y) / min(ray.y, -1e-4);
+  if (ray.y < 0. && uCam.y > uHow.x && t < length(p) / length(ray)) { p = ray * t; wet = 1.; }
   p += uCam;
   float near = 1e5, along = 0., at = 0., roof = 0.;
   for (int i = 0; i < ${N - 1}; i++) {
@@ -39,7 +39,12 @@ void main() {
   vec3 q = p - uLamp;
   float r = length(q);
   gets += vec3(1., .86, .66) * uHow.z * (1. + 5. * uHow.w) / (1. + .10 * r * r) * exp(-r * .10);
-  gl_FragColor = vec4(s.rgb * mix(vec3(1.), min(gets, vec3(1.)), in_), s.a);
+  vec3 c = s.rgb * mix(vec3(1.), min(gets, vec3(1.)), in_);
+  // the day comes in under the water too, further than over it, and the water glows with it: green from the shaft, blue from the sea
+  float flat_ = pow(1. - clamp(-ray.y / length(ray), 0., 1.), 5.);
+  float wave = dot(s.rgb, vec3(.3, .5, .2)) / (dot(uSkyCol + uSunCol * .35, vec3(.3, .5, .2)) + 1e-4);
+  c += wet * in_ * clamp(.45 + 3.5 * wave, .5, 1.7) * (1. - .85 * flat_) * (uSkyCol + uSunCol * .35) * (vec3(.008, .150, .092) * exp(-left / 15.) + vec3(.005, .07, .085) * exp(-along / 8.)) * smoothstep(-.1, 9., min(along, left));
+  gl_FragColor = vec4(c, s.a);
 }`;
 let m = null,
   out = null;
