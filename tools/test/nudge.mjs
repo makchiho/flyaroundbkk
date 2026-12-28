@@ -15,9 +15,8 @@ for (let i = 0; i < 60; i++) sim.step(0.35);
 const streets = new Map(
     [...sim.cars].filter((v) => !v.lane.moto && v.lane.way.len > 90 && v.an !== undefined).map((v) => [v.lane.way, v]),
   ),
-  tries = [...streets.values()].slice(0, 12);
+  tries = [...streets.values()].slice(0, 14);
 assert.ok(tries.length > 3, 'streets with cars');
-/** metres a car makes in 4 s from a stand on a free road, touched like that at every step */
 /** metres a car makes in 4 s from a stand on a free road, touched like that at every step */
 const run = (v, touch) => {
   const { lane } = v;
@@ -38,9 +37,9 @@ const mid = (all) => {
   assert.ok(list.length > 2, 'enough of them are left');
   return list[list.length >> 1];
 };
-const free = mid(tries.map((v) => run(v, () => {}))),
-  nudged = mid(tries.map((v) => run(v, push(0.002, 0.3)))),
-  struck = mid(tries.map((v) => run(v, push(0.002, 3))));
+// all three one after the other with the same car, before it has left
+const all = tries.map((v) => [() => {}, push(0.002, 0.3), push(0.002, 3)].map((touch) => run(v, touch))),
+  [free, nudged, struck] = [0, 1, 2].map((i) => mid(all.map((m) => m[i])));
 console.log(
   `4 s from a stand: ${free.toFixed(1)} m, nudged from behind ${nudged.toFixed(1)} m, struck hard ${struck.toFixed(1)} m`,
 );

@@ -35,7 +35,7 @@ const FLOOR = ['bricks', 0x866a58, { age: 0.85 }];
 export function build(P) {
   P.flood(0xffb765, 1.15, 26);
   // ---- lawn, paths, water ----
-  P.part('ground', { solid: false, near: 120 }, (g) => {
+  P.part('ground', { solid: false, near: 120, close: 0 }, (g) => {
     const lawn = [[-95.4, -104.6], [103.7, -107.3], [117.8, 66.2], [124.3, 134.7], [122, 148], [-97.8, 150]]; // prettier-ignore
     P.paving(g, lawn, { mat: 'lawn', colour: 0x5a6b30, ink: { p: 0.22 }, lift: 0.03, holes: [west, front, north, middle] });
     for (const plan of [moat, west, front, north, middle]) S.pond(P, g, plan, WATER);
@@ -57,7 +57,7 @@ export function build(P) {
   });
   P.skin(deep);
   // bridges over the moat
-  P.part('bridges', { near: 90 }, (g) => {
+  P.part('bridges', { near: 90, close: 0 }, (g) => {
     for (const [x, z, turn, l] of [
       [-12.6, -107.6, 0, 10.5],
       [-101.4, -28.7, 90, 14],
@@ -71,7 +71,7 @@ export function build(P) {
       });
   });
   // the wall of the precinct: some stretches to the breast, most to the knee
-  P.part('wall', { near: 60 }, (g) => {
+  P.part('wall', { near: 60, close: 0 }, (g) => {
     WALL.forEach((a, k) => {
       const b = WALL[(k + 1) % WALL.length], l = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(l / 11)), turn = (atan2(-(b[1] - a[1]), b[0] - a[0]) * 180) / PI, r = dice(k + 40); // prettier-ignore
       for (let i = 0; i < n; i++) {

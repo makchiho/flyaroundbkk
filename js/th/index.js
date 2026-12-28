@@ -3,6 +3,7 @@
 import { SIGHTS } from './sights.js';
 import * as closed from '../traffic/closed.js';
 import { O } from '../land/frame.js';
+import { Q } from '../engine.js';
 import { hooks, later } from '../hooks.js';
 import { C, land, levels } from '../land/index.js';
 import { need } from '../clouds.js';
@@ -17,8 +18,7 @@ const here = new Map(), // id -> Place, while it stands
   coming = new Set(),
   failed = new Set(),
   sites = new Map(list.map((p) => [p.id, site(p)])),
-  phone = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches,
-  MOST = phone ? 3 : 7; // places that stand at the same time: the nearest
+  MOST = () => (Q.slim ? 3 : 7); // places that stand at the same time: the nearest
 let since = 9;
 /** the places that stand now, by id: their points of interest are in rows.points, their sounds in rows.sounds */
 export const standing = here;
@@ -108,12 +108,12 @@ export function update(dt, eye) {
     for (const p of list) {
       if (!open(p)) continue;
       const d = away(p, eye),
-        r = p.reach * (phone ? 0.6 : 1);
+        r = p.reach * (Q.slim ? 0.6 : 1);
       // where a jump ends the temple on the next hill waits until the street stands
       if (hooks.landing && d > 700 && !here.has(p.id)) continue;
       if (d < r * (here.has(p.id) ? 1.25 : 1) + 150) near.push([d - r, p]);
     }
-    near.sort((a, b) => a[0] - b[0]).length = Math.min(near.length, MOST);
+    near.sort((a, b) => a[0] - b[0]).length = Math.min(near.length, MOST());
     const keep = new Set(near.map((q) => q[1].id));
     for (const id of [...here.keys(), ...coming]) if (!keep.has(id)) take(id);
     for (const [, p] of near) {

@@ -75,7 +75,7 @@ float openSky(vec3 P, float up, float r) {
   if (m > .49) return 1.;
   r *= uCover.z;
   float s = COVERED(vec3(u, z));
-#ifndef HOUSE
+#if !defined(HOUSE) && !defined(PHONE)
   if (r > 0.)
     s = s * .2 + .2 * (COVERED(vec3(u + vec2(r, r * .4), z)) + COVERED(vec3(u + vec2(-r * .4, r), z)) +
                        COVERED(vec3(u - vec2(r, r * .4), z)) + COVERED(vec3(u - vec2(-r * .4, r), z)));

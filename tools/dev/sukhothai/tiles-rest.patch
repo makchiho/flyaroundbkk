@@ -1,0 +1,41 @@
+diff --git a/js/th/transit/worker.js b/js/th/transit/worker.js
+index a0c9339a9..74047fb2d 100644
+--- a/js/th/transit/worker.js
++++ b/js/th/transit/worker.js
+@@ -115,11 +115,24 @@ const does = {
+     return pack(PLACES[name](how, letters(table)));
+   },
+ };
++// The land's tiles, 14 MB each, are only needed while heights are asked for: they go when nobody has asked for some seconds
++const REST = 4000;
++let busy = 0,
++  rest = 0;
++const relax = () =>
++  import('../../land/height.js').then((H) => {
++    H.keep.most = 4;
++    clearTimeout(rest);
++    rest = setTimeout(() => busy || H.tidy(-1), REST);
++  });
+ onmessage = async ({ data }) => {
++  busy++;
+   try {
+     const [m, t] = await does[data.what](data);
+     postMessage({ id: data.id, ok: m }, t);
+   } catch (e) {
+     postMessage({ id: data.id, error: String(e.stack || e) });
++  } finally {
++    if (!--busy) relax().catch(() => 0);
+   }
+ };
+diff --git a/js/worker.js b/js/worker.js
+index 27f4a540c..5c3cd3967 100644
+--- a/js/worker.js
++++ b/js/worker.js
+@@ -550,6 +550,7 @@ const wild = () =>
+     import('./th/transit/crosses.js'),
+   ]).then(async (m) => {
+     await m[0].mapIndex(new URL('../' + CITY.country + 'map/', import.meta.url).href);
++    m[1].keep.most = 4; // a tile holds 14 MB, and no cell needs more than four
+     const [rails, { pins }] = m.splice(3); // it too has a need(): what tracks, stations and airfields keep free
+     return Object.assign({}, ...m, { rails, pins });
+   }));

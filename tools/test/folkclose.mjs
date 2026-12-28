@@ -16,6 +16,7 @@ registerHooks({
 });
 // the tailor's workshop, here in the same thread
 globalThis.Worker = class {
+  terminate() {}
   constructor() {
     this.ready = [];
     Worker.one = this;

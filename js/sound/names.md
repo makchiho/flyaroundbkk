@@ -27,10 +27,12 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `crowd`: crowd.hall, talk.man every 12 s, talk.woman every 11 s, laugh.child every 40 s
 - `party street`: crowd.night, laugh.woman every 9 s, laugh.man every 11 s, shout.man every 40 s, shout.woman every 60 s, crowd.cheer every 50 s
 - `kitchen`: fry, wok.clank every 8 s, mortar every 14 s, knife every 9 s
+- `river kitchen`: water.lap, crowd.night, fry, plates every 5 s, talk.woman every 9 s, talk.man every 11 s, wok.clank every 13 s, laugh.woman every 37 s, laugh.man every 53 s
 - `northern band`: band.north
 - `ghost drums`: dance.ghosts
 - `ghost bells`: dance.bells
 - `giant bells`: dance.giants
+- `candle drums`: dance.candles
 - `school`: crowd.school
 - `station`: station.speaker every 50 s, station.chime every 100 s
 - `water`: water.stream
@@ -282,6 +284,9 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 ## glass
 - `glass.stir` n 5, -37 at 1.6 m, to 28 m
 
+## plates
+- `plates` n 6, -34 at 2 m, to 45 m
+
 ## radio
 - `radio.news` goes on, -39 at 1.6 m, to 26 m
 
@@ -521,6 +526,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `dance.ghosts` goes on, -23 at 7 m, to 260 m
 - `dance.bells` goes on, -27 at 5 m, to 150 m
 - `dance.giants` goes on, -28 at 5 m, to 150 m
+- `dance.candles` goes on, -24 at 6 m, to 200 m
 - `dance.lep` goes on, -24 at 6 m, to 130 m
 - `dance.dap` goes on, -23 at 6 m, to 130 m
 - `dance.tian` goes on, -27 at 6 m, to 130 m

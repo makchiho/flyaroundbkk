@@ -93,7 +93,7 @@ export function* karst(P, name, rock) {
 }
 // ---- what hangs from it ----
 // a stalactite, its root at 0, one metre long: ribbed, a little bent
-const drop = (k) => (g) => {
+export const drop = (k) => (g) => {
   const n = g.level > 1 ? 9 : g.level ? 5 : 2, r = [0.15, 0.11, 0.2][k]; // prettier-ignore
   g.ink('rock', ROCK, { p: 0.85, q: 0, age: 0.6 }).base(-9);
   const rod = (x, z, l, r) =>

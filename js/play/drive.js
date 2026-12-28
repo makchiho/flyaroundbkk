@@ -19,6 +19,7 @@ import { furnished, wheel } from './spot.js';
 import * as solid from './solid.js';
 import * as rear from './rear.js';
 import { view as eye, cut } from './camera.js';
+import { ahead } from './around.js';
 import { hooks, later, waiting as busy } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
 import { now as weather } from '../mod/weather.js';
@@ -130,6 +131,15 @@ function sit(seated) {
   play.ride = ride();
   // the camera reads it before the first step: from 0, 0, 0 it would see another place, and the streets here would be let go
   on.rig.matrix(play.ride.matrix.elements);
+  // a scene puts what one sits in just where it is wanted, standing still
+  const mine = on;
+  play.ride.put = (x, y, z, a) => {
+    if (on !== mine) return;
+    on.rig.place(x, y, z, a);
+    on.rig.matrix(play.ride.matrix.elements);
+    [play.me.x, play.me.y, play.me.z] = [x, y, z];
+    cut(PI / 2 - a);
+  };
   if (seated) on.motor.start();
   cut(seated || was3() ? PI / 2 - s.a : null);
   play.tell('ride', play.ride);
@@ -349,12 +359,31 @@ function safety(dt, i, v, fast) {
     good.push({ E: E1, N: N1, y: y - S.cg[1] + 0.1, a: b.heading, id: on.id });
     if (good.length > 8) good.shift();
   }
+  // the pedal down for five seconds and not a metre further: on an island, against a wall, over a kerb. Behind another car one waits
+  const push = I.brake ? 0 : I.gas > 0.5 ? 1 : I.back > 0.5 ? -1 : 0;
+  if (!on.hung || hypot(x - on.hung.x, z - on.hung.z) > 1 || on.phase !== 'go') on.hung = { x, z, t: 0 };
+  else if (push) on.hung.t += ahead(x, z, cos(b.heading) * push, -sin(b.heading) * push) ? dt / 5 : dt;
+  if (on.hung.t > 5) {
+    on.hung = null;
+    say('Free again', 'หลุดแล้ว');
+    return loose();
+  }
   on.sunk = !S.water && rig.wading > 0.95 ? (on.sunk || 0) + dt : 0;
   const under = solid.ground(x, z, y + 1).y - y;
   if (on.sunk > 2.2) {
     say('That was the water', 'ตกน้ำแล้ว');
     back();
   } else if ((under > 6 && solid.ready(x, z, 6)) || y < -400 || !Number.isFinite(x)) back();
+}
+// hangs fast: onto the street beside it, along the street. With none there, or if that is where it hangs, back to where it last drove well
+function loose() {
+  const { rig, S, id, stand } = on,
+    [x, y, z] = rig.body.p,
+    p = S.water ? null : vehicles.room(id, x, z, null, stand);
+  if (!p || abs(p.y - y) > 4 || hypot(p.x - x, p.z - z) < 2.5) return back();
+  good.length = 0;
+  rig.place(p.x, p.y + 0.05, p.z, p.a);
+  cut(PI / 2 - p.a);
 }
 function back() {
   const { rig, id } = on;

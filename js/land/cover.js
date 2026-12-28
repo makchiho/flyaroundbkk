@@ -19,6 +19,7 @@ export const uniforms = {
   tCover_: { value: null },
   uCover_: { value: TEXELS.map(() => four()) }, // as uLand, but 1 / width of the window
   uCoverN: { value: size },
+  uGreen: { value: 0 }, // how far the rains have come here, 0 to 1: js/land/rains.js
 };
 export function place() {
   for (const w of layers) {
@@ -56,6 +57,16 @@ float shareOf(float k, vec2 xz) {
   return mix(mix(s.x, s.y, f.x), mix(s.z, s.w, f.x), f.y);
 }
 vec4 tintL(int l, vec2 xz) { return textureLod(tCover_, vec3(coverUv(l, xz), float(l)), 0.); }
+// The picture was taken in the dry season. In the rains whatever grows on a slope or a meadow is green, as bright as before; sand, rock and roofs
+// stay as they are
+uniform float uGreen;
+vec3 rained(vec3 c, int l, vec2 xz) {
+  float k = floor(texelFetch(tCover_, ivec3(ivec2(floor(fract(coverUv(l, xz)) * uCoverN)), l), 0).a * 255. + .5);
+  float w = k == 1. || k == 2. || k == 3. || k == 12. || (k > 13.5 && k < 16.5) ? 1. : k == 10. || k == 4. || k == 5. ? .6 : k == 6. || k == 7. ? .35 : 0.;
+  float lum = dot(c, vec3(.3, .55, .15));
+  w *= smoothstep(.70, 1., c.r / (c.g + .002)) * (1. - smoothstep(.26, .42, lum));  // what is green already has nothing to gain
+  return mix(c, vec3(.76, 1.30, .38) * lum * .94, w * uGreen * .85);
+}
 vec3 groundTint(vec2 xz, float px) {
   vec2 q = abs(xz - uLandC);
   float d = max(q.x, q.y);
@@ -72,7 +83,9 @@ vec3 groundTint(vec2 xz, float px) {
   // the satellite writes down light, not what a screen makes of it, and saw it through a blue veil: read as a photograph everything
   // would be far too dark and grey
   c = pow(c, vec3(1.75)) * 1.1;
-  return max(mix(vec3(dot(c, vec3(.3, .55, .15))), c, 1.45), 0.) * vec3(1.06, 1., .86);
+  c = max(mix(vec3(dot(c, vec3(.3, .55, .15))), c, 1.45), 0.) * vec3(1.06, 1., .86);
+  if (uGreen > 0.) c = rained(c, l, xz);
+  return c;
 }
 // the kind of ground from the coloured layers, for places beyond groundInfo
 float groundKind(vec2 xz) {

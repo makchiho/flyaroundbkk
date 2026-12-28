@@ -63,6 +63,7 @@ const common = {
   limbs: 4,
 };
 const RAIN = {
+  guests: { nests: 5, ferns: 420 },
   ...common,
   H: 17,
   R: 13,
@@ -169,6 +170,7 @@ export const KINDS = {
     leaf: { ...MANGO, size: [0.55, 0.95, 1.2], count: [3600, 2000, 860], flat: 0.45, loose: 0.6, hang: -0.05 },
   }),
   angsana: wide({
+    guests: { nests: 2, ferns: 160 },
     ...common,
     H: 14,
     R: 6.8,
@@ -415,6 +417,7 @@ export const KINDS = {
     leaf: { ...LARGE, flower: 22, flowers: 0.02, size: [0.5, 0.95, 1.4], count: [2200, 900, 330], flat: 0.55, loose: 0.6 },
   }),
   banyan: wide({
+    guests: { nests: 4, ferns: 160 },
     ...common,
     H: 18,
     R: 13,
@@ -440,6 +443,7 @@ export const KINDS = {
   }),
   // two that stand for the hundreds of kinds in the evergreen forest: one tall with plank buttresses, one round and dense
   jungle1: wide({
+    guests: { nests: 4, ferns: 220 },
     ...common,
     H: 25,
     R: 7.6,

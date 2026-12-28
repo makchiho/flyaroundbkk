@@ -93,9 +93,14 @@ houses, walls, land cover -> `worker.js` runs `rules.js` -> back in `index.js` e
   of the country; in dense cells up to 2,200 houses less often. Schools are the houses the map knows as such.
 - `yards.js` what a household keeps behind and beside its house (never before the wall with the door, found as `houses` finds it): hens, bananas,
   washing, firewood, a tin roof for the pickup. Models in `models/yards.js`. Outside Bangkok only.
+- `plots.js` the empty plots of a town: 9 to 70 m between two houses or lanes get a wall of blocks, old roofing iron or posts and wire behind the pavement,
+  one piece left open, now and then a board (land for sale, to let). Longer gaps stay open (a park or a field, the map does not say which). `paved(C, l)`
+  tells how wide the pavement of a line is: no crash barrier (unless the land falls away), no guide post stands on one. Models in `models/plots.js`.
 - `glow.js` pools of lamplight on open ground, one draw call; lamps that stand close share the ground. `addLamps` alone only draws the points of light seen from afar.
   A pool follows the ground: slope, bend along both axes and twist from eight heights, within 8 cm on the slopes of Samet; as a flat disc it was cut off hard.
-- `terrain.js` keeps two tiles of land at most (8.7 MB each, 35 to 40 MB for a moment where four corners meet) and none ten seconds after the last cell.
+- `terrain.js` keeps two tiles of land at most (up to 18 MB each) and nothing four seconds after the last cell. The sheet of the whole country (14 MB) comes only
+  where a tile is missing (`H.keep.far = false`) and goes too (`H.forget()`). The worker holds 2.4 MB of arrays at rest on Ko Lipe and 1.8 in Patong; it was 16 in both, and
+  34 for whoever measured while a cell had just been laid out. Ten places by the sea, inland and at the border gave the same answers before and after.
 - `fumes.js` smoke and steam of open stands within 75 m, one draw call. `stead.js` gives Bangkok's hand-made districts the new models.
 - `siam.js` sets the pavements of Rama I Road at Siam by hand (a list: side of the road, east, metres from the kerb, what): sellers, a queue,
   motorcycle taxis, a market of eight awnings, two guards. Called at the end of `js/hero/furniture.js`; `lay()` in `stead.js` does the laying.
@@ -201,8 +206,13 @@ which of its functions took the main thread. On a computer without a graphics ca
 | canvas of the first sheet while loading, reckoned | 19.5 MB | 5 MB |
 
 - The data of cells that wait to be furnished (38 MB before the walk, 16 after) are not freed by forgetting them here: js/mod/signs.js and js/th/houses/near.js hold
-  the same object as long as the cell lives. A copy of what `collect.js` needs was tried and made it worse (24 MB instead of 16): dead end.
+  the same object as long as the cell lives, and so does the engine (`cell.plan`), which empties it (`poly`, `g`) for all of them at once beyond `Q.plan`,
+  1,500 m on phones. What signs and houses hold is therefore nothing extra; copies in signs.js or near.js would only add to it. A copy of what `collect.js` needs was tried and made it worse (24 MB instead of 16): dead end.
 - `copyTextureToTexture()` of three.js asks the card for its state, and each answer waits for all that was sent before: `pile.js` writes by hand.
+
+- Pictures: `again()` and `blob()` in js/data.js. One that cannot be unpacked (an iPhone short of memory) is asked for three times, a photograph of the
+  ground again after 20 s, the grounds of the country after 30 s. Tried in the page with the first 2, 4 and 5 calls of `createImageBitmap` failing in
+  every worker: all ground was there in the end. Only the bark of the trees stays plain if it fails three times.
 
 ## Decisions and dead ends
 - **Yards of schools, hospitals and offices**: `yard()` in `ground.js` reckons them from the same streets as `court()` of `houses`, since `hooks.room` names a yard
