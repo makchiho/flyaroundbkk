@@ -1,7 +1,7 @@
 // What people do while they talk to somebody: small things, each once, and then the hands are at rest again. They last as long as LAST in acts.js
 // says and come and go by themselves. Written like the acts there; heights in the space of the chest: the chin 0.12, the belt -0.35.
 import { clamp, mix, slow, ss, h1 } from './pose.js';
-import { face, glance, hand, plus, to } from './reach.js';
+import { GRIP, face, glance, hand, plus, to } from './reach.js';
 
 const { sin, max, abs } = Math;
 // there by `a` seconds, gone again by `end`: hands need more than half a second for the way up, or they whip
@@ -43,7 +43,11 @@ export const GESTURES = {
     hand(P, 'R', k, [0.065, -0.415 + b, 0.2 + z], [-0.8, -0.45, 0.2], [-0.2, 0.1, -0.95], 'easy', 0.25);
   },
   behind(P, k) {
-    for (const s of ['L', 'R']) to(P, 'arm' + s, k, -0.42, 0.1, -0.5, 0.75, 0.4);
+    // one hand holds the other behind the back, at the height of the belt
+    to(P, 'armL', k, -0.37, 0.22, 1.71, 0.78, -1.53);
+    to(P, 'armR', k, -0.4, 0.22, 1.71, 0.86, -1.47);
+    to(P, 'gripL', k, ...GRIP.easy);
+    to(P, 'gripR', k, ...GRIP.easy);
     plus(P, 'chest', k, 0.02);
   },
   drowse(P, k, t, w) {

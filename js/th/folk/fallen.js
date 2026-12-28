@@ -16,7 +16,7 @@ const { sin, cos, abs, hypot, max, min, sqrt, atan2, PI } = Math,
 
 export function begin(p, push, { kind = null } = {}) {
   const f = fall(push, p.yaw, { kind, dice: ((p.seed ?? 0.5) * 7919 + (p.falls = (p.falls ?? 0) + 1) * 0.618) % 1 });
-  p.fall = { f, t: 0, phase: f.keys ? 'air' : 'brush', yaw: p.yaw, turned: 0, slowed: 1, tilt: [0, 0] };
+  p.fall = { f, t: 0, phase: f.keys ? 'air' : 'brush', yaw: p.yaw, slowed: 1, tilt: [0, 0] };
   p.act = f.keys ? null : 'stumble';
   p.t = 0;
   p.eyes = null;
@@ -57,7 +57,7 @@ export function move(p, dt, bx, by, bz, world) {
   p.offV[0] = p.offV[1] = 0;
   s.phase = now.phase;
   if (f.keys) {
-    p.yaw = turnTo(s.yaw + now.turned);
+    if (s.t >= f.land) p.yaw = turnTo(now.facing);
     p.go = p.speed = 0;
     // the ground they lie on is not always level: from head to foot, and across
     if (world.height && s.t >= f.land && was === 'air') {
@@ -102,7 +102,7 @@ export class Fallen {
   }
   /** after poser.set(): P is the pose it was given */
   pose(P, s) {
-    const now = at(s.f, s.t);
+    const now = at(s.f, s.t, this.poser.yaw);
     if (!now.fig || now.share <= 0) return;
     const { poser } = this,
       { q, p } = poser,
