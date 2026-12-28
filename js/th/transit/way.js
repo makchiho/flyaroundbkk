@@ -11,8 +11,19 @@ const RAIL = 0.535; // from the middle of a track to that of a rail, metre gauge
 const DECK = 3.4; // from this height above the ground a line runs on a viaduct and not on a bank
 const P = [0, 0, 0, 0, 0];
 
+/** does it run there on a viaduct that is built with the city, see `slab` in lines.js? */
+export const slabbed = (line, s) => !!line.hand?.slab && s < line.hand.slab.at(-1)[0] && line.raised(s) > 1;
+/** where that ends */
+export const slabEnd = (line) => {
+  if (!line.hand?.slab) return 1e9;
+  if (line.slabEnd) return line.slabEnd;
+  let s = line.hand.slab.at(-1)[0];
+  while (s > 0 && !slabbed(line, s)) s--;
+  return (line.slabEnd = s);
+};
 // what carries the line there: 'bank', 'bridge' (steel, over water or a road), 'trestle' (timber), 'deck' (concrete), 'tunnel'
 export function carried(line, s) {
+  if (slabbed(line, s)) return 'deck';
   for (const [a, b] of line.tunnel || []) if (s > a && s < b) return 'tunnel';
   for (const [a, b] of line.trestles || []) if (s > a && s < b) return 'trestle';
   if (line.raised(s) > DECK) return 'deck';
@@ -43,7 +54,7 @@ export function stretch(line, a, b, top, ground, streams = []) {
     };
   // stops: finer where the line bends or the tracks part
   const cuts = [a],
-    borders = [line.hand?.bare ?? 1e9, ...(line.hand?.rails || [])];
+    borders = [line.hand?.bare ?? 1e9, ...(line.hand?.rails || []), slabEnd(line)];
   while (cuts[cuts.length - 1] < b - 0.01) {
     const s = cuts[cuts.length - 1],
       R = Math.abs(c.bend(s + 5)),
@@ -54,6 +65,7 @@ export function stretch(line, a, b, top, ground, streams = []) {
     cuts.push(e);
   }
   for (let i = 0; i + 1 < cuts.length; i++) {
+    if (slabbed(line, (cuts[i] + cuts[i + 1]) / 2)) continue; // iron.js
     const s0 = cuts[i],
       s1 = cuts[i + 1],
       how = carried(line, (s0 + s1) / 2),
@@ -147,7 +159,7 @@ export function stretch(line, a, b, top, ground, streams = []) {
     }
   }
   for (let s = Math.ceil(a / TIE) * TIE; s < b; s += TIE) {
-    if (theirs(line, s)) continue;
+    if (theirs(line, s) || slabbed(line, s)) continue;
     const d = line.apart(s);
     c.at(s, Q);
     for (const k of d > 0 ? (d < 1.05 ? [0] : [1, -1]) : [0]) {

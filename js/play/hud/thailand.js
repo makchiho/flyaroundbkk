@@ -205,6 +205,8 @@ export const FAMOUS = [
   ['wat-mahathat-nst', 'Wat Phra Mahathat, Nakhon Si Thammarat', 'วัดพระมหาธาตุ นครศรีธรรมราช', 99.9661, 8.4116, 't', 250, 'An old temple with a tall white tower.', 'วัดเก่ากับเจดีย์ขาวสูง'],
   ['kiriwong', 'Khiri Wong', 'คีรีวง', 99.7790, 8.4330, 'd', 1000, 'A village among green mountains.', 'หมู่บ้านกลางภูเขาเขียว'],
   ['thale-noi', 'Thale Noi', 'ทะเลน้อย', 100.1233, 7.7818, 'w', 4000, 'A lake with lotus flowers and water buffalo.', 'ทะเลสาบมีดอกบัวและควาย'],
+  ['songkhla-town', 'Songkhla old town', 'เมืองเก่าสงขลา', 100.5887, 7.1979, 'd', 500, 'A red rice mill, painted walls, sweets from old ovens.', 'โรงสีแดง ภาพบนกำแพง และขนมเตาโบราณ'],
+  ['songkhla-pier', 'Pier on Songkhla Lake', 'ท่าเรือทะเลสาบสงขลา', 100.5879, 7.1978, 'w', 120, 'The sun goes down behind its roof. Come before six.', 'ตะวันตกหลังศาลาปลายท่า มาก่อนหกโมงเย็น'],
   ['samila', 'Samila Beach', 'หาดสมิหลา', 100.5960, 7.2130, 'b', 1500, 'A beach with a mermaid statue.', 'หาดที่มีรูปปั้นนางเงือก'],
   ['hat-yai', 'Hat Yai', 'หาดใหญ่', 100.4747, 7.0086, 'd', 4000, 'A big city, known for its fried chicken.', 'เมืองใหญ่ที่มีชื่อเรื่องไก่ทอด'],
   ['betong', 'Aiyerweng, Betong', 'ทะเลหมอกอัยเยอร์เวง', 101.1822, 5.9773, 'm', 1000, 'A glass walkway high above the mist.', 'ทางเดินกระจกเหนือหมอก'],

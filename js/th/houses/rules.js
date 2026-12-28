@@ -856,6 +856,12 @@ export function typify(cell, E0, N0, S, landKind = null, more = null) {
     if (landKind && o.k === 2 && st !== S2.HOUSE && st !== S2.SHOPS && (o.use === USE.MONKS || st === S2.PUBLIC) && sacred(o, wats))
       ((o.k = 7), (st = 0), (o.H = Math.min(Math.max(o.H, o.W * 0.68), 13)), (o.low = true));
     o.guests = o.k === 2 && st === S2.HOTEL;
+    // two floors under a sloping roof often leave the upper one no room for a window: lay() of bays.js wants 2.2 m above the shop. Such a row is
+    // raised until its shutters fit (what the map says of heights is a guess for most of them)
+    if (landKind && (o.k === 0 || (o.k === 2 && st === S2.SHOPS) || (o.k === 5 && st === S5.SHOPS))) {
+      const wt = o.ring ? o.H : form(o.k, st, o.s, o.L, o.W, o.H).wt;
+      if (wt >= 5.2 && wt < 6.3) ((o.H += 6.4 + 0.5 * hash(o.s, 33) - wt), (o.low = true));
+    }
     if (o.k === 1 && st === S1.STILT && deep > TALL) st = S1.HALF; // on a cliff walls stand below, not posts
     if (landKind && o.k === 5 && (st === S5.MARKET || st === S5.BARN)) o.H = Math.min(o.H, 4.4 + 0.9 * hash(o.s, 26));
     if (o.ring) {

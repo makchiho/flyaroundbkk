@@ -103,7 +103,7 @@ export function update(eye, up) {
   if (at && at.distanceTo(eye) < 12) return;
   at = (at || new THREE.Vector3()).copy(eye);
   const near = [],
-    reach = Q.near < 2000 ? REACH * 0.6 : REACH;
+    reach = Q.slim ? REACH * 0.6 : REACH;
   if (up < 500)
     for (const c of sets.values())
       for (let i = 0; i < c.a.length; i += 5) {

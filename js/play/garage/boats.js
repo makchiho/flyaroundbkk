@@ -162,8 +162,8 @@ function speedboat() {
   for (const z of [0.45, -0.45]) {
     b.ink(STEEL, K.chrome).tube([[-0.6, 0.3, z], [-0.6, 0.84, z]], 0.045, 10); // prettier-ignore
     b.ink([0.62, 0.58, 0.5], K.vinyl).soft(-0.6, 0.91, z, 0.48, 0.13, 0.5, 0.045);
-    b.put([-0.85, 1.2, z], [0, 0.14, 0], null, (m) => m.soft(0, 0, 0, 0.11, 0.52, 0.48, 0.045));
-    b.ink(BODY, K.vinyl).put([-0.842, 1.2, z], [0, 0.14, 0], null, (m) => m.soft(0, 0, 0, 0.115, 0.4, 0.2, 0.03));
+    b.put([-0.845, 1.13, z], [0, 0.14, 0], null, (m) => m.soft(0, 0, 0, 0.1, 0.36, 0.48, 0.045));
+    b.ink(BODY, K.vinyl).put([-0.837, 1.13, z], [0, 0.14, 0], null, (m) => m.soft(0, 0, 0, 0.105, 0.26, 0.2, 0.03));
   }
   // console across the bows' end of the cockpit
   b.ink(WHITE, K.flat);
