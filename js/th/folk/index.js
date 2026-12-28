@@ -473,7 +473,13 @@ function ready(p) {
   if (p.a && p.mode > 2.5 && p.mode < 3.5) p.seat = p.high ?? STOOL;
   p.drawn = !!painted?.takes(p);
   if (p.drawn) close?.forget(p);
-  p.stir = new Stir(p, p.fit?.look ?? { sex: p.who.sex }, p.who.size * 1.7, p.drawn ? painted.rest(p) : null);
+  p.stir = new Stir(
+    p,
+    p.fit?.look ?? { sex: p.who.sex },
+    p.who.size * 1.7,
+    p.drawn ? painted.rest(p) : null,
+    p.drawn ? painted.front(p) : 0,
+  );
   p.body = p.stir.poser;
 }
 

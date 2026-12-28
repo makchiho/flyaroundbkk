@@ -24,6 +24,8 @@ const HAIR = {
   FOOT = { flats: 'flat', sneakers: 'trainer', sandals: 'sandal', boots: 'leather', leather: 'leather', none: 'bare', 'football boots': 'trainer' }, // prettier-ignore
   PAT = { plain: 0, stripe: 1, check: 2, flower: 3, denim: 4, band: 6, dot: 10, hem: 11 },
   HATS = { cap: 'cap', 'cap back to front': 'backcap', 'captain’s cap': 'cap', 'peaked cap': 'cap', 'straw hat': 'sun', 'knitted cap': 'bucket', helmet: 'cap', 'kapiyoh cap': 'kapiyoh', 'flying helmet': 'cap', 'likay headdress': 'crown' }; // prettier-ignore
+// whoever works with a bare chest in a story wears an old shirt here: everybody is dressed
+const WORN = ['5d6b7a', '7a6a52', '6b7359', '8a5a48'];
 const num = (kind, k, or) => N[kind][k] ?? N[kind][or] ?? 0;
 /** the number that decides which of the painted figures somebody has (figure() in js/th/folk/model.js rolls with it): the same wherever they are
  * put, and one of their own age. The old, above 60, are told by their row */
@@ -72,7 +74,7 @@ export function body(id, look = {}) {
     num('head', child ? 'child' : old ? 'elder' : she ? 'lady' : fat > 0.4 ? 'broad' : 'man') + 16 * num('hair', monk ? 'shaved' : HAIR[hair[0]], 'crop') + 256 * num('trunk', waist, 'tee') + 4096 * (collar ? num('collar', collar) : monk ? num('collar', 'sash') : NO) + 32768 * (hat ? num('hat', HATS[hat[0]]) : NO),
     num('arm', arm, 'tee') + 8 * num('arm', monk ? 'robe' : arm, 'tee') + 64 * num('hand', 'easy') + 256 * num('hand', 'easy') + 1024 * num('leg', leg, 'straight') + 16384 * num('skirt', skirt, 'seat') + 262144 * num('foot', FOOT[shoes[0]], 'sandal'),
     (gear ? num('gear', gear) : NO) + 8 * NO + 1024 * (PAT[pat] ?? 0) + 16384 * (low[0] === 'jeans' ? PAT.denim : low[0] === 'sarong' ? PAT.hem : 0) + (has('dark glasses') ? 2 * 2097152 : 0),
-    pack(hex(trim)), pack(hex(top[1])), pack(hex(low[1])), pack(hex(apron?.[1] ?? bag?.[1] ?? '3a3f4a')), pack(hex(hat?.[1] ?? (hat?.[0] === 'straw hat' ? 'd3bb84' : '22242a'))),
+    pack(hex(trim)), pack(hex(top[1] || pickOf(WORN, 6))), pack(hex(low[1])), pack(hex(apron?.[1] ?? bag?.[1] ?? '3a3f4a')), pack(hex(hat?.[1] ?? (hat?.[0] === 'straw hat' ? 'd3bb84' : '22242a'))),
     pack(hex(look.skin ?? 'b68b6c')), pack(hex(hair[1])), pack(hex(shoes[1] ?? '26272b')),
     q(((tall - 0.55) / 0.65) * 255, 255) + 256 * q((fat + 1) * 127.5, 255) + 65536 * (q((child ? 0.35 : she ? 0.9 : 0.1) * 15, 15) + 16 * years),
   ]; // prettier-ignore

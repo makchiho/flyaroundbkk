@@ -18,6 +18,10 @@ Kind 1: breaks the game or the picture. 2: one sees at once that something is wr
 | the same | a child does not show: map, count, close, point, take, shout | 2 | open, mine |
 | the same | bow, smile, wink, raise, pick, press and the ghost dances hardly differ from standing | 3 | to look at in motion; the ghosts belong to Dan Sai |
 | the same, 5 m away | the coarser figure of the old lady has torn knees when she sits, whole ones close by | 3 | open, mine |
+| from `sukhothai`: Ta Tan and Uncle Kluea close by | white patches through the closed shirt; both hands or a forearm sunk into the belly of the older man | 2 | mended: js/th/folk/drawn.js (`uMend`), js/th/folk/model.js (`frontOf`), js/th/folk/stir.js (`round`) |
+| the same | who works bare-chested in a story wore a black shirt | 3 | mended: an old shirt in a quiet colour |
+| from `player-phone`: Pa Jaem in close-up on a phone | a coarse face without eyes | 1 | mended by `heads`; seen again on a phone page in the open, not in the scene itself |
+| Pa Jaem writing | the hands lie at the thighs, no pen or pad | 3 | open, mine |
 | a full market street for a film | somebody close before the lens dissolves in dots | 3 | as it is meant: they would cover the player |
 
 Not played yet: the other 84 of the cast close by, the real scenes with tools/dev/missions/live.cjs, any of this on a
