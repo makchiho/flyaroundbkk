@@ -146,7 +146,7 @@ export default [
     after: ['east/elephants'],
     at: 'pattaya-pier',
     who: 'jood',
-    minutes: 5,
+    minutes: 4,
     online: { n: [1, 6], how: 'versus' },
     items: ['chonburi'],
     gives: { baht: 1300, car: 'jetski', stamp: 'pattaya' },
