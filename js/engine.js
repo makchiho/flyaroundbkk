@@ -48,6 +48,7 @@ export const G = {
   uNight: v(0),
   uTime: v(0),
   uLitP: v(0.6),
+  uShops: v(new V4(0.7, 0.7, 0.7, 0)), // which shops are open: js/shade/opening.js
   uAfar: v(0), // 1 out in the country, over 40 km from the middle of Bangkok
   uFrame: v(0),
   uWet: v(0),
