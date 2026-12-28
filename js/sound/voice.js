@@ -171,8 +171,12 @@ const curve =
   (q) =>
     q < 0.45 ? mix(a, b, q / 0.45) : mix(b, c, (q - 0.45) / 0.55);
 // Somebody talks for about `sec` seconds: phrases of a few syllables in Thai tones, with the little closing syllable that politeness asks
-// for. who: man | woman | child; mood: 0 tired .. 1 excited. -> Float32Array
-export function talk(sr, r, { sec = 3, who = 'woman', mood = 0.5, polite = 0.6, base, pace = 1, soft = 0.35 } = {}) {
+// for. who: man | woman | child; mood: 0 tired .. 1 excited; full: the last word ends with `sec`. -> Float32Array
+export function talk(
+  sr,
+  r,
+  { sec = 3, who = 'woman', mood = 0.5, polite = 0.6, base, pace = 1, soft = 0.35, full = false } = {},
+) {
   const T = new Tracks(sec + 0.4, 120),
     mid = base || { man: 118, woman: 205, child: 285 }[who] * pow(2, r.to(-2, 2) / 12) * (0.94 + 0.12 * mood),
     wide = 0.7 + 0.6 * mood,
@@ -229,7 +233,9 @@ export function talk(sr, r, { sec = 3, who = 'woman', mood = 0.5, polite = 0.6, 
     t += len;
     if (--left === 0) {
       left = all = r.int(3, 10);
-      t += r.to(0.18, 0.75) * (1.3 - 0.6 * mood);
+      const rest = r.to(0.18, 0.75) * (1.3 - 0.6 * mood);
+      // full: up to the end, no silence there
+      if (!full || t + rest < sec - 0.5) t += rest;
     }
   }
   for (const [k, s] of [['f0', 0.012], ['f1', 0.011], ['f2', 0.012], ['f3', 0.012], ['voice', 0.006], ['breath', 0.006], ['hiss', 0.003]]) T.smooth(k, s); // prettier-ignore
