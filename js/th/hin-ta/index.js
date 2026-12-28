@@ -1,5 +1,6 @@
 // The Grandfather Rock on Samui: rounded granite by the sea, the way down to it, and the lane where caramel is stirred. Outline of the rocks and the
 // ways: the open map (OpenStreetMap, Overture). Shape and size of single rocks, shops and signs are made up; the stone itself is only a weathered pillar.
+import { groups } from '../groups.js';
 import { granite } from '../granite.js';
 import { rocks } from '../karst.js';
 import { foam, longtail, palms, shack, walkway } from '../andaman.js';
@@ -33,7 +34,7 @@ export function* build(P) {
   });
   // ---- the lane of the caramel ----
   const SHOPS = [[1, 1, 'shop', ['กาละแมสมุย', 'KALAMAE COCONUT CARAMEL']], [2, -1, 'bar', ['มะพร้าวเย็น', 'COLD COCONUTS']], [3, 1, 'food', ['ร้านป้าแจ๋ว', 'SOM TAM & GRILL']], [4, -1, 'shop', ['ของฝากเกาะสมุย', 'SAMUI SOUVENIRS']], [5, 1, 'shop', ['กาละแมกวนสด', 'FRESH KALAMAE']]]; // prettier-ignore
-  P.part('shops', { near: 130, close: 22 }, (g) => {
+  groups(P, 'shops', { near: 130, close: 22, within: 14 }, (g) => {
     SHOPS.forEach(([i, side, kind, sign], k) => {
       const a = LANE[i - 1], b = LANE[i], l = hypot(b[0] - a[0], b[1] - a[1]), n = [(-(b[1] - a[1]) / l) * side, ((b[0] - a[0]) / l) * side], x = (a[0] + b[0]) / 2 + n[0] * 3.4, z = (a[1] + b[1]) / 2 + n[1] * 3.4; // prettier-ignore
       g.at(x, P.ground(x, z) + 0.05, z, (atan2(-n[0], -n[1]) * 180) / PI, 1, (g) => shack(P, g, kind, { w: 6.4, d: 4.2, sign, seed: 30 + k }));

@@ -11,17 +11,17 @@ export default [
     ],
     at: 'salong-low',
     who: 'ami',
-    minutes: 8,
+    minutes: 4,
     items: ['chiangrai'],
     gives: { baht: 600, stamp: 'mae-salong', outfit: 'tea-hat' },
     steps: [
       meet('ami', 'salong-low', ['คืนกระติกให้อาหมี่ที่ไร่ชา', 'Return the flask to A-Mi in the tea hills'], [
         ['ami', 'กระติกพ่อ! พ่อสอนฉันขับรถด้วยใบนี้', 'Dad’s flask! He taught me to drive with it.', { act: 'take' }],
-        ['ami', 'รินชาจนเต็ม วางบนคอนโซล ขับขึ้นแม่สลอง หกเมื่อไหร่ เริ่มใหม่', 'Fill a cup, stand it on the dash, drive up to Mae Salong. Spill, start over.'],
+        ['ami', 'รินชาจนเต็ม วางบนคอนโซล ขับไปโรงชาของพ่อ หกเมื่อไหร่ เริ่มใหม่', 'Fill a cup, stand it on the dash, drive to Dad’s tea house. Spill, start over.'],
         ['ami', 'ฉันสอบตกสี่สิบรอบ ตอนนี้ขนชาส่งทั้งดอย เธอลองไหม', 'I failed forty times. Now I haul for the whole mountain. Want a go?', { look: 'you' }],
-      ], { scene: { hour: 7, sky: 'haze' } }), // prettier-ignore
+      ], { scene: { hour: 6.75, sky: 'haze' } }), // prettier-ignore
       ride('pickup', 'salong-truck', { as: 'tea', with: 'ami' }),
-      go('salong-top', { by: 'pickup', carry: 'tea', r: 16, goal: ['ขับขึ้นแม่สลอง อย่าให้ชาหก', 'Up to Mae Salong. Don’t spill the tea.'], music: 'mountain', talk: [
+      go('salong-yard', { by: 'pickup', carry: 'tea', r: 16, goal: ['ขับไปโรงชา อย่าให้ชาหก', 'To the tea house. Don’t spill the tea.'], music: 'mountain', talk: [
         [['ami', 'มองไกล ๆ มือเบา ๆ รถมันไปตามตา', 'Look far, hold light. The car goes where you look.', { at: 0.1 }]],
         [
           ['ami', 'คนถามว่าชุดนี้ใส่ให้นักท่องเที่ยวดูเหรอ', 'People ask if I wear this for the tourists.', { at: 0.4 }],
@@ -29,10 +29,14 @@ export default [
         ],
         [['ami', 'โค้งสุดท้าย พ่อเรียกว่าโค้งขอโทษ', 'Last bend. Dad called this one the Apology.', { at: 0.8 }]],
       ], oops: { spill: ['ชาอู่หลงบนคอนโซล รอบที่หนึ่งในสี่สิบ', 'Oolong on the dashboard. One down, thirty-nine to go.'] } }), // prettier-ignore
-      say(
+      scene(
+        { at: 'salong-terrace', cast: { ami: [0.9, 1.5, 200, 'lean'] }, you: [-0.5, 0.9, 20], hour: 7.1, quick: 8, music: 'wonder', shots: {
+          0: ['spot', [-5.5, -5.5, 2.3], [3, 12, 0.2], 46, 0.7], 1: ['two', 'ami', 'you'], 2: ['spot', [-1.9, -2.7, 2], [1.4, 9, -0.6], 50, 0.5],
+        } },
         ['ami', '(ดื่มรวดเดียว) ...ไม่หกสักหยด', '(drinks it in one) ...Not a drop.'],
         ['ami', 'พ่อว่าถ้าเจอคนขับแบบนี้ ให้เขายืมรถได้', 'Dad said: if you meet someone who drives like that, lend them the car.'],
-      ),
+        ['ami', 'แถวล่างสุดนั่นยายปลูก ปีนี้แปดสิบสอง ยังเก็บเองอยู่', 'Gran planted that lowest row. She’s eighty-two and still picks it herself.', { act: 'point' }],
+      ), // prettier-ignore
     ],
   }),
   side({

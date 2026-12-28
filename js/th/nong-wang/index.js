@@ -116,7 +116,7 @@ function* storey(g, i) {
   // cornice, and the ledge people walk on above it
   const o = i === 8 ? 0.7 : 0.95, c = min(1.1, h * 0.22); // prettier-ignore
   white(g).push().move(0, top - c, 0).courses(square(2 * a), [[0, 0], [0.12, c * 0.08], [0.12, c * 0.2], [0.04, c * 0.24], [0.1, c * 0.4], [0.45, c * 0.62, 0.8], [0.6, c * 0.68], [0.6, c * 0.76], [o, c * 0.86], [o, c]], { lid: false }).pop(); // prettier-ignore
-  g.ink('marble', 0xd8cfc0, { age: 0.25 }).ring(4, (g) => { const p = up - (i < 8 ? T : 0), b = a + o; g.quad([-b, top, b], [b, top, b], [p, top, p], [-p, top, p]); }); // prettier-ignore
+  g.ink('marble', 0xd8cfc0, { age: 0.25 }).ring(4, (g) => { const p = up - (i < 8 ? T : 0), b = a + o, y = top + 0.01; g.quad([-b, y, b], [b, y, b], [p, y, p], [-p, y, p]); }); // prettier-ignore
   if (g.level) g.ring(4, (g) => petals(g.push().move(0, top - c * 0.98, 0), 0, a + 0.1, big ? 0.62 : 0.5) && g.pop());
   balustrade(g, a + o - 0.22, 0, top, 0.9);
   yield;

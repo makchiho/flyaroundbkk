@@ -1,4 +1,5 @@
 // Renderer: tile streaming, cached sun shadows, sky, river mirror and the post chain.
+import { learn, measure, sparing as inStretches } from './stretch.js';
 import * as ME from './engine.js'; // this file as others see it
 import { grab, blob, again as retry } from './data.js';
 import * as THREE from 'three';
@@ -28,6 +29,8 @@ import { O, home, leaving, toCountry } from './land/frame.js';
 import { away } from './shade/low.js';
 import { BLEND, GRID, OLD, flat, within } from './border.js';
 import { HALF, around, begin, country, own, past, wanted } from './country.js';
+import { turns } from './turns.js';
+import { sparing } from './upload.js';
 import { follow as horizon, leave, off as frameOff, KEEP as FARKEEP } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
@@ -233,7 +236,21 @@ const warmed = new WeakSet(),
 const wanting = new Map(); // material -> what waits for it, and the layers it belongs to
 export const stages = []; // scenes that are drawn apart from the city and want their shaders made ready as well
 const twin = new WeakMap(),
-  crowd = []; // everything in a scene, used again every frame
+  crowd = [], // everything in a scene, used again every frame
+  met = [], // everything in all of them and what it wore at the last look. As long as nothing has come, gone or changed its clothes ...
+  wore = [];
+let news = true; // ... nobody need look
+for (const k of ['add', 'remove']) {
+  const was = THREE.Object3D.prototype[k];
+  THREE.Object3D.prototype[k] = function (...o) {
+    news = true;
+    return was.apply(this, o);
+  };
+}
+const same = () => {
+  for (let i = 0; i < met.length; i++) if (met[i].material !== wore[i]) return false;
+  return true;
+};
 // More that is new than one frame hands over: out of the picture as well until its turn comes -> its layers
 const queued = new Map();
 // The programs of the generated houses are needed wherever one goes. three.js throws a program away with the last material that uses it, which
@@ -255,7 +272,11 @@ const street = ({ x, z, y = 0 }) => home() && y < 200 && within(x - 8000, -z - 8
 const town = ({ x, z }) => Q.slim && !Q.keen && home() && high < 1500 && within(x - 9000, -z - 9000, 18000);
 const BEYOND = /^(land|sea|stones|boulders|folk things|(plants|woods|close) \w+)$/;
 function warm(most = 1) {
-  let n = 0;
+  let n = 0,
+    over = false;
+  if (!news && !queued.size && !wanting.size && same()) return 0;
+  news = false;
+  met.length = wore.length = 0;
   const city = inside();
   for (const [o, mask] of queued) if (!o.layers.mask) o.layers.mask = mask;
   queued.clear();
@@ -267,6 +288,8 @@ function warm(most = 1) {
         m = o.material,
         own = o.children;
       for (let k = 0; k < own.length; k++) crowd[size++] = own[k];
+      met.push(o);
+      wore.push(m);
       if (!m || !m.isShaderMaterial) continue;
       if (warmed.has(m)) {
         const w = wanting.get(twin.get(m) || m);
@@ -274,6 +297,7 @@ function warm(most = 1) {
         continue;
       }
       if (n >= most || (city && BEYOND.test(o.name))) {
+        over = true;
         if (!Q.keen && o.layers.mask) (queued.set(o, o.layers.mask), (o.layers.mask = 0));
         continue;
       }
@@ -302,6 +326,7 @@ function warm(most = 1) {
     }
     crowd.length = size; // keeps nothing that has left
   }
+  news ||= over;
   let shown = 0; // the first drawing with a program costs time once more: two a frame, except behind the loading screen
   for (const [m, w] of wanting) {
     if (shown >= 2 && !Q.early && !Q.blind && !Q.keen) break;
@@ -572,17 +597,26 @@ function sendAhead(most = 2e6) {
   }
   renderer.setRenderTarget(was);
 }
+// Large shapes of which only the stretches in sight are drawn: js/stretch.js. Looked at one by one, for their shaders must not move the corners
+const LONG = new Set(
+  'hero solids,hero walls,cell poly,cell slab,cell deck,cell road,far deck,far road,landmark,stadium,stadium near,lumphini banks,lumphini far'.split(
+    ',',
+  ),
+);
 const add = (g, m, sm, ro = 0, name = '') => {
   const a = new THREE.Mesh(g, m);
   a.name = name;
   a.matrixAutoUpdate = false;
   a.renderOrder = ro;
+  const long = LONG.has(name);
+  if (long) (measure(g), inStretches(a));
   scene.add(a);
   let b = null;
   if (sm) {
     b = new THREE.Mesh(g, sm);
     b.name = name;
     b.matrixAutoUpdate = false;
+    if (long) inStretches(b);
     shadowScene.add(b);
   }
   return { a, b, g };
@@ -678,6 +712,7 @@ export function thin(o, steps = [0.4, 1.2, 3.6], kept = false) {
       q.setIndex(new THREE.BufferAttribute(l.index, 1));
       q.boundingSphere = g.boundingSphere;
       q.boundingBox = g.boundingBox;
+      if (Object.hasOwn(o.a, 'onBeforeRender')) measure(q);
       frugal(q, true);
       if (i) o.steps.push([steps[i - 1], q]);
       else {
@@ -1245,14 +1280,19 @@ export function fetchAhead(x, z, look = null, much = 6) {
   }
 }
 // among: how many come at the same time at the start, for js/static.js
+let lastNo = 0;
 function unpack(w, k, raw, among) {
+  // A number, and not the square's name: one that is let go of while it is on its way may be asked for again, and of the same worker. The late half
+  // was then taken for the whole, and the answer to the second question found nobody
+  const no = ++lastNo;
   w.k = k;
+  w.no = no;
   w.did = (w.did || 0) + 1;
   busy++;
   const f = {};
   files.set(k, f);
-  (w.tiles ??= new Map()).set(k, f); // what it has begun and not finished
-  w.postMessage({ id: k, url: tileURL(k), raw, soon: soon(k), among }, raw ? [raw] : []);
+  (w.tiles ??= new Map()).set(no, f); // what it has begun and not finished
+  w.postMessage({ id: k, no, url: tileURL(k), raw, soon: soon(k), among }, raw ? [raw] : []);
 }
 // Which of the sixteen cells of a square the first picture needs: those in sight and those near by, which throw shadows into it. The others
 // come while it is being drawn, for they are half of the work and more; what stands further off than DEEP is a skyline over the roofs, as it is
@@ -1262,6 +1302,7 @@ let opening = null;
 const facing = new V3();
 // Where a jump ends it is those within CLOSE of the feet: there everything else follows at once
 const CLOSE = 600;
+let landedAt = -1e9;
 let landing = null; // the place in the scene, as long as the screen of a jump stands
 function soon(k) {
   if (landing) {
@@ -1338,6 +1379,7 @@ export function stream(eye, focus) {
   want.sort((a, b) => a[0] - b[0]);
   landing = Q.landing ? { x: px, z: pz } : null;
   hooks.landing = !!landing;
+  if (landing) landedAt = performance.now();
   stat.want = want.length;
   stat.first = Math.max(stat.first, want.length + files.size); // some may be under way since before the first turn (fetchAhead)
   if (landing) {
@@ -1488,7 +1530,10 @@ function hand() {
   return w || workers.length >= crew() ? w : another();
 }
 function another() {
-  const w = new Worker(new URL('js/worker.js', document.baseURI), { type: 'module' });
+  const w = new Worker(new URL('js/worker.js', document.baseURI), {
+    type: 'module',
+    name: Q.slim ? 'squares, phone' : 'squares',
+  });
   w.onmessage = onTile;
   w.onerror = (e) => console.error('worker', e.message);
   workers.push(w);
@@ -1522,8 +1567,8 @@ function dismiss() {
 }
 function onTile(e) {
   const w = e.target,
-    k = e.data.id;
-  const f = (e.data.cells || e.data.err) && w.tiles?.get(k);
+    { id: k, no } = e.data;
+  const f = no && w.tiles.get(no);
   if (!f) {
     const f = w.got.shift();
     if (!w.got.length) w.k = null;
@@ -1533,8 +1578,8 @@ function onTile(e) {
   }
   // after the first part of a square the worker is free for another one: two workers would wait for ever with two squares half done
   const { which, more } = e.data;
-  if (w.k === k) w.k = null;
-  if (!more) (w.tiles.delete(k), busy--);
+  if (w.no === no) w.k = w.no = null;
+  if (!more) (w.tiles.delete(no), busy--);
   else if (!opening) w.postMessage({ rest: true });
   if (e.data.err) {
     console.error('tile', k, e.data.err);
@@ -1618,7 +1663,7 @@ function ownFar(eye, reach) {
     ours.sheets = [];
     ours.parts = 0;
     ours.gone = true;
-  } else if (ours.gone && !ours.worker && d < reach) {
+  } else if (ours.gone && !ours.worker && d < reach && !Q.landing) {
     const w = (ours.worker = new Worker(new URL('js/static.js?far', document.baseURI), { type: 'module', name: 'static' })),
       done = () => {
         w.terminate();
@@ -2109,6 +2154,10 @@ export async function init(canvas, small, listed) {
       await new Promise((r) => setTimeout(r, 1500));
     }
   unbind(renderer.getContext());
+  learn(renderer.getContext());
+  turns.on = Q.slim;
+  // for a while after a jump the squares and the land round the feet come before the rails, the roadside and the people's clothes
+  turns.first = () => performance.now() - landedAt < 15000 && (workers.some((w) => w.k || w.tiles?.size) || !!land.busy?.());
   renderer.autoClear = false;
   renderer.info.autoReset = false;
   renderer.sortObjects = true;
@@ -2729,6 +2778,7 @@ export function frame(dt, focus, dist) {
   U.uEye.value.copy(e);
   sheetFrom(e);
   renderer.info.reset();
+  sparing(renderer);
   stats?.tick();
   high = e.y - land.at(e.x, e.z);
   if (country.on && streetM) {

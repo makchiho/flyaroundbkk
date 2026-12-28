@@ -16,7 +16,7 @@ import * as yaowarat from './yaowarat/index.js';
 import * as shrewsbury from './shrewsbury/index.js';
 import { hero, raise } from '../hero/index.js';
 import { Kit } from '../hero/kit.js';
-import { guard, from, hooks, making, places } from '../hooks.js';
+import { guard, from, hooks, making, places, resting } from '../hooks.js';
 import { home } from '../land/frame.js';
 import { Q } from '../engine.js';
 export const sites = {
@@ -58,7 +58,7 @@ making.push((x, z, reach) =>
     ? Object.keys(sites).filter((n) => {
         const { at, range } = sites[n],
           d = at && Math.hypot(at[0] - x, at[1] + z);
-        return d < Math.min(range, reach + 600) && (todo.has(n) || (hero.kits[n] && !hero.kits[n].stat));
+        return d < Math.min(range, reach + 600) && !resting(n) && (todo.has(n) || (hero.kits[n] && !hero.kits[n].stat));
       }).length
     : 0,
 );

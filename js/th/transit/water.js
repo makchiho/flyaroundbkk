@@ -18,6 +18,7 @@ export const TRADES = {
   fast: { model: 'ferry', round: 75, top: 14, every: 3600, dwell: 300, stay: 700, right: 60, turn: 300, colours: [L.purple, L.night], th: 'เรือเร็วโดยสาร', en: 'Fast ferry' }, // prettier-ignore
   tail: { model: 'tail', alone: true, round: 18, top: 9, every: 1500, dwell: 120, stay: 300, right: 10, turn: 70, colours: [L.sky, L.jade, L.coral], th: 'เรือหางยาว', en: 'Long-tail boat' }, // prettier-ignore
   speed: { model: 'speed', round: 26, top: 15.5, every: 1800, dwell: 200, stay: 420, right: 30, turn: 140, colours: [L.coral, L.sky, L.yellow, L.jade], th: 'สปีดโบ๊ท', en: 'Speedboat' }, // prettier-ignore
+  raft: { model: 'raft', alone: true, round: 8, top: 1.6, every: 600, dwell: 60, stay: 70, right: 0, turn: 24, step: 9, colours: [L.jade], th: 'แพไม้ไผ่', en: 'Bamboo raft' }, // prettier-ignore
 };
 export { HEAD, BERTH };
 export const RAMP = 6.4; // the bow ramp of a car ferry
@@ -278,7 +279,8 @@ export class Voyage {
         [c, s],
       ]; // bow to the land, and out again backwards
     }
-    const through = q.i > 0 && q.i < this.stations.length - 1,
+    // (a raft has no room to turn: it goes down bow first and comes back stern first)
+    const through = (q.i > 0 && q.i < this.stations.length - 1) || this.kind === 'raft',
       k = through ? way : 1,
       t = [q.t[0] * k, q.t[1] * k];
     return [t, t];
@@ -288,7 +290,7 @@ export class Voyage {
   way(way) {
     const B = this.base,
       { right, turn, round } = this.trade,
-      step = B.len > 25000 ? 160 : Math.min(40, B.len / 8),
+      step = this.trade.step ?? (B.len > 25000 ? 160 : Math.min(40, B.len / 8)),
       S = way > 0 ? this.stations : [...this.stations].reverse(),
       E = [],
       N = [],
@@ -432,7 +434,8 @@ export class Voyage {
     out.E = P[0];
     out.N = P[1];
     out.a = Math.atan2(P[3], P[2]);
-    out.astern = false;
+    out.astern = this.kind === 'raft' && way < 0;
+    if (out.astern) out.a += Math.PI;
     if (this.kind === 'car') {
       // out from the ramp backwards, then she swings round
       const r = this.trade.turn;

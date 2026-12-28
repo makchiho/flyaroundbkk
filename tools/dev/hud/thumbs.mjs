@@ -25,6 +25,19 @@ async function look(where) {
   const L = await p.evaluate(
     ([LEAST, insets]) => {
       const out = [];
+      // two that lie on each other: one of them is hit by mistake
+      const V = [...document.querySelectorAll('#hud button')].filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })), // prettier-ignore
+        call = (e) => (e.textContent.trim() || e.getAttribute('aria-label') || e.className).slice(0, 30);
+      V.forEach((e, i) => {
+        const a = e.getBoundingClientRect();
+        for (const f of V.slice(i + 1)) {
+          const c = f.getBoundingClientRect(),
+            [l, r, t, u] = [Math.max(a.left, c.left), Math.min(a.right, c.right), Math.max(a.top, c.top), Math.min(a.bottom, c.bottom)]; // prettier-ignore
+          if (r - l < 5 || u - t < 5) continue;
+          const top = document.elementFromPoint((l + r) / 2, (t + u) / 2);
+          if (e.contains(top) || f.contains(top)) out.push([call(e), `lies on "${call(f)}"`]);
+        }
+      });
       for (const e of document.querySelectorAll('button, a[href], input, select, [role=button], [role=radio], [role=option]')) {
         if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
         let r = e.getBoundingClientRect();
@@ -85,6 +98,22 @@ await look('wheel');
 await p.evaluate(() => (T.over(), T.play.enter('foot', { x: T.play.me.x, z: T.play.me.z, again: true, sudden: true })));
 await wait(30); // the buttons come one after the other (js/play/hud/first.js)
 await look('foot');
+// at a table there are two offers, one of them with long words
+await p.evaluate(() => {
+  const o = { id: 'eat', d: 0, go() {}, also: { by: 'jump', en: 'Stand up', th: 'ลุกขึ้น' } };
+  Object.assign(o, { en: 'Eat', th: 'กิน' });
+  window.LONG = () => Object.assign(o, { id: 'eat-long', en: 'Roast pork and coffee, 80 baht' });
+  T.own = Object.getOwnPropertyDescriptor(T.play, 'offer');
+  Object.defineProperty(T.play, 'offer', { get: () => o, set() {}, configurable: true });
+});
+await wait(4);
+await look('table');
+await p.evaluate(() => void LONG());
+await wait(4);
+await look('table, long words');
+if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+await p.evaluate(() => void (delete T.play.offer, T.own && Object.defineProperty(T.play, 'offer', T.own)));
+await wait(2);
 const menu = p.locator('.h-menu');
 await menu.tap();
 await wait(2);
@@ -103,6 +132,29 @@ for (const name of pages) {
   else if (!(await p.locator('nav button', { hasText: 'Settings' }).first().isVisible())) await menu.tap({ timeout: 4000 }).catch(() => {}); // prettier-ignore
   await wait(1);
 }
+// in the air, with a place to fly to
+await p.goto(url, { waitUntil: 'commit' });
+await p.waitForSelector('#load.done', { state: 'attached' });
+await wait(4);
+await p.locator('#go [data-t=fly]').tap();
+await p.waitForFunction(() => document.querySelector('.h-task.on'), null, { polling: 400 });
+await wait(2);
+await look('air');
+if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.png', '-air.png') });
+// the first story begins in a tuk-tuk that flies by itself: how to steer is said, and a finger takes it over
+await p.goto(url, { waitUntil: 'commit' });
+await p.waitForSelector('#load.done', { state: 'attached' });
+await wait(4);
+await p.evaluate(async () => (window.B = (await import(new URL('js/mods.js', document.baseURI).href)).mods.bird.state) && 0);
+await p.locator('#go [data-t=story], #go .card, #go button').first().tap();
+await p.waitForFunction(() => document.querySelector('.h-task.on')?.innerText.trim(), null, { polling: 400 });
+await look('story in the air');
+const finger = (type, n) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 120 + n * 12, y: side ? 200 : 420, id: 1 }] }); // prettier-ignore
+await finger('touchStart', 0);
+for (let n = 1; n < 6; n++) (await finger('touchMove', n), await wait(0.4));
+await finger('touchEnd');
+await wait(2);
+if (await p.evaluate(() => B.auto)) faults.add('story in the air: a finger on the picture does not take over the steering');
 await b.close();
 console.log(faults.size ? `thumbs: ${faults.size} of ${all} are wrong` : `thumbs ok, ${all} things to touch`);
 process.exit(faults.size ? 1 : 0);
