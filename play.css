@@ -238,7 +238,9 @@
 }
 .h-task .h-quit {
   display: none;
+  min-width: 48px;
   height: 44px;
+  text-align: right;
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-thickness: 1px;
@@ -292,7 +294,7 @@
   opacity: 0;
 }
 /* a passing word may stand before a lit sign or a white wall: a soft dark lies behind it, without an edge, and behind the names of places too */
-:is(.h-line, .h-ask, .h-caption)::before {
+:is(.h-line, .h-ask, .h-caption, #hud.air > .h-task)::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -310,7 +312,7 @@
 .h-line:empty::before {
   content: none;
 }
-:is(.h-line, .h-ask, .h-caption) {
+:is(.h-line, .h-ask, .h-caption, #hud.air > .h-task) {
   isolation: isolate;
 }
 .h-keys {
@@ -1679,7 +1681,7 @@
   }
 }
 /* a story may already be speaking over the opening flight: above the first words, and nothing else beside them */
-body:has(#go):not(.play, .fly) #hud > :is(.h-mini, .h-task, .h-turn, .h-menu, .h-photo, .h-say, .pads, .stick) {
+body:has(#go):not(.play, .fly, .story) #hud > :is(.h-mini, .h-task, .h-turn, .h-menu, .h-photo, .h-say, .pads, .stick) {
   opacity: 0;
   visibility: hidden;
 }
@@ -2955,6 +2957,13 @@ body:has(#go) #fly {
     bottom: 44px;
   }
 }
+/* upright, under the small map, which comes along */
+@media (max-width: 480px) and (min-height: 481px) {
+  .fly #hint {
+    top: calc(max(14px, env(safe-area-inset-top)) + 134px);
+    bottom: auto;
+  }
+}
 /* four words are the beginning; the page's own advice would be a fifth */
 body:has(#go):not(.play, .fly) #hint {
   visibility: hidden;
@@ -3129,12 +3138,21 @@ body:has(#go .chosen) {
   }
 }
 
+/* the small map waits until the start has faded */
+body:has(#go):not(.story) #hud.air > .h-mini {
+  opacity: 0;
+}
+/* while the page says how one steers, no goal is named yet (js/play/hud/tour.js) */
+body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
+  opacity: 0;
+}
+
 /* ---- the first minute (js/play/hud/first.js): one thing at a time, and no button that nobody has explained ---- */
 #hud > :is(.h-road, .h-photo, .h-mini, .h-menu, .h-top) {
   transition: opacity 0.8s;
 }
 #hud.first > :is(.h-road, .h-caption, .h-top, .h-photo, .h-tuk, .h-say, .h-radio),
-#hud.first:not(.driving) > .h-mini {
+#hud.first:not(.driving, .air) > .h-mini {
   opacity: 0;
   visibility: hidden !important;
 }

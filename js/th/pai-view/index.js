@@ -5,6 +5,7 @@ import { stall, stilt } from '../kit/houses.js';
 import { roof } from '../kit/roof.js';
 import { dice } from '../kit/ruins.js';
 import { caneLantern, lanternStrings } from '../lanna/index.js';
+import { swing } from './swing.js';
 import { place } from './place.js';
 export { place };
 const { PI, sin, cos } = Math;
@@ -47,10 +48,12 @@ export function build(P) {
     for (const [x, l] of [[18.8, 1.5], [19.9, 0.7], [21.3, 0.5], [22.9, 0.6], [24.2, 0.9], [25.3, 1.8]]) g.ink('leaf', 0x58782f).tube([[x, Y + 5.6, 50.1, 0.13], [x + 0.06, Y + 5.6 - l * 0.6, 50.15, 0.09], [x, Y + 5.6 - l, 50.12, 0.02]], 6); // prettier-ignore
     if (g.fine) for (let i = 0; i < 46; i++) g.ink('plain', i % 5 ? 0xc2467e : 0xf0e4ea).ball(18.7 + i * 0.147, Y + 5.6 + 0.19 * sin(i * 2.1), 50 + 0.19 * cos(i * 2.1), 0.06, 0.05, 0.06, 5); // prettier-ignore
   });
-  P.moves('swing', { at: [22, Y + 5.45, 50], far: 300 }, (g) => {
+  const plank = P.moves('swing', { at: [22, Y + 5.45, 50], far: 300 }, (g) => {
     g.ink('cloth', 0xcdbb92).both((g) => g.beam([1.1, 0, 0], [0.75, -4.7, 0], 0.045, 0.045));
     g.ink('teak', 0x8a6844, { age: 0.4 }).box(0, -4.76, 0, 1.8, 0.08, 0.5, { under: true });
   }, (o, t) => { o.rotation.x = 0.24 * sin((t * 1.44) % (2 * PI)) * (0.7 + 0.3 * sin((t * 0.11) % (2 * PI))); }); // prettier-ignore
+  const OFF = [22, 47.2], floor = P.ground(...OFF); // prettier-ignore
+  P.here((Q) => swing(Q, plank, { at: [22, Y + 5.45, 50], l: 4.68, off: OFF, floor }));
   // ---- by the road ----
   P.part('by the road', { near: 100 }, (g) => {
     g.at(-52, Y, 25.4, 252, 1, (g) => {
@@ -131,7 +134,9 @@ export function build(P) {
     ['teak', -56, 50, 17], ['jungle2', -50, 56, 19], ['angsana', 44, 46, 13, 5], ['shower', -44, 30, 8], ['trumpet', 16, 21.5, 8], ['banana', 142, -52, 4.6], ['banana', 144.5, -53, 4], ['banana', 194, -53, 4.4], ['mango', 158, -56, 10],
     ['bamboo', 212, -54, 12], ['young', 176, -58, 18], ['bamboo', 134, -46, 11], ['banana', 211, -34, 4.2],
   ]) P.tree(kind, x, z, h, wide ? { wide } : {});
-  P.seat([[-8, 0], [-4.4, 0], [4.4, 0], [8, 0]].flatMap(([x]) => [[x - 0.95, Y + 0.87, 53.6, 90], [x + 0.95, Y + 0.87, 53.6, -90]]).filter((_, i) => i % 3)); // prettier-ignore
+  const stools = [-8, -4.4, 4.4, 8].flatMap((x) => [[x - 0.95, Y + 0.87, 53.6, 90], [x + 0.95, Y + 0.87, 53.6, -90]]); // prettier-ignore
+  P.seat(stools.filter((_, i) => i % 3));
+  P.chairs(stools);
   P.crowd(-7, 38.6, 4, 1.6, { turn: 180 });
   P.crowd(4, 27, 5, 4);
   P.crowd(19, 44, 3, 1.4, { turn: 20 });

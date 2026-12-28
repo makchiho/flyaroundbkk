@@ -168,7 +168,7 @@ function point(s, p) {
   if (hypot(E - p[0], N - p[1]) < 700) {
     ((s.E = E), (s.N = N));
     // indoors and on terraces the floor lies above the land, and the roof is no floor
-    if (q.y > 0.5) ((s.y = o.y0 + q.y), (s.floor = true));
+    if (q.y > 0.5 || (q.y > 0 && bare(E, N) < o.y0 + q.y - 0.5)) ((s.y = o.y0 + q.y), (s.floor = true));
     // a bridge or a step under it is only told once one is near
     else s.deck = o.y0 + (q.y ?? 0);
   } else console.warn('mission place far from its point', s.point, E | 0, N | 0);
@@ -289,7 +289,7 @@ function move(to, o = {}) {
     b.flight.start(v, -yaw, 15, 0);
     return sense(0);
   }
-  const id = o.ride && RIDES[o.ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]);
+  const id = o.ride && RIDES[o.ride]?.ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]);
   named = lent = id ? o.ride : null;
   soared = 0;
   if (o.ride === 'paramotor' && wings) {
@@ -355,6 +355,8 @@ function actor(id, place, o = {}) {
     a = was ?? { id, tall: 1.62 };
   Object.assign(a, { E: p.E, N: p.N, y: p.y ?? null, yaw: o.yaw ?? p.yaw ?? atan2(me.E - p.E, me.N - p.N), pose: o.pose ?? null, with: false, stays: o.stays ?? true }); // prettier-ignore
   a.sits = sits(a.pose);
+  a.floor = !!p.floor;
+  a.on = p.point || p.deck !== undefined ? p : null; // the floor it stands on is not known yet
   a.kind = p.kind ?? o.kind;
   if (was) {
     a.api?.move(a.E, a.N, a.y, a.yaw);
@@ -981,7 +983,7 @@ function scene(spec, run) {
         (play.ride.put(x, y, z, PI / 2 - q.yaw), ([me.E, me.N, me.yaw] = [q.E, q.N, q.yaw]));
       else if (turned || hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60))
         move(q, { ride: me.ride?.name, yaw: turned ? q.yaw : undefined });
-    } else if (play.mode !== 'foot' || hypot(q.E - me.E, q.N - me.N) > 1) move(q, { ride: null, yaw: q.yaw });
+    } else if (play.mode !== 'foot' || hypot(q.E - me.E, q.N - me.N) > 1 || (q.y !== undefined && abs((me.y ?? q.y) - q.y) > 2.2)) move(q, { ride: null, yaw: q.yaw });
     if (spec.back) me.yaw = q.yaw;
     if (spec.you[3] === 'mud' && play.hero?.soil) play.hero.soil.mud = 0.8; // until the mission is over
   }
@@ -996,7 +998,7 @@ function scene(spec, run) {
         continue;
       }
       const a = actor(id, q, { yaw: q.yaw, pose: c[3], kind: at.kind });
-      if (a) ((a.extra = true), (a.on = at.point ? at : null));
+      if (a) ((a.extra = true), (a.on = at.point || at.deck !== undefined ? at : null));
     }
   }
   if (!at && play.mode === 'foot') apart(Object.keys(spec.cast ?? {}));
@@ -1287,7 +1289,12 @@ export function read(dt) {
   // whose place was not built yet when they were called to it: up on to its floor now that there is one
   for (const a of actors.values())
     if (a.on && !a.on.point) {
-      if (a.on.floor) a.api?.move(a.E, a.N, (a.y = a.on.y), a.yaw);
+      if (a.on.deck !== undefined) {
+        if (hypot(a.E - me.E, a.N - me.N) > 90) continue;
+        deck(a.on);
+        if (a.on.deck !== undefined) continue;
+      }
+      if (a.on.floor) (a.api?.move(a.E, a.N, (a.y = a.on.y), a.yaw), (a.floor = true));
       a.on = null;
     }
   park();

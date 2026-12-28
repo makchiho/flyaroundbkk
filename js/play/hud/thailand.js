@@ -98,6 +98,8 @@ export const FAMOUS = [
   ['suvarnabhumi', 'Suvarnabhumi Airport', 'ท่าอากาศยานสุวรรณภูมิ', 100.7501, 13.6900, 'a', 3000, 'Bangkok’s main airport.', 'สนามบินหลักของกรุงเทพฯ'],
   ['bang-kachao', 'Bang Kachao', 'บางกะเจ้า', 100.5644, 13.6975, 'p', 3000, 'A green park in a bend of the river.', 'พื้นที่สีเขียวในโค้งแม่น้ำ'],
   ['damnoen', 'Damnoen Saduak Floating Market', 'ตลาดน้ำดำเนินสะดวก', 99.9590, 13.5197, 'k', 500, 'People sell food from boats. Best before nine.', 'คนขายของกินบนเรือ ควรไปก่อนเก้าโมง'],
+  ['saman-ganesha', 'The Pink Ganesha', 'พระพิฆเนศ วัดสมาน', 101.1416, 13.7015, 't', 250, 'A pink god lies down by the river.', 'พระพิฆเนศสีชมพูนอนริมน้ำ'],
+  ['mahachai', 'Mahachai Station', 'สถานีมหาชัย', 100.2766, 13.5462, 'k', 200, 'A railway that ends in a fish market.', 'รถไฟสุดทางกลางตลาดปลา'],
   ['maeklong', 'Maeklong Railway Market', 'ตลาดร่มหุบ', 99.9997, 13.4074, 'k', 200, 'A market where a train drives through.', 'ตลาดที่รถไฟวิ่งผ่านกลาง'],
   ['amphawa', 'Amphawa', 'อัมพวา', 99.9553, 13.4256, 'k', 400, 'An evening market by the canal. Fireflies later.', 'ตลาดเย็นริมคลอง ค่ำๆ มีหิ่งห้อย'],
   ['ayutthaya', 'Ayutthaya old city', 'เมืองเก่าอยุธยา', 100.5580, 14.3560, 'r', 3000, 'The ruins of the old capital.', 'โบราณสถานของเมืองหลวงเก่า'],
