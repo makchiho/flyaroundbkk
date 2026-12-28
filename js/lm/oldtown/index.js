@@ -9,6 +9,7 @@ import { tArt } from './mat.js';
 import { showFar, showNear, showCopies, rest, watch } from './stage.js';
 import { footing, C as HILL, TURN } from './mount.js';
 import { avenue } from './avenue.js';
+import { inOrder } from '../steps.js';
 import { ask, shop } from '../yard.js';
 import { grounds, lights } from './grounds.js';
 export const at = [-2880, 1060];
@@ -42,7 +43,8 @@ export async function init(ctx) {
   else ask('oldtown', 'town', [], at, go);
 }
 export const update = (dt, eye) => watch(eye, camera);
-export default function* (k) {
+export default (k) => inOrder(k, fine(k));
+function* fine(k) {
   yield* grounds(k);
   lights(k);
   yield* avenue(k);

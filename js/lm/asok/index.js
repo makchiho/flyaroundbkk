@@ -12,7 +12,7 @@ import * as towers from './towers.js';
 import station from './station.js';
 import lane, { korea } from './cowboy.js';
 import junction, { around, rows } from './street.js';
-import { slowly } from '../steps.js';
+import { inOrder, slowly } from '../steps.js';
 import { G, Q, shadowsDirty } from '../../engine.js';
 import { hero } from '../../hero/index.js';
 
@@ -64,13 +64,14 @@ export const landmarks = [
     },
   },
 ];
-export default function* fine(k) {
+export default (k) => inOrder(k, fine(k));
+function* fine(k) {
   afresh();
   styles(k);
   const t = new Near(k);
   for (const f of ALL) {
     try {
-      yield* slowly(k, t, f);
+      yield* slowly(t, f);
     } catch (e) {
       console.error('asok, near:', f.name, e.stack || e);
     }

@@ -19,7 +19,9 @@ if (flag('--compare')) {
       less = [...x].filter(([s, n]) => (y.get(s) || 0) < n).map(([s]) => s),
       more = [...y].filter(([s, n]) => (x.get(s) || 0) < n).map(([s]) => s);
     bad += less.length + more.length;
-    console.log(`${spot}: ${a.spots[spot].length} and ${b.spots[spot].length} shapes and pictures, ${less.length} only before, ${more.length} only after`);
+    console.log(
+      `${spot}: ${a.spots[spot].length} and ${b.spots[spot].length} shapes and pictures, ${less.length} only before, ${more.length} only after`,
+    );
     for (const s of less.slice(0, 12)) console.log('   before', s.slice(0, 220));
     for (const s of more.slice(0, 12)) console.log('   after ', s.slice(0, 220));
   }
@@ -62,22 +64,44 @@ globalThis.__who = () => new Error().stack.split('\\n').filter((l) => /\\/js\\//
     await p.addInitScript(HASH);
     await change(
       'hooks.js',
-      ['export const later = (f) => jobs.push({ f, of: owner });', 'export const later = (f) => jobs.push({ f, of: owner, who: __who() });'],
-      ['    const k = (took[j.of', `    { const d = performance.now() - s - __same.off; if (d > ${MS}) __same.jobs.push([+d.toFixed(1), j.of || '', j.who || '']); }\n    const k = (took[j.of`],
+      [
+        'export const later = (f) => jobs.push({ f, of: owner });',
+        'export const later = (f) => jobs.push({ f, of: owner, who: __who() });',
+      ],
+      [
+        '    const k = (took[j.of',
+        `    { const d = performance.now() - s - __same.off; if (d > ${MS}) __same.jobs.push([+d.toFixed(1), j.of || '', j.who || '']); }\n    const k = (took[j.of`,
+      ],
       ['    const s = performance.now();\n    try {', '    const s = performance.now();\n    __same.off = 0;\n    try {'],
-      ['  const c = t.image;\n', `  const c = t.image, t0 = performance.now(), by = __who();
+      [
+        '  const c = t.image;\n',
+        `  const c = t.image, t0 = performance.now(), by = __who();
   if (/^(strips.js:[0-9:]+ < )?(lm|hero)\\//.test(by) && c.getContext) __same.list.push('picture ' + c.width + ' x ' + c.height + ' ' + __sum(c.getContext('2d').getImageData(0, 0, c.width, c.height).data));
-  __same.off += performance.now() - t0;\n`],
+  __same.off += performance.now() - t0;\n`,
+      ],
     );
-    await change('engine.js', [
-      '    const [g, , sm, ro = 0, name] = a,',
-      `    const t0 = performance.now(), by = __who();
+    await change(
+      'engine.js',
+      // the page takes fewer things on a slow machine, sooner in one run than in the other: here it always has all of them
+      ...(phone
+        ? []
+        : [
+            [
+              '}; // quality; the governor',
+              "}; Object.defineProperty(Q, 'near', { get: () => 3200, set() {} }); // quality; the governor",
+            ],
+          ]),
+      [
+        '    const [g, , sm, ro = 0, name] = a,',
+        `    const t0 = performance.now(), by = __who();
     if (/(^|< )(lm|hero)\\//.test(by)) __same.list.push([a[4] || '', a[0].attributes.position?.count, ...Object.entries(a[0].attributes).map(([k, q]) => k + ' ' + (q.array ? __sum(q.array) : '')).sort(), a[0].index ? 'index ' + __sum(a[0].index.array) : '', a[0].boundingSphere ? [...a[0].boundingSphere.center.toArray(), a[0].boundingSphere.radius].join() : ''].join(' '));
     __same.off += performance.now() - t0;
     const [g, , sm, ro = 0, name] = a,`,
-    ]);
+      ],
+    );
     // lists of lamps and trees, and who walks where
-    const note = (what, f) => `if (/(^|< )lm\\//.test(__who())) __same.list.push('${what} ' + key + ' ' + __sum(new TextEncoder().encode(JSON.stringify(${f}))));\n  `;
+    const note = (what, f) =>
+      `if (/(^|< )lm\\//.test(__who())) __same.list.push('${what} ' + key + ' ' + __sum(new TextEncoder().encode(JSON.stringify(${f}))));\n  `;
     await change('lights.js', ['  const a = rows.flat ?', '  ' + note('lamps', 'rows') + 'const a = rows.flat ?']);
     await change('trees.js', ['  uproot(key);\n  if (!rows', '  ' + note('trees', 'rows') + 'uproot(key);\n  if (!rows']);
     await change('mod/people.js', ['  const r = dice(seedOf(key, ...pts[0])),', '  ' + note('walk', '[pts, width, perMetre]') + 'const r = dice(seedOf(key, ...pts[0])),'], ['  const r = dice(seedOf(key, x, y)),', '  ' + note('crowd', '[x, y, h, n, radius, facing]') + 'const r = dice(seedOf(key, x, y)),']); // prettier-ignore
@@ -89,7 +113,12 @@ globalThis.__who = () => new Error().stack.split('\\n').filter((l) => /\\/js\\//
     const r = await p.evaluate(() => ({ ...__same, left: window.B?.queue().left }));
     all.spots[[E, N].join()] = r.list;
     all.jobs.push(...r.jobs);
-    console.log(spot, r.list.length, 'shapes and pictures; still waiting', JSON.stringify(Object.fromEntries(Object.entries(r.left || {}).filter(([k]) => !k.startsWith('siam')))));
+    console.log(
+      spot,
+      r.list.length,
+      'shapes and pictures; still waiting',
+      JSON.stringify(Object.fromEntries(Object.entries(r.left || {}).filter(([k]) => !k.startsWith('siam')))),
+    );
     await b.close();
     fs.writeFileSync(out, JSON.stringify(all));
   }
@@ -99,5 +128,14 @@ globalThis.__who = () => new Error().stack.split('\\n').filter((l) => /\\/js\\//
     const k = of + '  ' + who.split(' < ').slice(0, 3).join(' < ');
     by.set(k, [...(by.get(k) || []), d]);
   }
-  for (const [k, L] of [...by].sort((a, b) => Math.max(...b[1]) - Math.max(...a[1])).slice(0, 40)) console.log(Math.max(...L).toFixed(0).padStart(4), 'ms', String(L.length).padStart(3), 'times ', k);
+  for (const [k, L] of [...by].sort((a, b) => Math.max(...b[1]) - Math.max(...a[1])).slice(0, 40))
+    console.log(
+      Math.max(...L)
+        .toFixed(0)
+        .padStart(4),
+      'ms',
+      String(L.length).padStart(3),
+      'times ',
+      k,
+    );
 })();

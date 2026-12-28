@@ -1,5 +1,5 @@
 // Life on the road: pavements, stalls and supper tables along the kerb, lanterns from wall to wall, the night market, people.
-import { pace } from '../steps.js';
+import { PAUSE, pace } from '../steps.js';
 import { Vector3 } from 'three';
 import { hooks } from '../../hooks.js';
 import { H } from '../../hero/solid.js';
@@ -45,7 +45,7 @@ export function* planStalls() {
   const due = pace();
   for (const side of [1, -1])
     for (let s = side > 0 ? 104 : 46, i = 0; s < LENGTH - 30; i++) {
-      if (due()) yield;
+      if (due()) yield PAUSE;
       const r = dice(i * 2 + (side > 0 ? 30001 : 30000)),
         f = facade(s, side);
       if (mouth(...at(s, side * (KERB + 0.8))) || mouth(...at(s + 5, side * (KERB + 0.8)))) {
@@ -123,7 +123,7 @@ function* pavement(k) {
     };
     const edge = [];
     for (let s = 34; s <= LENGTH - 6; s += 2.5) {
-      if (due()) yield;
+      if (due()) yield PAUSE;
       const f = facade(s, side),
         o = Math.min(f ? f.t + 0.6 : KERB + 3.6, KERB + 9);
       if (mouth(...at(s, side * (KERB + 0.8)))) lay();
@@ -135,7 +135,7 @@ function* pavement(k) {
       ...edge.map(([s]) => at(s, side * KERB).slice(0, 2)),
       ...edge.map(([s, o]) => at(s, side * o).slice(0, 2)).reverse(),
     ]);
-    yield;
+    yield PAUSE;
   }
 }
 export function* street(k, put) {
@@ -143,7 +143,7 @@ export function* street(k, put) {
   yield;
   const due = pace();
   for (const t of stops) {
-    if (due()) yield;
+    if (due()) yield PAUSE;
     const r = dice(t.seed + 31000),
       [x, y, a0] = at(t.s, t.side * (KERB + 0.75)),
       a = t.side > 0 ? a0 + Math.PI : a0,
@@ -171,7 +171,7 @@ export function* street(k, put) {
   }
   yield;
   for (const p of shops) {
-    if (due()) yield;
+    if (due()) yield PAUSE;
     if (p.kind === 'gold') put('gold', p.x, p.y, 0.05, { a: p.a, size: [p.w / 4.3, 1, 1] });
     else if (p.r > 0.7)
       put('stock', p.x + Math.sin(p.a) * 0.6, p.y - Math.cos(p.a) * 0.6, UP, {
@@ -185,7 +185,7 @@ export function* street(k, put) {
     const p = facade(s, 1),
       q = facade(s + 3, -1);
     if (!p || !q) continue;
-    if (due()) yield;
+    if (due()) yield PAUSE;
     const r = dice(n + 33000),
       h0 = Math.min(p.b.h - 0.3, r.in(8.8, 11)), // high enough for the great boards to hang below
       h1 = Math.min(q.b.h - 0.3, r.in(8.8, 11)),
@@ -196,7 +196,7 @@ export function* street(k, put) {
     for (let i = 0; i < m; i++) put('lantern', ...P((i + 0.5) / m), { color: 0xff3a18, a: i, s: r.in(0.9, 1.15) });
     glow((p.x + q.x) / 2, (p.y + q.y) / 2, 8.5, [1, 0.16, 0.06], 5);
   }
-  yield;
+  yield PAUSE;
   // telephone and power cables in fat bundles along the fronts, over the shop signs (cables.js hangs them some 8 m above the height given)
   for (const side of [1, -1]) {
     let L = [];
@@ -212,13 +212,13 @@ export function* street(k, put) {
     hang();
   }
   for (const b of houses) {
-    if (due()) yield;
+    if (due()) yield PAUSE;
     if (b.n % 3 === 0)
       for (const f of b.front.slice(0, 1)) for (let u = 0.8; u < f.l; u += 1.6) put('lantern', f.p[0] + Math.cos(f.a) * u + Math.sin(f.a) * 1.5, f.p[1] + Math.sin(f.a) * u - Math.cos(f.a) * 1.5, 3.62, { color: 0xff3a18, a: u, s: 0.8 }); // prettier-ignore
   }
   yield;
   yield* dress(put);
-  yield;
+  yield PAUSE;
   yield* market(k, put);
   // walkers: close to the shops, along the kerb, and in the gutter where the pavement is full
   for (const side of [1, -1])
@@ -227,12 +227,12 @@ export function* street(k, put) {
       [KERB + 2.1, 0.5],
       [KERB - 0.9, 0.22],
     ]) {
-      yield;
+      yield PAUSE;
       let L = [];
       for (let s = side > 0 ? 100 : 44; s < LENGTH - 30; s += 12) L.push([...at(s, side * o).slice(0, 2), UP]);
       people.walkway(KEY, L, { width: 1.1, perMetre: per });
     }
-  yield;
+  yield PAUSE;
   people.seat(KEY, seats);
 }
 // side walls down the lanes at eye level: pipes, meters, bills, plants
@@ -240,7 +240,7 @@ function* dress(put) {
   const due = pace();
   for (const b of houses)
     for (const w of b.wall) {
-      if (due()) yield;
+      if (due()) yield PAUSE;
       if ('fb'.includes(w.k) || w.l < 3.5 || w.next > 3) continue;
       const r = dice(b.n * 7 + Math.round(w.l * 10) + 35000);
       for (let u = 1.7; u < w.l - 1.2; u += r.in(2.8, 4.6))
@@ -264,7 +264,7 @@ for (let i = -3; i <= 4; i++)
 function* market(k, put) {
   const due = pace();
   for (const [i, j, x, y] of tents) {
-    if (due()) yield;
+    if (due()) yield PAUSE;
     const r = dice(i * 11 + j + 34000);
     put('tent', x, y, 0.05, { a: TURN, color: r.is(0.4) ? 0xf0ece0 : r.pick(CANVAS), s: 1.25, seed: r() });
     put(r.is(0.5) ? 'cart' : 'heap', x, y, 0.05, { a: TURN + (r.is(0.5) ? 0 : Math.PI), color: r.pick(CANVAS), seed: r() });
@@ -289,5 +289,8 @@ export const marketLights = () => {
 };
 // hand the shared pieces to the city's own furniture
 export function* furnish() {
-  for (const n in rows) yield kinds[n]?.set(KEY, new Float32Array(rows[n]));
+  for (const n in rows) {
+    kinds[n]?.set(KEY, new Float32Array(rows[n]));
+    yield PAUSE;
+  }
 }

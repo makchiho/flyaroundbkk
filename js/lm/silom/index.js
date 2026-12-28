@@ -10,7 +10,7 @@ import * as sathorn from './sathorn.js';
 import * as silom from './silom.js';
 import * as rama4 from './rama4.js';
 import { one, OTHERS } from './others.js';
-import { slowly } from '../steps.js';
+import { inOrder, slowly } from '../steps.js';
 import { shadowsDirty } from '../../engine.js';
 import { hero } from '../../hero/index.js';
 
@@ -64,13 +64,14 @@ export const landmarks = [
 // the towers stand far from each other: whoever is near one of them is near this place (js/hooks.js)
 export const spots = landmarks.map((l) => [l.x, l.y]);
 // fine part, spread over many short steps
-export default function* fine(k) {
+export default (k) => inOrder(k, fine(k));
+function* fine(k) {
   styles(k);
   const t = new Near(k);
   yield* maha.near(t);
   for (const f of [baiyoke, rainbow, ...TOWERS]) {
     try {
-      yield* slowly(k, t, f);
+      yield* slowly(t, f);
     } catch (e) {
       console.error('silom:', f.name, e.stack || e);
     }

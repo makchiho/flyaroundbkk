@@ -1,5 +1,5 @@
 // The shophouses along the road. far(b): plain prisms that stand for them from afar; near(k): the same outlines with the building kit.
-import { pace } from '../steps.js';
+import { PAUSE, pace } from '../steps.js';
 import { Vector3 } from 'three';
 import earcut from '../../../lib/earcut.js';
 import { M } from '../../build.js';
@@ -130,7 +130,8 @@ export function* near(k) {
       roof: { program: h.h > 24 ? 'hotel' : 'small', parapet: 0.9 },
     });
     if (h.look === 'stucco') crown(k, h);
-    if (due()) yield;
+    if (h.n % 12 === 11) yield;
+    else if (due()) yield PAUSE;
   }
 }
 // what the old builders put on top of a stucco front: string courses, urns on the corners and a gable with a round plate

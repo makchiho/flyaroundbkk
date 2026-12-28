@@ -1,6 +1,6 @@
 // Ratchayothin: the Elephant Building, the bank towers across the junction and the Skytrain station at its feet.
 // Every building is one function that takes `t` (both.js): with a Far it gives the prisms seen from kilometres away, with a Near the kit model.
-import { slowly } from '../steps.js';
+import { inOrder, slowly } from '../steps.js';
 import { Far, Near } from './both.js';
 import { styles } from './styles.js';
 import chang from './chang.js';
@@ -27,13 +27,14 @@ export const landmarks = [
 export function init() {
   if (Q.near < 2000) range = 1150; // phones
 }
-export default function* fine(k) {
+export default (k) => inOrder(k, fine(k));
+function* fine(k) {
   styles(k);
   yield;
   const t = new Near(k);
   for (const f of PARTS) {
     try {
-      yield* slowly(k, t, f);
+      yield* slowly(t, f);
     } catch (e) {
       console.error('elephant:', f.name, e.stack || e);
     }

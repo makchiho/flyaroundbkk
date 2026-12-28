@@ -9,7 +9,7 @@ import * as houses from './houses.js';
 import * as named from './named.js';
 import * as signs from './signs.js';
 import * as glow from './glow.js';
-import { walk } from '../steps.js';
+import { inOrder, walk } from '../steps.js';
 import { crawl } from '../../traffic/sim.js';
 import { along, LENGTH } from './road.js';
 import { load, paint } from './glyphs.js';
@@ -48,18 +48,19 @@ function* through(parts) {
   for (const [i, p] of parts.entries()) {
     let n = 0;
     const it = p();
-    if (it?.next) while (!clocked('near', () => it.next(), i + '.' + n++).done) yield;
+    for (let r; it?.next && !(r = clocked('near', () => it.next(), i + '.' + n++)).done;) yield r.value;
     yield;
   }
 }
-export default function* fine(k) {
+export default (k) => inOrder(k, fine(k));
+function* fine(k) {
   const put = shelf(k);
   yield* through([() => houses.styles(k), () => named.near(k), () => houses.near(k), () => nearTemple(k, put)]);
   const rest = () => through([() => street(k, put), () => fill(k, put), furnish, firmly]);
   if (laid) return yield* rest();
   k.pending++; // not finished before that is there as well
   waiting.push(() => {
-    walk(k, rest);
+    walk(k, () => inOrder(k, rest()));
     k.pending--;
   });
 }
