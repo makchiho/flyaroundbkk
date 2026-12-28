@@ -7,7 +7,7 @@ export const place = {
   local: 'เขาพิงกัน และเขาตาปู',
   lon: 98.5013,
   lat: 8.2746,
-  arrive: { of: 'ao-phangnga', x: -70, z: 26, yaw: 337 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'ao-phangnga', x: -71, z: 9, yaw: 348 }, // where a visitor stands first, and which way they look
   level: 0, // heights are metres above the sea
   reach: 6000,
   look: [-79.5, 9, -90.5, 70, 12, 3], // the nail, from the beach

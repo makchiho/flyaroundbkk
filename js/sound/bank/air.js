@@ -100,6 +100,17 @@ const breathe = (sr, r, sec, ch, depth, turns = [1, 2, 3, 5]) => {
   ch.forEach((d, c) => slow(d, (t) => w.reduce((g, [k, p, a]) => g * (1 + a * sin((TAU * k * t) / sec + p + c * 0.5)), 1), sr));
   return ch;
 };
+// The deep part is all of the surf together; above it the hiss of what breaks just now somewhere along the beach, here, then there
+function surf(sr, r, sec, n, top) {
+  const o = breathe(sr, r, sec, bed(sr, r, sec, pink, ['low', 520, 0.5], ['high', 45]), 0.28, [1, 2, 3, 4, 7]),
+    foam = round(sr, sec, n, (k, put) => {
+      const d = r.to(3.5, 6.5),
+        at = d * r.to(0.2, 0.35),
+        w = filter(filter(pink(d * sr, r), sr, 'high', 380), sr, 'low', r.to(1400, top), 0.5);
+      put(slow(w, (t) => ss(0, at, t) ** 1.5 * exp(-max(0, t - at) / (d * 0.24)) * ss(d, d * 0.75, t), sr), r() * sec, r.to(0.25, 1));
+    });
+  return o.map((d, c) => add(gain(d, 0.72), foam[c], 0, 0.62));
+}
 // one wave on a beach, first to last: it stands up, breaks along its length, runs up the sand, hisses back
 function wave(sr, r, sec, big) {
   const crash = sec * r.to(0.22, 0.3);
@@ -190,16 +201,10 @@ export const air = {
     }
     return o;
   } },
-  // the open sea from the shore, without any single wave
-  'sea.far': { loop: true, whole: true, level: -32, sr: 32000, make(sr, r) {
-    // the deep part is all of the surf together; above it the hiss of what breaks just now somewhere along the beach, here, then there
-    const o = breathe(sr, r, 19, bed(sr, r, 19, pink, ['low', 520, 0.5], ['high', 45]), 0.28, [1, 2, 3, 4, 7]),
-      foam = round(sr, 19, 13, (k, put) => {
-        const d = r.to(3.5, 6.5), at = d * r.to(0.2, 0.35), f = r.to(1400, 3200), w = filter(filter(pink(d * sr, r), sr, 'high', 380), sr, 'low', f, 0.5);
-        put(slow(w, (t) => ss(0, at, t) ** 1.5 * exp(-max(0, t - at) / (d * 0.24)) * ss(d, d * 0.75, t), sr), r() * 19, r.to(0.25, 1));
-      });
-    return o.map((d, c) => add(gain(d, 0.72), foam[c], 0, 0.62));
-  } },
+  // the open sea from the shore, without any single wave. In two layers that always sound together: 19 and 13 s long, so that the two do not fall
+  // together again as long as anybody stands there; the shorter one is darker and half as dear
+  'sea.far': { loop: true, whole: true, level: -35, sr: 32000, make: (sr, r) => surf(sr, r, 19, 13, 3200) },
+  'sea.swell': { loop: true, whole: true, level: -35, sr: 12000, make: (sr, r) => surf(sr, r, 13.1, 8, 2200) },
   'sea.wave': { n: 5, level: -25, ref: 14, reach: 420, make: (sr, r, k) => wave(sr, r, r.to(7, 9.5), 0.55 + 0.1 * k) },
   'sea.ripple': { n: 5, level: -30, ref: 10, reach: 260, make: (sr, r) => wave(sr, r, r.to(4.5, 6.5), 0.3) },
   // head under water: the ears close, somewhere bubbles go up

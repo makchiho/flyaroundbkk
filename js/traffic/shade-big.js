@@ -212,11 +212,23 @@ void flank(inout Skin s, inout vec3 N, vec3 vl, float d, float fw, out vec3 glas
         float leaf = cov(hw * .86 - abs(L.x - a), fx);
         w_ = 1. - leaf;
       } else {
-        float g = max(max(u + .045, .74 - y), y - F.x + .10);
+        // two leaves; when it opens (the fraction of the variant) they fold back to the jambs, and between them one sees the steps and looks in
+        float wide_ = hw * .84 * smoothstep(0., 1., clamp(fract(vS.x) / .45, 0., 1.)), way = cov(abs(L.x - a) - wide_, fx) * step(.01, wide_);
+        float lx_ = (abs(L.x - a) - wide_) / (hw - wide_) * hw;
+        u = (abs(lx_ - hw * .5) - hw * .5) * (hw - wide_) / hw;
+        float g = max(max(u + .045 * (1. - .6 * wide_ / hw), .74 - y), y - F.x + .10);
         w_ = cov(g, fw);
-        s.a = mix(vec3(.016), s.a, cov(g - .02, fw) * 0.);
-        s.a = mix(s.a, vec3(.70, .48, .03), line(abs(L.x - a) - .10, .012, fx) * step(.8, y) * step(y, 1.7) * w_);
+        s.a = vec3(.016);
+        s.a = mix(s.a, vec3(.70, .48, .03), line(lx_ - .10, .012, fx) * step(.8, y) * step(y, 1.7) * w_ * step(wide_, .1));
         s.coat = .3;
+        if (way > .01) {
+          float foot = (.42 + F.y) * .5, step_ = max(line(y - F.y + .015, .02, fy), F.y > .68 ? line(y - foot, .02, fy) : 0.);
+          vec3 stair = mix(vec3(.05, .052, .055) * (y > foot ? 1.5 : 1.), vec3(.62, .45, .04), step_);
+          s.a = mix(s.a, stair, way);
+          s.coat *= 1. - way;
+          w_ = mix(w_, y > F.y ? 1. : 0., way);
+          open_ = way > .5 && y > F.y;
+        }
       }
       gap = 0.;
     } else {

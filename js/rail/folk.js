@@ -161,6 +161,7 @@ export const count = () => [...crowds.values()].reduce((n, c) => n + c.who.lengt
 
 let built = false;
 export const build = () => (built = true);
+export const fall = () => (crowds.clear(), (built = false));
 export const stats = { shown: 0 };
 const P = [0, 0, 0, 0, 0];
 // where a person is at time t of the round: x, y, h, heading, carried; false while out of sight

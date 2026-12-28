@@ -79,7 +79,7 @@ export const KINDS = {
   fountain: () => [go('water.stream', always, 0.7)],
   surf: () => [now('sea.wave', 7, always, 0.8), go('water.lap', always, 0.6)],
   // a sea that lies too far off to see its waves: r reaches to where one listens
-  'far sea': () => [{ ...go('sea.far'), ref: 100 }],
+  'far sea': () => ['sea.far', 'sea.swell'].map((n) => ({ ...go(n), ref: 100 })),
   // rock full of holes: the wind over their rims, water that moves a little at the bottom, a drop now and then
   // what one walks on, for the steps of all: boards of js/play/solid.js sound as this within r (js/mod/sound.js)
   'bamboo floor': () => [],

@@ -5,8 +5,8 @@ import { SCALE, chart, over, tune, ladder, gaps } from '../theory.js';
 import { comp, bass, fill, answer } from '../hands.js';
 export const slot = 202;
 export const names = {
-  titles: [['จดหมายถึงคนไกล', 'Letter to Someone Far'], ['สะพานไม้เก่า', 'The Old Wooden Bridge'], ['รอรถเที่ยวสุดท้าย', 'Waiting for the Last Bus'], ['ดอกจานริมทาง', 'Flame Trees by the Road'], ['หนุ่มโรงสี', 'The Rice Mill Boy'], ['น้ำตาแม่ค้า', 'Tears of a Market Seller'], ['คืนเดือนหงาย', 'Night of the Full Moon'], ['เรือจ้างกลางสาย', 'Ferry in Midstream'], ['กลับบ้านเรา', 'Home Again'], ['สัญญาหน้าแล้ง', 'A Dry Season Promise'], ['ผ้าขาวม้าผืนเดียว', 'One Checkered Cloth']],
-  bands: [['วงรวงข้าว', 'The Ears of Rice'], ['วงคันนา', 'The Paddy Dykes'], ['ดุริยางค์ริมคลอง', 'Canalside Orchestra'], ['วงโคมไฟงานวัด', 'The Fairground Lanterns']],
+  titles: [['จดหมายถึงเพื่อน', 'Letter to a Friend'], ['สะพานไม้เก่า', 'The Old Wooden Bridge'], ['รอรถเที่ยวสุดท้าย', 'The Last Bus'], ['ดอกจานริมทาง', 'Trees by the Road'], ['หนุ่มโรงสี', 'The Rice Mill Boy'], ['แม่ค้า', 'The Market Seller'], ['คืนเดือนหงาย', 'Full Moon Night'], ['เรือจ้าง', 'The Ferry Boat'], ['กลับบ้านเรา', 'Home Again'], ['สัญญา', 'A Promise'], ['ผ้าขาวม้าผืนเดียว', 'One Checkered Cloth']],
+  bands: [['ร้องเดี่ยว', 'singer']],
 }; // prettier-ignore
 export function compose(seed) {
   const sad = seed % 3 !== 0,
