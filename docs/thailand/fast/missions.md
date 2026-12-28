@@ -40,6 +40,31 @@ made stand-stills of about a second on this machine, and they are in the "before
 What the stories themselves do in it: people, bodies and the story together at most 28 ms within any 50 on the phone, 13 to 38 on the computer (the sewing happens in a worker).
 Of any one long piece at most 13 ms are the stories' own.
 
+## Two places on a phone
+
+`tools/dev/memory/phone-places.cjs`, thirty frames at the gate, one run for each state. Limits 0.7 M triangles, 200 calls.
+
+| | middle | dearest | calls at most | the place alone |
+| --- | --- | --- | --- | --- |
+| prachuap-pier | 0.40 M | 0.43 M | 117 | 40k |
+| hin-ngam, before | 0.68 M | **1.29 M** | 69 | 543k |
+| without the shadows of the small stones | 0.67 M | 0.78 M | 67 | 347k |
+| and without their undersides | 0.54 M | **0.63 M** | 67 | 208k |
+
+Before and after: `missions-hin-ngam.jpg`. Four faces for a distant stone instead of five were tried too: 5k less, and worse to look at; not kept.
+The page itself: 893 MB at most at Hin Ngam and 945 at the pier before, 933 at Hin Ngam after. That is not less: nothing was won there, and it is close to the 1000 MB.
+
+## The first three stories, from the tap to the card
+
+`tools/dev/missions/tap.mjs`, the packed page, an emulated iPhone 14. A robot plays, only what is photographed is drawn: this says what one sees and that it can be finished, not how
+smoothly it goes on a real phone.
+
+- **Fly a Tuk-Tuk**: whole, 3:35. It was day although its card says night; now it is 18:54. Pa Jaem had vanished from her own close-up, "Land on the roof" lured one down in the first
+  seconds, and what was said stood on the tuk-tuk. These four were mended and seen again in an upright window of the unpacked page, not yet on the packed one.
+- **Canal Race**: whole, 4:46, lost against the boat. **Whoever lost it from more than 150 m behind saw black until the end of the story**, card included, and was told they had won. Mended and seen again on the packed
+  page; the same fault sat in five more races.
+- **Mountain Truck Run**: 8:23. The robot was carried past the last 700 m or more, where traffic held it up, so nobody has driven the whole of that road on the packed phone page.
+
 ## Done
 
 - **The curtain waits for calm**: it rises after twelve pictures in a row under 40 ms, at most 1.5 s later than before. The price is up to that much longer a wait.
