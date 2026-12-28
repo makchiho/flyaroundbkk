@@ -22,7 +22,7 @@ import { O } from '../land/frame.js';
 import { old } from '../land/height.js';
 import { pool as pond } from '../th/pads.js'; // ponds and canals the places draw themselves
 import { hooks, later, awaited } from '../hooks.js';
-import { NONE, Box, Wall, Post, Tri, Lid, Water } from './shapes.js';
+import { NONE, Bar, Box, Wall, Post, Tri, Lid, Water } from './shapes.js';
 import { CellSource, WildSource, StoneSource } from './cells.js';
 const SIDE = 8, // of a square
   STEP_UP = 1.2,
@@ -365,7 +365,7 @@ export const uncell = (c) => {
 // Houses with recesses, stairs and rooms, drawn while one is near, in place of their plain boxes.
 //   homes(c, name, { boxes, rings, solids })  c: { cx, cy }, name: any, a square of the cell for example
 //     boxes: numbers i of the houses in D.a (0, 4, 8, ...), rings: first corners of the outlines in D.poly
-//     solids: rows of 8: kind (0 wall, 1 floor of wood, 2 of concrete), x, z in metres from the middle of the cell, half length, half width,
+//     solids: rows of 8: kind (0 wall, 1 floor of wood, 2 of concrete, 3 a front that is closed to wheels alone), x, z in metres from the middle of the cell, half length, half width,
 //             yaw as three.js turns it, bottom, top: heights in the scene. Any of them can be stood on
 //   homes(c, name, null)  they are plain again. A cell that is dropped or comes anew takes them with it
 const rooms = new Map(); // cell -> Map(name -> { block, ids })
@@ -396,7 +396,7 @@ export function homes(c, name, what) {
     [X, Z] = source.middle;
   for (let k = 0; k < solids.length; k += 8) {
     const [kind, x, z, hl, hw, yaw, y0, y1] = solids.subarray ? solids.subarray(k, k + 8) : solids.slice(k, k + 8);
-    put(new Box(X + x, Z + z, yaw, hl, hw, y0, y1, kind === 1 ? 'wood' : 'concrete'), block);
+    put(new (kind === 3 ? Bar : Box)(X + x, Z + z, yaw, hl, hw, y0, y1, kind === 1 ? 'wood' : 'concrete'), block);
   }
   return true;
 }
@@ -800,6 +800,7 @@ export function push(x, z, r, y, h, out = [0, 0, 0], me = null) {
   P.x = x + O.x;
   P.z = z + O.z;
   let hits = 0;
+  Bar.on = me === false;
   // the first round finds everything within reach, the next ones look whether one wall has pushed it into another
   for (let round = 0; round < 5; round++) {
     const m = ++mark;
@@ -829,6 +830,7 @@ export function push(x, z, r, y, h, out = [0, 0, 0], me = null) {
         }
     if (!any) break;
   }
+  Bar.on = false;
   out[0] = P.x - x - O.x;
   out[1] = P.z - z - O.z;
   out[2] = hits;

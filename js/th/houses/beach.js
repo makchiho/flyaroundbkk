@@ -12,6 +12,7 @@ import {
   facing,
   railing,
   stairs,
+  alongside,
   risers,
   meets,
   roof,
@@ -157,20 +158,21 @@ export function veranda(m, b, A, x, detail) {
   for (const [a, e] of [[-X + 0.1, x - 0.6], [x + 0.6, X - 0.1]]) if (e - a > 0.25) railing(m, a, e, 0, -0.06, c, 0.9, true, fine); // prettier-ignore
   for (const s of [-1, 1]) m.put(s * (X - 0.06), 0, -d / 2, (s * Math.PI) / 2, (m) => railing(m, -d / 2 + 0.05, d / 2 - 0.1, 0, 0, c, 0.9, true, fine)); // prettier-ignore
   // the way down: straight out where there is room, else along the front
-  const reach = Math.min(w.free, w.front ? w.kerb + 1 : 9);
+  const reach = Math.min(w.free, w.edge - 0.1, 9),
+    out = alongside(w, 1);
   const base = -A.y0 - b.drop;
   let low = meets(m, base, (run) => [x, run]),
     run = risers(-low) * 0.24;
   if (reach > run + 0.5) stairs(m, x, run, 1.1, low, 0, c, { base });
   else {
     const s = x > 0 ? -1 : 1;
-    low = meets(m, -A.y0 - b.drop, (run) => [x + s * (0.6 + run), 0.5]);
+    low = meets(m, -A.y0 - b.drop, (run) => [x + s * (0.6 + run), out / 2]);
     run = risers(-low) * 0.24;
-    boards(m, b, c, 14, 130).box(x - 0.6, x + 0.6, -0.08, 0, 0, 1, 'b');
-    m.solid(x - 0.6, x + 0.6, 0, 1, base, 0, 1);
-    for (const e of [-0.55, 0.55]) m.rod([x + e, -A.y0 - b.drop - 0.3, 0.93], [x + e, 0.9, 0.93], 0.05, 5);
-    railing(m, x - 0.58, x + 0.58, 0, 0.95, c, 0.9, true, fine);
-    m.put(x + s * 0.6, 0, 0.5, (s * Math.PI) / 2, (m) => stairs(m, 0, run, 0.9, low, 0, c, { base }));
+    boards(m, b, c, 14, 130).box(x - 0.6, x + 0.6, -0.08, 0, 0, out, 'b');
+    m.solid(x - 0.6, x + 0.6, 0, out, base, 0, 1);
+    for (const e of [-0.55, 0.55]) m.rod([x + e, -A.y0 - b.drop - 0.3, out - 0.07], [x + e, 0.9, out - 0.07], 0.05, 5);
+    railing(m, x - 0.58, x + 0.58, 0, out - 0.05, c, 0.9, true, fine);
+    m.put(x + s * 0.6, 0, out / 2, (s * Math.PI) / 2, (m) => stairs(m, 0, run, out - 0.1, low, 0, c, { base }));
   }
   if (fine) {
     const s = x - -X > X - x ? -1 : 1, // the wider side of the door

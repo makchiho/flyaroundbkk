@@ -1,6 +1,6 @@
 // Detached houses (kind 1, and the big dwellings among the blocks): the walls divided as houseWall() in js/shade/low.js paints them, and what
 // makes each style: posts and stairs of the stilt houses, crossed gables of the north, porches, terraces, walls of patched tin.
-import { M, S1, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, boards, iron, concrete, glass, window, door, bars, steps, risers, meets,
+import { M, S1, h11, h21, rnd, unitKey, pick, mix, dim, housePaint, woodPaint, timber, plaster, boards, iron, concrete, glass, window, door, bars, steps, risers, meets, alongside,
   stairs, railing, roof, gables, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import { HOUSES } from './rules.js';
 import * as T from './things.js';
@@ -256,16 +256,17 @@ const wood_ = (m, r) => {
 };
 
 // at the foot of the stairs one leaves the shoes and rinses the feet
-function arrive(m, b) {
+// tight: a street runs past
+function arrive(m, b, tight) {
   const r = (n) => rnd(Math.floor(b.s * 1e6), n + 70),
     s = r(0) < 0.5 ? -1 : 1;
   concrete(m, [0.5, 0.48, 0.44]).block(0, -0.3, 0.42, 1.25, 0.34, 0.7);
   m.put(-0.12 * s, 0.04, 0.42, 0, (m) => T.shoes(m, (n) => r(n + 1), 2 + Math.floor(r(1) * 2.99)));
-  m.put(s * 0.95, 0, 0.3, r(2) * 6, (m) => (T.jar(m, 0.62), T.dipper(m, 0.68, r(3) < 0.5 ? 0xb9bdc0 : 0xb8443a)));
+  if (!tight) m.put(s * 0.95, 0, 0.3, r(2) * 6, (m) => (T.jar(m, 0.62), T.dipper(m, 0.68, r(3) < 0.5 ? 0xb9bdc0 : 0xb8443a)));
   m.solid(-0.62, 0.62, 0.07, 0.77, -0.3, 0.04, 1);
 }
 
-const reachOf = (w) => Math.min(w.free - 0.5, w.front ? w.kerb - 0.2 : 9);
+const reachOf = (w) => Math.min(w.free - 0.5, w.edge - 0.2, 9);
 // the way up to the door of a raised house
 function climb(m, b, w, A, x) {
   const { y0, st } = A,
@@ -277,7 +278,8 @@ function climb(m, b, w, A, x) {
     return;
   }
   m.move(0, y0, 0);
-  const reach = Math.min(w.free, w.front ? w.kerb + 1 : 9);
+  const reach = Math.min(w.free, w.edge - 0.1, 9), // nothing of it stands in the street
+    out = alongside(w, 1.15);
   const base = -y0 - b.drop;
   let low = meets(m, base, (run) => [x, 1 + run]),
     run = risers(-low) * 0.24;
@@ -292,19 +294,19 @@ function climb(m, b, w, A, x) {
   } else {
     // along the wall
     const s = x > 0 ? -1 : 1,
-      z = 0.62;
+      z = (out + 0.09) / 2;
     low = meets(m, -y0 - b.drop, (run) => [x + s * (0.7 + run), z]);
     run = risers(-low) * 0.24;
-    boards(m, b, c, 14, 130).box(x - 0.7, x + 0.7, -0.08, 0, 0, 1.15, 'b');
-    m.solid(x - 0.72, x + 0.72, 0, 1.15, -0.2, 0, 1);
-    for (const e of [-0.65, 0.65]) m.rod([x + e, -y0 - b.drop - 0.3, 1.08], [x + e, 0.95, 1.08], 0.05, 5);
-    railing(m, x - 0.68, x + 0.68, 0, 1.1, c, 0.9, true);
+    boards(m, b, c, 14, 130).box(x - 0.7, x + 0.7, -0.08, 0, 0, out, 'b');
+    m.solid(x - 0.72, x + 0.72, 0, out, -0.2, 0, 1);
+    for (const e of [-0.65, 0.65]) m.rod([x + e, -y0 - b.drop - 0.3, out - 0.07], [x + e, 0.95, out - 0.07], 0.05, 5);
+    railing(m, x - 0.68, x + 0.68, 0, out - 0.05, c, 0.9, true);
     m.put(
       x + s * 0.7,
       0,
       z,
       (s * Math.PI) / 2,
-      (m) => (stairs(m, 0, run, 0.95, low, 0, c, { base }), m.put(0, low, run, 0, (m) => arrive(m, b))),
+      (m) => (stairs(m, 0, run, out - 0.2, low, 0, c, { base }), m.put(0, low, run, 0, (m) => arrive(m, b, w.edge < 2.2))),
     );
   }
   m.pop();
@@ -312,7 +314,7 @@ function climb(m, b, w, A, x) {
 
 // a porch before the door: slab roof or tiles on two posts
 function porch(m, b, w, A, x) {
-  const room = Math.min(w.free - 0.6, w.front ? w.kerb - 0.8 : 9),
+  const room = Math.min(w.free - 0.6, w.edge - 0.8, 9),
     { st } = A;
   if (room < 1.3) return;
   const d = Math.min(room, st === S1.BUNGALOW ? 2.2 : 1.8 + 0.8 * h11(b.s * 3.9)),

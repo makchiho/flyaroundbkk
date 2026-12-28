@@ -199,6 +199,28 @@ export class Box {
 }
 numbers(Box, ['x', 'z', 'c', 's', 'hl', 'hw', 'y0', 'y1', 'rise', 'rail', 'lean']);
 // A building with any outline: edges in no particular order, holes included, straight up from y0 to y1
+/** Closes a front to wheels alone: who walks goes in through the open door, a car slides along the pillars instead of catching each with its nose */
+export class Bar extends Box {
+  top() {
+    return NONE;
+  }
+  out(P, r, y, h) {
+    if (!Bar.on || y >= this.y1 || y + h <= this.y0) return false;
+    const x = P.x - this.x,
+      z = P.z - this.z,
+      w = x * this.s + z * this.c;
+    // always out into the street: a pillar or the joint of two houses would push back along the way one came
+    if (w < 0 || w >= this.hw + r - TOUCH || Math.abs(x * this.c - z * this.s) >= this.hl + r) return false;
+    const k = this.hw + r - w;
+    P.x += this.s * k;
+    P.z += this.c * k;
+    return true;
+  }
+  cut() {
+    return 1; // nothing in the way
+  }
+}
+Bar.on = false; // while something on wheels asks, see push() in solid.js
 export class Outline {
   constructor(E, y0, y1, kind = 'concrete') {
     this.E = E; // Float64Array of ax, az, bx, bz

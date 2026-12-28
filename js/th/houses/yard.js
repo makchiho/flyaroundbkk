@@ -39,7 +39,7 @@ export function yard(m, b, A, env, door) {
   const r = (n) => rnd(Math.floor(b.s * 1e6), n + 200),
     w = b.main,
     // where signs.js draws the fence: a metre inside the kerb
-    room = Math.min(w.free - 0.5, w.front && w.kerb < 14 ? Math.min(w.kerb - 1.3, 3.5 + 2 * h11(b.s * 3.3)) : w.free - 0.5),
+    room = Math.min(w.free - 0.5, w.edge < 14 ? Math.min(w.edge - 1.3, 3.5 + 2 * h11(b.s * 3.3)) : w.free - 0.5),
     X = w.l / 2,
     y = -b.drop; // things stand on the ground, not on the floor
   facing(m.push(), b, w).move(0, y, 0);

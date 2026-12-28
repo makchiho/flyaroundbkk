@@ -5,7 +5,7 @@
 //   k, st, s, reg   kind, style, seed, part of the country (rules.js)       H, f   height and the shape of its roof: form()
 //   x, y, z, yaw    middle, height of the floor, and for a box the way its length points          L, W   length and width
 //   drop            how far the ground falls away below the floor            rc     colour of the roof from the air, linear
-//   walls           { x, z, nx, nz, l, yaw, face, front, kerb, free }: middle, outward normal, length; kerb: metres to the street, 99 for none;
+//   walls           { x, z, nx, nz, l, yaw, face, front, kerb, free, edge }: middle, outward normal, length; kerb: metres to the street, 99 for none;
 //                   free: metres to the next house, up to 9
 //   tris            for outlines: corners of the flat roof
 import { M } from './mason.js';
@@ -167,7 +167,7 @@ export function steps(m, x, z0, w, down, c = [0.42, 0.4, 0.37], room = 99) {
     let n = 0;
     while (n < 40 && (n + 1) * -0.17 - 0.2 > m.ground(x, z0 + (n + 0.5) * 0.29, -down)) n++;
     if (n && n * 0.29 > room) {
-      const L = 1.1,
+      const L = Math.max(0.6, Math.min(1.1, room)),
         [dir] = way(m, x, z0 + L / 2, 0),
         X = x - (dir * w) / 2;
       concrete(m, c).box(x - w / 2, x + w / 2, m.ground(x, z0 + L / 2, -down) - 1.5, -0.01, z0, z0 + L, 'db');
@@ -240,6 +240,8 @@ export function flight(m, x, z0, w, y, dir, c = [0.42, 0.4, 0.37]) {
 }
 export const risers = (h) => Math.max(2, Math.ceil(h / 0.21 - 0.01));
 // where stairs from height 0 of the frame meet the ground, which lies at `low` at its lowest: at(run) is the place of their foot, [x, z]
+// how far a landing with its stair along the wall comes out: narrower where the street runs close by
+export const alongside = (w, most) => Math.max(0.72, Math.min(most, w.edge - 0.1));
 export function meets(m, low, at) {
   let y = low;
   for (let i = 0; i < 6; i++) y = Math.min(-0.3, Math.max(low - 3, m.ground(...at(risers(-y) * 0.24), low) - 0.03));

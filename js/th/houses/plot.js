@@ -224,14 +224,21 @@ export class Survey {
       if ((h.k === 2 && h.st === S2.HOTEL) || (h.k === 1 && h.st === S1.BAR)) h.name = this.names().get(h.x + '_' + h.z) ?? -1;
       if (h.name !== undefined) for (let i = 0; i < dine.length; i += DINE) if (dine[i] === h.id) h.dine = h.walls[dine[i + 1]];
       // the wall one comes in by: a front, the nearest to its street; without one the wall with the most room before it
+      // how near the street comes to any part of a wall, for all that stands out from it
+      const edge = (w) => (w.edge = Math.min(...[-0.45, 0, 0.45].map((t) => this.roads.from(w.x + w.nz * w.l * t, w.z - w.nx * w.l * t, w.nx, w.nz)[0]))), // prettier-ignore
+        posts = h.k === 1 && h.f.foot > 0.6;
+      if (posts) h.walls.forEach(edge);
       const w = h.walls.filter((w) => w.l > 2.2),
         by = (g) => w.reduce((m, q) => (!m || g(q) > g(m) ? q : m), null);
       h.main =
         by(
           (q) =>
-            (q.front ? 100 - Math.min(q.kerb, 60) : q.free) +
+            (q.front ? 100 - Math.min(q.kerb, 60) : q.free) -
+            // where the street runs right under a house on posts its stair goes up on the far side, not out into the traffic
+            (posts && q.edge < 0.8 ? 200 : 0) +
             (q.front && h.k !== 1 ? Math.min(q.l, 60) * 0.25 : Math.min(q.l, 20) * 0.02),
         ) || h.walls[0];
+      edge(h.main);
       if (h.k === 2 && h.reg > 0 && isPublic(h.st)) h.court = this.court(h, h.main);
       // the garden before a guest house ends where the street comes nearest, which may be at a corner of the house
       if ((h.k === 2 && h.st === S2.HOTEL) || (h.k === 1 && (h.st === S1.BUNGALOW || h.st === S1.HUT))) {

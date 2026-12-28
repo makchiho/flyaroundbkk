@@ -398,6 +398,7 @@ export function front(m, b, w, env, detail) {
   if (b.drop > 0.1 && !high) plinth(m, b, w);
   // seen from close by its shops are as open as they look (ground())
   if (far && detail < 2) m.solid(-w.l / 2, w.l / 2, -0.12, 0, 0, H);
+  else if (w.front) m.solid(-w.l / 2, w.l / 2, -0.4, 0, 0, 2.5, 3);
   // the foundation, where the ground falls away before it
   if (b.drop > 0.1) m.solid(-w.l / 2, w.l / 2, -0.4, 0, -b.drop - 0.4, 0);
   if (far && detail < 2) {
@@ -444,7 +445,10 @@ export function front(m, b, w, env, detail) {
     }
     sign(m, b, B, L, H, env, fine);
     if (fine) {
-      if (b.drop > 0.12 && !high) m.put(0, FLOOR, 0, 0, (m) => steps(m, L.bw / 2, 0, L.bw - 0.3, b.drop, [0.4, 0.38, 0.35]));
+      if (b.drop > 0.12 && !high)
+        m.put(0, FLOOR, 0, 0, (m) =>
+          steps(m, L.bw / 2, 0, L.bw - 0.3, b.drop, [0.4, 0.38, 0.35], Math.min(w.free, w.edge ?? w.kerb)),
+        );
       clutter(m, b, B, L, w, r);
       m.put(0.1, 0, 0, 0, (m) => T.number(m, Math.floor(h11(b.s * 87.3) * 31.99) + i, 1.46, 0.17));
     }
