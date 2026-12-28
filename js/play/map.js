@@ -688,9 +688,11 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
       // a town and the district it gave its name to lie side by side: one name is enough
       if (p !== picked && written.some((q) => q[0] === name && Math.hypot(q[1] - x, q[2] - y) < 240)) continue;
       const w = g.measureText(name).width,
-        x0 = P ? x - w / 2 : x + 9,
-        mine = p === picked;
-      if (!mine && (!free(x0 - (P ? 4 : 18), y - 10, x0 + w + 4, y + 10) || (!P && x0 + w > W - 4))) {
+        mine = p === picked,
+        // whole names only: an area's moves in from the edge, the chosen one stands left of its needle if there is no room to the right
+        x0 = P ? (x < 0 || x > W ? x - w / 2 : cl(x - w / 2, 6, W - w - 6)) : mine && x + 9 + w > W - 4 ? x - 13 - w : x + 9;
+      if (mine && (x < 0 || x > W)) continue; // chosen, but out of the picture: no half name at its edge
+      if (!mine && (!free(x0 - (P ? 4 : 18), y - 10, x0 + w + 4, y + 10) || x0 < 4 || x0 + w > W - 4)) {
         // no room for the name: the sign alone, if that fits
         if (!P && p.famous && cam.k < 260 && free(x - 8, y - 8, x + 8, y + 8)) (sign(p.kind, x, y), boxes.push([x - 8, y - 8, x + 8, y + 8]), drawn.push([x - 8, y - 8, x + 8, y + 8, p])); // prettier-ignore
         continue;
@@ -727,7 +729,11 @@ export function atlas({ me, way, jump, shut, marks, can = { drive: () => true, e
         y = Y(p[1]);
       if (x < 0 || y < 0 || x > W || y > H) continue;
       needle(x, y, '#fff', INK.edge);
-      if (p[2] && cam.k < 200) text(p[2], x + 9, y - 14, `500 13px ${FONT}`);
+      if (p[2] && cam.k < 200) {
+        g.font = `500 13px ${FONT}`;
+        const w = g.measureText(p[2]).width;
+        text(p[2], x + 9 + w > W - 4 ? x - 13 - w : x + 9, y - 14, g.font);
+      }
       drawn.push([x - 9, y - 26, x + 9, y, { name: p[2], th: '', E: p[0], N: p[1], kind: '.', size: 60 }]);
     }
     if (picked) needle(X(picked.E), Y(picked.N), INK.way, '#fff');

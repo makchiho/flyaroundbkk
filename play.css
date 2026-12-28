@@ -3426,3 +3426,9 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
   opacity: 0;
   visibility: hidden !important;
 }
+/* the longest names of places in two lines, not three, on a narrow phone */
+@media (max-width: 400px) {
+  .a-card h2 {
+    font-size: 26px;
+  }
+}
