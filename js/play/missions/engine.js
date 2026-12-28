@@ -324,6 +324,8 @@ export class Run {
       if (this.down > ui.again.of) this.retry();
       return;
     }
+    // the day turns to that of the feast behind closed eyes: the step begins when they open
+    if (W.turning?.()) return;
     this.t += dt;
     const s = this.step_,
       m = this.m;

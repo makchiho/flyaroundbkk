@@ -385,7 +385,8 @@ export function ui(C, still = false) {
       wake();
     } else if (w === 'perch') hint(bird.ways?.going?.() ? '' : t(coarse ? 'f_off_touch' : 'f_off'), 5);
     else if (w === 'away') hint('');
-    else if (w === 'nowhere') hint(t(coarse ? 'f_roof_touch' : 'f_roof'), 4);
+    else if (w === 'nowhere') hint(t('f_roof'), 3);
+    else if (w === 'down') hint(t('f_down'), 4);
     $('fly').textContent = bird.flying() && !bird.state.auto ? 'Back to the map' : 'Fly the tuk-tuk';
   });
   const tellHow = () => {

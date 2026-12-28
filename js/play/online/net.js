@@ -206,11 +206,28 @@ export class Net {
     if (this.riding?.on === o) this.unseat();
     this.tell('leave', o);
   }
+  // Not heard of for too long: not drawn any more. But the server takes them for known and will not introduce them again, so who they are is kept for
+  // the moment they are heard again
+  miss(l, o) {
+    const n = o.lines.get(l),
+      { tag, look, friend } = o;
+    this.lose(l, o);
+    if (n !== undefined) (l.away ??= [])[n] = { tag, look, friend };
+  }
+  again(l, n) {
+    const q = l.away?.[n];
+    if (!q?.look) return null;
+    const fresh = !this.others.has(q.tag),
+      o = Object.assign(this.who(l, n, q.tag), { look: q.look, friend: q.friend });
+    if (fresh) this.tell('join', o);
+    return o;
+  }
   // ---- what comes in ----
   who(l, slot, tag) {
     let o = this.others.get(tag);
     const old = l.slots[slot];
     if (old && old !== o) this.lose(l, old);
+    if (l.away) l.away[slot] = undefined;
     if (!o) this.others.set(tag, (o = new Other(tag)));
     l.slots[slot] = o;
     o.lines.set(l, slot);
@@ -222,7 +239,8 @@ export class Net {
       now = this.clock.now();
     if (what === M.MOVE) {
       while (r.left) {
-        const o = l.slots[r.u8()],
+        const slot = r.u8(),
+          o = l.slots[slot] ?? this.again(l, slot),
           n = moveLength(b, r.n);
         if (o) {
           const s = readMove(new In(b.subarray(r.n, r.n + n)), now);
@@ -267,8 +285,10 @@ export class Net {
       const sent = r.u32();
       this.stamp(r.f64(), (Math.round(steady()) - sent) >>> 0);
     } else if (what === M.GONE) {
-      const o = l.slots[r.u8()];
+      const slot = r.u8(),
+        o = l.slots[slot];
       if (o) this.lose(l, o);
+      if (l.away) l.away[slot] = undefined;
     } else if (what === M.SAY) {
       const o = l.slots[r.u8()],
         n = r.u8();
@@ -450,7 +470,7 @@ export class Net {
       if (o.d < 60) n++;
       // moving, but not heard of for long: it left unseen
       const moving = o.track.L.length && !o.track.L[o.track.L.length - 1].rest;
-      if (moving && now - o.heard > (o.d < 2000 ? 25e3 : 90e3)) for (const l of [...o.lines.keys()]) this.lose(l, o);
+      if (moving && now - o.heard > (o.d < 2000 ? 25e3 : 90e3)) for (const l of [...o.lines.keys()]) this.miss(l, o);
     }
     Object.assign(this.near, { d, n, pace: this.pace });
   }

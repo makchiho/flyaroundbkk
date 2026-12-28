@@ -85,8 +85,8 @@ export const WORDS = {
   fly_to: ['Fly to {name}', 'บินไป{name}'],
   flown_to: ['{name}. {line}', '{name} {line}'],
   no_goal: ['Hide', 'ซ่อน'],
-  f_roof: ['Too high to land. Hold S to come down.', 'ยังสูงเกินไป กด S ค้างไว้เพื่อลดระดับ'],
-  f_roof_touch: ['Too high to land. Drag down to come lower.', 'ยังสูงเกินไป ลากนิ้วลงเพื่อลดระดับ'],
+  f_roof: ['No room to land here. Fly on a little.', 'ตรงนี้ไม่มีที่จอด บินต่อไปอีกหน่อย'],
+  f_down: ['Coming down', 'กำลังลดระดับลง'],
   f_off: ['Space takes off.', 'กด Space เพื่อขึ้นบิน'],
   f_off_touch: ['Tap Boost to take off.', 'แตะเร่งเพื่อขึ้นบิน'],
   f_map: ['Map', 'แผนที่'],
@@ -114,6 +114,7 @@ export const WORDS = {
   sky: ['Time and weather', 'เวลาและอากาศ'],
   resume: ['Back to the game', 'กลับไปเล่นต่อ'],
   overview: ['Fly over the city', 'ชมเมืองจากมุมสูง'],
+  above: ['See the city from above', 'ดูเมืองจากด้านบน'],
   close: ['Close', 'ปิด'],
   // map
   find: ['Find a place', 'ค้นหาสถานที่'],

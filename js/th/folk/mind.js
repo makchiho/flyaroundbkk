@@ -13,6 +13,7 @@
 import { clock, dice } from '../../play/online/clock.js';
 import { ACT } from '../../traffic/wardrobe-acts.js';
 import { LAST, FIXED } from './acts.js';
+import { begin, move } from './fallen.js';
 import { LOW, SEATS, STOOL } from './seats.js';
 
 const { sin, cos, atan2, hypot, abs, min, max, floor, PI } = Math,
@@ -190,6 +191,7 @@ export class Minds {
       p.fresh = false;
       return;
     }
+    if (p.fall && this.falls(p, dt, gone)) return;
     this.answer(p, dt, me);
     // the sunset, a view: up goes the phone, again and again
     if (p.a && !p.act && !p.with && !p.ring && w.snaps?.(p.a, p.i) && (p.snap = (p.snap ?? 9 * dice(p.dice, 61)) - dt) < 0) {
@@ -285,6 +287,27 @@ export class Minds {
     }
     if (p.eyesFor > 0 && (p.eyesFor -= dt) <= 0) p.eyes = null;
     this.idle(p, now);
+  }
+  /** knocked over by something that comes with push = [vx, vz], metres a second; kind: see KINDS of js/play/hero/tumble.js, or left to chance */
+  knock(p, push, how) {
+    if (p.fall?.f.keys && p.fall.phase !== 'brush') return null; // one who lies there is not hit again
+    // whoever sat gets up as somebody who stands: the seat is not theirs any more until they are back on it
+    p.sat = p.seat ?? p.sat;
+    if (p.seat) p.seat = 0;
+    p.leaving = false;
+    return begin(p, push, how);
+  }
+  // false: it is over, and this moment goes on as any other
+  falls(p, dt, gone) {
+    const rounds = p.a && p.mode < 1.5;
+    if (rounds) p.lag += gone;
+    p.tempo = 0;
+    const at = p.a ? this.world.round(p.a, p.i, -p.lag) : p.place;
+    const on = move(p, dt, at[0], at[1], at[2], this.world);
+    if (p.fresh) p.fresh = false;
+    if (p.eyesFor > 0 && (p.eyesFor -= dt) <= 0) p.eyes = null;
+    if (!on && p.sat) ((p.seat = p.sat), (p.sat = 0));
+    return on;
   }
   // caught by the rain without an umbrella: more than half of them run to the nearest wall with a roof's edge over it and wait there
   shelter(p, dt) {

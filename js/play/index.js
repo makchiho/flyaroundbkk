@@ -369,7 +369,7 @@ play.mode_('foot', {
     stand();
     if (i.view && !aloft) camera.swap();
     if (i.use) {
-      if (play.offer?.go && !going) ((spent = true), play.offer.go());
+      if (play.offer?.go && !going) ((spent = true), meant().go());
       else if (body.mode === 'sit' && !play.offer?.busy) walk.stand();
     }
     pose(dt);
@@ -728,7 +728,7 @@ function pose(dt) {
       s.ledge = [b.ledge.x, b.ledge.y, b.ledge.z];
       s.high = b.ledge.high;
     }
-    if (b.knock) s.knock = b.knock;
+    if (b.fall) s.fall = b.fall;
     if (b.seat) s.seat = b.seat.high;
     if (play.lens) ((s.camera = play.lens), (s.holy = solid.isHoly(b.x, b.z)));
     // a picture with friends (js/play/online/): all make the same gesture, with their eyes on the camera
@@ -798,6 +798,14 @@ let spent = false, // this frame's press has done something
   held = null; // the press: { o, x, z, t }
 const same = (a, b) =>
   a.id === b.id && a.en === b.en && a.who === b.who && a.of === b.of && (a.say?.en ?? a.say) === (b.say?.en ?? b.say);
+// A finger lands on what the button said when it set out. If that has changed since, within the time a hand needs, the press still goes to what was read:
+// "Talk to Mac" never waves down a taxi instead
+const HAND = 0.35;
+let was = null; // the offer before this one: { o, x, z, t: seconds since it was replaced }
+function meant() {
+  const o = play.offer;
+  return was && was.t < HAND && play.mode === 'foot' && body.mode !== 'sit' && beside(was) ? was.o : o;
+}
 const beside = (q) => len(play.me.x - q.x, play.me.z - q.z) < 3;
 function press(dt, use) {
   if (spent || (seen && (seen.t += dt) > PATIENCE)) seen = null;
@@ -827,6 +835,7 @@ function seated() {
   }
 }
 function offers(dt) {
+  if (was && (was.t += dt) > HAND) was = null;
   if ((asked -= dt) > 0) return;
   asked = 0.1;
   const { me } = play;
@@ -869,6 +878,8 @@ function offers(dt) {
   } else if (body.mode === 'sit' && play.mode === 'foot')
     best = seated() ?? { id: 'stand', en: 'Stand up', th: 'ลุกขึ้น', d: 0, go: walk.stand };
   else best = modes.get(play.mode)?.offer?.() ?? null;
+  const old = play.offer;
+  if (old?.go && best && play.mode === 'foot' && !same(old, best)) was = { o: old, x: me.x, z: me.z, t: 0 };
   play.offer = best;
 }
 
