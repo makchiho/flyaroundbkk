@@ -14,6 +14,12 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small. Everything was measured o
 | Crash on a phone after 45 s of driving | what nobody hears for 30 s was thrown away, so the first blow would have waited until it was made | 2 | mended: `desk.hold` keeps 2 MB ready at the wheel; the blow came in the same tenth of a second, 15.9 of 16 MB used |
 | 24 vehicles through their own gearboxes (`tools/dev/sound/driven.mjs`, calculated, not in the page) | nothing: 10 to 20 dB between standing and pulling, no clicks in the engines; the two pedal ones show a few steps, which may be the chain | | computed live, there is no loop |
 | Scene at Hua Lamphong, between the lines | the people of the story went on babbling like passers-by, with closed lips, only 4 dB below the story's voice | 2 | mended: js/sound/crowd.js |
-| A story left while a train of it arrives | its noise went on for up to 9 s | 3 | mended: js/mod/sound.js, not yet played |
+| A story left while a train of it arrives | its noise went on for up to 9 s | 3 | mended: js/mod/sound.js |
+| Pickup through stalls, carts, bollards and parked scooters in Siam (the game's own events, 45 s, four times) | the thud and the voice of whoever is hit, clay, cloth and leaves came too late and were dropped | 2 | mended: all are held ready |
+| The same, somebody hit in the middle of a falling stall | not heard, seven other sounds were quicker | 2 | mended: a person always gets through |
+| The same, women | cried out with a man's voice | 2 | mended in the code and the test; in the last drive only men were hit |
+| The same, after all this | nothing: people yelp and jump aside, grumble afterwards; peak -3.8 dB, no clipping | | |
+| 20 land vehicles one after the other, phone emulated, idle and full throttle | nothing: each is heard, 13 to 16 of 16 MB; after getting out no engine goes on | | |
+| A train of a story arrives and the story is left | | | silent 0.6 s later, else it goes on for 9 s more |
 
-Not played yet: people who are knocked over (sounds are there, the events are not), a row of scooters, all vehicles one by one, a phone after a call, another tab, the silent switch.
+Not played yet: tyres on gravel and grass (in Lumphini the ground was concrete everywhere), the boats in the page. A call, a locked phone and a first touch that is refused are only in tools/test/soundstart.mjs, where the browser is made to behave like that. No real phone, no silent switch, and nobody has listened.

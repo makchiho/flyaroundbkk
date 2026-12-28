@@ -102,6 +102,13 @@ export function sofar(steps, i, W) {
   }
   return o;
 }
+/** Where a story that was left at step i goes on: a question, or a scene that only goes on with other shots, needs the stage of the scene before it */
+export function whence(steps, i) {
+  const on = (s) => s.spec?.keep || s.do === 'choose';
+  let k = i;
+  while (k > 0 && steps[k] && (on(steps[k]) || ['jump', 'set'].includes(steps[k].do))) k--;
+  return steps[i] && on(steps[i]) && ['scene', 'meet'].includes(steps[k].do) ? k : i;
+}
 export const blank = () => ({
   mission: null, // { id, name, line }
   goal: null, // ['ไทย', 'English']: the one thing to do now
@@ -226,7 +233,8 @@ export class Run {
     Object.assign(ui, { goal: s.goal ?? null, more: null, marks: [], route: null, clock: null, meters: [], line: null, ask: null, beat: null, again: null, wide: false }); // prettier-ignore
     if (!again) {
       if (s.hour !== undefined && !['until', 'leap'].includes(s.do)) W.clock(s.hour, s.quick ?? 5);
-      if (s.sky) W.weather(s.sky, s.slow ?? 8);
+      // the pictures of a scene begin with a cut: its sky is there in the first one, and not the rain of whatever was played before
+      if (s.sky) W.weather(s.sky, s.slow ?? (s.do === 'scene' && !s.spec.keep ? 0 : 8));
       if (s.feast) W.feast?.(s.feast);
       if (s.music) W.cue(s.music, 'music');
       for (const w of arr(s.with)) if (!this.along.has(w)) (this.along.add(w), W.company(w, true));
@@ -336,6 +344,7 @@ export class Run {
       ride: this.back.ride ?? (by.length === 1 && by[0] !== 'foot' && !RIDES[by[0]].water && !RIDES[by[0]].air ? by[0] : null),
       again: true,
     });
+    this.out = true; // on foot: with the goal before one's eyes, not behind one's back
     this.enter(this.i, true);
   }
 
@@ -359,8 +368,17 @@ export class Run {
     this.t += dt;
     const s = this.step_,
       m = this.m;
+    // just climbed out: one comes back to where one then stood, not to the rail one was climbing over
+    if (
+      this.t < 1.6 &&
+      !this.tries &&
+      this.steps[this.i - 1]?.do === 'off' &&
+      !W.me.ride &&
+      (W.me.floor ?? 0) >= (this.back.y ?? 0) - 0.3
+    )
+      this.back = this.first = { ...this.back, E: W.me.E, N: W.me.N, y: W.me.floor, up: W.me.up, yaw: W.me.yaw };
     // whoever plays in the next scene stands there before one comes, and what is held up in it is made
-    if ((this.ahead = (this.ahead ?? 0) - dt) < 0) ((this.ahead = 0.4), W.soon?.(this.coming()));
+    if ((this.ahead = (this.ahead ?? 0) - dt) < 0) ((this.ahead = 0.4), W.soon?.(this.coming(), s.do === 'meet'));
     ui.marks.length = ui.meters.length = 0;
     ui.goal = s.goal ?? null;
     ui.more = ui.press = null;
@@ -649,7 +667,17 @@ export const DO = {
     step(run, s, m) {
       if (!m.gone && run.t > 0.9) {
         m.gone = true;
-        run.W.move(s.to, { ride: s.by === 'foot' ? null : (s.by ?? run.W.me.ride?.name ?? null), hour: s.hour, leap: true });
+        // on open water nothing says which way is on: the bow does
+        const p = run.W.at(s.to),
+          n = run.steps[run.i + 1],
+          to = p.kind === 'water' && (n?.to ?? n?.at),
+          q = to && run.W.at(to);
+        run.W.move(s.to, {
+          ride: s.by === 'foot' ? null : (s.by ?? run.W.me.ride?.name ?? null),
+          hour: s.hour,
+          leap: true,
+          ...(q && { yaw: Math.atan2(q.E - p.E, q.N - p.N) }),
+        });
       }
       if (m.gone && run.t > 1.4 && (run.W.settled?.() ?? true)) {
         run.W.fade(0, 0.9);

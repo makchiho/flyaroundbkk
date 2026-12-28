@@ -14,7 +14,7 @@ const http = require('http'),
   rest = [];
 while (a.length) {
   const k = a.shift();
-  if (k === '--full' || k === '--ui') o[k.slice(2)] = 1;
+  if (k === '--full' || k === '--ui' || (k === '--phone' && a[0] !== 'tall')) o[k.slice(2)] = 1;
   else if (k.startsWith('--')) o[k.slice(2)] = a.shift();
   else rest.push(k);
 }

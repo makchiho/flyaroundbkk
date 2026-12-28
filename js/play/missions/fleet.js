@@ -109,7 +109,9 @@ export class Fleet {
       if (calm) this.crew(b, m, far, me);
       const lamp = (p, size, ink, a) => (V.set(...p).applyMatrix4(m), put(V.x, V.y, V.z, size, ink, a)),
         fl = 0.85 + 0.15 * sin(this.t * 7 + b.i * 9);
-      lamp([0, 7.5, -1.9], 3.2, WHITE, 1.5 * fl);
+      // the only thing to steer by in the storm: seen through the rain from a kilometre off, until the green lamps take over
+      const hail = calm ? 0 : min(1, far / 300) * (1 - b.green);
+      lamp([0, 7.5, -1.9], 3.2 + far * 0.03 * hail, WHITE, (1.5 + 1.6 * hail) * fl);
       lamp([0, 2.2, -1.2], 2.2, WHITE, 0.5);
       if (!calm) lamp([0, 3.5, 7.4], 3.2, WHITE, b.met * 1.8 * fl);
       const g = b.green;
@@ -156,7 +158,7 @@ export class Fleet {
       b.men = [0, 1].map((k) => {
         const q = k || !C ? body(`squid ${b.i} ${k}`, { body: 'man', age: 28 + ((b.i * 7 + k * 13) % 30) }) : body(who, C.look),
           name = k || !C ? undefined : { th: C.name[0], en: C.name[1] };
-        q.api = folk.put({ id: `story squid ${b.i} ${k}`, E: b.E, N: b.N, y: 0.5, yaw: b.yaw, row: q.row, role: q.role, name, act: k ? 'mend' : 'listen', mute: true }); // prettier-ignore
+        q.api = folk.put({ id: `story squid ${b.i} ${k}`, E: b.E, N: b.N, y: 0.5, yaw: b.yaw, row: q.row, seed: q.seed, role: q.role, name, act: k ? 'mend' : 'listen', mute: true }); // prettier-ignore
         return q;
       });
     }

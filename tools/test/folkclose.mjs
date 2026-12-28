@@ -229,6 +229,27 @@ for (const p of people) {
     assert.ok(sides > 100, 'trousers: ' + sides);
   }
 }
+// an open mouth has something behind it at every fineness: teeth, which uv calls 9, and a hollow. Else one looks out of the back of the head
+{
+  const { make } = await import('../../js/play/hero/build.js');
+  for (const detail of [0.22, 0.35]) {
+    const M = make(people[0].fit.look, detail),
+      uv = Object.entries(M).find(([k]) => k.toLowerCase() === 'uv')[1];
+    assert.ok(
+      uv.some((x, i) => i % 2 === 0 && x > 8.9),
+      `no teeth at ${detail}`,
+    );
+  }
+}
+// a headscarf in the stories has the colour it was given, and covered arms go with it
+{
+  const { body } = await import('../../js/play/missions/bodies.js'),
+    { number: N } = await import('../../js/traffic/figure.js'),
+    r = body('mina', { body: 'girl', tall: 1.4, hair: ['headscarf', 'd9b9b4'], top: ['dress', '6e8fb8'] }).row;
+  assert.equal(Math.floor(r[0] / 16) % 16, N.hair.scarf);
+  assert.equal(r[1] % 8, N.arm.long);
+  assert.equal(r[7], 0xd9 + 256 * 0xb9 + 65536 * 0xb4);
+}
 // away again: nothing stays behind
 await wait([], () => C.places.every((q) => !q.who), 10);
 assert.ok(C.meshes.every((m) => m._multiDrawCount === 0 && !m.visible));

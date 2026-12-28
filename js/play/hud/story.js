@@ -91,9 +91,17 @@ export function storyBoard(root, box) {
       g.strokeStyle = g.fillStyle = '#fff';
       g.lineCap = g.lineJoin = 'round';
       if (n.key === 'use') {
-        g.beginPath();
-        g.arc(0, 0, 6, 0, 7);
-        g.fill();
+        if (hands.kind === 'touch') {
+          g.beginPath();
+          g.arc(0, 0, 6, 0, 7);
+          g.fill();
+        } else {
+          // a dot names no key
+          g.font = '600 20px ' + getComputedStyle(lane).fontFamily;
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText(hands.kind === 'pad' ? 'X' : 'E', 0, 1);
+        }
       } else {
         g.rotate({ left: -PI / 2, right: PI / 2, up: 0, down: PI }[n.key] || 0);
         g.scale(0.46, 0.46);
