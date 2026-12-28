@@ -287,7 +287,7 @@ function step(dt) {
   // their buffers, 12 MB on a phone, are made when somebody is near for the first time: who only flies never needs them
   // On a phone they wait until what stands around is made: both at once is where a page is closed for want of memory
   if (!close && Bodies && (due.length || list.some((p) => p.fit)) && (!phone() || E.idle() || (waited += dt) > 25))
-    close = new Bodies(phone() ? { big: 2, small: 10 } : { big: 4, small: 22 });
+    close = new Bodies(phone() ? { big: 2, small: 10, budget: 45000 } : { big: 4, small: 22 });
   close?.show(list, eye, dt);
   if (due.length && dt) sews();
   // ---- what they hold and what stands about ----

@@ -28,6 +28,7 @@ const casts = new Map(),
   asked = new Set();
 let worker = null,
   owed = 0; // kinds the worker still has to grow
+export const growing = () => owed > 0;
 export const local = { grow: null }; // tests may grow on the page itself
 export function want(id) {
   const c = casts.get(id);

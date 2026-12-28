@@ -1,5 +1,5 @@
 // What the traffic costs the page itself, in milliseconds of JavaScript for every picture, without drawing any (this machine has no graphics card).
-//   node tools/dev/drive/ms.cjs CHECKOUT [--at E,N in metres] [--hour 18] [--go walk|drive|stand|glide] [--n 900 pictures] [--slim] [--top 25] [--lines 'update js/traffic.js'] [--garbage] [--slow 1]
+//   node tools/dev/drive/ms.cjs CHECKOUT [--at E,N in metres] [--hour 18] [--go walk|drive|stand|glide] [--n 900 pictures] [--slim] [--top 25] [--lines 'update js/traffic.js'] [--garbage] [--under 'step js/play/drive.js'] [--slow 1]
 // Says the middle, the mean and the slowest hundredth of a picture's traffic, of everything together, and which functions it went to (own time,
 // from the browser's profiler, files js/traffic* and js/play/{around,vehicles}.js). The same number of pictures before and after a change; the
 // machine must be idle, three runs where they waver.
@@ -158,6 +158,25 @@ const { chromium } = require('playwright'),
           ? `. ${f.functionName} ${file}:${f.lineNumber + 1}`
           : '';
     if (k) self.set(k, (self.get(k) || 0) + (dt.get(q.id) || 0));
+  }
+  // --under 'step js/play/drive.js': all that it calls, each with what that calls in turn
+  if (opt('under')) {
+    const by = new Map(profile.nodes.map((q) => [q.id, q])),
+      name = (q) =>
+        `${q.callFrame.functionName || '(nameless)'} ${q.callFrame.url.replace(/.*?\/(js|tools|lib)\//, '$1/').replace(/\?.*/, '')}`,
+      sum = new Map(),
+      walk = (q, on, above) => {
+        const k = name(q),
+          t =
+            q.children?.reduce((s, c) => s + walk(by.get(c), on || k === opt('under'), on ? new Set(above).add(k) : above), 0) ||
+            0,
+          all = t + (dt.get(q.id) || 0);
+        if ((on || k === opt('under')) && !above.has(k)) sum.set(k, (sum.get(k) || 0) + all);
+        return all;
+      };
+    walk(profile.nodes[0], false, new Set());
+    for (const [k, t] of [...sum].sort((a, b) => b[1] - a[1]).slice(0, +opt('top', 25)))
+      console.log('under', (t / 1000 / n).toFixed(3), k);
   }
   // --lines 'update js/traffic.js': where in it
   if (opt('lines')) {

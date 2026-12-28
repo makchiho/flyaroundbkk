@@ -30,3 +30,6 @@ Not touched: the hills' own shadows, up to 39 + 72 + 83 at Doi Suthep. What is l
 
 Main thread while walking in Nan (`bench.cjs URL phone --secs 20 --only nan,walk --names`, two runs each, in turns): the land's `draw` 0.92 and 0.85 ms
 before, 1.00 and 0.91 after; the whole frame's median 8.3 and 7.4 before, 8.5 and 7.4 after: no gain there, within the noise. Draw calls 145 -> 152.
+
+Undergrowth near the eye on a phone (`plants 0` and `plants 1`), the same number of plants to a square metre, but in squares of a quarter of the size, so that
+fewer stand beside the picture: Phu Kradueng 101.7996,16.8705 109k -> 59k, Patong 98.29663,7.90121 54k -> 43k.
