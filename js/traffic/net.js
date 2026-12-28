@@ -52,6 +52,22 @@ const anew = (w) => {
   for (const u of w.from.out) u.tight = null;
   for (const u of w.to.in) u.tight = null;
 };
+/** The browser compiles the whole step for things of one make, and notes for every field what has lain in it so far: a whole number, one with a fraction,
+ *  this sort of object or that. The first time a field gets something else, minutes later perhaps, all that is thrown away, and the next second
+ *  runs at a crawl. So the very first car, way and lane has everything in every field once. whole: fields that only ever hold whole numbers */
+const cast = new Set();
+export function mould(o, kind, whole = '') {
+  if (cast.has(kind)) return;
+  cast.add(kind);
+  const ints = whole.split(' ');
+  for (const k in o) {
+    const was = o[k];
+    if (typeof was === 'number') o[k] = ints.includes(k) ? was + 1 : 0.5;
+    else if (typeof was === 'boolean') o[k] = !was;
+    else ((o[k] = {}), (o[k] = []));
+    o[k] = was;
+  }
+}
 export class Way {
   constructor(e, dir) {
     this.e = e;
@@ -59,6 +75,7 @@ export class Way {
     this.len = e.len;
     this.c = e.c;
     this.lanes = [];
+    this.cars = 0; // so many of them for cars
     this.sig = null;
     this.stop = 1.5; // how far short of the end to stop at a red light
     this.ahead = 0; // how far past that line motorbikes creep
@@ -75,8 +92,7 @@ export class Way {
     this.next = null;
     this.t = 0;
     // Everything a way ever gets stands here (js/traffic/sim.js fills it in). A field that only some of them have gives them another shape, and
-    // the browser throws away what it has compiled of the whole step: a tenth of a second at a crawl. One half first: a number with a fraction
-    this.owe = this.had = 0.5;
+    // the browser throws away what it has compiled of the whole step: a tenth of a second at a crawl. See mould()
     this.owe = this.had = 0;
     this.grp = this.far = this.gate = 0;
     this.on = this.dead = this.slim = this.inner = false;
@@ -108,8 +124,7 @@ class Lane {
     this.o = o; // metres to the left of the centre line, along the street's own direction
     this.moto = moto;
     this.q = []; // vehicles, the leader first
-    this.turn = 0.5; // by how much the last one turned to come into it
-    this.turn = 0;
+    this.turn = 0; // by how much the last one turned to come into it
     this.wall = null; // who stands on it that is not of the traffic
   }
 }
@@ -186,6 +201,9 @@ function edge(x, y, h, w, c, f, cell, g, room) {
       }
     }
   }
+  mould(e, 'street', 'f');
+  mould(e.ways[0], 'way', 'dir cars grp far halts gate');
+  if (e.ways[0].lanes[0]) mould(e.ways[0].lanes[0], 'lane');
   return e;
 }
 const SLIM = 2.2, // the width of a car and 0.2 m on either side
@@ -208,13 +226,21 @@ function eased(room, len) {
   return { lo, hi, step, narrow };
 }
 // a lane keeps clear of the houses, and takes the middle where there is no room for that
+const C = new Float64Array(2);
 export function clear(F, s, o) {
-  const u = Math.max(0, Math.min(F.lo.length - 1.001, s / F.step)),
+  C[0] = s;
+  C[1] = o;
+  beside(F);
+  return C[1];
+}
+function beside(F) {
+  const o = C[1],
+    u = Math.max(0, Math.min(F.lo.length - 1.001, C[0] / F.step)),
     i = Math.floor(u),
     t = u - i,
     lo = F.lo[i] + (F.lo[i + 1] - F.lo[i]) * t + BESIDE,
     hi = F.hi[i] + (F.hi[i + 1] - F.hi[i]) * t - BESIDE;
-  return lo > hi ? (lo + hi) / 2 : o < lo ? lo : o > hi ? hi : o;
+  C[1] = lo > hi ? (lo + hi) / 2 : o < lo ? lo : o > hi ? hi : o;
 }
 // The map draws some main streets of the measured district as one line both ways, along the median: everybody drove on the grass there and
 // through the columns of the Skytrain. Such a street has a measured carriageway on either side of it, each in its own direction.
@@ -563,8 +589,9 @@ export function light(w, t) {
 // how far a lane of this way lies in one of another that begins or ends with it.
 const Pa = [0, 0, 0, 0],
   Pb = [0, 0, 0, 0];
-export function tight(w) {
-  if (w.tight) return w.tight;
+// (measured in a function of its own: one that holds another inside makes an object at every call, even if it goes back at once)
+export const tight = (w) => w.tight || narrows(w);
+function narrows(w) {
   const far = (end) => {
     let most = 0;
     for (const u of end ? w.to.in : w.from.out) {
@@ -603,11 +630,25 @@ export function redFor(w, t) {
   return (u - end + J.cycle) % J.cycle;
 }
 const P = [0, 0, 0, 0];
+const Q = new Float64Array(4);
 // point on a way p metres from its start, o metres to the left of the street's own direction: x, north, height, heading of travel
 export function at(w, p, o, out = P) {
+  Q[0] = p;
+  Q[1] = o;
+  onWay(w, Q);
+  out[0] = Q[0];
+  out[1] = Q[1];
+  out[2] = Q[2];
+  out[3] = Q[3];
+  return out;
+}
+/** The same with p and o in q[0] and q[1], and the answer in q (a Float64Array). A decimal handed to a function that the browser does not build into
+ *  its caller becomes an object, two for every vehicle in every step */
+export function onWay(w, q) {
   const e = w.e,
     D = e.D,
-    s = w.dir > 0 ? p : e.len - p;
+    s = w.dir > 0 ? q[0] : e.len - q[0];
+  let o = q[1];
   let a = 0,
     b = D.length - 1;
   while (b - a > 1) {
@@ -619,11 +660,15 @@ export function at(w, p, o, out = P) {
     tx = (e.X[b] - e.X[a]) / l,
     ty = (e.Y[b] - e.Y[a]) / l,
     c = t < 0 ? 0 : t > 1 ? 1 : t;
-  if (e.free) o = clear(e.free, s, o);
-  out[0] = e.X[a] + tx * t * l - ty * o;
-  out[1] = e.Y[a] + ty * t * l + tx * o;
-  out[2] = e.h ? e.h[a] + (e.h[b] - e.h[a]) * c : 0;
-  out[3] = w.dir > 0 ? Math.atan2(ty, tx) : Math.atan2(-ty, -tx);
-  return out;
+  if (e.free) {
+    C[0] = s;
+    C[1] = o;
+    beside(e.free);
+    o = C[1];
+  }
+  q[0] = e.X[a] + tx * t * l - ty * o;
+  q[1] = e.Y[a] + ty * t * l + tx * o;
+  q[2] = e.h ? e.h[a] + (e.h[b] - e.h[a]) * c : 0;
+  q[3] = w.dir > 0 ? Math.atan2(ty, tx) : Math.atan2(-ty, -tx);
 }
 export { wrap };

@@ -28,7 +28,7 @@ import { now as weather } from './mod/weather.js';
 export { net, sim, parked, river, express };
 export let count = 0;
 
-const { inst, emit, flush } = fleet;
+const { inst, lay, flush } = fleet;
 
 // ---- parked cars along the small streets ----
 const parked = new Map();
@@ -226,7 +226,7 @@ export function init() {
   lights.init();
   flow.init(Q.near < 2000);
   fleet.init();
-  river.init(inst, emit, flush);
+  river.init(inst, lay, flush);
   trainInit();
   hooks.cell.push((cell, D) => {
     if (cell.cars.length || D.g)
@@ -391,6 +391,15 @@ function stream(eye, dens) {
 }
 // how far above the plan's level the asphalt lies: a few centimetres in the city, none in the measured district but for its humps
 export const tarmac = (x, y, h) => (h < 0.6 && hero?.built && inDistrict(x, y) ? hero.swell(x, y) + 0.004 : 0.042);
+// the same for one vehicle after the other: x, y and h in q, and the answer there as well. The two it asks are taken out of their file once: asked for
+// through it, the browser cannot build them into this, and every number handed on is an object
+const road = new Float64Array(4);
+let inside = null,
+  swell = null;
+function level(q) {
+  q[3] = 0.042;
+  if (q[2] < 0.6 && inside?.(q[0], q[1])) (swell(q), (q[3] += 0.004));
+}
 const frustum = new THREE.Frustum(),
   pm = new THREE.Matrix4(),
   sides = new Float64Array(24); // of what the lens sees: six planes, as plain numbers
@@ -420,8 +429,41 @@ const fwd = new THREE.Vector3();
 export const strays = [];
 export let lag = 0; // how far the simulation is behind the picture, seconds
 let rolled = false;
-const near = [[], [], []], // what is about, by distance
-  still = [[], []];
+// what is about, by distance: three bands of those that drive, two of those that stand. Written over in every picture and counted, never emptied: an
+// empty list gives its memory back and has to grow again
+const near = [[], [], []],
+  still = [[], []],
+  nears = new Int32Array(3),
+  stills = new Int32Array(2),
+  from0 = new Float64Array(3), // the eye, x and z, and how far one looks, squared
+  sort = (v) => {
+    const dx = v.x - from0[0],
+      dy = v.y + from0[1],
+      d2 = dx * dx + dy * dy;
+    if (d2 > from0[2]) return;
+    const b = d2 < 40000 ? 0 : d2 < 230400 ? 1 : 2;
+    near[b][nears[b]++] = v;
+  },
+  // nothing is held behind the last one that counts
+  trim = (l, n) => {
+    for (let i = n; i < l.length && l[i]; i++) l[i] = null;
+  };
+let n = 0; // so many in lights.list
+const show = (k, d2, x, y, z, a, col, look, pitch, roll, spin, fl, ahead = 40, bare = false) => {
+  if (!bare) fleet.put(k, d2, x, y, z, a, col, look, pitch, roll, spin, fl);
+  if (n >= lights.MAX || MODELS[k].afloat) return;
+  const { list } = lights,
+    i = n++ * 8;
+  list[i] = x;
+  list[i + 1] = y;
+  list[i + 2] = z;
+  list[i + 3] = a;
+  list[i + 4] = lights.KIND[k];
+  list[i + 5] = fl;
+  list[i + 6] = Math.tan(pitch);
+  list[i + 7] = 1 + ahead;
+};
+const rise = (a, b, x) => ((x = Math.max(0, Math.min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
 /** thirty steps a second will do; in between everyone rolls straight on. Whoever rides along in the traffic asks for it earlier in the frame */
 export function roll(dt) {
   rolled = true;
@@ -433,9 +475,8 @@ export function roll(dt) {
   }
 }
 export function update(dt, eye) {
-  const night = G.uNight.value,
-    ss = (a, b, x) => ((x = Math.max(0, Math.min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x));
-  const L = (lights.uni.uLights.value = Math.max(ss(0.12, 0.6, night), 0.75 * weather.rain));
+  const night = G.uNight.value;
+  const L = (lights.uni.uLights.value = Math.max(rise(0.12, 0.6, night), 0.75 * weather.rain));
   lights.uni.uMist.value = 0.012 * night + 0.1 * weather.rain + 0.05 * weather.haze;
   renderer.getDrawingBufferSize(lights.RES.value);
   const dens = density(),
@@ -469,40 +510,45 @@ export function update(dt, eye) {
   camera.updateMatrixWorld();
   camera.getWorldDirection(fwd);
   frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  frustum.planes.forEach((p, i) => sides.set([p.normal.x, p.normal.y, p.normal.z, p.constant], 4 * i));
+  for (let i = 0; i < 6; i++) {
+    const { normal, constant } = frustum.planes[i];
+    sides[4 * i] = normal.x;
+    sides[4 * i + 1] = normal.y;
+    sides[4 * i + 2] = normal.z;
+    sides[4 * i + 3] = constant;
+  }
   fleet.begin();
   const A = fleet.arg; // see there
   // two passes, so that the vehicles close enough for shadows and pools come first in the shared list
   const R2 = reach * reach,
     list = lights.list;
-  let n = 0,
-    close = 0;
-  const bands = [
-    [0, 200 ** 2],
-    [200 ** 2, 480 ** 2],
-    [480 ** 2, R2],
-  ];
-  const marks = [];
+  let close = 0,
+    lit = 0;
+  n = 0;
   // everything once by its distance, then band by band
-  for (const l of [...near, ...still]) l.length = 0;
-  const { x: ex0, z: ez0 } = eye;
+  nears.fill(0);
+  stills.fill(0);
+  from0[0] = eye.x;
+  from0[1] = eye.z;
+  from0[2] = R2;
   // forEach: for..of over a Set makes an object for every one of them
-  sim.cars.forEach((v) => {
-    const dx = v.x - ex0,
-      dy = v.y + ez0,
-      d2 = dx * dx + dy * dy;
-    if (d2 <= R2) near[d2 < 40000 ? 0 : d2 < 230400 ? 1 : 2].push(v);
-  });
+  sim.cars.forEach(sort);
+  inside = home() && hero?.built ? hero.inArea : null; // see inDistrict()
+  swell = hero?.swellAt;
   const stood = around(eye);
   for (let i = 0; i < stood.length; i++) {
     const dx = where[2 * i] - eye.x,
       dz = where[2 * i + 1] - eye.z,
       d2 = dx * dx + dz * dz;
-    if (d2 < 230400) still[d2 < 40000 ? 0 : 1].push(stood[i]);
+    if (d2 >= 230400) continue;
+    const b = d2 < 40000 ? 0 : 1;
+    still[b][stills[b]++] = stood[i];
   }
+  for (let b = 0; b < 3; b++) trim(near[b], nears[b]);
+  for (let b = 0; b < 2; b++) trim(still[b], stills[b]);
   for (let b = 0; b < 3; b++) {
-    const b0 = bands[b][0];
-    for (const v of near[b]) {
+    for (let j = 0; j < nears[b]; j++) {
+      const v = near[b][j];
       const go = v.v * (lag + (v.lane.way.owe || 0)),
         cx = (v.x + v.rx) / 2 + Math.cos(v.an) * go,
         cy = (v.y + v.ry) / 2 + Math.sin(v.an) * go,
@@ -511,8 +557,12 @@ export function update(dt, eye) {
         d2 = ex * ex + ez * ez;
       const k = (v.m ??= modelOf(v.k, v.vr, v.tone, v.sd)),
         id = lights.KIND[k];
-      const h = (v.h + v.rh) / 2,
-        y = h + tarmac(cx, cy, h);
+      const h = (v.h + v.rh) / 2;
+      road[0] = cx;
+      road[1] = cy;
+      road[2] = h;
+      level(road);
+      const y = h + road[3];
       if (!inView(cx, y, -cy, d2 < 3600 ? 30 : 9)) continue;
       const slope = (v.h - v.rh) / v.wb,
         dy = y - eye.y,
@@ -547,7 +597,8 @@ export function update(dt, eye) {
       }
     }
     if (b < 2)
-      for (const v of still[b]) {
+      for (let j = 0; j < stills[b]; j++) {
+        const v = still[b][j];
         const ex = v.x - eye.x,
           ez = v.z - eye.z,
           d2 = ex * ex + ez * ez;
@@ -579,21 +630,12 @@ export function update(dt, eye) {
           list[i + 7] = 41;
         }
       }
-    if (!b0)
-      for (const f of strays)
-        f(
-          (k, d2, x, y, z, a, col, look, pitch, roll, spin, fl, ahead = 40, bare = false) => {
-            if (!bare) fleet.put(k, d2, x, y, z, a, col, look, pitch, roll, spin, fl);
-            if (n < lights.MAX && !MODELS[k].afloat)
-              list.set([x, y, z, a, lights.KIND[k], fl, Math.tan(pitch), 1 + ahead], 8 * n++);
-          },
-          eye,
-          dt,
-        );
-    marks.push(n);
+    if (b === 0) {
+      for (const f of strays) f(show, eye, dt);
+      close = n;
+    } else if (b === 1) lit = n;
   }
-  close = marks[0];
-  lights.draw(marks[1], close, n);
+  lights.draw(lit, close, n);
   fleet.end();
   flow.update(sim.clock, Math.min(1, dens), reach, eye);
   // the elevated lines and the river are Bangkok's
@@ -624,6 +666,9 @@ function trainInit() {
   for (const s of [1, -1]) for (let i = 0; i < 8; i++) if (i % 2) b.box(-9.4 + i * 2.7, 2.08, s * 1.53, 1.7, 0.78, 0.04);
   carsT = inst(b.geo(), 160, mat(river.PLAIN_VS, COMMON + LM_FS, {}, { side: 2 }));
 }
+// one car of a train, as arg in fleet.js: x, height, z, heading, and nothing else
+const rail = new Float64Array(9),
+  PLAIN = [1, 1, 1];
 const railAt = (T, s) => {
   const D = T.D;
   let a = 0,
@@ -633,12 +678,10 @@ const railAt = (T, s) => {
     D[m] <= s ? (a = m) : (b = m);
   }
   const t = Math.min(1, (s - D[a]) / Math.max(D[b] - D[a], 0.01));
-  return [
-    T.x[a] + (T.x[b] - T.x[a]) * t,
-    T.y[a] + (T.y[b] - T.y[a]) * t,
-    T.h[a] + (T.h[b] - T.h[a]) * t,
-    Math.atan2(T.y[b] - T.y[a], T.x[b] - T.x[a]),
-  ];
+  rail[0] = T.x[a] + (T.x[b] - T.x[a]) * t;
+  rail[1] = T.h[a] + (T.h[b] - T.h[a]) * t + 0.15;
+  rail[2] = -(T.y[a] + (T.y[b] - T.y[a]) * t);
+  rail[3] = Math.atan2(T.y[b] - T.y[a], T.x[b] - T.x[a]);
 };
 export function setRails(list) {
   // join track pieces end to end into long runs
@@ -700,10 +743,10 @@ function trains(dt, eye) {
     }
     if (t.s > t.T.len - 90) t.s = 0;
     for (let c = 0; c < 4; c++) {
-      const p = railAt(t.T, t.s + c * 21.9);
-      if (Math.abs(p[0] - eye.x) > 5000 || Math.abs(-p[1] - eye.z) > 5000) break;
-      if (skip?.(p[0], -p[1])) continue;
-      emit(carsT, p[0], p[2] + 0.15, -p[1], p[3], [1, 1, 1], 0, 0, 0, 0, 0);
+      railAt(t.T, t.s + c * 21.9);
+      if (Math.abs(rail[0] - eye.x) > 5000 || Math.abs(rail[2] - eye.z) > 5000) break;
+      if (skip?.(rail[0], rail[2])) continue;
+      lay(carsT, rail, PLAIN);
     }
   }
   flush(carsT);

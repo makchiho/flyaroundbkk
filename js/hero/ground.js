@@ -112,20 +112,21 @@ export function inArea(x, y) {
   const i = Math.floor(x / 16),
     j = Math.floor(y / 16);
   if (!(Math.abs(i) < 4096 && Math.abs(j) < 4096)) return within(x, y);
-  const k = (i + 4096) * 8192 + j + 4096;
-  let w = whole.get(k);
-  if (w === undefined) {
-    if (whole.size > 2e4) whole.clear();
-    const [l, b] = [i * 16, j * 16];
-    w = area.some(([u, v], n) => {
-      const [p, q] = area[(n || area.length) - 1];
-      return Math.max(u, p) >= l && Math.min(u, p) <= l + 16 && Math.max(v, q) >= b && Math.min(v, q) <= b + 16;
-    })
-      ? 2
-      : +within(l + 8, b + 8);
-    if (area.length) whole.set(k, w);
-  }
+  const k = ((i + 4096) * 8192 + j + 4096) | 0; // (| 0: a whole number to the browser too, else it makes an object of it to look it up)
+  const w = whole.get(k) ?? learn(k, i * 16, j * 16);
   return w === 2 ? within(x, y) : w === 1;
+}
+// (on its own, so that the rest stays short enough to be built into whoever asks)
+function learn(k, l, b) {
+  if (whole.size > 2e4) whole.clear();
+  const w = area.some(([u, v], n) => {
+    const [p, q] = area[(n || area.length) - 1];
+    return Math.max(u, p) >= l && Math.min(u, p) <= l + 16 && Math.max(v, q) >= b && Math.min(v, q) <= b + 16;
+  })
+    ? 2
+    : +within(l + 8, b + 8);
+  if (area.length) whole.set(k, w);
+  return w;
 }
 function within(x, y) {
   let c = false;
@@ -152,12 +153,24 @@ function around(x, y) {
         }
     }
   }
-  return squares?.get(Math.floor(x / 64) * 1000 + Math.floor(y / 64)) || NONE;
+  return squares?.get((Math.floor(x / 64) * 1000 + Math.floor(y / 64)) | 0) || NONE;
 }
+const asked = new Float64Array(4);
 export function swell(x, y) {
+  asked[0] = x;
+  asked[1] = y;
+  swellAt(asked);
+  return asked[3];
+}
+/** the same with x and y in q[0] and q[1], and the answer in q[3]: for whoever asks for a thousand vehicles in every picture, without an object for each number */
+export function swellAt(q) {
+  const x = q[0],
+    y = q[1];
   let h = 0;
-  for (const b of around(x, y)) {
-    const dx = x - b.x,
+  const list = around(x, y);
+  for (let i = 0; i < list.length; i++) {
+    const b = list[i],
+      dx = x - b.x,
       dy = y - b.y,
       u = Math.abs(dx * b.c + dy * b.s);
     if (u >= b.l) continue;
@@ -166,7 +179,7 @@ export function swell(x, y) {
     const k = w > 0 ? 1 - w / 3 : 1;
     h = Math.max(h, b.h * Math.cos((Math.PI * u) / (2 * b.l)) ** 2 * k * k * (3 - 2 * k));
   }
-  return h;
+  q[3] = h;
 }
 const nearSwell = (x, y) => around(x, y).some((b) => Math.hypot(x - b.x, y - b.y) < b.l + b.w * 0.5 + 6);
 
