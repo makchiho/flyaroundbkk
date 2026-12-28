@@ -141,6 +141,20 @@ await p.waitForFunction(() => document.querySelector('.h-task.on'), null, { poll
 await wait(2);
 await look('air');
 if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.png', '-air.png') });
+// the first story begins in a tuk-tuk that flies by itself: how to steer is said, and a finger takes it over
+await p.goto(url, { waitUntil: 'commit' });
+await p.waitForSelector('#load.done', { state: 'attached' });
+await wait(4);
+await p.evaluate(async () => (window.B = (await import(new URL('js/mods.js', document.baseURI).href)).mods.bird.state) && 0);
+await p.locator('#go [data-t=story], #go .card, #go button').first().tap();
+await p.waitForFunction(() => document.querySelector('.h-task.on')?.innerText.trim(), null, { polling: 400 });
+await look('story in the air');
+const finger = (type, n) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 120 + n * 12, y: side ? 200 : 420, id: 1 }] }); // prettier-ignore
+await finger('touchStart', 0);
+for (let n = 1; n < 6; n++) (await finger('touchMove', n), await wait(0.4));
+await finger('touchEnd');
+await wait(2);
+if (await p.evaluate(() => B.auto)) faults.add('story in the air: a finger on the picture does not take over the steering');
 await b.close();
 console.log(faults.size ? `thumbs: ${faults.size} of ${all} are wrong` : `thumbs ok, ${all} things to touch`);
 process.exit(faults.size ? 1 : 0);
