@@ -613,7 +613,10 @@ export const DO = {
   },
   ride: {
     start(run, s, m) {
-      run.W.vehicle(s.as ?? s.kind, s.kind, s.at, !!s.way);
+      // a boat lies with its nose the way it will go
+      const then = run.steps[run.i + 1],
+        on = then?.path?.[0] ?? then?.gates?.[0]?.[0] ?? then?.to;
+      run.W.vehicle(s.as ?? s.kind, s.kind, s.at, !!s.way, RIDES[s.kind].water && typeof on === 'string' ? on : null);
     },
     step(run, s, m) {
       const { W } = run,

@@ -206,9 +206,10 @@ export function near(x, y, z, r = 4) {
       u = max(0, abs(dx * cos(b.yaw) - dz * sin(b.yaw)) - b.hl),
       w = max(0, abs(dx * sin(b.yaw) + dz * cos(b.yaw)) - b.hw),
       d = hypot(u, w);
-    if (d >= r) continue;
-    // your own goes before those of strangers
-    const first = d - (ride.from === 'stand' && ride.v.mine ? r : 0);
+    // your own goes before those of strangers; and your boat lies beyond the railing of a quay
+    const mine = ride.from === 'stand' && ride.v.mine;
+    if (d >= r + (mine && SPECS[ride.id]?.water ? 1.5 : 0)) continue;
+    const first = d - (mine ? r + 1.5 : 0);
     if (first < far) ((far = first), (best = b));
   }
   if (!best) return null;
@@ -641,9 +642,11 @@ function open(x, z) {
   for (let i = 1; i < 24; i++) if (run(x, z, (i / 24) * TAU) > run(x, z, best)) best = (i / 24) * TAU;
   return best;
 }
-/** Where a boat lies so that somebody at x, z can step aboard: the nearest water with room for it, and enough ahead to get away. Or null */
-export function berth(id, x, z, far = 40) {
+/** Where a boat lies so that somebody at x, z can step aboard: the nearest water with room for it, and enough ahead to get away. Or null.
+ *  to: the way one is going (as a): a few metres further off will do, if it lies that way there and has open water behind it, where the camera is */
+export function berth(id, x, z, far = 40, to = null) {
   const S = SPECS[id];
+  let first = null;
   for (let r = 1; r < far; r += 1.25)
     for (let i = 0, n = Math.ceil(r * 2.5); i < n; i++) {
       const px = x + cos((i / n) * TAU) * r,
@@ -651,10 +654,15 @@ export function berth(id, x, z, far = 40) {
       if (solid.wet(px, pz) === null) continue;
       for (let k = 0; k < 8; k++) {
         const a = (k / 8) * TAU;
-        if (floats(S, px, pz, a) && run(px, pz, a) > 30 && clear(S, px, pz, a)) return { x: px, z: pz, y: solid.wet(px, pz), a };
+        const well = to === null || (cos(a - to) > 0.6 && run(px, pz, a + PI) > 16);
+        if ((first && !well) || !floats(S, px, pz, a) || run(px, pz, a) < 30 || !clear(S, px, pz, a)) continue;
+        const spot = { x: px, z: pz, y: solid.wet(px, pz), a };
+        if (well) return spot;
+        first = spot;
+        far = min(far, r + 9);
       }
     }
-  return null;
+  return first;
 }
 /** A free place for it near x, z: on the street, keeping left, or on the water. -> { x, z, y, a } or null */
 /** Inside a house that has no way out for a vehicle: a roof over it, and wherever one looks a wall, or a gap too narrow for a car. The houses are
