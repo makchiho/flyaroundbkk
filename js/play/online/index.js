@@ -13,6 +13,7 @@ import { Together, fare } from './together.js';
 import * as others from './others.js';
 import * as solid from '../solid.js';
 import * as ride from './ride.js';
+import { Knocks, Answer } from './crash.js';
 import { beds } from '../sleep.js';
 
 // ---- where the server is ----
@@ -76,7 +77,6 @@ let ctx = null,
   done = false, // everybody has been put in place for this picture
   question = null,
   said = null,
-  pushed = 0,
   visiting = null, // { o, till }: whom I have asked whether I may come
   asked = 0, // when I last asked the others for something
   dressed = '',
@@ -285,6 +285,7 @@ function comeAlong(g) {
   if (Math.hypot(g.by.s.E - me.E, g.by.s.N - me.N) > 15 || play.mode !== 'foot') come(g.by);
   shut = clock.now() + 2500;
 }
+const knocks = new Knocks(); // crashes between two of us, each counted once
 let beside = null; // { g, till, landed }: to whom I still have to be brought, once it is known where they are and I have landed
 play.on('place', () => beside && (beside.landed = true));
 function toThem(now) {
@@ -597,9 +598,15 @@ export const online = {
   /** does somebody sit on this seat of mine? */
   seated: (seat) => net && [...net.others.values()].some((o) => o.host === 'me' && o.seat === seat),
   solids: (x, z, r, out) => others.solids(x, z, r, out),
-  bump(id, ix, iz) {
+  // ix, iz: the speed they get from it; at: { along, side } where on their vehicle, -1 .. 1; mine: [x, z] the speed I got from it
+  bump(id, ix, iz, at, mine) {
     const o = known(id);
-    if (o) net.bump(o, ix, iz);
+    if (!o) return;
+    const t = performance.now();
+    net.bump(o, ix, iz, at?.along, at?.side);
+    if (mine) knocks.mine(o.tag, mine[0], mine[1], t);
+    // here they give way at once, until their own page says what became of them
+    if (o.view?.id && !o.host) (o.answer ??= new Answer()).knock(ix, iz, t, (net.took ?? 200) + (o.track.delay ?? 200));
   },
   // for trains, ferries and planes that are at the same place for everybody: carrier(id) -> Matrix4 to scene metres or null;
   // aboard() -> null or { id: whole number, x, y, z, yaw } where I am in there, in its own axes
@@ -800,7 +807,12 @@ export async function init(c) {
   games = new Together({ net, clock, tell: told, fits });
   play.online = online;
   play.on('evening', evening);
-  others.init({ play, Tr: c.Tr, push: (o, ix, iz) => net.bump(o, ix, iz) });
+  others.init({
+    play,
+    Tr: c.Tr,
+    push: (o, ix, iz) => net.bump(o, ix, iz),
+    passes: (o) => knocks.passes(o.tag, performance.now()),
+  });
   ride.init({ net, step: people, left: () => games.of('story')?.by !== 'me' && games.of('story') && games.leave(games.of('story')) }); // prettier-ignore
   room = read(tab, 'flyaround.room');
   if (room && !cleanCode(room.code)) room = null;
@@ -863,15 +875,17 @@ export async function init(c) {
     if (w) hint(...w);
   });
   // somebody ran into me: a little push, and whoever makes a sport of it goes through me from then on
-  net.on('bump', (o, x, z) => {
+  net.on('bump', (o, x, z, along, side) => {
     const t = performance.now();
     o.pushes = (o.pushes ?? 0) * Math.exp((o.pushed ?? t) / 20e3 - t / 20e3) + 1;
     o.pushed = t;
-    if (o.pushes > 5) o.ghost = true;
-    if (o.ghost || no.has(o.tag) || t - pushed < 250 || play.mode !== 'drive') return;
-    pushed = t;
-    const k = Math.min(1, 4 / Math.max(0.01, Math.hypot(x, z)));
-    play.tell('pushed', x * k, z * k, 'player' + o.tag);
+    // (friends may bang about as they like)
+    if (o.pushes > (o.friend ? 60 : 5)) o.ghost = true;
+    if (o.ghost || no.has(o.tag) || play.mode !== 'drive') return;
+    const rest = knocks.told(o.tag, x, z, t);
+    if (!rest) return;
+    const k = Math.min(1, (o.friend ? 15 : 4) / Math.max(0.01, Math.hypot(...rest)));
+    play.tell('pushed', rest[0] * k, rest[1] * k, 'player' + o.tag, { along, side });
   });
   // a seat beside a friend is offered like any other door
   play.use?.('player', (m, reach) => {

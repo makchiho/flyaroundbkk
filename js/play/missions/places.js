@@ -116,6 +116,7 @@ export default {
   'bat-sky': [72646, -1914, 'roof'],
   // north
   'ayu-mahathat-gate': [3440.1, 67869.1, 'road', 83],
+  'ayu-nid': [3440.1, 67874.9, 'path', 180],
   'ayu-wall-mahathat': [3607.6, 67750.9, 'path', 84],
   'ayu-wall-rat': [3462.3, 67985.3, 'path', 83],
   'ayu-wall-thammikarat': [2914.7, 68026.8, 'path', 352],
