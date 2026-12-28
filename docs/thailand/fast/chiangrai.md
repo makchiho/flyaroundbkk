@@ -29,11 +29,14 @@ of every one of these pictures, more than any place; at Ming Mueang my own part 
 ## What was done
 - Phumin: each of the four images behind the four doors is a part of its own (8.4k), and comes at 27.5 m. One sees one of them at a time.
 - Blue Temple: the four small spires (17.6k) and the four images (20.8k) of the chedi behind the hall come at 70 m and 45 m, not at 300.
-- **For every place, js/th/kit/place.js and pool.js (`kit` has to agree):** of a row of copies all were drawn as soon as one was in the picture, also those behind
-  one's back. Now the list has those first that the picture may show, with 17 degrees to spare, and the picture draws only them. Shadows and mirrors take all, as before.
-  If the eye turns faster than the list, that frame draws all: nothing can be missing. Sorting 1897 copies takes 0.2 ms here (slowest of 40: 1.4), once in 2.5 m or 8 degrees.
+- Copies behind one's back: built here too, but `kit` had the same at the same time, closer to the picture and with a test in every place (see kit.md). Theirs stands, mine is gone.
+  The figures of Inthanon above and the third pair are from mine; theirs should save rather more.
 - Pairs, old on the left: `chiangrai-phumin-night.jpg`, `chiangrai-blue-temple.jpg`, `chiangrai-inthanon.jpg`. Other people and cars, a tree that had already come in finer; nothing else found.
   Not looked at: a computer's page, and a fast turn of the head on a real phone.
+
+- Phumin's murals were painted in two strips in one go each (`kit` measured 40 to 57 ms). Now in ten pieces, one a picture. On a bare page here: 13 to 22 ms before, 6 to 8 the longest piece now,
+  three runs, and every dot of the canvas the same. The four images and the murals were compared from the floor of the hall as well.
+- Inthanon with the kit's sorting instead of mine: own 83k (139k at first), whole frame 0.70 M in that run.
 
 ## What did not help
 - Leaving out triangles that can never be seen. A first count said half of them; tested with rays from every triangle it is 1 % (level 1) and 2 % (level 2) at the Blue Temple.
