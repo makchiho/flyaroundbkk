@@ -133,7 +133,7 @@ export class Line {
     if (this.asks > 0) ready(x, z) ? ((p[2] = h), this.asks--) : (this.asks = 0);
     return h;
   }
-  /** now: way of way.js; me; ring: { E, N, r } to stand the light on instead of the goal, or null */
+  /** now: way of way.js; me; ring: { E, N, r, floor: it is on a floor at the height y } to stand the light on instead of the goal, or null */
   draw(way, me, dt, ring, out) {
     const { band, post, u } = this,
       r = kept.set.line && out ? way.route : null;
@@ -197,16 +197,16 @@ export class Line {
     const g = ring || way.goal;
     post.visible = !!g && out;
     if (!g) return;
-    if (g.E !== this.goal[0] || g.N !== this.goal[1] || this.turn++ > 60) {
+    if (g.y !== this.goal[2] || g.E !== this.goal[0] || g.N !== this.goal[1] || this.turn++ > 60) {
       // again now and then: the ground there may only have arrived meanwhile
-      this.goal = [g.E, g.N];
+      this.goal = [g.E, g.N, g.y];
       this.turn = 0;
       const x = g.E - O.x,
         z = -g.N - O.z,
         d = hypot(g.E - me.E, g.N - me.N);
       this.at.uAt.value.set(
         x,
-        d < 250 ? (ground(x, z, max(land.at(x, z), me.y) + 1, FIXED) ?? { y: land.at(x, z) }).y : land.at(x, z),
+        d < 250 ? (ground(x, z, g.floor ? g.y + 1 : max(land.at(x, z), me.y) + 1, FIXED) ?? { y: land.at(x, z) }).y : land.at(x, z),
         z,
       );
       this.at.uR.value = g.r ? min(9, g.r * 0.5) : 4;

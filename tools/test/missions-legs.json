@@ -1,4 +1,9 @@
 {
+"phuthok-gate>phuthok-foot|foot": 228,
+"phuthok-foot>phuthok-4|foot": 40,
+"phuthok-4>phuthok-4b|foot": 95,
+"phuthok-4b>phuthok-5|foot": 20,
+"phuthok-5>phuthok-chapel|foot": 125,
 "dansai-shed>dansai-ghost-1|foot": 20,
 "dansai-ghost-1>dansai-ghost-2|foot": 45,
 "dansai-ghost-2>dansai-ghost-3|foot": 70,
@@ -159,8 +164,6 @@
 "phuket-romanee>phuket-scooter|foot": 104,
 "phuket-scooter>phuket-thalangtown|road": 4000,
 "phuket-thalang>phuket-romanee|foot": 133,
-"phuthok-3>phuthok-5|foot": 548,
-"phuthok-gate>phuthok-3|foot": 213,
 "phuwiang-gate>phuwiang-pit-1|road": 1827,
 "phuwiang-pit-1>phuwiang-pit-2|road": 1280,
 "phuwiang-pit-2>phuwiang-pit-3|road": 1385,

@@ -252,10 +252,14 @@ export default {
   'wind-1': [90662.7, 210676.6, 'road', 327],
   'wind-2': [90259.8, 211191.4, 'road', 41],
   'wind-3': [90600, 211798.3, 'road', 178],
-  'phuthok-gate': [351045.9, 491606.5, 'road', 352],
-  'phuthok-3': [350965.2, 491797.5, 'path', 293],
-  'phuthok-5': [350774.8, 492202.8, 'path', 353],
-  'phuthok-view': [350900, 492420, 'roof'],
+  // up the rock of js/th/phu-thok: its foot, the fourth level, the fifth, the chapel over the bridge
+  'phuthok-gate': [351418.7, 491716.5, 'path', 8],
+  'phuthok-foot': [351487, 491928.4, 'path', 60],
+  'phuthok-4': [351503.9, 491942.9, 'path', 60],
+  'phuthok-4b': [351524.8, 492030.5, 'path', 0],
+  'phuthok-5': [351524.5, 492047.6, 'path', 0],
+  'phuthok-chapel': [351470, 492132.6, 'path', 351],
+  'phuthok-view': [351380, 492110, 'roof'],
   // east
   'khaoyai-truck': [90725.4, 81227.2, 'road', 231],
   'khaoyai-gate': [90732.3, 81235.4, 'road', 51],

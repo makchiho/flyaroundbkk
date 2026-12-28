@@ -342,29 +342,30 @@ export default [
     items: ['buengkan'],
     gives: { baht: 500, stamp: 'phu-thok' },
     steps: [
-      say(
-        [
-          'tonkhao',
-          'ภูทอก เจ็ดชั้น ชาวบ้านกับพระช่วยกันทำบันไดอยู่ห้าปี',
-          'Phu Thok. Seven levels. Monks and villagers took five years over the stairs.',
-        ],
-        ['tonkhao', 'ที่นี่เขาขอความเงียบ หนูจะเงียบ ...เริ่มเลย', 'They ask for quiet here. I’ll be quiet. ...Starting now.'],
-      ),
-      go('phuthok-3', { by: 'foot', r: 6, hour: 15.8, goal: ['เดินขึ้นบันไดไม้ เงียบ ๆ', 'Up the wooden stairs, quietly'], music: 'none', hush: 3.4, oops: { woke: ['เสียงฝีเท้าดังไปทั้งภู เดินช้า ๆ นะ', 'The whole rock heard your feet. Walk slowly.'] } }), // prettier-ignore
-      meet('phuthok', 'phuthok-5', ['พบหลวงตา', 'Find the old monk'], [
+      scene(
+        { at: 'phuthok-gate', you: [0.5, 0, 0], hour: 16.6, sky: 'clear', music: 'quiet', shots: {
+          0: ['spot', [-3.4, -7, 3.4], [6, 200, 50], 50, 0.8], 1: ['spot', [-0.5, 2.6, 1.6], [0.5, 0, 1.55], 34, 0.3],
+        } },
+        ['tonkhao', '(วิทยุ) ภูทอก เจ็ดชั้น ชาวบ้านกับพระช่วยกันทำบันไดอยู่ห้าปี', '(radio) Phu Thok. Seven levels. The stairs took monks and villagers five years.', { wait: 3 }],
+        ['tonkhao', '(วิทยุ) ที่นี่เขาขอความเงียบ หนูจะเงียบ ...เริ่มเลย', '(radio) They ask for quiet here. I’ll be quiet. ...Starting now.'],
+      ), // prettier-ignore
+      go('phuthok-foot', { by: 'foot', way: 'phuthok-gate', r: 5, goal: ['ขึ้นบันไดไม้ไปที่เชิงผา', 'Up the plank steps to the foot of the rock'], music: 'quiet' }), // prettier-ignore
+      go('phuthok-4', { by: 'foot', way: 'phuthok-foot', r: 3, goal: ['ขึ้นไปชั้นสี่ เงียบ ๆ', 'Up to the fourth level, quietly'], music: 'none', hush: 3.4, oops: { woke: ['เสียงฝีเท้าดังไปทั้งภู เดินช้า ๆ นะ', 'The whole rock heard your feet. Walk slowly.'] } }), // prettier-ignore
+      go('phuthok-4b', { by: 'foot', way: 'phuthok-4', r: 3, goal: ['เลียบหน้าผาไปหาบันไดถัดไป', 'Along the cliff to the next stairs'], music: 'none', hush: 3.4, oops: { woke: ['เสียงฝีเท้าดังไปทั้งภู เดินช้า ๆ นะ', 'The whole rock heard your feet. Walk slowly.'] }, talk: [
+        [['tonkhao', '(กระซิบ) ชั้นสี่ ...หนูไม่ได้พูดนะ', '(whispers) Level four. ...That wasn’t me.', { at: 0.3 }]],
+      ] }), // prettier-ignore
+      go('phuthok-5', { by: 'foot', way: 'phuthok-4b', r: 2.5, goal: ['ขึ้นไปชั้นห้า', 'Up to the fifth level'], music: 'none' }), // prettier-ignore
+      go('phuthok-chapel', { by: 'foot', way: 'phuthok-5', r: 4, goal: ['ข้ามสะพานไปหาหลวงตา', 'Cross the bridge to the old monk'], music: 'quiet' }), // prettier-ignore
+      meet('phuthok', 'phuthok-chapel', ['ข้ามสะพานไปหาหลวงตา', 'Cross the bridge to the old monk'], [
         ['phuthok', 'ร่มอาตมา ...ให้คนยืมไปวันฝนตก', 'My umbrella. ...I lent it to someone in the rain.'],
         ['you', '(วางร่มลงบนผ้าตรงหน้าท่าน)', '(lays it down on the cloth in front of him)', { act: 'kneel', wait: 2.4 }],
-        ['phuthok', 'เขาไม่ได้เอามาคืน แปลว่าเขาไม่เปียก ดีแล้ว', 'It never came back. So they stayed dry. That was good.', { mood: 'soft' }],
+        ['phuthok', 'เขาไม่ได้เอามาคืน แปลว่าเขาไม่เปียก ดีแล้ว', 'It never came back. So they stayed dry. That was good.', { mood: 'soft', wait: 2.4 }],
         ['phuthok', 'ขึ้นมาถึงนี่ เหนื่อยไหม', 'Was it hard, coming up?', { look: 'you' }],
         ['phuthok', 'ขาลงง่ายกว่า แต่คนลืมดูวิว', 'Going down is easier. People forget to look.'],
-      ]), // prettier-ignore
-      photo('phuthok-view', {
-        from: 'phuthok-5',
-        r: 14,
-        hour: 17.4,
-        goal: ['มองออกไปจากหน้าผา', 'Look out from the cliff'],
-        music: 'quiet',
-      }),
+      ], { scene: { at: 'phuthok-chapel', cast: { phuthok: [1.9, 1.9, 235, 'lap'] }, you: [0.5, 0.9, 55, 'kneel'], hour: 17.3, quick: 20, shots: {
+        0: ['spot', [-1.5, -2.2, 1.7], [1.3, 1.6, 0.7], 44, 0.4], 1: ['spot', [-0.9, 3.1, 1.2], [1.1, 1.3, 0.75], 44, 0.3], 2: ['close', 'phuthok'], 3: ['over', 'you', 'phuthok'], 4: ['close', 'phuthok'],
+      } } }), // prettier-ignore
+      photo('phuthok-view', { from: 'phuthok-chapel', r: 14, hour: 17.6, goal: ['มองออกไปจากหน้าผา', 'Look out from the cliff'], music: 'quiet' }), // prettier-ignore
     ],
   }),
 ];

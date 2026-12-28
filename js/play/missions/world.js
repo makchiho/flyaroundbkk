@@ -159,6 +159,8 @@ function point(s, p) {
   const [place, id] = s.point.split('/'),
     o = standing.get(place),
     q = o?.rows.points.find((q) => q.id === id);
+  // 'place/@4.5': here, on whatever floor lies 4.5 m over the zero of that place
+  if (o && !o.rough && id[0] === '@') return void ((s.deck = o.y0 + +id.slice(1)), (s.point = null));
   // from afar it stands as a rough one, on coarser land: a height taken from that is metres out
   if (!q || o.rough) return;
   const [E, N] = toCountry(...o.toScene(q.x, q.z));
@@ -176,6 +178,7 @@ function deck(s) {
   if (!solid.ready(x, z)) return;
   const y = solid.ground(x, z, s.deck + 2, G).y;
   if (y > bare(s.E, s.N) + 0.5) ((s.y = y), (s.floor = true), (s.deck = undefined));
+  else if (abs(y - s.deck) < 1) s.deck = undefined; // the land itself bears it
 }
 let pin = null,
   sun = null,
@@ -213,6 +216,8 @@ function sense(dt) {
   if (mode === 'fly') {
     const S = bird.state;
     [me.E, me.N] = toCountry(S.p.x, S.p.z);
+    me.y = S.p.y;
+    me.floor = undefined;
     me.up = S.p.y - solid.bare(S.p.x, S.p.z);
     me.yaw = -S.yaw;
     me.v = S.mode === 'perch' ? 0 : S.v;
@@ -222,6 +227,8 @@ function sense(dt) {
   } else {
     const p = play.me;
     [me.E, me.N] = toCountry(p.x, p.z);
+    me.y = p.y;
+    me.floor = mode === 'foot' && p.y > bare(me.E, me.N) + 2 ? p.y : undefined; // on a floor over the land: to it one comes back
     me.up = p.y - high(me.E, me.N, p.y + 0.5);
     me.yaw = p.yaw;
     me.v = hypot(p.vx, p.vz);
@@ -899,7 +906,7 @@ const eyeOf = {
     if (!P[name]) return null;
     const p = W.at(name),
       [x, z] = toScene(p.E, p.N);
-    return { ...p, y: p.kind !== 'roof' ? dry(p.E, p.N) : p.floor ? p.y : solid.ground(x, z, 400, G).y };
+    return { ...p, y: p.floor ? p.y : p.kind !== 'roof' ? dry(p.E, p.N) : solid.ground(x, z, 400, G).y };
   },
   high: dry,
   up: () => W.soars?.() ?? null,
@@ -1237,6 +1244,7 @@ export function read(dt) {
   }
   if (pin) {
     // its place may only now have got its floor
+    if (pin.of.deck !== undefined) deck(pin.of);
     if (pin.of.floor) pin.y = pin.of.y;
     const [x, z] = toScene(pin.E, pin.N);
     // from the map one is on foot only a moment later; and in a scene nobody walks off, so that it waits for slow ground longer
@@ -1244,7 +1252,7 @@ export function read(dt) {
     else if (play.mode !== 'foot');
     else if (
       solid.ready(x, z) &&
-      !(pin.of.point && pin.t < 20) &&
+      !((pin.of.point || pin.of.deck !== undefined) && pin.t < 20) &&
       (pin.y === undefined ? pin.kind !== 'roof' || above(pin) !== undefined : stands(x, z))
     ) {
       const { E, N, yaw } = pin,
@@ -1453,7 +1461,7 @@ export function ease(run, dt) {
   if (load) lug(load);
   else lug(...(s.lies ?? s.spec?.lies ?? [null]));
   raise(s.you === 'lamp' || s.spec?.you?.[3] === 'lamp');
-  walk.manner.down = (W.stage && play.mode === 'foot' && DOWN[s.spec?.you?.[3]]) || null;
+  walk.manner.down = (W.stage && play.mode === 'foot' && DOWN[(s.spec ?? s.scene)?.you?.[3]]) || null;
   // nobody leans over the pan while something is cooked
   if ((s.do === 'cook') !== cooking && !W.stage) {
     cooking = s.do === 'cook';
