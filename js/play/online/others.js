@@ -230,6 +230,13 @@ export function settle(others, dt, eye, { carrier, hidden, mine }) {
       y = s.y,
       yaw = s.yaw,
       id = null;
+    // I have just run into them (crash.js)
+    if (o.answer?.on) {
+      o.answer.step(dt, performance.now(), s.vE, -s.vN);
+      x += o.answer.x;
+      z += o.answer.z;
+      yaw -= o.answer.a;
+    }
     if (s.on) {
       const c = carrier?.(s.on.id);
       if (!c) continue;
@@ -437,7 +444,11 @@ export function solids(x, z, r, out = [], walking = false) {
     if (walking && speed > 1.5) continue;
     const [hl, hw, h] = halfOf(v.id);
     const m = kinds.specs[v.id]?.mass ?? 1200;
-    out.push({ x: v.x, z: v.z, y0: v.y, y1: v.y + h, yaw: PI / 2 - v.yaw, hl, hw, v: walking ? 0 : speed, id: 'player' + o.tag, player: o.tag, m, hit: (q) => push?.(o, q.jx / m, q.jz / m) }); // prettier-ignore
+    // the way it really goes, for after a knock that is not the way it points
+    const vx = walking ? 0 : o.s.vE + (o.answer?.vx ?? 0),
+      vz = walking ? 0 : -o.s.vN + (o.answer?.vz ?? 0);
+    if (!walking && passes?.(o)) continue;
+    out.push({ vx, vz, x: v.x, z: v.z, y0: v.y, y1: v.y + h, yaw: PI / 2 - v.yaw, hl, hw, v: walking ? 0 : speed, id: 'player' + o.tag, player: o.tag, m, hit: (q) => push?.(o, q.jx / m, q.jz / m) }); // prettier-ignore
   }
   return out;
 }
@@ -451,10 +462,12 @@ export function taken(x, y, z, below = Infinity) {
   return false;
 }
 export const eyes = { on: null }; // a picture together: { look: [x, y, z] of the camera, who: Set of those in it, act: the gesture all make or null, since }
-let push = null; // told when I run into one
+let push = null, // told when I run into one
+  passes = null; // is it one that has just knocked me?
 export function init(c) {
   ctx = c;
   push = c.push;
+  passes = c.passes;
   c.Tr?.strays?.push(stray);
 }
 export function shift(dx, dz) {

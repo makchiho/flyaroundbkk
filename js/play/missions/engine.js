@@ -61,6 +61,25 @@ export function onto(w, me) {
   }
   return q;
 }
+/** The next bend of a way on foot, one after the other, if it is clearly longer than the straight line (stairs, round a railing); else null. m keeps that and how far one has come */
+export function bends(w, me, m) {
+  if (!w?.length) return null;
+  m.k ??= 0;
+  // near enough to a later piece of it: that far one has come, also by a short cut
+  for (let i = m.k; i < w.length; i++) {
+    if (hypot(w[i][0] - me.E, w[i][1] - me.N) < 0.9) m.k = i + 1;
+    else if (i > m.k && onto([w[i - 1], w[i]], me).d < 0.8) m.k = i;
+  }
+  const next = w[m.k],
+    end = w.at(-1);
+  if (!next) return null;
+  if (m.round === undefined) {
+    let left = hypot(next[0] - me.E, next[1] - me.N);
+    for (let i = m.k + 1; i < w.length; i++) left += hypot(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1]);
+    m.round = left > 1.3 * hypot(end[0] - me.E, end[1] - me.N) + 2;
+  }
+  return m.round ? { E: next[0], N: next[1] } : null;
+}
 const THE_WAY_IN = ['ทางเข้า', 'The way in'];
 /** Where a story stands before its step i: { at: a place's id, ride: a name or null, hour, sky }, for whoever takes it up again in the middle */
 export function sofar(steps, i, W) {
@@ -94,6 +113,7 @@ export const blank = () => ({
   mission: null, // { id, name, line }
   goal: null, // ['ไทย', 'English']: the one thing to do now
   more: null, // a smaller line below it
+  press: null, // what "use" does here, in two languages: the key's name, or the button on the glass, comes with it
   marks: [], // [{ E, N, h, r, kind: go | who | ride | find | gate | rival | photo, at: a place's id, name: words, or whose it is }]
   route: null, // { E, N, by }: draw the way there
   clock: null, // { left, of }: seconds
@@ -241,7 +261,7 @@ export class Run {
     this.W.scene(spec, this);
   }
   unstage() {
-    if (this.staged) this.W.scene(null, this);
+    if (this.staged) (this.W.scene(null, this), (this.out = true));
     this.staged = false;
   }
   finish() {
@@ -331,6 +351,8 @@ export class Run {
       if (this.down > ui.again.of) this.retry();
       return;
     }
+    // the day turns to that of the feast behind closed eyes: the step begins when they open
+    if (W.turning?.()) return;
     this.t += dt;
     const s = this.step_,
       m = this.m;
@@ -338,8 +360,13 @@ export class Run {
     ui.goal = s.goal ?? null;
     ui.more = null;
     const r = DO[s.do].step(this, s, m, dt);
+    // out of a scene one looks where it goes on, or the goal lies behind one's back and one runs towards the camera
+    if (this.out && !this.staged && (ui.marks.length || this.t > 0.5)) {
+      this.out = false;
+      if (ui.marks.length) this.W.faces?.(ui.marks[0]);
+    }
     // the last steps on foot need no signpost: the mark stands there
-    if (ui.route?.by === 'foot' && ui.marks.length && gap(W.me, ui.route) < 90) ui.route = null;
+    if (ui.route?.by === 'foot' && ui.marks.length && gap(W.me, ui.route) < 90 && !m.bend) ui.route = null;
     this.chatter(s, m, dt);
     if (this.steps[this.i] !== s || this.over) return;
     if (r) {
@@ -503,6 +530,7 @@ export const DO = {
       // until: the picture is cut on the way, when that share of it is behind and everything has been said
       m.p = (1 - d / (farther(m, d) || 1)) / (s.until ?? 1);
       if (!run.aboard(s)) return;
+      if (s.bed) W.cargo?.(s.bed, 0); // what was loaded on the way, without a care for knocks
       if (s.until && m.p >= 1 && !run.talk && run.groups.every((g) => g.done)) return true;
       // lane: the place where a way begins that no map of the streets knows: a light goes ahead along it
       if (s.lane) {
@@ -546,8 +574,9 @@ export const DO = {
         d = gap(W.me, p);
       m.p = 1 - d / (farther(m, d) || 1);
       if (W.me.ride && fits(s.kind, W.me.ride)) return true;
-      run.mark(p, 'ride', 3, s.at, undefined, [RIDES[s.kind].th, RIDES[s.kind].en]);
       if (s.way && !m.way) W.path([s.way, s.at], null, (way) => (m.way = way)); // as in go
+      const bend = (m.bend = W.me.ride ? null : bends(m.way, W.me, m)); // down the stairs, not over the railing
+      run.mark(bend || p, bend ? 'go' : 'ride', bend ? 1.2 : 3, s.at, undefined, [RIDES[s.kind].th, RIDES[s.kind].en]);
       run.ui.route = { E: p.E, N: p.N, by: 'foot', line: m.way };
       run.ui.goal = s.goal ?? [`ขึ้น${RIDES[s.kind].th}`, `Get ${RIDES[s.kind].astride ? 'on' : 'into'} the ${RIDES[s.kind].en}`];
     },
@@ -718,20 +747,29 @@ export const DO = {
       m.hit = s.is ?? s.among[(run.vars.luck ?? s.among.length - 1) % s.among.length]; // the right one is known to the story, not to the player
       m.need = s.all ? s.among.length : 1;
       m.got = 0;
+      if (s.fills) run.W.fetched?.([]);
     },
     step(run, s, m) {
       const { W, ui } = run,
         r = s.r ?? (W.me.ride ? 16 : 3.5);
       let near = 1e9;
+      if (s.fills && m.got) W.cargo?.(s.fills, (1 - m.got / m.need) / 0.55); // so much of it is drawn
       for (const n of m.left) {
         const p = W.at(n),
           d = gap(W.me, p);
         if (s.all || n === m.hit) near = min(near, d);
         if (!s.warm) run.mark(p, 'find', r, n);
-        if (d < r && (!s.by || run.aboard(s))) {
+        // where something is loaded one has to stop
+        if (s.stop && d < r + 14) ui.goal = s.stop;
+        const there = d < r && (!s.stop || W.me.v < 1.5) && (!s.by || run.aboard(s));
+        // reached while they still speak at the last one: it counts, and has its turn when they are done
+        if (there && run.talk && !s.all) m.due ??= n;
+        if (m.due ? m.due === n && !run.talk : there) {
+          m.due = null;
           m.left = m.left.filter((q) => q !== n);
           if (s.all) {
             W.cue('found');
+            if (s.fills) W.fetched?.(s.among.filter((q) => !m.left.includes(q)));
             if (++m.got >= m.need) return true;
             const l = s.lines?.[n];
             if (l) run.talk = new Talk(l, run, 'talk');
@@ -771,6 +809,7 @@ export const DO = {
       const off = W.sees(o);
       ui.more = off < 0.35 ? ['ได้มุมแล้ว กดถ่าย', 'That’s the one. Take it.'] : ['หันกล้องหาให้เจอ', 'Turn until you see it'];
       run.mark(o, 'photo', 0, s.of);
+      if (off < 0.35) ui.press = ['ถ่ายรูป', 'Take the picture'];
       if (!(W.shot || W.use)) return;
       if (off < 0.35) return (W.cue('shutter'), true);
       ui.more = ['ยังไม่เข้าเฟรม', 'Not in the picture yet'];
@@ -912,6 +951,21 @@ export const DO = {
   meet: {
     start(run, s, m) {
       if (s.at) run.W.actor(s.who, s.at, { pose: s.pose, wait: true });
+      // who is with them from the first moment, not only once they speak: { who: [right, ahead, turn, pose] } of the place
+      for (const [id, [right, ahead, to = 0, pose]] of Object.entries(s.beside ?? {})) {
+        const p = run.W.at(s.at),
+          yaw = p.yaw ?? 0;
+        run.W.actor(
+          id,
+          {
+            ...p,
+            E: p.E + cos(yaw) * right + sin(yaw) * ahead,
+            N: p.N - sin(yaw) * right + cos(yaw) * ahead,
+            yaw: yaw + (to * Math.PI) / 180,
+          },
+          { pose, wait: true },
+        );
+      }
     },
     step(run, s, m, dt) {
       const { W } = run;
@@ -919,11 +973,15 @@ export const DO = {
         const p = W.where?.(s.who) ?? W.at(s.at),
           d = gap(W.me, p);
         m.p = 1 - d / (farther(m, d) || 1);
-        run.mark(p, 'who', 2.4, s.at, undefined, s.who);
+        run.mark(p, 'who', 3.2, s.at, undefined, s.who);
+        if (d < 9 && !s.pose) W.turns?.(s.who); // who waits for us sees us come
         if (s.way && !m.way) W.path([s.way, s.at], null, (way) => (m.way = way)); // as in go
         run.ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water, line: m.way };
+        // one has arrived and nothing happens as long as one sits: said there, and not before
+        if (W.me.ride && !s.sit && d < 16 && !RIDES[W.me.ride.name]?.water)
+          run.ui.goal = ['จอดแล้วลงไปหา', RIDES[W.me.ride.name]?.astride ? 'Stop and get off' : 'Stop and get out'];
         // on foot and beside them; from the saddle a little further off, if the step allows it
-        if (W.me.ride ? !(s.sit && d < 9 && W.me.v < 1.5) : !(d < (W.use ? 3.6 : 2.1) && (W.me.v < 2.6 || W.use))) return;
+        if (W.me.ride ? !(s.sit && d < 9 && W.me.v < 1.5) : !(d < (W.use ? 5 : 3.2) && (W.me.v < 2.6 || W.use))) return;
         m.met = true;
         run.ui.goal = null;
         run.groups = [];

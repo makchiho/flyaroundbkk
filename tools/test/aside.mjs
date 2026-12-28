@@ -36,7 +36,11 @@ assert.equal(T.bl[2], 0);
 assert(Math.abs(north(T, 3) - 12) < 0.1 && T.bl[4] === 0);
 assert(T.bw[5] > 1000 && T.bw[5] < 1250 && north(T, 5) - T.bw[5] / 100 > 4.2, 'the hall keeps what lies beside the street');
 assert.deepEqual(aside(tile([[0, 9, 8, 12]], 5)), [0, 0], 'small lanes find their own way between the houses');
-assert.deepEqual(aside(tile([[0, 3, 5, 4], [100, 6, 5, 4], [200, 3, 8, 12]], 5)), [0, 1], 'a shed does not stand on a lane, but beside it'); // prettier-ignore
+assert.deepEqual(aside(tile([[0, 3, 5, 4], [100, 6, 5, 4], [200, 7.2, 8, 12]], 5)), [0, 1], 'a shed does not stand on a lane, but beside it'); // prettier-ignore
+// a lane keeps a strip for a car: a house on it is set back as far as that; one with its middle there, where nobody knows to which side, stays
+T = tile([[0, 5, 8, 10], [100, -5, 8, 10], [200, 0.5, 8, 12], [300, 3, 40, 30]], 5); // prettier-ignore
+assert.deepEqual(aside(T), [2, 0]);
+assert(Math.abs(north(T, 0) - 6.35) < 0.1 && Math.abs(north(T, 1) + 6.35) < 0.1, 'set back to the edge of the strip');
 assert.deepEqual(aside(tile([[0, 0, 8, 12]], 2, 4)), [0, 0], 'under a bridge there is room for houses');
 // the elevated stations of the city trains lie over the street on the map too; they are all Bangkok has of them, so they stay where they are
 T = tile([[0, 0, 150, 27]]);
