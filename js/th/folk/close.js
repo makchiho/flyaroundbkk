@@ -13,6 +13,7 @@ import { BONE, COUNT } from '../../play/hero/rig.js';
 import { KEY } from '../../play/hero/key.js';
 import { LAMP_GLSL, U as LAMPS } from './lamps.js';
 import { SKIN_FS, CLOTH_FS, HAIR_FS, sortOf } from '../../play/hero/shade.js';
+import { turns, SMALL } from '../../turns.js';
 
 const PLACE = {
     big: { v: 26000, i: 126000, detail: 0.35 },
@@ -259,16 +260,27 @@ export class Close {
       this.stats.sewing += data.ms / 1000;
       s.state = 'here';
     };
-    // a second pair of hands where there are cores to spare
-    this.workers = Array.from({ length: (navigator.hardwareConcurrency || 4) > 7 ? 2 : 1 }, () => {
+    // on a phone the tailor waits for its turn, comes when there is something to sew and goes home afterwards
+    this.workers = [];
+    this.turn = turns('tailor', { end: () => this.workers.splice(0).forEach((w) => w.terminate()) });
+    this.hire = () => {
       const w = new Worker(new URL('./tailor.js', import.meta.url), {
         type: 'module',
         name: 'tailor',
       });
-      w.onmessage = done;
-      w.onerror = (e) => (this.stats.faults++, console.warn('tailor:', e.message));
+      w.onmessage = (e) => (done(e), this.turn.done());
+      w.onerror = (e) => {
+        this.stats.faults++;
+        console.warn('tailor:', e.message);
+        if (!SMALL) return;
+        for (const s of this.jobs.values()) s.state = 'fault';
+        this.jobs.clear();
+        this.turn.lost();
+      };
       return w;
-    });
+    };
+    // a second pair of hands where there are cores to spare
+    if (!SMALL) this.workers = Array.from({ length: (navigator.hardwareConcurrency || 4) > 7 ? 2 : 1 }, this.hire);
   }
   // a shape by its key; asks for it when it is not there yet
   shape(fit, kind, d) {
@@ -279,11 +291,10 @@ export class Close {
       s = { state: 'asked', mesh: null, used: 0 };
       this.shapes.set(key, s);
       this.jobs.set(++this.serial, s);
-      this.workers[this.serial % this.workers.length].postMessage({
-        id: this.serial,
-        look: fit.look,
-        detail: PLACE[kind].detail,
-        d: d + (kind === 'big' ? 3 : 0),
+      const job = { id: this.serial, look: fit.look, detail: PLACE[kind].detail, d: d + (kind === 'big' ? 3 : 0) };
+      this.turn.send(() => {
+        if (!this.workers.length) this.workers.push(this.hire());
+        this.workers[job.id % this.workers.length].postMessage(job);
       });
       if (this.shapes.size > 90) {
         // forgets the one that has not been worn for longest

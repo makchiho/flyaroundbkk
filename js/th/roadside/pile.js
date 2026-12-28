@@ -14,6 +14,7 @@ import { hooks } from '../../hooks.js';
 import { ahead, stale, version, waits } from '../../sector.js';
 import { PILE_VS, PILE_FS, PILE_SHADOW, WIDE } from './shade.js';
 import { KINDS } from './catalog.js';
+import { turns } from '../../turns.js';
 export const ROW = 16;
 const BIG = 192, // corners in a run
   SMALL = 48,
@@ -92,8 +93,8 @@ export function init(uniforms) {
     list(6000 * less, SMALL, u, true),
   ];
   worker = new Worker(new URL('js/th/roadside/worker.js', document.baseURI), { type: 'module', name: 'roadside' });
-  worker.onerror = (e) => console.error('roadside', e.message);
-  worker.onmessage = ({ data }) => (data.model !== undefined ? arrived(data) : ears.get(data.id)?.(data));
+  worker.onerror = (e) => (console.error('roadside', e.message), T.lost());
+  worker.onmessage = ({ data }) => (data.model !== undefined ? arrived(data) : ears.get(data.id)?.(data), T.done());
 }
 hooks.shift.push((dx, dz) => {
   for (const c of cells.values()) {
@@ -109,13 +110,14 @@ hooks.shift.push((dx, dz) => {
   at = null;
 });
 // asks the worker for something other than a model
-const ears = new Map();
+const T = turns('roadside'), // on a phone it does not work beside the others
+  ears = new Map();
 let asks = 0;
 export const ask = (what, move = []) =>
   new Promise((done) => {
     const id = ++asks;
     ears.set(id, (d) => (ears.delete(id), done(d)));
-    worker.postMessage({ ...what, id }, move);
+    T.send(() => worker.postMessage({ ...what, id }, move));
   });
 const todo = [];
 function arrived({ model, levels, lo, hi }) {
@@ -160,7 +162,7 @@ function arrived({ model, levels, lo, hi }) {
 const want = (k, i) => {
   if (k.asked) return;
   k.asked = true;
-  worker.postMessage({ model: i });
+  T.send(() => worker.postMessage({ model: i }));
 };
 /** blocks: when the copies come in the order of the squares they stand in, [{ x, z, r: their middle and reach, from, to, range }, ...] */
 export function set(key, { kinds: K, rows, blocks = null }) {

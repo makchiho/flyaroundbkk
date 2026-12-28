@@ -1,6 +1,6 @@
 // The map in squares, as pictures ready to be laid down: asks the drawing worker for those that are missing and shows what there is of
 // the coarser ones meanwhile. Shared by the small map and the large one.
-import { ask as put, drop, SMALL } from './helper.js';
+import { ask as put, drop, hurry, SMALL } from './helper.js';
 export const SIZE = 256; // pixels of the screen
 // a square is s * s * a quarter of a megabyte
 const s = Math.min(SMALL ? 1.5 : 2, Math.max(1, Math.ceil((globalThis.devicePixelRatio || 1) - 0.25))),
@@ -45,7 +45,7 @@ function ask(key, z, i, j) {
       if (d.err === 'dropped') return void (have.get(key)?.b?.close?.(), have.delete(key));
       console.warn('map', d.err);
       setTimeout(gone, 5000); // asked for again when it is looked at again, but not with every picture
-    });
+    }, most === MANY); // prettier-ignore
     asked.set((v.id = n), key);
   } else
     local
@@ -72,7 +72,7 @@ const tidy = () => {
   for (const [k, v] of old.slice(0, all.length - most)) (v.b.close?.(), have.delete(k));
 };
 /** The large map is open, or closed again: then nearly all of it is let go of */
-export const large = (on) => ((most = on ? MANY : FEW), tidy());
+export const large = (on) => ((most = on ? MANY : FEW), on && hurry(), tidy());
 /** Orders the squares of a box without laying them: where a flight is going. The box asked for last is served first */
 export function want(E0, N0, E1, N1, k) {
   const z = level(k),
