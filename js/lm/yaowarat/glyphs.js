@@ -1,6 +1,6 @@
 // Lettering for the signs: one sheet with every Chinese character, Thai letter and short word they use. Three things are drawn in three
 // channels: red the filled letter, green its outline as a bent glass tube, blue the haze of light round it.
-import { pace } from '../steps.js';
+import { board, pace } from '../steps.js';
 import * as THREE from 'three';
 import { later } from '../../hooks.js';
 import { inStrips } from '../../strips.js';
@@ -94,8 +94,7 @@ export async function load(text) {
 // draws the sheet a row at a time between frames, then hands it to the card
 export function paint(done) {
   const f = Q.near < 2000 ? 0.5 : 1,
-    can = Object.assign(document.createElement('canvas'), { width: W * f, height: H * f }),
-    c = can.getContext('2d');
+    { canvas: can, c, drawn } = board(W * f, H * f);
   c.fillStyle = '#000';
   c.fillRect(0, 0, W, H);
   c.scale(f, f);
@@ -142,7 +141,7 @@ export function paint(done) {
   };
   const step = () => {
     const due = pace();
-    do one(want.shift());
+    do (one(want.shift()), drawn());
     while (want.length && !due());
     if (want.length) return later(step);
     const t = new THREE.CanvasTexture(can);

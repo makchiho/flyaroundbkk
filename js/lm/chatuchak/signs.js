@@ -1,6 +1,7 @@
 // The sheet of signs: two columns of 32 lines. Names of the places in plain letters, the numbers of the sections, and invented stalls.
 import * as THREE from 'three';
 import { inStrips } from '../../strips.js';
+import { board } from '../steps.js';
 import { NAMES } from './names.js';
 const F = "Kanit, Loma, 'Noto Sans Thai', 'Leelawadee UI', Thonburi, sans-serif";
 function* paintAll(c, W, H) {
@@ -26,15 +27,16 @@ function* paintAll(c, W, H) {
       put(th, w * 0.27, H * 0.62, w * 0.46, 600);
       put(en, w * 0.74, H * 0.5, w * 0.44, 500);
     } else put(en, w / 2, H * 0.7, w * 0.9, 600);
-    if (i % 3 === 2) yield;
+    yield;
   }
 }
 export function* sheet(slot, aniso = 8) {
   const W = 1024,
     H = 64,
-    cv = Object.assign(document.createElement('canvas'), { width: W * 2, height: H * 32 }),
-    it = paintAll(cv.getContext('2d'), W, H);
-  while (!it.next().done) yield;
+    { canvas: cv, c, drawn } = board(W * 2, H * 32),
+    it = paintAll(c, W, H);
+  while (!it.next().done) yield drawn();
+  drawn();
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.NoColorSpace;
   t.anisotropy = aniso;

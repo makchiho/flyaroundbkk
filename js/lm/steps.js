@@ -110,3 +110,12 @@ export function* slowly(t, f) {
     yield PAUSE;
   }
 }
+/**
+ * A canvas for a large picture that is painted over many steps, and drawn(): the browser only notes down what is painted and does all of it when the
+ * picture is first read, 300 ms for a sheet of signs. drawn() after every step reads one point, so that each step pays for its own
+ */
+export function board(width, height) {
+  const canvas = Object.assign(document.createElement('canvas'), { width, height }),
+    c = canvas.getContext('2d', { willReadFrequently: true });
+  return { canvas, c, drawn: () => void c.getImageData(0, 0, 1, 1) };
+}
