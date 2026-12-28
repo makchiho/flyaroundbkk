@@ -52,7 +52,8 @@ export const forgets = (most) => beds[0].size > most && (beds.forEach((m) => m.c
 const answers = new Map();
 let known = -1;
 export function relief(i, j, n) {
-  const now = changes.beds + changes.ground;
+  let now = changes.beds + changes.ground;
+  for (const w of levels) if (w.i0 === w.i1) now += 0.1; // (a window that was emptied, after a jump)
   if (now !== known || answers.size > 20000) (answers.clear(), (known = now));
   const key = spot(i, j) * 16 + n;
   let r = answers.get(key);

@@ -7,7 +7,8 @@ import { MIRROR_GLSL } from './mirror.js';
 import { CUT_GLSL } from './cut.js';
 import { PARCEL_GLSL } from './parcels.js';
 import { RICE_GLSL } from '../land/rice.js';
-// one square of the quadtree: position.xy counts its 32 x 32 meshes, iP is its west and south edge, its side and its level
+// one square of the quadtree: position.xy counts its 32 x 32 meshes, iP is its west and south edge, its side, and what is drawn
+// of it: -1 all with few corners in the middle, 0 to 3 one quarter, 4 to 7 the same with few corners, 8 all with all corners
 export const LAND_VS = `
 precision highp float;
 precision highp int;
@@ -22,7 +23,8 @@ uniform vec3 uNear;  // a place at most 240 m from the eye, a multiple of 480 m 
 varying vec3 vR;     // from there: in numbers this small a dot close to the eye is still many steps wide
 void main() {
   float cell = iP.z / 32.;
-  vec2 g = position.xy, p = iP.xy + vec2(g.x, -g.y) * cell;
+  float part = iP.w < 0. || iP.w > 7.5 ? 0. : mod(iP.w, 4.);
+  vec2 h = position.xy, g = h + 16. * vec2(mod(part, 2.), floor(part * .5)), p = iP.xy + vec2(g.x, -g.y) * cell;
   // towards the far edge of its ring every second corner slides on to its neighbour, until the mesh is that of the next ring
   float d = length(vec3(p - uLook.xy, uLook.z)) / iP.z, m = clamp((d - uLook.w - 1.45) / (uLook.w - 1.55), 0., 1.);
   vec2 odd = mod(g, 2.) * m;
@@ -31,7 +33,7 @@ void main() {
   // cut into the slope for a road, or banked up under it; a hand below the asphalt, which lies there on its own
   vec4 c = cutAt(p, landH(p));
   // (not where the middle of a square has few corners, js/land/coarse.js: one of them would take too much down with it)
-  bool few = iP.w < 0. && min(min(g.x, g.y), 32. - max(g.x, g.y)) > .5;
+  bool few = (iP.w < 0. || iP.w > 3.5 && iP.w < 7.5) && min(min(h.x, h.y), (iP.w < 0. ? 32. : 16.) - max(h.x, h.y)) > .5;
   vP = vec3(p.x, c.x - (few ? 0. : .12 * c.y * c.y), p.y);
   vR.xz = (iP.xy - uNear.xz) + (vec2(g.x, -g.y) - vec2(odd.x, -odd.y)) * cell;
   vR.y = vP.y - uNear.y;
