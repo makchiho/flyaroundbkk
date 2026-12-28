@@ -189,8 +189,8 @@ function ear(t, s) {
       w = [a, ...(a < 36.1 && b > 36.1 ? [36.1] : []), b].map((u) => [u, s < 0 ? -0.14 : north(u) + 0.14]);
     t.wall(F.all(s < 0 ? w : w.reverse()), y, y + STEP - (k === 5 ? 1.2 : 0), 'el-ear', { up: true, relief: false, seed: 0.35 + k * 0.03 }); // prettier-ignore
   }
-  t.solid((b) => {
-    LOBE.forEach((L, j) => {
+  LOBE.forEach((L, j) => {
+    t.solid((b) => {
       const y = BELLY + STEP * L[0],
         O = F.all(flap(s, L, n, 0.12)),
         up = L[0] === 6 ? 0.9 : 1.15;

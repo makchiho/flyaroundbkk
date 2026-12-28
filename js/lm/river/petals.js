@@ -75,26 +75,30 @@ export function* petals(k) {
       k.solid((b) => {
         b.at(0, 0).ink(0xd9ae5e, k.H.gilt);
         crest(b, f, 28, 1.2);
-        const n = 32,
-          line = (t, r, out) =>
-            Array.from({ length: n + 1 }, (_, j) => {
-              const p = f(t, j / n),
-                q = f((t + 0.003) % 1, j / n),
-                o = f((t + 0.997) % 1, j / n),
-                l = hypot(q[0] - o[0], q[1] - o[1]) || 1;
-              return [p[0] + ((q[1] - o[1]) / l) * out, p[1] - ((q[0] - o[0]) / l) * out, p[2] + (j === n ? 1.4 : 0)];
-            });
-        // edges of the petals: thick gilded ribs with a line of light, then slimmer ribs over both faces
-        for (let j = 0; j < 14; j++) {
+      }),
+    );
+    // edges of the petals: thick gilded ribs with a line of light, then slimmer ribs over both faces
+    const n = 32,
+      line = (t, r, out) =>
+        Array.from({ length: n + 1 }, (_, j) => {
+          const p = f(t, j / n),
+            q = f((t + 0.003) % 1, j / n),
+            o = f((t + 0.997) % 1, j / n),
+            l = hypot(q[0] - o[0], q[1] - o[1]) || 1;
+          return [p[0] + ((q[1] - o[1]) / l) * out, p[1] - ((q[0] - o[0]) / l) * out, p[2] + (j === n ? 1.4 : 0)];
+        });
+    for (let j = 0; j < 14; j++)
+      k.step(() =>
+        k.solid((b) => {
           const t = j / 14,
             edge = j % 7 === 0;
+          b.at(0, 0);
           b.ink(0xdcb468, k.H.gilt);
           tube(b, line(t, 0, 0.45), edge ? 0.55 : 0.26, 5);
           b.ink(edge ? 0xc99a5a : 0x7a5e38, k.H.neon);
           tube(b, line(t, 0, edge ? 1.0 : 0.72), edge ? 0.16 : 0.07, 4);
-        }
-      }),
-    );
+        }),
+      );
     yield;
   }
   for (const [u, v, h] of [[-21, -7, 318], [20, 6, 291]]) { const p = AX(u, v); k.beacon(p[0], p[1], h + 1.2, { size: 0.9 }); } // prettier-ignore
