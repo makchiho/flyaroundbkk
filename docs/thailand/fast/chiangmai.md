@@ -83,8 +83,22 @@ in thousands: the place itself in the main picture. Rounds of others are in it t
 
 Over 0.7 M: 15 places before, 13 after. Over 1000 MB at the highest moment: all, before and after.
 
-## Second round, not yet in the table
-- Doi Suthep: the great stair fine on phones only within 45 m (31k less on the terrace, from where it cannot be seen).
-- Bua Tong: the lime near by in steps of 18 cm instead of 14 on phones, 33k -> 20k for a stretch.
-- Small towers (`relic` in `js/th/lanna`): bands a finger wide only from near by. Phra Singh, street wall 55k -> 49k, library 60k -> 56k at the finest.
+## Second round
+Own triangles in the main picture, one run each, pairs looked at on a phone.
+
+| spot | before | after |
+| --- | --- | --- |
+| doi-suthep, arrival | 134k | 134k, the stair is not in this view |
+| doi-suthep, from there towards the stair (yaw 15) | 119k | 90k |
+| bua-tong, arrival | 121k | 107k |
+| phra-singh, arrival | 133k | 126k, with the figures that were put back later |
+| phra-singh, from the street (1.7, 75) | 92k | 91k |
+
+- Doi Suthep: the great stair fine on phones only within 45 m. From the terrace it cannot be seen.
+- Bua Tong: the lime near by in steps of 18 cm instead of 14 on phones.
+- Small towers (`relic` in `js/th/lanna`): bands a finger wide only from near by. Compared at 6 and 11 m.
+- Taken back: thinner arms and sashes of the small figures on the library of Phra Singh. Not compared near by, and it was only some 4k at the finest.
+- Pairs, old on the left of each: `chiangmai-1.jpg` Kad Kong Ta, Bo Sang; `chiangmai-2.jpg` Ping, Bua Tong; `chiangmai-3.jpg` towers, Doi Suthep. Other people, cars and light.
+- Not looked at: the small towers on a computer, by night from near by; a real phone.
+- Unnamed part, main picture at Doi Suthep, now by its place in the packed file: `main:6950` 54k, `main:15493` 24k. Not followed up yet.
 - Tools: `tools/dev/chiangmai/lines.mjs` (which lines lay the triangles of a part), `tools/dev/worst.mjs --arrive`.
