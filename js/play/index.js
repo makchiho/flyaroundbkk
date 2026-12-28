@@ -118,6 +118,7 @@ const passed = clock(1.5),
 
 // ---- on foot ----
 let waiting = null, // { x, z, how, since, there }: until the ground there has arrived, since when it waits and has the houses, in seconds
+  climbs = false, // pressed 'Climb up': the next step is a jump
   going = null, // on the way to a door: { x, z, yaw, then, t }
   wanted = false, // the flying tuk-tuk has been whistled for: get in when it is there
   aloft = false, // it takes the player up
@@ -331,7 +332,7 @@ play.mode_('foot', {
       // whoever has walked off meanwhile finds it waiting
       if (len(tuk.x - body.x, tuk.z - body.z) < 13 && !going && body.mode === 'foot') board();
     }
-    let input = i,
+    let input = climbs ? { ...i, jump: true } : i,
       yaw = camera.view.yaw;
     if (going) {
       const dx = going.x - body.x,
@@ -351,6 +352,7 @@ play.mode_('foot', {
         input = { move: [0, d > 1.5 ? 0.75 : 0.45], run: false, jump: false };
       }
     }
+    climbs = false;
     count(dt);
     aid(dt);
     // cars and the like: they stop one, and what comes fast enough knocks one over
@@ -520,11 +522,11 @@ function ways() {
   mods.bird.ways.going = () => !!site; // somebody gets off as soon as it stands
   mods.bird.ways.down = () => {
     const { p } = mods.bird.state;
-    if (p.y - solid.bare(p.x, p.z) > 260) return false;
+    // from high up as from the map: whoever presses the word comes down, wherever they are
+    if (p.y - solid.bare(p.x, p.z) > 260) return drop();
     solid.hurry(p.x, p.z, 30, 30);
     // what is down there is still on its way: the picture waits for it in the air and then comes down, as from the map
-    if (!solid.ready(p.x, p.z, 30) || !laid(p.x, p.z))
-      return play.enter('foot', { x: p.x, z: p.z, yaw: -mods.bird.state.yaw, roam: true });
+    if (!solid.ready(p.x, p.z, 30) || !laid(p.x, p.z)) return drop();
     const { vel, yaw } = mods.bird.state;
     const way = under?.way && below.holds(under, p, vel);
     if (way) return come({ ...under, way });
@@ -532,9 +534,13 @@ function ways() {
     search = below.look(p, -yaw, vel);
     hasty = under ?? {};
     under = null;
-    return seek(6) !== false;
+    return seek(6) !== false || drop();
   };
 }
+const drop = () => {
+  const { p, yaw } = mods.bird.state;
+  return play.enter('foot', { x: p.x, z: p.z, yaw: -yaw, roam: true });
+};
 const come = (place) => {
   hasty = search = null;
   site = place;
@@ -601,7 +607,7 @@ function airborne(dt) {
   site = null;
   if (hasty) {
     play.offer = null;
-    if (seek(Math.max(ms, 5)) === false) mods.bird.nowhere();
+    if (seek(Math.max(ms, 5)) === false && !drop()) mods.bird.nowhere();
     return;
   }
   const { x, y, z } = state.p;
@@ -872,8 +878,7 @@ function offers(dt) {
     }
     if (!best) {
       const l = walk.ledge();
-      if (l && l.high > 0.7 && !body.duck)
-        best = { id: 'climb', en: 'Climb up', th: 'ปีนขึ้น', d: 1, go: () => (play.input.jump = true) };
+      if (l && l.high > 0.7 && !body.duck) best = { id: 'climb', en: 'Climb up', th: 'ปีนขึ้น', d: 1, go: () => (climbs = true) };
     }
   } else if (body.mode === 'sit' && play.mode === 'foot')
     best = seated() ?? { id: 'stand', en: 'Stand up', th: 'ลุกขึ้น', d: 0, go: walk.stand };

@@ -195,6 +195,8 @@ export class Feet {
           run = ss(2, 3, sp),
           toe = mix(-0.32, 0.02, run) * ss(0.2, 0, q) * max(along, 0);
         f.pitch = toe + (along > -0.2 ? mix(0.95, 0.85, run) * ss(mix(0.5, 0.42, run), 1.12, q) : 0.35 * ss(0.25, 0, q));
+        // in a sharp turn the body comes round while the foot stands: it goes along on its ball, or the leg would be wrung like a cloth
+        if (this.swivel(f, W, 0.75)) f.pitch = max(f.pitch, 0.12);
       }
     }
   }
@@ -266,25 +268,27 @@ export class Feet {
     f.to = null;
     this.point(f, to, 1, ground, W);
   }
+  /** turned further than so much away from under the hips, a standing foot swivels on its ball -> by how much */
+  swivel(f, W, most) {
+    const twist = wrap(W.yaw - f.yaw);
+    if (abs(twist) <= most) return 0;
+    const by = twist - Math.sign(twist) * most,
+      r = TOE * W.k,
+      yaw = f.yaw + by;
+    // the ball stays where it is, the heel goes round it
+    f.x += (sin(f.yaw) - sin(yaw)) * r;
+    f.z -= (cos(f.yaw) - cos(yaw)) * r;
+    f.yaw = yaw;
+    return abs(by);
+  }
   rest(dt, W, spinning, ground, stance) {
     let busy = 0;
     for (const s of SIDES) {
       const f = this[s];
       if (!f.air) {
         f.pitch *= 1 - ease(12, dt);
-        // turned too far away from under the hips, a standing foot swivels on its ball
-        const twist = wrap(W.yaw - f.yaw),
-          most = 0.75;
-        if (abs(twist) > most) {
-          const by = twist - Math.sign(twist) * most,
-            r = TOE * W.k,
-            way = (yaw) => [sin(yaw), -cos(yaw)],
-            [a, b] = [way(f.yaw), way(f.yaw + by)];
-          f.yaw += by;
-          f.x += (a[0] - b[0]) * r;
-          f.z += (a[1] - b[1]) * r;
-          f.pitch = max(f.pitch, min(0.22, abs(by) * 3));
-        }
+        const by = this.swivel(f, W, 0.75);
+        if (by) f.pitch = max(f.pitch, min(0.22, by * 3));
         if (abs(f.pitch) < 0.01) f.pitch = 0;
         continue;
       }

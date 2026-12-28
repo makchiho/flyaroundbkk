@@ -6,7 +6,7 @@ import * as E from '../../engine.js';
 import { play } from '../index.js';
 import * as solid from '../solid.js';
 import { shine } from '../../th/lamplight.js';
-import { view } from '../camera.js';
+import { view, cut } from '../camera.js';
 import { land } from '../../land/index.js';
 import { here as sky } from '../../sky/index.js';
 import { sunTimes } from '../../sky/almanac.js';
@@ -14,6 +14,7 @@ import { geo, toCountry, toScene } from '../../land/frame.js';
 import { place as YARD, STOCKS } from '../../th/kolae-yard/place.js';
 import { buildLater, calm, hooks, waiting } from '../../hooks.js';
 import { purse, kept, keep } from '../hud/save.js';
+import { t } from '../hud/say.js';
 import { SPECS } from '../vehicles-specs.js';
 import P from './places.js';
 import POINTS from './points.js';
@@ -28,6 +29,7 @@ import { body, does, sits } from './bodies.js';
 import { Stage } from './stage.js';
 import { mouthTime, readTime } from './steps.js';
 import { eye } from '../../th/fire-boat/state.js';
+import { fetched } from '../../th/salt-pans/state.js';
 import { CLOTH, told as borrowed } from '../../th/nang-talung/play.js';
 import { among } from '../lanes.js';
 const { hypot, sin, cos, atan2, max, min, PI, exp, abs } = Math,
@@ -103,6 +105,11 @@ export const W = {
     things.load(what, r.matrix, harm);
     hauled = 3;
   },
+  // what has been fetched is no longer where it was
+  fetched(ids) {
+    fetched.until = Date.now() + 600e3;
+    fetched.heaps = new Set(ids.map((id) => +id.at(-1)));
+  },
   cue(name, where) {
     if (name === 'fireboat') eye.until = Date.now() + 240e3; // the last lamp of the naga burns
     mods.sound?.cue?.(name, where);
@@ -111,6 +118,9 @@ export const W = {
     calm.dark = k > 0; // what is still to be built is built now
     dark.style.transition = `opacity ${sec}s ease`;
     dark.style.opacity = k;
+    // a cut is over sooner than this; where it takes longer it says that something is coming
+    dark.classList.toggle('long', k > 0);
+    if (k > 0) dark.firstChild.textContent = t('wait_dark');
   },
   move,
   actor,
@@ -121,6 +131,13 @@ export const W = {
   scene,
   spoken,
   wet: (e, n) => solid.wet(...toScene(e, n)),
+  /** whoever stands looks towards it, unless they have it before them */
+  faces(m) {
+    const e = m.E - me.E,
+      n = m.N - me.N,
+      yaw = atan2(e, n);
+    if (play.mode === 'foot' && hypot(e, n) > 4 && cos(yaw - view.yaw) < 0.8) ((me.yaw = yaw), cut(yaw));
+  },
   sees(p) {
     const [x, z] = toScene(p.E, p.N),
       c = E.camera,
@@ -148,10 +165,17 @@ export const W = {
       return false;
     // and until it bears
     if (goal?.floor && high(goal.E, goal.N, goal.y) < goal.y - 0.3 && Date.now() - began < 25e3) return false;
+    // nor before it is known how high the deck lies on which everybody will stand
+    if (goal?.deck !== undefined && hypot(goal.E - me.E, goal.N - me.N) < 90 && Date.now() - began < 8e3) {
+      deck(goal);
+      if (goal.deck !== undefined) return false;
+    }
     // work comes in waves with nothing to do in between: it has to be quiet for a while
     quiet = solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z) ? quiet + 1 : 0;
     // what does not come at all keeps nobody waiting for ever; but many quick pictures are no proof of that
-    return (since > 900 && Date.now() - began > 25e3) || quiet > 20;
+    const ms = Date.now() - began;
+    // (nor does a slow machine sit in the dark until it has made 900 of them)
+    return (since > 900 && ms > 25e3) || (since > 20 && ms > 40e3) || quiet > 20;
   },
   where: (id) => actors.get(id) ?? null,
   done: () => W.saved?.(),
@@ -366,7 +390,7 @@ function actor(id, place, o = {}) {
   if (was) {
     a.api?.move(a.E, a.N, a.y, a.yaw);
     a.api?.act(does(a.pose));
-    if (a.api?.person) ((a.api.person.seat = a.sits), (a.api.person.mud = a.pose === 'mud' ? 0.85 : 0));
+    a.api?.be?.({ sit: a.sits || undefined, mud: a.pose === 'mud' ? 0.85 : 0 }); // they may be far off still: it is kept until they come
   } else {
     actors.set(id, a);
     if (LOOSE[movers.get(id)?.kind]) mover(id, null); // it has stopped running away
@@ -379,6 +403,14 @@ function actor(id, place, o = {}) {
   }
   return a;
 }
+/** somebody who waits turns to the player who comes up to them */
+W.turns = (id) => {
+  const a = actors.get(id),
+    p = a?.api?.person;
+  if (!p || a.sits || a.with || a.turns !== undefined) return;
+  const yaw = atan2(me.E - a.E, me.N - a.N);
+  if (abs(turn(yaw - p.yaw)) > 0.5) a.turns = yaw;
+};
 /** the people of a mission are sewn before one meets them */
 W.people = (steps) => {
   const ids = new Set(),
@@ -520,7 +552,7 @@ function walkers(dt) {
     if (her && wades(q_.E + e, q_.N + n)) continue; // he stays on the bank
     if (d > 25) ((a.E = q_.E + e), (a.N = q_.N + n), a.api.move(a.E, a.N, null, q_.yaw));
     else if (d > 1.6) {
-      const v = min(max(1.2, (her ? 1.7 : me.v) * 1.05), 5, d * 1.6);
+      const v = min(max(1.2, (her ? 1.7 : me.v) * 1.05), 6.9, d * 1.6); // whoever runs is not left alone: 6.4 m/s
       a.E += ((q_.E + e - a.E) / d) * v * dt;
       a.N += ((q_.N + n - a.N) / d) * v * dt;
       if ((a.due = (a.due ?? 0) - dt) < 0) ((a.due = 0.25), a.api.walk([[a.E, a.N], [q_.E + e, q_.N + n]], v)); // prettier-ignore
@@ -1694,6 +1726,7 @@ export async function init(c) {
   dark = document.createElement('div');
   dark.id = 'curtain';
   dark.style.cssText = 'position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:4';
+  dark.append(document.createElement('p'));
   document.body.append(dark);
   import('../../th/folk/index.js').then((m) => m.folk.up.then(() => (folk = m.folk)), () => {}); // prettier-ignore
   import('../vehicles.js').then((m) => (veh = m), () => {}); // prettier-ignore

@@ -36,7 +36,7 @@ export const MODELS = [
     lid: 0x9a6850,
     brows: 0.0165,
     mien: [0.7, 0],
-    calm: [0.0035, 0.005],
+    calm: [0.004, 0.009],
     face: { mouth: [1.54, 0.019, -0.002, 0] },
   },
   { name: 'blouse', ...FIGURES.blouse, open: true },
