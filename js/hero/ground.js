@@ -57,6 +57,10 @@ const MOVED = [
   // the signal at the corner of Henri Dunant Road stood between a pillar of the Skytrain and the railing at the kerb. Behind the pillar nobody
   // walks into it, and its arm still reaches over the road
   ['signal', 537.65, 71.85, 537.15, 74.4],
+  // Henri Dunant Road, which everybody walks who goes straight on from the start: a sign that hung before the camera goes to the kerb, a cabinet
+  // from the middle of the pavement to the railings
+  ['sign', 532.35, 35.6, 533.05, 35.5],
+  ['cabinet', 510.75, -87.65, 508.9, -87.35],
 ];
 export const ready = (
   CITY.siam

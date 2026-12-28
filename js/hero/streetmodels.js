@@ -27,7 +27,8 @@ export const F = {
   name: 25,
   route: 26,
 };
-const W = [1, 1, 1],
+const ROW = 0.45, // the middle of the tables, from the middle of the pavement to the kerb
+  W = [1, 1, 1],
   STEEL = 0xa9adb0,
   DARK = 0x1c1f21;
 // quad with sheet coordinates: centre, width, height, facing (0: +x, 1: -x, 2: +z, 3: -z)
@@ -1406,29 +1407,31 @@ export const MODELS = {
   },
   // folding tables and plastic stools under a second umbrella
   stools: (b) => {
-    table(b, -0.75, 0);
-    table(b, 0.85, 0.15);
+    // all in one row along the kerb, who eats sits at the ends of the tables: most pavements are two and a half metres wide, and somebody
+    // wants to walk past
+    table(b, -0.95, ROW);
+    table(b, 0.85, ROW);
     const C = [0xc8281e, 0xc8281e, 0x1f5fae, 0xc8281e, 0xd8a21a, 0x1f5fae, 0xc8281e, 0x1c8a50];
     [
-      [-1.05, 0.55],
-      [-0.45, 0.6],
-      [-1.0, -0.6],
-      [-0.4, -0.55],
-      [0.55, 0.75],
-      [1.15, 0.7],
-      [0.6, -0.45],
-      [1.2, -0.4],
-    ].forEach(([x, z], i) => stool(b, x, z, C[i]));
+      [-1.62, 0.1],
+      [-1.6, -0.17],
+      [-0.27, 0.12],
+      [-0.3, -0.18],
+      [0.18, 0.14],
+      [0.2, -0.16],
+      [1.52, 0.12],
+      [1.5, -0.18],
+    ].forEach(([x, z], i) => stool(b, x, z + ROW, C[i]));
     b.ink(0xc8281e, F.plastic);
-    for (let i = 0; i < 5; i++) b.box(1.75, i * 0.1, -0.5, 0.3 - i * 0.004, 0.09, 0.3);
-    umbrella(b, 0.05, 0, 2.3, 1.5, 8);
+    for (let i = 0; i < 5; i++) b.box(1.95, i * 0.1, ROW - 0.1, 0.3 - i * 0.004, 0.09, 0.3);
+    umbrella(b, -0.05, ROW, 2.3, 1.5, 8);
   },
   stoolsKit: (b) => {
     for (const [x, z] of [
-      [-0.95, 0.12],
-      [-0.55, -0.1],
-      [0.65, 0.3],
-      [1.1, 0.05],
+      [-1.2, ROW + 0.12],
+      [-0.7, ROW + 0.1],
+      [0.6, ROW + 0.13],
+      [1.1, ROW + 0.02],
     ]) {
       bowl(b, x, 0.725, z);
       b.ink(0x7a4a22, F.food).loft(
@@ -1446,9 +1449,9 @@ export const MODELS = {
         .rod([x - 0.05, 0.8, z + 0.05], [x + 0.16, 0.82, z + 0.08], 0.005, 0.004, 3);
     }
     for (const [x, z, c] of [
-      [-0.72, 0.22, 0xd9812a],
-      [0.9, 0.36, 0x7a2a16],
-      [0.78, -0.02, 0xe8f0f2],
+      [-0.95, ROW + 0.22, 0xd9812a],
+      [0.9, ROW + 0.21, 0x7a2a16],
+      [0.8, ROW + 0.02, 0xe8f0f2],
     ])
       b.ink(c, F.glass).loft(
         [
@@ -1462,7 +1465,7 @@ export const MODELS = {
       );
     b.ink(0xb9bec0, F.metal);
     for (let i = 0; i < 8; i++)
-      b.rod([0.05, 2.27, 0], [0.05 + Math.cos((i / 8) * TAU) * 1.42, 1.89, Math.sin((i / 8) * TAU) * 1.42], 0.008, 0.006, 3);
+      b.rod([-0.05, 2.27, ROW], [-0.05 + Math.cos((i / 8) * TAU) * 1.42, 1.89, ROW + Math.sin((i / 8) * TAU) * 1.42], 0.008, 0.006, 3); // prettier-ignore
   },
   scooters: (b) => parked((i, x, z, t) => scooter(b, x, z, t, PARKED[i] || W, i === 3 ? 0x1f9a4d : i === 1 ? -1 : 0)),
   scootersKit: (b) => parked((i, x, z, t) => scooterKit(b, x, z, t, HELMET[i])),

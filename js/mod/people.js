@@ -340,6 +340,7 @@ export function file(key, a, b, n, { who, gap = 1.8, pace = 0.75, at = 0 } = {})
   }
   put(key, o);
 }
+const SEATS = [-1.62, 1.52, -0.28, 0.2];
 // people on stools: rows of [x, y, height of the ground, facing]
 /** hall: they kneel in rows before an image; dry: they sit under a roof and open no umbrella when it rains */
 export function seat(key, rows, { hall = false, dry = false } = {}) {
@@ -609,8 +610,20 @@ function district(o, r, line, used, cell) {
   for (const s of D.props?.stools || [])
     if (mine(s.x, s.y))
       for (let k = 0, n = 1 + r() * 3; k < n; k++) {
-        const a = s.a + (k * PI) / 2 + 0.4;
-        stander(o, r, s.x + Math.cos(a) * 0.75, s.y + Math.sin(a) * 0.75, h(s.x, s.y), a + PI, 'sit', true);
+        // on one of the stools at the ends of the tables, looking over it: js/hero/streetmodels.js
+        const u = SEATS[(k + (s.v || 0)) % 4],
+          c = Math.cos(s.a),
+          q = Math.sin(s.a);
+        stander(
+          o,
+          r,
+          s.x + u * c + 0.45 * q,
+          s.y + u * q - 0.45 * c,
+          h(s.x, s.y),
+          s.a + (u === -1.62 || u === 0.2 ? 0 : PI),
+          'sit',
+          true,
+        );
       }
   for (const s of D.props?.rank || [])
     if (mine(s.x, s.y))
