@@ -10,6 +10,7 @@ import { thumbs } from './touch.js';
 import { Mini } from './mini.js';
 import { desk } from './desk.js';
 import { way, lead, stop, follow, onWay } from './way.js';
+import { begin as tour } from './tour.js';
 import { kept, keep, once, onMoney } from './save.js';
 import { WORDS, t, own, onTongue, metres, minutes, money, lang } from './say.js';
 import { panels } from './panels.js';
@@ -32,6 +33,8 @@ let ctx = null,
   box = null,
   board = null,
   tuner = null, // the radio
+  sights = null, // where one could fly
+  flownAt = 0,
   crowd = null, // people and players round you
   pads = null;
 // the player in country metres: what every part of the interface goes by
@@ -94,6 +97,8 @@ export async function init(c) {
   tuner = hud.radio = dial({ S, ctx });
   if (ctx.E.scene) line = new Line(ctx.E);
   todo.begin({ me, S, ctx });
+  sights = tour({ S });
+  hud.over.add('tour', () => sights.marks());
   Object.assign(hud, panels({ me, S, ctx, hud }));
   document.addEventListener('gesturestart', (e) => me.out && e.preventDefault()); // iPhones zoom whatever they are told
 }
@@ -320,6 +325,8 @@ export function update(dt) {
   if (hintDue && now > hintDue && now > falling) ((hintDue = 0), giveHint());
   choosy(play.folk);
   firstTick(0.1);
+  sights.tick(me, !me.out && !hud.story && !way.goal, min(1, (now - flownAt) / 1000));
+  flownAt = now;
   invite(now);
   S.tick(now);
   mineNow();
@@ -336,6 +343,7 @@ function sight() {
   view.from = way.now?.i || 0;
   const M = (view.marks = []);
   if (way.goal) M.push({ E: way.goal.E, N: way.goal.N, kind: 'goal' });
+  if (!me.out) for (const p of sights.marks()) M.push({ E: p.E, N: p.N, kind: 'goal' });
   for (const p of kept.pins) M.push({ E: p[0], N: p[1], kind: 'pin' });
   if (mine) M.push({ E: mine.E, N: mine.N, kind: 'ride' });
   // of those who have a story to tell only the nearest, or the rim is full of them; the large map has them all
@@ -459,7 +467,7 @@ function words(now) {
   } else if (way.goal && way.none) S.turn('arrive', metres(way.straight || 0), own(way.goal.name) || '');
   else if (way.goal) S.turn('straight', '', t('finding'));
   else S.turn(null);
-  const task = side || hud.task || todo.atHand() || crowd.game();
+  const task = side || hud.task || (me.out ? todo.atHand() || crowd.game() : sights.task(me));
   S.task(task);
   if (!first.on && !landing(now)) todo.visit(now, hud.place.province);
   // standing about, nothing asked: the picture alone
