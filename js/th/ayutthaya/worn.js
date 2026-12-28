@@ -48,6 +48,41 @@ function thin(P, e) {
   go(0, P.length - 1);
   return P.filter((_, i) => keep.has(i));
 }
+// the corners of a row that are needed for its line to stay within e of itself, and its shade and plaster as good as the same (a phone's model for 7 m and more)
+function sparse(row, shade, own, e) {
+  const keep = [0, row.length - 1], coat = own && row.map((p) => own(p[0], p[1], p[2])), go = (a, b) => { // prettier-ignore
+    if (b - a < 2) return;
+    const p = row[a], q = row[b], d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]; // prettier-ignore
+    let best = e, k = 0; // prettier-ignore
+    for (let i = a + 1; i < b; i++) {
+      const w = row[i], x = w[0] - p[0], y = w[1] - p[1], z = w[2] - p[2], t = l > 1e-8 ? clamp((x * d[0] + y * d[1] + z * d[2]) / l) : 0; // prettier-ignore
+      const far = hypot(x - d[0] * t, y - d[1] * t, z - d[2] * t) + e * 4 * abs(shade[i] - lerp(shade[a], shade[b], t)) + (coat ? e * 3 * abs(coat[i] - lerp(coat[a], coat[b], t)) : 0); // prettier-ignore
+      if (far > best) [best, k] = [far, i];
+    }
+    if (k) (keep.push(k), go(a, k), go(k, b));
+  };
+  go(0, row.length - 1);
+  return keep.sort((a, b) => a - b);
+}
+// the same for whole rows: those between a and b go if none of their corners leaves the straight way from the one to the other by more than e. K, the rim, stays
+function spareRows(G, A, K, e) {
+  const keep = [0, G.length - 1], C = G[0].length, go = (a, b) => { // prettier-ignore
+    if (b - a < 2) return;
+    let best = e, k = 0; // prettier-ignore
+    for (let c = 0; c < C; c++) {
+      const p = G[a][c], q = G[b][c], d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]; // prettier-ignore
+      for (let i = a + 1; i < b; i++) {
+        const w = G[i][c], x = w[0] - p[0], y = w[1] - p[1], z = w[2] - p[2], t = l > 1e-8 ? clamp((x * d[0] + y * d[1] + z * d[2]) / l) : 0; // prettier-ignore
+        const far = hypot(x - d[0] * t, y - d[1] * t, z - d[2] * t) + e * 2 * abs(A[i][c] - lerp(A[a][c], A[b][c], t));
+        if (far > best) [best, k] = [far, i];
+      }
+    }
+    if (k) (keep.push(k), go(a, k), go(k, b));
+  };
+  if (K > 0 && K < G.length - 1) (keep.push(K), go(0, K), go(K, G.length - 1));
+  else go(0, G.length - 1);
+  return keep.sort((a, b) => a - b);
+}
 /** A body of old masonry over a closed plan [[x, z], ...] with a profile [[out, height, open sky], ...] as g.courses() takes it.
  *  size: true: the first number of the profile is a size the plan is multiplied with instead (bells, spires)
  *  wear: metres the weather has taken off faces, twice that off edges; band: how far single courses lie in or out
@@ -55,9 +90,9 @@ function thin(P, e) {
  *  top: height at which it broke off: a number or (x, z) => height; heart: height of the middle of the broken top, a number or (x, z) => height, core: (x, z) => the point the
  *  broken top runs up to (the middle; for a wall its centre line); lid: false leaves it open
  *  even: the top keeps the height of its rim (walls), small: too narrow for rubble in the middle (columns)
- *  cell: metres between corners at 20 m; plaster: 0..1 or (x, y, z) => 0..1 for the share of stucco left */
+ *  spare: how far, in metres, a phone's model may leave the full one to save corners; cell: metres between corners at 20 m; plaster: 0..1 or (x, y, z) => 0..1 for the share of stucco left */
 export function* worn(g, plan, prof, o = {}) {
-  const { seed = 1, wear = 0.12, band = 0.06, holes = 0.2, bite = 0.3, chips = 0.5, cell = 0.8, top, core, size = false, lid = true, plaster, crease = 0.72, even = false, small = false } = o; // prettier-ignore
+  const { seed = 1, wear = 0.12, band = 0.06, holes = 0.2, bite = 0.3, chips = 0.5, cell = 0.8, top, core, size = false, lid = true, plaster, crease = 0.72, even = false, small = false, spare = 0.06 } = o; // prettier-ignore
   if (area(plan) > 0) plan = [...plan].reverse(); // from left to right as seen from outside
   const lv = g.level, n = plan.length, step = cell * [4.5, 1, 0.8][lv], big = size ? max(...prof.map((p) => p[0])) : 1; // prettier-ignore
   // ---- columns of corners round the plan ----
@@ -79,7 +114,7 @@ export function* worn(g, plan, prof, o = {}) {
     } else c.out = c.n;
   // ---- rows of corners from below upwards, up to where it broke off ----
   let R = prof.map((p) => [p[0], p[1], p[2] ?? 1]);
-  if (lv < 2) R = thin(R, (lv ? 0.03 : 0.42) / g.scale / (size ? big * 0.25 + 0.75 : 1));
+  if (lv < 2) R = thin(R, (lv ? (g.thrift ? 0.045 : 0.03) : 0.42) / g.scale / (size ? big * 0.25 + 0.75 : 1));
   let cut = null;
   if (top !== undefined) {
     // the height goes with the stretch between two corners, so that the break has upright steps like brickwork: the corner is there twice
@@ -235,10 +270,24 @@ export function* worn(g, plan, prof, o = {}) {
     return k;
   };
   const apart = (p, q) => abs(p[0] - q[0]) + abs(p[1] - q[1]) + abs(p[2] - q[2]) > 1e-4;
-  for (let r = 0; r + 1 < rowsAll; r++) {
-    const flat = r >= K;
+  const slack = g.thrift && lv === 1 ? spare / g.scale : 0,
+    kept = slack && G.map((row, r) => sparse(row, A[r], own, slack));
+  // whole rows go as well where the wall runs on evenly past them
+  const levels = kept ? spareRows(G, A, K, slack) : G.map((_, r) => r);
+  for (let n = 0; n + 1 < levels.length; n++) {
+    const r = levels[n], up = levels[n + 1], flat = r >= K; // prettier-ignore
     if (r === K) below = new Array(C); // the top is laid out from above: corners of its own
-    for (let c = 0; c < W; c++) {
+    if (kept) {
+      // the corners left in both rows are sewn together, always on from the row that lies further back: no gap, however different they are
+      const lo = kept[r], hi = kept[up]; // prettier-ignore
+      for (let a = 0, b = 0; a + 1 < lo.length || b + 1 < hi.length; ) {
+        const low = b + 1 >= hi.length || (a + 1 < lo.length && lo[a + 1] <= hi[b + 1]), i = lo[a], l = hi[b], j = low ? lo[++a] : hi[++b], p = G[r][i], q = low ? G[r][j] : G[up][j], t = G[up][l]; // prettier-ignore
+        const ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], vx = t[0] - p[0], vy = t[1] - p[1], vz = t[2] - p[2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, m = hypot(x, y, z); // prettier-ignore
+        if (m < 1e-6) continue;
+        const end = abs(y / m) < 0.5 && cols[low ? i : l].u === cols[j].u, f = [x / m, y / m, z / m, flat, end]; // prettier-ignore
+        g.face(corner(below, r, i, ...f), low ? corner(below, r, j, ...f) : corner(above, up, j, ...f), corner(above, up, l, ...f));
+      }
+    } else for (let c = 0; c < W; c++) {
       const f = F[r][c];
       if (!f) continue;
       const end = !!cols[c + 1].twin && Math.abs(f[1]) < 0.5, [x, y, z] = f, i = corner(below, r, c, x, y, z, flat, end), j = corner(below, r, c + 1, x, y, z, flat, end), k = corner(above, r + 1, c + 1, x, y, z, flat, end), l = corner(above, r + 1, c, x, y, z, flat, end); // prettier-ignore
@@ -247,7 +296,7 @@ export function* worn(g, plan, prof, o = {}) {
     }
     below = above;
     above = new Array(C);
-    if (r % 3 === 2) yield;
+    if (n % 3 === 2) yield;
   }
   return heart;
 }
