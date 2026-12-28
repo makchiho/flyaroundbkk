@@ -242,9 +242,21 @@ export function* build(P) {
   const rock = yield* karst(P, 'rock', { plan: ROCK, h: 96, seed: 81, lean: 0.05, shoulder: 0.6, round: 0.42, notch: 3, crags: 0.5, hollow: 1.2, foot: -5, tile: 112, cells: [14, 3.5, 1.75], near: 380, close: 40, trees: 8.5, tall: [6, 12], peaks: [[20, -290, 96, 110], [-82, -165, 84, 90], [68, -375, 72, 80], [-20, -215, 88, 80]] }); // prettier-ignore
   foam(P, 'surf', (x, z) => rock.f(x, 0, z), [-150, -445, 140, -95], { cell: 3, wide: 1.1 });
   // ---- lanes, piers ----
-  P.part('lanes', { near: 220 }, (g) => {
-    for (const [i, L] of LANES.entries()) walkway(g, L.map(([x, z]) => [x, DECK - (i % 5) * 0.011, z]), { w: i ? 1.9 : 2.5, rail: i > 18 ? 'steel' : 0, down: () => -2.8, piles: 3.6, thick: 0.18, age: 0.75, colour: 0xa7a194 }); // prettier-ignore
-  });
+  // in squares of 90 m, so that only the one at hand is drawn fine; a long lane is cut where it leaves one, and both ends share the last point
+  const quarters = new Map();
+  for (const [i, L] of LANES.entries()) {
+    const of = (k) => { const [a, b] = [L[k], L[k + 1]]; return floor((a[0] + b[0]) / 180) + ' ' + floor((a[1] + b[1]) / 180); }; // prettier-ignore
+    for (let k = 0, from = 0; k + 1 < L.length; k++)
+      if (k + 2 === L.length || of(k + 1) !== of(k)) {
+        if (!quarters.has(of(k))) quarters.set(of(k), []);
+        quarters.get(of(k)).push([i, L.slice(from, k + 2)]);
+        from = k + 1;
+      }
+  }
+  for (const [name, some] of quarters)
+    P.part(`lanes ${name}`, { near: 220 }, (g) => {
+      for (const [i, L] of some) walkway(g, L.map(([x, z]) => [x, DECK - (i % 5) * 0.011, z]), { w: i ? 1.9 : 2.5, rail: i > 18 ? 'steel' : 0, down: () => -2.8, piles: 3.6, thick: 0.18, age: 0.75, colour: 0xa7a194 }); // prettier-ignore
+    });
   P.part('piers', { near: 240 }, (g) => {
     walkway(g, [[77, DECK, -76.5], [142, DECK, -94]], { w: 5, down: () => -3.5, piles: 5, pile: 0.4 });
     walkway(g, [[141, DECK, -94], [146, 1.05, -95]], { w: 2.4, down: () => -3.5 });
