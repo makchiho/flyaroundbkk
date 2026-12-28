@@ -36,10 +36,36 @@ fewer stand beside the picture: Phu Kradueng 101.7996,16.8705 109k -> 59k, Paton
 
 ## Does one see the ground change its fineness?
 
-`tools/dev/ground/step.js`, eye and clock still, 1200x675, 150 m up over Samila and Doi Suthep (six places each) and from a car there (four each): dots in a
-million that differ by more than 24 of 255 between the coarse meshes and all full ones, against the same coarse picture taken again a little later (leaves and
-waves still move a little). Samila air 19 to 74 against 26 to 136, Samila car 602 to 2527 against 906 to 3149, Doi Suthep air 264 to 601 against 519 to 781, car 843 to
-7642 against 1115 to 9354. In 19 of the 20 the same picture again differs more: what the meshes change is hidden in that, not proved to be nothing. No film was made.
+`tools/dev/ground/step.js`, whole game, full quality, 800x450, with eye, clock and chance standing still, sixteen pictures from an empty memory each. The same picture
+again differs in 0 dots; an eye 2 cm higher is seen (75 to 560,000 dots in a million). All squares changed at once from coarse to full, far more than ever change in one
+picture (dots in a million that differ by more than 8 of 255; by more than 24: none anywhere):
+
+| | places | dots in a million | greatest | triangles saved |
+|---|---|---|---|---|
+| Samila, 150 m up | 4 | 22 to 139 | 20 | 249 to 308k |
+| Samila, from a car | 1 | 0 | 7 | 292k |
+| Doi Suthep, 150 m up | 4 | 19 to 28 | 23 | 181 to 198k |
+| Doi Suthep, from a car | 2 | 0 | 0 | 296 to 312k |
+| Doi Suthep, 600 m up, evening | 1 | 6 | 13 | 126k |
+
+So a single step is not to be seen in these places, at the shore or on a ridge. No moving film was made. (An earlier version of this table, with leaves and waves
+moving, could not tell and is gone.)
+
+## The hills' own shadows
+
+A ray on its way to the sun enters a hill only where the ground rises towards the sun more steeply than the ray. A square without such a place throws no shadow and is
+left out of the three maps (`shades()` in js/land/coarse.js). Doi Suthep, triangles of the hills in the three maps together, before and after; the picture is the same but
+for what the meshes above change (`step.js`, maps drawn anew each time):
+
+| | before | after |
+|---|---|---|
+| 150 m up, 9 h | 136k | 11k |
+| 300 m up, 8 h | 125k | 38k |
+| 600 m up, 16 h | 72k | 37k |
+| from a car, 16.30 h | 184k | 137k |
+
+In the last hour before the sun sets it saves next to nothing: then nearly every slope is steeper than the light. Tried and taken back: fewer corners in the maps. With
+every fourth one a mountain square loses .3 to 10 m, and the shadows would change.
 
 ## Memory while a phone arrives: it is not the satellite pictures
 

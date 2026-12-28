@@ -12,7 +12,7 @@ import * as patch from './patch.js';
 import { OLD } from '../border.js';
 import { loadSoil, soil, earthAt, stoneAt } from './soil.js';
 import { select, sight, waters, UNIT } from './quadtree.js';
-import { coarse, begin, stat as measured } from './coarse.js';
+import { coarse, shades, begin, stat as measured } from './coarse.js';
 import { WHOLE, PART, corners as cornersOf } from './squares.js';
 import { WEST, SOUTH } from './height.js';
 import { LAND_VS, LAND_FS, LAND_DEPTH, NEAR, FAR, DRY, GENTLE, TROD, DIVING, UNSOAKED } from '../shade/land.js';
@@ -166,7 +166,16 @@ function caster(i) {
     // unknown ground once stood in all three maps, some four million triangles in the first frames of Bangkok
     const tan = Math.max(G.uSun.value.y, 0.03) / Math.hypot(G.uSun.value.x, G.uSun.value.z, 1e-3),
       want = (rise, s) => rise > [5, 13, 28][i] && rise > s * tan * 0.22;
-    select(e, up, fine, sight(eyes), (x, z, s) => n < 900 && a.set([x, z, s, 8], n++ * 4), {
+    const sun = ((Math.atan2(-G.uSun.value.z, G.uSun.value.x) / Math.PI) * 4 + 8) % 8,
+      put = (x, z, s, l, r, d) => {
+        if (n === 900 || !shades(x, z, s, l, r, d, sun, tan)) return;
+        a[n * 4] = x;
+        a[n * 4 + 1] = z;
+        a[n * 4 + 2] = s;
+        a[n++ * 4 + 3] = 8;
+      };
+    begin(E.Q.keen ? 1e9 : 0.5);
+    select(e, up, fine, sight(eyes), put, {
       least: i,
       far: map.r * 3 + 2000,
       want,
