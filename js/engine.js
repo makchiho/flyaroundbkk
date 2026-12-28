@@ -1844,14 +1844,16 @@ const photoAt = (k) => {
     [a, b] = k.replace('o', '').split('_').map(Number);
   return [GX + (a + 0.5) * sz, -(GY + (b + 0.5) * sz), sz];
 };
-let calls = 0;
+let calls = 0,
+  owed = false; // photographs are still to come
 function photoStream(px, pz, eye) {
   if (!photos.size) return;
   // The opening flight sees no ground that a photograph would show: its first picture is the same with none of them and with six, which are up to
   // two and a half megabytes. They come right after it
   if (opening?.flight && Q.early && !Q.keen) return;
-  // a look at all of them in every eighth picture will do, unless somebody waits for the first
-  if (!Q.early && !Q.landing && !Q.keen && !Q.blind && ++calls & 7) return;
+  // a look at all of them in every eighth picture will do, unless somebody waits for the first or some are still to come: only two are fetched
+  // at a time, and where a picture takes long eight of them are an age
+  if (!Q.early && !Q.landing && !Q.keen && !Q.blind && !owed && calls++ & 7) return;
   const near = Math.max(1500, Math.min(2600, high * 1.6));
   const want = [];
   for (const k of photos) {
@@ -1923,6 +1925,7 @@ function photoStream(px, pz, eye) {
       })
       .finally(() => pbusy--);
   }
+  owed = want.length > 0;
 }
 function bind() {
   for (const c of cells.values()) bindCell(c);
