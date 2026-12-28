@@ -275,6 +275,18 @@ for (const m of ALL) {
   run.step(0.05);
   if (run.step_ === was) bad(m.id, 'does not count the picture the camera has taken');
 }
+// who has lost the vehicle a step needs is sent back to it, wherever they are
+for (const m of ALL)
+  m.steps.forEach((s, i) => {
+    if (!['go', 'find'].includes(s.do) || !s.by || [s.by].flat().includes('foot')) return;
+    const W = new World(),
+      run = new Run(m, W);
+    run.enter(i);
+    if (run.step_ !== s) return;
+    W.me.ride = null;
+    run.step(0.05);
+    if (!/^Back to/.test(run.ui.goal?.[1])) bad(m.id, i, s.do, 'says nothing to whoever has lost the', String(s.by));
+  });
 // while the day turns to that of a feast behind closed eyes the step has not begun: nobody speaks, no second runs
 for (const m of ALL) {
   const i = m.steps.findIndex((s) => s.feast);

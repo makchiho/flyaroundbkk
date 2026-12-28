@@ -750,6 +750,8 @@ export const DO = {
     step(run, s, m) {
       const { W, ui } = run,
         r = s.r ?? (W.me.ride ? 16 : 3.5);
+      // whoever has lost what one looks from is told so at once, not only when they have swum there
+      if (!m.due && !run.aboard(s)) return;
       let near = 1e9;
       if (s.fills && m.got) W.cargo?.(s.fills, (1 - m.got / m.need) / 0.55); // so much of it is drawn
       for (const n of m.left) {
@@ -759,7 +761,7 @@ export const DO = {
         if (!s.warm) run.mark(p, 'find', r, n);
         // where something is loaded one has to stop
         if (s.stop && d < r + 14) ui.goal = s.stop;
-        const there = d < r && (!s.stop || W.me.v < 1.5) && (!s.by || run.aboard(s));
+        const there = d < r && (!s.stop || W.me.v < 1.5) && run.aboard(s);
         // reached while they still speak at the last one: it counts, and has its turn when they are done
         if (there && run.talk && !s.all) m.due ??= n;
         if (m.due ? m.due === n && !run.talk : there) {
