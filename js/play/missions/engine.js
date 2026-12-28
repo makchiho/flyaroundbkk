@@ -332,7 +332,7 @@ export class Run {
       m = this.m;
     ui.marks.length = ui.meters.length = 0;
     ui.goal = s.goal ?? null;
-    ui.more = null;
+    ui.more = ui.press = null;
     const r = DO[s.do].step(this, s, m, dt);
     // the last steps on foot need no signpost: the mark stands there
     if (ui.route?.by === 'foot' && ui.marks.length && gap(W.me, ui.route) < 90) ui.route = null;

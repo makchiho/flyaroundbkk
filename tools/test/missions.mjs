@@ -265,6 +265,17 @@ for (const m of ALL) {
   run.step(0.05);
   if (!run.t && run.i === was) bad(m.id, 'stands still after the curtain of the feast');
 }
+// what "use" does in a step is offered in that step alone
+for (const m of ALL) {
+  const i = m.steps.findIndex((s) => s.do === 'photo');
+  if (i < 0 || !m.steps[i + 1]) continue;
+  const W = new World(),
+    run = new Run(m, W);
+  run.enter(i + 1);
+  run.ui.press = ['ถ่ายรูป', 'Take the picture'];
+  for (let k = 0; k < 3; k++) run.step(0.05);
+  if (run.ui.press && run.step_.do !== 'photo') bad(m.id, 'still offers to take the picture');
+}
 // how long it takes, and whether the time allowed is fair: a calm driver needs a quarter less than there is
 for (const m of ALL) {
   const r = took[m.id];
