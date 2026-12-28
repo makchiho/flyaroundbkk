@@ -19,6 +19,7 @@ Fourteen places by hand; two of them for the evening: `hua-hin-night` and `ampha
 | `nang-yuan` | 4k / 9k (without wood, land and boats) | morning, late light and night from the viewpoint, on foot in the game: beach, bar, stair, footbridge, pier with the boat of the timetable |
 | `mahathat-nakhon` | 21k / 215k, dearest spot 489k (great hall; `tools/dev/worst.mjs`): no more there | morning, late light and night on foot in the game: arrival, gate, court, gallery, stair hall, great hall, from the air at dusk |
 | `songkhla-old-town` | 9k / 145k, dearest spot 176k (`worst.mjs`) | morning, late light, dusk and night on foot in the game: arrival, road, mill, lane, quay, pier, swimming in the lake |
+| `phraya-nakhon` | 5k / 254k, on phones 127k and 7 MB (`worst.mjs`) | 8, 9:48, 10:30, 11:18, 13, 17:18 and 21 h from the landing; path, lookout, mouth, stair, floor; walked down by keys; iPhone upright at 10:30 and 15 h |
 
 Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all well".
 
@@ -161,3 +162,16 @@ Postcards: `gulf-city-pillar.jpg`, `gulf-pier-sunset.jpg` Songkhla; `gulf-nang-t
 ## Hin Ta on the lowered land
 
 - The lane from the village has a pad of its own that takes the hill of the survey away; two puddles of the map's sea are dried. `dry: true` also gives the land its height of the survey back (the lowering by the sea ends there): a large dry pad raised towers of rock at its rim. Give each dry pad a height of its own.
+
+## Phraya Nakhon Cave (`phraya-nakhon`, the pin sam-roi-yot)
+Picture: shots/gulf-cave.jpg. Real: the hill (survey), the path from Laem Sala beach and the mouth (open map). Made up: form, depth and stair of both chambers, and where in them the pavilion stands.
+- `place.js` presses the land down to 100 m under the outline `PIT`; over it stands one hollow rock (`karst()`, `CUTS` in index.js), whose crown is the survey's (`LAND`, every 10 m). `ways` puts rock
+  under the stair. After any change to the rock: `node tools/dev/andaman/hold.mjs phraya-nakhon`; the files of th/karst want `node tools/karst.mjs`.
+- **The beam is the sun itself**: `P.damp(..., { day: true })` makes the air thick, the shadow maps cut it. The hole lies 22 m east and 11 m south of the pavilion, 26 m long from north to south, worked out
+  with `heavens()` of js/sky/almanac.js so that the sun is on the roof at 10:30 from December to June. Pictures were taken on the day of 28 December only; the other seasons are arithmetic.
+- `dark.js` runs before the haze (`hooks.pass.lit`), or the beam would go dark with the walls. It asks the shadow maps what the sun strikes; everything else gets what sky it sees through the two holes, and
+  light from the spot on the floor. For an eye down there, what is not seen through a hole is black: cracks between tiles of rock. By night it lets the lanterns be (`LAMPS`; their places stand in the shader too).
+- `close: 62` of the rock keeps the whole chamber in fine tiles: with 34 there was a seam full of daylight beside the beam.
+- `pitch` of `arrive` is in radians.
+- Weak: without the sun the damp air is a flat grey veil (8 h, 13 h); no monkeys, no bats; the hut at the start of the path is a hut of the kit; the crown of the hill between the trees shows moss drawn out long.
+- `js/th/trail.js`: `even()` and `lay()`, paths over uneven ground, taken out of ang-thong.

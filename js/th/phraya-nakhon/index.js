@@ -34,6 +34,7 @@ export function* build(P) {
   stone(P);
   const rock = yield* karst(P, 'hill', {
     plan: HILL, h: 150, seed: 57, relief: LAND, rough: 0.22, notch: 0, lean: 0, foot: FLOOR - 5, drip: 1,
+    close: 62, cells: [4, 1.33, 0.8], // fine all round the chamber: where fine meets coarse a crack would let the day in
     // rock under the stair and the landing, air over them
     ways: [{ pts: [...STAIR.slice(2).map(([x, y, z]) => [x, y - 0.95, z]), [DECK[0], DECK[1] - 0.95, DECK[2]]], w: 4.4, up: 5, down: 14 }], cuts: CUTS, trees: 6.5, tall: [5, 11],
     // a bridge that was left when the roof came down
