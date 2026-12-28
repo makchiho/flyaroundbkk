@@ -522,11 +522,11 @@ function ways() {
   mods.bird.ways.going = () => !!site; // somebody gets off as soon as it stands
   mods.bird.ways.down = () => {
     const { p } = mods.bird.state;
-    if (p.y - solid.bare(p.x, p.z) > 260) return false;
+    // from high up as from the map: whoever presses the word comes down, wherever they are
+    if (p.y - solid.bare(p.x, p.z) > 260) return drop();
     solid.hurry(p.x, p.z, 30, 30);
     // what is down there is still on its way: the picture waits for it in the air and then comes down, as from the map
-    if (!solid.ready(p.x, p.z, 30) || !laid(p.x, p.z))
-      return play.enter('foot', { x: p.x, z: p.z, yaw: -mods.bird.state.yaw, roam: true });
+    if (!solid.ready(p.x, p.z, 30) || !laid(p.x, p.z)) return drop();
     const { vel, yaw } = mods.bird.state;
     const way = under?.way && below.holds(under, p, vel);
     if (way) return come({ ...under, way });
@@ -534,9 +534,13 @@ function ways() {
     search = below.look(p, -yaw, vel);
     hasty = under ?? {};
     under = null;
-    return seek(6) !== false;
+    return seek(6) !== false || drop();
   };
 }
+const drop = () => {
+  const { p, yaw } = mods.bird.state;
+  return play.enter('foot', { x: p.x, z: p.z, yaw: -yaw, roam: true });
+};
 const come = (place) => {
   hasty = search = null;
   site = place;
@@ -603,7 +607,7 @@ function airborne(dt) {
   site = null;
   if (hasty) {
     play.offer = null;
-    if (seek(Math.max(ms, 5)) === false) mods.bird.nowhere();
+    if (seek(Math.max(ms, 5)) === false && !drop()) mods.bird.nowhere();
     return;
   }
   const { x, y, z } = state.p;

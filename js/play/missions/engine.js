@@ -254,7 +254,7 @@ export class Run {
     this.W.scene(spec, this);
   }
   unstage() {
-    if (this.staged) this.W.scene(null, this);
+    if (this.staged) (this.W.scene(null, this), (this.out = true));
     this.staged = false;
   }
   finish() {
@@ -353,6 +353,11 @@ export class Run {
     ui.goal = s.goal ?? null;
     ui.more = null;
     const r = DO[s.do].step(this, s, m, dt);
+    // out of a scene one looks where it goes on, or the goal lies behind one's back and one runs towards the camera
+    if (this.out && !this.staged && (ui.marks.length || this.t > 0.5)) {
+      this.out = false;
+      if (ui.marks.length) this.W.faces?.(ui.marks[0]);
+    }
     // the last steps on foot need no signpost: the mark stands there
     if (ui.route?.by === 'foot' && ui.marks.length && gap(W.me, ui.route) < 90 && !m.bend) ui.route = null;
     this.chatter(s, m, dt);
@@ -749,7 +754,11 @@ export const DO = {
         if (!s.warm) run.mark(p, 'find', r, n);
         // where something is loaded one has to stop
         if (s.stop && d < r + 14) ui.goal = s.stop;
-        if (d < r && (!s.stop || W.me.v < 1.5) && (!s.by || run.aboard(s))) {
+        const there = d < r && (!s.stop || W.me.v < 1.5) && (!s.by || run.aboard(s));
+        // reached while they still speak at the last one: it counts, and has its turn when they are done
+        if (there && run.talk && !s.all) m.due ??= n;
+        if (m.due ? m.due === n && !run.talk : there) {
+          m.due = null;
           m.left = m.left.filter((q) => q !== n);
           if (s.all) {
             W.cue('found');

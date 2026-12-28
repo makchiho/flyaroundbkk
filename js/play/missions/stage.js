@@ -234,7 +234,7 @@ export class Stage {
   // [right, ahead, up] of the place of the scene, from where to what, and how far the camera drifts ahead in a second
   spot(A, B, t, { a: from, b: to, c: fov = 40, d: drift = 0.04, e: aside }) {
     if (aside && this.w.passing?.()) from = aside;
-    const p = this.w.place(this.spec.at),
+    const p = this.w.place(this.spec.at) ?? this.w.who('you'), // a meeting has no place of its own: from where one stands
       put = ([r, f, u], more = 0) => [
         p.E + sin(p.yaw) * (f + more) + cos(p.yaw) * r,
         p.N + cos(p.yaw) * (f + more) - sin(p.yaw) * r,

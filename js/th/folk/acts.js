@@ -380,6 +380,14 @@ export const ACTS = {
     plus(P, 'chest', k, 0.04);
     to(P, 'head', k, 0.1, null, null);
   },
+  strike(P, k, t, w) {
+    // the hero of a likay stage: one hand on the hip, the other before the chest with its fingers bent back, the chin up
+    const b = 0.012 * slow(t * 0.35 + w.seed * 7);
+    hand(P, 'L', k, [0.17, -0.33, 0.12], [-0.75, -0.5, 0.35], [-0.5, 0.2, -0.85], 'easy', 0.75);
+    hand(P, 'R', k, [0.2, -0.04 + b, 0.33], [-0.1, 0.96, 0.2], [-0.35, 0, 0.93], 'pinch', 0.55);
+    plus(P, 'chest', k, -0.05, 0.12, 0);
+    to(P, 'head', k, -0.08, -0.12, 0.05);
+  },
   // rate: strokes a second, for who plays to a song
   drum(P, k, t, w) {
     // a long drum hung in front, both hands on the skin

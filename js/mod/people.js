@@ -946,7 +946,8 @@ const GUESTS = 1000,
 // x, h, z: where; walk: share of a walk, 0 stands; step: how many double steps so far; pace in m/s; li: light of the hall; who: from outfitOf();
 // pose: 0 walks or stands, 1 runs, 2 cycles, 3 sits on the ground, 4 aerobics, 5 tai chi, 6 pedals a boat, 7 sits on a bench, 8 bent over stalks, 9 digs (see gait.js)
 // gone: 0..1, how much of them somebody else draws already (js/th/folk/close.js); their soft shade on the ground stays
-export function lead(x, h, z, yaw, walk, step, pace, li, seed, who, pose = 0, gone = 0) {
+// head, face: where they turn the head and what the face does, see js/traffic/child.js
+export function lead(x, h, z, yaw, walk, step, pace, li, seed, who, pose = 0, gone = 0, head = 0, face = 0) {
   if (led.n >= GUESTS) return;
   const i = led.n++ * W,
     a = led.a;
@@ -959,8 +960,8 @@ export function lead(x, h, z, yaw, walk, step, pace, li, seed, who, pose = 0, go
   a[i + 5] = pace;
   a[i + 7] = yaw;
   a[i + 8] = seed;
-  a[i + 9] = li;
-  a[i + 10] = 4;
+  a[i + 9] = face ? face + Math.min(li, 1) : li;
+  a[i + 10] = 4 + head;
   a[i + 11] = pose;
   a.set(who, i + 12);
 }

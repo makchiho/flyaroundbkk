@@ -57,7 +57,7 @@ const tween = (a, b, k) => {
 const but = (f, more) => ({ ...f, ...more });
 
 /** how it goes on for somebody who is hit; dice: 0..1, the same for everybody who watches */
-export function fall([vx, vz], yaw, { kind = null, dice = 0.5, quick = false } = {}) {
+export function fall([vx, vz], yaw, { kind = null, dice = 0.5, quick = false, over = 0 } = {}) {
   const v = hypot(vx, vz),
     way = v > 0.05 ? atan2(vx, -vz) : yaw + PI, // the way they are carried, as yaw counts
     from = wrap(way - yaw), // 0: hit from behind, PI: from in front, plus: carried to their right
@@ -74,7 +74,7 @@ export function fall([vx, vz], yaw, { kind = null, dice = 0.5, quick = false } =
   const side = from > 0 ? 1 : -1,
     lies = kind === 'roll' ? way + side * (PI / 2) : behind && kind !== 'sit' ? way : way + PI;
   f.turn = wrap(lies - yaw);
-  const up = kind === 'bonnet' ? clamp(0.75 + v * 0.05, 0.9, 1.45) : 0,
+  const up = kind === 'bonnet' ? max(clamp(0.75 + v * 0.05, 0.9, 1.45), over && (over + 0.3 - 0.75) / 0.5) : 0, // over: how high the car is
     land = (f.land = kind === 'sit' ? 0.42 : kind === 'bonnet' ? 0.95 + 0.12 * (up - 0.9) : 0.62);
   f.speed = kind === 'sit' ? clamp(v * 0.5, 0.8, 2) : kind === 'bonnet' ? clamp(v * 0.42, 2, 6) : clamp(v * 0.62, 1.8, 6.5);
   const front = behind && kind !== 'roll' && kind !== 'sit',
