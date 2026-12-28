@@ -26,7 +26,7 @@ export function build(P) {
   });
 
   // ---- the cube: four walls three metres thick, moulded at the foot, broken along the top, a pointed slit from the floor almost to the top ----
-  P.part('mondop', { near: 420, close: 34 }, function* (g) {
+  P.part('mondop', { near: 420, close: 0 }, function* (g) {
     base(g, W + 3.4, W + 2.6, FLOOR, { steps: 2, plaster: 0.25, grass: 0.5, floor: ['bricks', 0x806454, { age: 0.85 }] });
     g.push().move(0, FLOOR, 0);
     const o = { colour: 0x776152, plaster: 0.56, grass: 0.18, bite: 0.95, foot: false },
@@ -130,7 +130,7 @@ export function build(P) {
   });
 
   // ---- a low wall round the court, open where the paths come in ----
-  P.part('court wall', { near: 110 }, (g) => {
+  P.part('court wall', { near: 110, close: 0 }, (g) => {
     const line = [[-30, 44, -30, -22], [-30, -22, -5, -22], [2.4, -22, 34, -22], [34, -22, 34, 44], [34, 44, 6, 44], [-3, 44, -30, 44]]; // prettier-ignore
     line.forEach(([ax, az, bx, bz], k) => {
       const l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 11)), turn = (Math.atan2(-(bz - az), bx - ax) * 180) / Math.PI; // prettier-ignore

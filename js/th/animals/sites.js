@@ -157,6 +157,9 @@ export const SITES = [
   S('turtle', 97.65, 8.57, 2500),
   S('turtle', 99.835, 10.09, 1500),
   S('turtle', 97.88, 9.42, 3000),
+  // on the sand of Ko Lipe two dogs near the fire bowl; ghost crabs of Maya Bay between the rope and the wood
+  S('dog', 99.304143, 6.486432, 4, { one: true, n: 2, spot: ['sand'] }),
+  S('crab', 98.766001, 7.676646, 9, { one: true, n: 12, spot: ['sand'] }),
   // every temple built by hand has its four dogs
   ...list
     .filter((p) => /^Wat |That Phanom|Pathom Chedi/.test(p.name))

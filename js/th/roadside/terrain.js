@@ -11,22 +11,27 @@ const S = 1250, // the side of a cell
   HIGH = 0.6; // metres of foundation at which nobody drives up to the door any more
 // A tile is some 9 MB. Half the cells need one, most others two, one in sixteen lies at a corner and needs four: those go as soon as it is done
 H.keep.most = 4;
-const REST = 10000; // ms without work after which the last ones go as well
-let rest = 0;
+H.keep.far = false; // the sheet of the whole country, 14 MB, only where there is no tile
+const REST = 4000; // ms without work after which all of it goes: another worker mostly has the tile and lends it
+let rest = 0,
+  atWork = 0;
 /** cell: as collect.js sends it, with metres of the country in `mid`; adds cover, sea, high, and left and right of the roads */
 export async function survey(cell) {
   if (cell.old) return;
   clearTimeout(rest);
   const from = Date.now();
+  atWork++;
   try {
     await look(cell);
   } finally {
+    atWork--;
+    clearTimeout(rest);
     const reach = S / 2 + ROUND + 1500, // as need() has it
       [E, N] = cell.mid,
       [a, b] = H.tileOf(E - reach, N - reach),
       [c, d] = H.tileOf(E + reach, N + reach);
     H.tidy((c - a + 1) * (d - b + 1) > 2 ? -1 : Date.now() - from);
-    rest = setTimeout(H.tidy, REST, -1);
+    rest = setTimeout(() => atWork || H.forget(), REST);
     rest.unref?.(); // (a test ends without waiting for it)
   }
 }

@@ -254,10 +254,11 @@ export class Place {
   }
   /** colour of the floodlights that g.lit() is lit with, their strength, and how high they reach in metres.
    *  halls: how strongly P.lamp() lights a hall by day, where the sky does not reach: 0 not at all, 3 a bright one.
-   *  aloft: [height, strength], a second row of lamps on the roofs, a little cooler, for a tower that rises above them */
-  flood(colour = 0xffb866, strength = 1, height = 14, halls = 0, { aloft = [0, 0] } = {}) {
+   *  aloft: [height, strength], a second row of lamps on the roofs, a little cooler, for a tower that rises above them;
+   *  under: how much of the light gets in under a roof, 0..1, for a porch with lamps of its own */
+  flood(colour = 0xffb866, strength = 1, height = 14, halls = 0, { aloft = [0, 0], under = 0.08 } = {}) {
     this.look.u.uHall.value = halls;
-    this.look.u.uAloft.value.set(...aloft);
+    this.look.u.uAloft.value.set(...aloft, under);
     const c = new THREE.Color(colour);
     this.look.u.uFlood.value.set(c.r * strength, c.g * strength, c.b * strength, height);
   }
@@ -341,7 +342,8 @@ export class Place {
   point(o) {
     this.rows.points.push({ r: 3, kind: 'view', y: this.ground(o.x, o.z), ...o });
   }
-  /** solids by hand: { boxes: [[x, z, turn, half length, half width, y0, y1]], walls: [[ax, az, bx, bz, y0, y1]], posts: [[x, z, r, y0, y1]], floors: [[[x, y, z], [], []]] } */
+  /** solids by hand: { boxes: [[x, z, turn, half length, half width, y0, y1]], walls: [[ax, az, bx, bz, y0, y1]], posts: [[x, z, r, y0, y1]], floors: [[[x, y, z], [], []]],
+   *  lids: [[nine numbers]] a roof that only the camera minds } */
   bump(o) {
     this.extra.push(o);
   }
@@ -735,6 +737,7 @@ export class Place {
         boxes: flat('boxes'),
         floors,
         kinds: new Uint8Array(floors.length / 9),
+        lids: flat('lids'),
         box: null,
       });
     }
@@ -905,8 +908,8 @@ export class Place {
     this.unsorted = true;
   }
   // the solids of all copies in one go
-  stamp(c, { walls, floors }) {
-    const W = [], F = [], n = typeof c.solid === 'number' ? min(c.n, c.solid) : c.n; // prettier-ignore
+  stamp(c, { walls, floors, lids = [] }) {
+    const W = [], F = [], V = [], n = typeof c.solid === 'number' ? min(c.n, c.solid) : c.n; // prettier-ignore
     for (let i = 0; i < n; i++) {
       const [x, y, z, a, sx, sy, sz] = this.sheets.copy.a.subarray((c.first + i) * WORDS, (c.first + i + 1) * WORDS);
       const q = Math.cos(a), r = Math.sin(a), at = (X, Z) => [x + X * sx * q + Z * sz * r, z + Z * sz * q - X * sx * r]; // prettier-ignore
@@ -914,8 +917,9 @@ export class Place {
         W.push(...at(walls[i], walls[i + 1]), ...at(walls[i + 2], walls[i + 3]), y + walls[i + 4] * sy, y + walls[i + 5] * sy);
       for (let i = 0; i < floors.length; i += 3)
         ((p) => F.push(p[0], y + floors[i + 1] * sy, p[1]))(at(floors[i], floors[i + 2]));
+      for (let i = 0; i < lids.length; i += 3) ((p) => V.push(p[0], y + lids[i + 1] * sy, p[1]))(at(lids[i], lids[i + 2]));
     }
-    this.extra.push({ walls: [new Float32Array(W)], floors: [new Float32Array(F)] });
+    this.extra.push({ walls: [new Float32Array(W)], floors: [new Float32Array(F)], lids: [new Float32Array(V)] });
     this.later(() => this.solids());
   }
   fill(c) {

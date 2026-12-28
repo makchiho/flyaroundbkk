@@ -13,7 +13,7 @@ const stub = (names) =>
     names.map((n) => `export const ${n} = (...a) => ((globalThis.calls.${n} ??= []).push(a), undefined);`).join('\n'),
   );
 const engine = `import * as THREE from 'three';
-export const scene = new THREE.Scene(), shadowScene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), Q = {}, G = {}, hour = 19; // evening, when markets are open
+export const scene = new THREE.Scene(), shadowScene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), Q = { slim: ${process.argv.includes('--phone')} }, G = {}, hour = 19; // evening, when markets are open
 export const mat = (vs, fs, u, o) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, ...o });
 export const frugal = (q) => q, shadowsDirty = () => {}, dateHere = () => {}, sunbeam = () => {}, mirrorAt = (id, p) => ((globalThis.calls.mirrorAt ??= []).push([id, p]));`;
 registerHooks({
@@ -44,6 +44,7 @@ registerHooks({
 globalThis.location = { search: '' };
 globalThis.matchMedia = () => ({ matches: process.argv.includes('--phone') });
 globalThis.Worker = class {
+  terminate() {}
   constructor(u) {
     if (/smith|th\/karst-worker/.test(u)) throw 1; // the page does that work itself then
   }
@@ -65,7 +66,6 @@ const { Place } = await import(root + 'js/th/kit/place.js'),
   args = process.argv.slice(2),
   phone = args.includes('--phone'),
   K = phone ? 0.55 : 1, // as update() and fill() in js/th/kit/place.js
-  KC = phone ? 0.6 : 1,
   over = args.includes('--over') ? +args.splice(args.indexOf('--over'), 2)[1] : 0,
   names = args.filter((n) => !n.startsWith('-')),
   all = readdirSync(dir).filter((n) => n !== 'kit' && existsSync(new URL(n + '/place.js', dir))),
@@ -128,8 +128,25 @@ async function look(name) {
         }
       }
   const boxes = P.parts.filter((p) => p.box && p.box.every(Number.isFinite) && p.near < 5000).map((p) => p.box);
+  // copies: where they stand and how large they are, and their models at every level; on phones those come and go
+  const copied = new Map(),
+    WORDS = 12; // as in js/th/kit/place.js
+  for (const c of P.sets) {
+    const { a } = P.sheets.copy, T = [0, 0, 0]; // prettier-ignore
+    c.all = Array.from({ length: c.n }, (_, i) => a.subarray((c.first + i) * WORDS, (c.first + i + 1) * WORDS)).map((q) => ({ p: [q[0], q[1], q[2]], big: max(q[4], q[5], q[6]) })); // prettier-ignore
+    for (const l of c.close ? [0, 1, 2] : [0, 1]) {
+      let there = false;
+      order.call(P, 'copy', [c.k, l], (o) => ((there = true), (T[l] = o.any ? o.tris : 0)));
+      while (!there) {
+        if (performance.now() - t0 > 180000) throw new Error(`no model of ${c.name}`);
+        runJobs(8, eye);
+        await new Promise((r) => setTimeout(r));
+      }
+    }
+    copied.set(c, T);
+  }
   // a place may be made of copies alone: a market of stalls
-  if (!boxes.length) for (const c of P.sets) for (const { p: [x, y, z] } of c.a) if (y > -40) boxes.push([x, y, z, x, y, z]); // prettier-ignore
+  if (!boxes.length) for (const c of P.sets) for (const { p: [x, y, z] } of c.all) if (y > -40) boxes.push([x, y, z, x, y, z]); // prettier-ignore
   const X0 = min(...boxes.map((b) => b[0])),
     X1 = max(...boxes.map((b) => b[3])),
     Z0 = min(...boxes.map((b) => b[2])),
@@ -141,11 +158,11 @@ async function look(name) {
         p.of
           ? level(p.of, x, y, z) < 2
             ? 0
-            : d < p.close * K
+            : d < min(p.close * K, phone ? 12 : 1e9)
               ? 2
               : 1
           : d < p.near * K
-            ? p.close && d < p.close * K
+            ? p.close && d < min(p.close * K, phone ? 12 : 1e9)
               ? 2
               : 1
             : 0)(gap(p.box, x, y, z)); // pieces of a finest model: Shape.nook()
@@ -159,9 +176,9 @@ async function look(name) {
     }
     for (const c of P.sets) {
       let s = 0;
-      for (const { p, big } of c.a) {
+      for (const { p, big } of c.all) {
         const d = hypot(p[0] - x, p[1] - y, p[2] - z) / big;
-        if (d < c.far) s += c.lists[c.close && d < c.close * KC ? 2 : d < c.near * KC ? 1 : 0]?.tris ?? 0;
+        if (d < c.far) s += copied.get(c)[c.close && d < c.r[2] ? 2 : d < c.r[0] ? 1 : 0];
       }
       n += s;
       who?.push([s, `${c.name} (copies)`]);

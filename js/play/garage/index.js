@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { scene, camera, G } from '../../engine.js';
 import { CARS, trimOf } from '../../traffic/cars.js';
 import { MODELS } from '../../traffic/models.js';
-import { steady } from '../../traffic/fleet.js';
+import { cardOnly, steady } from '../../traffic/fleet.js';
 import { taxiSign, load } from '../../traffic/extras.js';
 import { SPECS } from '../vehicles-specs.js';
 import { SPORTS, OFFROAD, expedition, wing } from './shapes.js';
@@ -132,7 +132,7 @@ export function make(id, look = {}) {
     group = new THREE.Group(),
     mesh = (parts, material, order) => {
       if (!parts) return null;
-      const m = new THREE.Mesh(parts.geo(), material);
+      const m = new THREE.Mesh(cardOnly(parts.geo()), material);
       m.frustumCulled = false;
       m.matrixAutoUpdate = false;
       m.renderOrder = order;
@@ -151,6 +151,7 @@ export function make(id, look = {}) {
   scene.add(group);
   const seen = new THREE.Vector3(NaN);
   const tris = [model.body, model.glass, model.inside].reduce((s, p) => s + (p ? p.tris : 0), 0);
+  model.body = model.glass = model.inside = null; // what they were built with is as big again
   const it = {
     id,
     spec,

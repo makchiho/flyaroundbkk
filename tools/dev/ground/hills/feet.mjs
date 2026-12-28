@@ -1,9 +1,9 @@
-// node tools/dev/ground/hills/feet.mjs WORK HILLS N: houses and roads at the hills that were given back. In N tiles with many of them the ground
+// node tools/dev/ground/hills/feet.mjs WORK HILLS N [part/parts]: houses and roads at the hills that were given back. In N tiles with many of them the ground
 // under every house (four corners) and along every road near one is asked for with and without them. WORK: what survey.mjs and hills.py wrote, with
 // th/land/ in WORK/../th. HILLS: the folder of the hills.
 import fs from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-const [, , WORK, HILLS, N = '10'] = process.argv;
+const [, , WORK, HILLS, N = '10', PART = '0/1'] = process.argv;
 let on = true;
 globalThis.fetch = async (u) => {
   let f = String(u).split('?')[0];
@@ -21,6 +21,7 @@ const F = await import('../../../../js/land/files.js'),
     .match(/'(.*)'\.split/)[1]
     .split(' ');
 F.setRoot(pathToFileURL(`${WORK}/../th/land/`).href);
+const bad = [];
 const hills = JSON.parse(fs.readFileSync(`${WORK}/hills.json`)),
   by = new Map();
 for (const h of hills) {
@@ -29,7 +30,11 @@ for (const h of hills) {
   by.get(k).push(h);
 }
 const names = [...by].sort((a, b) => b[1].length - a[1].length),
-  some = names.filter((_, i) => i % Math.ceil(names.length / 2 / N) === 0).slice(0, N),
+  [part, parts] = PART.split('/').map(Number),
+  some = names
+    .filter((_, i) => i % Math.ceil(names.length / 2 / N) === 0)
+    .slice(0, N)
+    .filter((_, i) => i % parts === part),
   all = { houses: 0, moved: 0, crooked: [], roads: 0, steep: [] },
   floats = (f) => new Float32Array(new Uint8Array(fs.readFileSync(f)).buffer);
 for (const [k, l] of some) {
@@ -57,7 +62,7 @@ for (const [k, l] of some) {
       N_ = -30000 + 20000 * B + 1e4;
     await H.need(E, N_, E, N_);
     const at = (x, y) => H.sample(x, y, 1.22);
-    return [
+    const out = [
       houses.map(([x, y, s]) =>
         [
           [0, 0],
@@ -69,13 +74,19 @@ for (const [k, l] of some) {
       ),
       roads.map(([a, b, c, d]) => [at(a, b), at(c, d)]),
     ];
+    H.tidy(-1);
+    return out;
   };
   const [h0, r0] = await look(false),
     [h1, r1] = await look(true),
     span = (v) => Math.max(...v) - Math.min(...v);
   houses.forEach(([E, N_, s], i) => {
     all.houses++;
-    if (h1[i][0] - h0[i][0] > 1) all.moved++;
+    const moved = Math.max(...h1[i].map((v, j) => Math.abs(v - h0[i][j])));
+    if (moved > 1) {
+      all.moved++;
+      bad.push([Math.round(E), Math.round(N_)]);
+    }
     const more = span(h1[i]) - span(h0[i]);
     if (more > 2.5)
       all.crooked.push([
@@ -89,11 +100,16 @@ for (const [k, l] of some) {
   roads.forEach(([E, N_], i) => {
     all.roads++;
     const more = Math.abs(r1[i][0] - r1[i][1]) - Math.abs(r0[i][0] - r0[i][1]);
+    if (more > 0.6) bad.push([Math.round(E), Math.round(N_)]);
     if (more > 1.6) all.steep.push([Math.round(more * 10) / 10, Math.round(E), Math.round(N_), Math.round(r1[i][0] - r0[i][0])]);
   });
 }
+// hills.py leaves out the hills beside these: run it again, and then this, until there are none
+const file = `${WORK}/bad${part || ''}.json`,
+  before = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : [];
+fs.writeFileSync(file, JSON.stringify([...before, ...bad]));
 const worst = (l) => JSON.stringify(l.sort((a, b) => b[0] - a[0]).slice(0, 8));
-console.log(some.length, 'tiles,', all.houses, 'houses within 600 m,', all.moved, 'stand more than 1 m higher');
+console.log(some.length, 'tiles,', all.houses, 'houses within 600 m,', all.moved, 'where the ground moves by more than 1 m');
 console.log(
   all.crooked.length,
   'houses with 2.5 m more fall under them; the worst [m, E, N, half its size, lifted]:',

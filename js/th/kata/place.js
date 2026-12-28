@@ -4,7 +4,7 @@ export const place = {
   local: 'หาดกะตะ',
   lon: 98.296,
   lat: 7.82,
-  arrive: { x: 186, z: -60, yaw: 300 }, // where a visitor stands first, and which way they look
+  arrive: { x: 186, z: -60, yaw: 295 }, // where a visitor stands first, and which way they look
   level: 0, // heights are metres above the sea
   reach: 1200,
   pads: [],
