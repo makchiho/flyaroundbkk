@@ -174,7 +174,7 @@ function caster(i) {
         a[n * 4 + 2] = s;
         a[n++ * 4 + 3] = 8;
       };
-    begin(E.Q.keen ? 1e9 : 0.5);
+    begin(E.Q.keen ? 1e9 : 0.5, false);
     select(e, up, fine, sight(eyes), put, {
       least: i,
       far: map.r * 3 + 2000,

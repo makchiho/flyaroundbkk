@@ -64,6 +64,9 @@ for what the meshes above change (`step.js`, maps drawn anew each time):
 | 600 m up, 16 h | 72k | 37k |
 | from a car, 16.30 h | 184k | 137k |
 
+Moving at 80 km/h 60 m above the ground there, 9 h, 240 pictures: 137k before, 10k after; choosing them .05 ms a picture (before .02 and .11 in two runs), drawing the land
+3.3 ms in the middle both times (on this machine without a graphics card, with the measuring of squares in it).
+
 In the last hour before the sun sets it saves next to nothing: then nearly every slope is steeper than the light. Tried and taken back: fewer corners in the maps. With
 every fourth one a mountain square loses .3 to 10 m, and the shadows would change.
 

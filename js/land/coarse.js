@@ -121,13 +121,13 @@ const measure = () => [
 let until = 0,
   shift = 0;
 export const stat = { measured: 0, ms: 0, full: false }; // full: every square with all its corners, to see what is lost (tools/dev/ground/step.js)
-/** a new picture: so many milliseconds may go into measuring */
-export function begin(ms) {
+/** so many milliseconds may go into measuring. picture: a new one begins (else a shadow map, which asks in between and must not wear out what is being read) */
+export function begin(ms, picture = true) {
   const at = O.x + O.z;
   until = performance.now() + ms;
   if (known.size > 6000) known.clear();
   // the scene has a new middle, or the square that was being read has gone out of sight
-  if (at !== shift || (job && job.idle++ > 2)) job = null;
+  if (at !== shift || (picture && job && job.idle++ > 2)) job = null;
   shift = at;
 }
 // what is known of this square; null: nothing yet, and no time to find out
