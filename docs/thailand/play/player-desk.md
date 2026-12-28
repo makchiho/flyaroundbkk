@@ -23,14 +23,16 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | Driving at people | They stepped aside, but could not be knocked over | 2 | mended by people, hero and drive; seen |
 | 65 km/h along the pavement of Yaowarat | Part of the crowd stood in the truck bed and in the cab: only 30 people are awake at a time | 1 | mended, js/th/folk/mind.js; seen: 5 hit instead of 2, nobody in the car |
 | 90 km/h on the pavement of Henri Dunant Road | The car stood still for a second while the speed went from 89 to 97 | 1 | mended, js/play/wheels-thing.js, with a test, tools/test/held.mjs; the place itself not driven again since |
-| Food stalls of Yaowarat Road | Stop a pickup dead at 65 km/h; the posts of the awnings stick through the car | 2 | roadside |
-| Canal beside Charoen Nakhon Road (scene -2080, 2094) | A house floats across its mouth, a tree stands in the water | 2 | houses |
+| Food stalls of Yaowarat Road | Stop a pickup dead at 65 km/h; the posts of the awnings stick through the car | 2 | mended by roadside (th/roadside), not yet seen |
+| Canal beside Charoen Nakhon Road (scene -2080, 2094) | A house floats across its mouth, a tree stands in the water | 2 | house mended by houses (th/houses), not yet seen; the tree: open |
 | Motorway 7 at Bang Bo (scene 40740, 12390), 170 km/h | An access road that should pass below crosses all lanes on the level, cars and people with it. Such crossings between Bangkok and Pattaya: 247, 200 of them with under 1.5 m between the two (tools/dev/player/level.mjs) | 2 | ground |
 | Motorway 7, 5 km before Pattaya (country 46155, -87464) | The bridge of a side street has no height: its railings stand across all lanes like a fence, and one can only go round over the grass. Five such places between Bangkok and Pattaya; at 34 more the motorway should be on top | 1 | ground (player-desk/bridge-across-motorway.jpg) |
-| Motorway 7, 4 km before Pattaya (country 45031, -87522) | The wall of an empty plot runs across the motorway: its bridge there has no height, and counted as a roof overhead | 1 | wall mended, js/th/roadside/rules.js, test in roadside.mjs, not yet seen; the height: ground (player-desk/walls-across-motorway.jpg) |
+| Motorway 7, 4 km before Pattaya (country 45031, -87522) | The wall of an empty plot runs across the motorway: its bridge there has no height, and counted as a roof overhead | 1 | wall mended, js/th/roadside/rules.js, test in roadside.mjs; seen, driven through at 90 km/h; the height: ground (player-desk/walls-across-motorway.jpg) |
 | Motorway 7 at Phan Thong (country 56013, -30771) | The motorway is a meadow: grass over the asphalt, wheels in it. The ground only gave way for roads of its own cell, and long ones belong to that of their middle: 236 of 3,749 km round there | 1 | mended, js/cut.js, test tools/test/longroad.mjs; seen at the same place |
 | There, before the canal | The carriageway dips by about a metre: the bridge ends on the slope of the canal, not on its bank | 3 | ground |
 | The same motorway | No crash barrier between the carriageways, bare ground | 3 | ground |
+| City bus on Sukhumvit (scene 3167, 764), only W held | Brushing the stairs of the Skytrain it swings round by 40 degrees in a second at 10 to 13 km/h, twice out of two | 2 | drive (player-desk/bus-spins-at-pillar.jpg) |
+| Speedboat on the open sea off Pattaya | The guide goes on saying "150 m, Turn left" from the way by road | 3 | hud |
 | Flying straight on for 25 s without moving the mouse | The tuk-tuk flies off by itself and the start menu lies over the picture | 1 | mended: three minutes, js/ui.js; not yet seen |
 | Flying at 390 m, E | "Too high to land", although the line had said that E lands | 2 | mended by somebody else: it comes down from any height; not yet seen |
 | People stepping aside | A man and a woman stood inside each other | 2 | people |
@@ -46,4 +48,4 @@ Taking a car out of the traffic: the driver gets out, steps aside, one gets in, 
 
 ## Not played yet
 
-A ramp, rolling over, the bus, the speedboat, house roofs, the edge of the map, sounds. Pattaya: driven from Bang Bo in stretches, up to the fence across the motorway.
+A real ramp, the bus in traffic, house roofs, sounds. Played by now: Bang Bo to Pattaya, in stretches and set down past the first fence; the speedboat (lifts, sprays, leans: good); a jump with a roll set off by the tool (lands on its wheels); 13 km beyond the border at Mae Sot and 70 km out at sea there is no edge.
