@@ -11,15 +11,16 @@ import { PLANT_VS, PLANT_FS } from '../shade/land-plants.js';
 import { COMMON } from '../shade/common.js';
 const v = (value) => ({ value });
 // side of a square, metres; hills along it; blades in a hill; pieces of a blade; how much broader; distances [0 there, all there, still there, gone]
+// (the squares are small, for all of one is drawn when a corner of it is in the picture; 9600 m must be a whole number of them, see uCorner)
 const RINGS = [
-  { side: 2.5, hills: 11, blades: 12, bits: 4, broad: 1, d: [-2, -1, 5, 8] },
-  { side: 5, hills: 12, blades: 8, bits: 2, broad: 1.85, d: [5, 8, 16, 24] },
+  { side: 12.5 / 11, hills: 5, blades: 12, bits: 4, broad: 1, d: [-2, -1, 5, 8] },
+  { side: 2.5, hills: 6, blades: 8, bits: 2, broad: 1.85, d: [5, 8, 16, 24] },
   { side: 12, hills: 15, blades: 9, bits: 1, broad: 2.5, d: [16, 24, 60, 85] },
   { side: 30, hills: 14, blades: 7, bits: 1, broad: 4.9, d: [60, 85, 170, 260] },
 ];
 const bare = new Uint8Array(32);
 bare[KIND.water] = bare[25] = bare[26] = 1;
-export const stat = { squares: 0, tris: 0 };
+export const stat = { squares: 0, tris: 0, rings: [] };
 const rings = [],
   up = v(0),
   south = v(0); // 1 in the south, where it rains all year and the woods are never dry (as js/land/woods.js has it)
@@ -61,7 +62,7 @@ export function init({ E, own, phone, lite }) {
   for (const [i, ring] of RINGS.entries()) {
     if (phone && i === 3) continue;
     const g = square(phone ? { ...ring, blades: Math.ceil(ring.blades * 0.6) } : ring),
-      most = 260,
+      most = 500,
       a = new THREE.InstancedBufferAttribute(new Float32Array(most * 3), 3).setUsage(THREE.DynamicDrawUsage),
       d = ring.d.map((x) => (phone && x > 0 ? x * 0.6 : x));
     g.setAttribute('iP', a);
@@ -89,19 +90,21 @@ export function init({ E, own, phone, lite }) {
     rings.push({ ...ring, d, a, g, o, m, most, tris: g.index.count / 3 });
   }
 }
-// does anything grow in that square? looked up in nine spots
+// Does anything grow in that square? Looked up in nine spots. 2: something that may reach two metres sideways, 1: no more than 1.2, 0: nothing
 const grows = (E, N, s) => {
-  if (!cover.a) return true;
+  if (!cover.a) return 2;
+  let is = 0;
   for (let j = 0; j < 3; j++)
     for (let i = 0; i < 3; i++) {
       const x = Math.floor((E + (s * (i + 0.5)) / 3 - WEST) / cover.step),
         y = Math.floor((N + (s * (j + 0.5)) / 3 - SOUTH) / cover.step);
       if (x < cover.i0 || x >= cover.i1 || y < cover.j0 || y >= cover.j1) continue;
-      if (!bare[cover.a[(y & (cover.n - 1)) * cover.n + (x & (cover.n - 1))]]) return true;
+      const k = cover.a[(y & (cover.n - 1)) * cover.n + (x & (cover.n - 1))];
+      if (!bare[k]) is = Math.max(is, k === KIND.forest ? 1 : 2);
     }
-  return false;
+  return is;
 };
-const span = [0, 0];
+const span = [0, 0, 2];
 export function draw({ camera, high, sees, px }) {
   up.value = camera.position.y - high;
   south.value = Math.max(0, Math.min(1, (-160000 + camera.position.z + O.z) / 120000));
@@ -115,12 +118,15 @@ export function draw({ camera, high, sees, px }) {
           if (s > 20 || !floors.lush(E, N, s)) return null; // (the furthest ring is left out: the city has enough to draw)
           span[0] = -2;
           span[1] = 4;
+          span[2] = 2;
           return span;
         }
-        if (!grows(E, N, s) || (s < 20 && !kept(E + s / 2, N + s / 2, 'blade'))) return null;
+        const is = grows(E, N, s);
+        if (!is || (s < 20 && !kept(E + s / 2, N + s / 2, 'blade'))) return null;
         const y = land.at(E + s / 2 - O.x, -(N + s / 2) - O.z);
         span[0] = y - 2.5 - s * 0.3;
         span[1] = y + 3.5 + s * 0.3;
+        span[2] = is > 1 ? 2 : 1.2;
         return span;
       }),
       n = Math.min(list.length, r.most);
@@ -133,5 +139,6 @@ export function draw({ camera, high, sees, px }) {
     r.a.needsUpdate = true;
     stat.squares += n;
     stat.tris += n * r.tris;
+    stat.rings[rings.indexOf(r)] = n * r.tris;
   }
 }
