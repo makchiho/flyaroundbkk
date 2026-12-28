@@ -247,3 +247,18 @@ The hand-made trains of js/rail are gone. All city trains are those of the timet
   nakhonsi km 21.9 (half a metre high at the rails) and north km 387.0 (2.2 m, right beside a good one).
 - **No pier stands on our tracks**: js/worker.js takes the map's railway away where ours runs, so js/piers.js no longer knew of it. `Field.shut` tells it now.
 - **No boulder lies on the tracks** (js/land/boulders.js waits for `clearNear`). Pebbles under .3 m come from the graphics card and may still lie there.
+
+## Speed, 28 December
+
+Numbers, pairs and what was left alone: `docs/thailand/fast/transit.md`. Tools, all on the page of `live.sh 8811 --full` (`--phone --w 844 --h 390` for the phone):
+`tools/dev/transit/pace.mjs` milliseconds by part at twelve places, `cost.mjs` triangles and calls there, `live.cjs hitch "js"` the longest pieces of work,
+`clip.mjs` a film picture by picture. In what runs every frame: `js/play/len.js` and not `Math.hypot`; the clock once a frame (`clockAt` in index.js).
+
+`clear.js` marks tracks and airfields in pieces on the page, at one go in workers. Whoever changes it: the marks have to stay the same to the point, houses and
+trees of the whole country depend on them.
+
+Looked at from the water, 1.7 m up, for flicker far away after the change of `camera.near` in js/engine.js: Cheow Lan and the lake of the Bhumibol dam, four pictures
+2 cm apart, by day. Hills and shores hold still. Not looked at from inside a boat with its rail in front.
+
+Begun by nobody yet: better sunflowers on the way to the Pa Sak lake (bent heart-shaped leaves, two or three to a stalk near by; from the second step on a disc with a
+dark middle and a ragged rim; faces and not backs on arrival; trees only at the edge of the field). It waits until the lead says that the speed is reached.

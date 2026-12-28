@@ -181,6 +181,16 @@ function rounded(L, r) {
   return out;
 }
 const smooth = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
+/** the pier of a route at which a boat lying still at E, N is, or null (the express lies 16.7 m from the middle of its pier) */
+export function moored(stations, E, N) {
+  let best = null,
+    d = 20;
+  for (const q of stations) {
+    const e = Math.hypot(q.E - E, q.N - N);
+    if (e < d) ((best = q), (d = e));
+  }
+  return best;
+}
 export class Voyage {
   // made: what pack() gave in the worker, so that the page need not work it out again
   constructor(d, made = null) {

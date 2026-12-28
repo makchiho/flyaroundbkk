@@ -1,10 +1,11 @@
 // The gulls of the pier of Bang Pu: brown-headed ones, white in their winter dress. Where each is follows from the common clock alone, so everybody
 // sees the same bird on the same post. Some sit on the rail, take a turn over the water and come back to their place; some hang in the wind beside
 // the pier, where people hold out food; some ride on the sea. gulls(c, fly, scene, eye, most)
+import { hypot } from './sum.js';
 import { geo } from '../../land/frame.js';
 import { dice } from '../../play/online/clock.js';
 import { place, EDGES, TOP, SEA, RAIL } from '../bang-pu/place.js';
-const { sin, cos, atan2, hypot, floor, PI, min, max } = Math,
+const { sin, cos, atan2, floor, PI, min, max } = Math,
   TAU = 2 * PI,
   ss = (a, b, x) => ((x = min(1, max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x));
 export const ORIGIN = geo(place.lon, place.lat);

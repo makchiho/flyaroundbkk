@@ -120,6 +120,19 @@ async function one(cmd) {
   const [what] = cmd.split(' '),
     rest = cmd.slice(what.length + 1);
   if (what === 'run') return (await go(+rest), state());
+  // by the real clock, for the large map, whose own clock does not go with the other: press text=Map 6 = a tap, six seconds, and all stands still again
+  if (what === 'press') {
+    const [, on, sec_ = 3] = rest.match(/^(.*?)(?: ([\d.]+))?$/),
+      point = /^[\d.]+,[\d.]+$/.test(on) && on.split(',').map(Number);
+    await p.evaluate(() => ((window.TIMED = false), (window.BLIND = false)));
+    if (point) await p.touchscreen.tap(...point);
+    else await p.locator(on).locator('visible=true').first().tap({ timeout: 20000, force: true });
+    await p.waitForTimeout(sec_ * 1000);
+    await p.screenshot({ path: `${S}/shots/${name}-${shots++}.png`, timeout: 120000 });
+    await p.evaluate(() => ((window.TIMED = true), (window.PLAY = 0)));
+    return `st-${shots - 1} ` + (await state());
+  }
+  if (what === 'type') return (await p.keyboard.type(rest), 'typed');
   if (what === 'js') return JSON.stringify(await p.evaluate((c) => (0, eval)(`(async()=>{${c}})()`), rest));
   if (what === 'shot') {
     await go(0.4, 1);

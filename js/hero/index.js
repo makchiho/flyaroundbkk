@@ -105,7 +105,8 @@ let again = false, // they are being built once more. The first time nothing is 
   last = null, // the kit that was finished last
   since = 0;
 apart.wait = () => {
-  if (last && (last.gone || last.sent() || performance.now() - since > PATIENCE)) last = null;
+  // (behind the loading screen nothing is drawn, so nothing would ever be taken: there only the few blocks in the first picture are built)
+  if (last && (Q.early || last.gone || last.sent() || performance.now() - since > PATIENCE)) last = null;
   return last && last.place;
 };
 // Builds one block with its kit in small bites: f(k) or function*(k)

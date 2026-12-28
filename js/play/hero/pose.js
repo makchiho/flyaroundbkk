@@ -59,7 +59,11 @@ export class Frame {
         for (let k = 0; k < 3; k++) at[k] = R[k] + pose.at[k];
         continue;
       }
-      const [a, b, c, d] = r[u],
+      const v = r[u],
+        a = v[0],
+        b = v[1],
+        c = v[2],
+        d = v[3],
         up = rest[u],
         from = p[u],
         X = R[0] - up[0],
@@ -122,7 +126,10 @@ export class Frame {
   }
   /** matrix of bone i that carries resting points along */
   write(i, q, p, o = this.rest[i]) {
-    const [x, y, z, w] = q,
+    const x = q[0],
+      y = q[1],
+      z = q[2],
+      w = q[3],
       m = this.m,
       j = i * 12;
     m[j] = 1 - 2 * (y * y + z * z);
