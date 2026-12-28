@@ -3,7 +3,8 @@
 //   const r = new Route(w, a, b)     a, b: [x, y, z] of the scene, y the exact height of the seat
 //   r.search(200)                    looks at so many places; true once it is over: r.path, or null when there is no way
 // path: [[x, y, z, how], ...], how: 'walk' | 'leap' | 'climb', the way it comes to that point
-const { hypot, abs, min, max, round, ceil } = Math;
+import { hypot } from './sum.js';
+const { abs, min, max, round, ceil } = Math;
 const CELL = 0.6,
   LEAP = 1.15, // it gets on what is no higher with one leap
   WALL = 9, // and climbs walls so high

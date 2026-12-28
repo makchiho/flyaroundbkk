@@ -42,7 +42,9 @@ Middle and dearest frame of forty. What others did in the meantime (copies and s
 | phang-nga-rocks | 632k, 688k | 30, 38 | 331 = 46 + 277 + 8 MB | 637 MB |
 
 - The middle frame is under 700k everywhere, under 200 calls everywhere. The dearest frame (shadow maps drawn anew) is still over at Tiger Cave (952k) and Similan (718k).
-- **The page is not safely under 1000 MB**: Phi Phi 828 before and 1155 now, Railay 1158, 1060 and 892. Same place, same tool: it swings by 250 MB, and why is not known.
+- **The page**: Railay 843, 837, 842 MB in three more readings, Phi Phi 1065, 902, 1095, Maya Bay 763, 866, 934. What swings is not held by anything: after the browser had been told to collect (`HeapProfiler.collectGarbage`
+  for page and workers) the process of Phi Phi went from 820 to 639 MB, Railay's from 741 to 650, and stayed there. Left then: page 75 + 148 (scripts + arrays), the worker of the land 6 + 100, that of the models 20 + 8.
+  So Phi Phi does pass 1000 MB for a while after a jump; whether a real phone collects in time cannot be seen here.
 - phang-nga-rocks has no gate: rocks in open water, seen from Samet Nangshe.
 - No place alone has been brought under the card's 250 MB: 256 to 284 MB are textures of the page.
 
@@ -56,7 +58,9 @@ Middle and dearest frame of forty. What others did in the meantime (copies and s
 
 ## Done
 
-- **Ko Panyi, the lanes in squares of 90 m** (before: one part over the whole village, all of it at its finest wherever one stood). The same planks, posts and rails.
+- **Ko Panyi, the lanes in squares of 90 m** (before: one part over the whole village, all of it at its finest wherever one stood).
+  **Corrected:** this said "the same planks, posts and rails". Not so: `only` of `walkway()` left out planks and piles but not the rails, so every square drew the rails of the whole lane, one upon the other.
+  The figures below are of that faulty version. In the game is the one of 5f8a4ee17, which never had the fault; `only` is repaired since.
   One run each, middle and dearest frame: 616k and 722k before, 580k and 667k after; calls 66 and 66; buffers 63 and 59 MB. The pictures differ in clouds, the text on the screen and the pose of the figure.
 - **Tiger Cave, the sixteen small chedis on the great pagoda as copies of one model** (before: drawn into the pagoda, 67,000 of its 81,000 triangles, at that size as far as 420 m; now from 130 m on the coarse one).
   At the gate one looks away from it, and nothing changes there. Turned towards it, middle and dearest frame, two runs each:
@@ -70,12 +74,30 @@ Middle and dearest frame of forty. What others did in the meantime (copies and s
   Pictures by night and by day (`pair`, 110 m and 70 m): no difference to be found in the building. **A trap on the way:** floodlight and damp count from the zero of a model,
   so a copy that stands up on a roof shines at night as if the lamps stood at its foot. `g.base(-11)` tells it how high it stands.
 
+- **Railay, the climbers' handholds** (js/th/andaman-life.js): nine ways into the rock were each followed to their end, 73 ms in one piece (`kit`). Now all nine together until the first meets it, and in small steps.
+  Same handholds, number for number (old and new code against the same wall). `stand.mjs andaman railay`, middle of three rounds: longest step of the page 50 ms before, 23 after.
+- **Maya Bay, the boardwalk in squares of 50 m**: 16,000 triangles all told as before, the largest piece 3,400 instead of 16,000; worst spot of the place 325k before, 312k after (`worst.mjs`).
+
+### Pairs on a computer (900 x 525), 3d48e104e against now, everybody's work in it
+
+| view | triangles before | after | calls |
+| --- | --- | --- | --- |
+| Similan, the beach by day | 1334k | 1111k | 55, 60 |
+| Similan by night | 1293k | 1044k | 48, 52 |
+| Tiger Cave, gate at the foot of the stair | 1692k | 1444k | 171, 174 |
+| Tiger Cave, gate and steps by day | 1683k | 1365k | 179, 180 |
+| Tiger Cave, gate and steps by night | 1932k | 1414k | 186, 190 |
+| Maya Bay, along the boardwalk | 1506k | 1197k | 47, 52 |
+
+Nothing built or grown differs in them; people, birds and clouds move. **Open:** the macaques at the foot of the stair stood in both daytime pictures of before and in none of three of now (`?still`).
+In the running game (th/next of 28 December, morning at the gate) one sat on the grass, so they are not gone; whether there are fewer is not known.
+
 ## Tried, and no gain
 
 - Tiger Cave: the kiosk and the spirit house at the foot of the stair as parts of their own. 914k and 956k before, 941k and 895k after: nothing one can tell from the noise. Taken back.
 - Similan: the granite in four rows, one for each side of the island. 746k to 751k before, 724k to 731k after, three runs each. Taken back all the same, because since then no copy outside
   the picture is drawn anywhere (docs/thailand/fast/kit.md).
-- The same two changes (lanes, chedis) had meanwhile been made in 5f8a4ee17 as well. Kept: the lanes of here (joints and posts stay exactly where they were), the chedis of there with `base(-11)`.
+- The same two changes (lanes, chedis) had meanwhile been made in 5f8a4ee17 as well. In the game now: the lanes of there, the chedis with `base(-11)`.
 
 ## Found on the way
 

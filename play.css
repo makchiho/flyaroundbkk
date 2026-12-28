@@ -2187,6 +2187,10 @@ body:has(#go) #fly {
 #hud[data-hand='touch'] .h-talk {
   bottom: calc(var(--b) + 250px);
 }
+/* in the air the buttons are fewer, and the machine one flies stands in the middle of the picture */
+#hud.air[data-hand='touch'] .h-talk {
+  bottom: calc(var(--b) + 176px);
+}
 #hud[data-hand='touch'] .h-beat {
   bottom: calc(var(--b) + 262px);
 }

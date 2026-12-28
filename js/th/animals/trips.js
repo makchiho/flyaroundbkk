@@ -1,7 +1,8 @@
 // A macaque on its way from one place to another before somebody's eyes: it waits until no more than two others are on the way, has a way found
 // (travel.js), and goes it: walks, leaps, climbs. Whoever is not seen is simply there (life.js). Pure logic like that.
+import { hypot } from './sum.js';
 import { Route } from './travel.js';
-const { hypot, atan2, cos, sin, min, max, abs, PI } = Math,
+const { atan2, cos, sin, min, max, abs, PI } = Math,
   turnTo = (a) => a - 2 * PI * Math.round(a / (2 * PI));
 const MOST = 3, // so many of a troop on the way at a time
   WALK = 1.25, // metres a second

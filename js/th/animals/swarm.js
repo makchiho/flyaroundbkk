@@ -2,6 +2,7 @@
 // wing beat by the kind. Each is one instance; two sizes of detail. The few close by are drawn with their full models (js/th/animals/show.js).
 //   begin(); fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size); swim(look, x, y, z, yaw, pitch, phase, seed, metres, level);
 //   glow(x, y, z, strength); end()
+import { hypot } from './sum.js';
 import * as THREE from 'three';
 import { Q, mat, scene, renderer } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
@@ -10,8 +11,7 @@ import { rows } from './show.js';
 import { THROUGH, DEEP } from './water.js';
 import { phases, REACH, BEAT, LAP, STOPS, RISING, GLIDE, LONG } from './flocks.js';
 const phone = () => Q.slim,
-  v = (x) => ({ value: x }),
-  { hypot } = Math;
+  v = (x) => ({ value: x });
 // span and length in metres; wing: 0 pointed .. 1 broad, chord: share of the half span; tail: share of the length, fork: < 0 forked, > 0 round;
 // legs: how far they trail behind, share of the length; bill, neck: shares of the length; fat; sort: 0 bird 1 butterfly 2 dragonfly 3 bat;
 // mark: 0 plain 1 white bar on the wing 2 dark fingers 3 spots 4 dark band on the breast 5 bright patch; colours: back, belly, wing, bill and legs

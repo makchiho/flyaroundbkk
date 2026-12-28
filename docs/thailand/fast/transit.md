@@ -82,3 +82,14 @@ street and leaves in the wind, which are never twice the same.
 - `far halls`: the stations farther off are one shape of 20 to 34 thousand triangles, drawn also when they are behind one. Cut in pieces they would cost more calls.
 - `trains()` places every train within reach whether one looks there or not: 0.1 ms.
 - Our shapes stay in the page's memory after the card has them: 11 MB at most.
+
+## The lettering (28 December, found by the houses)
+
+The words on carriages, boats and signs (28 measurements, 14 to 18 ms here, up to 75 ms in one task on the houses' drive in Hat Yai) were laid out when
+the first signal or train came near, in the middle of a drive. Now each word is a job of its own, queued as soon as the railway is ready: on a page
+opened at Hat Yai all were done 14.6 s after opening, behind the loading screen, which went at 50 s. Nothing is left of it for the drive. The order, and so the place of each
+word on the sheet, is the same. Whoever wants the table waits for a promise (`table()` in `text.js`). The drive in Hat Yai itself was not repeated.
+
+Seen on the way, not a fault of the shapes: from 8 m beside the track at Ayutthaya, looking exactly along it, rails showed through the platform in
+some pictures. Only triangles with corners exactly in the plane of the eye did it; half a degree of turn, or leaving those 58 out, and it is gone. That
+points to the software renderer of the workshop; it has not been looked for on a real card.

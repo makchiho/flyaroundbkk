@@ -414,10 +414,12 @@ function climbing(now) {
   }
   return play.body?.mode === 'climb' || now - rose < 1500;
 }
+const flownOn = () => play.mode === 'fly' && ['say', 'wait', 'fly'].includes(play.story?.run?.step_?.do);
 function words(now) {
   if (!me.out) {
     // in the air the third word of the wings says where one would come down, the same as the hint for a keyboard (js/play/below.js)
-    const o = play.offer?.id === 'down' ? play.offer : null,
+    // (a story that wants somebody to fly on does not hold out the roof below to them)
+    const o = play.offer?.id === 'down' && !flownOn() ? play.offer : null,
       b = document.getElementById('land'),
       w = o ? own(o.say) : t('f_land');
     if (b.textContent !== w) b.textContent = w;
@@ -439,7 +441,7 @@ function words(now) {
   const h = ctx.E?.hour ?? 12;
   S.root.classList.toggle('bright', h > 6.7 && h < 17.7 && (ctx.mods?.weather?.word?.() || 'clear') === 'clear');
   // what the third button would do
-  const o = settled(now) && allowed(play.offer) ? play.offer : null,
+  const o = settled(now) && allowed(play.offer) && !(play.offer?.id === 'down' && flownOn()) ? play.offer : null,
     verb =
       !o || o.id === 'fetch' // its button stands at the edge
         ? ''
