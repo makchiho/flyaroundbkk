@@ -693,9 +693,11 @@ function around(v) {
 // pushed by somebody: dx, dy metres it gives way; it stands for a moment and says what it thinks
 export function knock(v, dx, dy, hard) {
   const t = Math.min(1, v.ed / Math.max(v.el || 1, 0.1)),
-    k = 1 - t * t * (3 - 2 * t);
-  v.ex = v.ex * k + dx;
-  v.ey = v.ey * k + dy;
+    k = 1 - t * t * (3 - 2 * t),
+    d = Math.sqrt(dx * dx + dy * dy),
+    most = d > 0.25 ? 0.25 / d : 1; // a long one that is hit deep in its flank does not leap out of the way
+  v.ex = v.ex * k + dx * most;
+  v.ey = v.ey * k + dy * most;
   v.ed = 0;
   v.el = 16;
   // a light shove from behind does not brake it: whoever kept the gas down against the tail of a queue held the car there for ever
