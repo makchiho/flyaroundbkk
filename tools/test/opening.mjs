@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { opening, calm, burning, TURN } from '../../js/shade/opening.js';
 import { geo } from '../../js/land/frame.js';
 assert.equal(TURN.length, 16);
-// the older rule, number for number, wherever the evening is long
+// one share for all wherever the evening is long; by day as many as at nightfall, or shops would open in the dark
 for (const [night, lit] of [[0, 0.35], [1, 1.05], [1, 0.24], [0.4, 0.7]]) for (const h of [0, 9, 21, 23.9]) { // prettier-ignore
-  const old = 0.7 * (1 - night) + (0.22 + 0.6 * lit) * night;
+  const old = 0.85 * (1 - night) + (0.22 + 0.6 * lit) * night;
   for (const v of opening(h, night, lit, 0).slice(0, 3)) assert(Math.abs(v - old) < 1e-9);
   assert.equal(burning(0.1, lit, 0), 0.25 + 0.75 * lit);
 }
