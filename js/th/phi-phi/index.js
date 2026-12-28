@@ -6,7 +6,7 @@ import { sand, foam, fleet, lane, palms, walkway, kayak, parasol, shack, bulbs, 
 import { wares } from '../andaman-wares.js';
 import { fireshow } from '../andaman-life.js';
 import { bench, lampPost } from '../kit/parts.js';
-import { place, WALL, DALUM, NORTH, SOUTH, QUAY, LANES, BARS, VIEW, LOW } from './place.js';
+import { place, WALL, DALUM, NORTH, SOUTH, QUAY, LANES, BARS, VIEW, LOW, RIDGE } from './place.js';
 import { OUTER, RIM } from './coast.js';
 export { place };
 const DECK = 2.7,
@@ -14,9 +14,8 @@ const DECK = 2.7,
   CROSS = [[-406, DECK, 237], [-354, DECK, 230]],
   WEST = [[-403, DECK, 236], [-393, DECK, 292]],
   EAST = [[-357, DECK, 232], [-346, DECK, 290]],
-  // up to the views: stairs first, then the path along the ridge
-  CLIMB = [[224, -169], [319, -274]],
-  RIDGE = [[319, -274], [331, -291], [326, -326], [370, -363], [398, -411], [419, -498], [428, -591], [428, -632]]; // prettier-ignore
+  // up to the views: stairs first, then the path along the ridge (in place.js)
+  CLIMB = [[224, -169], [319, -274]];
 export function* build(P) {
   stone(P);
   if (P.flat) {
@@ -180,6 +179,7 @@ export function* build(P) {
   if (!P.flat)
     for (let i = 0; i < 34; i++) {
       const a = ((188 + i * 2.35 + 3 * Math.sin(i * 2.7)) * Math.PI) / 180, d = 35 + 4.5 * Math.abs(Math.sin(i * 1.9)), x = V.x + Math.sin(a) * d, z = V.z - Math.cos(a) * d; // prettier-ignore
+      if (Math.hypot(x - 418, z + 620) < 5) continue; // the path comes up there
       P.tree(i % 5 === 2 ? 'fern' : 'shrub', x, z, Math.min(1.5, 160.35 - P.ground(x, z)) * (0.7 + 0.3 * Math.abs(Math.sin(i * 4.1))), { lamp: 0 });
     }
   P.part('viewpoint', { near: 200 }, (g) => {
