@@ -91,3 +91,17 @@ Looks into textures for each dot of the screen, the whole picture; the haze (`FO
 - Before these changes, the computer over the river: noon 94.6, rain 137.1, night rain 150.5, night 100.0. Phone over the river: 25.9, 34.3, 35.3, 26.4.
 - Next, not begun: antialiasing 17 to 21, final picture 11 to 15, in rain the wet skin and the rain's veil (11 and 12), and the city's grounds, which lie nearly three deep on a computer
   (phones: `TOPMOST` in js/engine.js).
+
+## The rain's map of roofs
+
+Up to 280,000 triangles on a phone, and it was drawn before the count of a picture began, so `E.stat.tris` left it out. Now it comes after the shadows (`hooks.under`), is counted, and
+waits for a picture that has drawn no shadow map; if it has waited for five, the wide shadow maps rest for one (`giveWay` in js/shadows.js). With shadows in forty pictures on end it
+goes along all the same. Walking through Tiger Cave in rain, emulated phone:
+
+| | pictures | roofs in | together with shadows | dearest picture | `E.stat.tris` says at most |
+|---|---|---|---|---|---|
+| before | 71 | 20 | 14 | 890 k | 679 k |
+| after | 91 | 13 | 0 | 737 k | 740 k |
+
+When it is dry it was already left out, unless leaves, blossom, ash or fireflies are in the air, as at Tiger Cave: they must not fall through roofs. For them it is now drawn every 45 m
+instead of 12: 5 times in 92 pictures instead of 11 in 79. 737 k is still over the 700 k of a phone; the map itself is what could be made lighter.

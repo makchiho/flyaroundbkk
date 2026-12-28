@@ -25,6 +25,7 @@ import {
   addLights,
   growBolt,
   lookUp,
+  shiftRoofs,
   mistPass,
   openRoofMap,
   rainPass,
@@ -290,6 +291,8 @@ export function init({ still }) {
     k = q.get('w');
   setSmall(Q.near < 2000 && !q.has('lite'));
   openRoofMap();
+  hooks.under.push(lookUp); // after the shadows
+  hooks.shift.push(shiftRoofs);
   hooks.pass.lit.push(wetPass);
   hooks.pass.fogged.push(mistPass);
   hooks.pass.resolved.push(rainPass);
@@ -319,6 +322,5 @@ export function update(dt, eye = camera.position) {
   G.uWet.value = now.wet;
   G.uRain.value = now.rain;
   lightning(dt);
-  lookUp(eye);
   drift_.step(dt, eye);
 }
