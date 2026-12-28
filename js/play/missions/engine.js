@@ -754,7 +754,8 @@ export const DO = {
       m.p = 1 - d / (farther(m, d) || 1);
       if (d > r) {
         run.mark(from, 'photo', r, s.from ?? s.of);
-        ui.route = { E: from.E, N: from.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
+        if (s.way && !m.way) W.path([s.way, s.from ?? s.of], null, (way) => (m.way = way)); // as in go
+        ui.route = { E: from.E, N: from.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water, line: m.way };
         return;
       }
       const off = W.sees(o);

@@ -168,7 +168,7 @@ function point(s, p) {
   if (hypot(E - p[0], N - p[1]) < 700) {
     ((s.E = E), (s.N = N));
     // indoors and on terraces the floor lies above the land, and the roof is no floor
-    if (q.y > 0.5) ((s.y = o.y0 + q.y), (s.floor = true));
+    if (q.y > 0.5 || (q.y > 0 && bare(E, N) < o.y0 + q.y - 0.5)) ((s.y = o.y0 + q.y), (s.floor = true));
     // a bridge or a step under it is only told once one is near
     else s.deck = o.y0 + (q.y ?? 0);
   } else console.warn('mission place far from its point', s.point, E | 0, N | 0);
@@ -983,7 +983,7 @@ function scene(spec, run) {
         (play.ride.put(x, y, z, PI / 2 - q.yaw), ([me.E, me.N, me.yaw] = [q.E, q.N, q.yaw]));
       else if (turned || hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60))
         move(q, { ride: me.ride?.name, yaw: turned ? q.yaw : undefined });
-    } else if (play.mode !== 'foot' || hypot(q.E - me.E, q.N - me.N) > 1) move(q, { ride: null, yaw: q.yaw });
+    } else if (play.mode !== 'foot' || hypot(q.E - me.E, q.N - me.N) > 1 || (q.y !== undefined && abs((me.y ?? q.y) - q.y) > 2.2)) move(q, { ride: null, yaw: q.yaw });
     if (spec.back) me.yaw = q.yaw;
     if (spec.you[3] === 'mud' && play.hero?.soil) play.hero.soil.mud = 0.8; // until the mission is over
   }

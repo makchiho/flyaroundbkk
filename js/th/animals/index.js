@@ -22,6 +22,7 @@ import * as swarm from './swarm.js';
 import * as reef from './reef.js';
 import { grown } from './stones.js';
 import { colony, moved } from './cave.js';
+import { gulls } from './gulls.js';
 import * as deep from './deep.js';
 import * as smoke from './smoke.js';
 import { trees } from './woods.js';
@@ -862,6 +863,7 @@ export function update(dt, eye) {
     }
   }
   colony(eye, c.hour, c.T, w.scene, swarm.fly, overhead);
+  if (land.on) gulls(c, swarm.fly, w.scene, eye, phone() ? 420 : 1700);
   if ((c.hour > 18.4 || c.hour < 5.6) && c.x.rain < 0.2 && over < 40) {
     if (tick % 45 === 2) bulbs = lamps(eye.x, eye.z, 28, 5);
     flocks.moths(bulbs, c, swarm.fly);

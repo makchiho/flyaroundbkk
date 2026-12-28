@@ -18,6 +18,7 @@ import hualamphong from './hualamphong/clear.js';
 import kachao from './kachao/clear.js';
 import kret from './kret/clear.js';
 import wedding from './wedding/clear.js';
+import bangpu from './bangpu/clear.js';
 const L = [
   arun,
   palace,
@@ -38,6 +39,7 @@ const L = [
   kachao,
   kret,
   wedding,
+  bangpu,
 ]
   .flat()
   .map((foot) => {

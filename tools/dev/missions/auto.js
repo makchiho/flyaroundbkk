@@ -154,7 +154,7 @@ export function auto(id, o = {}) {
               ? on
               : play.mode === 'fly' || play.mode === 'wing' || s.do === 'find'
                 ? { E: K.E, N: K.N }
-                : r.W.at(s.to ?? s.at ?? { E: K.E, N: K.N });
+                : r.W.at(s.to ?? s.from ?? s.at ?? { E: K.E, N: K.N });
             if (AUTO.why) log.push('  ' + JSON.stringify(AUTO.why));
             log.push(
               `  lifted from ${me.E | 0},${me.N | 0} up ${me.up | 0} v ${me.v.toFixed(1)} to ${p.E | 0},${p.N | 0} mark ${K.kind} ${K.r | 0} h ${K.h | 0} mode ${play.mode} ${B.mods.bird.state.mode}`,

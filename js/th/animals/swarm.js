@@ -21,6 +21,7 @@ const LOOK = {
   myna: { span: 0.42, long: 0.25, wing: 0.6, chord: 0.4, tail: 0.28, fork: 0.2, bill: 0.08, neck: 0.07, fat: 0.18, mark: 5, c: [0x4a3324, 0x5a4230, 0x2e2622, 0xd8a020] },
   swallow: { span: 0.32, long: 0.17, wing: 0, chord: 0.26, tail: 0.42, fork: -1.2, bill: 0.03, neck: 0.03, fat: 0.14, mark: 4, c: [0x232c44, 0xd8c8b4, 0x232a38, 0x1a1a1c] },
   egret: { span: 1.0, long: 0.62, wing: 0.75, chord: 0.36, tail: 0.13, bill: 0.13, neck: 0.16, fat: 0.1, legs: 0.34, c: [0xeceae2, 0xf0eee8, 0xf0eee8, 0x2a2824] },
+  gull: { span: 0.98, long: 0.42, wing: 0.18, chord: 0.3, tail: 0.24, fork: 0.1, bill: 0.09, neck: 0.08, fat: 0.2, mark: 2, c: [0xc4c8cc, 0xf6f4f0, 0xc0c5ca, 0xa83a26] }, // the brown-headed one in winter
   kite: { span: 1.2, long: 0.48, wing: 0.7, chord: 0.36, tail: 0.36, fork: 0.25, bill: 0.05, neck: 0.08, fat: 0.13, mark: 2, c: [0x9a4a24, 0xe8e2d8, 0xa04e26, 0xc0b060] },
   hawk: { span: 1.2, long: 0.52, wing: 0.92, chord: 0.42, tail: 0.36, bill: 0.03, neck: 0.05, fat: 0.13, mark: 2, c: [0x6a4a30, 0xe2d2b8, 0x7a5a3e, 0xb89a4a] },
   seaeagle: { span: 2.0, long: 0.75, wing: 0.9, chord: 0.4, tail: 0.2, fork: 0.5, bill: 0.06, neck: 0.1, fat: 0.14, mark: 2, c: [0x6a6e72, 0xf0eee8, 0x8a8e92, 0x5a5650] },
