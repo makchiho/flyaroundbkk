@@ -108,7 +108,7 @@ export class Company {
   come(q) {
     const p = this.made(q);
     q.p = p;
-    p.told = q.id.startsWith('story'); // one of a story's cast
+    p.films = q.id.startsWith('story'); // one of a story's cast: the lens may come close to them (index.js)
     this.w.minds.guests.set(q.id, p);
     this.hold(p, q.act, q.o);
   }

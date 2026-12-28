@@ -272,7 +272,7 @@ export default {
   'phuthok-view': [351380, 492110, 'roof'],
   // east
   'khaoyai-truck': [90725.4, 81227.2, 'road', 231],
-  'khaoyai-gate': [90732.3, 81235.4, 'road', 51],
+  'khaoyai-gate': [90728.4, 81240.2, 'side', 51],
   'khaoyai-elephants': [89824.1, 79041, 'road', 68],
   'khaoyai-camp': [90245.9, 77063.8, 'road', 38],
   'khaoyai-listen': [90541.6, 77081.2, 'path', 89],

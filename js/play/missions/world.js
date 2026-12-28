@@ -739,7 +739,7 @@ function mover(key, o) {
   }
   // the one that took it is the one that runs
   if (LOOSE[o.kind] && actors.get(key)?.extra) actor(key, null);
-  if (!m && LOOSE[o.kind]) return void movers.set(key, { kind: o.kind, stand: null, loose: LOOSE[o.kind], away: () => (things.wear(o.kind, null), things.wear('glasses', null), off(m_(key))) }); // prettier-ignore
+  if (!m && LOOSE[o.kind]) return void movers.set(key, { kind: o.kind, stand: null, loose: LOOSE[o.kind], away: () => (things.wear(o.kind, null), things.wear('glasses', null), m_(key).bath ? bathers.push(m_(key).g) : off(m_(key))) }); // prettier-ignore
   if (!m) movers.set(key, { id: RIDES[o.kind].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]), kind: o.kind, who: o.who, n: o.n, stand: null }); // prettier-ignore
 }
 function pose(key, e, n, yaw, v) {
@@ -760,7 +760,10 @@ function pose(key, e, n, yaw, v) {
   helm(m, key);
 }
 // the elephant one walks beside: her own pace and her own feet, the bell at her throat; at the end of the way she goes on into the water and bathes
+const bathers = []; // still in the water when the story is over, until nobody is near
 function amble(dt) {
+  for (let i = bathers.length - 1; i >= 0; i--)
+    if (hypot(bathers[i].E - me.E, bathers[i].N - me.N) > 300) bathers.splice(i, 1)[0].gone();
   for (const m of movers.values()) {
     if (m.kind !== 'elephant' || m.E === undefined) continue;
     const from = m.at_ ?? { E: m.E, N: m.N, yaw: m.yaw },
@@ -780,13 +783,18 @@ function amble(dt) {
       m.at_ = from;
       m.g ??= play.animals?.puppet?.({ kind: 'elephant', id: 'story/elephant', scale: 0.98, seed: 5212 });
       m.g?.put(x, m.y, z, PI / 2 - from.yaw, m.v_ > 0.06 ? m.v_ : 0, min(0.1, dt));
-      if (!led && m.g) {
-        const to = deep(from.E, from.N);
+      // a scene may say where she bathes, bath: [right, ahead, yaw]: she is in it when the picture cuts there
+      const sc = W.stage?.spec,
+        at = sc?.bath && W.at(sc.at);
+      if ((!led || at) && m.g) {
+        const to = at ? side(at.yaw, sc.bath[0], sc.bath[1]).map((q, i) => q + (i ? at.N : at.E)) : deep(from.E, from.N);
+        if (at) (([from.E, from.N] = to), (from.yaw = at.yaw + sc.bath[2] * RAD));
         if (to) {
           m.g.gone();
           m.bath = m.g = play.animals.put({ kind: 'elephant', id: 'story/elephant', scale: 0.98, seed: 5212, E: from.E, N: from.N, yaw: PI / 2 - from.yaw }); // prettier-ignore
           m.g.gone = m.g.remove;
-          m.g.walk([to], { v: 1.5, then: 'douse' });
+          if (at) m.g.act('douse');
+          else m.g.walk([to], { v: 1.5, then: 'douse' });
         }
       }
     }
