@@ -9,7 +9,7 @@ const HUB = 100,
   noise = (i) => (((sin(i * 127.1 + 11.7) * 43758.5453) % 1) + 1) % 1;
 export function build(P) {
   const feet = MILLS.map(([x, z]) => [x, P.ground(x, z), z]);
-  P.copies('towers', { near: 420, close: 60, far: 9000 }, (g) => {
+  P.copies('towers', { near: 420, close: 60, far: 9000, solid: true }, (g) => {
     const n = g.sides(36, 10);
     g.ink('concrete', 0xa9a498, { age: 0.6 }).round([[5.4, -4], [5.4, 0.22], [2.1, 0.42]], n); // prettier-ignore
     g.ink('paint', WHITE, { age: 0.25 }).round([[2.15, 0.3], [2.02, 22], [1.9, 48], [1.62, 74], [1.3, HUB - 2]], n); // prettier-ignore
@@ -19,8 +19,10 @@ export function build(P) {
     if (g.close) {
       // the door, its steps and a lamp over it
       g.push().turn(150).move(0, 0, 2.1);
+      g.solid(true); // one can climb to the door
       g.ink('steel', 0x8d9494, { age: 0.5 }).box(0, 0.42, 0.75, 1.5, 1.5, 1.5);
       for (let i = 0; i < 6; i++) g.box(0, 0.25 + i * 0.26, 3.1 - i * 0.28, 1.2, 0.06, 0.3);
+      g.solid(false);
       g.ink('paint', 0x5f7a74, { age: 0.4 }).box(0, 1.92, -0.02, 0.95, 2.1, 0.14);
       g.ink('metal', 0x2c3034).box(0.34, 2.9, 0.07, 0.05, 0.2, 0.05).box(0, 4.2, 0.05, 0.4, 0.14, 0.2);
       for (const s of [-1, 1]) g.tube([[0.7 * s, 1.9, 1.4, 0.025], [0.7 * s, 2.95, 1.4, 0.025], [0.7 * s, 2.95, 0.1, 0.025]], 6).tube([[0.62 * s, 0.4, 3.2, 0.025], [0.7 * s, 2.95, 1.4, 0.025]], 6); // prettier-ignore
