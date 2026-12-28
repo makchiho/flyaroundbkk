@@ -27,11 +27,11 @@ function mark(E, M, bits) {
   q[Math.floor((M - j * SIDE) / STEP) * N + Math.floor((E - i * SIDE) / STEP)] |= bits;
 }
 // a strip from a to b, w metres to the left and v to the right of the way
-function strip(ax, ay, bx, by, w, v, bits, over = 0) {
+function strip(ax, ay, bx, by, w, v, bits, over = 0, from = -over, to = Infinity) {
   const l = Math.hypot(bx - ax, by - ay) || 1,
     ux = (bx - ax) / l,
     uy = (by - ay) / l;
-  for (let s = -over; s <= l + over; s += 2.5) for (let t = -v; t <= w; t += 2.5) mark(ax + ux * s - uy * t, ay + uy * s + ux * t, bits); // prettier-ignore
+  for (let s = from; s <= l + over && s < to; s += 2.5) for (let t = -v; t <= w; t += 2.5) mark(ax + ux * s - uy * t, ay + uy * s + ux * t, bits); // prettier-ignore
 }
 function fill(A, bits) {
   let [y0, y1] = [1e9, -1e9];
@@ -44,7 +44,8 @@ function fill(A, bits) {
     for (let i = 0; i + 1 < X.length; i += 2) for (let x = X[i]; x <= X[i + 1]; x += 3) mark(x, y, bits);
   }
 }
-let known = null;
+let known = null,
+  low = []; // bridges of the map too near the rails, see lift()
 const load = (name) =>
   fetch(new URL(name, files)).then((r) => {
     if (!r.ok) throw new Error(name + ' ' + r.status);
@@ -58,8 +59,21 @@ const smooth = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x)),
   };
 const p = [0, 0, 0, 0, 0],
   PART = 2000; // metres of line drawn in one go
+// On the page a long stretch of railway is marked in small pieces with room for a picture between them, in a worker at one go
+const page =
+  typeof document !== 'undefined' && typeof requestAnimationFrame === 'function' && typeof MessageChannel === 'function';
+let since = 0;
+const breath = () =>
+  new Promise((go) => {
+    const c = new MessageChannel();
+    c.port1.onmessage = () => {
+      c.port1.close();
+      since = performance.now();
+      go();
+    };
+    c.port2.postMessage(0);
+  });
 async function line(l, E, M, r) {
-  l.course ??= load(`rail-${l.id}.bin`).then(async (q) => Course.fromFile(l.at, l.n, await q.arrayBuffer()));
   const c = await l.course,
     S = c.near(E, M, r);
   for (let q = 0; q < S.length; q += 2)
@@ -67,6 +81,7 @@ async function line(l, E, M, r) {
       const id = l.id + k;
       if (done.has(id)) continue;
       done.add(id);
+      if (page && performance.now() - since > 3) await breath();
       for (let s = k * PART; s < Math.min(c.len, (k + 1) * PART); s += 2.5) {
         const not = l.not.find(([a, b]) => s > a && s < b);
         // (what else is left out is the hall at Hua Lamphong, a market on the tracks, and the way shared with another line)
@@ -91,19 +106,40 @@ async function line(l, E, M, r) {
       }
     }
 }
-function field(f) {
+// a runway is marked 200 m at a time, at the same points as at one go
+const long = async (ax, ay, bx, by, w, bits, over) => {
+  const l = Math.hypot(bx - ax, by - ay) || 1;
+  for (let s = -over; s <= l + over; s += 200) {
+    if (page && performance.now() - since > 3) await breath();
+    strip(ax, ay, bx, by, w, w, bits, over, s, s + 200);
+  }
+};
+async function field(f) {
   const at = (L) => Array.from({ length: L.length / 2 }, (_, i) => [f.E + L[2 * i], f.N + L[2 * i + 1]]);
   for (const r of f.runs) {
     const [[ax, ay], [bx, by]] = at(r.slice(0, 4)),
       w = r[4] / 2;
-    strip(ax, ay, bx, by, w + 75, w + 75, HOUSE, 200);
-    strip(ax, ay, bx, by, w + 12, w + 12, HOUSE | PAVED, 70);
+    await long(ax, ay, bx, by, w + 75, HOUSE, 200);
+    await long(ax, ay, bx, by, w + 12, HOUSE | PAVED, 70);
   }
-  for (const L of f.taxi) at(L).forEach((b, i, P) => i && strip(...P[i - 1], ...b, 17, 17, HOUSE | PAVED, 8));
-  for (const A of f.apron) fill(at(A), HOUSE | PAVED);
+  for (const L of f.taxi) {
+    if (page && performance.now() - since > 3) await breath();
+    at(L).forEach((b, i, P) => i && strip(...P[i - 1], ...b, 17, 17, HOUSE | PAVED, 8));
+  }
+  for (const A of f.apron) {
+    if (page && performance.now() - since > 3) await breath();
+    fill(at(A), HOUSE | PAVED);
+  }
 }
-export async function need(E0, N0, E1, N1) {
-  known ??= load('clear.json').then((r) => r.json());
+// One after the other: what is `done` is so for whoever asks next
+let row = Promise.resolve();
+export const need = (...box) => {
+  const p = row.then(() => bring(...box));
+  row = p.catch(() => {});
+  return p;
+};
+async function bring(E0, N0, E1, N1) {
+  known ??= Promise.all(['clear.json', 'low.json'].map((n) => load(n).then((r) => r.json()))).then(([q, l]) => ((low = l), q));
   const { rail, air } = await known,
     E = (E0 + E1) / 2,
     M = (N0 + N1) / 2,
@@ -111,13 +147,12 @@ export async function need(E0, N0, E1, N1) {
   for (const f of air) {
     if (done.has(f) || Math.hypot(f.E - E, f.N - M) > r + 4000) continue;
     done.add(f);
-    field(f);
+    await field(f);
   }
-  await Promise.all(
-    rail
-      .filter(({ box: b }) => E1 > b[0] - 60 && E0 < b[2] + 60 && N1 > b[1] - 60 && N0 < b[3] + 60)
-      .map((l) => line(l, E, M, r + 60)),
-  );
+  const L = rail.filter(({ box: b }) => E1 > b[0] - 60 && E0 < b[2] + 60 && N1 > b[1] - 60 && N0 < b[3] + 60);
+  // (their files at the same time, the marking in turn)
+  for (const l of L) l.course ??= load(`rail-${l.id}.bin`).then(async (q) => Course.fromFile(l.at, l.n, await q.arrayBuffer()));
+  for (const l of L) await line(l, E, M, r + 60);
 }
 const STOPS = { house: TRACK | VERGE | HOUSE, tree: TRACK | VERGE | HOUSE, road: PAVED, wall: TRACK };
 const at = (E, M) => {
@@ -125,6 +160,28 @@ const at = (E, M) => {
     j = Math.floor(M / SIDE);
   return squares.get(key(i, j))?.[Math.floor((M - j * SIDE) / STEP) * N + Math.floor((E - i * SIDE) / STEP)] ?? 0;
 };
+/** how high a road has to lie over the ground where it crosses the tracks: rails .4, a train 4.1, the deck 1.5, a hand's breadth */
+export const HEAD = 6.2;
+/**
+ * h, the height of a bridge of the map at a place, or higher: it swells to HEAD where it would lie on the roof of a train. By place alone, so that
+ * two pieces of one bridge meet, and nothing at its feet. LOW: js/th/transit/data/low.json, [E, N, how much is missing] of each, found by
+ * tools/test/transit-headroom.mjs --all --write; -1: a ramp that has hardly begun at the rails, the road crosses them level and climbs behind them
+ */
+export function lift(E, M, h) {
+  let up = 0,
+    flat = 1;
+  if (h > 0)
+    for (const [e, m, d] of low) {
+      if (d < 0) {
+        flat = Math.min(flat, smooth((Math.hypot(E - e, M - m) - 12) / 60));
+        continue;
+      }
+      const r = Math.max(80, 55 * d),
+        t = 1 - Math.hypot(E - e, M - m) / r;
+      if (t > 0) up = Math.max(up, d * Math.min(1, 1.12 * t * t * (3 - 2 * t)));
+    }
+  return flat * (h + up * Math.min(1, h / 2.4));
+}
 export const laid = (E, M) => !!(at(E, M) & (TRACK | BORE));
 export const free = (E, M, what) => !(at(E, M) & STOPS[what]);
 // a house l by w metres, its long side in direction a (radians, east to north): does it stand clear of the tracks with all its corners?

@@ -62,7 +62,7 @@ export function build(P) {
   P.part('lotus spire', { near: 480, close: 34 }, G(spire));
   P.part('porch', { near: 240, close: 16 }, c(porch));
   const at = (x, z, t) => { const a = (CH[3] * PI) / 180; return [CH[0] + x * cos(a) + z * sin(a), CH[1] + 5.5, CH[2] - x * sin(a) + z * cos(a), CH[3] + t, 1]; }; // prettier-ignore
-  P.copies('pavilions', { near: 130, close: 16, far: 2500, solid: true }, pavilion, [at(20.4, 0, 0), at(-20.4, 0, 0), at(13.4, -11.6, 0), at(-13.4, -11.6, 0)]); // prettier-ignore
+  P.copies('pavilions', { ground: 0, near: 130, close: 16, far: 2500, solid: true }, pavilion, [at(20.4, 0, 0), at(-20.4, 0, 0), at(13.4, -11.6, 0), at(-13.4, -11.6, 0)]); // prettier-ignore
   life(P, at);
 }
 // ------------------------------------------------------ the five images ----
@@ -536,7 +536,10 @@ function* spire(g) {
     for (let i = 0; i < m; i++) {
       const t = ((i + (k & 1) / 2) / m) * 2 * PI, s = (PI / m) * 1.12; // prettier-ignore
       // broad at the foot, a keel in the middle, the tip bent outwards
-      g.sheet((u, v) => { const q = u * 2 - 1, w = sqrt(max(0, 1 - v ** 2.4)) * (0.92 + 0.35 * v * (1 - v)), a = t + q * s * w, R = r * (0.84 + 0.62 * v - 0.86 * v * v + 0.5 * v ** 6) * (1 + 0.09 * (1 - abs(q)) * sin(PI * min(1, v * 1.1))) + 0.05; return [R * sin(a), Y + h * 0.96 * v ** 0.92, R * cos(a)]; }, nu, nv, { thick: 0.05 }); // prettier-ignore
+      const leaf = (u, v) => { const q = u * 2 - 1, w = sqrt(max(0, 1 - v ** 2.4)) * (0.92 + 0.35 * v * (1 - v)), a = t + q * s * w, R = r * (0.84 + 0.62 * v - 0.86 * v * v + 0.5 * v ** 6) * (1 + 0.09 * (1 - abs(q)) * sin(PI * min(1, v * 1.1))) + 0.05; return [R * sin(a), Y + h * 0.96 * v ** 0.92, R * cos(a)]; }; // prettier-ignore
+      // its back only where it bends away from the bud: below that it lies against it, and nobody sees it
+      const low = g.level ? 0.42 : 0;
+      g.sheet(leaf, nu, nv).sheet((u, v) => { const p = leaf(1 - u, low + (1 - low) * v), c = 1 - 0.05 / Math.hypot(p[0], p[2]); return [p[0] * c, p[1], p[2] * c]; }, nu, Math.ceil(nv * (1 - low))); // prettier-ignore
     }
     if (g.fine) for (let i = 0; i < m; i++) { const t = ((i + (k & 1) / 2) / m) * 2 * PI; g.ball(...polar(r * 1.07, t, Y + h * 0.42), r * 0.05, r * 0.05, r * 0.05, 8); } // prettier-ignore
     yield;

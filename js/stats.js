@@ -2,10 +2,11 @@
 // Nothing here runs without the address switch.
 const by = new Map(); // pass -> source -> [calls, triangles]
 let frames = 0;
+const ME = import.meta.url.split('?')[0]; // packed, this file has another name
 const where = (skip) => {
   for (const l of (new Error().stack || '').split('\n').slice(2)) {
     const m = l.match(/(?:at (?:new )?([\w.]+) )?.*?js\/([\w/-]+)\.js[^:]*:(\d+):\d+/);
-    if (!m || m[2] === 'stats' || skip.test(m[2] + ' ' + m[1])) continue;
+    if (!m || l.includes(ME) || skip.test(m[2] + ' ' + m[1])) continue;
     return m[2] + ':' + m[3];
   }
   return '?';

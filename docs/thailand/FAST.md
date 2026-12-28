@@ -28,7 +28,30 @@ animals. What stands already is finished and pushed; what is only begun waits. T
 This machine has no graphics card: seconds a frame say nothing here. Count triangles, calls, painted dots (how often each dot is painted over), milliseconds of
 JavaScript, long tasks, megabytes. Phone memory only with `th/half` there (`python3 tools/half.py`), or large photographs falsify it.
 
+Triangles from `render.js` and `play.js` before 28 December, 05:00 were up to a million too high: a still draws the reflections whether water is in sight or not
+(Lumphini 4.07 M, really 2.81 M). Now `--count` gives what a player has, and without it the line says so. `worst.mjs` never counted reflections.
+The page's own milliseconds: `tools/dev/fast/bench.cjs`, with `--names` on an unpacked checkout for the functions.
+
 Measure the PACKED page (`node tools/build.mjs`). Tools: `tools/dev/memory/{phone,phone-places,travel,who,holders,start}.cjs`, `tools/dev/compare.cjs`, `?bench`.
+
+## A long part has to be cut
+
+A part becomes fine as a whole: as soon as you are within `close` metres of its nearest corner, all of it is, to the far end. So whatever is longer than about twice its `close`,
+or is a row of things, is cut. What stands before the eye stays as fine as it was; keep the old distances.
+
+- **One long body** (a rock, a wall, a way): several parts, each with the same `near` and `close`. The Three Whale Rock was cut every 62 m and is now cut every 31 m: 194,000 -> 128,000
+  triangles all round its first spot on a phone, and no seam to be seen. Neighbours must take their points along the cut from the same function, or a gap shows where a fine piece meets a plain one:
+  look along the cuts from 10 to 40 m away.
+- **A row of fine things in one part** (stalls, houses, serpents at a bridge): `g.nook((g) => stall(g, ...), reach)` round each, with the part's own `close` as `reach`,
+  or more where that is less than 12 (in the Old Town the next house lost the pattern of its floor 4 m away: 6.5 became 14; on phones only .55 of it counts). The function runs later and with
+  another `g`: use the one it is given, also in helpers that hold on to the outer one.
+- **More than four of the same**: `P.copies`; each then has its own distance. Light from below (`P.flood`) counts from the foot of the copy: one that stands on a roof or terrace
+  needs `ground: 0` in its options (the height of the lamps), or it shines at night as if it stood on the ground.
+- Compare by night too, and on a computer: both of these faults showed only there or then.
+- A place has room for 128 parts, nooks among them. When they are used up, a nook is drawn with its part again, as if it were not there.
+- Copies need a plain model that is really plain: it is drawn for all of them, up to `far`. `node tools/dev/isan/afar.mjs PLACE` names those where it is not.
+
+Which part is worth it: `node tools/dev/kit/census.mjs --phone --arrival PLACE`, then `node tools/dev/kit/who.mjs PLACE 'PART' 2`.
 
 ## Who
 

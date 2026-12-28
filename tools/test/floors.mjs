@@ -24,6 +24,7 @@ const AIRY = [
   [/\/lilies/, 'leaves on water'],
   [/yasothon-rockets\/(the mud|burnt ground)/, 'the pool of mud the losers sit in, and soot on the grass'],
   [/inthanon-summit\/bog/, 'black puddles between the moss, a shoe sinks in'],
+  [/^buffalo-wallow(-suphan)?\/mud$/, 'trodden mud round a pond, a shoe sinks in'],
   [/salt-pans\/crust/, 'wet salt at the edge of the brine, one wades through both'],
   [/promthep\/meadow/, 'the tips of tall grass, one wades through it'],
   [/promthep\/stones in the trail/, 'pebbles no higher than a sole, trodden into the way'],

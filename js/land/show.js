@@ -12,6 +12,8 @@ import * as patch from './patch.js';
 import { OLD } from '../border.js';
 import { loadSoil, soil, earthAt, stoneAt } from './soil.js';
 import { select, sight, UNIT } from './quadtree.js';
+import { coarse, begin, stat as measured } from './coarse.js';
+import { STEPS, corners as cornersOf } from './squares.js';
 import { WEST, SOUTH } from './height.js';
 import { LAND_VS, LAND_FS, LAND_DEPTH, NEAR, FAR, DRY, GENTLE, TROD, DIVING, UNSOAKED } from '../shade/land.js';
 import { COMMON } from '../shade/common.js';
@@ -22,16 +24,18 @@ let E,
   grid,
   skin, // the squares with water: near, with all their corners for the waves,
   flat, // and further out
+  open, // and the open sea, beyond the last wave that lifts it
   pair, // makes one of the sheets below, from its shader
-  sheets, // the ground, by program: PLAIN to DEEP near the eye and BEYOND. Each twice, the second where it is so level that every other corner will do
+  sheets, // the ground, by program: PLAIN to DEEP near the eye and BEYOND. Each five times, for squares with ever fewer corners in their middle (js/land/coarse.js)
   phone = false,
   K = 2.6;
-let half = null; // the mesh with every other corner
+let half = null, // the mesh with every other corner
+  thin = null; // and those with fewer in the middle
 const MOST = 1400, // squares at once
   look = v(new THREE.Vector4()),
   corner = v(new THREE.Vector2()),
   near = v(new THREE.Vector3());
-export const stat = { squares: 0, tris: 0, ms: 0 };
+export const stat = { squares: 0, tris: 0, ms: 0, cast: [0, 0, 0] }; // cast: triangles in the last drawing of each shadow map
 export const own = {
   ...uniforms,
   ...cover.uniforms,
@@ -113,7 +117,9 @@ export async function init(ctx) {
         stencilZPass: THREE.ReplaceStencilOp,
       },
     );
-    return [(grid ??= mesh()), (half ??= mesh(2))].map((corners) => {
+    grid ??= mesh();
+    thin ??= STEPS.map((by) => (by > 1 ? { p: grid.p, i: new THREE.BufferAttribute(new Uint16Array(cornersOf(by)), 1) } : grid));
+    return thin.map((corners) => {
       const o = new THREE.Mesh(list(MOST, corners), m);
       o.name = 'land';
       o.renderOrder = -9;
@@ -131,9 +137,11 @@ export async function init(ctx) {
   plants.init({ E, own, phone });
   stones.init({ E, own, phone });
   patch.init({ E, own, phone, mirror });
+  grid ??= mesh();
   skin = list(200);
   flat = list(MOST, mesh(2));
-  sea.init({ E, G, own, phone }, [skin, flat]);
+  open = list(400, { p: grid.p, i: new THREE.BufferAttribute(new Uint16Array(cornersOf(8)), 1) });
+  sea.init({ E, G, own, phone }, [skin, flat, open]);
   forest.init({ E, own, phone, ask: stream.spare });
   land.on = true;
 }
@@ -165,6 +173,7 @@ function caster(i) {
       want,
     });
     send(g, n);
+    stat.cast[i] = n * 512;
     return n || false;
   };
   E.shadowScene.add(o);
@@ -256,16 +265,20 @@ function rains() {
     delete coming[p];
   }
 }
-let drawn = false;
+let drawn = false,
+  before = null; // when the last picture was drawn
 const ready = (two) => two && two[0].layers.mask && E.renderer.properties.get(two[0].material).currentProgram; // (else it is still being worked on: warm() in js/engine.js)
 const pv = new THREE.Matrix4();
 export function draw({ camera }) {
   const t = performance.now(),
     e = camera.position,
-    k = TEXT.flatMap(() => [0, 0]),
-    w = [skin, flat].map((s) => s.attributes.iP.array),
-    m = [0, 0];
+    many = STEPS.length,
+    k = new Array(TEXT.length * many).fill(0),
+    w = [skin, flat, open].map((s) => s.attributes.iP.array),
+    m = [0, 0, 0];
   drawn = true;
+  begin(E.Q.keen ? 1e9 : Math.min(6, 0.3 + 0.025 * (t - (before ?? t))));
+  before = t;
   ask(BEYOND);
   rains();
   look.value.set(e.x, e.z, up, K);
@@ -293,7 +306,8 @@ export function draw({ camera }) {
     close = (x, z, s, lo, hi) =>
       Math.hypot(out(e.x, x, x + s), out(e.z, z - s, z), out(e.y, lo - 30, hi + 30)) < NEAR + 10 &&
       Math.max(Math.abs(x - cx), Math.abs(x + s - cx), Math.abs(z - cz), Math.abs(z - s - cz)) < knows;
-  select(e, up, K, sees, (x, z, s, l, lo, hi, wet, level) => {
+  select(e, up, K, sees, (x, z, s, l, r, d) => {
+    const [lo, hi, wet, rise] = r;
     if (bare && Math.max(Math.abs(x + s / 2 - e.x), Math.abs(z - s / 2 - e.z)) + s / 2 > there) return;
     let p = BEYOND;
     if (close(x, z, s, lo, hi)) {
@@ -306,35 +320,41 @@ export function draw({ camera }) {
       ask(p);
       if (p < BEYOND && !there_[p]) p = ELSE[p].find((q) => there_[q]) ?? BEYOND;
     }
-    const i = p * 2 + (level ? 1 : 0);
-    if (k[i] >= MOST) return;
-    const far = l < 2 && m[0] < 200 ? 0 : 1;
+    const far = d > 450 && !(wet & 8) && m[2] < 400 ? 2 : l < 2 && m[0] < 200 ? 0 : 1;
     if (wet & 1 && m[1] < MOST) w[far].set([x, z, s, l], m[far]++ * 4);
     if ((wet & 3) === 1 && (e.y > 0 || Math.hypot(out(e.x, x, x + s), out(e.z, z - s, z)) > 400)) return; // the deep sea hides its bed, but not from a diver
-    const a = sheets[p][level ? 1 : 0].geometry.attributes.iP.array,
+    let by = coarse(x, z, s, l, r, d, e.y);
+    if (by < 0) by = rise >= 0 && rise < 0.005 * d && d > 150 ? 1 : 0; // not measured yet: what is lost by it is about an eighth of the rise
+    const i = p * many + by;
+    if (k[i] >= MOST) return;
+    const a = sheets[p][by].geometry.attributes.iP.array,
       q = k[i]++ * 4;
     a[q] = x;
     a[q + 1] = z;
     a[q + 2] = s;
-    a[q + 3] = l;
+    a[q + 3] = by ? -1 - l : l; // below nought: with few corners
   });
   for (const [p, two] of sheets.entries())
     two?.forEach((o, i) => {
-      send(o.geometry, k[p * 2 + i]);
-      o.visible = k[p * 2 + i] > 0;
+      send(o.geometry, k[p * many + i]);
+      o.visible = k[p * many + i] > 0;
     });
   send(skin, m[0]);
   send(flat, m[1]);
+  send(open, m[2]);
   sea.place();
-  sea.draw(m[0] + m[1]);
+  sea.draw(m[0] + m[1] + m[2]);
   // one dot of the picture, in metres at a distance of one metre
   plants.draw({ camera, high: up, sees, px: (2 * Math.tan((camera.fov * Math.PI) / 360)) / E.renderer.domElement.height });
   stones.draw({ camera, high: up, sees, keen: E.Q.keen });
   forest.draw({ camera, high: up, sees });
   stat.squares = k.reduce((a, b) => a + b, 0);
-  stat.kinds = TEXT.map((_, p) => k[p * 2] + k[p * 2 + 1]);
-  stat.wet = m[0] + m[1];
-  stat.tris = k.reduce((sum, n, i) => sum + n * (i & 1 ? 512 : 2048), m[0] * 2048 + m[1] * 512);
+  stat.kinds = TEXT.map((_, p) => k.slice(p * many, p * many + many).reduce((a, b) => a + b));
+  stat.steps = STEPS.map((_, i) => k.reduce((a, n, q) => a + (q % many === i ? n : 0), 0));
+  stat.wet = m[0] + m[1] + m[2];
+  stat.sea = m[0] * 2048 + m[1] * 512 + (m[2] * open.index.count) / 3;
+  stat.tris = stat.sea + k.reduce((sum, n, i) => sum + (n * thin[i % many].i.count) / 3, 0);
+  stat.measured = measured;
   Object.assign(stat, { plants: plants.stat.tris, trees: forest.stat.trees, crowns: forest.stat.crowns });
   stat.ms = performance.now() - t;
 }

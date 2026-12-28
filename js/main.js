@@ -214,6 +214,9 @@ async function boot() {
   window.B = { E, C, Tr, SPOTS, ll, THREE, mods, queue };
   let last = performance.now();
   const tick = (dt) => {
+    // On phones what stands further off waits until there is a picture, at the start and wherever a journey ends: most of its shapes would only
+    // lie about under the map, and that is the highest moment of the memory
+    if (E.Q.slim) apart.reach = E.Q.early || E.Q.landing ? FIRST + 20 : LIGHT ? 1500 : 2600;
     E.recentre();
     updateMods(dt, E.camera.position);
     C.update(dt);
@@ -289,7 +292,15 @@ async function boot() {
     ladder = [1.5, 1.25, 1].filter((k) => k <= Math.max(1, max) + 0.01).map((k) => rung(Math.min(k, max)));
   ladder.push(
     ...(phone
-      ? [rung(0.85), rung(0.8, 0.8), rung(0.75, 0.65), rung(0.66, 0.5, { out: Math.min(out, 1.5) })]
+      ? // antialiasing and the last step work at the size that is shown, and are half of a phone's looks into textures: it goes down along with
+        // what is drawn, or the lower rungs would save next to nothing
+        [
+          [0.85, 1, 1.75],
+          [0.8, 0.8, 1.6],
+          [0.75, 0.65, 1.5],
+          [0.66, 0.5, 1.33],
+          [0.58, 0.42, 1.16],
+        ].map(([s, far, o]) => rung(s, far, { out: Math.min(out, o) }))
       : [
           rung(0.85),
           rung(0.85, 0.85, { tier: 1 }),
@@ -304,7 +315,7 @@ async function boot() {
     Object.assign(E.Q, ladder[i]);
     if (E.Q.scale + E.Q.out / 100 !== was) size();
   };
-  const start = LIGHT ? ladder.length - (phone ? 2 : 1) : ladder.findIndex((r) => r.scale <= (WIN && !phone ? 0.85 : 1)),
+  const start = LIGHT ? ladder.length - (phone ? 3 : 1) : ladder.findIndex((r) => r.scale <= (WIN && !phone ? 0.85 : 1)),
     gov = new Governor({ rungs: ladder.length, start, apply: settle });
   settle(start);
   gov.kind = (phone ? 'phone' : 'desk') + (LIGHT ? ' light' : ''); // which ladder, for ?bench
@@ -318,8 +329,12 @@ async function boot() {
     if (!home() || !h || h.ready || P.has('nohero') || Math.hypot(e.x - 700, e.z) > 4000) return 1;
     let K = Object.values(h.kits).filter((k) => k.at); // the places outside the district have none
     if (near) {
-      const by = K.filter((k) => Math.hypot(k.at[0] - e.x, k.at[1] + e.z) < FIRST);
-      if (K.length && by.length) K = by;
+      const by = E.Q.slim
+        ? Object.keys(h.kits).filter((n) => h.kits[n].at && h.first(n)).map((n) => h.kits[n]) // prettier-ignore
+        : K.filter((k) => Math.hypot(k.at[0] - e.x, k.at[1] + e.z) < FIRST);
+      // on phones the others are not begun before the first picture: whoever waited for them would wait for ever
+      if (!by.length && K.length && E.Q.slim) return 1;
+      if (by.length) K = by;
     }
     if (near && K.length && K.every((k) => k.stat?.finish !== undefined)) return 1;
     return K.length
@@ -418,6 +433,7 @@ async function boot() {
         bar(1, 'Opening the view');
         E.Q.jobs = raised() === 1 ? pace : 8; // the rest of the district goes up in view, briskly
         E.Q.early = false;
+        apart.first = null;
         setTimeout(() => $('#load video, #load img')?.remove(), 2500);
         shown = true;
         mark(`in-${[10, 20, 40, 80, 160].find((s) => spent < s * 1000) || 'more'}`);
@@ -426,7 +442,6 @@ async function boot() {
         $('#load').classList.add('done');
         gov.pause(2000);
         hold(false);
-        if (coarse) apart.reach = LIGHT ? 1500 : 2600; // now the rest of them
         initMods(about, true);
         again.watch({ E, C, mods });
         if (P.has('bench'))

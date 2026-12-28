@@ -14,6 +14,7 @@ import STAIRS from './stairs.js';
 import { grab } from '../data.js';
 import * as THREE from 'three';
 import { scrap } from '../row.js';
+import { measure, sparing } from '../stretch.js';
 import earcut from '../../lib/earcut.js';
 import { CITY } from '../city.js';
 import { FIRST, G, mat, here, scene, Q, S as SPAN, GX, GY, frugal, thin } from '../engine.js';
@@ -51,6 +52,12 @@ const open = (a, k = 1 / 20) => {
   for (let i = 0; i < a.length; i += 2) o[i / 2] = [(x += a[i]) * k, (y += a[i + 1]) * k];
   return o;
 };
+// Things of the survey that leave no way through where people walk: kind, where it stands and where it goes, plan metres. tools/dev/hero/pockets.cjs finds them
+const MOVED = [
+  // the signal at the corner of Henri Dunant Road stood between a pillar of the Skytrain and the railing at the kerb. Behind the pillar nobody
+  // walks into it, and its arm still reaches over the road
+  ['signal', 537.65, 71.85, 537.15, 74.4],
+];
 export const ready = (
   CITY.siam
     ? grab(new URL('data/hero-ground.json', document.baseURI)).then((r) => (r.ok ? r.json() : null))
@@ -79,6 +86,10 @@ export const ready = (
       for (let i = 0; i < a.length; i += 4)
         o.push({ x: a[i] / 20, y: a[i + 1] / 20, a: (a[i + 2] * Math.PI) / 180, v: a[i + 3] });
     }
+    for (const [k, x, y, u, v] of MOVED) {
+      const p = D.props[k]?.find((p) => Math.hypot(p.x - x, p.y - y) < 0.3);
+      if (p) ((p.x = u), (p.y = v));
+    }
     D.rail = D.rail.flatMap((l) => openRail(l, D.props.shelter || []));
     // parked cars: x, y, heading; one in five is a pickup
     for (let i = 0; i < (D.bays || []).length; i += 3) {
@@ -94,7 +105,28 @@ export const ready = (
   })
   .catch((e) => (console.warn('hero ground', e.message), null));
 
+// asked hundreds of times in every picture: a square of 16 m that no side of the outline comes near is all in or all out, and remembered
+const whole = new Map(); // square -> 1 in, 0 out, 2 look closely
 export function inArea(x, y) {
+  const i = Math.floor(x / 16),
+    j = Math.floor(y / 16);
+  if (!(Math.abs(i) < 4096 && Math.abs(j) < 4096)) return within(x, y);
+  const k = (i + 4096) * 8192 + j + 4096;
+  let w = whole.get(k);
+  if (w === undefined) {
+    if (whole.size > 2e4) whole.clear();
+    const [l, b] = [i * 16, j * 16];
+    w = area.some(([u, v], n) => {
+      const [p, q] = area[(n || area.length) - 1];
+      return Math.max(u, p) >= l && Math.min(u, p) <= l + 16 && Math.max(v, q) >= b && Math.min(v, q) <= b + 16;
+    })
+      ? 2
+      : +within(l + 8, b + 8);
+    if (area.length) whole.set(k, w);
+  }
+  return w === 2 ? within(x, y) : w === 1;
+}
+function within(x, y) {
   let c = false;
   for (let i = 0, j = area.length - 1; i < area.length; j = i++) {
     const [a, b] = area[i],
@@ -211,6 +243,8 @@ class Sheet {
     g.setIndex(new THREE.BufferAttribute(new Uint32Array(this.i), 1));
     g.boundingSphere = SPHERE;
     const m = new THREE.Mesh(g, mat(vs, COMMON + fs, u, o));
+    measure(g);
+    sparing(m);
     m.matrixAutoUpdate = false;
     m.renderOrder = order;
     scene.add(ashore(here(m))); // flat ground: the river shows the city from below
@@ -431,6 +465,8 @@ class Marks {
         polygonOffsetUnits: -4,
       }),
     );
+    measure(g);
+    sparing(m);
     m.matrixAutoUpdate = false;
     m.renderOrder = -4.4;
     scene.add(ashore(here(m)));
@@ -971,8 +1007,11 @@ export async function init({ still }) {
   later(() => {
     const pxl = v(0.001);
     const m = M.mesh({ ...lampUniforms, tMark: v(letters), uPxl: pxl });
-    m.onBeforeRender = (r, sc, cam) =>
-      (pxl.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (r.getRenderTarget()?.height || innerHeight));
+    const cut = m.onBeforeRender;
+    m.onBeforeRender = (r, sc, cam, g, stuff) => {
+      cut.call(m, r, sc, cam, g, stuff);
+      pxl.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (r.getRenderTarget()?.height || innerHeight);
+    };
     meshes.push(m);
     const P = G.uHeroP.value;
     let a = 1e9,

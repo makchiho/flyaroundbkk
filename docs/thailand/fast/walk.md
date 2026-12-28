@@ -1,0 +1,76 @@
+# Fast on foot
+
+How it is measured: the whole page in Node on a card that draws nothing (three.js' own drawing is not in it), a minute of jogging at 60 pictures a second.
+
+    node --expose-gc tools/dev/walk/ingame.mjs 100.5345,13.7460 "$(cat tools/dev/walk/minute.js)"     milliseconds by function, garbage by function
+    node --expose-gc tools/dev/walk/ingame.mjs 100.5345,13.7460 "$(cat tools/dev/walk/weight.js)"     what js/play/solid.js holds
+
+The milliseconds of this machine waver by a third from one hour to the next: compare only runs that alternate. Garbage and megabytes hold still.
+
+## Where the time goes (28 December, before; the middle picture, goal 4 ms, slowest hundredth 10)
+
+| | middle | one in a hundred | worst | garbage a picture |
+|---|---|---|---|---|
+| Siam 100.5345,13.7460 | 7.3 ms | 16.9 | 70 | 6.4 MB |
+| Yaowarat 100.5095,13.7405 | 8.2 | 18.7 | 118 | 6.2 |
+| flower market 100.4965,13.7411 | 7.6 | 18.4 | 68 | |
+| village 98.3625,18.4980 | 2.7 | 7.0 | 19 | 2.5 |
+
+By part, Siam / Yaowarat / market / village: animals 2.5 / 2.2 / 1.9 / 1.4 (flocks.js `race` and `chase` alone 0.6), traffic 1.9 / 2.4 / 2.1 / - (`update` in js/traffic.js leaves
+1.3 MB a picture behind), E.stream 0.9 / 1.1 / 1.1 / 0.5 (`warm` 0.4), everything of play/ 0.8 / 0.9 / 0.8 / 0.5, of which the player's figure 0.5; people 0.5 / 1.0, folk 0.4 / 0.8,
+transit 0.35, rail 0.34. Walker and camera together are 0.02 ms in the test course of feel.mjs.
+
+## Done
+
+| solid.js in Node, shapes + lists in arrays | before | after |
+|---|---|---|
+| Siam | 33.1 MB | 17.1 |
+| Yaowarat | 24.4 MB | 8.7 |
+
+(Chrome keeps shorter pointers: there both are smaller.)
+
+- Copies of one thing that stand all over the city lay in 16 x 16 blocks however far apart: 3.6 km each, so 29,484 boxes were made for nothing in Yaowarat. Now as many blocks as it takes.
+- The numbers of boxes, walls and triangles lie in shared long arrays, not each in an object of its own. 400,000 random shapes give the same answers to the last digit.
+- What lies near is found by squares of a kilometre, not by going through 1,900 sources at each question.
+- js/traffic/about.js: the cars near by without going through all of them, for vehicles.js and around.js.
+- No Math.hypot in what runs in every picture (it leaves garbage behind; js/play/len.js), no lists made anew for boxes that move; `dice` (js/play/online/clock.js) without lists, same numbers.
+- What is taken away: 480 m from the player before, 345 now.
+
+Yaowarat, old and new in turn, half a minute each: garbage 5.8, 5.9, 7.0 MB before, 4.5, 4.1 after; play/ 1.12, 1.28, 1.24 ms before, 0.96, 1.03 after; the whole page 9.3, 13.8, 12.8 ms before,
+10.7, 9.9 after: too unsteady to say more than "not slower".
+
+**The player's figure (28 December, second round).** In js/play/hero/: `mixed` (bones.js) mixes poses in place, `Frame.bend` (pose.js) writes into the arrays of the last time, `grip`
+(limbs.js) keeps the fingers it was asked for last. Old and new code side by side over 20,000 and 5,000 random poses: not one bit differs. Mixing 51 and 63 to 19 and 27 µs, bending with
+both hands 17 to 12 µs.
+
+| Yaowarat, Node, one run each | before | mixing | and bending, gripping |
+|---|---|---|---|
+| the figure (`pose`) | 0.44 ms | 0.31 | 0.28 |
+| all of play/ | 0.66 ms | 0.52 | 0.47 |
+
+What is left of the figure lies in some fifty small places, none above 0.02 ms.
+
+**The packed page**, `bench.cjs`, walk in Bangkok, a minute each, old (ac82081d5, before the speed work) and new (555cdd4cb) in turn, three pairs. The new one holds what all
+others did in the meantime too, traffic above all. Middle / slowest hundredth, ms:
+
+| | old | new |
+|---|---|---|
+| phone | 13.2 / 29.4, 13.7 / 32.4, 13.2 / 25.4 | 9.6 / 18.0, 11.0 / 23.3, 10.1 / 20.1 |
+| computer | 21.8 / 46.5, 17.3 / 34.8, 16.8 / 27.6 | 14.3 / 29.1, 15.4 / 31.6, 15.0 / 23.9 |
+
+Goal 4 / 10: far off. The profile of the phone page (12.5 ms with the profiler on): 5.7 are three.js drawing (300 calls; 1.8 of it uploads), traffic 1.5, animals 0.8, people 0.8,
+folk 0.65, play/ 0.64 and the camera 0.34, transit 0.35. Tasks over 50 ms: one or two a minute on the phone, none to nine on the computer.
+
+**Rays and triangles** (shapes.js, `Tri.misses`): a triangle the ray cannot meet is told by its box, before the root. 3 million random pairs with 39,863 hits: the same answers. On
+the bench's way 0.3 to 2.8 µs a ray before, 0.3 to 1.8 after; a picture's camera asks some dozens.
+
+Of `ground` in solid.js (0.25 ms) three quarters are the animals asking (`under`, js/th/animals/world.js, nearly all from `bird` in life.js).
+
+## Tried and taken back
+
+- Solids only to 180 m instead of 300: half the memory and 1.4 ms less, but the milliseconds were animals that were no longer there: in the old city they settle only where solid.js knows the ground.
+
+## Left
+
+- The sources with their lists: about 10 MB + 12 MB in arrays in Siam (canal banks 4.6, water 1.6).
+- The rest of the player's figure, about 0.3 ms: small arrays in motion.js, recorded.js and limbs.js.

@@ -83,15 +83,17 @@ export function build(P) {
   }); // prettier-ignore
 
   // ---- landing stages of bamboo, and an arch over the way to each ----
-  P.part('rafts', { near: 150, close: 22 }, (g) => {
-    for (const z of RAFTS) {
+  // each a part of its own: only the nearer one is ever drawn fine
+  for (const z of RAFTS)
+    P.part('raft ' + z, { near: 150, close: 22 }, (g) => {
       const { x0, x1, w, y } = RAFT, l = x1 - x0; // prettier-ignore
       g.ink('teak', 0x8d7648, { age: 0.35 }).box((x0 + x1) / 2, y - 0.1, z, l, 0.07, w);
       // the canes it floats on, lengthwise, and the mat of split canes across
       g.ink('bamboo', 0x8f7d4c, { age: 0.55 });
       if (g.fine) for (let i = 0; i < 9; i++) g.tube([[x0, y - 0.19, z - w / 2 + 0.25 + i * 0.51, 0.09], [x1 + 0.25, y - 0.19, z - w / 2 + 0.25 + i * 0.51, 0.09]], 6); // prettier-ignore
       if (g.close)
-        for (let x = x0 + 0.05; x < x1; x += 0.115) g.tube([[x, y - 0.035, z - w / 2 - 0.06, 0.035], [x, y - 0.035, z + w / 2 + 0.06, 0.035]], 5); // prettier-ignore
+        // the knots of the cane on every second one: they cost forty rings each
+        for (let x = x0 + 0.05, i = 0; x < x1; x += 0.115, i++) g.tube([[x, y - 0.035, z - w / 2 - 0.06, 0.035], [x, y - 0.035, z + w / 2 + 0.06, 0.035]], 4, i % 2 ? { smooth: 0.5 } : {}); // prettier-ignore
       else g.box((x0 + x1) / 2, y - 0.04, z, l, 0.04, w + 0.1);
       // the gangway from the quay
       g.ink('teak', 0x8d7648, { age: 0.4 }).beam([EDGE - 0.4, QUAY + 0.05, z], [EDGE + 0.9, y + 0.05, z], 1.8, 0.05);
@@ -111,8 +113,7 @@ export function build(P) {
         }
       });
       g.solid(true);
-    }
-  });
+    });
 
   // a board by the stairs: which evening it is that everybody speaks of
   P.part('board', { near: 60 }, (g) => {

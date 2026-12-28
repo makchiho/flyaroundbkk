@@ -31,7 +31,8 @@ let H = null, // { me, S, hud }
   waits = 0, // seconds at a red light
   sat = 0, // seconds at the wheel
   near = false, // it could be got into once
-  aim = null;
+  aim = null,
+  said = ''; // the line that stands there because of show()
 // what is worth a first ride and is not in the list of famous places: English, Thai, longitude, latitude
 // (to the shrine it is two long lights and a turn across the traffic, two minutes and more; to the square one light and to the left)
 const NEAR = [
@@ -149,9 +150,9 @@ function show(step) {
   S.root.classList.toggle('show-walk', step === 'walk');
   S.root.classList.toggle('show-gas', step === 'go');
   // it stays until the tuk-tuk can be got into, and until it drives
-  if (step === 'go')
-    S.line(t(how === 'touch' ? 'first_hold' : aim ? 'first_ride' : 'first_drive', { name: aim ? own(aim) : '' }), LONG);
-  else S.line(tuk ? t('first_walk') : '', LONG);
+  if (step === 'go') said = t(how === 'touch' ? 'first_hold' : aim ? 'first_ride' : 'first_drive', { name: aim ? own(aim) : '' });
+  else said = tuk ? t('first_walk') : '';
+  S.line(said, LONG);
   S.keys(null);
   const W = ['W', 'A', 'S', 'D'];
   if (step === 'walk') {
@@ -184,7 +185,8 @@ export function over() {
   first.on = false;
   for (const k of ['first', 'could', 'how-foot-touch', 'how-drive-touch', 'how-foot-keys', 'how-drive-keys', 'how-foot-pad', 'how-drive-pad']) once(k); // prettier-ignore
   H.S.root.classList.remove('first', 'show-walk', 'show-gas');
-  if (first.step === 'go' && !H.hud.story) H.S.line('', 0); // the hint for the ride has had its time
+  // the hint for the walk or the ride has had its time; what others have said since stays
+  if (said && !H.hud.story && H.S.root.querySelector('.h-line')?.textContent === said) H.S.line('', 0);
   // what it had hidden comes one after the other, so that each is seen to come
   const { classList } = H.S.root;
   for (const [k, s] of LATER) (classList.add('no-' + k), setTimeout(() => classList.remove('no-' + k), s * 1000));
@@ -196,7 +198,7 @@ export function tick(dt) {
   if (hud.story) return over();
   if (play.mode === 'drive' && play.ride) first.placed = true;
   if (!first.placed) return;
-  if (play.mode === 'fly' || play.mode === 'map') return over();
+  if (play.mode === 'fly' || play.mode === 'map' || play.mode === 'aboard') return over(); // (aboard: somebody else drives)
   if (play.ride) {
     if (first.step !== 'go') ride();
     if (play.mode !== 'drive' || play.ride.way < 1) return;

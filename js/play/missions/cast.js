@@ -344,7 +344,11 @@ export const GUESTS = {
   malai: one('ป้ามาลัย', 'Pa Malai', 'woman', 61, { top: ['blouse', '8db3ad'] }), // flower market
   ami: one('อาหมี่', 'A-Mi', 'woman', 28, { top: ['Akha jacket', '1f2430'], wear: ['silver headdress'] }),
   pon: one('ลุงปอน', 'Uncle Pon', 'man', 65, { top: ['fisher shirt', '33425c'] }),
-  mo: one('ป้าหม้อ', 'Pa Mo', 'woman', 60, { top: ['mo hom shirt', '1f3a63'] }),
+  hom1: one('น้องคราม', 'Khram', 'girl', 9, { tall: 1.3, top: ['mo hom shirt', '2f5288'], low: ['skirt', '24324e'] }),
+  hom2: one('น้องห้อม', 'Hom', 'boy', 8, { tall: 1.24, top: ['mo hom shirt', '1f3a63'], low: ['shorts', '24324e'] }),
+  hom3: one('น้องฟ้า', 'Fa', 'girl', 10, { tall: 1.36, top: ['mo hom shirt', '263f72'], low: ['skirt', '24324e'] }),
+  hom4: one('น้องหมึก', 'Muek', 'boy', 9, { tall: 1.29, top: ['mo hom shirt', '3a6aa0'], low: ['shorts', '24324e'] }),
+  mo: one('ป้าหม้อ', 'Pa Mo', 'woman', 60, { top: ['mo hom shirt', '1f3a63'], low: ['sarong', '24324e'] }),
   laplae: one('แม่เฒ่าลับแล', 'The Old Lady of Laplae', 'woman', 88, { top: ['blouse', 'e9c9c4'] }),
   yim: one('ตายิ้ม', 'Ta Yim', 'man', 71, { top: ['shirt', '4e7a5a'] }),
   gob: one('พ่อครัวกบ', 'Chef Gob', 'man', 42, { top: ['chef’s jacket', 'f5f4f1'] }),
@@ -368,10 +372,12 @@ export const GUESTS = {
   hatted: one('ลุงเกลือ', 'Uncle Kluea', 'man', 67, { top: ['long shirt', '7fa8cc'], wear: ['straw hat'] }), // the same, with his hat on
   chan: one('มิจันทร์', 'Mi Chan', 'woman', 52, { top: ['Mon blouse', 'e9c9c4'] }),
   ong: one('ช่างโอ่ง', 'Chang Ong', 'man', 58, { top: ['vest', 'f1efe9'] }),
-  tan: one('ตาตาล', 'Ta Tan', 'man', 69, { top: ['bare', ''], muscle: 0.7 }),
+  tan: one('ตาตาล', 'Ta Tan', 'man', 69, { top: ['bare', ''], low: ['shorts', '4a5a6e'], muscle: 0.7 }),
   khiao: one('ไต๋เขียว', 'Skipper Khiao', 'man', 46, { top: ['tee', '27553f'] }),
   khang: one('ป้าค้าง', 'Pa Khang', 'woman', 59, { top: ['raincoat', 'f0b93a'] }), // bats
-  pi: one('น้าปี่', 'Na Pi', 'man', 50, { top: ['shirt', '3c7f86'] }),
+  pi: one('น้าปี่', 'Na Pi', 'man', 50, { hair: ['short', '2a2422'], top: ['shirt', '3c7f86'] }),
+  digger: one('นักขุด', 'The digger', 'man', 47, { top: ['shirt', 'b8a270'], hat: 'straw' }),
+  mimi: one('มะมิ', 'Mami', 'girl', 5, { top: ['Mon blouse', 'e8b84a'] }), // her daughter
   dino: one('น้องได', 'Dai', 'boy', 8, { top: ['tee', '6fae5e'] }),
   khon: one('พี่โขน', 'Khon', 'man', 37, { top: ['patchwork', 'b8433a'] }),
   khwan: one('พี่ขวัญ', 'Khwan', 'woman', 42, { top: ['patchwork', '3a6ea8'] }), // his sister
@@ -391,11 +397,12 @@ export const GUESTS = {
   yiao: one('พี่เหยี่ยว', 'Yiao', 'woman', 35, { top: ['field shirt', '7d7058'], wear: ['binoculars'] }),
   timsam: one('เฮียติ่ม', 'Hia Tim', 'man', 55, { top: ['vest', 'f1efe9'] }),
   hua: one('น้าหัวกบ', 'Na Hua Kob', 'man', 52, { top: ['tee', '6fae5e'] }),
-  uncle1: one('แบเลาะ', 'Bae Loh', 'man', 54, { top: ['shirt', 'c8493a'], wear: ['kapiyoh cap'] }), // the kolae fleet
+  uncle1: one('แบเลาะ', 'Bae Loh', 'man', 54, { top: ['shirt', 'c8493a'], wear: ['kapiyoh cap:f2efe6'] }), // the kolae fleet
   uncle2: one('แบมะ', 'Bae Ma', 'man', 47, { top: ['shirt', '3f7a8c'], wear: ['straw hat'] }),
   uncle3: one('แบซู', 'Bae Su', 'man', 66, { top: ['long shirt', 'e0c070'], hair: ['short', 'c9c5bf'] }),
   uncle4: one('แบยี', 'Bae Yi', 'man', 38, { top: ['polo', '4a6a3a'] }),
-  wau: one('แบวาว', 'Bae Wau', 'man', 61, { top: ['long shirt', 'dfe6e0'], wear: ['kapiyoh cap'] }),
+  wauson: one('น้องอาดัม', 'Adam', 'boy', 9, { tall: 1.3, top: ['tee', 'e0ac34'], low: ['shorts', '2c4a6e'], shoes: ['none', '3a2c22'] }), // his grandson
+  wau: one('แบวาว', 'Bae Wau', 'man', 61, { top: ['long shirt', 'dfe6e0'], wear: ['kapiyoh cap:f2efe6'] }),
   nora: one('ครูโนรา', 'Kru Nora', 'woman', 68, { top: ['bead vest', 'c9a23a'] }),
   // small returns
   local1: one('คุณยาย', 'A grandmother', 'woman', 74),

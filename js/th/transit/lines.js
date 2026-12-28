@@ -168,6 +168,14 @@ const CITY = { bts: 210, mrt: 270, mono: 270, arl: 480 };
 
 const CROSS = 90; // metres a train takes from one track to the other
 const smooth = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
+// height of a viaduct at x between the places [metre, height] it is given at. Asked very often: nothing is made anew here
+const slabAt = (S, x) => {
+  let i = 1;
+  while (i < S.length - 1 && x > S[i][0]) i++;
+  const A = S[i - 1],
+    B = S[i];
+  return A[1] + (B[1] - A[1]) * Math.max(0, Math.min(1, (x - A[0]) / (B[0] - A[0])));
+};
 export class Line {
   constructor(meta) {
     Object.assign(this, meta); // id, th, en, kind, len, box, two, bridge, tunnel, shares
@@ -366,14 +374,8 @@ export class Line {
     const S = this.hand.slab;
     if (S && s < S[S.length - 1][0] + 60) {
       // straight from place to place, the corners rounded off over 120 m
-      const at = (x) => {
-        let i = 1;
-        while (i < S.length - 1 && x > S[i][0]) i++;
-        const [[a, h], [b, k]] = [S[i - 1], S[i]];
-        return h + (k - h) * Math.max(0, Math.min(1, (x - a) / (b - a)));
-      };
       let h = 0;
-      for (let k = -3; k <= 3; k++) h += at(s + k * 20) / 7;
+      for (let k = -3; k <= 3; k++) h += slabAt(S, s + k * 20) / 7;
       return h;
     }
     if (!this.decks)

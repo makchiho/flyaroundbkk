@@ -21,6 +21,7 @@ const LOOK = {
   myna: { span: 0.42, long: 0.25, wing: 0.6, chord: 0.4, tail: 0.28, fork: 0.2, bill: 0.08, neck: 0.07, fat: 0.18, mark: 5, c: [0x4a3324, 0x5a4230, 0x2e2622, 0xd8a020] },
   swallow: { span: 0.32, long: 0.17, wing: 0, chord: 0.26, tail: 0.42, fork: -1.2, bill: 0.03, neck: 0.03, fat: 0.14, mark: 4, c: [0x232c44, 0xd8c8b4, 0x232a38, 0x1a1a1c] },
   egret: { span: 1.0, long: 0.62, wing: 0.75, chord: 0.36, tail: 0.13, bill: 0.13, neck: 0.16, fat: 0.1, legs: 0.34, c: [0xeceae2, 0xf0eee8, 0xf0eee8, 0x2a2824] },
+  gull: { span: 0.98, long: 0.42, wing: 0.18, chord: 0.3, tail: 0.24, fork: 0.1, bill: 0.09, neck: 0.08, fat: 0.2, mark: 2, c: [0xc4c8cc, 0xf6f4f0, 0xc0c5ca, 0xa83a26] }, // the brown-headed one in winter
   kite: { span: 1.2, long: 0.48, wing: 0.7, chord: 0.36, tail: 0.36, fork: 0.25, bill: 0.05, neck: 0.08, fat: 0.13, mark: 2, c: [0x9a4a24, 0xe8e2d8, 0xa04e26, 0xc0b060] },
   hawk: { span: 1.2, long: 0.52, wing: 0.92, chord: 0.42, tail: 0.36, bill: 0.03, neck: 0.05, fat: 0.13, mark: 2, c: [0x6a4a30, 0xe2d2b8, 0x7a5a3e, 0xb89a4a] },
   seaeagle: { span: 2.0, long: 0.75, wing: 0.9, chord: 0.4, tail: 0.2, fork: 0.5, bill: 0.06, neck: 0.1, fat: 0.14, mark: 2, c: [0x6a6e72, 0xf0eee8, 0x8a8e92, 0x5a5650] },
@@ -454,9 +455,10 @@ class Herd {
     this.n = 0;
     const o = (this.o = new THREE.Mesh(g, wrap(mat(vs, fs, { uAt, uPx, ...uniforms }, how))));
     o.frustumCulled = o.matrixAutoUpdate = o.visible = false;
-    scene.add(ashore(o));
+    ashore(o); // joins the scene with the first of them: until then nobody makes its program
   }
   end(stat) {
+    if (this.n && !this.o.parent) scene.add(this.o);
     this.o.visible = this.n > 0;
     this.g.instanceCount = this.n;
     if (!this.n) return;
@@ -497,6 +499,7 @@ class Cloud {
   }
   end(stat) {
     const { herd } = this;
+    if (herd.n && !herd.o.parent) scene.add(herd.o);
     herd.o.visible = herd.n > 0;
     herd.g.instanceCount = herd.n;
     if (!herd.n) return;
@@ -580,7 +583,9 @@ let near = null,
   glows,
   eye = null;
 export const stat = { tris: 0, calls: 0, flying: 0, swimming: 0 };
-export function init() {
+let seen = () => true; // show.seen: nobody is put on the list who is not in the picture
+export function init(view) {
+  if (view) seen = view;
   if (near) return;
   const k = phone() ? 0.4 : 1,
     two = { side: THREE.DoubleSide };
@@ -599,6 +604,7 @@ export function init() {
 }
 // tests: those that are made only when there is one to be seen
 export const all = () => (
+  [near, far, fish, glows].forEach((h) => scene.add(h.o)),
   (cloud ??= make[0](2400)),
   towns.push(make[1]()),
   (crowd ??= make[0](3000, EXODUS_VS)),
@@ -628,6 +634,7 @@ export const exodus = (site, r, t) => (crowd ??= make[0](3000, EXODUS_VS)).put(s
 export const passage = (cols, birds, t) => (hawks ??= make[2]()).put(cols, birds, t);
 export const roomy = () => near.max + far.max - near.n - far.n;
 export function fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size = 1, down = 0) {
+  if (!seen(x, y, z, 1.5 * LOOK[look].span * size)) return;
   x -= eye.x;
   y -= eye.y;
   z -= eye.z;
@@ -653,7 +660,7 @@ export function fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size = 1,
 }
 // long: the length of this one in metres
 export function swim(look, x, y, z, yaw, pitch, phase, seed, long, level, clear = 0.2, strong = 1) {
-  if (fish.n >= fish.max) return;
+  if (fish.n >= fish.max || !seen(x, y, z, long)) return;
   const o = fish.n++ * 12,
     { a } = fish.rows;
   a[o] = x - eye.x;
@@ -670,7 +677,7 @@ export function swim(look, x, y, z, yaw, pitch, phase, seed, long, level, clear 
   a[o + 11] = clear;
 }
 export function glow(x, y, z, strength) {
-  if (glows.n < glows.max) glows.rows.a.set([x - eye.x, y - eye.y, z - eye.z, strength], glows.n++ * 4);
+  if (glows.n < glows.max && seen(x, y, z, 1)) glows.rows.a.set([x - eye.x, y - eye.y, z - eye.z, strength], glows.n++ * 4);
 }
 export function end() {
   stat.tris = stat.calls = 0;

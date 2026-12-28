@@ -47,8 +47,7 @@ export function init() {
   g.setAttribute('iA', A);
   g.setAttribute('iB', B);
   o = new THREE.Mesh(g, moving(mat(VS, COMMON + FS, { uAt })));
-  o.frustumCulled = false;
-  scene.add(o);
+  o.frustumCulled = false; // joins the scene with the first piece: until then nobody makes its program
 }
 export function begin(camera) {
   n = 0;
@@ -80,6 +79,7 @@ export const stat = { tris: 0, calls: 0 };
 export function end() {
   stat.tris = n * 320;
   stat.calls = n ? 1 : 0;
+  if (n && !o.parent) scene.add(o);
   o.visible = n > 0;
   g.instanceCount = n;
   if (!n) return;

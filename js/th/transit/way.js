@@ -24,13 +24,21 @@ export const slabEnd = (line) => {
   while (s > 0 && !slabbed(line, s)) s--;
   return (line.slabEnd = s);
 };
+const within = (L, s) => {
+  for (let i = 0; i < L.length; i++) if (s > L[i][0] && s < L[i][1]) return true;
+  return false;
+};
 // what carries the line there: 'bank', 'bridge' (steel, over water or a road), 'trestle' (timber), 'deck' (concrete), 'tunnel'
 export function carried(line, s) {
   if (slabbed(line, s)) return 'deck';
-  for (const [a, b] of line.tunnel || []) if (s > a && s < b) return 'tunnel';
-  for (const [a, b] of line.trestles || []) if (s > a && s < b) return 'trestle';
+  if (line.tunnel && within(line.tunnel, s)) return 'tunnel';
+  if (line.trestles && within(line.trestles, s)) return 'trestle';
   if (line.raised(s) > DECK) return 'deck';
-  for (const [a, b, l] of line.bridge) if (l > 0 && s > a && s < b && b - a > 9) return b - a > 700 ? 'deck' : 'bridge';
+  for (let i = 0; i < line.bridge.length; i++) {
+    const q = line.bridge[i],
+      long = q[1] - q[0];
+    if (q[2] > 0 && s > q[0] && s < q[1] && long > 9) return long > 700 ? 'deck' : 'bridge';
+  }
   return 'bank';
 }
 // where others have built what carries the rails

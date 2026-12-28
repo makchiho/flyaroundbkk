@@ -35,6 +35,7 @@ const parked = new Map();
 hooks.shift.push((dx, dz) => {
   for (const P of parked.values()) for (const v of P) ((v.x += dx), (v.z += dz));
   at = null;
+  if (been) ((been.x += dx), (been.z += dz));
 });
 // Where the real kerb is known, keep to it: gives the sideways offset for a vehicle standing `gap` metres from the kerb,
 // or null when there is no kerb within reach and it would stand in the road
@@ -96,18 +97,23 @@ function park(cell, small) {
             taken ||= side;
             if (verge) next += 12 + r() * 30;
           }
+          // (every field from the start and in one order, or the browser keeps them in slow tables)
           out.push({
-            ...f,
-            ...(stall && { m: 'cart' }),
-            tone: f.k === 'moto' ? 0 : f.tone,
+            k: f.k,
+            m: stall ? 'cart' : f.m,
+            vr: f.vr ?? 0,
+            col: f.col,
+            sd: f.sd,
+            tone: f.k === 'moto' ? 0 : (f.tone ?? 0),
             x: x - (dy / l) * o,
             z: -(y + (dx / l) * o),
             a: Math.atan2(dy, dx) + (side < 0 ? Math.PI : 0) + (moto && !stall ? side * 1.1 : (r() - 0.5) * 0.04),
             // on a hill it leans with the road, unless it stands across it
-            ...(L.g && {
-              y: L.g[i - 1] + ((L.g[i] - L.g[i - 1]) * t) / l + 0.042,
-              pitch: moto && !stall ? 0 : Math.atan((L.g[i] - L.g[i - 1]) / l) * side,
-            }),
+            y: L.g ? L.g[i - 1] + ((L.g[i] - L.g[i - 1]) * t) / l + 0.042 : undefined,
+            pitch: L.g && !(moto && !stall) ? Math.atan((L.g[i] - L.g[i - 1]) / l) * side : 0,
+            fl: 0,
+            rider: undefined,
+            taken: false,
           });
           const v = out[out.length - 1]; // where it stands counts too, not only the middle of its road: else it sticks in the wall of a temple
           if (closed.on(x + O.x, y - O.z) || !kept(x + O.x, y - O.z, 'parked') || !kept(v.x + O.x, -v.z - O.z, 'parked'))
@@ -229,6 +235,7 @@ export function init() {
     parked.delete(c.key);
     stuff.delete(c.key);
     flow.drop(c.key);
+    if (comes === c.key) coming = null;
     sim.exit(c.key);
   });
   hooks.hour.push(() => (seen = null));
@@ -258,40 +265,116 @@ function beyond(c, eye) {
 export let reach = 0;
 let at = null,
   leapt = true; // the eye has come from somewhere else, not driven or flown here
+let loose = false, // streets have come or gone and are not tied together yet
+  shutting = false, // they are, but it is not known yet which of them are closed
+  coming = null, // the square that is being let in, bit by bit
+  comes = '', // its key
+  other = false, // and who drives where has to be settled anew
+  been = null, // where the eye was a picture ago
+  squares = 0,
+  busy = false; // more of them may wait to be let in
+const looked = new THREE.Vector3(1e9, 0, 0);
+// ties the streets together; under way what is closed follows a picture later
+function knot(whole = true) {
+  if (loose || whole) {
+    loose = false;
+    shutting = true;
+    sim.relink();
+    if (!whole) return;
+  }
+  shutting = false;
+  other = true;
+  if (sim.close(isShut) || closed.lines().length) mouths.place();
+}
 function stream(eye, dens) {
   const high = alt();
   reach = high > 1100 ? 0 : Math.min(650, 430 + high * 0.5) * (Q.near < 2000 ? 0.7 : 1);
   if (!settled) return 0;
-  let change = false;
-  for (const [k, c] of cells) {
-    if (!small.has(k)) continue;
-    const dx = Math.max(0, Math.abs(c.mid.x - eye.x) - S / 2),
-      dz = Math.max(0, Math.abs(c.mid.z - eye.z) - S / 2),
-      // a long road lies in the cell of its middle, and can pass here all the same
-      d = Math.min(Math.hypot(dx, dz), Math.hypot(dx, dz) < 1500 ? beyond(c, eye) : 1e9),
-      inn = net.edges.has(k);
-    if (!inn && reach && d < reach + 100) {
-      sim.enter(c, unfold(small.get(k)));
-      change = true;
-    } else if (inn && (!reach || d > reach + 420)) {
-      sim.exit(k);
-      change = true;
-    }
+  // Under way one thing at a time, a square of streets that comes or goes, the crossings that follow from it, or its parked cars: together
+  // they take as long as three pictures do. After a landing all at once, nobody sees it stand still then
+  const jump = !been || Math.hypot(been.x - eye.x, been.z - eye.z) > 60;
+  (been ??= new THREE.Vector3()).copy(eye);
+  if (coming) {
+    const until = jump ? 1e15 : performance.now() + 2;
+    let done;
+    while (!(done = coming.next().done) && performance.now() < until);
+    if (done) coming = null;
+    if (!jump) return 0;
   }
-  if (change && (sim.close(isShut) || closed.lines().length)) mouths.place();
+  if (shutting && !jump) {
+    knot(false);
+    return 0;
+  }
+  let change = false;
+  // (which of them are in reach changes only with a few metres, or when one has been loaded or let go)
+  const look = jump || busy || small.size !== squares || Math.hypot(looked.x - eye.x, looked.z - eye.z, looked.y - reach) > 8;
+  if (look) looked.set(eye.x, reach, eye.z);
+  squares = small.size;
+  busy = false;
+  if (look)
+    for (const [k, c] of cells) {
+      if (!small.has(k)) continue;
+      const dx = Math.max(0, Math.abs(c.mid.x - eye.x) - S / 2),
+        dz = Math.max(0, Math.abs(c.mid.z - eye.z) - S / 2),
+        // a long road lies in the cell of its middle, and can pass here all the same
+        d = Math.min(Math.hypot(dx, dz), Math.hypot(dx, dz) < 1500 ? beyond(c, eye) : 1e9),
+        inn = net.edges.has(k);
+      if (!inn && reach && d < reach + 100) {
+        coming = sim.entering(c, unfold(small.get(k)));
+        comes = k;
+        if (jump) coming = void [...coming];
+        change = true;
+      } else if (inn && (!reach || d > reach + 420)) {
+        sim.exit(k, true);
+        change = true;
+      }
+      if (change && !jump) {
+        loose = busy = true;
+        return 0;
+      }
+    }
+  // once for all that came and went together
+  if (change || loose || shutting) {
+    knot(jump);
+    if (!jump) return 0;
+  }
   // cars are parked along the kerbs, so those have to be there first
   if (!hero || hero.built !== false || !home())
-    for (const k of net.edges.keys()) if (!parked.has(k)) park(cells.get(k), unfold(small.get(k)));
-  if (!change && at && Math.hypot(at.x - eye.x, at.z - eye.z, (at.y - eye.y) * 0.8) < 45) return 0;
+    for (const k of net.edges.keys())
+      if (!parked.has(k)) {
+        park(cells.get(k), unfold(small.get(k)));
+        if (!jump) return 0;
+      }
+  if (!other && at && Math.hypot(at.x - eye.x, at.z - eye.z, (at.y - eye.y) * 0.8) < 45) return 0;
   leapt = !at || Math.hypot(at.x - eye.x, at.z - eye.z) > 400;
   at = eye.clone();
+  other = false;
   return sim.focus(eye.x, -eye.z, reach, dens);
 }
 // how far above the plan's level the asphalt lies: a few centimetres in the city, none in the measured district but for its humps
 export const tarmac = (x, y, h) => (h < 0.6 && hero?.built && inDistrict(x, y) ? hero.swell(x, y) + 0.004 : 0.042);
 const frustum = new THREE.Frustum(),
   pm = new THREE.Matrix4(),
-  ball = new THREE.Sphere(new THREE.Vector3(), 8);
+  sides = new Float64Array(24); // of what the lens sees: six planes, as plain numbers
+const inView = (x, y, z, r) => {
+  for (let i = 0; i < 24; i += 4) if (sides[i] * x + sides[i + 1] * y + sides[i + 2] * z + sides[i + 3] < -r) return false;
+  return true;
+};
+// The parked ones in reach, of all the thousands: looked through again after a few metres, or when one has come or gone
+let about = [],
+  where = new Float64Array(0), // x and z of each, side by side: a thousand and a half are looked through in every picture
+  from = { x: 1e9, z: 0, n: 0 };
+function around(eye) {
+  let n = parked.size * 1e6;
+  for (const P of parked.values()) n += P.length;
+  if (n === from.n && (from.x - eye.x) ** 2 + (from.z - eye.z) ** 2 < 144) return about;
+  from = { x: eye.x, z: eye.z, n };
+  about = [];
+  for (const P of parked.values()) for (const v of P) if ((v.x - eye.x) ** 2 + (v.z - eye.z) ** 2 < 495 ** 2) about.push(v);
+  if (where.length < about.length * 2) where = new Float64Array(about.length * 3);
+  about.forEach((v, i) => ((where[2 * i] = v.x), (where[2 * i + 1] = v.z)));
+  return about;
+}
 const fwd = new THREE.Vector3();
 // Whatever is not of the simulation and stands or drives about all the same: vehicles that players left or steer (js/play/vehicles.js).
 // f(show, eye, dt) is asked every frame and calls show(model, d2, x, y, z, heading, colour, variant + 8 * tone, pitch, roll, spin, flags + seed,
@@ -348,6 +431,7 @@ export function update(dt, eye) {
   camera.updateMatrixWorld();
   camera.getWorldDirection(fwd);
   frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  frustum.planes.forEach((p, i) => sides.set([p.normal.x, p.normal.y, p.normal.z, p.constant], 4 * i));
   fleet.begin();
   // two passes, so that the vehicles close enough for shadows and pools come first in the shared list
   const R2 = reach * reach,
@@ -366,11 +450,13 @@ export function update(dt, eye) {
     const d2 = (v.x - eye.x) ** 2 + (v.y + eye.z) ** 2;
     if (d2 <= R2) near[d2 < bands[0][1] ? 0 : d2 < bands[1][1] ? 1 : 2].push(v);
   }
-  for (const P of parked.values())
-    for (const v of P) {
-      const d2 = (v.x - eye.x) ** 2 + (v.z - eye.z) ** 2;
-      if (d2 < bands[1][1]) still[d2 < bands[0][1] ? 0 : 1].push(v);
-    }
+  const stood = around(eye);
+  for (let i = 0; i < stood.length; i++) {
+    const dx = where[2 * i] - eye.x,
+      dz = where[2 * i + 1] - eye.z,
+      d2 = dx * dx + dz * dz;
+    if (d2 < 230400) still[d2 < 40000 ? 0 : 1].push(stood[i]);
+  }
   for (let b = 0; b < 3; b++) {
     const b0 = bands[b][0];
     for (const v of near[b]) {
@@ -384,9 +470,7 @@ export function update(dt, eye) {
         id = lights.KIND[k];
       const h = (v.h + v.rh) / 2,
         y = h + tarmac(cx, cy, h);
-      ball.center.set(cx, y, -cy);
-      ball.radius = d2 < 3600 ? 30 : 9;
-      if (!frustum.intersectsSphere(ball)) continue;
+      if (!inView(cx, y, -cy, d2 < 3600 ? 30 : 9)) continue;
       const slope = (v.h - v.rh) / v.wb,
         dy = y - eye.y,
         moto = v.k === 'moto',
@@ -427,9 +511,7 @@ export function update(dt, eye) {
           ez = v.z - eye.z,
           d2 = ex * ex + ez * ez;
         const y = (v.y ??= tarmac(v.x, -v.z, 0));
-        ball.center.set(v.x, y + 1, v.z);
-        ball.radius = 9;
-        if (!frustum.intersectsSphere(ball)) continue;
+        if (!inView(v.x, y + 1, v.z, 9)) continue;
         const k = (v.m ??= modelOf(v.k, v.vr, v.tone, v.sd)),
           id = lights.KIND[k],
           fl = 16 + v.sd + (v.fl || 0); // sixteen: nobody inside

@@ -1,5 +1,5 @@
 // A phone in the hand: the page as a visitor opens it, on an emulated iPhone, played with fingers, step by step, by somebody who looks at each picture.
-//   node tools/dev/eyes/phone.mjs CHECKOUT NAME [side] [--port 8899] [--query "at=..."]     stays open; then, as often as you like:
+//   node tools/dev/eyes/phone.mjs CHECKOUT|work/dist-NAME NAME [side] [--port 8899] [--query "at=..."]     stays open; then, as often as you like:
 //   curl -s localhost:8899 -d '["tap #id", "tap 195,400", "down 1 80,520", "move 1 80,470", "run 3", "up 1", "shot"]'      -> what happened, one line each
 //   tap: a finger for 0.1 s on a css selector, on "text=..." or on a point. down / move / up FINGER x,y: a thumb that stays. run S: so many seconds of the
 //   game. shot: $THAI/shots/NAME-n.png. js CODE: what it returns. small: buttons under 44 points, or lying over each other. quit
@@ -37,10 +37,10 @@ await p.route(/fonts\.googleapis/, (r) => r.fulfill({ status: 302, headers: { lo
 await p.route(/\/js\/main\.js/, async (r) => {
   const res = await r.fetch(),
     code = await res.text(),
-    blind = code.replace(
-      'E.frame(dt, C.t, C.d);\n  };\n  if (still)',
-      'if (!window.BLIND) E.frame(dt, C.t, C.d);\n  };\n  if (still)',
-    );
+    blind = code
+      .replace('E.frame(dt, C.t, C.d);\n  };\n  if (still)', 'if (!window.BLIND) E.frame(dt, C.t, C.d);\n  };\n  if (still)')
+      // the same place in a packed page: ...Tr.update(a,E.camera.position),frame(a,C.t,C.d)}
+      .replace(/(\.position\)),([\w$]+(?:\.frame)?\((\w+),([\w$]+)\.t,\4\.d\))\}/, '$1,window.BLIND||$2}');
   if (blind === code) throw new Error('js/main.js looks different now');
   r.fulfill({ response: res, body: blind });
 });
@@ -69,17 +69,28 @@ const loaded = p
   .waitForFunction(() => document.querySelector('#load')?.classList.contains('done') || !document.querySelector('#load'), null, {
     timeout: 900000,
   })
-  .then(() => p.evaluate(() => ((window.TIMED = true), (window.PLAY = 0))))
+  .then(() =>
+    p.evaluate(() => {
+      window.TIMED = true;
+      window.PLAY = 0;
+    }),
+  )
   .then(() => console.log(sec(), 'on show'));
 const touch = (type) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(fingers).map(([id, [X, Y]]) => ({ x: X, y: Y, id: +id })) }), // prettier-ignore
+  // the browser lifts the finger that is named; one that is merely missing from the list stays down until the last one goes
+  lift = (id) => {
+    const at = fingers[id];
+    delete fingers[id];
+    return cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: Object.keys(fingers).length ? [{ x: at[0], y: at[1], id: +id }] : [] }); // prettier-ignore
+  },
   go = async (s, draw = 0) => {
     const n = Math.max(1, Math.round(s * 30));
     await p.evaluate(([n, d]) => ((window.BLIND = !d), go(n)), [n, draw]);
   },
   state = () =>
     p.evaluate(async () => {
-      const { play } = await import(new URL('js/play/index.js', document.baseURI).href),
+      const play = window.B?.mods?.play?.play ?? (await import(new URL('js/play/index.js', document.baseURI).href)).play,
         f = (v) => +(+v).toFixed(1);
       return JSON.stringify({ mode: play.mode, ride: play.ride?.name?.en || play.ride?.id, at: [play.me.x, play.me.y, play.me.z].map(f), yaw: Math.round(play.me.yaw * 57.3), v: f(play.me.speed ?? Math.hypot(play.me.vx || 0, play.me.vz || 0)), offer: play.offer?.id, body: document.body.className }); // prettier-ignore
     });
@@ -87,11 +98,11 @@ async function face(aim) {
   let d;
   for (let k = 0; k < 4; k++) {
     const q = await p.evaluate(async ([X, Z]) => {
-      const { play } = await import(new URL('js/play/index.js', document.baseURI).href),
-        c = await import(new URL('js/play/camera.js', document.baseURI).href),
+      const play = window.B?.mods?.play?.play ?? (await import(new URL('js/play/index.js', document.baseURI).href)).play,
+        c = window.B.E.camera.matrixWorld.elements,
         dx = X - play.me.x,
         dz = Z - play.me.z,
-        off = Math.atan2(dx, -dz) - c.view.yaw;
+        off = Math.atan2(dx, -dz) - Math.atan2(-c[8], c[10]);
       return [Math.hypot(dx, dz), (Math.atan2(Math.sin(off), Math.cos(off)) * 180) / Math.PI];
     }, aim);
     d = q[0];
@@ -135,8 +146,7 @@ async function one(cmd) {
     fingers[9] = at;
     await touch('touchStart');
     await go(0.1);
-    delete fingers[9];
-    await touch(Object.keys(fingers).length ? 'touchMove' : 'touchEnd');
+    await lift(9);
     await go(0.1);
     return `at ${at.map(Math.round)} -> ${hit}`;
   }
@@ -236,7 +246,7 @@ async function one(cmd) {
       if (go_ && held !== 'gas') ((fingers[2] = gas), await touch('touchStart'), (held = 'gas'));
       else if (stop && held !== 'back')
         ((fingers[2] = await pad('back')), await touch(held ? 'touchMove' : 'touchStart'), (held = 'back'));
-      else if (!go_ && !stop && held) (delete fingers[2], await touch('touchMove'), (held = false));
+      else if (!go_ && !stop && held) (await lift(2), await touch('touchMove'), (held = false));
       else await touch('touchMove');
       await go(0.2);
       if (least < 12) break;
@@ -245,8 +255,7 @@ async function one(cmd) {
     await one('up 1');
     return `${least.toFixed(0)} m from the end of the way, ` + (await state());
   }
-  if (what === 'up')
-    return (delete fingers[rest], await touch(Object.keys(fingers).length ? 'touchMove' : 'touchEnd'), await go(0.05), 'up');
+  if (what === 'up') return (fingers[rest] && (await lift(rest)), await go(0.05), 'up');
   if (what === 'small')
     return p.evaluate(() => {
       const L = [...document.querySelectorAll('button,a,input,select,[role=button],[role=option]')]

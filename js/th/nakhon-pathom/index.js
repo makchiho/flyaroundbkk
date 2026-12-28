@@ -46,17 +46,17 @@ export function build(P) {
     const drum = (r, y0, y1) => g.ink('wash', WHITE, { age: 0.5, glow: 0.5 }).round([[r + 0.5, y0], [r + 0.5, y0 + 0.4], [r + 0.15, y0 + 0.6], [r, y0 + 0.7], [r, y1 - 0.45], [r + 0.2, y1 - 0.25], [r + 0.2, y1], [r - 0.6, y1]], seg); // prettier-ignore
     drum(TERRACE, 0, LOW);
     drum(COURT, LOW, HIGH);
-    g.ink('slabs', 0xb9b0a0, { age: 0.4 }).flat(ring(TERRACE, seg), LOW, { holes: [ring(COURT - 1, seg)] });
-    g.ink('slabs', 0xc4bbaa, { age: 0.35 }).flat(ring(COURT, seg), HIGH, { holes: [ring(FOOT - 1, seg)] });
+    g.ink('slabs', 0xb9b0a0, { age: 0.4 }).flat(ring(TERRACE, seg), LOW + 0.01, { holes: [ring(COURT - 1, seg)] });
+    g.ink('slabs', 0xc4bbaa, { age: 0.35 }).flat(ring(COURT, seg), HIGH + 0.01, { holes: [ring(FOOT - 1, seg)] });
     for (const a of SIDES)
       g.at(0, 0, 0, a, 1, (g) => {
         // the upper floor comes forward before each hall
         g.ink('wash', WHITE, { age: 0.5, glow: 0.5 }).box(0, LOW, 71, 21, HIGH - LOW, 10, { no: 'Y' });
-        g.ink('slabs', 0xc4bbaa, { age: 0.35 }).flat([[-10.5, 66], [-10.5, 76], [10.5, 76], [10.5, 66]], HIGH + 0.01); // prettier-ignore
+        g.ink('slabs', 0xc4bbaa, { age: 0.35 }).flat([[-10.5, 66], [-10.5, 76], [10.5, 76], [10.5, 66]], HIGH + 0.02); // prettier-ignore
       });
     // the block of the great stair
     g.ink('wash', WHITE, { age: 0.5, glow: 0.5 }).box(0, 0, 90, 36, LOW, 16, { no: 'Y' });
-    g.ink('slabs', 0xb9b0a0, { age: 0.4 }).flat([[-18, 83], [-18, 98], [18, 98], [18, 83]], LOW + 0.01); // prettier-ignore
+    g.ink('slabs', 0xb9b0a0, { age: 0.4 }).flat([[-18, 83], [-18, 98], [18, 98], [18, 83]], LOW + 0.02); // prettier-ignore
   });
   // the great stair in the north, and one on every other side: a part for each, for nobody sees two of them from near
   for (const a of SIDES)
@@ -147,8 +147,12 @@ export function build(P) {
       urn(g.push().move(0, 0.04, 1.7), 0.55);
       g.pop();
     });
-    for (const s of [1, -1]) g.at(s * 31, 0, 92, s * -20, 1, (g) => sala(g, { w: 4.4, l: 6, roof: { colour: ROOF } }));
   });
+  // open halls beside the stair, a part each: from the avenue nobody sees the scrolls in their gables
+  for (const s of [1, -1])
+    P.part('open hall ' + (s > 0 ? 'east' : 'west'), { near: 80, close: 18 }, (g) =>
+      g.at(s * 31, 0, 92, s * -20, 1, (g) => sala(g, { w: 4.4, l: 6, roof: { colour: ROOF } })),
+    );
   P.lamp(0, 2.4, 110, 0.8, 0xffd090, { spark: false });
   for (const [x, z] of [[-20, 107], [20, 107], [-26, 114], [26, 114]]) P.lamp(x, 2.2, z, 0.6, 0xffe0b0); // prettier-ignore
   // ---- life ----

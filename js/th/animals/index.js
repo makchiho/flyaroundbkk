@@ -22,11 +22,13 @@ import * as swarm from './swarm.js';
 import * as reef from './reef.js';
 import { grown } from './stones.js';
 import { colony, moved } from './cave.js';
+import { gulls } from './gulls.js';
 import * as deep from './deep.js';
 import * as smoke from './smoke.js';
 import { trees } from './woods.js';
 import { guest, puppet as led } from './guests.js';
 import * as pieces from './pieces.js';
+import * as sleeper from './sleeper.js';
 import * as spray from './spray.js';
 import { attend } from './keepers.js';
 import { FROM, TO } from './bath.js';
@@ -66,6 +68,7 @@ const c = {
   say,
   calm: true,
   cool: false,
+  seen: show.seen,
 };
 
 // what is over a spot, within four metres
@@ -85,9 +88,13 @@ function snatch(b) {
 
 // ---- squares ----
 const reach = () => (phone() ? 480 : 900);
+const waits = new Map(); // squares of which nothing is known yet -> when they are asked for again
+let settled = null; // where the eye was when all round it was known
 function look(eye) {
-  const [E0, N0] = toCountry(eye.x, eye.z),
-    R = land.on && !flat(eye.x, eye.z) ? reach() : 300,
+  const [E0, N0] = toCountry(eye.x, eye.z);
+  if (settled && land.on === settled[2] && hypot(E0 - settled[0], N0 - settled[1]) < 16) return;
+  settled = null;
+  const R = land.on && !flat(eye.x, eye.z) ? reach() : 300,
     n = Math.ceil(R / SIDE),
     i0 = floor(E0 / SIDE),
     j0 = floor(N0 / SIDE),
@@ -98,8 +105,10 @@ function look(eye) {
     for (let j = j0 - n; j <= j0 + n; j++) {
       const d = away(i, j),
         q = squares.get(`${i},${j}`);
-      if (d < R && (!q || (!q.firm && d < 330))) list.push([d, i, j]);
+      if (d < R && (!q || (!q.firm && d < 330)) && !(waits.get(`${i},${j}`) > tick)) list.push([d, i, j]);
     }
+  if (!list.length && !queued && !waits.size) settled = [E0, N0, land.on];
+  if (waits.size && tick % 200 === 1) for (const [k, t] of waits) if (t <= tick) waits.delete(k);
   list.sort((a, b) => a[0] - b[0]);
   for (const [, i, j] of list) {
     if (queued > 5) break;
@@ -109,7 +118,10 @@ function look(eye) {
       firm = known(sx, sz, SIDE * 0.6),
       k = `${i},${j}`,
       q = squares.get(k);
-    if (q ? !firm : !firm && !(land.on && land.ready(sx, sz) && !flat(sx, sz))) continue; // in the old city only the streets know what is there
+    if (q ? !firm : !firm && !(land.on && land.ready(sx, sz) && !flat(sx, sz))) {
+      if (away(i, j) > 200) waits.set(k, tick + 50 + ((i * 7 + j * 13) & 31)); // those at hand are asked for every time
+      continue;
+    } // in the old city only the streets know what is there
     queued++;
     later(() => {
       queued--;
@@ -127,6 +139,7 @@ function middle(h) {
   h.x = x;
   h.z = z;
   h.y = land.at(x, z);
+  h.skip = 0;
 }
 const release = (h) => {
   h.beasts = null;
@@ -281,7 +294,8 @@ function meet(dt, eye) {
     cars.length = 0;
     asking = true;
     try {
-      for (const f of play.movers) f(walks ? me.x : eye.x, walks ? me.z : eye.z, 70, cars);
+      // nobody there who would mind: the traffic is not asked
+      if (close < 110) for (const f of play.movers) f(walks ? me.x : eye.x, walks ? me.z : eye.z, 70, cars);
     } finally {
       asking = false;
     }
@@ -320,7 +334,9 @@ function body(b, px, dt) {
     air = (b.act === 'fly' && b.h.K.flies) || b.swims || b.climbs > 0;
   pose.set(b.q);
   if (feet && !air) {
-    const ground = big && !(b.I.h > 0.05) && !b.aboard ? (x, z) => b.floor(x, z, w) : b.plane();
+    const own = big && !(b.I.h > 0.05) && !b.aboard,
+      ground = own ? (x, z) => b.floor(x, z, w) : b.plane();
+    ground.dear = own; // a foot that stands asks for it only now and then
     if (b.body.flew) feet.put(b.x / s, b.y / s, b.z / s, b.yaw, ground); // each foot on its own piece of ground
     feet.step(dt, b.x / s, b.y / s, b.z / s, b.yaw, b.v / s, b.w, ground, pose);
     if (big && b.kind !== 'chick')
@@ -330,7 +346,10 @@ function body(b, px, dt) {
   }
   if (b.body) b.body.flew = air;
   // the tail hangs down behind who sits on an edge, and lies behind who sits in the middle of a floor
-  rig.over = b.I.h > 0.15 && (!b.h.jumps || b.y - w.ground(b.x - cos(b.yaw) * 0.4, b.z + sin(b.yaw) * 0.4, b.y - 1) > 0.15);
+  if (!(b.I.h > 0.15)) rig.over = false;
+  else if (!b.h.jumps) rig.over = true;
+  else if (b.edge !== b.x + b.z + b.yaw || (tick + b.m) % 32 === 0)
+    ((b.edge = b.x + b.z + b.yaw), (rig.over = b.y - w.ground(b.x - cos(b.yaw) * 0.4, b.z + sin(b.yaw) * 0.4, b.y - 1) > 0.15));
   rig.solve(pose, b.yaw, b.act === 'fly' ? 0 : b.slope, b.act === 'fly' ? 0 : b.lean, feet && !air ? feet.rel : null, r[0], r[1]);
   for (let i = 0; i < 12; i++) F[i] = rig.legs[floor(i / 3)]?.D?.[i % 3] ?? 9;
   A.x = b.x;
@@ -615,18 +634,26 @@ function runners(h, dt) {
     b.pose(c, b.act, false);
     stat.live++;
     const px = show.size(b.B, b.x, b.y, b.z, b.scale);
-    if (abs(px) > 5) cand.push([abs(px), px, b]);
+    if (abs(px) > 5) ((b.px = px), cand.push(b));
   }
 }
 
 // ---- a frame ----
-const cand = [];
+const cand = [],
+  heavy = []; // large ones near by, in the picture or not: people and cars must not go through them
+let travel = 0, // metres the eye has gone
+  close = 1e9; // how far the nearest animal is that minds the traffic
+const last = { x: 0, y: 0, z: 0 };
+// who treads so heavily that one hears it behind one's back
+const heard = (b) => (B_HEAVY.has(b.kind) && b.v > 0 && b.d < 25 ? -14 : 0);
 function live(h, dt) {
+  if (h.d < close) close = h.d;
   const slow = h.d > 60 + 30 * h.K.r ? 3 : 1,
     thrifty = phone();
   for (const b of h.beasts) {
     // on a phone those that are small on the screen, or out of it, think every other time
-    if ((tick + b.m) % (slow < 2 && thrifty && b.near < 90 ? 2 : slow) === 0 || !b.here) {
+    // and whoever is out of the picture, its shadow too, ten times a second
+    if (!b.here || (b.near ? (tick + b.m) % (slow < 2 && thrifty && b.near < 90 ? 2 : slow) === 0 : (b.owed || 0) + dt > 0.099)) {
       c.dt = min(0.1, b.owed || dt);
       b.owed = 0;
       b.step(c, h.d > 25 + 14 * KINDS[b.kind].size);
@@ -634,24 +661,27 @@ function live(h, dt) {
     b.owed = (b.owed || 0) + dt;
     stat.live++;
     if (b.gone && b.h.lead) continue;
-    const px = show.size(b.B, b.x, b.y, b.z, b.scale);
+    const px = show.size(b.B, b.x, b.y, b.z, b.scale, b.act === 'fly' ? 8 : b.I.h || 0) || heard(b);
     b.near = px;
     if (b.gone) continue;
+    if (h.K.big && b.d < 160) heavy.push(b);
     if (!px || abs(px) < 5) {
       if (px > 1.2 && SMALL.has(b.kind)) small(b);
       continue;
     }
     // a heron is all neck and legs: it keeps its own body for longer
     if (abs(px) < (b.kind === 'egret' ? 20 : 42) && SMALL.has(b.kind)) small(b);
-    else cand.push([abs(px), px, b]);
+    else ((b.px = px), cand.push(b));
   }
 }
 function herd(h, eye, dt) {
+  // too far off, and the eye has not come far enough since to change that
+  if (h.skip > travel) return;
   const { K } = h;
   h.d = hypot(h.x - eye.x, h.z - eye.z, max(0, eye.y - h.y) * 0.8);
   // those on walls hang wherever there is a wall, up to forty metres from the middle
   const far = K.wall ? 60 : K.sight * (phone() ? 0.6 : 1) + (K.roam || 0);
-  if (h.d > far) return void (h.beasts && release(h));
+  if (h.d > far) return void ((h.skip = travel + h.d - far), h.beasts && release(h));
   const seen = K.seen ? K.seen(c.hour, c.x, h.seed) : true;
   if (K.air) {
     if (h.id === 'swallow' && c.cool && (h.d < 200 || h.throng)) strung(h, 60);
@@ -748,7 +778,7 @@ export function init(ctx) {
   show.init();
   pieces.init();
   spray.init();
-  swarm.init();
+  swarm.init(show.seen);
   on = true;
   // large animals are in the way of people and vehicles
   play.movers.push((x, z, r, out) => {
@@ -800,18 +830,21 @@ export function update(dt, eye) {
   stat.live = stat.bodies = stat.small = 0;
   tick++;
   since += dt;
+  travel += hypot(eye.x - last.x, eye.y - last.y, eye.z - last.z);
+  ((last.x = eye.x), (last.y = eye.y), (last.z = eye.z));
   c.T = hold.t ?? clock.time();
   c.hour = E.hour;
   c.x.rain = weather.now.rain ?? 0;
   c.x.wet = weather.now.wet ?? 0;
   const m = clock.date().month;
   c.cool = m >= 10 || m <= 3;
-  plans = 2;
+  plans = 1; // looking for places takes milliseconds in a dense quarter: one herd a frame
   if (over > 1300) {
     deep.own.on = false;
     smoke.begin();
     smoke.end(stat);
     if (squares.size) (squares.forEach((q) => q.herds.forEach(release)), squares.clear());
+    settled = null;
     (show.begin(E.camera), show.end(), swarm.begin(E.camera), swarm.end());
     return;
   }
@@ -819,9 +852,11 @@ export function update(dt, eye) {
   meet(dt, eye);
   show.begin(E.camera);
   pieces.begin(E.camera);
+  sleeper.begin(E.camera);
   spray.begin(E.camera);
   swarm.begin(E.camera);
-  cand.length = 0;
+  cand.length = heavy.length = 0;
+  close = 1e9;
   for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
   if (escorts) {
     const near = escorts.lead ? 1 : -1;
@@ -836,14 +871,14 @@ export function update(dt, eye) {
     if (h.d > 260 && (!g.follows || !g.goal)) continue;
     live(h, min(dt, 0.1));
   }
-  cand.sort((a, b) => b[0] - a[0]);
-  for (const [, px, b] of cand) if (!body(b, px, min(dt, 0.1)) && SMALL.has(b.kind)) small(b);
+  cand.sort((a, b) => abs(b.px) - abs(a.px));
+  for (const b of cand) if (!body(b, b.px, min(dt, 0.1)) && SMALL.has(b.kind)) small(b);
   smoke.begin();
   const now_ = c; // the hour of the clock
   for (const s of spots ?? []) {
     if (s.kind === 'bats' && s.d < 5000 && flocks.leaving(c.hour) > 0) {
       if (s.to) wander(s, min(dt, 0.1));
-      smoke.put(s, c.T, flocks.leaving(c.hour), E.camera, E.renderer.domElement.height);
+      if (smoke.inView(s, show.seen)) smoke.put(s, c.T, flocks.leaving(c.hour), E.camera, E.renderer.domElement.height);
       if (s.d < 400) flocks.stream(s, c, swarm.fly, phone() ? 120 : 320);
     }
     if (s.kind === 'foxes' && s.d < 1500) {
@@ -861,7 +896,8 @@ export function update(dt, eye) {
       if (r) (swarm.roost(s, r, c.T), flocks.sitters(s, r, c.T, swarm.fly, eye));
     }
   }
-  colony(eye, c.hour, c.T, w.scene, swarm.fly, overhead);
+    colony(eye, c.hour, c.T, w.scene, swarm.fly, overhead, sleeper.put);
+    if (land.on) gulls(c, swarm.fly, w.scene, eye, phone() ? 420 : 1700);
   if ((c.hour > 18.4 || c.hour < 5.6) && c.x.rain < 0.2 && over < 40) {
     if (tick % 45 === 2) bulbs = lamps(eye.x, eye.z, 28, 5);
     flocks.moths(bulbs, c, swarm.fly);
@@ -870,12 +906,13 @@ export function update(dt, eye) {
   deep.look(eye, c.T, w);
   show.end();
   pieces.end();
+  sleeper.end();
   spray.end(c.T);
   if (tick % 30 === 7) bathers();
   swarm.end();
   // whom the traffic has to wait for
   large.length = 0;
-  for (const [, , b] of cand) if (b.h.K.big && b.d < 160) large.push(b);
+  for (const b of heavy.sort((a, b) => a.d - b.d)) large.push(b);
   if (Tr?.sim?.guests) {
     for (const g of guests.splice(0)) Tr.sim.guests.splice(Tr.sim.guests.indexOf(g), 1);
     for (const b of large.slice(0, 12)) {
@@ -886,8 +923,8 @@ export function update(dt, eye) {
   }
   stat.squares = squares.size;
   stat.small = swarm.stat.flying + swarm.stat.swimming;
-  stat.tris = spray.stat.tris + pieces.stat.tris + show.stat.tris + swarm.stat.tris + reef.stat.tris;
-  stat.calls = spray.stat.calls + pieces.stat.calls + show.stat.calls + swarm.stat.calls + reef.stat.calls;
+  stat.tris = spray.stat.tris + pieces.stat.tris + sleeper.stat.tris + show.stat.tris + swarm.stat.tris + reef.stat.tris;
+  stat.calls = spray.stat.calls + pieces.stat.calls + sleeper.stat.calls + show.stat.calls + swarm.stat.calls + reef.stat.calls;
   smoke.end(stat);
   const ms = performance.now() - t0;
   stat.ms += (ms - stat.ms) * 0.05;

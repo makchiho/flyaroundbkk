@@ -167,7 +167,7 @@ function bank(P, lots, here, tables) {
     const n = Math.ceil(Q.long / [16, 6, 6][g.level]), c = (i, o, h) => on((i * Q.long) / n, o, h).slice(0, 3); // prettier-ignore
     for (let i = 0; i < n; i++) {
       const a = (i * Q.long) / n, b = ((i + 1) * Q.long) / n; // prettier-ignore
-      g.ink('slabs', 0xb8aa94, { age: 0.5 }).quad(c(i, -W), c(i, W), c(i + 1, W), c(i + 1, -W), { U: [[-W, a], [W, a], [W, b], [-W, b]] }); // prettier-ignore
+      g.ink('slabs', 0xb8aa94, { age: 0.5 }).quad(c(i, -W, 0.01), c(i, W, 0.01), c(i + 1, W, 0.01), c(i + 1, -W, 0.01), { U: [[-W, a], [W, a], [W, b], [-W, b]] }); // prettier-ignore
       if (!g.level) continue;
       g.ink('granite', undefined, { age: 0.4 }).quad(c(i, W, 0.05), c(i, W + 0.15, 0.05), c(i + 1, W + 0.15, 0.05), c(i + 1, W, 0.05)).quad(c(i, W + 0.15, -0.5), c(i + 1, W + 0.15, -0.5), c(i + 1, W + 0.15, 0.05), c(i, W + 0.15, 0.05)); // prettier-ignore
     }
@@ -190,7 +190,7 @@ function bank(P, lots, here, tables) {
   P.copies('railing', { near: 70, close: 10, solid: true }, (g) => {
     g.ink('wash', 0xe8e4d8, { age: 0.5 }).box(0, 0.92, 0, 3, 0.11, 0.17).box(0, 0.1, 0, 3, 0.1, 0.14).box(-1.5, 0, 0, 0.24, 1.12, 0.24);
     if (g.fine) for (let i = 0; i < 10; i++) g.push().move(-1.2 + i * 0.27, 0.2, 0).round([[0.045, 0], [0.075, 0.2], [0.035, 0.5], [0.055, 0.72]], g.close ? 8 : 5).pop(); // prettier-ignore
-    else g.box(0, 0.2, 0, 2.8, 0.72, 0.05);
+    else g.box(0, 0.2, 0, 2.8, 0.72, 0.05, { no: 'xXyY' }); // its edges lie in the beams and posts
   }, rail); // prettier-ignore
   P.copies('lamp posts', { near: 90, close: 10 }, (g) => {
     g.ink('metal', 0x2c3230).round([[0.14, 0], [0.12, 0.35], [0.055, 0.5], [0.045, 3.3]], g.sides(9, 5)).tube([[0, 3.25, 0, 0.03], [0, 3.55, 0.15, 0.03], [0, 3.5, 0.5, 0.025]], 5, { smooth: 3 }); // prettier-ignore

@@ -5,6 +5,7 @@
 //   cut(R)           share 0..1 of the way along the ray R at which it is met, or 1
 //   box()            [x0, z0, x1, z1] in plan, and near(x0, z0, x1, z1): does it reach into that square?
 // No three.js here: this runs in Node as well.
+import { len, len3 } from './len.js';
 export const NONE = -1e9;
 const FLAT = (n) => ((n[0] = 0), (n[1] = 1), (n[2] = 0));
 const PARAPET = 0.22; // its thickness
@@ -17,13 +18,44 @@ const reaches = (ax, az, bx, bz, wide, x0, z0, x1, z1) => {
     dz = bz - az,
     l = dx * dx + dz * dz,
     t = l ? Math.max(0, Math.min(1, ((cx - ax) * dx + (cz - az) * dz) / l)) : 0;
-  return Math.hypot(ax + dx * t - cx, az + dz * t - cz) < wide + (x1 - x0) * 0.7072;
+  return len(ax + dx * t - cx, az + dz * t - cz) < wide + (x1 - x0) * 0.7072;
 };
-const span = (X, Z, h = 0) => [Math.min(...X) - h, Math.min(...Z) - h, Math.max(...X) + h, Math.max(...Z) + h];
+const span = (X, Z, h = 0) => {
+  let [a, b, c, d] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < X.length; i++) {
+    if (X[i] < a) a = X[i];
+    if (X[i] > c) c = X[i];
+    if (Z[i] < b) b = Z[i];
+    if (Z[i] > d) d = Z[i];
+  }
+  return [a - h, b - h, c + h, d + h];
+};
+// There are up to ninety thousand of them, and an object of its own for each of their numbers would be most of what they weigh. So those numbers lie one
+// after the other in long arrays, exact as before, and a shape knows where its own begin: d[o], d[o + 1] ... A long array goes with the last shape in it
+let shelf = new Float64Array(0),
+  taken = 0;
+function store(shape, n) {
+  if (taken + n > shelf.length) ((shelf = new Float64Array(1024)), (taken = 0));
+  shape.d = shelf;
+  shape.o = taken;
+  taken += n;
+}
+const numbers = (type, names) =>
+  names.forEach((name, i) =>
+    Object.defineProperty(type.prototype, name, {
+      get() {
+        return this.d[this.o + i];
+      },
+      set(v) {
+        this.d[this.o + i] = v;
+      },
+    }),
+  );
 // A house, a stall, a parked car: length 2 hl along (c, -s), width 2 hw along (s, c).
 // rise: a pitched roof above y1 with its ridge along the length; rail: height of a parapet round the roof; lean: a roof cut at a slant
 export class Box {
   constructor(x, z, yaw, hl, hw, y0, y1, kind = 'concrete', rise = 0, rail = 0, lean = 0) {
+    store(this, 11);
     this.x = x;
     this.z = z;
     this.c = Math.cos(yaw);
@@ -68,13 +100,13 @@ export class Box {
     if (this.rise) {
       const w = (x - this.x) * this.s + (z - this.z) * this.c,
         k = (this.rise / this.hw) * Math.sign(w),
-        l = 1 / Math.hypot(1, k);
+        l = 1 / len(1, k);
       n[0] = this.s * k * l;
       n[1] = l;
       n[2] = this.c * k * l;
     } else if (this.lean) {
       const k = -this.lean / (2 * this.hl),
-        l = 1 / Math.hypot(1, k);
+        l = 1 / len(1, k);
       n[0] = this.c * k * l;
       n[1] = l;
       n[2] = -this.s * k * l;
@@ -110,7 +142,7 @@ export class Box {
       else w = Math.sign(w || 1) * (this.hw + r);
     } else if (a <= 0 && b <= 0) {
       // round a corner
-      const d = Math.hypot(a, b);
+      const d = len(a, b);
       if (d >= r - TOUCH) return false;
       const k = d > 1e-6 ? r / d : 1;
       u = Math.sign(u) * (this.hl - a * k);
@@ -130,10 +162,10 @@ export class Box {
       dw = R.dx * this.s + R.dz * this.c;
     let a = 0,
       b = 1;
-    for (const [q, d, half] of [
-      [u, du, this.hl],
-      [w, dw, this.hw],
-    ]) {
+    for (let i = 0; i < 2; i++) {
+      const q = i ? w : u,
+        d = i ? dw : du,
+        half = i ? this.hw : this.hl;
       if (Math.abs(d) < 1e-9) {
         if (Math.abs(q) > half) return 1;
         continue;
@@ -163,6 +195,7 @@ export class Box {
     return a > 1e-4 ? a : 1; // from the inside it does not count
   }
 }
+numbers(Box, ['x', 'z', 'c', 's', 'hl', 'hw', 'y0', 'y1', 'rise', 'rail', 'lean']);
 // A building with any outline: edges in no particular order, holes included, straight up from y0 to y1
 export class Outline {
   constructor(E, y0, y1, kind = 'concrete') {
@@ -239,7 +272,7 @@ export class Outline {
     if (!q && best >= r - TOUCH) return false;
     if (best < 1e-6) {
       // exactly on the wall: to the side that is outside
-      const l = Math.hypot(ex, ez) || 1,
+      const l = len(ex, ez) || 1,
         nx = ez / l,
         nz = -ex / l,
         s = this.holds(x + nx * 0.01, z + nz * 0.01) ? -1 : 1;
@@ -287,6 +320,7 @@ function crossing(R, ax, az, bx, bz) {
 // A thin wall, railing or bank from a to b; bottom and top may differ between its ends. Pushes away on either side.
 export class Wall {
   constructor(ax, az, bx, bz, a0, a1, b0 = a0, b1 = a1, half = 0.05, kind = 'concrete') {
+    store(this, 9);
     this.ax = ax;
     this.az = az;
     this.bx = bx;
@@ -327,12 +361,12 @@ export class Wall {
     if (top <= y || this.a0 + (this.b0 - this.a0) * t >= y + h) return false;
     let u = P.x - this.ax - dx * t,
       w = P.z - this.az - dz * t,
-      d = Math.hypot(u, w);
+      d = len(u, w);
     r += this.half;
     if (d >= r - TOUCH) return false;
     if (this.of && this.of.joined(this.ax + dx * t, this.az + dz * t, top - 1)) return false;
     if (d < 1e-6) {
-      d = Math.hypot(dx, dz) || 1;
+      d = len(dx, dz) || 1;
       u = dz;
       w = -dx;
     }
@@ -347,6 +381,7 @@ export class Wall {
     return y > this.a0 + (this.b0 - this.a0) * along && y < this.a1 + (this.b1 - this.a1) * along ? t : 1;
   }
 }
+numbers(Wall, ['ax', 'az', 'bx', 'bz', 'a0', 'a1', 'b0', 'b1', 'half']);
 // A round thing that stands upright: trunk, lamp post, pier of a viaduct
 export class Post {
   constructor(x, z, r, y0, y1, kind = 'concrete') {
@@ -367,7 +402,7 @@ export class Post {
     return dx * dx + dz * dz <= this.r * this.r;
   }
   top(x, z, lim) {
-    return this.r > 0.2 && this.y1 <= lim && Math.hypot(x - this.x, z - this.z) < this.r ? this.y1 : NONE;
+    return this.r > 0.2 && this.y1 <= lim && len(x - this.x, z - this.z) < this.r ? this.y1 : NONE;
   }
   up(x, z, n) {
     FLAT(n);
@@ -376,7 +411,7 @@ export class Post {
     if (this.y1 <= y || this.y0 >= y + h) return false;
     const u = P.x - this.x,
       w = P.z - this.z,
-      d = Math.hypot(u, w);
+      d = len(u, w);
     r += this.r;
     if (d >= r - TOUCH) return false;
     if (d < 1e-6) P.x += r;
@@ -424,7 +459,7 @@ export class Deck {
   }
   near(x0, z0, x1, z1) {
     const q = this.q,
-      w = Math.max(Math.hypot(q[0] - q[6], q[1] - q[7]), Math.hypot(q[2] - q[4], q[3] - q[5])) / 2;
+      w = Math.max(len(q[0] - q[6], q[1] - q[7]), len(q[2] - q[4], q[3] - q[5])) / 2;
     return reaches(this.ax, this.az, this.bx, this.bz, w, x0, z0, x1, z1);
   }
   // inside, and at least `inset` from its long sides
@@ -437,7 +472,7 @@ export class Deck {
         ez = q[j + 1] - q[i + 1],
         c = ex * (z - q[i + 1]) - ez * (x - q[i]);
       if (!sign) sign = (q[4] - q[0]) * (q[7] - q[3]) - (q[5] - q[1]) * (q[6] - q[2]) > 0 ? 1 : -1;
-      if (c * sign < (i === 0 || i === 4 ? inset * Math.hypot(ex, ez) : -1e-6)) return false;
+      if (c * sign < (i === 0 || i === 4 ? inset * len(ex, ez) : -1e-6)) return false;
     }
     return true;
   }
@@ -463,7 +498,7 @@ export class Deck {
     const dx = this.bx - this.ax,
       dz = this.bz - this.az,
       k = -(this.by - this.ay) / (dx * dx + dz * dz || 1),
-      m = 1 / Math.hypot(dx * k, 1, dz * k);
+      m = 1 / len3(dx * k, 1, dz * k);
     n[0] = dx * k * m;
     n[1] = m;
     n[2] = dz * k * m;
@@ -476,7 +511,7 @@ export class Deck {
     if (y > top - 0.5 || y + h <= low) return false;
     const dx = this.bx - this.ax,
       dz = this.bz - this.az,
-      l = Math.hypot(dx, dz) || 1,
+      l = len(dx, dz) || 1,
       k = (this.by - this.ay) / l;
     if (Math.abs(k) < 0.004) return false;
     const d = Math.min(r, (y + h - low) / Math.abs(k)) * Math.sign(k);
@@ -501,8 +536,12 @@ export class Deck {
 }
 // One triangle of a modelled place: a floor to stand on when it is flat enough, else a wall
 const FLOOR = Math.cos((50 * Math.PI) / 180);
+let NX = 0,
+  NY = 1,
+  NZ = 0;
 export class Tri {
   constructor(ax, ay, az, bx, by, bz, cx, cy, cz, kind = 'concrete') {
+    store(this, 9);
     this.ax = ax;
     this.ay = ay;
     this.az = az;
@@ -512,17 +551,32 @@ export class Tri {
     this.cx = cx;
     this.cy = cy;
     this.cz = cz;
-    const nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay),
-      ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az),
-      nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax),
-      l = (Math.hypot(nx, ny, nz) || 1) * (ny < 0 ? -1 : 1);
-    this.nx = nx / l;
-    this.ny = ny / l;
-    this.nz = nz / l;
-    this.y0 = Math.min(ay, by, cy);
-    this.y1 = Math.max(ay, by, cy);
     this.kind = kind;
     this.mark = 0;
+  }
+  // its lowest and its highest corner
+  get y0() {
+    return Math.min(this.ay, this.by, this.cy);
+  }
+  get y1() {
+    return Math.max(this.ay, this.by, this.cy);
+  }
+  // writes the normal, which looks up, to NX, NY, NZ: asked only of the few that are met, so it is not kept
+  normal() {
+    const { ax, ay, az } = this,
+      ux = this.bx - ax,
+      uy = this.by - ay,
+      uz = this.bz - az,
+      vx = this.cx - ax,
+      vy = this.cy - ay,
+      vz = this.cz - az,
+      nx = uy * vz - uz * vy,
+      ny = uz * vx - ux * vz,
+      nz = ux * vy - uy * vx,
+      l = (len3(nx, ny, nz) || 1) * (ny < 0 ? -1 : 1);
+    NX = nx / l;
+    NY = ny / l;
+    NZ = nz / l;
   }
   box() {
     return span([this.ax, this.bx, this.cx], [this.az, this.bz, this.cz]);
@@ -536,6 +590,21 @@ export class Tri {
       this.holds((x0 + x1) / 2, (z0 + z1) / 2)
     );
   }
+  // most of them lie nowhere near a ray that crosses their square: seen without a root, and with a little to spare, so that cut() has the last word
+  misses(R) {
+    const { ay, by, cy } = this,
+      y0 = R.dy < 0 ? R.ay + R.dy : R.ay,
+      y1 = R.dy < 0 ? R.ay : R.ay + R.dy;
+    if ((ay > y1 + 0.01 && by > y1 + 0.01 && cy > y1 + 0.01) || (ay < y0 - 0.01 && by < y0 - 0.01 && cy < y0 - 0.01)) return true;
+    const { ax, bx, cx } = this,
+      x0 = R.dx < 0 ? R.ax + R.dx : R.ax,
+      x1 = R.dx < 0 ? R.ax : R.ax + R.dx;
+    if ((ax > x1 + 0.01 && bx > x1 + 0.01 && cx > x1 + 0.01) || (ax < x0 - 0.01 && bx < x0 - 0.01 && cx < x0 - 0.01)) return true;
+    const { az, bz, cz } = this,
+      z0 = R.dz < 0 ? R.az + R.dz : R.az,
+      z1 = R.dz < 0 ? R.az : R.az + R.dz;
+    return (az > z1 + 0.01 && bz > z1 + 0.01 && cz > z1 + 0.01) || (az < z0 - 0.01 && bz < z0 - 0.01 && cz < z0 - 0.01);
+  }
   holds(x, z) {
     const { ax, az, bx, bz, cx, cz } = this,
       a = (bx - ax) * (z - az) - (bz - az) * (x - ax),
@@ -544,21 +613,25 @@ export class Tri {
       e = 1e-6;
     return (a >= -e && b >= -e && c >= -e) || (a <= e && b <= e && c <= e);
   }
-  high(x, z) {
-    return this.ay - (this.nx * (x - this.ax) + this.nz * (z - this.az)) / this.ny;
-  }
   top(x, z, lim) {
-    if (this.ny < 0.2 || this.y0 > lim || !this.holds(x, z)) return NONE;
-    const y = this.high(x, z);
+    if (this.y0 > lim || !this.holds(x, z)) return NONE;
+    this.normal();
+    if (NY < 0.2) return NONE;
+    const y = this.ay - (NX * (x - this.ax) + NZ * (z - this.az)) / NY;
     return y <= lim ? y : NONE;
   }
   up(x, z, n) {
-    n[0] = this.nx;
-    n[1] = this.ny;
-    n[2] = this.nz;
+    this.normal();
+    n[0] = NX;
+    n[1] = NY;
+    n[2] = NZ;
   }
   out(P, r, y, h) {
-    if (this.ny > FLOOR || this.y1 <= y || this.y0 >= y + h) return false;
+    if (this.y1 <= y || this.y0 >= y + h) return false;
+    this.normal();
+    if (NY > FLOOR) return false;
+    const nx = NX,
+      nz = NZ;
     // the part of it between y and y + h, seen from above: the nearest point of that
     const n = slice(this, y, y + h);
     if (!n) return false;
@@ -584,11 +657,11 @@ export class Tri {
     }
     best = Math.sqrt(best);
     if (best >= r - TOUCH && !within(n, P.x, P.z)) return false;
-    const l = Math.hypot(this.nx, this.nz);
+    const l = len(nx, nz);
     if (best < 1e-6 || within(n, P.x, P.z)) {
       if (l < 1e-6) return false;
-      P.x += (this.nx / l) * r;
-      P.z += (this.nz / l) * r;
+      P.x += (nx / l) * r;
+      P.z += (nz / l) * r;
       return true;
     }
     P.x += (px / best) * (r - best);
@@ -596,17 +669,19 @@ export class Tri {
     return true;
   }
   cut(R) {
-    const d = R.dx * this.nx + R.dy * this.ny + R.dz * this.nz;
+    if (this.misses(R)) return 1;
+    this.normal();
+    const d = R.dx * NX + R.dy * NY + R.dz * NZ;
     if (Math.abs(d) < 1e-9) return 1;
-    const t = ((this.ax - R.ax) * this.nx + (this.ay - R.ay) * this.ny + (this.az - R.az) * this.nz) / d;
+    const t = ((this.ax - R.ax) * NX + (this.ay - R.ay) * NY + (this.az - R.az) * NZ) / d;
     if (t < 1e-4 || t >= 1) return 1;
     // inside, seen along its widest axis
     const x = R.ax + R.dx * t,
       y = R.ay + R.dy * t,
       z = R.az + R.dz * t,
-      p = Math.abs(this.nx),
-      q = Math.abs(this.ny),
-      s = Math.abs(this.nz);
+      p = Math.abs(NX),
+      q = Math.abs(NY),
+      s = Math.abs(NZ);
     if (q >= p && q >= s) return this.holds(x, z) ? t : 1;
     const side = (ax, ay, az, bx, by, bz) =>
         p >= s ? (by - ay) * (z - az) - (bz - az) * (y - ay) : (bx - ax) * (y - ay) - (by - ay) * (x - ax),
@@ -691,9 +766,10 @@ export class Street {
     const dx = this.bx - this.ax,
       dz = this.bz - this.az,
       t = Math.max(0, Math.min(1, ((x - this.ax) * dx + (z - this.az) * dz) / (dx * dx + dz * dz || 1)));
-    return Math.hypot(this.ax + dx * t - x, this.az + dz * t - z);
+    return len(this.ax + dx * t - x, this.az + dz * t - z);
   }
 }
+numbers(Tri, ['ax', 'ay', 'az', 'bx', 'by', 'bz', 'cx', 'cy', 'cz']);
 // A roof of thatch, or a ceiling: in the way of the camera, not of feet and shoulders
 export class Lid extends Tri {
   top() {

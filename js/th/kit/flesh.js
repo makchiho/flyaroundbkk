@@ -53,6 +53,7 @@ function pieces(L, k) {
     }
     return d;
   };
+  f.loose = (n * k) / 4; // so much nearer than its box the seams may bring it
   f.box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
   for (const p of L)
     for (const o of [0, 4])
@@ -79,8 +80,13 @@ export class Flesh {
     const { G } = this;
     let d = G[0].f(x, y, z);
     for (let i = 1; i < G.length; i++) {
-      const j = G[i].join;
-      d = soft(d, G[i].f(x, y, z), typeof j === 'number' ? j : j[2] + (j[3] - j[2]) * min(1, max(0, (y - j[0]) / (j[1] - j[0]))));
+      const j = G[i].join,
+        f = G[i].f,
+        b = f.box, // prettier-ignore
+        k = typeof j === 'number' ? j : j[2] + (j[3] - j[2]) * min(1, max(0, (y - j[0]) / (j[1] - j[0])));
+      // a group whose box is further away than that changes nothing here, and most are
+      const far = d + k + (f.loose ?? 0), X = max(b[0] - x, 0, x - b[3]), Y = max(b[1] - y, 0, y - b[4]), Z = max(b[2] - z, 0, z - b[5]); // prettier-ignore
+      if (far <= 0 || X * X + Y * Y + Z * Z < far * far) d = soft(d, f(x, y, z), k);
     }
     return this.floor === null ? d : max(d, this.floor - y);
   }
@@ -288,7 +294,7 @@ export function lay(g, body, cell, paint, edge) {
     if (rest.length) lists[S.length].push(rest);
   }
   const read = (T, w, c) => {
-    if (typeof c === 'number') return Array.from(T.subarray(c * w, c * w + w));
+    if (typeof c === 'number') return w === 3 ? [T[c * 3], T[c * 3 + 1], T[c * 3 + 2]] : [T[c]];
     const a = read(T, w, c[0]), b = read(T, w, c[1]); // prettier-ignore
     return a.map((q, k) => q + (b[k] - q) * c[2]);
   };

@@ -161,20 +161,24 @@ function room(g) {
   g.ink('stencil', 0x7a1a12, { age: 0.15, glow: 0.6 }).courses(square(3.8), lotus(0.62, 0.14));
   g.ink('petal', undefined, { age: 0.15, glow: 0.8 }).push().move(0, 0.62, 0).courses(square(3.6), lotus(0.5, 0.12)).pop();
   gilt(g).push().move(0, 1.1, 0).courses(square(0.9), [[0, 0], [0, 2.1], [0.2, 2.3], [0.2, 2.5], [-0.1, 2.7], [-0.15, H - 1.15]]).pop(); // prettier-ignore
-  g.ring(4, (g) => {
-    g.at(0, 1.1, 1.1, 0, 1, (g) =>
-      buddha(g, 2.75, { skin: 'gold', manner: 'sukhothai', pose: 'earth', eyes: true, o: { glow: 0.8, age: 0.1 } }),
-    );
-    g.ink('lacquer', 0x6a1610).box(0, 0.3, 2.4, 1.9, 0.34, 0.5, { under: true }).both((g) => g.box(0.86, 0, 2.4, 0.1, 0.3, 0.42)); // prettier-ignore
-    offerings(g.push().move(0, 0.64, 2.4), 1.7);
-    g.pop();
-  });
   g.pop();
   // the preacher's seat in a corner: a small gilded house on legs
   g.push().move(-2.35, F, 5.3);
   g.ink('carving', 0x8a5a2a, { age: 0.2 }).courses(square(1.15), lotus(0.9, 0.12));
   scroll(g).push().move(0, 0.9, 0).box(0, 0, -0.5, 1.15, 0.9, 0.06).both((g) => g.box(0.52, 0, 0, 0.06, 0.4, 1)); // prettier-ignore
   g.pop();
+  g.pop();
+}
+
+// one of the four images with its table. Each is a part of its own: from outside one sees that behind the door one looks through, and no other
+function image(g) {
+  g.move(0, F, 0);
+  g.at(0, 1.1, 1.1, 0, 1, (g) =>
+    buddha(g, 2.75, { skin: 'gold', manner: 'sukhothai', pose: 'earth', eyes: true, o: { glow: 0.8, age: 0.1 } }),
+  );
+  if (!g.fine) return;
+  g.ink('lacquer', 0x6a1610).box(0, 0.3, 2.4, 1.9, 0.34, 0.5, { under: true }).both((g) => g.box(0.86, 0, 2.4, 0.1, 0.3, 0.42)); // prettier-ignore
+  offerings(g.push().move(0, 0.64, 2.4), 1.7);
   g.pop();
 }
 
@@ -233,6 +237,7 @@ export function build(P) {
     yield;
     room(g);
   });
+  for (let i = 0; i < 4; i++) P.part(`image ${i + 1}`, { near: 27.5, close: 9 }, (g) => g.at(0, 0, 0, i * 90, 1, image));
   // nobody climbs the throne or walks through the tables of offerings
   P.bump({ boxes: [[0, 0, 0, 1.9, 1.9, F, F + 1.4], ...[0, 90, 180, 270].map((a) => [2.4 * sin((a * PI) / 180), 2.4 * cos((a * PI) / 180), a, 0.95, 0.28, F, F + 1.1])] }); // prettier-ignore
   P.part('stairs and nagas', { near: 240, close: 7 }, (g) => {

@@ -16,7 +16,18 @@ export function hitsOf(g, solid, stands) {
 export function allOf(g, solid, stands = new Stands(), copies = false) {
   const h = hitsOf(g, solid, stands), v = copies && !solid ? [] : lids(g, stands); // prettier-ignore
   if (!v.length) return h;
-  return { walls: new Float32Array(0), floors: new Float32Array(0), kinds: new Uint8Array(0), ...h, lids: v, box: null };
+  // the box is found here: the page would go through every number for it, 50 ms and more at a large hall
+  const box = h?.walls.length || h?.floors.length ? [...h.box] : [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+  for (let i = 0; i < v.length; i++) {
+    const k = i % 3;
+    if (v[i] < box[k]) box[k] = v[i];
+    if (v[i] > box[k + 3]) box[k + 3] = v[i];
+  }
+  return { walls: new Float32Array(0), floors: new Float32Array(0), kinds: new Uint8Array(0), ...h, lids: v, box };
+}
+/** copies with `ground: y` tell the shader the height in the place that floodlight and damp count from; the others count from their own zero */
+function grounded(g, y) {
+  if (y !== undefined) for (let i = 0; i < g.n; i++) g.G[i * 2] = Math.round(20 * (y - 1400));
 }
 export class Smith {
   constructor(spec, { grid = null, small = false, flat = false, files } = {}) {
@@ -137,6 +148,7 @@ export class Smith {
     g.thrift = this.P.small;
     g.part = CHUNKS + k;
     await finish(c.model(g));
+    grounded(g, c.ground);
     return this.last(g, { hits: level === 1 ? allOf(g, c.solid, undefined, true) : null });
   }
   async mover(k) {

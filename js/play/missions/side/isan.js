@@ -19,19 +19,16 @@ export default [
         ['dino', 'กระดูกผม! ไม่มีใครเชื่อเลย เขาว่าเป็นกระดูกควาย', 'My bone! Nobody believed me. They said it was a buffalo.', { act: 'take' }],
         ['dino', 'ไดโนเสาร์ตัวแรกของไทยเจอที่นี่ ผมก็อยู่ที่นี่ เพราะงั้น', 'The first dinosaur in Thailand was found here. I also live here. So.'],
         ['dino', 'ต้องเทียบกับหลุมจริง มีสามหลุม พี่ขับ ผมเป็นหัวหน้า', 'We’ll try it against the real pits. There are three. You drive. I’m the boss.'],
-      ]), // prettier-ignore
+      ], { scene: { hour: 7.4, quick: 6, sky: 'clear' } }), // prettier-ignore
       ride('pickup', 'phuwiang-gate', { as: 'dig', with: 'dino' }),
       find(['phuwiang-pit-1', 'phuwiang-pit-2', 'phuwiang-pit-3'], { by: 'pickup', r: 16, is: 'phuwiang-pit-3', goal: ['ไปดูหลุมขุดทีละหลุม', 'Try the pits, one by one'], music: 'wonder', lines: {
         'phuwiang-pit-1': [['dino', 'อันนี้คอยาว สิบห้าเมตร กระดูกเราเล็กไป ลูกมันมั้ง', 'Long neck, fifteen metres. Ours is too small. Maybe its baby.']],
         'phuwiang-pit-2': [['dino', 'อันนี้กินเนื้อ ...พี่อย่าดับเครื่องนะ', 'This one ate meat. ...Don’t switch the engine off.']],
       } }), // prettier-ignore
-      say(
+      scene(
+        { at: 'phuwiang-pit', you: [-0.7, 0.1, -20], cast: { dino: [-1.75, 0.25, 0], digger: [0.5, 0.2, -60] }, hour: 7.9, quick: 6, shots: { 0: ['spot', [-0.4, 0.5, 1.35], [-2.1, 2.5, -0.75], 44, 0.25], 1: ['spot', [-2.9, 2.6, 1.0], [-0.3, 0, 1.1], 50, 0.15], 2: ['spot', [-2.95, 1.5, 1.15], [-1.7, 0.2, 1.12], 36, 0.1] } }, // prettier-ignore
         ['dino', '...พอดี! ดูร่องสิ! มันหักจากตรงนี้!', '...It FITS! Look at the groove! It broke off right here!'],
-        [
-          'local3',
-          '(นักขุด) ...เด็กพูดถูก ชิ้นที่สองร้อยเจ็ด หายมาสี่ปี',
-          '(a digger) ...The boy’s right. Bone 207. We’ve looked for four years.',
-        ],
+        ['digger', '...เด็กพูดถูก ชิ้นที่สองร้อยเจ็ด หายมาสี่ปี', '...The boy’s right. Bone 207. We’ve looked for four years.'],
         ['dino', 'ควายอะไรล่ะ', 'Buffalo. HA.', { wait: 1.8 }],
       ),
     ],
@@ -40,19 +37,21 @@ export default [
     id: 'side/mahasarakham',
     name: ['ช่วยนักดนตรีขี้อาย', 'Help a Shy Musician'],
     about: ['โน้ตเพลงหนึ่งแผ่น คนเขียนซ่อนอยู่หลังเวที', 'A sheet of music. Its composer is hiding behind the stage.'],
-    at: 'mahasarakham-hall',
+    at: 'mahasarakham-yard',
     who: 'boem',
     minutes: 3,
     items: ['mahasarakham'],
     gives: { baht: 500, stamp: 'khaen', radio: 'khaen' },
     steps: [
-      meet('boem', 'mahasarakham-hall', ['หาเบิ้มหลังหอประชุม', 'Find Boem behind the hall'], [
+      meet('boem', 'mahasarakham-hall', ['หาเบิ้มหลังเวที', 'Find Boem behind the stage'], [
         ['boem', '...ครับ', '...Yes?'],
         ['you', 'เพลงนี้ของเธอเหรอ "ลมพัดทุ่ง ยังไม่จบ"', 'Is this yours? “Wind on the Field, unfinished”.', { act: 'give' }],
         ['boem', '...ครับ', '...Yes.', { mood: 'soft' }],
         ['boem', 'คนเยอะ', 'Many people.', { act: 'point', wait: 1.8 }],
         ['tonkhao', '(วิทยุ) เป่าจากหลังม่านสิ ไม่มีกฎว่าต้องเห็น', '(radio) Play from behind the curtain. No rule says they must see you.'],
-      ], { scene: { hour: 18.8 } }), // prettier-ignore
+      ], { hour: 18.7, sky: 'clear', scene: { at: 'mahasarakham-hall', you: [-0.9, -0.5, 60], cast: { boem: [0.5, 0.35, 235] }, hour: 18.8, shots: {
+        0: ['close', 'boem'], 2: ['two', 'boem', 'you'], 3: ['spot', [0.62, -0.75, 1.62], [0.32, 9, 1.1], 40, 0.12], 4: ['over', 'you', 'boem'],
+      } } }), // prettier-ignore
       hold(5, {
         at: 'mahasarakham-hall',
         r: 8,
@@ -61,8 +60,11 @@ export default [
       }),
       cook('khaen', [
         [0, 'left', 'หายใจเข้า', 'In'], [2, 'right', 'ออก', 'Out'], [4, 'left', 'เข้า', 'In'], [5, 'right', 'ออก', 'Out'], [6, 'left', 'เข้า', 'In'], [7, 'right', 'ออก', 'Out'], [8, 'up', 'สูง', 'High'], [9, 'up', 'ค้าง', 'Hold'], [11, 'left', 'เข้า', 'In'], [12, 'right', 'ออก', 'Out'], [14, 'use', 'จบ', 'And end'],
-      ], { rounds: 2, bpm: 90, pass: 0.5, tune: 'khaen', goal: ['ปรบจังหวะเบา ๆ ให้เบิ้มจากข้างเวที', 'Clap softly for him from the wings'] }), // prettier-ignore
-      say(
+      ], { rounds: 2, bpm: 90, pass: 0.5, tune: 'khaen', scene: { at: 'mahasarakham-hall', you: [-1, -0.7, 50], cast: { boem: [0.42, 0.7, 5, 'khaen'] } }, shots: {
+        0: ['spot', [-1.5, 1.35, 1.7], [0.7, 0.4, 1.35], 44, 0.05], 6: ['spot', [2.6, 17, 2.3], [-0.2, 3, 2.3], 46, 0.35], 11: ['spot', [-0.75, 1.35, 1.5], [0.5, 0.7, 1.38], 42, 0.08], 16: ['spot', [0.9, -1.0, 1.75], [0.3, 7, 1.2], 44, 0.1], 21: ['spot', [-3.2, 12, 1.5], [0, 3, 2.2], 42, 0.3],
+      }, goal: ['ปรบจังหวะเบา ๆ ให้เบิ้มจากข้างเวที', 'Clap softly for him from the wings'] }), // prettier-ignore
+      scene(
+        { at: 'mahasarakham-hall', you: [-0.9, -0.4, 70], cast: { boem: [0.5, 0.3, 240] }, shots: { 0: ['spot', [2.6, 16.5, 2.5], [-0.3, 3, 2.1], 50, 0.5], 1: ['close', 'boem'], 2: ['two', 'boem', 'you'] } }, // prettier-ignore
         ['crowd', '(เงียบ นานมาก แล้วก็ปรบมือไม่หยุด)', '(silence, for a long time; then applause that won’t stop)'],
         ['boem', 'จบแล้ว ...เพลง', 'It’s finished. ...The song.'],
         ['boem', 'มีคนฟัง ...มันเลยจบ', 'Someone listened. ...So it could end.'],

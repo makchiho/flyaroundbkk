@@ -167,8 +167,11 @@ hooks.props.push((props, key, rows, frame) => {
 /** Is the ground round Siam there, if x, z lies on it? It answers before its kerbs are drawn, and calls everything asphalt until then */
 export const measured = (x, z) => hero.built || !home() || !hero.inArea(x, -z);
 // the measured ground of the district round Siam: kerbs, squares, the humps of its canal bridges
+const measure = { y: 0, kind: '' }; // the same one every time: nobody keeps it
 solid.layers.push((x, z) => {
   if (!hooks.groundY || !home() || !hero.inArea(x, -z)) return null;
   const up = hero.isRaised(x, z);
-  return { y: hero.groundY(x, z), kind: up ? 'concrete' : 'asphalt' };
+  measure.y = hero.groundY(x, z);
+  measure.kind = up ? 'concrete' : 'asphalt';
+  return measure;
 });
