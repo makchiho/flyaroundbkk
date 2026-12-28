@@ -834,6 +834,12 @@ export const DO = {
           break;
         }
       }
+      // far apart: the way to the next one is shown, along the road, and does not jump to and fro between two of them
+      if (!s.warm && m.left.length) {
+        if (!m.left.includes(m.next)) m.next = m.left.reduce((a, b) => (gap(W.me, W.at(b)) < gap(W.me, W.at(a)) ? b : a));
+        const p = W.at(m.next);
+        if (gap(W.me, p) > 90) ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
+      }
       if (s.all) ui.more = [`${m.got} / ${m.need}`, `${m.got} of ${m.need}`];
       if (s.warm) {
         const v = cl(exp(-near / s.warm));

@@ -19,7 +19,7 @@ export default [
         ['dino', 'กระดูกผม! ไม่มีใครเชื่อเลย เขาว่าเป็นกระดูกควาย', 'My bone! Nobody believed me. They said it was a buffalo.', { act: 'take' }],
         ['dino', 'ไดโนเสาร์ตัวแรกของไทยเจอที่นี่ ผมก็อยู่ที่นี่ เพราะงั้น', 'The first dinosaur in Thailand was found here. I also live here. So.'],
         ['dino', 'ต้องเทียบกับหลุมจริง มีสามหลุม พี่ขับ ผมเป็นหัวหน้า', 'We’ll try it against the real pits. There are three. You drive. I’m the boss.'],
-      ], { scene: { hour: 7.4, quick: 6, sky: 'clear' } }), // prettier-ignore
+      ], { scene: { hour: 7.4, quick: 6, sky: 'clear', shots: { 0: ['over', 'you', 'dino'] } } }), // prettier-ignore
       ride('pickup', 'phuwiang-gate', { as: 'dig', with: 'dino' }),
       find(['phuwiang-pit-1', 'phuwiang-pit-2', 'phuwiang-pit-3'], { by: 'pickup', r: 16, is: 'phuwiang-pit-3', goal: ['ไปดูหลุมขุดทีละหลุม', 'Try the pits, one by one'], music: 'wonder', lines: {
         'phuwiang-pit-1': [['dino', 'อันนี้คอยาว สิบห้าเมตร กระดูกเราเล็กไป ลูกมันมั้ง', 'Long neck, fifteen metres. Ours is too small. Maybe its baby.']],

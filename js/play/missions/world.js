@@ -639,6 +639,24 @@ function halt(at) {
   waits = [-3, 34].map((a) => ({ ...spot([0, a]), r: 7 }));
   traffic.guests.push(...waits);
 }
+/** They talk at the edge of a lane: nobody squeezes through between them or stops with the wheel beside a face. Whoever is close just then is
+ *  gone with the cut, the next ones wait a few metres off */
+function room(ids) {
+  if (waits.length || !W.stage) return;
+  const them = [me, ...ids.map((id) => actors.get(id)).filter((a) => a && !a.with && hypot(a.E - me.E, a.N - me.N) < 8)],
+    on = them.some((a) => {
+      const s = solid.street(...toScene(a.E, a.N), 12);
+      return s && s.off < s.half + 0.8;
+    });
+  if (!on) return;
+  const n = them.length,
+    E = them.reduce((q, a) => q + a.E, 0) / n,
+    N = them.reduce((q, a) => q + a.N, 0) / n,
+    [x, z] = toScene(E, N);
+  for (const v of [...traffic.cars]) if (hypot(v.x - x, v.y + z) < 9) traffic.leave(v);
+  waits = [{ x, y: -z, h: high(E, N, me.y), r: 4.5 }];
+  traffic.guests.push(...waits);
+}
 function beastly(dt) {
   if (waits.length && !W.stage) halt(null);
   for (let i = beasts.length - 1; i >= 0; i--) {
@@ -1272,6 +1290,7 @@ function scene(spec, run) {
   }
   const s = new Stage(eyeOf, { ...spec, said: heard, cast: spec.cast ?? {} }, lines);
   W.stage = s;
+  if (play.mode === 'foot' && at?.kind !== 'water') room([spec.who, ...Object.keys(spec.cast ?? {})]);
   if (spec.pass) railway();
   for (const c of Object.values(spec.shots ?? {})) if (c[0] === 'insert') things.ready(c[1]);
   for (const l of lines) if (l[3]?.shot?.[0] === 'insert') things.ready(l[3].shot[1]);

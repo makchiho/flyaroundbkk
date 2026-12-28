@@ -10,10 +10,12 @@ eastern Northeast. "Keys" means: a robot decides where to go, but its hands pres
 | isan/doors | computer, keys | to the card; the drive up, the scene and the picture looked at |
 | isan/rocket, isan/morlam | computer, keys | from the first word to the card; every scene looked at |
 | isan/naga | computer, keys | from the first word to the card, after the mending; then the race was made shorter |
+| side/khonkaen | computer, keys | from the first word to the card, after the mending of the way |
 | the others | computer | not yet |
 | isan/ring | iPhone, thumbs | from the first word to the card; every scene looked at |
 | isan/naga | iPhone, thumbs | from the first word to the card (before the mending); the scenes looked at again after it |
-| the other six | iPhone | not yet |
+| side/khonkaen | iPhone, thumbs | from the first word to the card (before the mending) |
+| the other five | iPhone | not yet |
 
 | where | what was wrong | kind | |
 | --- | --- | --- | --- |
@@ -39,3 +41,6 @@ eastern Northeast. "Keys" means: a robot decides where to go, but its hands pres
 | every scene that begins in a vehicle, phone | the dial of the radio stays in the middle of the picture | 2 | mended in play.css |
 | naga | five minutes of straight water after the rival is overtaken; "mind that tree stump", "see the froth?": neither is there | 2 | mended: two kilometres instead of three and a half, other words |
 | naga | Ploy twice: beside one in the boat, and still at the wheel of her own behind | 1 | mended for every story (`walkers` in world.js) |
+| khonkaen | three pits 1.7 to 3 km off, three dots, no road shown: one drives through paddies and woods | 2 | mended for every search over a distance (`find` in engine.js): the way to the nearest, along the road |
+| khonkaen | Dai says his first words with his back to us | 2 | mended |
+| every talk at the edge of a lane | a moped stops between the two and stands there through the whole talk | 2 | mended (`room` in world.js): the traffic waits a few metres off. That a queue really forms there was not seen, no car came |
