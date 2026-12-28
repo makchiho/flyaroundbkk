@@ -351,7 +351,10 @@ async function drive({ city, country, brief, skins, mains }) {
       new Line(E);
       new Lanterns(E);
       const { Parade } = await import('/js/play/missions/parade.js');
-      new Parade(E, null, {}, [[0, 0], [60, 0]]); // the stars along a story's way
+      new Parade(E, null, {}, [
+        [0, 0],
+        [60, 0],
+      ]); // the stars along a story's way
       new (await import('/js/play/missions/fleet.js')).Fleet(E, { boats: [[0, 0]], lit: 0 }); // the lamps of the boats lost in the storm
       (await import('/js/th/bang-bao-light/beam.js')).beam({ id: 'bang-bao-light', at: [0, 0], y0: 6, state: 'near' });
       const { Rocket } = await import('/js/play/missions/rocket.js');
@@ -364,7 +367,8 @@ async function drive({ city, country, brief, skins, mains }) {
         [[0, 0, 0, 1, 0, 1]],
         [[0, 0, 0, 1]],
       );
-      (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible = true;
+      (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible =
+        true;
       (await import('/js/th/animals/smoke.js')).init();
       (await import('/js/th/animals/reef.js')).init();
       (await import('/js/th/beach/crowd.js')).show([{ q: { as: 'lounge', E: 0, N: 0, a: 0, side: 1, y: 0 } }], E.G.uSun);
