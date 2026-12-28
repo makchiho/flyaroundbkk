@@ -92,7 +92,7 @@ const tin = (sr, r, v) => {
   return modes(0.35, sr, [[f, 0.16, v], [f * 1.47, 0.11, 0.8 * v], [f * 2.09, 0.08, 0.55 * v], [f * 2.76, 0.05, 0.5 * v], [f * 4.3, 0.025, 0.35 * v]], 0.0006); // prettier-ignore
 };
 const gong = (sr, r, f = 98) => BAND.khong(sr, r, { f, d: 2, v: 0.6 }),
-  all = { loop: true, level: -24, ref: 6, reach: 130, sr: 24000 };
+  all = { loop: true, beat: true, level: -24, ref: 6, reach: 130, sr: 24000 };
 export const dances = {
   // the masked ghosts of Dan Sai: three long drums that walk, and call each other at the end of eight steps
   'dance.ghosts': { ...all, level: -23, ref: 7, reach: 260, make: (sr, r) =>

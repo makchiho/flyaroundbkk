@@ -256,3 +256,10 @@ Wat Arun beyond.
 - **`solid.street()` does not know every carriageway**: a wide road is one line on the map, and js/traffic/net.js makes two of it (`divided`), so beside
   Rama I Road one got off among motorbikes, 10 m from "the street". below.js now asks the traffic's own streets (`gather()`, `road()`). Ordinary landings
   (spot.js) never stand on asphalt and were not affected. Whoever asks solid.street "is this a road?" should know it.
+- **Lids**: see NEWS and the head of `lids()` in js/th/kit/solids.js. 2.4 m over a floor walls end for shoulders (TALL), 3.7 m for the lens (LENS). They add 4 % to the shapes of all places. What tools/test/overhead.mjs
+  lets pass (`FEW`): up to 5 of 48 looks round one spot that end behind a board or in the corner of a rock (Bua Tong's lime, the boards of Hua Hin). It does not know trees, the houses of js/th/houses and Bangkok's own places.
+- **Restart** (`stood`, `again()`, `late` in js/play/index.js): first on what lies there, and once the place stands on its own floor; the second try used to ask whether the ground under the feet was finished,
+  not the ground at the goal. If the right spot was found at once only the height changes, the view stays. Seen in tools/dev/walk/restart.cjs on a phone page: hot waterfall, Trang, Richelieu, Maeklong, Sakae Krang, Phu Thok.
+- **Lumphini**: its mound and its 13 bridges are one shape that throws no shadow and is no flat ground; `stay()` hands neither to the solids, so one sank to the neck and walked through the bridges, on every
+  machine. js/lm/lumphini/ground.js tells `hooks.shape` itself now, as the skywalk does. Whoever draws ground with `stay(g, m, null, 0, name)` has to do the same. The hut on the mound stood in it up to its eaves.
+  From the lake the flat lawn hung overhead: it is cut out by a stencil that is right only for an eye above it.
