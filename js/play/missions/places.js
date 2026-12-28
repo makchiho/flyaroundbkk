@@ -77,7 +77,7 @@ export default {
   'salt-barn': [-45290, -27553.5, 'path', 270],
   'salt-inside': [-45295.6, -27553.5, 'path', 90],
   'paknam-pier': [-43320, 216235.7, 'shore', 134],
-  'paknam-water': [-43258, 216259.1, 'water'],
+  'paknam-water': [-43312, 216228.6, 'water', 66],
   'paknam-green': [-42778.3, 217363, 'water'],
   'paknam-red': [-42272.3, 216370.8, 'water'],
   'paknam-meet': [-43300, 216050, 'water', 225],

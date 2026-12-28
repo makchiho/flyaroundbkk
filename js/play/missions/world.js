@@ -29,6 +29,8 @@ import { Stage } from './stage.js';
 import { eye } from '../../th/fire-boat/state.js';
 import { CLOTH, told as borrowed } from '../../th/nang-talung/play.js';
 import { among } from '../lanes.js';
+import { tread } from '../../th/pads.js';
+for (const [E1, N1, kind] of Object.values(P)) if (!/^(water|road|air|roof)$/.test(kind)) tread(E1, N1);
 const { hypot, sin, cos, atan2, max, min, PI, exp, abs } = Math,
   RAD = PI / 180,
   turn = (a) => a - 2 * PI * Math.round(a / (2 * PI)),

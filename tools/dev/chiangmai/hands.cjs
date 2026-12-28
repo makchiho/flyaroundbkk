@@ -165,16 +165,18 @@ async function open() {
     },
     film: ([s, pre, u], q) => film(+s, pre, +(q.every ?? 1), plain, u),
     async follow([s, u, pre], q) {
+      let held = 0; // pulling away: the pedal stays down from one call to the next, or what is slow to start never does
       const go = async (sec) => {
         for (let t = 0; t < sec; t += 0.1) {
           const w = await p.evaluate(async (u) => {
             await T.run(0.1);
             const H = T.hand;
-            return { m: H.move, run: H.run, use: H.use, offer: !!play.offer, steer: H.steer, gas: H.gas, back: H.back, mode: play.mode, ask: !!story.run?.ui.ask, end: new Function('return ' + u)() };
+            return { m: H.move, run: H.run, use: H.use, offer: !!play.offer, steer: H.steer, gas: H.gas, back: H.back, v: play.ride?.speed ?? 9, mode: play.mode, ask: !!story.run?.ui.ask, end: new Function('return ' + u)() };
           }, u || 'false'); // prettier-ignore
           const wheel = w.steer !== undefined,
             x = wheel ? w.steer : w.m[0],
             y = wheel ? (w.gas > 0.2 ? 1 : 0) - (w.back > 0.15 ? 1 : 0) : w.m[1];
+          held = wheel && y > 0 && Math.abs(w.v) < 2;
           if (o.phone) {
             const names = [];
             if (wheel && y > 0) names.push('gas');
@@ -196,7 +198,7 @@ async function open() {
         }
       };
       const r = await film(+s, pre, pre ? +(q.every ?? 2) : +s, go, u);
-      await (o.phone ? thumbs({}) : keys([]));
+      if (!q.hold || !held) await (o.phone ? thumbs({}) : keys([]));
       return r + '\n' + (await js('const l = AUTO.log.slice(T.shown ?? 0); T.shown = AUTO.log.length; return l.join("\\n")'));
     },
     async story([id, pre], q) {
@@ -210,7 +212,7 @@ async function open() {
         was = '',
         next = 0;
       for (let t = 0; t < +(q.most ?? 900);) {
-        const r = await DO.follow(['0.5', '', undefined], { every: 0.5 }).catch((e) => 'FAIL ' + e.message);
+        const r = await DO.follow(['0.5', '', undefined], { every: 0.5, hold: 1 }).catch((e) => 'FAIL ' + e.message);
         t += 0.5;
         next -= 0.5;
         const v = await say(),
@@ -231,6 +233,7 @@ async function open() {
         if (said.length) fs.appendFileSync(pre + '.log', '!! ' + [...new Set(said.splice(0))].join('\n!! ') + '\n');
         if (!v.do || v.over === 'done' || (q.to && v.i > +q.to)) break;
       }
+      await (o.phone ? thumbs({}) : keys([]));
       fs.appendFileSync(pre + '.log', `END ${((Date.now() - t1) / 1000) | 0}s\n`);
       return 'done ' + n;
     },
