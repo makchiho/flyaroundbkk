@@ -3,6 +3,9 @@ const SHOPS = {
   bridges: () => import('./bridges/yard.js'),
   palace: () => import('./palace/yard.js'),
   lumphini: () => import('./lumphini/yard.js'),
+  oldtown: () => import('./oldtown/yard.js'),
+  pho: () => import('./pho/yard.js'),
+  arun: () => import('./arun/yard.js'),
 };
 // the memory of the lists is handed over, not copied
 function buffers(o, all = new Set()) {

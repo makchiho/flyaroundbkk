@@ -1,5 +1,6 @@
 // What is drawn from where the eye is. show(): fixed meshes with the distance up to which they are seen; Copies: many copies of small models,
 // of which only those within reach and in front of the eye go to the graphics card. Both dissolve grain by grain (skin.js) before they go.
+import { geo } from '../shape.js';
 import * as THREE from 'three';
 import { hooks } from '../../hooks.js';
 import { stay as add, shadowsDirty, Q } from '../../engine.js';
@@ -34,12 +35,12 @@ function stalls(o, m) {
 // a mesh that is there for good; near it may make way for something finer: from, to
 export function always(m, from = 0, to = 0) {
   const make = (o) => (to ? band(o, [0, 0, from, to]) : paint(o));
-  return stalls(add(m.geo(), ...make({})), () => make({ stall: true })[0]);
+  return stalls(add(geo(m), ...make({})), () => make({ stall: true })[0]);
 }
 export function show(m, from, reach, shade = true) {
   if (!m.i) return;
   const [a, b] = band({}, [from, reach, 0, 0]),
-    o = stalls(add(m.geo(), a, shade ? b : null, -1), () => band({ stall: true }, [from, reach, 0, 0])[0]),
+    o = stalls(add(geo(m), a, shade ? b : null, -1), () => band({ stall: true }, [from, reach, 0, 0])[0]),
     s = o.g.boundingSphere;
   fixed.push({ o, c: s.center, r: s.radius, reach });
   flip(o, false);
@@ -47,7 +48,7 @@ export function show(m, from, reach, shade = true) {
 // rows: twelve numbers a copy: x y z turn, width height depth lean, r g b seed
 export function copies(m, list, reach, { shade = false, from = 0, walk = false } = {}) {
   if (!list.length) return;
-  const src = m.geo(),
+  const src = geo(m),
     rows = new Float32Array(list),
     g = new THREE.InstancedBufferGeometry(),
     buf = new THREE.InstancedInterleavedBuffer(new Float32Array(rows.length), 12).setUsage(THREE.DynamicDrawUsage);

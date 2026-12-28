@@ -4,6 +4,7 @@ import { spent } from '../../hooks.js';
 import { mat, moving } from '../../engine.js';
 import { COMMON } from '../../glsl.js';
 import { Mk as Kit, rgb } from '../oldtown/mk.js';
+import { geo } from '../shape.js';
 import { STEPS } from '../../th/transit/steps.js';
 import { MASTS, MAST_H, O, ANG, END, PLATFORMS, world } from './plan.js';
 export { rgb };
@@ -50,7 +51,7 @@ export class Mk extends Kit {
 export const model = (f) => {
   const b = new Mk();
   f(b);
-  return b.geo();
+  return geo(b);
 };
 const v = (x) => ({ value: x });
 export const tText = v(null),

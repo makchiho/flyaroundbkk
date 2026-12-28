@@ -6,75 +6,33 @@ import { hooks, later } from '../../hooks.js';
 import { plant } from '../../trees.js';
 import { addLamps } from '../../lights.js';
 import { walkway, crowd } from '../../mod/people.js';
-import { Geo } from './mesh.js';
+import { geo } from '../shape.js';
+import { ask, shop } from '../yard.js';
 import { material, uShow } from './shade.js';
-import * as C from './chedi.js';
-import * as H from './halls.js';
 import * as K from './court.js';
 import * as P from './plan.js';
-import { quarter } from './kuti.js';
-import { market } from './market.js';
 export { default } from './tatien.js';
 export const at = [-4150, 160];
 export const range = 1900;
 export const replaces = ['Wat Pho'];
 export const landmarks = [];
-// glazes of the great chedis: body, every other tier, cornices, thin courses, colour of the edging (see china in shade.js)
-const GLAZE = {
-  white: { glaze: 0xf6f2ea, second: 0xece6d8, light: 0xfbf8f0, line: 0xe9dfc8, edge: 0.1 },
-  green: { glaze: 0x176b43, second: 0x2a8258, light: 0xefe6cc, line: 0xd08a24, edge: 0.3 },
-  yellow: { glaze: 0xdb8d14, second: 0xe3a232, light: 0xf6ecd2, line: 0x2f7a52, edge: 0.1 },
-  blue: { glaze: 0x17357a, second: 0x274d94, light: 0xe9e4d4, line: 0xd9a636, edge: 0.1 },
-};
-
-// the smaller halls along the walls, by the square of the plan they stand in
-const cells = {};
-const cellOf = (x, y) => (cells[Math.floor((x + 4290) / 90) + ',' + Math.floor((y - 50) / 125)] ??= []);
-for (const [x, y, l, w, a, h] of P.SALAS) cellOf(x, y).push((g, fine) => H.sala(g, [x, y, l, w, a], { h }, fine));
-for (const c of P.CORNERS) cellOf(...c[0]).push((g, fine) => H.corner(g, ...c, fine));
-for (const b of P.BELFRIES) cellOf(b[0], b[1]).push((g, fine) => H.belfry(g, ...b, fine));
-// the parts, each with the distance at which it changes, and its pieces
-const PARTS = [
-  [300, [...P.GREAT.map(([x, y, c]) => (g, fine) => C.great(g.push().at(x, y, P.COURT.a), GLAZE[c], fine).pop())]],
-  [170, [(g, fine) => K.chediCourt(g, fine, seat)]],
-  [250, [H.ubosot, H.boundary]],
-  ...[0, 1, 2, 3].map((k) => [130, [(g, fine) => H.vihara(g, k, fine), (g, fine) => H.cloister(g, fine, seat, k)]]),
-  [270, [H.reclining]],
-  [80, [H.recliningRoom]],
-  [230, [H.study, H.mondop]],
-  ...Object.values(cells).map((c) => [82, c]),
-  [120, [K.gardens, K.pond]],
-  [135, [quarter, K.walls, K.tents]],
-  [135, [market]],
-]; // prettier-ignore
-const images = []; // seated figures in the galleries: x, y, height, turn
-function seat(g, x, y, z) {
-  const m = g.m;
-  images.push([
-    m[0] * x + m[6] * z + m[9],
-    -(m[2] * x + m[8] * z + m[11]),
-    y + m[10],
-    Math.atan2(-m[2], m[0]) + Math.PI,
-    1,
-    0xffffff,
-  ]);
-}
 // ---- copies: a fine model near the eye, a simpler one further out ----
 const KINDS = {
-  // model, metres over which the simple one takes over, metres at which that ends
-  small: [C.small, 21, 27, 1e4],
-  gate: [C.gate, 48, 58, 1e4],
-  guard: [(g, fine) => C.guard(g, 0, fine), 27, 34, 260],
-  sage: [(g, fine) => C.guard(g, 1, fine), 27, 34, 260],
-  pagoda: [C.pagoda, 30, 38, 260],
-  image: [C.image, 6, 8.5, 48],
-  topiary: [C.topiary, 34, 42, 300],
-  pot: [C.pot, 48, 58, 0],
-  lamp: [C.lamp, 32, 40, 320],
+  // metres over which the simple one takes over, metres at which that ends
+  small: [21, 27, 1e4],
+  gate: [48, 58, 1e4],
+  guard: [27, 34, 260],
+  sage: [27, 34, 260],
+  pagoda: [30, 38, 260],
+  image: [6, 8.5, 48],
+  topiary: [34, 42, 300],
+  pot: [48, 58, 0],
+  lamp: [32, 40, 320],
 };
 class Copies {
-  constructor(name, rows) {
-    const [f, ...reach] = KINDS[name];
+  // models: from the yard, fine and simple
+  constructor(name, rows, models) {
+    const reach = KINDS[name];
     this.rows = rows.map(([a, b, h, turn, s, c], i) => [
       [a, h, -b, turn],
       [s, s, s, (i * 0.618) % 1],
@@ -82,14 +40,12 @@ class Copies {
     ]);
     this.reach = reach;
     this.now = new THREE.Vector3(...reach); // shared with both materials
-    this.kinds = [this.make(f, true)];
+    this.kinds = [this.make(models[0], true)];
     if (name !== 'pot') for (const g of hooks.copies) g(this.kinds[0].g, Float32Array.from(this.rows.flat(2)));
-    if (reach[2]) this.kinds.push(this.make(f, false));
+    if (reach[2]) this.kinds.push(this.make(models[1], false));
   }
-  make(f, fine) {
-    const one = new Geo(8, 2000);
-    f(one, fine);
-    const g = one.geo(THREE.InstancedBufferGeometry),
+  make(raw, fine) {
+    const g = geo(raw, THREE.InstancedBufferGeometry),
       n = this.rows.length;
     for (const k of ['iA', 'iB', 'iC']) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
     g.instanceCount = 0;
@@ -119,53 +75,40 @@ class Copies {
   }
 }
 // ---- life ----
-const parts = PARTS.map(([near, pieces]) => ({ near, pieces, state: 0, want: 0, mesh: null }));
-let far,
+let parts = [],
+  far,
   copies = [],
-  still = false,
+  yard = null, // ?still: everything is made in the page, at once
   started = false,
   last = null,
   filled = null;
 const LAST = 24; // number of the group of copies in uShow; 25 never changes
-export function init(ctx) {
-  still = ctx.still;
-  const g = new Geo(25, 40000);
-  const L = K.lists(P.FIVES.flatMap(([x, y]) => C.places(x, y, H.UBOSOT.a, 0xf0ede2)));
-  K.paving(g, P.PRECINCT, 8, 0.14, K.groundTint);
-  P.FIVES.forEach(([x, y]) => C.five(g, x, y, H.UBOSOT.a));
-  parts.forEach((p, i) => {
-    g.chunk = i;
-    const from = g.n;
-    p.from = g.i;
-    for (const f of p.pieces) f(g, false);
-    p.to = g.i;
-    p.box = bounds(g, from);
+const mine = (what, a, f) => (yard ? f(yard[what](...a)) : ask('pho', what, a, at, f));
+export async function init(ctx) {
+  if (ctx.still) yard = await shop('pho');
+  mine('plain', [LAST], (o) => {
+    parts = o.parts.map((p) => ({ ...p, state: 0, want: 0, mesh: null }));
+    crowdOf = o.crowdOf;
+    lists = o.lists;
+    const all = geo(o.all);
+    all.index.setUsage(THREE.DynamicDrawUsage); // trim() writes it anew, so it stays here
+    far = add(all, ...material('far'), 0, 'pho far');
+    far.all = far.g.index.array.slice();
+    far.tris = o.all.tris;
+    addLamps(
+      'pho',
+      lists.lamp.map(([x, y]) => [x, 3.3, -y, 0.28]),
+    );
   });
-  g.chunk = LAST;
-  crowdOf.from = g.i;
-  for (const [x, y, h, a, s, c] of L.small) C.smallest(g.push().at(x, y, a, h).size(s), c).pop();
-  for (const [x, y, h, a, s] of L.gate) C.farGate(g.push().at(x, y, a, h).size(s)).pop();
-  crowdOf.to = g.i;
-  const all = g.geo();
-  all.index.setUsage(THREE.DynamicDrawUsage); // trim() writes it anew, so it stays here
-  far = add(all, ...material('far'), 0, 'pho far');
-  far.all = far.g.index.array.slice();
-  far.tris = g.i / 3;
-  images.length = 0; // filled again by the fine galleries
-  site.lists = L;
   K.PATHS.forEach(([p, width, perMetre], i) => walkway('pho' + i, p.map(([x, y]) => [x, y, 0.14]), { width, perMetre })); // prettier-ignore
   K.CROWDS.forEach(([[x, y], n, r]) => crowd('pho', x, y, 0.14, n, r));
   plant(
     'pho',
     P.TREES.map(([x, y, h, kind], i) => [x, -y, h, kind, i * 1.7]),
   );
-  addLamps(
-    'pho',
-    K.LAMPS.map(([x, y]) => [x, 3.3, -y, 0.28]),
-  );
 }
-const site = {};
-const crowdOf = { from: 0, to: 0 }; // the distant copies in the far model
+let lists = null, // where the copies stand
+  crowdOf = null; // the distant copies in the far model
 // leave out of the distant model what now stands there in full
 function trim() {
   const out = [...parts.filter((p) => p.state === 1), ...(uShow.value[LAST] === 1 ? [crowdOf] : [])],
@@ -180,34 +123,29 @@ function trim() {
   far.g.index.needsUpdate = true;
   far.g.setDrawRange(0, n);
 }
-function bounds(g, from) {
-  const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
-  for (let i = from; i < g.n; i++)
-    for (let k = 0; k < 3; k++) {
-      b[k] = Math.min(b[k], g.P[i * 3 + k]);
-      b[k + 3] = Math.max(b[k + 3], g.P[i * 3 + k]);
-    }
-  return b;
-}
 const gap = (b, e) =>
   Math.hypot(Math.max(b[0] - e.x, 0, e.x - b[3]), Math.max(b[1] - e.y, 0, e.y - b[4]), Math.max(b[2] - e.z, 0, e.z - b[5]));
-// fine models are put together piece by piece while the eye is still on its way
+// fine models are put together while the eye is still on its way
 function begin() {
   started = true;
-  const job = still ? (f) => f() : later;
-  parts.forEach((p, i) => {
-    const g = new Geo(i, 30000);
-    for (const f of p.pieces) job(() => f(g, true));
-    job(() => {
-      p.mesh = add(g.geo(), ...material('near'));
+  const go = yard ? (f) => f() : later,
+    images = []; // seated figures in the galleries
+  parts.forEach((p, i) =>
+    mine('part', [i], (o) => {
+      images.push(...o.images);
+      p.mesh = add(geo(o.shape), ...material('near'));
       p.mesh.a.visible = p.mesh.b.visible = false;
-      p.tris = g.i / 3;
+      p.tris = o.shape.tris;
+    }),
+  );
+  mine('models', [], (o) => {
+    lists.image = images;
+    const made = [];
+    for (const k in KINDS) go(() => made.push(new Copies(k, lists[k], o[k])));
+    go(() => {
+      copies = made;
+      filled = null;
     });
-  });
-  job(() => {
-    site.lists.image = images;
-    for (const k in KINDS) copies.push(new Copies(k, site.lists[k]));
-    filled = null;
   });
 }
 export function update(dt, eye) {

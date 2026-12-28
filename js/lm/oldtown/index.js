@@ -6,15 +6,10 @@ import { plant } from '../../trees.js';
 import { camera } from '../../engine.js';
 import { sheets } from './art.js';
 import { tArt } from './mat.js';
-import { Site, T } from './halls.js';
-import { Mk } from './mk.js';
 import { showFar, showNear, showCopies, rest, watch } from './stage.js';
-import { mount, footing, C as HILL, TURN } from './mount.js';
-import { loha } from './loha.js';
-import { suthat } from './suthat.js';
-import { demo } from './demo.js';
-import { quarters } from './quarters.js';
-import { avenue, piers, plain } from './avenue.js';
+import { footing, C as HILL, TURN } from './mount.js';
+import { avenue } from './avenue.js';
+import { ask, shop } from '../yard.js';
 import { grounds, lights } from './grounds.js';
 export const at = [-2880, 1060];
 export const range = 1500;
@@ -28,29 +23,23 @@ const ground = (x, z) => {
     n = -z - HILL[1];
   return footing(e * c + n * s, e * s - n * c);
 };
-export function* build() {
+function* build(o) {
   yield* sheets((t) => (tArt.value = t));
-  const far = new Mk(),
-    lod = new Mk(),
-    copies = {},
-    onHill = [],
-    flat = [];
-  for (const f of [mount, loha, suthat, demo, quarters]) {
-    const S = new Site(far, lod, copies);
-    for (const _ of f(S, f === mount ? onHill : flat)) yield;
-    if (f === demo) (plain(S, T), piers(S, T));
-    yield showNear(S);
-  }
-  yield showFar(far, lod);
-  yield* showCopies(copies);
-  yield plant('golden mount', onHill, { ground, far: 7000 });
-  plant('old town', flat);
+  for (const q of o.near) yield showNear(q);
+  yield showFar(o.far, o.lod);
+  yield* showCopies(o.copies);
+  yield plant('golden mount', o.onHill, { ground, far: 7000 });
+  plant('old town', o.flat);
   rest();
 }
-export function init() {
-  const it = build(),
-    step = () => !it.next().done && later(step);
-  later(step);
+export async function init(ctx) {
+  const go = (o) => {
+    const it = build(o),
+      step = () => !it.next().done && later(step);
+    later(step);
+  };
+  if (ctx?.still) go((await shop('oldtown')).town());
+  else ask('oldtown', 'town', [], at, go);
 }
 export const update = (dt, eye) => watch(eye, camera);
 export default function* (k) {

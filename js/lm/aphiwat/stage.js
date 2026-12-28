@@ -1,6 +1,7 @@
 // Turns the kits of this site into meshes and decides what is drawn from where the eye is.
 //   far: one mesh, always drawn. lod: stand-ins for fine parts, drawn beyond FADE. near: fine parts, drawn up to it.
 //   pools: many copies of a small model, those in reach kept in one buffer. Everything cross-fades grain by grain (mat.js).
+import { geo } from '../shape.js';
 import * as THREE from 'three';
 import { hooks } from '../../hooks.js';
 import { stay as add, shadowsDirty, Q } from '../../engine.js';
@@ -40,10 +41,10 @@ function hold(o, reach, from = 0) {
   show(o, false);
 }
 export function showFar(b) {
-  add(b.geo(), ...paint(), 0, 'aphiwat far');
+  add(geo(b), ...paint(), 0, 'aphiwat far');
   shadowsDirty();
 }
-export const showLod = (b) => hold(add(b.geo(), ...band(false, [0, 0, ...FADE]), 0, 'aphiwat lod'), 1e9, FADE[0]);
+export const showLod = (b) => hold(add(geo(b), ...band(false, [0, 0, ...FADE]), 0, 'aphiwat lod'), 1e9, FADE[0]);
 // Long things are cut into pieces of `size` metres, which share their corners, so that only those in reach are drawn
 function pieces(g, size) {
   const I = g.index.array,
@@ -69,7 +70,7 @@ function pieces(g, size) {
 export const showNear = (b, { reach = FADE, shade = true, size = 0, name = 'near' } = {}) => {
   if (!b.i) return;
   const [m, s] = band(false, [...reach, 0, 0]),
-    g = b.geo();
+    g = geo(b);
   for (const q of size ? pieces(g, size) : [g]) hold(add(q, m, shade ? s : null, -1, 'aphiwat ' + name), reach[1]);
 };
 function instanced(draw, max, usage) {

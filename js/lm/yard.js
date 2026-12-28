@@ -8,6 +8,9 @@ const SHOPS = {
   bridges: () => import('./bridges/yard.js'),
   palace: () => import('./palace/yard.js'),
   lumphini: () => import('./lumphini/yard.js'),
+  oldtown: () => import('./oldtown/yard.js'),
+  pho: () => import('./pho/yard.js'),
+  arun: () => import('./arun/yard.js'),
 };
 const open = new Map(); // number -> what was asked and by whom
 let worker = null,
@@ -54,13 +57,16 @@ function lost(e) {
   worker = null;
   for (const q of [...open.values()]) if (!q.here) ((q.here = true), here(q));
 }
+/** at: where it shows, E, N. It is asked for as a job of whoever wants it: work for places that rest (js/hooks.js) is not begun either */
 export function ask(shop, what, a, at, f) {
   const q = { id: ++n, shop, what, a, at, f, of: owned(), here: false };
-  open.set(q.id, q);
-  try {
-    if (start()) return worker.postMessage({ id: q.id, shop, what, a });
-  } catch {}
-  lost();
+  later(() => {
+    open.set(q.id, q);
+    try {
+      if (start()) return worker.postMessage({ id: q.id, shop, what, a });
+    } catch {}
+    lost();
+  });
 }
 /** the same functions in the page, for pictures that wait until everything stands (?still) */
 export const shop = (name) => SHOPS[name]();

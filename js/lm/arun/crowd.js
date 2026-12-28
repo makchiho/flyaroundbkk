@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { stay as add, mat, shadowsDirty } from '../../engine.js';
 import { Clay } from './clay.js';
 import { split } from '../split.js';
+import { geo } from '../shape.js';
 import { SKIN_VS, SKIN_FS, china } from './skin.js';
 import { world, TURN } from './site.js';
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
@@ -19,7 +20,7 @@ export class Crowd {
     this.o = o;
     this.n = rows.length;
     this.max = o.still ? rows.length : Math.min(rows.length, o.max);
-    const g = b.geo(),
+    const g = geo(b),
       G = new THREE.InstancedBufferGeometry();
     for (const k in g.attributes) G.setAttribute(k, g.attributes[k]);
     G.setIndex(g.index);

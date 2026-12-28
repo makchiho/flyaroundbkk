@@ -1,6 +1,6 @@
 // A small modelling kit for the temple. Every corner carries its distance in metres from the four edges of its face, so the shader can lay
 // borders, mouldings and flowers by itself and a bordered roof slope is still only two triangles.
-import * as THREE from 'three';
+import { ballOf } from '../ready.js';
 // what a surface is made of; drawn in shade.js
 export const Q = {
   white: 0, // lime wash, rain-streaked
@@ -320,19 +320,23 @@ export class Geo {
     for (let i = 0; i < g.i; i++) this.I[this.i++] = g.I[i] + b;
     return this;
   }
-  geo(T = THREE.BufferGeometry) {
-    const g = new T(),
-      n = this.n,
-      f = (a, k, norm = false) => new THREE.BufferAttribute(a.slice(0, n * k), k, norm);
-    g.setAttribute('position', f(this.P, 3));
-    g.setAttribute('aN', f(this.N, 4, true));
-    g.setAttribute('aC', f(this.C, 4));
-    g.setAttribute('aX', f(this.X, 4));
-    g.setAttribute('aW', f(this.W, 2));
-    g.setAttribute('aE', f(this.E, 4));
-    g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(this.I.subarray(0, this.i)) : this.I.slice(0, this.i), 1));
-    g.computeBoundingSphere();
-    return g;
+  /** what ../shape.js makes a shape of */
+  raw() {
+    const { n } = this,
+      p = this.P.slice(0, n * 3);
+    return {
+      a: {
+        position: [p, 3],
+        aN: [this.N.slice(0, n * 4), 4, true],
+        aC: [this.C.slice(0, n * 4), 4],
+        aX: [this.X.slice(0, n * 4), 4],
+        aW: [this.W.slice(0, n * 2), 2],
+        aE: [this.E.slice(0, n * 4), 4],
+      },
+      i: n < 65536 ? new Uint16Array(this.I.subarray(0, this.i)) : this.I.slice(0, this.i),
+      ball: ballOf(p),
+      tris: this.i / 3,
+    };
   }
 }
 // ---- outlines of unit size, points [x, z] ----

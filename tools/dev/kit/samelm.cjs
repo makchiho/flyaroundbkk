@@ -2,7 +2,7 @@
 //   NODE_PATH=$(npm root -g) node tools/dev/kit/samelm.cjs URL OUT.json [--phone] [--ms 8] EAST,NORTH[,SECONDS] ...     once for each version (unpacked checkouts)
 //   node tools/dev/kit/samelm.cjs --compare BEFORE.json AFTER.json
 // At each spot (metres of the plan) the page is opened anew and left for so many seconds (45). Every shape that js/lm hands to stay() is noted as it is at that
-// moment: the number of its corners and a sum over each of its lists; so is every painted picture, before its canvas is emptied. OUT.json also has the jobs of the queue
+// moment: the number of its corners and a sum over each of its lists; so is every painted picture, before its canvas is emptied, and every list of lamps, trees and walkers. OUT.json also has the jobs of the queue
 // that took longer than --ms, with who queued them; the longest are told at the end. The noting itself costs time, but not within those jobs' share: it is taken off.
 // Compared is what both have: how far a run gets depends on the machine, so what only one of them has is told by number.
 const fs = require('fs');
@@ -76,6 +76,11 @@ globalThis.__who = () => new Error().stack.split('\\n').filter((l) => /\\/js\\//
     __same.off += performance.now() - t0;
     const [g, , sm, ro = 0, name] = a,`,
     ]);
+    // lists of lamps and trees, and who walks where
+    const note = (what, f) => `if (/(^|< )lm\\//.test(__who())) __same.list.push('${what} ' + key + ' ' + __sum(new TextEncoder().encode(JSON.stringify(${f}))));\n  `;
+    await change('lights.js', ['  const a = rows.flat ?', '  ' + note('lamps', 'rows') + 'const a = rows.flat ?']);
+    await change('trees.js', ['  uproot(key);\n  if (!rows', '  ' + note('trees', 'rows') + 'uproot(key);\n  if (!rows']);
+    await change('mod/people.js', ['  const r = dice(seedOf(key, ...pts[0])),', '  ' + note('walk', '[pts, width, perMetre]') + 'const r = dice(seedOf(key, ...pts[0])),'], ['  const r = dice(seedOf(key, x, y)),', '  ' + note('crowd', '[x, y, h, n, radius, facing]') + 'const r = dice(seedOf(key, x, y)),']); // prettier-ignore
     // people, traffic and the hour do not matter here
     await p.addInitScript((n) => sessionStorage.setItem('city-back', n), JSON.stringify({ mode: 'foot', E, N, up: 0, yaw: 0, pit: 0.1, d: 100, v: 0, hour: 12, tries: 0 })); // prettier-ignore
     await p.goto(url);

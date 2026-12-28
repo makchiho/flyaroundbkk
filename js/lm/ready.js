@@ -32,3 +32,15 @@ export function ready(o) {
   if (o.p.length / 3 <= 65535 && !(o.i instanceof Uint16Array)) o.i = Uint16Array.from(o.i);
   return o;
 }
+/** the triangles all (three corners each) in two lists: own(first corner) says which belong to the second; see split.js */
+export function cut(all, own) {
+  let n = 0;
+  for (let i = 0; i < all.length; i += 3) if (own(all[i])) n += 3;
+  const parts = [new all.constructor(all.length - n), new all.constructor(n)],
+    at = [0, 0];
+  for (let i = 0; i < all.length; i += 3) {
+    const q = own(all[i]) ? 1 : 0;
+    for (let k = 0; k < 3; k++) parts[q][at[q]++] = all[i + k];
+  }
+  return parts;
+}
