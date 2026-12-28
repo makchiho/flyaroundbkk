@@ -7,14 +7,14 @@ export default [
     name: ['คืนอิฐให้อยุธยา', 'Return a Brick to Ayutthaya'],
     about: ['อิฐหนึ่งก้อน กับจดหมายขอโทษหนึ่งฉบับ', 'One brick, with a letter of apology.'],
     after: ['bkk/board'],
-    at: 'ayu-mahathat-gate',
+    at: 'ayu-nid',
     who: 'nid',
     minutes: 13,
     online: { n: [1, 4], how: 'together' },
     items: ['ayutthaya'],
     gives: { baht: 700, car: 'bicycle', stamp: 'ayutthaya' },
     steps: [
-      meet('nid', 'ayu-mahathat-gate', ['หาพี่นิด คนดูแลโบราณสถาน', 'Find Nid, who looks after the ruins'], [
+      meet('nid', 'ayu-nid', ['หาพี่นิด คนดูแลโบราณสถาน', 'Find Nid, who looks after the ruins'], [
         ['nid', 'ปิดแล้วค่ะ พรุ่งนี้แปดโมง', 'We’re closed. Eight tomorrow.'],
         ['you', '(ยื่นอิฐกับจดหมาย)', '(holds out a brick and a letter)', { act: 'give', wait: 2, shot: ['insert', 'brick'] }],
         ['nid', '"ขอโทษค่ะ หนูหยิบไปตอนทัศนศึกษา ปี 2536"', '“I am sorry. I took it on a school trip in 1993.”', { act: 'read', shot: ['close', 'nid'] }],
