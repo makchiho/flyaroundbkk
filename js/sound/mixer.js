@@ -488,12 +488,7 @@ const describe = (name, how, m = meta[name] || {}) => ({
 });
 // what the player does or sits in has no wall before it, not even on a river that lies lower than the land the map knows there
 const blocked = (v) =>
-  v.bus === 'own' ||
-  v.d < 1.5 ||
-  v.d > 260 ||
-  ray(ear.x, ear.y, ear.z, v.x, v.y + 0.3, v.z, 0.35, true) >= 0.97
-    ? 0
-    : 1;
+  v.bus === 'own' || v.d < 1.5 || v.d > 260 || ray(ear.x, ear.y, ear.z, v.x, v.y + 0.3, v.z, 0.35, true) >= 0.97 ? 0 : 1;
 
 // ---- once ----
 const shots = [];
