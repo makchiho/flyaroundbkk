@@ -1,10 +1,26 @@
 // The Eastern Line: a gibbon's song, a champion, a pebble and a light.
 import { go, ride, off, fly, leap, race, chase, find, photo, sneak, until, hold, say, meet, scene, choose, label, jump, put } from '../steps.js'; // prettier-ignore
+const SPILL = {
+    spill: ['เสียงเพล้ง ...โชคดี นั่นขวดน้ำปลา หลอดยังอยู่ เอาใหม่', 'CRASH. ...Lucky. That was the fish sauce. Bulb’s fine. Again.'],
+  },
+  // where the squid boats lie, metres east and north: the ones to go to stand a little beside the point that the step names
+  FLEET = [
+    [202668, -173528],
+    [202262, -174418],
+    [201466, -174932],
+    [197318, -196280],
+    [196818, -195778],
+    [196300, -195225],
+    [196545, -195430],
+    [196470, -195650],
+    [196790, -195360],
+    [197010, -195590],
+  ];
 export default [
   {
     id: 'east/elephants',
     line: 'east',
-    name: ['ช้างไปก่อน', 'Elephants First'],
+    name: ['ดูช้างป่าตอนกลางคืน', 'See Wild Elephants at Night'],
     about: ['เทปเสียงหนึ่งม้วน ข้างในมีคนร้องเพลงบนยอดไม้', 'A cassette. On it, somebody sings from the top of a tree.'],
     after: ['bkk/board'],
     at: 'khaoyai-gate',
@@ -125,7 +141,7 @@ export default [
   {
     id: 'east/champion',
     line: 'east',
-    name: ['แชมป์เก่า', 'The Old Champion'],
+    name: ['แข่งเจ็ตสกีที่เกาะล้าน', 'Jet-Ski Race at Koh Larn'],
     about: ['ถ้วยรางวัลเจ็ตสกี ปี 2530 เจ้าของอายุเจ็ดสิบเก้า', 'A jet-ski trophy from 1987. Its owner is seventy-nine.'],
     after: ['east/elephants'],
     at: 'pattaya-pier',
@@ -187,7 +203,7 @@ export default [
   {
     id: 'east/pebble',
     line: 'east',
-    name: ['ก้อนกรวดในกล่องลูกอม', 'The Pebble in the Sweets Tin'],
+    name: ['ส่งทุเรียนเข้าเมืองจันท์', 'Deliver Durians to Chanthaburi'],
     about: ['หินหนึ่งก้อนในกล่องลูกอม ที่ถนนค้าพลอยเมืองจันท์', 'A stone in a sweets tin, on the gem street of Chanthaburi.'],
     after: ['east/champion'],
     at: 'chan-gems',
@@ -328,14 +344,16 @@ export default [
   {
     id: 'east/light',
     line: 'east',
-    name: ['หลอดไฟดวงสุดท้าย', 'The Last Bulb'],
+    name: ['นำเรือเข้าฝั่งกลางพายุ', 'Guide Boats Home in a Storm'],
     about: ['หลอดไฟประภาคาร ห่อเสื้อกันหนาวสามตัว คืนพายุเข้า', 'A lighthouse bulb wrapped in three jumpers, on the night of a storm.'],
     after: ['east/pebble'],
     at: 'laemngop-pier',
     who: 'miu',
-    minutes: 11,
+    minutes: 9,
     online: { n: [1, 4], how: 'together' },
     items: ['trat'],
+    // the seven squid boats: three in the strait, all of them off the cape in the end; lit: the step in which the light comes on again
+    fleet: { boats: FLEET, lit: 12 },
     gives: { baht: 2000, car: 'speedboat', stamp: 'koh-chang', outfit: 'sea-coat', clue: 'east' },
     steps: [
       meet('miu', 'laemngop-pier', ['หาเรือไปเกาะช้าง', 'Find a boat to Koh Chang'], [
@@ -346,11 +364,11 @@ export default [
         ['miu', '...ก็ได้ เธอขับ ฉันถือทุกอย่าง', '...Fine. You drive. I’ll hold everything.'],
       ], { scene: { hour: 19.4, sky: 'storm' } }), // prettier-ignore
       leap('laemngop-water', { by: 'speedboat', with: 'miu', title: ['ออกจากท่า', 'Casting off', 'แหลมงอบ / Laem Ngop'] }),
-      go('chang-east', {
+      go('fleet-1', {
         by: 'speedboat',
-        r: 45,
+        r: 55,
         carry: 'bulb',
-        goal: ['ฝ่าคลื่นไปทางเกาะช้าง ตัดหัวคลื่น อย่าขวาง', 'Out towards Koh Chang. Bow into the waves, never side-on.'],
+        goal: ['ไปที่ไฟดวงเล็กนั่น ตัดหัวคลื่น อย่าขวาง', 'Make for that small light. Bow into the waves, never side-on.'],
         music: 'storm',
         sky: 'storm',
         talk: [
@@ -362,73 +380,122 @@ export default [
               { at: 0.08 },
             ],
           ],
+          [['miu', 'นั่น เรือไดหมึก ปิดไฟเขียวหมดเลย เขากลัวหลงกัน', 'A squid boat, all her green lamps off. They only do that when lost.', { at: 0.55 }]], // prettier-ignore
+        ],
+        oops: SPILL,
+      }),
+      go('fleet-2', {
+        by: 'speedboat',
+        r: 55,
+        carry: 'bulb',
+        goal: ['ลำที่สอง', 'The second boat'],
+        talk: [
+          [
+            ['crowd', '(ตะโกนข้ามคลื่น) ฝั่งอยู่ทางไหน!', '(shouting across the waves) Which way is the shore?', { at: 0.03 }],
+            ['miu', 'ตามหลังมา! ...หนึ่ง', 'Behind me! ...One.'],
+          ],
           [
             [
               'miu',
               'พ่ออยากให้ฉันเป็นลูกเรือ ฉันบอกไม่ ฉันจะเป็นกัปตัน',
               'Dad wanted me for crew. I said no. I’ll be the captain.',
-              { at: 0.4 },
+              { at: 0.45 },
             ],
             ['miu', 'เรือลำแรกเขาตั้งชื่อตามฉันเลย เขียนผิดด้วย', 'He named the first boat after me. Spelled it wrong, too.'],
           ],
+        ],
+        oops: SPILL,
+      }),
+      go('chang-east', {
+        by: 'speedboat',
+        r: 55,
+        carry: 'bulb',
+        goal: ['ลำที่สาม', 'The third boat'],
+        talk: [
+          [['miu', 'สอง! แขวนไฟไว้ อย่าให้คลาดกัน!', 'Two! Hang a lamp out, and don’t lose each other!', { at: 0.05 }]],
           [
             [
               'miu',
               'เห็นไหม ...ไม่เห็น นั่นแหละปัญหา ตรงนั้นควรมีไฟ',
               'See it? ...No. That’s the trouble. There should be a light there.',
-              { at: 0.8 },
+              { at: 0.6 },
             ],
           ],
         ],
-        oops: {
-          spill: ['เสียงเพล้ง ...โชคดี นั่นขวดน้ำปลา หลอดยังอยู่ เอาใหม่', 'CRASH. ...Lucky. That was the fish sauce. Bulb’s fine. Again.'],
-        },
+        oops: SPILL,
       }),
       leap('chang-south-water', {
         by: 'speedboat',
         title: ['อ้อมใต้เกาะช้าง', 'Round the south of Koh Chang', 'คลื่นสองเมตร / two-metre seas'],
       }),
-      go('bangbao-water', {
+      go('fleet-4', {
         by: 'speedboat',
-        r: 40,
+        r: 55,
         carry: 'bulb',
-        time: 420,
-        goal: ['เข้าอ่าวบางเบ้า', 'Into Bang Bao bay'],
+        goal: ['ลำที่สี่ ก่อนที่มันจะชนหิน', 'The fourth, before she finds the rocks'],
         talk: [
+          [['miu', 'สามลำตามมาแล้ว อีกสี่ลำอยู่หน้าแหลม', 'Three behind us. The other four are off the cape.', { at: 0.05 }]],
           [
             [
               'crowd',
               '(วิทยุทะเล) ...เรียกฝั่ง เรียกฝั่ง มองไม่เห็นไฟ',
               '(marine radio) ...Calling shore. Calling shore. We see no light.',
-              { at: 0.2 },
+              { at: 0.45 },
             ],
           ],
+        ],
+        oops: SPILL,
+      }),
+      go('fleet-5', {
+        by: 'speedboat',
+        r: 55,
+        carry: 'bulb',
+        goal: ['ลำที่ห้า', 'The fifth'],
+        talk: [
           [
             [
               'miu',
               'ได้ยินแล้ว! ลอยลำไว้! ไฟกำลังมา มันนั่งเรือมา!',
               'We hear you! Hold on! The light’s coming. It’s coming by boat!',
-              { at: 0.35 },
+              { at: 0.1 },
             ],
           ],
         ],
+        oops: SPILL,
       }),
-      off({ goal: ['ขึ้นท่า', 'Onto the pier'] }),
+      go('bangbao-water', {
+        by: 'speedboat',
+        r: 16,
+        stop: true,
+        carry: 'bulb',
+        time: 140,
+        goal: ['เข้าเทียบท่าใต้ประภาคาร', 'In to the landing, under the lighthouse'],
+        talk: [[['miu', 'ตะเกียงบนบันได! ลุงแสงออกมารอแล้ว', 'Lanterns on the steps! Uncle Saeng’s out waiting.', { at: 0.3 }]]],
+        oops: SPILL,
+      }),
+      off({ goal: ['ขึ้นท่า', 'Onto the landing'] }),
       go('lighthouse', {
         by: 'foot',
-        r: 5,
-        time: 40,
+        r: 4,
+        time: 60,
         carry: 'bulb',
-        goal: ['วิ่งไปประภาคาร ...เดินเร็ว ๆ', 'Run to the lighthouse. ...Walk very fast.'],
+        goal: ['ขึ้นบันไดไปประภาคาร เร็ว ๆ แต่อย่าวิ่ง', 'To the lighthouse, quickly! But don’t run with a bulb.'],
+        oops: SPILL,
       }),
-      hold(4, { at: 'lighthouse', r: 6, goal: ['หมุนหลอดเข้าไป', 'Screw it in'], bar: ['หมุน', 'Turning'] }),
+      hold(4, {
+        at: 'lighthouse',
+        r: 6,
+        goal: ['ชักรอกส่งหลอดขึ้นไปให้ลุงแสง', 'Haul the bulb up to Uncle Saeng'],
+        bar: ['ชักรอก', 'Hauling'],
+      }),
       scene(
         {
           at: 'lighthouse',
-          cast: { saeng: [0.7, 1.5, 200, 'watch'], miu: [-1.1, 1.2, 150, 'radio'] },
-          you: [0, 0, 10],
+          cast: { saeng: [1.1, 3.0, -15, 'watch'], miu: [-0.9, 3.3, 10, 'radio'] },
+          you: [-2.4, 2.2, 50],
           shots: {
-            0: ['crane', 'lighthouse', 'chang-east', 12, 18],
+            0: ['spot', [5, -13, 14], [-2, 60, -5], 58, 0.12],
+            1: ['spot', [0.2, -1.3, 1.8], [0, 40, 1.4], 46, 0.1],
             2: ['two', 'miu', 'saeng'],
             4: ['close', 'saeng'],
             8: ['wide', 'saeng'],
@@ -439,7 +506,7 @@ export default [
           'crowd',
           '(ไฟติด กวาดไปบนทะเล เจ็ดลำตอบด้วยไฟหัวเรือ)',
           '(the lamp lights and sweeps the sea; seven boats answer with theirs)',
-          { wait: 4.4, cue: 'lamp' },
+          { wait: 7, cue: 'lamp' },
         ],
         ['miu', 'ห้า หก ...เจ็ด ครบ', 'Five, six ...seven. All of them.', { mood: 'soft' }],
         ['saeng', 'หลอดนี้ฉันสั่งไว้ปี 2531', 'I ordered that bulb in 1988.', { wait: 2.8 }],

@@ -31,6 +31,9 @@ seconds. The server decides who hears what, how often, and that costs nothing.
 An hour with two connections of 30 minutes adds 4 units. From the server: 10 messages and 0.4 kB a second for each player in the last
 row; 0.6 kB a second with 20 others within 50 m, 1.6 kB with 60 (57 messages): 5.6 MB for an hour in the thickest crowd there can be.
 
+A page that hears nothing for 12 seconds though somebody is in sight asks for a sign of life, so that a dead line is noticed. The object is not
+woken for it; if Cloudflare counts these messages all the same, they are at most 300 an hour, 15 units. A story for two is some 170 messages, 9 units.
+
 ## The free plan
 - **By messages**: 340 to 1,400 hours of play a day, 860 in a normal mixture: 36 players round the clock, or 60 for 14 hours.
 - **By time, if it were charged as long as the object stays in memory** (it should not be): 66,000 s, 18 hours a day with somebody there. One

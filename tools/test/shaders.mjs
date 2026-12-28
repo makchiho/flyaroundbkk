@@ -278,6 +278,8 @@ async function drive({ city, country, brief, skins, mains }) {
     await attempt('the game', async () => {
       for (let k = 0; k < 2000 && !mods.transit.update; k++) (runJobs(30, E.camera.position), await wait(10));
     });
+    // `lite` is no phone to the rain, so the phone's own way of drawing wet ground is asked for by name
+    if (brief) (await import('/js/shade/rain.js')).setSmall(true);
     for (const k of weather.KINDS) await attempt(k, async () => (weather.set(k, 0), tick(0.4), tick(0.4), tick(0.4)));
     // ash comes down in any month, but only near the ground
     await attempt(
@@ -349,7 +351,12 @@ async function drive({ city, country, brief, skins, mains }) {
       new Line(E);
       new Lanterns(E);
       const { Parade } = await import('/js/play/missions/parade.js');
-      new Parade(E, null, {}, [[0, 0], [60, 0]]); // the stars along a story's way
+      new Parade(E, null, {}, [
+        [0, 0],
+        [60, 0],
+      ]); // the stars along a story's way
+      new (await import('/js/play/missions/fleet.js')).Fleet(E, { boats: [[0, 0]], lit: 0 }); // the lamps of the boats lost in the storm
+      (await import('/js/th/bang-bao-light/beam.js')).beam({ id: 'bang-bao-light', at: [0, 0], y0: 6, state: 'near' });
       const { Rocket } = await import('/js/play/missions/rocket.js');
       new Rocket(E, null, {}); // the smoke of the rain festival's rocket
       const { smoke } = await import('/js/th/market/smoke.js'),
@@ -360,7 +367,8 @@ async function drive({ city, country, brief, skins, mains }) {
         [[0, 0, 0, 1, 0, 1]],
         [[0, 0, 0, 1]],
       );
-      (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible = true;
+      (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible =
+        true;
       (await import('/js/th/animals/smoke.js')).init();
       (await import('/js/th/animals/reef.js')).init();
       (await import('/js/th/beach/crowd.js')).show([{ q: { as: 'lounge', E: 0, N: 0, a: 0, side: 1, y: 0 } }], E.G.uSun);
@@ -382,6 +390,8 @@ async function drive({ city, country, brief, skins, mains }) {
       lamps.begin();
       lamps.at(at.x, 0, at.z, () => 0);
       lamps.end();
+      const cave = Array.from({ length: 8 }, (_, i) => [i * 10, 0, 0, 4]);
+      (await import('/js/th/morakot/dark.js')).look({ state: 'on', y0: 0, toScene: (x, z) => [x, z] }, { x: 0, y: 1, z: 0 }, cave);
       (await import('/js/th/animals/deep.js')).look({ x: 0, y: -5, z: 0 }, 0, {
         water: () => 0,
         ground: () => -30,

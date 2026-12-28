@@ -2,8 +2,7 @@
 // tools/test/place.mjs looks from one spot only. This one walks a grid over the whole place, on the ground and on the lowest floor there is,
 // eye 1.7 m high, then looks closer round the dearest spot. Counted as js/th/kit/place.js chooses its levels on a computer (phones: less).
 // Without trees, people, animals, moving things, shadows and mirrors. Without a name: all places. --over K: only list those above K thousand;
-// --phone: as a phone draws it: the kit's shorter distances there, and what a place leaves out with P.small.
-// --parts: the heaviest models too, with their triangles at levels 1 and 2. The shell round the engine is the one of place.mjs.
+// --phone: with the shorter distances of a phone, and how many MB the models there take on the card; --parts: the heaviest models too, with their triangles at levels 1 and 2. The shell round the engine is the one of place.mjs.
 import { registerHooks } from 'node:module';
 import { readdirSync, existsSync } from 'node:fs';
 const root = new URL('../../', import.meta.url).href;
@@ -14,7 +13,7 @@ const stub = (names) =>
     names.map((n) => `export const ${n} = (...a) => ((globalThis.calls.${n} ??= []).push(a), undefined);`).join('\n'),
   );
 const engine = `import * as THREE from 'three';
-export const scene = new THREE.Scene(), shadowScene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), Q = {}, G = {}, hour = 19; // evening, when markets are open
+export const scene = new THREE.Scene(), shadowScene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), Q = { slim: ${process.argv.includes('--phone')} }, G = {}, hour = 19; // evening, when markets are open
 export const mat = (vs, fs, u, o) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, ...o });
 export const frugal = (q) => q, shadowsDirty = () => {}, dateHere = () => {}, sunbeam = () => {}, mirrorAt = (id, p) => ((globalThis.calls.mirrorAt ??= []).push([id, p]));`;
 registerHooks({
@@ -43,9 +42,9 @@ registerHooks({
   },
 });
 globalThis.location = { search: '' };
-const PHONE = process.argv.includes('--phone');
-globalThis.matchMedia = () => ({ matches: PHONE });
+globalThis.matchMedia = () => ({ matches: process.argv.includes('--phone') });
 globalThis.Worker = class {
+  terminate() {}
   constructor(u) {
     if (/smith|th\/karst-worker/.test(u)) throw 1; // the page does that work itself then
   }
@@ -62,10 +61,11 @@ globalThis.document = {
 };
 const { Place } = await import(root + 'js/th/kit/place.js'),
   { runJobs, jobs } = await import(root + 'js/hooks.js'),
-  [K, KC] = PHONE ? [0.55, 0.6] : [1, 1], // parts and rows of copies: update() and cast() of js/th/kit/place.js
   { hypot, max, min, ceil, floor, round, sqrt } = Math,
   dir = new URL('js/th/', root),
   args = process.argv.slice(2),
+  phone = args.includes('--phone'),
+  K = phone ? 0.55 : 1, // as update() and fill() in js/th/kit/place.js
   over = args.includes('--over') ? +args.splice(args.indexOf('--over'), 2)[1] : 0,
   names = args.filter((n) => !n.startsWith('-')),
   all = readdirSync(dir).filter((n) => n !== 'kit' && existsSync(new URL(n + '/place.js', dir))),
@@ -91,6 +91,7 @@ async function look(name) {
     P = new Place(place, { flat: true }),
     eye = { x: P.at[0], y: P.y0 + 2, z: P.at[1] },
     part = new Map(), // k -> triangles at each level
+    bytes = new Map(), // 'part 3 1' -> what the model weighs
     t0 = performance.now(),
     order = P.order,
     rest = async () => {
@@ -103,6 +104,10 @@ async function look(name) {
     };
   P.order = (what, a, f) =>
     order.call(P, what, a, (o) => {
+      bytes.set(
+        `${what} ${a}`,
+        Object.values(o).reduce((n, q) => n + (q?.[0]?.byteLength ?? q?.byteLength ?? 0), 0),
+      );
       if (what === 'part') (part.get(a[0]) ?? part.set(a[0], [0, 0, 0]).get(a[0]))[a[1]] = o.any ? o.tris : 0;
       if (what === 'part' && a[1] === 1 && o.hits) floors.push(o.hits.floors);
       f(o);
@@ -123,8 +128,25 @@ async function look(name) {
         }
       }
   const boxes = P.parts.filter((p) => p.box && p.box.every(Number.isFinite) && p.near < 5000).map((p) => p.box);
+  // copies: where they stand and how large they are, and their models at every level; on phones those come and go
+  const copied = new Map(),
+    WORDS = 12; // as in js/th/kit/place.js
+  for (const c of P.sets) {
+    const { a } = P.sheets.copy, T = [0, 0, 0]; // prettier-ignore
+    c.all = Array.from({ length: c.n }, (_, i) => a.subarray((c.first + i) * WORDS, (c.first + i + 1) * WORDS)).map((q) => ({ p: [q[0], q[1], q[2]], big: max(q[4], q[5], q[6]) })); // prettier-ignore
+    for (const l of c.close ? [0, 1, 2] : [0, 1]) {
+      let there = false;
+      order.call(P, 'copy', [c.k, l], (o) => ((there = true), (T[l] = o.any ? o.tris : 0)));
+      while (!there) {
+        if (performance.now() - t0 > 180000) throw new Error(`no model of ${c.name}`);
+        runJobs(8, eye);
+        await new Promise((r) => setTimeout(r));
+      }
+    }
+    copied.set(c, T);
+  }
   // a place may be made of copies alone: a market of stalls
-  if (!boxes.length) for (const c of P.sets) for (const { p: [x, y, z] } of c.a) if (y > -40) boxes.push([x, y, z, x, y, z]); // prettier-ignore
+  if (!boxes.length) for (const c of P.sets) for (const { p: [x, y, z] } of c.all) if (y > -40) boxes.push([x, y, z, x, y, z]); // prettier-ignore
   const X0 = min(...boxes.map((b) => b[0])),
     X1 = max(...boxes.map((b) => b[3])),
     Z0 = min(...boxes.map((b) => b[2])),
@@ -136,11 +158,11 @@ async function look(name) {
         p.of
           ? level(p.of, x, y, z) < 2
             ? 0
-            : d < p.close * K
+            : d < min(p.close * K, phone ? 12 : 1e9)
               ? 2
               : 1
           : d < p.near * K
-            ? p.close && d < p.close * K
+            ? p.close && d < min(p.close * K, phone ? 12 : 1e9)
               ? 2
               : 1
             : 0)(gap(p.box, x, y, z)); // pieces of a finest model: Shape.nook()
@@ -154,9 +176,9 @@ async function look(name) {
     }
     for (const c of P.sets) {
       let s = 0;
-      for (const { p, big } of c.a) {
+      for (const { p, big } of c.all) {
         const d = hypot(p[0] - x, p[1] - y, p[2] - z) / big;
-        if (d < c.far) s += c.lists[c.close && d < c.close * KC ? 2 : d < c.near * KC ? 1 : 0]?.tris ?? 0;
+        if (d < c.far) s += copied.get(c)[c.close && d < c.r[2] ? 2 : d < c.r[0] ? 1 : 0];
       }
       n += s;
       who?.push([s, `${c.name} (copies)`]);
@@ -194,7 +216,14 @@ async function look(name) {
     who = [];
   count(B[1], B[2] + 1.7, B[3], who);
   who.sort((a, b) => b[0] - a[0]);
-  const text = `${name}: ${k(B[0])} at x ${round(B[1])}, z ${round(B[3])}, floor ${B[2].toFixed(1)}; median ${k(L[L.length >> 1][0])}; ${P.parts.length} parts; most by ${who.slice(0, process.argv.includes("--parts") ? 14 : 5).map(([n, w]) => `${w} ${k(n)}`).join(', ')}`; // prettier-ignore
+  // what lies on the card there: every level up to the one that is shown; of what is copied each model once
+  const held = (x, y, z) => {
+    let n = 0;
+    for (const p of P.parts) for (let l = level(p, x, y, z); l > 0; l--) n += bytes.get(`part ${[p.k, l]}`) ?? 0; // prettier-ignore
+    for (const [q, m] of bytes) if (!q.startsWith('part')) n += m;
+    return n;
+  };
+  const text = `${name}: ${k(B[0])} at x ${round(B[1])}, z ${round(B[3])}, floor ${B[2].toFixed(1)}${phone ? `, ${(held(B[1], B[2] + 1.7, B[3]) / 1e6).toFixed(1)} MB` : ''}; median ${k(L[L.length >> 1][0])}; ${P.parts.length} parts; most by ${who.slice(0, 5).map(([n, w]) => `${w} ${k(n)}`).join(', ')}`; // prettier-ignore
   const more = process.argv.includes('--parts')
     ? P.parts.map((p) => [p, part.get(p.k) ?? [0, 0, 0]]).sort((a, b) => b[1][2] - a[1][2] || b[1][1] - a[1][1]).slice(0, 14).map(([p, q]) => `\n  ${p.name}: ${k(q[1])} within ${p.near} m, ${k(q[2])} within ${p.close} m`).join('') // prettier-ignore
     : '';

@@ -1,7 +1,7 @@
 // The brick walls of the old town of Chiang Mai: stretches and gate towers built up again, corner forts that are half ruins, fountains in the moat.
 import { dice, rubble } from '../kit/ruins.js';
 const { atan2, cos, hypot, max, min, round, sin, PI } = Math;
-const brick = (g, o = {}) => g.ink('brick', 0xa86a50, { p: 0.05, q: 0.22, age: 0.62, glow: 1, ...o });
+const brick = (g, o = {}) => g.ink('brick', 0x8f6652, { p: 0.09, q: 0.2, age: 0.7, glow: 1, ...o });
 
 /** A row of merlons l metres long, their feet at y = 0, middle at z = 0: broad teeth with shoulders cut off, a gap between two of them */
 export function merlons(g, l, { h = 1, t = 0.5, w = 1.15, gap = 0.5, o } = {}) {
@@ -16,14 +16,33 @@ export function merlons(g, l, { h = 1, t = 0.5, w = 1.15, gap = 0.5, o } = {}) {
   }
   return g;
 }
+/** Where a wall was mended: fields of paler and of darker brick a finger proud of its face (z), stepped like the courses. l wide, from y0 to y1, their number */
+function mends(g, l, y0, y1, z, count, seed) {
+  const r = dice(seed), TONE = [0xa58a74, 0xb09a84, 0x9a7a66, 0x6a4e42]; // prettier-ignore
+  for (let i = 0; i < count; i++) {
+    const w = 0.7 + r() * 2.1, x = (r() - 0.5) * (l - w - 0.8), rows = 2 + Math.floor(r() * 4), tone = TONE[Math.floor(r() * 4)], C = 0.065; // prettier-ignore
+    let y = y0 + Math.floor((r() * (y1 - y0 - rows * 0.4)) / C) * C, a = x - w / 2, b = x + w / 2; // prettier-ignore
+    g.ink('brick', tone, { p: 0.02 + r() * 0.14, q: 0.1, age: 0.45, glow: 1 });
+    for (let k = 0; k < rows && b - a > 0.3; k++) {
+      const h = C * (3 + Math.floor(r() * 4)),
+        Y = min(y + h, y1);
+      if (Y - y < 0.05) break;
+      g.quad([a, y, z + i * 0.004], [b, y, z + i * 0.004], [b, Y, z + i * 0.004], [a, Y, z + i * 0.004], { u: a, w: y });
+      y = Y;
+      a += (r() - 0.45) * 0.6;
+      b -= (r() - 0.45) * 0.6; // prettier-ignore
+    }
+  }
+}
 /** A stretch of the town wall as it was built up again: l long along x, h high to its walk, t thick, the town behind it (-z). ends: [left, right] whether the end is seen and gets merlons too */
-export function townWall(g, l, h, t, { ends = [false, false], tooth = 1, o } = {}) {
+export function townWall(g, l, h, t, { ends = [false, false], tooth = 1, seed = 1, o } = {}) {
   brick(g, o);
   const plan = [[l / 2, t / 2], [l / 2, -t / 2], [-l / 2, -t / 2], [-l / 2, t / 2]]; // prettier-ignore
   g.courses(plan, [[0.32, 0], [0.32, 0.4], [0.16, 0.52], [0.16, 0.95], [0, 1.1], [-0.08, h - 0.5], [0.06, h - 0.44], [0.06, h - 0.2], [-0.02, h - 0.16], [-0.02, h]], { lid: false }); // prettier-ignore
-  g.ink('bricks', 0xa8644a, { age: 0.6, q: 0.3 }).flat(plan, h);
+  g.ink('bricks', 0x86604e, { age: 0.7, q: 0.3 }).flat(plan, h);
   g.at(0, h, t / 2 - 0.3, 0, 1, (g) => merlons(g, l, { h: tooth, o }));
   g.at(0, h, -t / 2 + 0.22, 0, 1, (g) => brick(g, o).box(0, 0, 0, l, 0.45, 0.36));
+  if (g.fine) mends(g, l, 1.2, h - 0.56, t / 2 + 0.03, round(l / 3.2), round(l * 7 + h * 3 + seed)); // prettier-ignore
   if (g.fine) for (const [i, s] of [[0, -1], [1, 1]]) if (ends[i]) g.at(s * (l / 2 - 0.3), h, 0.1, 90, 1, (g) => merlons(g, t - 1.1, { h: tooth, o })); // prettier-ignore
   return g;
 }
@@ -32,7 +51,7 @@ export function gateTower(g, w, d, h, { o } = {}) {
   brick(g, o);
   const plan = [[w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2], [-w / 2, d / 2]]; // prettier-ignore
   g.courses(plan, [[0.4, 0], [0.4, 0.5], [0.2, 0.65], [0.2, 1.2], [0, 1.35], [-0.06, h - 1], [0.1, h - 0.9], [0.1, h - 0.65], [0.22, h - 0.55], [0.22, h - 0.2], [0.1, h - 0.12], [0.1, h]], { lid: false }); // prettier-ignore
-  g.ink('bricks', 0xa8644a, { age: 0.6, q: 0.3 }).flat(plan, h);
+  g.ink('bricks', 0x86604e, { age: 0.7, q: 0.3 }).flat(plan, h);
   for (const [a, l, q] of [
     [0, w, d],
     [90, d, w],

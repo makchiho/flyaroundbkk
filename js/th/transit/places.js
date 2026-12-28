@@ -3,6 +3,7 @@
 //   station({ rank, th, en, side, apart(x), bend(x, left) , style }, text)
 import { Shape } from './shape.js';
 import { K } from './kinds.js';
+import { lift } from './halls.js';
 const CREAM = 0xe9dcb4,
   BROWN = 0x7a4a2c,
   RED = 0x8f2f26,
@@ -392,6 +393,8 @@ export function room(P, x, w) {
   return (a + b) / 2;
 }
 /** half the width of the house by rank */
+/** from the middle of the line to the back of a platform; first: the one with the house */
+export const behind = (rank, apart, first) => apart + EDGE + (first ? DEEP(rank) : rank <= 2 ? 5 : 3);
 export const HOUSE = (rank) => (rank <= 2 ? 23.5 : rank <= 4 ? 15 : 4.2);
 export function station(o, text) {
   const S = new Shape(),
@@ -429,15 +432,28 @@ export function station(o, text) {
   };
   const part_ = (q, from, to, w, h) => {
     const n = Math.ceil((to - from) / 12),
-      l = (to - from) / n;
-    for (let i = 0; i < n; i++) {
+      ups = (o.lifts || []).filter((a) => a[0] === q),
+      cut = []; // where it is cut besides: at the sides of a shaft, and of the bridge to one
+    for (const [, x, out] of ups) for (const k of [-1, 1]) cut.push(x + k * (out < 0 ? 1.22 : 0.95));
+    for (let i = 0; i <= n; i++) cut.push(from + ((to - from) * i) / n);
+    const at = cut.filter((x) => x >= from && x <= to).sort((a, b) => a - b);
+    for (let i = 0; i + 1 < at.length; i++) {
+      const l = at[i + 1] - at[i],
+        mid = (at[i] + at[i + 1]) / 2,
+        up = ups.find((a) => Math.abs(a[1] - mid) < (a[2] < 0 ? 1.22 : 0.95)),
+        hole = up && up[2] < 0 ? [w + up[2] - 0.12, w + up[2] + 2.32] : null;
+      if (l < 0.02) continue;
       const p = [];
-      for (const x of [from + i * l, from + (i + 1) * l]) {
+      for (const x of [at[i], at[i + 1]]) {
         const [X, Z, a, Y] = line(x);
         p.push((z, up) => [X + Math.sin(a) * (q * (e + z)), Y + up, Z + Math.cos(a) * (q * (e + z))]);
       }
-      here(from + (i + 0.5) * l, q, () => S.stop(-l / 2 - 0.05, -1.4, 0.02, l / 2 + 0.05, h, w));
-      const x0 = from + i * l,
+      here(mid, q, () => {
+        const e = hole ? 0 : 0.05;
+        for (const [a, b] of hole ? [[0.02, hole[0]], [hole[1], w]] : [[0.02, w]]) S.stop(-l / 2 - e, -1.4, a, l / 2 + e, h, b); // prettier-ignore
+        if (high && !(up && !hole)) S.stop(-l / 2 - 0.05, h, w - 0.14, l / 2 + 0.05, h + 1.15, w);
+      });
+      const x0 = at[i],
         x1 = x0 + l,
         strip = (z0, y0, z1, y1) => {
           const A = [p[0](z0, y0), p[1](z0, y0), p[1](z1, y1), p[0](z1, y1)],
@@ -449,9 +465,18 @@ export function station(o, text) {
       S.ink(K.concrete, 0xd8b13a);
       strip(0.35, h + 0.001, 0.62, h + 0.001);
       S.ink(K.paving, rank <= 2 ? 0xa39c90 : 0x9b6350, { seed: 1 });
-      strip(0.62, h, w, h);
+      if (hole) (strip(0.62, h, hole[0], h), strip(hole[1], h, w, h));
+      else strip(0.62, h, w, h);
       S.ink(K.concrete, 0x9f988b);
       strip(w, h, w, -1.6);
+      if (high) {
+        // seen from the street, and a wall along the back but for the bridge to a lift
+        if (hole)
+          (strip(w, -1.6, hole[1], -1.6), strip(hole[0], -1.6, 0.12, -1.6), strip(hole[0], h, hole[0], -1.6), strip(hole[1], -1.6, hole[1], h)); // prettier-ignore
+        else strip(w, -1.6, 0.12, -1.6);
+        strip(0.12, -1.6, 0.12, -1);
+        if (!up || hole) (strip(w - 0.14, h, w - 0.14, h + 1.1), strip(w - 0.14, h + 1.1, w, h + 1.1), strip(w, h + 1.1, w, h));
+      }
     }
     for (const k of [1, -1]) {
       // ramps at both ends
@@ -500,6 +525,14 @@ export function station(o, text) {
   };
   platform(m, wide, y);
   const two = d > 1 && rank <= 4;
+  // glass lifts from the street; the cabins move by the clock (elevator.js)
+  for (const [q, x, out] of o.lifts || []) {
+    const [X, Z, a, Y] = line(x),
+      w = behind(rank, d, q === m);
+    S.put(X, -o.tall, Z, a, () =>
+      lift(S, { k: q, x: 0, z: w + out, C: o.tall + Y + y, w: out < 0 ? w + out : w, L: { wall: 0xd5d8d6 }, fine: true }),
+    );
+  }
   if (two) platform(-m, rank <= 2 ? 5 : 3, y);
   S.extra = { half, wide, edge: e, y, side: m, two, second: rank <= 2 ? 5 : 3 };
   if (o.plain) {

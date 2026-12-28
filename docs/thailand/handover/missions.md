@@ -122,3 +122,34 @@ All in `js/play/missions/`; `README.md` there is the interface for the others.
 3. Two players in `bkk/stool`, with online
 
 Three postcards: (1) late afternoon in the station, low sun through the great window, coloured light on the polished floor, somebody waiting on a bench, tuk-tuk No. 1 small under the arch; (2) night and rain at the hatch: one warm lamp, shelves full of things, Jaem over her ledger, the tuk-tuk wet in front; (3) close enough to touch: the counter with the red stool, an old camera and a paper tag, Tok asleep below.
+
+## Lately: the lighthouse, the lake, kneeling
+
+- `east/light` ends at a real lighthouse on the cape of Bang Bao (`js/th/bang-bao-light`). `light.js` there says `light.out`; the story puts it out and
+  lights it again. The boats of the storm are `js/play/missions/fleet.js`, from the mission's `fleet: { boats: [[E, N], ...], lit: step }`.
+- Lights that must be seen through rain and mist go through `js/th/late.js`: laid over the picture after haze and sky, with a look at its depth. Anything
+  added in the scene itself is drowned by the haze.
+- `js/th/tilok-aram`: the temple in the lake of Phayao, open to everybody; the boat there is route `kwan`, written by
+  `pipeline/country/transit_kwan.mjs`, to be run again after `transit_water.py` and `transit_piers.mjs`. The lake lies 392 m above the sea, and `level`
+  in a `place.js` means above the sea: with 0 the island hung in the air under the lake, and no test noticed.
+- The fourth word of a scene's `you` now moves the player too: `kneel`, `sit`, `floor`, `drum` (the last three sit on the floor), `lamp`, `mud`.
+- A story whose last point is of kind `path` may still lie in open water: look at the end of every story in the page, Node does not see it.
+- With something breakable in the hands (`carry`) walking is safe and running is not; the robot runs.
+
+## Lately: the bell over the lake
+
+- `tune` takes `peaks: [[E, N, height, th, en], [...]]`: two summits to be brought into line instead of a signal to be found. Both are marked, the bar says "In line".
+- `pupils: { step, line, near, from, way, yaw, level }` of a mission (`js/play/missions/pupils.js`): twenty boats with somebody in each come out from behind a rock at that line and draw up before the player at the next. Low mist hides whatever lies flat on the water from about 90 m on: film such boats from nearer.
+- A scene at a place of kind `water`: whoever is in its cast (but `row` and `floor`) sits in the player's boat. They used to stand on the bed of the lake. When the place says which way one looks, the boat one sits in is shifted there (`play.ride.put(x, y, z, heading)` of `drive.js`), so no second one is left behind. A close-up of somebody who rides is taken from the way they face, not from the side of whoever they talk to.
+- A camera of the stage never goes below the water.
+- south/shadow goes where Thale Noi has something: through the round of the swimming herd, round the hut of the pier, into the lilies, where three buds are picked. It used to lead a kilometre out over empty water.
+
+## Lately: the paint on the prow
+
+- `kolae` is a vehicle of its own (last in `LIST`): hull and pattern in `js/play/garage/kolae.js`, drawn into any clay; `js/th/kolae-yard/boat.js` turns
+  the same boat into the material of the places, for boats ashore. `js/traffic/kit.js` is `mesh.js` without three.js, so places may use it in Node.
+- `js/th/kolae-yard`: the boatyard of Sai Buri, open to everybody. On the last boat the wave at the bow is missing. The story paints it with the beat
+  (`paints: true` on the `cook` step, `wave()` in `index.js`, `painted(share)` in `world.js`), and once the story is done it stays.
+- A race takes `mates: [[who, metres before or behind the rival, to the left], ...]`: a whole fleet that weaves, gives way to the player and runs out when
+  the race is over (`fleet`, `coast` in `engine.js`).
+- `run.i` counts the steps without their labels: look things up in `run.steps`, never in `run.mission.steps`.

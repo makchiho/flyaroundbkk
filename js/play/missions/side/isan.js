@@ -4,7 +4,7 @@ const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], 
 export default [
   side({
     id: 'side/khonkaen',
-    name: ['กระดูกชิ้นที่ 207', 'Bone 207'],
+    name: ['ขุดหาไดโนเสาร์', 'Dig for a Dinosaur'],
     about: [
       'กล่องรองเท้าใส่กระดูกหนึ่งชิ้น เด็กเขียนว่า "ของไดโนเสาร์แน่นอน"',
       'A shoebox with a bone. In a child’s hand: “definitely dinosaur”.',
@@ -38,7 +38,7 @@ export default [
   }),
   side({
     id: 'side/mahasarakham',
-    name: ['เบิ้มไม่ขึ้นเวที', 'Boem Won’t Go On'],
+    name: ['ช่วยนักดนตรีขี้อาย', 'Help a Shy Musician'],
     about: ['โน้ตเพลงหนึ่งแผ่น คนเขียนซ่อนอยู่หลังเวที', 'A sheet of music. Its composer is hiding behind the stage.'],
     at: 'mahasarakham-hall',
     who: 'boem',
@@ -85,7 +85,7 @@ export default [
   }),
   side({
     id: 'side/loei',
-    name: ['หน้ากากยิ้มครึ่งปาก', 'The Mask With Half a Smile'],
+    name: ['เดินขบวนผีตาโขน', 'Walk in a Ghost Mask Parade'],
     about: ['หน้ากากผีตาโขน ทาสีไปครึ่งเดียว ยิ้มครึ่งปาก', 'A Phi Ta Khon ghost mask, painted halfway. It smiles on one side.'],
     at: 'dansai-square',
     who: 'khon',
@@ -117,7 +117,7 @@ export default [
   }),
   side({
     id: 'side/sakon',
-    name: ['ดาวหาย', 'The Missing Star'],
+    name: ['นำขบวนแห่ดาว', 'Lead the Star Parade'],
     about: ['ดาวกระดาษดวงใหญ่ ก่อนวันแห่ดาวที่ท่าแร่', 'A great paper star, on the eve of the Star Parade in Tha Rae.'],
     at: 'tharae-church',
     who: 'star',
@@ -151,7 +151,7 @@ export default [
   }),
   side({
     id: 'side/nakhonphanom',
-    name: ['เรือไฟ', 'The Boat of Lights'],
+    name: ['จุดตะเกียงเรือไฟ', 'Light the Lamps on a Fire Boat'],
     about: ['ตะเกียงน้ำมันดวงเล็ก หนึ่งในหนึ่งหมื่นดวงของเรือไฟ', 'One small oil lamp, of the ten thousand on a fire boat.'],
     at: 'nkp-bank',
     who: 'fai',
@@ -214,7 +214,7 @@ export default [
   }),
   side({
     id: 'side/ubon',
-    name: ['เทียนกลัวแดด', 'A Candle Afraid of the Sun'],
+    name: ['อย่าให้นางฟ้าเทียนละลาย', 'Keep a Wax Angel From Melting'],
     about: [
       'ชิ้นส่วนต้นเทียนพรรษา แกะเป็นหน้านางฟ้า แดดสี่สิบองศา',
       'A piece of a great wax carving: an angel’s face. It’s forty degrees out.',
@@ -259,7 +259,7 @@ export default [
   }),
   side({
     id: 'side/surin',
-    name: ['เดินกับพังบุญมี', 'A Walk with Bun Mi'],
+    name: ['เดินเล่นกับช้าง', 'Walk With an Elephant'],
     about: ['กระดิ่งช้างหนึ่งใบ เจ้าของสูงสองเมตรครึ่ง ใจดี เดินช้า', 'An elephant’s bell. The owner is eight feet tall, kind, and slow.'],
     at: 'surin-village',
     who: 'bunlai',
@@ -285,7 +285,7 @@ export default [
   }),
   side({
     id: 'side/chaiyaphum',
-    name: ['หมวกปลิว', 'The Hat Has Left'],
+    name: ['ไล่จับหมวกปลิวลม', 'Chase a Hat in the Wind'],
     about: ['หมวกฟางหนึ่งใบ คืนเจ้าของแล้ว แล้วลมก็มา', 'One straw hat, safely returned. Then came the wind.'],
     at: 'wind-gate',
     who: 'krajiao',
@@ -316,7 +316,7 @@ export default [
   }),
   side({
     id: 'side/buengkan',
-    name: ['บันไดเจ็ดชั้น', 'Seven Storeys of Stairs'],
+    name: ['ขึ้นบันไดไม้ภูทอก', 'Climb Phu Thok Rock'],
     about: [
       'ร่มของพระคันหนึ่ง เจ้าของอยู่บนภูเขาที่มีแต่บันไดไม้',
       'A monk’s umbrella. Its owner lives up a rock with wooden stairs all round.',

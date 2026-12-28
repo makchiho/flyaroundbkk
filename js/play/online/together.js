@@ -105,7 +105,7 @@ export class Together {
       (!o.friend ||
         op === 'start' ||
         (op === 'offer' &&
-          ((game === 'evening' && p.x > 1) || this.games.has(this.key(o, p.id)) || this.knew.has(this.key(o, p.id)))))
+          ((game === 'evening' && p.x > 2) || this.games.has(this.key(o, p.id)) || this.knew.has(this.key(o, p.id)))))
     )
       return;
     if (op === 'offer') {

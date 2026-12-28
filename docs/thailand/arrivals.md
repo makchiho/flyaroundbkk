@@ -64,7 +64,7 @@ famous place (its id in js/play/hud/thailand.js) or a point in country metres. "
 | Ratchaburi | Dragon jars and floating markets. | good | - |
 | Kanchanaburi | A bridge, a railway, emerald water. | yard | `kwai` |
 | Suphan Buri | A hundred-year-old market and country songs. | wrong way: a lawn, the food street lies behind; on the asphalt | E -45050, N 80502, yaw 27 |
-| Nakhon Pathom | The tallest chedi, and sweet pomelo. | empty | the chedi stands; pathom-chedi itself looks away from it |
+| Nakhon Pathom | The tallest chedi, and sweet pomelo. | empty | `pathom-chedi` |
 | Samut Sakhon | Fishing boats and a train through the harbour. | yard | - |
 | Samut Songkhram | A market that folds up for the train. | good | `maeklong` |
 | Phetchaburi | Palm sugar and a hill of temples. | good | - |

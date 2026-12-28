@@ -322,19 +322,25 @@ function furnish(P, H, out) {
   // guests at the tables in the covered way
   for (const h of H) {
     if (!['cafe', 'food'].includes(h.shop.trade) || h.shop.live) continue;
-    const m = h.seed % 2 ? 1 : -1, rows = []; // prettier-ignore
+    const m = h.seed % 2 ? 1 : -1, rows = [], free = []; // prettier-ignore
     for (const a of [80, 260]) {
-      if ((h.seed * 7 + a) % 10 < 3) continue;
       const q = (a * Math.PI) / 180, [x, z] = out(h, m * h.w * 0.21 + 0.6 * Math.sin(q), -0.95 + 0.6 * Math.cos(q)); // prettier-ignore
-      rows.push([x, h.y + 0.2 + 0.45, z, h.turn + a + 180]);
+      const row = [x, h.y + 0.2 + 0.45, z, h.turn + a + 180];
+      free.push(row);
+      if ((h.seed * 7 + a) % 10 >= 3) rows.push(row);
     }
     if (rows.length) P.seat(rows);
+    P.chairs(free);
   }
   // and those in the coffee houses, with somebody behind the counter
   for (const h of H) {
     if (h.shop.trade !== 'cafe' || h.shop.live || !['open', 'glass'].includes(h.shop.front)) continue;
-    const w = h.w - 0.2, sit = seatsOf(h, w).filter((_, i) => (h.seed + i) % 4).map(([x, y, z, a]) => { const [X, Z] = out(h, x, z - 2.5); return [X, h.y + 0.2 + y, Z, h.turn + a]; }); // prettier-ignore
-    P.seat(sit, { hours: [8, 22.5] });
+    const w = h.w - 0.2, all = seatsOf(h, w).map(([x, y, z, a]) => { const [X, Z] = out(h, x, z - 2.5); return [X, h.y + 0.2 + y, Z, h.turn + a]; }); // prettier-ignore
+    P.seat(
+      all.filter((_, i) => (h.seed + i) % 4),
+      { hours: [8, 22.5] },
+    );
+    P.chairs(all);
     const [X, Z] = out(h, -benchOf(h) * w * 0.12, -2.5 - 5.2), [lx, lz] = out(h, 0, -5.4); // prettier-ignore
     P.crowd(X, Z, 1, 0.1, { y: h.y + 0.2, turn: h.turn });
     P.lamp(lx, h.y + 2.6, lz, 0.55, 0xffc484, { spark: false });

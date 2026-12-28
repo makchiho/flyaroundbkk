@@ -17,6 +17,7 @@ if (!win) execFileSync(process.execPath, [process.argv[1], '--win', ...process.a
 globalThis.FORCE_WIN = win;
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.Worker = class {
+  terminate() {}
   postMessage() {}
 };
 globalThis.made = [];
@@ -54,6 +55,8 @@ for (const n of ['coral', 'bush']) made[k++].name = n;
 made[k++].name = 'deep';
 (await load('js/th/animals/smoke.js')).init();
 made[k++].name = 'smoke';
+(await load('js/th/animals/spray.js')).init();
+for (const n of ['drops', 'rings']) made[k++].name = n;
 const EXACT = ['float', 'int', 'sampler2D', 'samplerCube', 'sampler3D', 'sampler2DArray', 'sampler2DShadow', 'usampler2D']
     .map((t) => `precision highp ${t};`)
     .join(''),

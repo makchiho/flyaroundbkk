@@ -31,6 +31,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `ghost drums`: dance.ghosts
 - `ghost bells`: dance.bells
 - `giant bells`: dance.giants
+- `candle drums`: dance.candles
 - `school`: crowd.school
 - `station`: station.speaker every 50 s, station.chime every 100 s
 - `water`: water.stream
@@ -310,8 +311,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `stool.drag` n 5, -35 at 2 m, to 34 m
 
 ## bus
-- `bus.sigh` n 4, -25 at 5 m, to 120 m
-- `bus.doors` n 4, -28 at 4 m, to 80 m
+- `bus.sigh` n 4, -21 at 5 m, to 120 m
+- `bus.doors` n 4, -25 at 4 m, to 80 m
 
 ## broom
 - `broom` n 4, -37 at 2 m, to 30 m
@@ -521,6 +522,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `dance.ghosts` goes on, -23 at 7 m, to 260 m
 - `dance.bells` goes on, -27 at 5 m, to 150 m
 - `dance.giants` goes on, -28 at 5 m, to 150 m
+- `dance.candles` goes on, -24 at 6 m, to 200 m
 - `dance.lep` goes on, -24 at 6 m, to 130 m
 - `dance.dap` goes on, -23 at 6 m, to 130 m
 - `dance.tian` goes on, -27 at 6 m, to 130 m
@@ -551,18 +553,18 @@ quiet, home, dusk, dawn, garden, lotus, lake, light, stars, wonder, krathong, be
 
 ## radio
 
-- `molam` เพลงหมอลำ (Northeast Folk), 91.4: molam and lam sing
+- `molam` เพลงหมอลำ (Northeast Folk), 91.4: folk songs from the northeast
 - `lukthung` เพลงลูกทุ่ง (Thai Country), 95.2: country songs
-- `citypop` เพลงป๊อปกรุงเทพ (Bangkok Pop), 98.6: city pop
-- `reggae` เร็กเก้เกาะ (Island Reggae), 101.3: soi reggae
-- `piphat` ดนตรีไทยเดิม (Thai Classical), 92.8: classical piphat
-- `lofi` เพลงฟังสบาย (Calm Music), 104.7: lo-fi for the night
-- `southern` เพลงพื้นบ้านใต้ (Southern Folk), 89.9: nora and rong ngeng
+- `citypop` เพลงป๊อปกรุงเทพ (Bangkok Pop), 98.6: pop songs
+- `reggae` เร็กเก้เกาะ (Island Reggae), 101.3: reggae
+- `piphat` ดนตรีไทยเดิม (Thai Classical), 92.8: old Thai music
+- `lofi` เพลงฟังสบาย (Calm Music), 104.7: slow and quiet
+- `southern` เพลงพื้นบ้านใต้ (Southern Folk), 89.9: drums and dances of the south
 - `news` ข่าวและจราจร (News and Traffic), 106.1: news and traffic
-- `77.7` คลื่น 77.7 (77.7), 77.7: lost things, read at night. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `forest` เทปจากเขาใหญ่ (The Forest Tape), 88.1: gibbons at dawn, and what answers. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `morlam` รถแห่ไม่มีดับ (The Truck That Never Stops), 90.6: lam sing, live and without a break. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `baba` ร้านกาแฟโกปี๊ (The Kopi Shop), 94.3: old waltzes and foxtrots of the port. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `i-saew` พ่อเพลงแม่เพลง (Duel in Rhyme), 97.0: i-saew, call and answer. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `khaen` หลังม่าน (Behind the Curtain), 93.5: one khaen, alone. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
-- `77.7-live` คลื่น 77.7 สด (77.7, live), 77.7: found things, read by the river. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `77.7` คลื่น 77.7 (77.7), 77.7: a voice reads out lost things at night. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `forest` เทปจากเขาใหญ่ (The Forest Tape), 88.1: sounds of the forest. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `morlam` รถแห่ไม่มีดับ (The Truck That Never Stops), 90.6: fast dance music from the northeast. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `baba` ร้านกาแฟโกปี๊ (The Kopi Shop), 94.3: old dance music. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `i-saew` พ่อเพลงแม่เพลง (Duel in Rhyme), 97.0: two singers answer each other. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `khaen` หลังม่าน (Behind the Curtain), 93.5: a bamboo mouth organ. A gift of a story: on the dial once `sound.radio.given(ids)` has its id
+- `77.7-live` คลื่น 77.7 สด (77.7, live), 77.7: a voice reads out found things. A gift of a story: on the dial once `sound.radio.given(ids)` has its id

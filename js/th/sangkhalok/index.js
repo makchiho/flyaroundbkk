@@ -8,6 +8,7 @@ import { bench } from '../kit/parts.js';
 import * as K from './kiln.js';
 import * as W from './pots.js';
 import { light } from './light.js';
+import { low } from '../../play/low.js';
 import { bank as river } from './bank.js';
 export { place } from './place.js';
 const { sin, cos, PI, max, min, abs, hypot, exp } = Math;
@@ -246,8 +247,9 @@ export function build(P) {
     field(g, EAST, dug, 0.3);
     field(g, WEST, bank, 0.24);
   });
+  low(P, [[14, -2.35, 1.6, 0.15, { en: 'Kneel and look in', th: 'ย่อตัวลงดูข้างใน' }]]);
   P.part('kiln 42', { near: 160, close: 20 }, (g) => g.at(...OLD, 0, 1, (g) => K.kiln(g, { hole: HOLE, high: 4.5, seed: 4 })));
-  P.part('kilns below it', { near: 120, close: 16 }, (g) => {
+  P.part('kilns below it', { near: 120, close: 0 }, (g) => {
     FEET.forEach((f, i) =>
       g.at(...f.at, f.turn, 1, (g) =>
         K.foot(g, { seed: f.seed, keep: (s, d) => {
@@ -326,7 +328,7 @@ export function build(P) {
   const spoilt = [[14.9, -4.4], [15.1, -5], [16.2, -5.5], [18.3, -10.2], [21.5, -5.2], [24, -10.3], [26.9, 0.9], [22.5, 1], [19.6, 1.1], [16.9, 0.4]].map(([x, z], i) => [x, dug(x, z) - 0.01, z, i * 77, 1 + 0.3 * r()]); // prettier-ignore
   for (const s of [0, 1]) P.copies('waster ' + s, { near: 12, close: 4, far: 50, solid: false }, (g) => (g.tilt(s ? 74 : 12), W.waster(g, s + 2, s ? 7 : 5)), spoilt.filter((_, i) => i % 2 === s)); // prettier-ignore
   // ---- rails, tables, benches ----
-  P.part('rails', { near: 70, close: 14, solid: true }, (g) => {
+  P.part('rails', { near: 70, close: 0, solid: true }, (g) => {
     const [a, b, c, d] = EAST, [p, q, u, v] = WEST; // prettier-ignore
     rail(g, [[13.75, d + 0.12], [b + 0.12, d + 0.12], [b + 0.12, c - 0.12], [a - 0.12, c - 0.12], [a - 0.12, d + 0.12]], F); // prettier-ignore
     rail(g, [[p - 0.12, u - 0.12], [q + 0.12, u - 0.12], [q + 0.12, v + 0.12], [p - 0.12, v + 0.12], [p - 0.12, u - 0.12]], F); // prettier-ignore

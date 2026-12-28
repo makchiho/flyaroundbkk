@@ -280,7 +280,7 @@ for (const id of LIST) {
   check(id, 'pushes a car', given > S.mass && sane(r), `${given.toFixed(0)} Ns, it went ${(box.x - 40).toFixed(2)} m`);
 }
 // ---- boats ----
-const FLOAT = { longtail: [45, 75, 0.12], speedboat: [70, 110, 0.12], jetski: [75, 110, 0.3], rowboat: [6, 12, 0.15] }; // top speed km/h, turning rad/s at least
+const FLOAT = { longtail: [45, 75, 0.12], kolae: [45, 75, 0.12], speedboat: [70, 110, 0.12], jetski: [75, 110, 0.3], rowboat: [6, 12, 0.15] }; // top speed km/h, turning rad/s at least
 let clock = 0;
 const sea = (height) => ({
   wet: 0,

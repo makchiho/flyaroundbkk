@@ -4,7 +4,7 @@ const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], 
 export default [
   side({
     id: 'side/chiangrai',
-    name: ['ชาบนโค้ง', 'Tea on the Bends'],
+    name: ['ขับรถไม่ให้ชาหก', 'Drive Without Spilling the Tea'],
     about: [
       'กระติกน้ำชาหนึ่งใบ ใครขับรถแล้วชาไม่กระเพื่อม ถือว่าผ่าน',
       'One tea flask. Drive so that the tea lies still and you have passed.',
@@ -37,7 +37,7 @@ export default [
   }),
   side({
     id: 'side/phayao',
-    name: ['เทียนรอบวัดใต้น้ำ', 'Candles Round a Drowned Temple'],
+    name: ['พายเรือเวียนเทียนกลางกว๊านพะเยา', 'Row a Candle Boat at Phayao'],
     about: [
       'กลางกว๊านพะเยามีวัดอยู่ใต้น้ำ ปีละสามคืน คนพายเรือเวียนเทียน',
       'A temple lies under Phayao’s lake. Three nights a year they circle it by boat.',
@@ -57,16 +57,39 @@ export default [
       leap('kwan-water', { by: 'rowboat', title: ['กลางกว๊านพะเยา', 'Out on Kwan Phayao', 'วัดติโลกอาราม / Wat Tilok Aram'] }),
       go('kwan-1', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['พายตามขบวนเรือเทียน', 'Follow the candle boats'], music: 'quiet', talk: [['pon', '(เบา ๆ) สามรอบนะ รอบหนึ่งให้พระ รอบหนึ่งให้คนที่ไป', '(softly) Three times round. One for the Buddha, one for those who’ve gone.']] }), // prettier-ignore
       go('kwan-2', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['เวียนขวารอบวัดกลางน้ำ', 'Clockwise, round the island'], talk: [['pon', 'รอบที่สาม ให้ใครก็ได้ ไม่ต้องบอก', 'The third is for whoever you like. You needn’t say.']] }), // prettier-ignore
-      go('kwan-3', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['อีกนิดเดียว', 'Nearly round'] }),
-      say(
-        ['pon', '...ยังติดอยู่ เก่งมาก', '...Still burning. Well rowed.'],
-        ['tonkhao', '(วิทยุ) หนูให้รอบที่สามกับแม่ บอกไว้เฉย ๆ', '(radio) I gave my third to Mum. Just so it’s on file.'],
+      go('kwan-3', {
+        by: 'rowboat',
+        hush: 2.6,
+        r: 16,
+        carry: 'candle',
+        goal: ['รอบแรก ชิดขวาไว้', 'The first time round. Keep the altar on your right.'],
+      }),
+      go('kwan-1', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['รอบที่สอง', 'The second time round'], talk: [['pon', '(เบา ๆ) ตอนฉันเด็ก หน้าน้ำแล้งยังเห็นยอดเจดีย์', '(softly) When I was a boy, in dry years you could see the tip of the spire.']] }), // prettier-ignore
+      go('kwan-2', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['รอบที่สาม อีกนิดเดียว', 'The third. Nearly there.'] }),
+      leap('kwan-altar', { by: 'foot', title: ['ขึ้นเกาะ', 'Ashore on the island', 'หลวงพ่อศิลา / Luang Pho Sila'] }),
+      scene(
+        {
+          at: 'kwan-altar',
+          cast: { pon: [1.05, 0.35, -12, 'kneel'] },
+          you: [-0.35, 0.5, 6, 'kneel'],
+          shots: {
+            0: ['spot', [1.6, -5.6, 1.5], [-0.4, 6, 2.1], 46, 0.14],
+            1: ['close', 'pon'],
+            2: ['spot', [-2.4, 4.6, 1.1], [0.7, -1, 0.9], 50, 0.1],
+            3: ['spot', [7, -13, 5.5], [-1.2, 5, 1], 44, 0.16],
+          },
+          music: 'home',
+        },
+        ['you', '(วางเทียนลงบนขั้นหิน)', '(sets the candle down on the stone step)', { wait: 4 }],
+        ['pon', '...ยังติดอยู่ เก่งมาก', '...Still burning. Well rowed.', { mood: 'soft' }],
+        ['pon', 'รอบที่สาม ฉันให้เมียฉัน ให้มาสิบหกปีแล้ว', 'My third is for my wife. Sixteen years now.', { wait: 3 }],
+        ['tonkhao', '(วิทยุ) หนูให้รอบที่สามกับแม่ บอกไว้เฉย ๆ', '(radio) I gave my third to Mum. Just so it’s on file.', { wait: 4 }],
       ),
     ],
   }),
   side({
     id: 'side/phrae',
-    name: ['มือสีน้ำเงิน', 'Blue Hands'],
+    name: ['ย้อมเสื้อหม้อห้อม', 'Dye a Shirt Blue'],
     about: ['เสื้อหม้อห้อมตัวหนึ่ง ซักมาสามสิบปี ยังตกสีอยู่เลย', 'An indigo shirt, washed for thirty years and still bleeding blue.'],
     at: 'thunghong-yard',
     who: 'mo',
@@ -120,7 +143,7 @@ export default [
   }),
   side({
     id: 'side/uttaradit',
-    name: ['เมืองห้ามโกหก', 'The Town Where You Must Not Lie'],
+    name: ['คืนหวีโดยไม่พูดโกหก', 'Return a Comb Without Lying'],
     about: ['ลับแล ใครพูดโกหกต้องออกจากเมือง เขาว่ากันอย่างนั้น', 'In Laplae whoever tells a lie has to leave. So they say.'],
     at: 'laplae-gate',
     who: 'laplae',
@@ -174,7 +197,7 @@ export default [
   }),
   side({
     id: 'side/tak',
-    name: ['กะลาใบที่พัน', 'The Thousandth Shell'],
+    name: ['ลอยกระทงสาย', 'Float a Line of Lights'],
     about: ['กระทงสายเมืองตาก ใช้กะลาพันใบ ขาดอยู่หนึ่ง', 'Tak floats a thousand coconut shells in one long line. It is one short.'],
     at: 'tak-bank',
     who: 'yim',
@@ -213,7 +236,7 @@ export default [
   }),
   side({
     id: 'side/phitsanulok',
-    name: ['ผักบุ้งเหินฟ้า', 'Flying Supper'],
+    name: ['รับผักบุ้งลอยฟ้า', 'Catch Flying Vegetables'],
     about: [
       'ผักบุ้งไฟแดงที่ข้ามถนนได้ คนรับหายไปเมื่อแปดปีก่อน',
       'Fried greens that cross the street through the air. The catcher quit years ago.',
@@ -258,7 +281,7 @@ export default [
   }),
   side({
     id: 'side/sukhothai',
-    name: ['ชามครึ่งใบ', 'Half a Bowl'],
+    name: ['ถ่ายรูปวัดเก่าที่สุโขทัย', 'Photograph a Temple in Sukhothai'],
     about: ['ชามสังคโลกครึ่งใบ อายุเจ็ดร้อยปี อีกครึ่งอยู่ที่ไหนสักแห่ง', 'Half a bowl, seven hundred years old. The other half is somewhere.'],
     at: 'sukho-gate',
     who: 'din',

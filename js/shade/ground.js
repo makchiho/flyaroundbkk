@@ -7,6 +7,9 @@ export const HERO_CUT = `
 uniform float uHeroOn;  // 1 once the hero district has laid its own ground
 uniform vec4 uHeroBox;  // its bounds: x, z, x, z
 uniform vec2 uHeroP[32];
+#ifdef PHONE
+#define heroGround(p) false  // the stencil keeps it free: FIRST in js/engine.js
+#else
 bool heroGround(vec2 p) {
   if (uHeroOn < .5 || any(lessThan(p, uHeroBox.xy)) || any(greaterThan(p, uHeroBox.zw))) return false;
   bool c = false;
@@ -18,6 +21,7 @@ bool heroGround(vec2 p) {
   }
   return c;
 }
+#endif
 `;
 export const GROUND_FS =
   HERO_CUT +
@@ -28,9 +32,13 @@ uniform vec4 uGr, uPh;
 varying vec3 vP;
 void main() {
   if (heroGround(vP.xz)) discard;
+  // on phones only what lies at Bangkok's edge asks. A program that may leave a dot out has to be run for every dot, also for those that
+  // are hidden under another ground: the card learns too late that it need not
+#if !defined(PHONE) || defined(EDGE)
   if (uPh.w > .5) {
     if (!oldSide(vP.xz)) discard;
   } else if (besideOld(vP.xz)) discard;
+#endif
   float d = length(uCam - vP);
   vec2 u = (vP.xz - uGr.xy) * uGr.zw;
   vec3 a;
@@ -158,12 +166,23 @@ vec3 nightGround(vec3 a, vec3 P, vec3 N, float ro, vec4 L) {
     vec2 h = V.xz / hd;
     float el = atan(V.y, hd), al = mix(.05, .21, ro), j = .35 + .3 * ign(), w = 0., open = 1.;
     vec3 s = vec3(0.);
-    for (int i = 7; i >= 0; i--) {  // from the nearest lamps outwards, until a building stands in the way
-      float t = (float(i) + j) * .3, g = exp(-t * t), e = min(el + 2. * t * al, 1.4), r = min(8.5 / tan(e), 110.);
+#ifdef PHONE
+#define MIRRORS 3  // (a fourth would weigh a hundredth)
+#define STRIDE .6
+#define TAN(x) ((x) * (1. + (x) * (x) * (.3333 + .22 * (x) * (x))))
+#define SIN(x) ((x) * (1. - (x) * (x) * .1626))
+#else
+#define MIRRORS 8
+#define STRIDE .3
+#define TAN(x) tan(x)
+#define SIN(x) sin(x)
+#endif
+    for (int i = MIRRORS - 1; i >= 0; i--) {  // from the nearest lamps outwards, until a building stands in the way
+      float t = (float(i) + j) * STRIDE, g = exp(-t * t), e = min(el + 2. * t * al, 1.4), r = min(8.5 / TAN(e), 110.);
       vec2 u = (P.xz - h * r - uLampAt.xy) * uLampAt.zw;
-      vec4 l = textureLod(tLamp, clamp(u, 0., 1.), log2(1. + min(r * r * al * .02, 9.)));  // as blurred as the taps are far apart
+      vec4 l = textureLod(tLamp, clamp(u, 0., 1.), log2(1. + min(r * r * al * .06667 * STRIDE, 9.)));  // as blurred as the taps are far apart
       open *= smoothstep(.29, .36, l.a);
-      float q = max(l.r, max(l.g, l.b)), f = 1. - sin(.5 * (el + e));
+      float q = max(l.r, max(l.g, l.b)), f = 1. - SIN(.5 * (el + e));
       s += l.rgb * open * (6. * q * q + .12) * g * (.04 + .96 * f * f * f * f * f);  // the square narrows each pool to its lamp
       w += g;
     }
