@@ -1,5 +1,5 @@
 // Drives, falls, swims and walks at many places, one after the other, in the whole game without a picture, and writes down where the ground fails:
-//   LIST=places.json PART=0/3 OUT=found.jsonl node tools/dev/walk/ingame.mjs 100.7730,18.7770 "$(cat tools/dev/ground/robot.js)"
+//   [ONLY=5,18] LIST=places.json PART=0/3 OUT=found.jsonl node tools/dev/walk/ingame.mjs 100.7730,18.7770 "$(cat tools/dev/ground/robot.js)"
 // places.json: [[E, N, heading (radians, clockwise from north), kind], ...]; what OUT holds already is not done again. A line a place:
 //   { i, E, N, kind, ride, km, top, bad: [[what, E, N, seconds, more], ...] }
 //   under    below the land and below what one can stand on      hover   upright, no wheel on the ground and not falling
@@ -18,6 +18,7 @@ const js = (f) => import('file://' + process.cwd() + '/js/' + f),
   [me0, of] = (process.env.PART || '0/1').split('/').map(Number),
   OUT = process.env.OUT,
   done = new Set(existsSync(OUT) ? readFileSync(OUT, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l).i) : []), // prettier-ignore
+  only = process.env.ONLY?.split(',').map(Number), // these places of the list and no others
   { hypot, abs, min, max, sin, cos, atan2, PI } = Math,
   wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
   RIDES = ['sports', 'pickup', 'scooter', 'sedan', 'tuktuk', 'offroad', 'bus'],
@@ -63,7 +64,7 @@ async function stand(E, N, yaw, ride) {
   return false;
 }
 for (let i = me0; i < list.length; i += of) {
-  if (done.has(i)) continue;
+  if (done.has(i) || (only && !only.includes(i))) continue;
   const [E0, N0, yaw0, kind] = list[i],
     bad = [],
     note = (what, sec = 0, more = '') => {
