@@ -11,7 +11,7 @@ const beat = (t, at, w) => ss(at - w, at, t) * (1 - ss(at, at + w, t));
 
 /** how many seconds each goes on for */
 export const TIMES = {
-  smile: 2.6, wink: 2, salute: 2.4, shout: 2.8, whistle: 2.8, beckon: 3, raise: 2.4, cheer: 2.4, count: 3.8, take: 2.8, pick: 2.8, stamp: 2.6,
+  dust: 2.6, stumble: 1.5, smile: 2.6, wink: 2, salute: 2.4, shout: 2.8, whistle: 2.8, beckon: 3, raise: 2.4, cheer: 2.4, count: 3.8, take: 2.8, pick: 2.8, stamp: 2.6,
   open: 3, close: 2.6, touch: 3, press: 2.4, key: 2.8, wear: 2.6, hold: 3.4, pour: 3.4, pull: 3, fan: 3.4, tell: 3, laugh: 3, point: 3, wave: 2.8,
 }; // prettier-ignore
 
@@ -53,6 +53,33 @@ export const GESTURES = {
     plus(P, 'chest', k, 0.08 + 0.05 * d);
     to(P, 'head', k, 0.3 + 0.3 * d, 0.12, 0.1);
     face(P, k, 0.05, 0.1 * d, 0, 1);
+  },
+  // ---- after a fall ----
+  dust(P, k, t) {
+    // the dust off the trousers, one side and then the other, still bent over, and a look down at oneself
+    const u = once(k, t, 0.2, 2.6, 0.8),
+      turn = ss(1.15, 1.5, t),
+      rub = 0.09 * sin(t * 12);
+    plus(P, 'hip', u, 0, -0.02, -0.07);
+    plus(P, 'pel', u, 0.3);
+    plus(P, 'chest', u, 0.42, 0.1 - 0.2 * turn, 0.2 - 0.4 * turn);
+    for (const s of ['L', 'R']) {
+      const mine = s === 'R' ? 1 - turn : turn;
+      // the one that brushes goes down the thigh and up again, the other rests above the knee
+      hand(P, s, u, [0.17, -0.5 + rub * mine, 0.22 + 0.05 * (1 - mine)], [0, -1, 0.25], [-0.35, -0.1, -1], 'loose', 0.4);
+    }
+    to(P, 'head', u, 0.85, 0, -0.25 + 0.5 * turn);
+    face(P, u, -0.1, 0.05, -0.35);
+  },
+  stumble(P, k, t) {
+    // the arms go out for a moment to keep the balance, the knees give, and then it is over
+    const u = k * ss(0, 0.12, t) * (1 - ss(0.75, 1.4, t)),
+      a = sin(t * 9);
+    plus(P, 'hip', u, 0, -0.06);
+    plus(P, 'chest', u, 0.32 - 0.1 * a, 0.1 * a, 0.12 * a);
+    to(P, 'armL', u, 0.45 + 0.35 * a, 0.62, 0.2, 0.75, 0);
+    to(P, 'armR', u, 0.45 - 0.35 * a, 0.7, 0.2, 0.65, 0);
+    face(P, u, -0.1, 0.4, 0.8, -0.2);
   },
   // ---- the face alone ----
   smile(P, k, t) {
