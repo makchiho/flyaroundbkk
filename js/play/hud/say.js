@@ -114,6 +114,7 @@ export const WORDS = {
   sky: ['Time and weather', 'เวลาและอากาศ'],
   resume: ['Back to the game', 'กลับไปเล่นต่อ'],
   overview: ['Fly over the city', 'ชมเมืองจากมุมสูง'],
+  above: ['See the city from above', 'ดูเมืองจากด้านบน'],
   close: ['Close', 'ปิด'],
   // map
   find: ['Find a place', 'ค้นหาสถานที่'],

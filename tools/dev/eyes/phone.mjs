@@ -127,13 +127,11 @@ async function one(cmd) {
       point = /^[\d.]+,[\d.]+$/.test(on) && on.split(',').map(Number);
     await p.evaluate(() => ((window.TIMED = false), (window.BLIND = false)));
     if (point) await p.touchscreen.tap(...point);
-    else
-      await p
-        .locator(on)
-        .locator('visible=true')
-        .first()
-        .tap({ timeout: 5000, force: true })
-        .catch((e) => said.push('NOT PRESSED: ' + on));
+    else {
+      const r = await p.locator(on).locator('visible=true').first().boundingBox({ timeout: 5000 }).catch(() => null); // prettier-ignore
+      if (r) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+      else said.push('NOT THERE: ' + on);
+    }
     await p.waitForTimeout(sec_ * 1000);
     await p.screenshot({ path: `${S}/shots/${name}-${shots++}.png`, timeout: 120000 });
     await p.evaluate(() => ((window.TIMED = true), (window.PLAY = 0)));
@@ -274,6 +272,35 @@ async function one(cmd) {
     if (held) await one('up 2');
     await one('up 1');
     return `${least.toFixed(0)} m from the end of the way, ` + (await state());
+  }
+  // in the air, one thumb: to the first mark of the story, or to X,Z,Y. fly SECONDS [X,Z,Y]
+  if (what === 'fly') {
+    const [secs, aim] = rest.split(' '),
+      [X, Y] = side ? [250, 200] : [180, 330];
+    let d = 0;
+    await one(`down 1 ${X},${Y}`);
+    for (let t = 0; t < +secs; t += 0.25) {
+      const q = await p.evaluate(async (aim) => {
+        const at = (f) => import(new URL(f, document.baseURI).href),
+          { play } = await at('js/play/index.js'),
+          { hud } = await at('js/play/hud/index.js'),
+          { toScene } = await at('js/land/frame.js'),
+          S = window.B.mods.bird.state;
+        if (play.mode !== 'fly') return null;
+        const m = hud.story?.ui.marks?.[0],
+          [x, z, y] = aim || (m ? [...toScene(m.E, m.N), m.y ?? S.p.y] : [S.p.x, S.p.z, S.p.y]),
+          off = Math.atan2(-(x - S.p.x), -(z - S.p.z)) - S.yaw,
+          d = Math.hypot(x - S.p.x, z - S.p.z);
+        return { off: Math.atan2(Math.sin(off), Math.cos(off)), d, up: Math.atan2(y - S.p.y, d) - S.gam };
+      }, aim?.split(',').map(Number)); // prettier-ignore
+      if (!q) break;
+      d = q.d;
+      fingers[1] = [X - Math.max(-70, Math.min(70, q.off * 110)), Y - Math.max(-60, Math.min(60, q.up * 90))];
+      await touch('touchMove');
+      await go(0.25);
+    }
+    if (fingers[1]) await one('up 1');
+    return `${d.toFixed(0)} m off, ` + (await state());
   }
   if (what === 'up') return (fingers[rest] && (await lift(rest)), await go(0.05), 'up');
   if (what === 'small')

@@ -422,7 +422,7 @@
   opacity: 1;
 }
 /* in the air the page speaks for itself; the small map comes along */
-#hud.air > :not(.h-over, .h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card, .h-photo, .h-ask) {
+#hud.air > :not(.h-over, .h-menu, .h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card, .h-photo, .h-ask) {
   display: none !important; /* the thumbs' rules below ask for more: the page has buttons of its own for flying */
 }
 
@@ -3085,6 +3085,8 @@ body:has(#go .chosen) {
 /* a picture from the air: the button stands where it does on a phone, and the words for flying step aside for the camera */
 #hud.air .h-photo {
   display: block;
+}
+#hud.air:not([data-hand='touch']) .h-photo {
   top: calc(var(--t) - 8px);
 }
 .fly.reading :is(#wings, #hint, #names) {
