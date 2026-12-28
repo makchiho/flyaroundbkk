@@ -1,6 +1,6 @@
 // The mud hole is the one of js/th/buffalo-wallow with another outline; here with a hut for the one who minds the herd. Buffalo and egrets are of
 // js/th/animals (sites.js, habitat.js).
-import { dig } from '../buffalo-wallow/index.js';
+import { dig, MUD } from '../buffalo-wallow/index.js';
 import { dice } from '../kit/ruins.js';
 import { place } from './place.js';
 export { place };
@@ -46,6 +46,7 @@ function hut(g) {
   g.at(1.05, FLOOR + 0.02, -0.7, 0, 1, (g) => g.round([[0.0, 0], [0.12, 0.0], [0.19, 0.12], [0.18, 0.24], [0.1, 0.33], [0.12, 0.37], [0.0, 0.37]], 14)); // prettier-ignore
 }
 export function build(P) {
+  P.skin(MUD);
   dig(P, place.pads[1]);
   const [x, z] = HUT;
   P.part('hut', { near: 160, close: 18 }, (g) => g.at(x, P.ground(x, z), z, -62, 1, hut));

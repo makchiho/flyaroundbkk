@@ -27,6 +27,7 @@ import * as smoke from './smoke.js';
 import { trees } from './woods.js';
 import { guest, puppet as led } from './guests.js';
 import * as pieces from './pieces.js';
+import * as sleeper from './sleeper.js';
 import * as spray from './spray.js';
 import { attend } from './keepers.js';
 import { FROM, TO } from './bath.js';
@@ -817,6 +818,7 @@ export function update(dt, eye) {
   meet(dt, eye);
   show.begin(E.camera);
   pieces.begin(E.camera);
+  sleeper.begin(E.camera);
   spray.begin(E.camera);
   swarm.begin(E.camera);
   cand.length = 0;
@@ -847,7 +849,7 @@ export function update(dt, eye) {
       if (r) (swarm.roost(s, r, c.T), flocks.sitters(s, r, c.T, swarm.fly, eye));
     }
   }
-  colony(eye, c.hour, c.T, w.scene, swarm.fly, overhead);
+  colony(eye, c.hour, c.T, w.scene, swarm.fly, overhead, sleeper.put);
   if ((c.hour > 18.4 || c.hour < 5.6) && c.x.rain < 0.2 && over < 40) {
     if (tick % 45 === 2) bulbs = lamps(eye.x, eye.z, 28, 5);
     flocks.moths(bulbs, c, swarm.fly);
@@ -856,6 +858,7 @@ export function update(dt, eye) {
   deep.look(eye, c.T, w);
   show.end();
   pieces.end();
+  sleeper.end();
   spray.end(c.T);
   if (tick % 30 === 7) bathers();
   swarm.end();
@@ -872,8 +875,8 @@ export function update(dt, eye) {
   }
   stat.squares = squares.size;
   stat.small = swarm.stat.flying + swarm.stat.swimming;
-  stat.tris = spray.stat.tris + pieces.stat.tris + show.stat.tris + swarm.stat.tris + reef.stat.tris;
-  stat.calls = spray.stat.calls + pieces.stat.calls + show.stat.calls + swarm.stat.calls + reef.stat.calls;
+  stat.tris = spray.stat.tris + pieces.stat.tris + sleeper.stat.tris + show.stat.tris + swarm.stat.tris + reef.stat.tris;
+  stat.calls = spray.stat.calls + pieces.stat.calls + sleeper.stat.calls + show.stat.calls + swarm.stat.calls + reef.stat.calls;
   smoke.end(stat);
   const ms = performance.now() - t0;
   stat.ms += (ms - stat.ms) * 0.05;

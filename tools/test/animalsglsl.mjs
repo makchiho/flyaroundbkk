@@ -58,6 +58,8 @@ made[k++].name = 'deep';
 made[k++].name = 'smoke';
 (await load('js/th/animals/spray.js')).init();
 for (const n of ['drops', 'rings']) made[k++].name = n;
+(await load('js/th/animals/sleeper.js')).make();
+made[k++].name = 'sleeper';
 const EXACT = ['float', 'int', 'sampler2D', 'samplerCube', 'sampler3D', 'sampler2DArray', 'sampler2DShadow', 'usampler2D']
     .map((t) => `precision highp ${t};`)
     .join(''),
