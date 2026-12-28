@@ -15,7 +15,7 @@ import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
-import { atWork, awaited, given, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
+import { atWork, awaited, calm, given, hooks, buildLater, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { scrap } from './row.js';
 import { exact } from './play/len.js';
@@ -1462,14 +1462,32 @@ let held = false, // the squares about the feet of whoever has jumped are still 
   streamed = 0,
   landed = 0, // when the eye last came down into the street
   dark = 0, // when Q.blind began
+  taken = false, // did the last picture take in what had arrived?
+  unsentFor = 0, // so many pictures nothing was sent ahead
   high = 0; // of the eye above the ground
 /** How high the eye is above the ground under it, in metres: what decides how much detail is worth drawing */
 export const alt = () => high;
+// A scene is on: nothing comes, goes or is built but what the scene itself wants. Unless the camera flies far from where it began, or it never ends
+let stood = null;
+function still(eye) {
+  if (stood?.on !== calm.on) stood = { on: calm.on, x: eye.x + O.x, z: eye.z + O.z };
+  if (performance.now() - calm.on > calm.most || exact(eye.x + O.x - stood.x, eye.z + O.z - stood.z) > 300)
+    return (buildLater(false), false);
+  runJobs(3, eye);
+  sendAhead(1e6);
+  warm(1);
+  for (const c of cells.values()) c.lod(eye);
+  updateTrees(eye, camera, Q);
+  updateLights(eye);
+  streamed = performance.now();
+  return true;
+}
 export function stream(eye, focus) {
   if (!index) return;
   if (!centred) recentre();
   centred = false;
   high = eye.y - land.at(eye.x, eye.z);
+  if (calm.on && still(eye)) return;
   const zoom = Math.max(1, Math.min(2.2, 1.05 / Math.tan((camera.fov * Math.PI) / 360) / 2.6));
   LOD.value.set(90000, Q.mid * zoom, Q.near * zoom + high * 0.6, 0);
   TFAR.value = Q.trees * zoom + high * 0.8;
@@ -1523,8 +1541,11 @@ export function stream(eye, focus) {
   }
   handOut();
   dismiss();
-  let t = performance.now();
-  while (upl.length && performance.now() - t < (Q.early || Q.landing ? 60 : 5)) {
+  // While somebody plays, what has arrived, what is to be built and what goes to the card do not all fall into the same picture: they take turns
+  const t = performance.now(),
+    plays = !Q.early && !Q.landing && !Q.blind && !awaited.at && !calm.dark,
+    takes = !plays || !jobs.length || !(taken = !taken);
+  while (takes && upl.length && performance.now() - t < (Q.early || Q.landing ? 60 : 5)) {
     const j = upl.shift();
     if (files.get(j.k) !== j.f) continue; // it was let go of before it had arrived
     const c = arrive(...j.a);
@@ -1558,9 +1579,14 @@ export function stream(eye, focus) {
   streamed = now;
   // beneath a map that covers everything building gets nearly all of it, once the flight on that map is over
   if (!Q.blind) dark = now;
-  runJobs(Math.max(Q.jobs, share, now - dark > 1800 ? 50 : 0), eye, Q.jobs >= 30, low ? 1500 : Infinity); // behind the loading screen the streets come first
-  sendAhead(Q.jobs > 5 ? 8e6 : 2e6);
-  warm(Q.jobs > 5 ? 6 : 3);
+  const spent = () => plays && performance.now() - t;
+  if (spent() < 4)
+    runJobs(Math.max(Q.jobs, share, calm.dark || now - dark > 1800 ? 50 : 0), eye, Q.jobs >= 30, low ? 1500 : Infinity); // behind the loading screen the streets come first
+  if (spent() < 6 || ++unsentFor > 3) {
+    unsentFor = 0;
+    sendAhead(Q.jobs > 5 ? 8e6 : 2e6);
+    warm(Q.jobs > 5 ? 6 : 3);
+  }
   for (const c of cells.values()) c.lod(eye);
   plans();
   updateTrees(eye, camera, Q);
@@ -2558,6 +2584,7 @@ class Quarter {
       z = -(GY + j * n * 5000);
     this.n = n;
     this.sets = [];
+    this.room = new THREE.Box3(); // nothing built yet: the page may measure anew before that
     this.u = {
       uCell: v(new V3(x, z, n * 5000)),
       tPhoto: noTex,
@@ -2623,7 +2650,8 @@ class Quarter {
   move(dx, dz) {
     this.u.uCell.value.x += dx;
     this.u.uCell.value.y += dz;
-    for (const { box } of [...this.sets, { box: this.room }]) for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
+    // the room is measured when it is built, and that may still be to come
+    for (const { box } of this.room ? [...this.sets, { box: this.room }] : this.sets) for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
     const c = this.o?.g.boundingSphere.center;
     if (c) ((c.x += dx), (c.z += dz));
   }
@@ -3020,7 +3048,8 @@ export function frame(dt, focus, dist) {
   for (const f of hooks.under) f(e);
   land.draw?.({ renderer, camera, focus, dist });
   for (const q of quarters.values()) if (q.o) behind.drop(q.o.a, q.room);
-  for (const o of shores.concat(banks)) behind.drop(o, o.geometry.boundingBox, o.matrixWorld.elements[12], o.matrixWorld.elements[14]);
+  for (const o of shores.concat(banks))
+    behind.drop(o, o.geometry.boundingBox, o.matrixWorld.elements[12], o.matrixWorld.elements[14]);
   renderer.setRenderTarget(T.main);
   renderer.setClearColor(0, 1);
   renderer.clear();

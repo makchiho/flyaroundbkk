@@ -181,6 +181,14 @@ export function thumbs(canvas, root) {
     }
     return best;
   };
+  // The sound is off until somebody asks for it, and whoever sounds a horn has asked. Once only: after that they know where it is switched off. (As the finger
+  // leaves the glass: an iPhone starts a page's sound only then)
+  let asked = false;
+  const loud = () => {
+    const snd = document.getElementById('snd');
+    if (!asked && snd?.getAttribute('aria-pressed') === 'false') snd.click();
+    asked = true;
+  };
   box.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button) return;
     e.preventDefault();
@@ -201,7 +209,11 @@ export function thumbs(canvas, root) {
     press(b, true, e.pointerId);
   });
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    box.addEventListener(n, (e) => press(on.get(e.pointerId), false, e.pointerId));
+    box.addEventListener(n, (e) => {
+      const b = on.get(e.pointerId);
+      press(b, false, e.pointerId);
+      if (n === 'pointerup' && b?.word === 'horn') loud();
+    });
   box.addEventListener('contextmenu', (e) => e.preventDefault());
   // for a keyboard or a reader's voice, which press without a finger
   box.addEventListener('click', (e) => {
