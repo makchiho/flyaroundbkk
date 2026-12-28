@@ -473,7 +473,7 @@ function tail(lod) {
   S.ink(K.wood, 0x9a6b3e);
   for (const s of [1, -1]) for (let i = 0; i + 1 < F.length; i++) { const a = F[i], b = F[i + 1], q = [[a[0], 0.16, s * Math.max(0.01, beam(a, 0.16) - 0.06)], [b[0], 0.16, s * Math.max(0.01, beam(b, 0.16) - 0.06)], [b[0], b[3], s * Math.max(0.01, b[1] - 0.03)], [a[0], a[3], s * (a[1] - 0.03)]]; S.face(s > 0 ? q.reverse() : q); } // prettier-ignore
   // the stem goes on upwards, with cloths tied round it for luck
-  S.ink(K.wood, 0x6e4526).pipe([[5.2, 0.95, 0], [6.1, 1.5, 0], [6.75, 2.1, 0], [7.05, 2.6, 0]], 0.075, lod ? 4 : 7); // prettier-ignore
+  S.ink(K.wood, 0x6e4526).pipe([[5.3, 0.1, 0], [5.55, 0.85, 0], [6.1, 1.5, 0], [6.75, 2.1, 0], [7.05, 2.6, 0]], 0.075, lod ? 4 : 7); // prettier-ignore
   [0xd8433b, 0xf0c23a, 0x2f8f5b].forEach((c, i) => S.ink(K.curtain, c).rod([6.28 + i * 0.14, 1.66 + i * 0.13, 0], [6.4 + i * 0.14, 1.77 + i * 0.13, 0], 0.13, { n: lod ? 5 : 8 })); // prettier-ignore
   awning(S, -3.5, 2.9, 0.98, 2.12, 0.16, [K.curtain, 0xffffff, { slot: 2 }], { posts: 2.1, floor: 0.6, hem: 0.1, post: [K.wood, 0x7a5030], n: lod ? 4 : 6 }); // prettier-ignore
   // the motor on its pole: shaft and propeller behind, the bar one steers with before it

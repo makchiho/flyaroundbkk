@@ -10,6 +10,7 @@ globalThis.fetch = async (url) => {
   return new Response(await readFile(at).catch(() => null), { status: 200 });
 };
 let answer;
+globalThis.name = 'squares, phone'; // there one square works at a time, which is the harder case
 globalThis.self = { name: '', postMessage: (m) => answer(m) };
 globalThis.document ??= { baseURI: root.href };
 (await import('../../js/land/files.js')).setRoot(new URL('th/land/', root).href);
@@ -41,6 +42,20 @@ for (const w of names) {
     const cells = [];
     for (const p of parts) p.which.forEach((k, i) => (cells[k] = p.cells[i]));
     for (let k = 0; k < 16; k++) assert(isDeepStrictEqual(cells[k], r.cells[k]), `${id}: cell ${k} is another one in parts`);
+    // let go of while it was on its way and asked for once more: each answer says which question it belongs to, or half a square passes for a whole one
+    const got = { 7: [], 8: [] };
+    await new Promise((ok) => {
+      let open = 2;
+      answer = (m) => {
+        got[m.no].push(...m.which);
+        if (!m.more && !--open) ok();
+      };
+      self.onmessage({ data: { id, no: 7, soon } });
+      self.onmessage({ data: { id, no: 8 } });
+      const rest = setInterval(() => (open ? self.onmessage({ data: { rest: true } }) : clearInterval(rest)), 20);
+    });
+    for (const no in got)
+      assert.equal(new Set(got[no]).size * 100 + got[no].length, 1616, `${id}: question ${no} got ${got[no]}`);
   }
   const [a, b] = id.split('_').map(Number),
     sum = { boxes: 0, outlines: 0, roads: 0, lanes: 0, bridges: 0, trees: 0, lamps: 0, bytes: 0, deck: 0, off: 0, plinth: 0 };

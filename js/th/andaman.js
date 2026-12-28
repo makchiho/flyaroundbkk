@@ -167,7 +167,7 @@ export function buoys(P, name, line, every = 3, colour = 0xe8641e) {
     const l = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(l / every)); // prettier-ignore
     for (let k = 0; k < n; k++) rows.push([a[0] + ((b[0] - a[0]) * k) / n, 0, a[1] + ((b[1] - a[1]) * k) / n, 0, 1, colour]);
   });
-  P.copies(name, { near: 60, far: 420 }, (g) => g.ink('plain', COPY).ball(0, 0.06, 0, 0.2, 0.17, 0.2, 9), rows);
+  P.copies(name, { near: 30, close: 7, far: 420 }, (g) => g.ink('plain', COPY).ball(0, 0.06, 0, 0.2, 0.17, 0.2, g.fine ? 22 : g.level ? 12 : 6), rows);
   // the rope hangs a little under the water from float to float
   P.part(name + ' rope', { near: 50, close: 0, solid: false }, (g) => {
     if (!g.level) return;

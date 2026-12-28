@@ -11,7 +11,7 @@ import { bench, flag, lampPost, nagaStair, pot, tung } from '../kit/parts.js';
 import { stall } from '../kit/houses.js';
 import { boat } from '../kit/town.js';
 import { lotus, square, step } from '../kit/outline.js';
-import { STEPS } from './place.js';
+import { FRONT, STEPS } from './place.js';
 export { place } from './place.js';
 const { sin, cos, max, min, round, hypot, atan2, abs, PI } = Math;
 const RIVER = -7.95;
@@ -103,17 +103,53 @@ function gate(g) {
     g.pop();
   });
   // the beam with the name, and the triangle on it
-  g.ink('stencil', 0x7a1a12, NEW).box(0, 3.7, 0, 7.1, 1.15, 0.7, { under: true });
-  gilt(g).box(0, 4.85, 0, 7.3, 0.16, 0.9, { under: true }).box(0, 3.56, 0, 7.1, 0.16, 0.9, { under: true });
-  for (const t of [0, 180]) g.push().turn(t).move(0, 3.78, 0.37), P0.sign(g, ['สามเหลี่ยมทองคำ', 'GOLDEN TRIANGLE'], 6.4, 1, { back: 0x5a120c, ink: 0xf4d06a, night: true }), g.pop(); // prettier-ignore
+  g.ink('stencil', 0x7a1a12, NEW).box(0, 3.2, 0, 7.1, 1.9, 0.7, { under: true });
+  gilt(g).box(0, 5.1, 0, 7.3, 0.16, 0.9, { under: true }).box(0, 3.05, 0, 7.1, 0.16, 0.9, { under: true });
+  // the two lines apart, each as large as the beam lets it be: together on one board they were too small to be read from the road
+  for (const t of [0, 180]) {
+    g.push().turn(t);
+    for (const [y, h, name] of [[4.05, 1.03, 'สามเหลี่ยมทองคำ'], [3.22, 0.84, 'GOLDEN TRIANGLE']]) P0.sign(g.push().move(0, y, 0.37), [name], 5.9, h, { back: 0x240503, ink: 0xffd873, night: true }), g.pop(); // prettier-ignore
+    g.pop();
+  }
+  g.push().move(0, 0.25, 0);
   gilt(g).plate([[-3.4, 5.01], [3.4, 5.01], [0, 9.2]], 0.16, 0.32, { holes: [[[-2.35, 5.5], [2.35, 5.5], [0, 8.4]]] }); // prettier-ignore
   if (g.fine) {
     // within it the three waters: two bands that run into a third
-    g.ink('mosaic', 0x2a7ab0, NEW).plate([[-1.75, 5.5], [-1, 5.5], [0, 6.55], [1, 5.5], [1.75, 5.5], [0.36, 7.1], [0.3, 7.95], [0, 8.35], [-0.3, 7.95], [-0.36, 7.1]], 0.06, 0.12); // prettier-ignore
+    g.ink('glaze', 0x1668b4, { age: 0, glow: 1 }).plate([[-1.75, 5.5], [-1, 5.5], [0, 6.55], [1, 5.5], [1.75, 5.5], [0.36, 7.1], [0.3, 7.95], [0, 8.35], [-0.3, 7.95], [-0.36, 7.1]], 0.06, 0.12); // prettier-ignore
     g.both((g) => scroll(g).plate([[3.4, 5], [4.1, 5.4], [3.7, 5.7], [3.9, 6.4], [3.2, 6], [2.7, 6.7], [2.5, 6]], 0.1, 0.12)); // prettier-ignore
   }
+  g.pop();
 }
 let P0; // the place, for the lettering
+
+// ---- up to the road: broad steps ----
+function front(g) {
+  const L = FRONT.map(([x, z, h], i) => {
+      const a = FRONT[max(0, i - 1)], b = FRONT[min(FRONT.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]); // prettier-ignore
+      return { x, z, h, u: [(b[1] - a[1]) / l, -(b[0] - a[0]) / l] }; // u: towards the road
+    }),
+    at = (q, d, y) => [q.x + q.u[0] * d, y, q.z + q.u[1] * d],
+    D = [-0.45, 0.4, 1.05, 2.4], // where each step begins, and where the pavement does
+    top = (q, k) => (q.h * (k + 1)) / 3 + (k === 2 ? 0.03 : 0);
+  const stone = (edge) => g.ink('granite', edge ? 0xc4bcae : 0x857d72, { age: edge ? 0.2 : 0.45 }); // a pale edge on dark steps: from above one sees where to put the foot
+  for (let i = 0; i + 1 < L.length; i++) {
+    const [a, b] = [L[i], L[i + 1]];
+    for (let k = 0; k < 3; k++) {
+      const from = k ? top(a, k - 1) : -0.1, till = k ? top(b, k - 1) : -0.1; // prettier-ignore
+      stone(true).quad(at(a, D[k], from), at(b, D[k], till), at(b, D[k], top(b, k)), at(a, D[k], top(a, k)));
+      for (const [d, e, edge] of [[D[k], D[k] + 0.1, true], [D[k] + 0.1, D[k + 1], false]]) stone(edge).quad(at(a, d, top(a, k)), at(b, d, top(b, k)), at(b, e, top(b, k)), at(a, e, top(a, k))); // prettier-ignore
+    }
+  }
+  // closed at both ends
+  for (const [q, back] of [
+    [L[0], true],
+    [L[L.length - 1], false],
+  ])
+    for (let k = 0; k < 3; k++) {
+      const c = [at(q, D[k], -0.3), at(q, D[k + 1], -0.3), at(q, D[k + 1], top(q, k)), at(q, D[k], top(q, k))]; // prettier-ignore
+      g.quad(...(back ? c.reverse() : c));
+    }
+}
 
 // ---- the two elephants with their seats ----
 function elephants(g) {
@@ -265,12 +301,13 @@ export function build(P) {
     for (const x of STAIRS) g.at(x, 0.1, FOOT(x), 0, 1, landing);
   });
   P.part('terrace', { near: 260, close: 0, solid: false }, (g) => {
-    P.paving(g, [[-60, -30], [-60, 14.4], [-40, 25.2], [-20, 32.2], [8, 33.2], [30, 24.2], [45.6, 9.4], [57, -4.6], [57, -36], [43, -29], [33, -25], [12, -13.6], [-1, -9.4], [-15, -9], [-24.6, -11.2], [-36, -17]], { mat: 'slabs', colour: 0xc2b8a4, ink: { age: 0.25 }, y: 0, lift: 0.05 }); // prettier-ignore
+    P.paving(g, [[-60, -30], [-60, 14.4], [-40, 25.2], [-20, 32.2], [8, 33.2], [30, 24.2], [45.6, 9.4], [57, -4.6], [57, -36], ...FRONT.map(([x, z]) => [x, z - 0.35]).reverse(), [-24.6, -11.2], [-36, -17]], { mat: 'slabs', colour: 0xc2b8a4, ink: { age: 0.25 }, y: 0, lift: 0.05 }); // prettier-ignore
     // a floor of red and white stone before the image and one behind the gate
     P.paving(g, [[-17, 19.5], [-17, 31.4], [0, 31.6], [0, 19.5]], { mat: 'granite', colour: 0xb07a64, y: 0, lift: 0.07 }); // prettier-ignore
     P.paving(g, [[20.4, 8.4], [20.4, 27.4], [30, 23.2], [33.4, 20], [33.4, 8.4]], { mat: 'granite', colour: 0xa8a49c, y: 0, lift: 0.07 }); // prettier-ignore
     for (const plan of [[[-56, -24], [-40, -15], [-40, -4], [-56, -8]], [[34, 2], [44, 2], [50, -8], [50, -26], [38, -20]], [[2, 12], [6, 26], [17, 25], [17, 12]]]) P.paving(g, plan, { mat: 'lawn', y: 0, lift: 0.1, kerb: g.fine ? 0.14 : 0, kerbMat: 'concrete' }); // prettier-ignore
   });
+  P.part('steps to the road', { near: 260 }, front);
   P.part('ground of the elephants', { near: 200, close: 0, solid: false }, (g) => {
     P.paving(g, [[-101, -22], [-101, -4], [-84, -4], [-84, -22]], { mat: 'slabs', colour: 0xc2b8a4, ink: { age: 0.3 }, y: -1, lift: 0.05 }); // prettier-ignore
     P.path(g, [[-85, -11], [-73, -4.6], [-58, -4]], 3, { mat: 'slabs', colour: 0xc2b8a4 }); // prettier-ignore

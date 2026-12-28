@@ -61,6 +61,8 @@ export const scene = (spec, ...lines) => ({
   quick: spec.quick,
   sky: spec.sky,
   music: spec.music,
+  feast: spec.feast,
+  without: spec.without,
 });
 /** The player answers: ask = a line, of = [['ไทย', 'English', { to: label, set: { ... }, if }], ...] */
 /** ... and { theirs: true } last: the friend on the back seat answers, if there is one (guest.js) */

@@ -7,7 +7,7 @@ S=${THAI:-$HOME/thai}; R=$(cd "$(dirname "$0")/../../.." && pwd); export NODE_PA
 F=$([ -f "$S/work/fonts/kanit.css" ] && echo /work/fonts/kanit.css)
 B="bg=/hud/docs/thailand/shots/hud-bg.jpg"; CM="at=-168200,557400"; J="$B&touch&yaw=60"; MENU="T.hud.hud.showMenu"
 STUBS="eval('(async()=>{'+await (await fetch('/hud/tools/dev/hud/stubs.js')).text()+'})()');await new Promise(r=>setTimeout(r,300));"
-RADIO="window.H=T.hud.hud;const {list}=await import('/hud/js/play/radio/list.js');T.ctx.mods.sound={radio:{list,station:1,playing:false,on(w){this.where=w;this.playing=true},off(){this.playing=false},tune(i){this.station=i},volume(){},now(){const s=list[this.station];return this.playing?{station:s.name,th:s.th,at:s.at,title:'Last Boat Home',titleTh:'เรือเที่ยวสุดท้าย',by:'Dao Rung',byTh:'ดาวรุ่ง'}:null}}};"
+RADIO="window.H=T.hud.hud;(await import('/hud/js/play/hud/first.js')).over();const {list}=await import('/hud/js/play/radio/list.js');T.ctx.mods.sound={radio:{list,station:1,playing:false,on(w){this.where=w;this.playing=true},off(){this.playing=false},tune(i){this.station=i},volume(){},now(){const s=list[this.station];return this.playing?{station:s.name,th:s.th,at:s.at,title:'Last Boat Home',titleTh:'เรือเที่ยวสุดท้าย',by:'Dao Rung',byTh:'ดาวรุ่ง'}:null}}};"
 STORY="eval(await (await fetch('/hud/tools/dev/hud/story.js')).text());"
 PEOPLE="eval(await (await fetch('/hud/tools/dev/hud/people.js')).text());"
 ALL=(

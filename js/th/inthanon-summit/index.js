@@ -1,8 +1,10 @@
 // The summit of Doi Inthanon and the boardwalk of Ang Ka. The plan comes from the open map: the loop of the boardwalk, its way in, the stairs to the
 // top, the visitor house, the temperature board, the car park along the road. Height: Wikipedia; length of the trail and its plants (sphagnum, ferns,
 // red rhododendron): articles on the trail. The houses, the look of the signs and the small chedi are guessed.
+import { frame, ring as strike } from './bell.js';
 import { cabin } from '../inthanon/cabin.js';
 import { lanna } from '../kit/chedi.js';
+import { bloom, mound } from '../kit/flowers.js';
 import { bench, lampPost } from '../kit/parts.js';
 import { COPY } from '../kit/mats.js';
 import { nestFern, perched } from '../kit/ferns.js';
@@ -11,6 +13,7 @@ import { GIRTH, slotOf } from '../../species.js';
 export { place } from './place.js';
 const { sin, cos, max, min, round, hypot, atan2, PI } = Math;
 const DEG = 180 / PI;
+const BELLS = [84.6, 1.85, -48, 330]; // x, height, z, turn: beside the way in, on the slabs
 const LOOP = [[-88.4, -53.7], [-92.4, -61.8], [-95.5, -79.3], [-97, -88.2], [-97.9, -93.7], [-103.3, -103], [-122, -112.1], [-138.7, -109.3], [-162.2, -104.4], [-183.1, -91.4], [-189, -79.6], [-189.9, -77.9], [-188.1, -69.5], [-177.7, -46.7], [-168.5, -48.5], [-148.9, -47.7], [-124.8, -52], [-104.4, -55.1], [-88.4, -53.7]]; // prettier-ignore
 const WAY_IN = [[-46, -21.2], [-55.6, -20.4], [-67.7, -22.9], [-80.7, -22.7], [-82.1, -40.7], [-88.4, -53.7]]; // prettier-ignore
 const SPUR = [[-97, -88.2], [-109.7, -84.7], [-128, -88]]; // prettier-ignore
@@ -80,12 +83,15 @@ function boardwalk(P, g, pts, w = 1.5) {
 /** steps of logs and earth up a slope along points [x, z] */
 function logs(P, g, line, w) {
   const pts = walked(line, 0.42);
-  g.ink('gravel', 0x8a7860, { age: 0.5 });
+  g.ink('gravel', 0x5e4d3a, { age: 0.5 });
+  // the ground under the whole width of a step: a slope across the way would bury one side of it
+  const under = (a, b, u) =>
+    max(...[-0.5, 0, 0.5].flatMap((s) => [a, b].map((q) => P.ground(q[0] + u[0] * s * w, q[1] + u[1] * s * w))));
   let y = P.ground(pts[0][0], pts[0][1]) + 0.05;
   for (let i = 0; i + 1 < pts.length; i++) {
-    const [a, b] = [pts[i], pts[i + 1]], l = hypot(b[0] - a[0], b[1] - a[1]), u = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], c = P.ground(b[0], b[1]) + 0.06; // prettier-ignore
-    const e = Math.abs(c - y) > 0.12 ? c : y, p = (q, s, h) => [q[0] + (u[0] * s * w) / 2, h, q[1] + (u[1] * s * w) / 2]; // prettier-ignore
-    g.ink('gravel', 0x8a7860, { age: 0.5 }).quad(p(a, 1, e), p(b, 1, e), p(b, -1, e), p(a, -1, e));
+    const [a, b] = [pts[i], pts[i + 1]], l = hypot(b[0] - a[0], b[1] - a[1]), u = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], c = under(a, b, u) + 0.05; // prettier-ignore
+    const e = c > y ? c + 0.07 : c < y - 0.16 ? c : y, p = (q, s, h) => [q[0] + (u[0] * s * w) / 2, h, q[1] + (u[1] * s * w) / 2]; // prettier-ignore
+    g.ink('gravel', 0x5e4d3a, { age: 0.5 }).quad(p(a, 1, e), p(b, 1, e), p(b, -1, e), p(a, -1, e));
     if (e !== y && g.fine) g.ink('bark', 0x6a563c, { age: 0.5 }).beam(p(a, 1.06, max(e, y) - 0.08), p(a, -1.06, max(e, y) - 0.08), 0.16, 0.2); // prettier-ignore
     y = e;
   }
@@ -101,6 +107,11 @@ function spray(g, x, y, z, r, h, n, tints, l = 0.3) {
     g.quad([X, Y, Z], [X + c * m * k + e * w, Y + l * dip + v * 0.08, Z + e * m * k - c * w], [X + c * l * k, Y + l * (dip * 2 - 0.25) + v * 0.12, Z + e * l * k], [X + c * m * k - e * w, Y + l * dip + v * 0.08, Z + e * m * k + c * w]); // prettier-ignore
   }
 }
+// a low swell of peat moss
+function peat(g) {
+  g.solid(false).ink('lawn', COPY);
+  for (const [x, z, r] of [[0, 0, 0.5], [0.46, 0.2, 0.36], [-0.34, 0.36, 0.33], [-0.2, -0.42, 0.28], [0.3, -0.38, 0.22]].slice(0, g.fine ? 5 : 1)) g.ball(x, 0, z, r, r * 0.3, r, g.fine ? 9 : 5); // prettier-ignore
+}
 // a trunk that fell long ago: moss all over, and small things growing out of it
 function fallen(g) {
   g.ink('lawn', 0x4c5f22);
@@ -110,8 +121,8 @@ function fallen(g) {
 }
 // a rhododendron: a small crooked tree with trusses of red flowers
 function rhododendron(g) {
-  g.ink('bark', 0x6a5a44, { age: 0.6 });
-  for (const [x, z] of [[0.5, 0.2], [-0.4, 0.4], [0, -0.5]]) g.tube([[0, -0.2, 0, 0.13], [x * 0.7, 0.9, z * 0.7, 0.09], [x * 1.6, 2, z * 1.6, 0.04]], g.sides(6, 3), { smooth: 2 }); // prettier-ignore
+  g.ink('plain', 0x5c4c3a, { age: 0.6 });
+  for (const [x, z] of [[0.5, 0.2], [-0.4, 0.4], [0, -0.5]]) g.tube([[0, -0.2, 0, 0.1], [x * 0.5, 0.7, z * 0.7, 0.07], [x * 1.1, 1.4, z * 1.0, 0.05], [x * 1.6, 2.1, z * 1.6, 0.03]], g.sides(7, 3), { smooth: 2 }); // prettier-ignore
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4, d = 0.35 + (i % 3) * 0.45, x = cos(a) * d, z = sin(a) * d, y = 2.3 - d * 0.35 + (i % 2) * 0.3; // prettier-ignore
     spray(
@@ -125,21 +136,23 @@ function rhododendron(g) {
       [0x3f5f2c, 0x34522a, 0x4d6c34],
       g.close ? 0.2 : g.fine ? 0.28 : 0.5,
     );
-    // a truss: a ball of small open bells, pale inside
-    if (g.fine)
-      for (let k = 0; k < 3; k++) {
-        const X = x + cos(k * 2.1 + i) * 0.4, Y = y + 0.24 - (k % 2) * 0.12, Z = z + sin(k * 2.1 + i) * 0.4, n = g.close ? 11 : 6; // prettier-ignore
-        for (let b = 0; b < n; b++) {
-          const v = 0.95 - (1.35 * (b + 0.5)) / n, c = Math.sqrt(1 - v * v), a = b * 2.4, r = 0.075, d = [cos(a) * c, v, sin(a) * c]; // prettier-ignore
-          const p = [X + d[0] * r, Y + d[1] * r, Z + d[2] * r], u = [-sin(a), 0, cos(a)], w = [-v * cos(a), c, -v * sin(a)], l = g.close ? 0.045 : 0.07; // prettier-ignore
-          const at = (s, t) => [0, 1, 2].map((q) => p[q] + d[q] * 0.03 + (u[q] * s + w[q] * t) * l);
-          g.ink('petal', [0xb01226, 0x9c0f22, 0xc42638][b % 3], { p: 1 }).quad(at(-1, -1), at(1, -1), at(1, 1), at(-1, 1));
+    // the trusses: domes of open bells, for whoever stands under them each with its petals
+    for (let k = 0; k < (g.fine ? 3 : 1); k++) {
+      const X = x + cos(k * 2.1 + i) * 0.4, Y = y + 0.2 - (k % 2) * 0.12, Z = z + sin(k * 2.1 + i) * 0.4, red = [0xc0182c, 0xa81226, 0xd42c40][(i + k) % 3]; // prettier-ignore
+      if (!g.close) mound(g, X, Y, Z, 0.14, 0.13, red, g.fine ? 12 : 1);
+      else
+        for (let b = 0; b < 8; b++) {
+          const tilt = b ? (b < 4 ? 48 : 88) : 0, turn = b * 120 + (b > 3 ? b * -30 : 0), r = 0.11 * sin(tilt / DEG); // prettier-ignore
+          g.at(X + sin(turn / DEG) * r, Y + 0.11 * cos(tilt / DEG), Z + cos(turn / DEG) * r, turn, 1, (g) =>
+            bloom(g.tilt(tilt), 0, 0, 0, 0.068, red, 'rose'),
+          );
         }
-      }
+    }
   }
 }
 
 export function build(P) {
+  strike(P, ...BELLS); // what moves comes first: js/th/README.md
   const ring = decked(P, walked(LOOP, 1.5), 0.45, true);
   // the boardwalk in four stretches, so that only the nearest is drawn in full
   for (let k = 0; k < 4; k++) {
@@ -169,7 +182,7 @@ export function build(P) {
   // ---- the summit ----
   P.part('top', { near: 200 }, (g) => {
     const y = 1.8;
-    P.paving(g, [[73, -58], [73, -46], [88, -46], [88, -58]], { mat: 'gravel', colour: 0x8a7a64, lift: 0.05 }); // prettier-ignore
+    P.paving(g, [[73.4, -57.4], [72.7, -53], [73, -47.4], [75.4, -45.8], [82.4, -45.4], [87, -46.6], [88.3, -51], [87.6, -56], [85, -58], [77, -58.2]], { mat: 'slabs', colour: 0x8d8878, lift: 0.05 }); // prettier-ignore
     // the sign everybody wants to stand beside
     g.push().move(80.5, y, -56.4);
     g.ink('rock', 0x7a766c, { p: 0.2 }).courses(square(4.6, 1), step(0.5, 0.15));
@@ -180,9 +193,16 @@ export function build(P) {
       P.sign(g, ['สูงสุดแดนสยาม', 'THE HIGHEST SPOT IN THAILAND', '2,565.3341 m'], 3.8, 1.6, { back: 0x4a2e1a, ink: 0xf2e2b0 }),
     );
     g.pop();
+    g.at(BELLS[0], BELLS[1], BELLS[2], BELLS[3], 1, frame);
     // a small old chedi among the trees, with a fence round it
     g.push().move(75, y, -50.4);
     lanna(g, 4.6, { skin: 'wash', foot: 0.5, o: { age: 0.45 } });
+    // marigolds that people have brought, in pots before it
+    for (const x of [-1.25, -0.45, 0.45, 1.25]) {
+      g.push().move(x, 0.02, 2.4);
+      g.ink('plain', 0x9a4f30, { age: 0.3 }).round([[0.1, 0], [0.17, 0.26], [0.19, 0.3], [0.15, 0.3]], g.sides(12, 6)).pop(); // prettier-ignore
+      mound(g, x, 0.3, 2.4, 0.24, 0.24, x > 0 === x > 1 ? 0xf0a010 : 0xf7c52a, g.fine ? 22 : 7);
+    }
     g.ink('wash', 0xe8e4d8, { age: 0.5 });
     for (const [x, z, l, w] of [[0, 1.9, 3.9, 0.12], [0, -1.9, 3.9, 0.12], [1.9, 0, 0.12, 3.9], [-1.9, 0, 0.12, 3.9]]) g.box(x, 0, z, l, 0.6, w); // prettier-ignore
     g.pop();
@@ -222,7 +242,7 @@ export function build(P) {
   P.part('bog', { near: 60, solid: false, cast: false }, (g) => {
     g.ink('mud', 0x17130c, { age: 0.2 }); // no light of the sky comes down here
     for (const [x, z, r] of puddles) {
-      const rim = Array.from({ length: 11 }, (_, k) => ((a, q) => [x + cos(a) * q, z - sin(a) * q])((k / 11) * 2 * PI, r * (0.8 + 0.3 * sin(k * 2.1 + x * 5)))), // prettier-ignore
+      const rim = Array.from({ length: 11 }, (_, k) => ((a, q) => [x + cos(a) * q, z - sin(a) * q])((k / 11) * 2 * PI, r * (0.9 + 0.13 * sin((k / 11) * 4 * PI + x * 5) + 0.07 * sin((k / 11) * 6 * PI + z * 3)))), // prettier-ignore
         y = rim.map(([x, z]) => P.ground(x, z)).sort((a, b) => a - b)[5];
       g.flat(rim, y + 0.035);
     }
@@ -256,13 +276,28 @@ export function build(P) {
   P.copies('ferns on trunks', { near: 26, close: 7, far: 80, solid: false }, nestFern, nests);
   P.copies('fallen trunks', { near: 30, close: 0, far: 120, solid: true }, fallen, logs_);
   // peat moss: low swells that run into one another
-  P.copies('moss', { near: 20, close: 0, far: 80 }, (g) => {
-    g.solid(false).ink('lawn', COPY);
-    for (const [x, z, r] of [[0, 0, 0.5], [0.46, 0.2, 0.36], [-0.34, 0.36, 0.33], [-0.2, -0.42, 0.28], [0.3, -0.38, 0.22]].slice(0, g.fine ? 5 : 1)) g.ball(x, 0, z, r, r * 0.3, r, g.fine ? 9 : 5); // prettier-ignore
-  }, cushions.map((r, i) => [...r, [0x54681f, 0x465c1e, 0x5f5f28, 0x6c7a2c][i % 4]])); // prettier-ignore
-  const red = [[-83.6, -48], [-79, -33], [-63, -17.6], [-101, -50.6], [-86.6, -66], [-150, -43.6], [71, -49], [88.4, -53], [60, -25.6], [34, -5], [14.6, 2], [-8, -6], [-31.6, 5]]; // prettier-ignore
-  P.copies('rhododendrons', { near: 40, close: 0, far: 220 }, rhododendron, red.map(([x, z], i) => [x, P.ground(x, z), z, i * 77, 0.9 + (i % 3) * 0.2])); // prettier-ignore
-  for (const [x, z, h] of [[68, -60, 10], [92, -62, 11], [95, -52, 10], [90, -42, 11], [69, -42, 10], [60, -40, 11], [48, -10, 10], [30, -14, 11], [22, 4, 10], [-14, 22, 11], [-28, 20, 11], [8, 17, 12], [16, 10, 11], [-60, -36, 10], [-44, -35, 11], [-72, -30, 10], [-76, -16, 11]]) P.tree(z % 3 ? 'rain2' : 'rain', x, z, h); // prettier-ignore
+  P.copies('moss', { near: 20, close: 0, far: 80 }, peat, cushions.map((r, i) => [...r, [0x54681f, 0x465c1e, 0x5f5f28, 0x6c7a2c][i % 4]])); // prettier-ignore
+  const red = [[-83.6, -48], [-79, -33], [-63, -17.6], [-101, -50.6], [-86.6, -66], [-150, -43.6], [71, -50.4], [72, -45], [71.4, -54.4], [79.6, -42.4], [76.6, -59.8], [84.2, -59.6], [89.6, -53], [60, -25.6], [34, -5], [14.6, 2], [-8, -6], [-31.6, 5]]; // prettier-ignore
+  P.copies('rhododendrons', { near: 40, close: 9, far: 220 }, rhododendron, red.map(([x, z], i) => [x, P.ground(x, z), z, i * 77, 0.9 + (i % 3) * 0.2])); // prettier-ignore
+  for (const [x, z, h] of [[48, -10, 10], [30, -14, 11], [22, 4, 10], [-14, 22, 11], [-28, 20, 11], [8, 17, 12], [16, 10, 11], [-60, -36, 10], [-44, -35, 11], [-72, -30, 10], [-76, -16, 11]]) P.tree(z % 3 ? 'rain2' : 'rain', x, z, h); // prettier-ignore
+
+  // ---- the wood round the top ----
+  // one comes up the steps out of it: old crooked trees with ferns on them, tree ferns behind the sign, moss up to the slabs
+  const old = [[66.6, -44.4, 11, 'fig'], [84.6, -38.6, 12, 'tamarind'], [67.4, -57.6, 12, 'mango'], [76, -65.6, 12, 'fig'], [87.6, -64, 13, 'tamarind'], [94.6, -54.6, 12, 'mango'], [94, -43.6, 11, 'fig'], [62, -36.6, 11, 'tamarind'], [77.6, -30.6, 12, 'mango']]; // prettier-ignore
+  const sit = [];
+  for (const [x, z, h, kind] of old) {
+    P.tree(kind, x, z, h, { turn: x * 53, wide: 5 });
+    sit.push(...perched(x, P.ground(x, z), z, GIRTH[slotOf[kind]] * h, 4, x * 7 + z, 1.2));
+  }
+  P.copies('ferns on trunks at the top', { near: 26, close: 7, far: 80, solid: false }, nestFern, sit);
+  for (const [x, z, h] of [[69.4, -47.6, 3.4], [70.6, -56.4, 4.6], [74.6, -61, 3.8], [79.6, -61.6, 5], [84.4, -61.2, 4], [89.8, -58.6, 4.6], [91, -48.4, 3.6], [82.6, -41.6, 3], [67.8, -36.8, 3.2]]) P.tree('treefern', x, z, h, { turn: x * 77, wide: 4 }); // prettier-ignore
+  const hem = [];
+  P.scatter([[64, -30], [62, -46], [68, -62], [90, -63], [95, -46], [86, -38], [72, -28]], 0.95, (x, z, q) => {
+    const court = max(73 - x, x - 88, z + 45.6, -58 - z); // how far outside the slabs
+    if (court < 0.75 || court > 9 || trail.some((p) => hypot(p[0] - x, p[1] - z) < 1.75) || (q * 17) % 1 < 0.05 + court * 0.09) return;
+    hem.push([x, P.ground(x, z) - 0.03, z, q * 720, 0.6 + ((q * 3) % 1) * 0.8]);
+  }, { seed: 11 }); // prettier-ignore
+  P.copies('moss at the top', { near: 24, close: 0, far: 80, solid: false }, peat, hem.map((r, i) => [...r, [0x54681f, 0x465c1e, 0x5f5f28, 0x6c7a2c][i % 4]])); // prettier-ignore
 
   // ---- lamps, benches, people ----
   const posts = [[-9.5, 0.5], [9, 1], [-13, 3.4]].map(([x, z]) => [x, P.ground(x, z), z]); // prettier-ignore
@@ -276,6 +311,7 @@ export function build(P) {
   P.walk(TOP, { width: 1.4, perMetre: 0.14 });
   P.walk(WAY_IN, { width: 1, perMetre: 0.12 });
   for (const [x, z] of [[-110, -60], [-150, -100], [-180, -70], [78, -50]]) P.sound('birds', x, P.ground(x, z) + 6, z, { r: 45 }); // prettier-ignore
+  P.point({ id: 'bells', name: 'Three bells', local: 'ระฆัง', x: 84.2, z: -47.2, r: 2, kind: 'shrine', about: { en: 'One stroke, one good wish. Whoever hears it has a share in it.', th: 'ตีหนึ่งครั้ง ตั้งจิตหนึ่งอย่าง ใครได้ยินก็ได้ร่วมบุญด้วย' } }); // prettier-ignore
   P.point({ id: 'top', name: 'The highest spot in Thailand', local: 'สูงสุดแดนสยาม', x: 80.5, z: -54, r: 4, kind: 'view', about: '2565 metres above the sea. Trees stand all round: the view is the sign.' }); // prettier-ignore
   P.point({ id: 'trail', name: 'Ang Ka boardwalk', local: 'เส้นทางศึกษาธรรมชาติอ่างกา', x: -88, z: -53, r: 5, kind: 'view', about: 'About 360 metres of planks round a cold bog. Sphagnum moss holds the water here like a sponge, and lets it go to the streams below all through the dry season.' }); // prettier-ignore
   P.point({ id: 'cold', name: 'The temperature board', local: 'ป้ายอุณหภูมิ', x: 7.6, z: -5.6, r: 3, kind: 'view', about: 'People from the hot plains come to feel the cold. In January it is about 6 degrees here on average, and some nights it freezes.' }); // prettier-ignore
