@@ -280,3 +280,6 @@ Stands every day at the same origin as the Saturday market (`saturday-street`), 
 Before and after `far()` (`lanna/index.js`), which draws the long distances of halls and walls in on phones: Hariphunchai 30.9 and 25.1 MB, Phra Singh 29.2 and 25.4, Chedi Luang 30.0 and 31.2 (at another spot; the median there fell from 259k to 178k triangles), Doi Suthep 24.6 and 23.8, Lampang Luang 24.1 and 23.7.
 Not measured: the memory of the whole page at these places, and a real phone.
 `tools/dev/memory/phone-places.cjs` puts the visitor at the gate the way a real arrival does, waits for the veil to lift and says how far from the gate they stand.
+Looked at on such a phone at 10 h, at the gate: every place here but the three evening markets. Repaired by it: at Chiang Mai Gate one arrived inside a shop (and was moved aside), at the springs of Pai a tree stood in the camera's way, the lanterns on the Ping hung 42 cm under their cords.
+On weekdays `sunday-street` does not stand, and whoever comes is put on the plot beside the road: its own spot lies in the lane, among the cars.
+In the markets the grills are solid now; tables were already.
