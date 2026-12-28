@@ -741,7 +741,7 @@ export class Kit {
     return this;
   }
   // ---- finishing: index.js runs it step by step when the block's work is through. The big lists are cut out one a step, for all of them at once
-  // held up the picture; the last step puts everything up together ----
+  // held up the picture; then everything goes up together, and its signs are drawn ----
   *finish() {
     wood('hero ' + this.name, this.grove);
     wallM ??= mat(WALL_VS, COMMON + WALL_FS, {
@@ -788,6 +788,7 @@ export class Kit {
     }
     this.lit.stale = true;
     this.lit.upload();
+    yield* this.lit.paint();
     this.stat = {
       ms: Math.round(this.ms),
       longest: Math.round(this.longest),
