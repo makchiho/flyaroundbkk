@@ -25,7 +25,7 @@ export function town(P) {
   P.part('promenade', { near: 140, close: 0 }, (g) => {
     g.ink('slabs', 0xb4a694, { age: 0.45 });
     for (let i = 0; i < L.length - 1; i += 4) {
-      const k = min(L.length - 1, i + 4), [a, b, c, d] = [quay(i, 15), quay(i), quay(k), quay(k, 15)].map((q) => [q.x, Y + 0.05, q.z]); // prettier-ignore
+      const k = min(L.length - 1, i + 4), [a, b, c, d] = [quay(i, 15), quay(i), quay(k), quay(k, 15)].map((q) => [q.x, Y + 0.06, q.z]); // prettier-ignore
       g.quad(a, d, c, b, { E: false, U: [a, d, c, b].map((q) => [q[0], q[2]]) });
     }
     for (let i = 0; i < L.length - 1; i += 4) {

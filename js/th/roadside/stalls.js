@@ -109,6 +109,7 @@ function hours() {
   const d = Math.abs(hour - looked);
   if (d < 0.02 && !waiting) return;
   looked = hour;
+  if (d >= 0.2 && d < 23.8) homeward.leap();
   waiting = false;
   for (const [key, list] of sets) dress(key, list, d < 0.2); // whoever picks another time of day sees it at once
 }

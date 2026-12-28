@@ -2,6 +2,7 @@
 import { lay, fresh } from './squares.js';
 import { INK } from './ink.js';
 import { lang } from './say.js';
+import { size } from './size.js';
 const { sin, cos, hypot, min, max, abs, PI } = Math,
   wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI));
 export class Mini {
@@ -12,10 +13,16 @@ export class Mini {
     this.yaw = null;
     this.was = [];
     this.turn = 0;
+    // what was written before its letters had arrived is written once more
+    document.fonts?.addEventListener?.('loadingdone', () => (this.letter = null));
   }
+  // asked of the page only when its window has changed, or as long as it is not to be seen
   fit() {
+    if (this.w && this.seen === size.n) return true;
+    if ((this.rest = (this.rest || 0) - 1) > 0) return false;
     const w = this.c.clientWidth || this.c.offsetWidth;
-    if (!w) return false;
+    if (!w) return ((this.rest = 15), false);
+    this.seen = size.n;
     const s = min(2, devicePixelRatio || 1);
     if (this.w !== w || this.s !== s) {
       this.w = w;
@@ -124,16 +131,30 @@ export class Mini {
         g.stroke();
         continue;
       }
-      g.beginPath();
-      g.arc(x * (r - 10), y * (r - 10), 8, 0, 7);
-      g.fillStyle = 'rgba(12,16,22,.78)';
-      g.fill();
-      g.fillStyle = '#fff';
-      g.font = '500 12px Kanit, "Noto Sans Thai", sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(lang() === 'th' ? 'น' : 'N', x * (r - 10), y * (r - 10) + 0.6);
+      const N = this.north();
+      g.drawImage(N, x * (r - 10) - 9, y * (r - 10) - 9, 18, 18);
     }
+  }
+  // the letter on the rim, written once: to name a font to a canvas makes the browser work out the styles of the page
+  north() {
+    const w = lang() === 'th' ? 'น' : 'N',
+      { s } = this;
+    if (this.letter?.w === w && this.letter.s === s) return this.letter.c;
+    const c = document.createElement('canvas'),
+      g = c.getContext('2d');
+    c.width = c.height = 18 * s;
+    g.scale(s, s);
+    g.beginPath();
+    g.arc(9, 9, 8, 0, 7);
+    g.fillStyle = 'rgba(12,16,22,.78)';
+    g.fill();
+    g.fillStyle = '#fff';
+    g.font = '500 12px Kanit, "Noto Sans Thai", sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(w, 9, 9.6);
+    this.letter = { c, w, s };
+    return c;
   }
   mark(m, x, y, rim) {
     const g = this.g,

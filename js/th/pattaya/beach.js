@@ -1,4 +1,5 @@
 // The curve of the bay: a walk under palms, sand with deck chairs under umbrellas, ropes of floats round the places to swim.
+import { groups } from '../groups.js';
 import { umbrella, guard } from '../patong/things.js';
 import { stall } from '../kit/houses.js';
 import { bench, lampPost } from '../kit/parts.js';
@@ -71,7 +72,7 @@ export function theBeach(P) {
   P.part('life guards', { near: 150, close: 18 }, (g) => {
     for (const u of [210, 455]) { const p = on(u, 39); g.at(p[0], p[1] - 0.1, p[2], seaward(u), 1, guard); } // prettier-ignore
   });
-  P.part('beach stalls', { near: 90, close: 14 }, (g) => {
+  groups(P, 'beach stalls', { near: 90, close: 14, within: 12 }, (g) => {
     [[92, 'fruit'], [176, 'food'], [246, 'cloth'], [318, 'fruit'], [372, 'food'], [470, 'fruit'], [566, 'food'], [642, 'cloth']].forEach(([u, goods], i) => { const p = on(u, 7.6); g.at(p[0], p[1], p[2], seaward(u) + 180, 1, (g) => stall(g, 2.2, { goods, cover: 'parasol', colour: [0xd84a3a, 0x2a7ab0, 0xe0a030, 0x3a9a5a][i % 4], seed: i })); }); // prettier-ignore
   });
   const walk = (a, b, v) => { const L = []; for (let u = a; u <= b; u += 40) L.push(v ? beach(u, v) : [beach(u, v)[0], Y + 0.05, beach(u, v)[1]]); return L; }; // prettier-ignore

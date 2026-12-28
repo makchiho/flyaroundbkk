@@ -283,9 +283,10 @@ function step(dt) {
   }
   // their buffers, 12 MB on a phone, are made when somebody is near for the first time: who only flies never needs them
   // On a phone they wait until what stands around is made: both at once is where a page is closed for want of memory
-  if (!close && Bodies && list.some((p) => p.fit) && (!phone() || E.idle() || (waited += dt) > 25))
+  if (!close && Bodies && (due.length || list.some((p) => p.fit)) && (!phone() || E.idle() || (waited += dt) > 25))
     close = new Bodies(phone() ? { big: 2, small: 10 } : { big: 4, small: 22 });
   close?.show(list, eye, dt);
+  if (due.length && dt) sews();
   // ---- what they hold and what stands about ----
   things.begin();
   const bodies = list.filter((p) => p.fit && p.shown > 0.5 && !(p.thin > 0.5));
@@ -295,6 +296,8 @@ function step(dt) {
       has = PROP[wet && p.brolly && !p.dry ? 'brolly' : (p.act ?? p.base)] ?? PROP[p.base] ?? [];
     for (let i = 0; i < has.length; i += 2) things.hold(has[i], p.body, has[i + 1] || 'belly', p.fit.tone);
   }
+  // a boy who plays the khaen stays the simple figure, but one sees what he plays
+  for (const p of list) if (!p.fit && p.base === 'khaen' && p.body) things.hold('khaen', p.body, 'belly');
   outdoors.eye = eye;
   lamps.begin();
   const T = clock.time() % 1000;
@@ -319,7 +322,7 @@ function step(dt) {
       max(p.speed, 0.4),
       (p.lit ?? 0) * E.G.uNight.value, // under the lamps of a carriage
       p.seed,
-      p.look,
+      !p.who.close && p.base === 'khaen' ? hands(p, 12) : p.look,
       // on a mat, on a seat, on their knees
       sit
         ? p.base?.startsWith('mat ')
@@ -337,6 +340,15 @@ function step(dt) {
   }
 }
 // the crowd's figure can only stand, walk, sit and kneel: whoever swims or lies on the sand would stand upright on the water or the towel.
+// the simple figure with its arms as in ACT of js/traffic/wardrobe-acts.js: 12 holds something before the breast with both hands
+function hands(p, act) {
+  if (p.armed?.[0] !== act) {
+    const look = p.look.slice();
+    look[2] += (act - (floor(look[2] / 64) % 16)) * 64;
+    p.armed = [act, look];
+  }
+  return p.armed[1];
+}
 // Until the finer body is there, js/th/beach/crowd.js draws them
 const LIES = new Set(['swim', 'sun', 'perch', 'lounge']);
 // those who ride with the player; and those who have been let out are gone once nobody looks
@@ -361,6 +373,24 @@ function carry() {
 // under a roof on the ground of a temple, on a raised floor
 const roofed = (x, y, z) => solid.ray(x, y + 1.9, z, x + 1, y + 27, z) < 1,
   inHall = ({ x, y, z }) => solid.isHoly(x, z) && y > solid.bare(x, z) + 0.12 && roofed(x, y, z);
+// whoever will be needed soon: their finer bodies are sewn before anybody sees them, else they stand there as the crowd's plain figure for the
+// first seconds, which can neither hold nor do anything
+const due = []; // { o, fit }
+function sews() {
+  if (!close || !company) return;
+  const q = due[0];
+  if (!q.fit) {
+    const p = company.made({ id: q.o.id, o: q.o, E: 0, N: 0, y: 0, yaw: 0, act: null });
+    q.fit = p.who.close ? fit(p.look, 0, p.who) : null;
+    q.kinds = phone() ? ['small'] : ['small', 'big'];
+    if (!q.fit) return void due.shift();
+  }
+  // asked for one after the other: those who stand here already come first
+  if (close.jobs.size > 1) return;
+  q.kinds = q.kinds.filter((k) => !close.shapes.has(k + q.fit.key));
+  if (q.kinds.length) close.shape(q.fit, q.kinds[0], 9);
+  else due.shift();
+}
 // a body for somebody who has just woken up
 function ready(p) {
   p.fit = p.who.close ? fit(p.look, 0, p.who, p.kneels || p.indoors || inHall(p), p.base === 'lap') : null; // whoever kneels has the cloth tucked in at the knee
@@ -426,7 +456,10 @@ function speech_(dt) {
     // a few times a minute somebody nearby calls out, sells, sighs about the heat
     calls = 9 + 12 * dice(floor(clock.time()), 5);
     const n = now(),
-      who = [...minds].filter((p) => p.d < 9 && p.d > 1.4 && !p.act && p.who.role !== 'monk'),
+      who = [...minds].filter(
+        (p) =>
+          p.d < 9 && p.d > 1.4 && !p.act && !p.mute && p.who.role !== 'monk' && !String(p.id ?? p.key ?? '').startsWith('story'),
+      ),
       p = who[floor(dice(floor(clock.time()), 6) * who.length)],
       l = p && !quiet && (talk.could('call', p.who, n).length ? talk.say('call', p.who, n, {}, roll(p, 7)) : null);
     if (l) say(p, l);
@@ -637,6 +670,8 @@ export const folk = {
   gesture: (what, on = true) => minds?.gesture(what, on),
   /** somebody of your own, see SEAMS.md */
   put: (o) => company.put(o),
+  /** the same words as for put(): they will be put there soon, so that their bodies are ready by then */
+  expect: (all) => (due.splice(0, 99, ...all.map((o) => ({ o }))), due.length),
   scene: (name, o) => company.scene(name, o),
   /** the keeper of a stall that somebody else has modelled, and a few customers when it is open */
   stall({ id, E, N, yaw = 0, kind = 'grill', goods = null, open = [7, 21] }) {

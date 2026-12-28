@@ -1,3 +1,4 @@
+import { len } from './len.js';
 // Whoever falls off a cliff stands at the top again, after a blink of dark: nobody has to climb back out of a forest a hundred metres down.
 // A place says so in its place.js, in its own metres (x to its right, z towards you, heights over its zero), for as many edges as it has:
 //   back: [{ poly: [[x, z], ...], below: -12, to: [x, z, bearing] }]
@@ -37,7 +38,7 @@ let edge = null, // the one the present fall began at
 const zero = (e) => (e.zero ??= solid.bare(...toScene(e.at.E, e.at.N)));
 function find(b) {
   const [E, N] = toCountry(b.x, b.z);
-  for (const e of edges) if (Math.hypot(E - e.at.E, N - e.at.N) < e.R && within(e.poly, ...e.at.toPlace(E, N))) return e;
+  for (const e of edges) if (len(E - e.at.E, N - e.at.N) < e.R && within(e.poly, ...e.at.toPlace(E, N))) return e;
   return null;
 }
 export const dark = () => t > LIE;

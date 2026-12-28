@@ -131,14 +131,16 @@ let cloudy = 0;
 const settled = (now) => (landing(now) && (cloudy = now + QUIET), now >= cloudy);
 // the vehicle itself may still be on its way
 const activity = () => (play.ride || play.mode === 'drive' ? 'drive' : 'foot');
+const guest = () => play.mode === 'aboard' || !!play.ride?.guest; // somebody else drives: nothing to be told about pedals
 function hint() {
-  if (!me.out || first.on) return; // a newcomer is shown it, see first.js
+  if (!me.out || first.on || guest()) return; // a newcomer is shown it, see first.js
   const m = activity(),
     h = hands.kind;
   if (kept.told[`how-${m}-${h}`]) return;
   hintDue = performance.now() + 1400;
 }
 function giveHint() {
+  if (guest()) return;
   const m = activity(),
     h = hands.kind;
   if (!once(`how-${m}-${h}`)) return;
@@ -210,7 +212,10 @@ let whereAt = null; // where that was asked last: whoever stands still need not 
 async function look(now) {
   whereDue = now + 900;
   if (whereAt && Math.hypot(me.E - whereAt[0], me.N - whereAt[1]) < 12) return;
-  whereAt = [me.E, me.N];
+  const at = [me.E, me.N],
+    far = () => Math.hypot(me.E - at[0], me.N - at[1]) > 1000;
+  if (whereAt && Math.hypot(at[0] - whereAt[0], at[1] - whereAt[1]) > 1000) S.left();
+  whereAt = at;
   let w;
   try {
     w = await desk.where(me.E, me.N);
@@ -219,6 +224,7 @@ async function look(now) {
     whereDue = now + 8000;
     return;
   }
+  if (far()) return void (whereDue = 0); // gone meanwhile: that was the other end of the country
   const p = hud.place;
   p.road = w.road;
   p.district = w.district;
@@ -310,6 +316,8 @@ export function update(dt) {
   const marks = hud.story ? board.marks(hud.story) : null;
   line?.draw(way, me, dt, marks?.find((m) => !m.peak) ?? todo.ring(), me.out);
   side = board.draw(hud.story);
+  // a story in the air begins with a tuk-tuk that flies by itself: until somebody steers, how that is done is all there is to say
+  if (side && air && bird.state.auto) side = { ...side, words: t('steer_' + hands.kind) };
   shown(hud.story?.ui?.route);
   if (!hud.story?.ui.line && !hud.story?.ui.ask) {
     const q = hud.talk || crowd.talk();
@@ -382,6 +390,17 @@ function wayOut(now) {
   if (me.speed > 2) return ((stood = 0), '');
   stood ||= now;
   return now - stood > (kept.told.out ? 2000 : 700) ? t(play.vehicles?.astride?.(play.ride.id) ? 'get_off' : 'out') : '';
+}
+// whoever sits in a train, a bus or somebody else's tuk-tuk reads where it goes
+function aboard() {
+  const T = play.mode === 'aboard' ? play.transit?.riding?.()?.trip : null;
+  return T?.to
+    ? {
+        title: own(T.label),
+        words: T.kind === 'road' && !T.naps ? t('no_stop') : t('bound_for', { name: own(T.to) }),
+        quit: false,
+      }
+    : null;
 }
 // up a wall, a ladder or a flight of stairs
 let height = [0, 0],
@@ -467,7 +486,7 @@ function words(now) {
   } else if (way.goal && way.none) S.turn('arrive', metres(way.straight || 0), own(way.goal.name) || '');
   else if (way.goal) S.turn('straight', '', t('finding'));
   else S.turn(null);
-  const task = side || hud.task || (me.out ? todo.atHand() || crowd.game() : sights.task(me));
+  const task = side || hud.task || aboard() || (me.out ? todo.atHand() || crowd.game() : sights.task(me));
   S.task(task);
   if (!first.on && !landing(now)) todo.visit(now, hud.place.province);
   // standing about, nothing asked: the picture alone

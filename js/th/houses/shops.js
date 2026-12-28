@@ -233,11 +233,11 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
     if (row === S0.WOODROW) {
       // boards that are lifted out one by one
       wall(m);
-      const n = 2 * leaves((c - a) / 2),
+      const n = fine ? 2 * leaves((c - a) / 2) : 1,
         ink = [m.r, m.g, m.b],
         seed = m.d0,
         x = (i) => a + ((c - a) * i) / n;
-      for (let i = 0; i < n; i++) leaf(m, [x(i), q], [x(i + 1), q], y0, top, ink, i, seed);
+      for (let i = 0; i < n; i++) leaf(m, [x(i), q], [x(i + 1), q], y0, top, ink, i, seed, fine ? undefined : c - a);
     } else m.ink(shutterInk(hs, jt), M.shutter, u(29) * 255, rust, upright ? 1 : 0).wall(a, c, y0, top, q);
     if (fine) {
       const s = m.sky;
