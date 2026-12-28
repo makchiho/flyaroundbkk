@@ -14,7 +14,7 @@ const LAKE = [[-12, -84], [-6, -86], [69, -79], [70, -73], [67, -65], [-9, 80.5]
 const WATER = -1.1, DECK = 0.35; // prettier-ignore
 const G = [-51.5, 29.5, -117], B = [22.5, -46, -124], H = [-18, -18, -117]; // x, z and the way they look // prettier-ignore
 const ahead = ([x, z, t], d, s = 0) => { const a = (t * PI) / 180; return [x + sin(a) * d + cos(a) * s, z + cos(a) * d - sin(a) * s]; }; // prettier-ignore
-const WAYS = [[[-86, 12], [-60.2, 25]], [[-66, -40.5], [-32.4, -25.3]], [[-26, -73], [15.6, -50.6]]]; // the bridges // prettier-ignore
+const WAYS = [[[-86, 12], [-58.86, 25.68]], [[-66, -40.5], [-32.4, -25.3]], [[-26, -73], [16.4, -50.2]]]; // the bridges: they reach onto the isles, also with the corners of the deck // prettier-ignore
 const ring = (r, n) => Array.from({ length: n }, (_, i) => [r * cos((i / n) * 2 * PI), r * sin((i / n) * 2 * PI)]);
 
 const BANK = [[-99, 34], [-84, 8], [-67, -24], [-50, -40.5], [-24, -73.5]]; // the way along the water // prettier-ignore
@@ -32,7 +32,7 @@ export function build(P) {
     g.push().move(G[0], 0, G[1]).turn(G[2]);
     isle(g, 8.6);
     g.ink('wash', undefined, { age: 0.2, glow: 1 }).round([[5.2, DECK], [5.2, 1.2], [4.8, 1.3], [4.6, 2.2], [4.9, 2.4], [4.9, 2.6], [0, 2.6]], g.sides(40, 14)); // prettier-ignore
-    if (g.fine) g.ink('petal', 0xe8b83c, { glow: 1 }).round([[4.62, 1.3], [4.7, 1.75], [4.62, 2.2]], 40);
+    if (g.fine) g.ink('petal', 0xe8b83c, { glow: 1 }).round([[4.86, 1.31], [4.78, 1.75], [4.65, 2.19]], g.sides(40, 14));
     g.at(0, DECK, 0, 0, 1, (g) => dragon(g, 5.6));
     yield;
     g.at(0, 2.6, 0, 0, 1, (g) => lotusSeat(g, 4.4, 1.9));
@@ -74,7 +74,7 @@ export function build(P) {
       const l = hypot(b[0] - a[0], b[1] - a[1]), n = round(l / 2.2); // prettier-ignore
       g.at((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, (atan2(b[0] - a[0], b[1] - a[1]) * 180) / PI, 1, (g) => {
         g.ink('wash', undefined, { age: 0.4 }).box(0, DECK - 0.45, 0, 3.9, 0.45, l, { under: true, no: 'Y' });
-        g.ink('slabs', 0xd0b89c, { age: 0.3 }).flat([[-1.95, -l / 2], [1.95, -l / 2], [1.95, l / 2], [-1.95, l / 2]], DECK);
+        g.ink('slabs', 0xd0b89c, { age: 0.3 }).flat([[-1.95, -l / 2], [1.95, -l / 2], [1.95, l / 2], [-1.95, l / 2]], DECK + 0.015); // over the floor of the isle it lies on
         for (let i = 1; i < n; i += 3) g.ink('concrete', undefined, { age: 0.6 }).both((g) => g.box(1.4, WATER - 2.2, (i / n - 0.5) * l, 0.4, DECK - WATER + 1.8, 0.4, { no: 'yY' })); // prettier-ignore
         g.both((g) => {
           g.ink('wash', undefined, { age: 0.3 }).box(1.8, DECK, 0, 0.16, 0.16, l).box(1.8, DECK + 0.8, 0, 0.2, 0.12, l, { under: true });
