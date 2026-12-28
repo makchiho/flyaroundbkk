@@ -429,8 +429,8 @@ function safety(dt, i, v, fast) {
   }
   on.sunk = !S.water && rig.wading > 0.95 ? (on.sunk || 0) + dt : 0;
   const under = solid.ground(x, z, y + 1).y - y;
-  // set down before the street was there: now it lies above the middle of the vehicle, and that is where it belongs
-  on.buried = !S.water && under > 0.25 && under < 2.2 && fast < 2 ? (on.buried || 0) + dt : 0;
+  // set down before the street was there, or before a place had levelled the land: now the wheels are deep in it, and on top is where it belongs
+  on.buried = !S.water && under + S.cg[1] > 0.3 && under < 2.2 && fast < 2 ? (on.buried || 0) + dt : 0;
   if (on.buried > 0.4) {
     on.buried = 0;
     rig.place(x, y + under + 0.05, z, b.heading);
