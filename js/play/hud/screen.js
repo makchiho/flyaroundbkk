@@ -210,8 +210,8 @@ export function screen() {
     mark.append(Object.assign(document.createElement('span'), { textContent: t('stamp_got', { name }) }));
     mark.classList.toggle('sight', !!sight);
     show(mark, false);
-    void mark.offsetWidth;
-    show(mark, true);
+    // laid out in the one picture, seen in the next: both at once held the picture up
+    requestAnimationFrame(() => requestAnimationFrame(() => markEnd && show(mark, true)));
     markEnd = performance.now() + 3000;
   };
   /** Is anything written that wants to be read? */

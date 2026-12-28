@@ -12,7 +12,8 @@
 const STEP = 12, // metres between points
   MOST = 150, // turns of evening out at most
   JOIN = 0.35, // ends this close are one junction
-  CLEAR = 3; // how high a bridge stands above the water at least
+  CLEAR = 3, // how high a bridge stands above the water at least
+  DAM = 0.35; // and a road that has none
 export const BRIDGE = 16,
   TUNNEL = 32,
   TRACK = 64;
@@ -210,6 +211,9 @@ export function beds(lines, { at, raw = at, water = () => null, box, pins = [], 
     even(k * 4);
     for (let i = 0; i < count; i++) if (!fixed[i]) V[i] = keep(i, V[i]);
   }
+  // where the map leads a road through water without a bridge it lies on a low dam
+  for (const L of all)
+    if (!(L.f & BRIDGE) && L.c < 7) for (const i of L.n) V[i] = Math.max(V[i], (water(E[i], N[i]) ?? -1e9) + DAM);
   for (const L of lines) {
     const n = L.n.length,
       g = (L.g = new Float32Array(n));

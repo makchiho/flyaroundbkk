@@ -23,7 +23,7 @@ def phone(name):
     face = head * np.clip((1.15 - np.hypot(P[:, 0] / (.078 * k), (P[:, 1] - mid[1]) / r)) / .15, 0, 1) * np.clip((P[:, 2] - (ez - .05 * k)) / .02, 0, 1); c = mid - [0, 0, .05]
     big = P + (P - c) * (head * .2 + neck * .1 + face * FACE)[:, None]
     for sg in (1, -1):
-        w = hands * (P[:, 0] * sg > 0); m = P[w > .9]; big += (P - (m.mean(0) if len(m) else 0)) * (w[:, None] * .3)
+        w = hands * (P[:, 0] * sg > 0); m = P[w > .9]; big += (P - (m.mean(0) if len(m) else 0)) * (w[:, None] * 1.1)
     oldshoes, oldfoot = (f.get('shoe') or [0])[0] // 3, len(old('foot')) // 3 if 'foot' in f['at'] else 0; parts = []
     for I_, want in ((body, WANT - oldshoes), (shoe, oldshoes), (foot, oldfoot)):
         if not len(I_): parts.append(None); continue

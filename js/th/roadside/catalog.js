@@ -72,6 +72,7 @@ export const KINDS = [
   K('trinkets', 260, 50),
   K('tent', 560, 120),
   K('umbrella', 420, 90),
+  K('parasol', 420, 90),
   K('stool', 140, 30),
   K('tables', 220, 45),
   K('mats', 160, 0),
