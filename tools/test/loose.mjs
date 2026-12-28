@@ -35,6 +35,21 @@ for (const k of ['pole', 'lamp', 'spirit', 'treeShrine', 'gate', 'signal', 'shel
   assert(into.length > 30, 'the sets are written otherwise now');
   for (const k of into) assert(WEIGHTS[k] && MODELS[k], 'a set comes apart into ' + k);
 }
+// a stand that has shut is drawn as another kind, without a shape of its own: loose.js asks stalls.js for the open one, which must have one
+{
+  const { shapes } = await import('../../js/th/roadside/solids.js'),
+    { STANDS, shut } = await import('../../js/th/roadside/stands.js'),
+    row = Float32Array.from({ length: 16 }, (_, i) => (i > 3 && i < 7 ? 1 : 0));
+  for (const k in STANDS)
+    if (shut(k) && shut(k) !== k && WEIGHTS[shut(k)]) {
+      const s = shapes(NAMES, [NAMES.indexOf(k)], row, 16);
+      assert(s.posts.length + s.boxes.length, 'one drives through ' + k);
+      assert(WEIGHTS[k], k + ' holds by day and flies by night');
+    }
+  assert(
+    (await readFile(new URL('../../js/th/roadside/loose.js', import.meta.url), 'utf8')).includes('stalls.kindOf(n.key, n.i)'),
+  );
+}
 export function make(name, at = [0, 0, 0], yaw = 0) {
   const [kg, , more] = WEIGHTS[name],
     { lo, hi } = of(name),

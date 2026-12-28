@@ -67,7 +67,8 @@ function single(key, i, no, R, o) {
 function outline(n) {
   if (n.parts) return n.parts;
   const one = Float32Array.from(n.row),
-    { posts, boxes } = shapes(NAMES, [n.no], one, ROW),
+    open = NAMES.indexOf(stalls.kindOf(n.key, n.i)),
+    { posts, boxes } = shapes(NAMES, [open < 0 ? n.no : open], one, ROW),
     P = (n.parts = []);
   n.middles = [];
   for (let k = 0; k < posts.length; k += 5) {
@@ -439,7 +440,12 @@ function onto(o) {
 const EARTH = [0.36, 0.32, 0.27],
   WATER = [0.78, 0.82, 0.86];
 const BURST = {
-  dust: (x, y, z, vx, vz, s, k) => burst(0, x, y, z, vx * 0.4, 0.7, vz * 0.4, 2.2, 5 * k, EARTH, 1),
+  // large, middling and small ones: of one size they are so many balls, together they are a cloud
+  dust: (x, y, z, vx, vz, s, k) => {
+    burst(0, x, y, z, vx * 0.25, 0.5, vz * 0.25, 3, 3 * k, EARTH, 1.2);
+    burst(0, x, y, z, vx * 0.45, 0.8, vz * 0.45, 3, 5 * k, EARTH, 0.8);
+    burst(0, x, y, z, vx * 0.6, 1.1, vz * 0.6, 4.5, 7 * k, EARTH, 0.4);
+  },
   splinters: (x, y, z, vx, vz, s, k) => (burst(3, x, y + 0.4, z, vx * 0.8, 2.6, vz * 0.8, 5, 12 * k, [0.42, 0.27, 0.13], 1.3), BURST.dust(x, y, z, vx, vz, s, k * 0.6)), // prettier-ignore
   leaves: (x, y, z, vx, vz, s, k) => burst(3, x, y + 0.5, z, vx * 0.6, 2.2, vz * 0.6, 4, 14 * k, [0.13, 0.27, 0.06], 1.6),
   litter: (x, y, z, vx, vz, s, k) => burst(3, x, y + 0.3, z, vx * 0.6, 2.4, vz * 0.6, 4, 9 * k, [0.7, 0.7, 0.66], 1.7),

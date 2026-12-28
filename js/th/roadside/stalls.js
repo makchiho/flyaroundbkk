@@ -102,6 +102,8 @@ export function near(x, z, r = 30) {
     }
   return found.sort((a, b) => a[0] - b[0]).map((q) => q[1]);
 }
+/** what copy `row` of a set is by day: under its sheet it is drawn as another kind, but it is as solid as ever */
+export const kindOf = (key, row) => sets.get(key)?.find((q) => q.row === row)?.kind;
 /** A car has driven into copy `row` of a set (loose.js), or it stands again: nothing is sold there, and whoever minds it goes */
 export function fell(key, row, down) {
   const s = sets.get(key)?.find((q) => q.row === row);
