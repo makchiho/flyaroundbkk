@@ -902,7 +902,7 @@
   max-height: min(460px, 100vh - var(--t) - 76px, var(--seen, 100vh) - var(--t) - 64px);
   overscroll-behavior: contain;
   overflow: auto;
-  background: var(--night);
+  background: rgb(12, 16, 23); /* the names of the places to go to stand behind it */
   border-radius: 6px;
   text-shadow: none;
 }
