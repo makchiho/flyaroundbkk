@@ -18,6 +18,10 @@ self.onmessage = async ({ data }) => {
     self.postMessage({ model: data.model, levels: out, lo: made.lo, hi: made.hi }, [...new Set(seen.map((l) => l.data.buffer))]);
     return;
   }
+  if (data.wake) {
+    await Promise.all([import('./rules.js'), inTown()]).catch(() => 0); // asked for again when it is needed
+    return self.postMessage({ id: 0 });
+  }
   const { answer } = await import('./rules.js'),
     theirs = await (data.cell.old ? inTown() : inCountry()),
     [E, N] = data.cell.mid;

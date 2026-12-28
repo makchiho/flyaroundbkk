@@ -1,0 +1,101 @@
+# Fast: the first minute of a stranger
+
+28 December. The packed page (`tools/build.mjs`), empty cache, from the address to the first picture and on to the first step on foot.
+
+**How measured**: `node tools/dev/eyes/minute.cjs FOLDER OUT.json [--phone] [--slow 4] [--mbit 10 --ms 60] [--step --late] [--list] [--profile]`. It serves the folder
+itself, over a line of that width that all files share evenly, texts in Brotli, and notes every file: size, asked for, there, by whom. The card draws nothing, so
+the seconds are the page's own work and the line, not drawing. `speed` in its answer is a fixed sum before and after, to see whether the machine was the same.
+Live is a copy of https://flyaroundbkk.vercel.app of 28 December, served the same way. "Without" is th/next
+(`git merge-base` of the last merge) without this work, "with" is the same with it. Every figure three times, in turns.
+
+Three visitors: a **slow phone** (processor slowed four times, 10 Mbit/s, 60 ms), a **phone** (this machine's own speed, same line: nearer to a phone of the last
+years), a **laptop** (50 Mbit/s, 30 ms).
+
+## The first picture
+
+| | live | without | with | aim (half of live) |
+| --- | --- | --- | --- | --- |
+| slow phone, s | 34.3 34.6 34.0 | 28.2 27.6 26.9 | **22.8 22.0 22.1** | 17.2 |
+| phone, s | 18.7 18.1 17.7 | 15.3 14.8 15.2 | **11.7 11.9 12.0** | 9.1 |
+| laptop, s | 18.4 18.4 18.9 | 17.3 18.0 17.9 | **13.7 14.0 13.8** | 9.3 |
+| asked for before it, slow phone, MB | 20.0 | 14.4 - 15.7 | **11.0 - 11.4** | 12 |
+| ... phone, MB | 12.6 - 14.6 | 12.8 | **10.7** | 12 |
+| ... laptop, MB | 20.0 | 18.6 - 19.2 | **14.5 - 15.7** | 25 |
+
+The megabytes are inside the limits. **The aim for the seconds is not reached**: all three need about two thirds to three quarters of the live page's time (0.65, 0.65,
+0.74), not half. Live on the phone and the laptop was measured some hours earlier than the rest.
+
+## From "Walk" to the first step
+
+The live page has nobody to walk. Seconds from the tap to the first movement, key held from the moment one stands:
+
+| | without | with |
+| --- | --- | --- |
+| phone | 9.5 10.1 9.6 | **5.6 5.7 5.5** |
+| laptop | 14.8 13.3 13.3 | 13.8 13.0 14.3 (no gain) |
+| slow phone | 12.9 18.9 16.8 | 16.7 17.5 14.7 (no gain) |
+
+Up to the step the phone fetches about 16 MB in 220 files, the laptop about 58 MB in 310.
+
+And a fault: whoever tapped Walk and held the key at once **never** walked. The key was taken as a wish to steer the opening flight, and the choice was dropped
+without a word. Mended (js/ui.js, js/play/input.js).
+
+## What was done, one at a time
+
+Measured on the way, each against the state before it, so the seconds do not add up exactly.
+
+| what | where | gain |
+| --- | --- | --- |
+| Blocks of Siam beside and behind the eye wait until the first picture is there (six of nine) | js/main.js `beside`, js/hooks.js `apart.after` | slow phone 25 -> 22.5 s, laptop 17.5 -> 14.1 s |
+| Squares come one after the other, the nearest first, instead of sharing the line | js/engine.js `fetchAhead` | phone about 1 s |
+| The shores in steps of 5 cm, 0.93 instead of 2.02 MB; nothing is further off than 2.6 cm | tools/shore.mjs, js/shore.js, js/land/shore.bin | 1.1 MB, no seconds seen in a pair of runs |
+| Small lists and the lettering are asked for with the code; nobody waits for the signs of Yaowarat | tools/build.mjs, js/hero/sign.js, js/lm/yaowarat | phone 14.0 -> 13.2 s (two runs each); the loop begins at 4.3 instead of 6 s |
+| Layout of pictures answered from memory instead of asking the card 1 000 times; noise, avenues, normals | js/engine.js, js/lightmap.js, js/static.js | 1 s on the slow phone in one pair, 0.4 in the other |
+| Phones: behind the loading screen no block waits for the card to take the one before | js/hero/index.js | slow phone 24.6 -> 22.9 s (a loss that had come in with a merge) |
+| What the street at the feet needs goes before everything else in the queue, with 40 % of a picture's time; the roadside's worker is awake by then | js/hooks.js `awaited`, `sooner`; js/th/roadside; js/play/index.js | phone 10.8 -> 6.4 s to the first step |
+
+`js/land/shore.bin` has to be made anew (`node tools/shore.mjs`) whenever `data/water.png` is.
+
+## When a file does not come
+
+`minute.cjs --hang data/t4_6`: the first question for that square never gets an answer. Phone, seconds to the first picture, three runs each (undisturbed 12.7 - 13.8):
+
+| | before | after |
+| --- | --- | --- |
+| a square of the queue hangs | 44.6 44.7 44.6 | **17.1 17.0 17.2** |
+| the first square hangs | 45.0 45.4 (two runs) | **13.2 14.0 13.9** |
+
+js/data.js `grab` asks once more when no answer has begun after 8 s; js/engine.js `fetchAhead` holds the next square up for 4 s at most. Not covered: a file that begins
+to come and then stops half way.
+
+## What did not help
+
+- The tool itself was wrong twice, and looked like a loss of others': it went by metres walked between two looks, and it let calls of `WEBGL_multi_draw` through, which this
+  machine then really drew, 15 s for one frame. Whoever counts with a card that draws nothing has to leave those out too.
+
+- Signs handed to the card as numbers instead of canvases: 0.07 ms each, not worth it.
+- 40 % for the queue on the laptop and the slow phone: the first step there is no sooner. 6 s of it pass before the tap is even taken, 6 to 7 before one is put down.
+- Lining up the roadside's work first, as long as its worker still slept: 8.1 -> 7.1 s only.
+
+## The same picture
+
+`tools/dev/compare.cjs` on the phone page, points that differ by more than 24 of 255: Wat Arun over the river at dusk 0.29 %, canal by day 0.29 %, Siam Square in the
+evening 0.29 %, the street at night 0.00 %. The opening on phone and computer: the same first picture, and a second later.
+On foot at the start on the phone: the same street, things and light; who walks there and the colour of the tuk-tuk are thrown anew each time. Not compared: the
+first picture on foot on the computer, for with drawing in software neither page got that far in 90 s.
+
+## Where the rest of the time is
+
+| what | ms, slow phone | whose |
+| --- | --- | --- |
+| Blocks of Siam in the first picture, stone by stone; could be made beforehand | about 3 000 | `hero` |
+| Viaduct of the Skytrain (js/hero/rail.js) | 1 700 | `hero` |
+| Lamplight on the ground of Siam (js/hero/ground.js, `bake`), also by day, when nobody sees it | 760 | `hero` |
+| Cutting the figures that ride and drive (js/traffic/figure.js), the same every time | 750 | `drive`, `walk` |
+| Fleet of vehicles (fleet.js) | 620 | `drive` |
+| Plan of the crowd (js/mod/people.js) | 490 | `walk` |
+| Far roads (`joined` in js/engine.js) | 360 | `ground` |
+
+On the line, phone: code 2.2 MB, squares 3.8 MB, shores, main roads and what is cut out 1.7 MB (the last two still as numbers of 32 bits, js/shore.js shows how to
+halve them), leaves 0.55 MB, bark 0.27 MB. After the first picture the laptop fetches 40 MB more before the first step: photographs, `th/soil.webp` 2.2 MB,
+`th/land/far.png` 2.3 MB, the large leaves 1.9 MB.

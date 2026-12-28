@@ -24,7 +24,7 @@ import * as brink from './brink.js';
 import * as below from './below.js';
 import * as lanes from './lanes.js';
 import * as whistle from './whistle.js';
-import { hooks, waiting as busy } from '../hooks.js';
+import { hooks, awaited, waiting as busy } from '../hooks.js';
 import { O, toCountry, toScene, home } from '../land/frame.js';
 import { land } from '../land/index.js';
 import { old } from '../border.js';
@@ -182,7 +182,7 @@ function arrive({ x, z, how }) {
     }
   }
   camera.cut(how.from === 'drive' ? null : body.yaw, how.spot?.pitch);
-  waiting = null;
+  waiting = awaited.at = null;
   landed = { x: body.x, z: body.z };
   late = early && (how.spot || Number.isFinite(how.stood)) ? { x, z, how, from: [s.x, s.z] } : null;
   stand();
@@ -252,7 +252,7 @@ play.mode_('foot', {
     }
   },
   stop() {
-    waiting = going = struck = null;
+    waiting = going = struck = awaited.at = null;
     hush();
     brink.forget();
     descent.end();
@@ -260,6 +260,7 @@ play.mode_('foot', {
   },
   step(dt) {
     const i = play.input;
+    awaited.at = waiting;
     if (waiting) {
       const d = passed(dt);
       solid.hurry(waiting.x, waiting.z, 60, Math.min(60, Math.max(2, d * 60)));

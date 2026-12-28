@@ -30,6 +30,28 @@ Only the first three were changed; what the others differ by is the spread betwe
 Nakhon Pathom stays over it, Thi Lo Su lies on it. The highest moment in memory is over 1000 MB at every one of them, by 6 to 166. All were made and stood within 72 to 118 s
 of opening the page, two pages at a time on four cores without a card; that says nothing about the limit of 8 s.
 
+## Once more the same day, on the packed page of th/next after 08:00
+
+`phone-places.cjs` now counts frames as well: triangles in thousands, the middle and the dearest of some thirty frames while one turns round; MB at the highest
+moment, and after a clean-up. Where there are three numbers, three runs.
+
+| place | middle | dearest | calls, dearest | MB at most | MB cleaned up |
+| --- | --- | --- | --- | --- | --- |
+| nakhon-pathom | 710, 850, 770 | 1010, 1000, 1040 | 205, 213, 225 | 1190, 1236, 1250 | 732, 723, 728 |
+| kamphaeng-phet | 520 | 700 | 161 | 1232 | 624 |
+| sukhothai-mahathat | 540 | 610 | 124 | 1062 | 752 |
+| kwai-bridge | 490 | 680 | 213 | 1111 | 683 |
+| umphang-rafts | 560 | 770 | 107 | 1057 | 617 |
+| sa-si | 540 | 580 | 115 | 1135 | 638 |
+| si-chum | 420 | 510 | 131 | 1066 | 688 |
+| sangkhalok | 350 | 530 | 85 | 968 | 581 |
+| thi-lo-su | 690, 660, 630 | 740, 830, 780 | 92, 92, 98 | 992, 1001, 967 | 653, 628, 609 |
+| erawan-falls | 560, 560, 560 | 710, 630, 660 | 92, 79, 85 | 985, 981, 1035 | 642, 630, 657 |
+| si-satchanalai | 380 | 540 | 96 | 1007 | 649 |
+
+The highest moment is 200 to 600 MB above what is really held: what has been thrown away and not collected yet. It comes while the page and the land are being set up.
+Still over a limit: Nakhon Pathom in everything; the dearest frame of Thi Lo Su and the rafts; calls at the bridge over the Kwai (213 in the dearest frame); the highest moment at eight of the eleven.
+
 ## What was done
 
 - Erawan: the trail was one piece from the car park to the seventh step, so all its logs were drawn wherever one stood. Now a piece for each stretch: 28k became 11k.
@@ -39,7 +61,13 @@ of opening the page, two pages at a time on four cores without a card; that says
   their own: 10k less.
 
 Pairs of a phone held upright, before and after, all three at 10:00, the falls at 17:36 and Nakhon Pathom at 19:00: looked at side by side, no difference but the
-moving water and people. (The finer bushes of Thi Lo Su were set to come later only after its pair of 10:00; its pair of 17:36 has both.) Not done: pairs on a computer (Erawan's trail and Nakhon Pathom's halls change there too, by the same steps with distance as every other piece).
+moving water and people. (The finer bushes of Thi Lo Su were set to come later only after its pair of 10:00; its pair of 17:36 has both.)
+On a computer (1280 x 720), 10:00 and 18:00, all three: again nothing but clouds, water and what the wind moves. (Nakhon Pathom's lamps come on just
+at 18:00, so one picture had them and the other not; the old state taken again has them too, and at 18:30 both are the same.)
+
+- All places (js/th/kit/place.js, `true_`'s `pull`): while every worker was busy, a place asked for its heights again at once, thousands of times, and took the time all other
+  work has in a picture. Now it asks again a little later (`kit` found and mended the same thing at the same time; that version stands). Measured with mine: pieces of work until the place stands: Erawan 135, 176, 26870 before, 37, 43, 38 after; Thi Lo Su 100, 126, 9031 before,
+  48, 46, 46 after. Memory stays the same.
 
 ## What did not help, or is not mine
 

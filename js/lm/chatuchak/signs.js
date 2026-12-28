@@ -1,6 +1,6 @@
 // The sheet of signs: two columns of 32 lines. Names of the places in plain letters, the numbers of the sections, and invented stalls.
 import * as THREE from 'three';
-import { spent } from '../../hooks.js';
+import { inStrips } from '../../strips.js';
 const F = "Kanit, Loma, 'Noto Sans Thai', 'Leelawadee UI', Thonburi, sans-serif";
 // Thai, English, board, letters, width of the board to its height
 const NAMES = [
@@ -80,5 +80,5 @@ export function* sheet(slot, aniso = 8) {
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.NoColorSpace;
   t.anisotropy = aniso;
-  slot.value = spent(t);
+  inStrips(t, () => (slot.value = t));
 }

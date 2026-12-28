@@ -85,10 +85,14 @@ export const places = new Map(); // name -> [[E, N], ...], where the work of a p
 let owner = null,
   turn = 0;
 export const later = (f) => jobs.push({ f, of: owner });
+// Where somebody waits to be set down, { x, z } in the scene, or null. What they wait for is queued with sooner() and goes before everything else as
+// long as they do: work in many little steps lined up behind all the others again after each of them, and took ten seconds instead of one
+export const awaited = { at: null };
+export const sooner = (f) => jobs.push({ f, of: owner, soon: true });
 // Work nobody sees, such as what one bumps into: it waits for as long as the loading screen is up. -> the job
 let held = null;
-export const unseen = (f) => {
-  const j = { f, of: owner };
+export const unseen = (f, soon = false) => {
+  const j = { f, of: owner, soon };
   (held || jobs).push(j);
   return j;
 };
@@ -115,14 +119,16 @@ const away = (name, eye) => {
 // On phones work for a place further off than apart.reach waits as well, until somebody comes nearer: it may never be needed, and its shapes
 // would take the room of what is in sight.
 // first(name) -> until the city is on show: is this place wanted for the first picture? undefined: that is for `reach` to say.
+// after: names of places that are not in the first picture; their work waits until that is on show
 // wait() -> the name of the place that was finished last, as long as its shapes are not on the graphics card yet: until then they take room twice, and
 // no other place made by hand is worked on.
-export const apart = { reach: Infinity, eye: null, first: null, wait: () => null };
+export const apart = { reach: Infinity, eye: null, first: null, after: null, wait: () => null };
 // (but not the rough shape of a place, '~', which is little and there to be seen from afar: a great Buddha on its hill)
 let handing = null; // what wait() said when the jobs were last looked at
 const rests = (of) =>
   of &&
-  ((!home() && !of.startsWith('th:')) ||
+  (apart.after?.has(of) ||
+    (!home() && !of.startsWith('th:')) ||
     (apart.reach < Infinity && !of.endsWith('~') && !(apart.first?.(of) ?? away(of, apart.eye) <= apart.reach)) ||
     (handing && handing !== of && !of.startsWith('th:')));
 /** Does the work of a place rest just now? Then nobody should wait for it */
@@ -153,6 +159,8 @@ export function runPlain() {
   }
 }
 // The streets round the eye and the nearest place take turns; places further off wait. Each place's own work stays in order.
+// But for work given with sooner(): while somebody hangs in the air it goes before all other, its own place's too. So never give one step with later()
+// and a step that needs it with sooner().
 export function runJobs(ms = 3, eye = null, streets = false) {
   apart.eye = eye;
   handing = apart.wait();
@@ -169,7 +177,8 @@ export function runJobs(ms = 3, eye = null, streets = false) {
         if (plain < 0) plain = i;
       } else if ((far.get(of) ?? 0) < best && !rests(of)) [near, best] = [i, far.get(of) ?? 0];
     }
-    const first = streets || ++turn & 1 ? [plain, near] : [near, plain],
+    const now = awaited.at ? jobs.findIndex((j) => j.soon && !rests(j.of)) : -1,
+      first = now >= 0 ? [now] : streets || ++turn & 1 ? [plain, near] : [near, plain],
       [j] = jobs.splice(first[0] < 0 ? first[1] : first[0], 1);
     const s = performance.now();
     try {

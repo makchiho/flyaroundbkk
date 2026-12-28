@@ -39,6 +39,37 @@ const PLACE = {
   SOON = 1, // seconds: whoever is out of the picture before that is not dressed any more,
   PIECE = 4000, // corners of a body written in one picture, 0.24 MB, and three times as many numbers of its triangles
   FAST = 8; // when they go by faster than this, metres a second: on foot nothing changes
+// ---- the buffer ----
+// name in a mesh, name in the shader, numbers a corner, kind of number, the card's word for it, normalized
+const COLS = [
+    ['pos', 'position', 3, Float32Array, 5126],
+    ['nrm', 'aN', 4, Int8Array, 5120, true],
+    ['uv', 'uv', 2, Float32Array, 5126],
+    ['bones', 'aBones', 4, Uint8Array, 5121],
+    ['shares', 'aShares', 4, Uint8Array, 5121, true],
+    ['info', 'aInfo', 4, Uint8Array, 5121],
+    ['foldA', 'aFoldA', 4, Int16Array, 5122],
+    ['foldB', 'aFoldB', 4, Int16Array, 5122],
+    ['turnA', 'aTurnA', 4, Int8Array, 5120, true],
+    ['turnB', 'aTurnB', 4, Int8Array, 5120, true],
+  ],
+  COPY_WRITE = 0x8f36; // a place to bind a buffer to that three.js does not use
+// so many bytes on the card with nothing in them
+function room(gl, bytes, index) {
+  const b = gl.createBuffer();
+  if (index) {
+    // what a buffer is first bound to says what it may hold; and that binding belongs to the vertex array of whatever was drawn last
+    const was = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+    gl.bindVertexArray(was);
+  }
+  gl.bindBuffer(COPY_WRITE, b);
+  gl.bufferData(COPY_WRITE, bytes, gl.DYNAMIC_DRAW);
+  gl.bindBuffer(COPY_WRITE, null);
+  return b;
+}
 // ---- shaders: the player's own, with a table instead of uniforms ----
 // what the fragment stage knows about one person -> texel of their row
 const WHO = {
@@ -178,28 +209,20 @@ export class Close {
       sewing: 0,
     };
     // ---- one buffer for all ----
+    // The card is told how large it is and gets no empty numbers; bodies go straight there (write()). The page keeps no copy: when the card is
+    // lost it begins again anyway
     const g = (this.g = new THREE.BufferGeometry()),
-      A = (name, array, n, normalized = false) => {
-        const a = new THREE.BufferAttribute(array, n, normalized).setUsage(THREE.DynamicDrawUsage);
-        g.setAttribute(name, a);
-        return a;
-      };
-    this.at = {
-      pos: A('position', new Float32Array(v * 3), 3),
-      nrm: A('aN', new Int8Array(v * 4), 4, true),
-      uv: A('uv', new Float32Array(v * 2), 2),
-      bones: A('aBones', new Uint8Array(v * 4), 4),
-      shares: A('aShares', new Uint8Array(v * 4), 4, true),
-      info: A('aInfo', new Uint8Array(v * 4), 4),
-      foldA: A('aFoldA', new Int16Array(v * 4), 4),
-      foldB: A('aFoldB', new Int16Array(v * 4), 4),
-      turnA: A('aTurnA', new Int8Array(v * 4), 4, true),
-      turnB: A('aTurnB', new Int8Array(v * 4), 4, true),
-    };
+      gl = (this.gl = E.renderer.getContext());
+    this.at = {};
+    for (const [key, name, w, Kind, type, norm] of COLS) {
+      const a = new THREE.GLBufferAttribute(room(gl, v * w * Kind.BYTES_PER_ELEMENT), type, w, Kind.BYTES_PER_ELEMENT, v);
+      a.normalized = !!norm;
+      g.setAttribute(name, (this.at[key] = a));
+    }
     const rows = new Uint8Array(v);
     for (const p of places) rows.fill(p.row, p.v, p.v + PLACE[p.kind].v);
-    A('aRow', rows, 1);
-    g.setIndex(new THREE.BufferAttribute(new Uint32Array(i), 1).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aRow', new THREE.BufferAttribute(rows, 1));
+    g.setIndex(new THREE.GLBufferAttribute(room(gl, i * 4, true), 5125, 1, 4, i));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
     // ---- the table ----
     // two of them take turns: what was the present picture is the last one next time, and the card has it already. Only the rows of those who
@@ -376,20 +399,22 @@ export class Close {
       ni = mesh.index.length,
       v = all ? n : Math.min(n, W.v + PIECE),
       i = all ? ni : Math.min(ni, W.i + PIECE * 3);
+    const { gl } = this,
+      send = (a, at, list, from, n) => {
+        gl.bindBuffer(COPY_WRITE, a.buffer);
+        gl.bufferSubData(COPY_WRITE, at * a.elementSize, list, from, n);
+      };
     if (v > W.v)
       for (const k in this.at) {
         const a = this.at[k],
           w = a.itemSize;
-        a.array.set(mesh[k].subarray(W.v * w, v * w), (place.v + W.v) * w);
-        a.addUpdateRange((place.v + W.v) * w, (v - W.v) * w);
-        a.needsUpdate = true;
+        send(a, (place.v + W.v) * w, mesh[k], W.v * w, (v - W.v) * w);
       }
     if (i > W.i) {
-      const I = this.g.index;
-      for (let k = W.i; k < i; k++) I.array[place.i + k] = mesh.index[k] + place.v;
-      I.addUpdateRange(place.i + W.i, i - W.i);
-      I.needsUpdate = true;
+      const I = Uint32Array.from(mesh.index.subarray(W.i, i), (k) => k + place.v);
+      send(this.g.index, place.i + W.i, I, 0, I.length);
     }
+    gl.bindBuffer(COPY_WRITE, null);
     W.v = v;
     W.i = i;
     if (v < n || i < ni) return;
@@ -404,7 +429,6 @@ export class Close {
     const t0 = performance.now(),
       { places } = this;
     this.turn++;
-    const busy = !!this.writing;
     this.write(!dt); // in still pictures all at once
     // who should be here, and who of them at the finer level
     const here = new Map(); // person -> wants the finer body
@@ -529,7 +553,7 @@ export class Close {
           if (c.kind === kind) ((m._multiDrawStarts[n] = (q.i + c.start) * 4), (m._multiDrawCounts[n++] = c.count));
       }
       m._multiDrawCount = n;
-      m.visible = n > 0 || (!kind && busy); // three.js sends only what belongs to something in sight
+      m.visible = n > 0;
     });
     if (dt) this.uni.uBeat.value = (this.uni.uBeat.value + dt) % 628.318;
     Object.assign(this.stats, { people, tris, waiting });
