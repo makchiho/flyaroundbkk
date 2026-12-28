@@ -50,7 +50,9 @@ One step of the traffic in Node (`tools/dev/drive/ms-sim.mjs`): 2.4-2.7 -> 0.6 i
 
 - The drive: `ms-sim.mjs` prints a sum of where everybody stands at the end. It is the same number before and after, three seeds, on foot and along Rama I.
 - Pictures (`tools/dev/compare.cjs`, phone): Siam street day and night differ by 0.03 and 0.05 of 255. From the air at the expressway other cars stand there,
-  drawn by chance. These views hold few cars; the pairs with a full street at the wheel, and on a computer, are still to be taken.
+  drawn by chance. These views hold few cars.
+- At the wheel on Rama I, computer, 13:00 and 20:00: `docs/thailand/shots/drive-fast-pair.jpg`, left before, right after. Chance puts other vehicles there;
+  models, lamps, shadows and reach are the same to the eye. (The right side also holds what others changed that day.)
 
 ## Triangles and calls (`tools/dev/drive/tris.cjs`, Siam 18:00, one view)
 
