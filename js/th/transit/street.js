@@ -34,7 +34,7 @@ const KIND = {
 // Ayutthaya's: two benches along the sides
 KIND.frog = {
   label: { th: 'ตุ๊กตุ๊กหัวกบ', en: 'Frog-nose tuk-tuk' },
-  model: { half: 1.5, side: 0.7, floor: 0.4, open: true, seats: SPECS.frog.seats.slice(1).map(({ hip: [x, y, z] }) => ({ hip: [x, y + 0.02, z], f: 0, side: -Math.sign(z), view: 1 })), walk: [[-1.4, -0.2, 0, 0.2]], doors: null, door: [-1.5, 0.2] }, // prettier-ignore
+  model: { half: 1.5, side: 0.7, floor: 0.4, open: true, seats: [[-1.0, -1, 1], [-0.42, -1, 0.8], [-0.42, 1, 0.6], [-1.08, 1, 0.5]].map(([x, s, view]) => ({ hip: [x, 0.6, s * 0.42], f: 0, side: -s, view, sat: 0.72 })), walk: [[-1.4, -0.2, 0, 0.2]], doors: null, door: [-1.5, 0.2] }, // prettier-ignore
 };
 KIND.bus = {
   label: { th: 'รถเมล์', en: 'Bus' },

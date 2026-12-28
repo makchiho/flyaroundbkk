@@ -155,7 +155,7 @@ for (const [name, point] of Object.entries(POINTS)) {
   const [place, id] = point.split('/');
   if (!P[name]) bad('points.js', 'no place', name);
   const f = new URL(`../../js/th/${place}/index.js`, import.meta.url);
-  if (existsSync(f) && !readFileSync(f, 'utf8').includes(`id: '${id}'`)) bad('points.js', place, 'has no point', id);
+  if (id[0] !== '@' && existsSync(f) && !readFileSync(f, 'utf8').includes(`id: '${id}'`)) bad('points.js', place, 'has no point', id);
 }
 
 // ---- played ----

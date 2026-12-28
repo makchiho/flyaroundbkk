@@ -38,6 +38,8 @@ import { newPose, posture, P } from './rig.js';
 import { KINDS, COATS } from './kinds/index.js';
 import { PETS } from './sites.js';
 import { geo } from '../../land/frame.js';
+import { here as sky } from '../../sky/index.js';
+import { sunTimes } from '../../sky/almanac.js';
 import { w, country, wires, lamps, solid, land, toCountry, flat, known } from './world.js';
 const { hypot, floor, max, min, abs, sin, cos, PI, tan, atan2 } = Math,
   phone = () => E.Q.slim;
@@ -172,7 +174,7 @@ let spots = null;
 // no branches there for a flying fox to hang from
 const BARE = new Set(['mast', 'bamboo', 'coconut', 'royal', 'banana', 'sugar', 'oilpalm', 'beachpalm']);
 function sites(eye) {
-  spots ??= w.sites.filter((s) => s.kind === 'bats' || s.kind === 'roost' || s.kind === 'foxes');
+  spots ??= w.sites.filter((s) => s.kind === 'bats' || s.kind === 'roost' || s.kind === 'foxes' || s.kind === 'passage');
   for (const s of spots) {
     [s.x, s.z] = w.scene(s.E, s.N);
     s.d = hypot(s.x - eye.x, s.z - eye.z);
@@ -837,6 +839,7 @@ export function update(dt, eye) {
   cand.sort((a, b) => b[0] - a[0]);
   for (const [, px, b] of cand) if (!body(b, px, min(dt, 0.1)) && SMALL.has(b.kind)) small(b);
   smoke.begin();
+  const now_ = c; // the hour of the clock
   for (const s of spots ?? []) {
     if (s.kind === 'bats' && s.d < 5000 && flocks.leaving(c.hour) > 0) {
       if (s.to) wander(s, min(dt, 0.1));
@@ -844,10 +847,15 @@ export function update(dt, eye) {
       if (s.d < 400) flocks.stream(s, c, swarm.fly, phone() ? 120 : 320);
     }
     if (s.kind === 'foxes' && s.d < 1500) {
+      // they go by the light, not by the clock: flocks.js counts for a sun that rises at 6.1 and sets at 18.4
+      const { rise, set } = sunTimes(sky.lat, sky.lon, sky.day),
+        c = { ...now_, hour: now_.hour - (now_.hour > 12 ? set - 18.4 : rise - 6.1) };
       flocks.foxes(s, c, swarm.fly, phone() ? 400 : 1000, eye);
       const r = flocks.exodus(s, c, phone() ? 1200 : 3000);
       if (r) swarm.exodus(s, r, c.T);
     }
+    if (s.kind === 'passage' && s.d < 4500 && flocks.passing(c.hour) && c.x.rain < 0.2)
+      swarm.passage(s.way.map(([E, N, y]) => [w.scene(E, N)[0], y, w.scene(E, N)[1]]), flocks.passage(), c.T); // prettier-ignore
     if (s.kind === 'roost' && s.d < 700) {
       const r = flocks.roost(s, c, phone() ? 900 : 2400);
       if (r) (swarm.roost(s, r, c.T), flocks.sitters(s, r, c.T, swarm.fly, eye));

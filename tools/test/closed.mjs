@@ -37,9 +37,10 @@ globalThis.fetch = async (u) => {
 const nets = netFiles(root + 'th/net/');
 for (const c of closed.CLOSED) {
   const L = c.line,
-    ring = L[0] === L.at(-2) && L[1] === L.at(-1), // round a temple: from its north to the lane that leaves it in the south
-    a = ring ? [63001, 391273] : L.slice(0, 2),
-    b = ring ? [63055, 391182] : L.slice(-2),
+    // round a temple or a field: from a street on one side of it to one on the other
+    ring = L[0] === L.at(-2) && L[1] === L.at(-1) && { dansai: [[63001, 391273], [63055, 391182]], phayathaen: [[387147, 231958], [386725, 231778]] }[c.id], // prettier-ignore
+    a = ring ? ring[0] : L.slice(0, 2),
+    b = ring ? ring[1] : L.slice(-2),
     net = joined([await nets.file(landOf(...a).join('_'))]),
     inside = (r) => {
       let m = 0;
