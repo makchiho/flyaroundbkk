@@ -75,7 +75,7 @@ export default {
   'salt-heap-2': [-45348, -27638, 'path', 270],
   'salt-heap-3': [-45285, -27694, 'path', 180],
   'salt-barn': [-45290, -27553.5, 'path', 270],
-  'salt-inside': [-45295.6, -27553.5, 'path', 90],
+  'salt-inside': [-45297.2, -27553.5, 'path', 90],
   'paknam-pier': [-43320, 216235.7, 'shore', 134],
   'paknam-water': [-43258, 216259.1, 'water'],
   'paknam-green': [-42778.3, 217363, 'water'],

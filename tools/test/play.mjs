@@ -15,7 +15,7 @@ const dummy = {
   'js/play/drive.js': `export const init = () => {};`,
   'js/play/around.js': `export const start = () => {}, update = (next) => (globalThis.dummies.next = next);`,
   'js/traffic/models.js': `export const TYPES = {};`,
-  'js/play/hero/index.js': `export const poses = []; export const init = () => {}, place = () => {}, pose = (s) => (poses[0] = s), show = () => {}, hide = () => (poses[0] = null), faces = () => 0;`,
+  'js/play/hero/index.js': `export const poses = []; export const init = () => {}, place = () => {}, pose = (s) => (poses[0] = s), show = () => {}, hide = () => (poses[0] = null), faces = () => 0, climbTime = () => 0.8;`,
 };
 const root = new URL('../../', import.meta.url).href;
 registerHooks({
@@ -61,6 +61,7 @@ const boxes = [];
 for (const [x, z, hl, hw, top] of [
   [30, 0, 5, 5, 12], // a house with a flat roof
   [3, -4, 0.25, 0.9, 0.45], // a bench
+  [3, 9, 0.6, 0.9, 1], // a wall
 ])
   boxes.push(x, z, 0, hl, hw, 0, top);
 solid.add('stage', { boxes });
@@ -126,6 +127,15 @@ is('fly');
 play.enter('map');
 is('map');
 assert(!bird.on && !C.pilot);
+// 'Climb up' does it, by the key and by the pink button: no jump needed
+{
+  play.enter('foot', { x: 1.8, z: 9, y: 0, yaw: Math.PI / 2, from: 'drive' });
+  go(0.5);
+  assert.equal(play.offer?.id, 'climb', 'a wall ahead');
+  go(0.034, { use: true });
+  go(1.5);
+  assert(me.y > 0.9, 'up on the wall: ' + me.y);
+}
 // the bench
 play.enter('foot', { x: 2, z: -4, y: 0, yaw: Math.PI / 2, from: 'drive' });
 go(0.5);

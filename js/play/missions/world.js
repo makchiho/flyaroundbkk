@@ -29,6 +29,7 @@ import { body, does, sits } from './bodies.js';
 import { Stage } from './stage.js';
 import { mouthTime, readTime } from './steps.js';
 import { eye } from '../../th/fire-boat/state.js';
+import { fetched } from '../../th/salt-pans/state.js';
 import { CLOTH, told as borrowed } from '../../th/nang-talung/play.js';
 import { among } from '../lanes.js';
 const { hypot, sin, cos, atan2, max, min, PI, exp, abs } = Math,
@@ -103,6 +104,11 @@ export const W = {
     if (play.mode !== 'drive' || r?.id !== 'pickup' || !things.loads(what)) return;
     things.load(what, r.matrix, harm);
     hauled = 3;
+  },
+  // what has been fetched is no longer where it was
+  fetched(ids) {
+    fetched.until = Date.now() + 600e3;
+    fetched.heaps = new Set(ids.map((id) => +id.at(-1)));
   },
   cue(name, where) {
     if (name === 'fireboat') eye.until = Date.now() + 240e3; // the last lamp of the naga burns
@@ -397,6 +403,14 @@ function actor(id, place, o = {}) {
   }
   return a;
 }
+/** somebody who waits turns to the player who comes up to them */
+W.turns = (id) => {
+  const a = actors.get(id),
+    p = a?.api?.person;
+  if (!p || a.sits || a.with || a.turns !== undefined) return;
+  const yaw = atan2(me.E - a.E, me.N - a.N);
+  if (abs(turn(yaw - p.yaw)) > 0.5) a.turns = yaw;
+};
 /** the people of a mission are sewn before one meets them */
 W.people = (steps) => {
   const ids = new Set(),
