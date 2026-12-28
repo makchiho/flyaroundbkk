@@ -19,7 +19,7 @@ const NEW = { age: 0.08, glow: 1 };
 /** the hall of silver: on every field of its walls and gables a disc that was beaten by hand */
 function silver(g) {
   const W = ['steel', SILVER, { age: 0.12, glow: 0.9 }];
-  hall(g, { style: 'lanna', w: 9, l: 17.6, floor: 0.9, wall: 3.6, bays: 5, porch: [1, 0], aisles: 0, front: 1, steps: 2.2, cheeks: false, base: ['wash', 0xc6cad0], stepMat: 'granite', walls: ['kanok', SILVER, { p: 1, age: 0.12, glow: 1 }], inner: ['steel', 0xa4a8ae, { age: 0.2 }], columns: { r: 0.24, mat: 'steel', colour: PALE, lotus: false }, windows: { w: 0.8, h: 1.7, y: 0.8 }, frame: { skin: 'steel', colour: PALE, door: 'steel', doorColour: 0x8c9299 }, roof: { mat: 'steel', field: 0xb4b9c0, board: 'steel', frame: 'steel', gable: 'steel', ground: 0xb8bcc2, age: 0.12, soffit: 'steel', soffitColour: 0x8c9198 }, beam: ['steel', 0x9a9fa6], brackets: false }); // prettier-ignore
+  hall(g, { style: 'lanna', w: 9, l: 17.6, floor: 0.9, wall: 3.6, bays: 5, porch: [1, 0], aisles: 0, front: 1, steps: 2.2, cheeks: false, base: ['wash', 0xc6cad0], stepMat: 'granite', walls: ['kanok', SILVER, { p: 1, age: 0.12, glow: 1 }], inner: ['steel', 0xa4a8ae, { age: 0.2 }], columns: { r: 0.24, mat: 'steel', colour: 0xdcd2c2, lotus: false, o: { glow: 1 } }, windows: { w: 0.8, h: 1.7, y: 0.8 }, frame: { skin: 'steel', colour: PALE, door: 'steel', doorColour: 0x8c9299 }, roof: { mat: 'steel', field: 0xb4b9c0, board: 'steel', frame: 'steel', gable: 'steel', ground: 0xb8bcc2, age: 0.12, soffit: 'steel', soffitColour: 0x8c9198 }, beam: ['steel', 0x9a9fa6], brackets: false }); // prettier-ignore
   if (!g.fine) return;
   g.ink('steel', PALE, NEW).at(0, 6.0, 9.45, 0, 1, (g) => {
     disc(g, 0.7);

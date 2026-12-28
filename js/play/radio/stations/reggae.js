@@ -5,8 +5,8 @@ import { SCALE, chart, over, tune, ladder, gaps } from '../theory.js';
 import { comp, bass, answer } from '../hands.js';
 export const slot = 240;
 export const names = {
-  titles: [['เปลญวนใต้ต้นมะพร้าว', 'Hammock Under the Palms'], ['ไม่มีรองเท้า', 'No Shoes'], ['เรือหางยาวเที่ยวเย็น', 'Evening Longtail'], ['เกลือบนผิว', 'Salt on the Skin'], ['พรุ่งนี้ค่อยว่ากัน', 'Tomorrow Will Do'], ['น้ำขึ้นเดือนเพ็ญ', 'Full Moon Tide'], ['มอเตอร์ไซค์ริมหาด', 'Scooter by the Beach'], ['ฝนมาแล้วก็ไป', 'Rain Comes and Goes'], ['ปูลมวิ่ง', 'Ghost Crabs Running']],
-  bands: [['วงกะลา', 'The Coconut Shells'], ['ทรายสะท้อน', 'Echo Sand'], ['วงเปลือกหอย', 'The Cowries'], ['คลื่นใหญ่ซาวด์', 'Big Swell Sound']],
+  titles: [['เปลใต้ต้นมะพร้าว', 'In the Hammock'], ['ไม่มีรองเท้า', 'No Shoes'], ['เรือหางยาว', 'Evening Longtail'], ['เกลือบนผิว', 'Salt on the Skin'], ['พรุ่งนี้ค่อยว่ากัน', 'Tomorrow Will Do'], ['น้ำขึ้นเดือนเพ็ญ', 'Full Moon Tide'], ['ขี่รถริมหาด', 'Beach Scooter'], ['ฝนมาแล้วก็ไป', 'Passing Rain'], ['ปูบนหาด', 'Crabs on the Beach']],
+  bands: [['วงดนตรี', 'band']],
 }; // prettier-ignore
 export function compose(seed) {
   const s = new Song({

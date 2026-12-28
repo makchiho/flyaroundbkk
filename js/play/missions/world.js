@@ -27,6 +27,7 @@ import { who as cast, whereabouts } from './cast.js';
 import { body, does, sits } from './bodies.js';
 import { Stage } from './stage.js';
 import { eye } from '../../th/fire-boat/state.js';
+import { CLOTH, told as borrowed } from '../../th/nang-talung/play.js';
 import { among } from '../lanes.js';
 const { hypot, sin, cos, atan2, max, min, PI, exp, abs } = Math,
   RAD = PI / 180,
@@ -912,6 +913,14 @@ const eyeOf = {
       [x, z] = toScene(p.E, p.N);
     return { ...p, y: p.floor ? p.y : p.kind !== 'roof' ? dry(p.E, p.N) : solid.ground(x, z, 400, G).y };
   },
+  /** the middle of the cloth of the shadow theatre, and which way it faces */
+  cloth() {
+    const p = standing.get('nang-talung');
+    if (!p?.at) return null;
+    const [E, N] = toCountry(...p.toScene(0, CLOTH.z)),
+      [a, b] = toCountry(...p.toScene(0, CLOTH.z + 1));
+    return { E, N, y: p.y0 + CLOTH.foot + CLOTH.high / 2, yaw: atan2(a - E, b - N) };
+  },
   high: dry,
   up: () => W.soars?.() ?? null,
   passing: () => performance.now() < gone_,
@@ -923,6 +932,10 @@ const eyeOf = {
   },
 };
 function scene(spec, run) {
+  Object.assign(borrowed, {
+    on: spec?.at === 'phatthalung-stage' || !!(spec?.keep && borrowed.on),
+    act: spec?.keep ? borrowed.act : null,
+  });
   if (!spec) {
     W.stage = framed = null;
     KEY.uKeyCol.value.set(0, 0, 0);
@@ -1202,7 +1215,11 @@ function shoot(dt) {
     f = s?.frame(dt);
   if (!f) return;
   things.show(s.thing?.id, s.thing);
-  if (framed !== s.shot) ((framed = s.shot), clear_(s, f));
+  if (framed !== s.shot) {
+    framed = s.shot;
+    clear_(s, f);
+    if (borrowed.on && s.shot?.[0] === 'screen') borrowed.act = s.shot[1];
+  }
   // nobody is left out for standing before the player, as they are in play (js/play/index.js)
   E.G.uVeil.value.w = 0;
   if (E.G.uTalk) E.G.uTalk.value.w = 0;

@@ -29,7 +29,8 @@ async function points(a, b, E, N) {
         y = Y + T.ry[q] / 10,
         dx = (T.rx[q + 1] - T.rx[q]) / 10,
         dy = (T.ry[q + 1] - T.ry[q]) / 10;
-      if (Math.min(x, x + dx) > 80 || Math.max(x, x + dx) < -80 || Math.min(y, y + dy) > 80 || Math.max(y, y + dy) < -80) continue;
+      if (Math.min(x, x + dx) > 80 || Math.max(x, x + dx) < -80 || Math.min(y, y + dy) > 80 || Math.max(y, y + dy) < -80)
+        continue;
       const n = Math.ceil(Math.hypot(dx, dy)) || 1;
       for (let i = 0; i <= n; i++) out.push([E + x + (dx * i) / n, N + y + (dy * i) / n, T.rw[r] / 20]);
     }

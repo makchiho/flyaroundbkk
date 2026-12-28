@@ -1,5 +1,5 @@
 // The evening of the full moon of November, on any day: Yi Peng in Chiang Mai, Loy Krathong in Sukhothai; and the afternoon on which the ghosts of
-// Dan Sai go round, and the candles of Ubon (an entry may have its own `hour`, `line` and `next`). It is a night or two in the year, and
+// Dan Sai go round, the candles of Ubon, and the first morning of the year at Pha Taem (an entry may have its own `hour`, `line` and `next`). It is a night or two in the year, and
 // nobody should have to wait for it. Whoever goes there has half past seven of that evening, with the date and the moon it really has, for
 // themselves alone; until they leave the town, sleep, begin a story, or go back at the same spot.
 //
@@ -28,12 +28,19 @@ export const evenings = {
   ping: add({ lon: 99.004123, lat: 18.787238, town: 9000, name: { en: 'Yi Peng', th: 'ยี่เป็ง' }, say: { en: 'Go to the evening of Yi Peng', th: 'ไปคืนยี่เป็ง' } }), // prettier-ignore
   'sa-si': add({ lon: 99.701338, lat: 17.019723, town: 5000, name: { en: 'Loy Krathong', th: 'ลอยกระทง' }, say: { en: 'Go to the evening of Loy Krathong', th: 'ไปคืนลอยกระทง' } }), // prettier-ignore
   'dan-sai': add({ lon: 101.1490774, lat: 17.2745174, town: 2500, hour: 16, name: { en: 'Phi Ta Khon', th: 'ผีตาโขน' }, say: { en: 'Go to the day of the ghosts', th: 'ไปวันงานผีตาโขน' }, line: { en: 'The feast of the masked ghosts', th: 'งานบุญหลวง' }, next: () => dated(ghosts()) }), // prettier-ignore
+  'pha-taem': add({ lon: 105.50932, lat: 15.39765, town: 2500, hour: 6.15, name: { en: 'The first sunrise of the year', th: 'ตะวันแรกของปี' }, say: { en: 'Go to the first sunrise of the year', th: 'ไปรับตะวันแรกของปี' }, line: { en: 'New Year', th: 'ปีใหม่' }, next: () => dated(newYear(clock.date())) }), // prettier-ignore
   ubon: add({ lon: 104.861209, lat: 15.229938, town: 2500, hour: 18.6, name: { en: 'The candles of Ubon', th: 'แห่เทียนพรรษา' }, say: { en: 'Go to the evening of the candles', th: 'ไปคืนแห่เทียนพรรษา' }, line: { en: 'The full moon of July', th: 'คืนเพ็ญเดือนแปด' }, next: () => dated(candles()) }), // prettier-ignore
 };
 const line = { en: 'The full moon of November', th: 'คืนเพ็ญเดือนสิบสอง' };
 for (const e of Object.values(evenings)) e.line ??= line;
+const newYear = ({ year, month, day }) => dayOf(month === 1 && day === 1 ? year : year + 1, 1, 1);
 const nextOf = (id) => evenings[id].next?.() ?? next(clock.date());
 const hourOf = (id) => evenings[id].hour ?? HOUR;
+/** for the card on the map: { day, date: { en, th }, time: '19:30' } of the next one */
+export const when = (id) => ({
+  ...nextOf(id),
+  time: `${Math.floor(hourOf(id))}:${String(Math.round((hourOf(id) % 1) * 60)).padStart(2, '0')}`,
+});
 const MONTHS = 'ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.'.split(' ');
 /** the next such evening from a day on, this one included: { day, date: { en, th } } */
 export function next({ year, month, day }) {

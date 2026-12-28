@@ -467,7 +467,8 @@ export function moths(lamps, c, put) {
 }
 // ---- fish: a school keeps together, turns as one and gives way to whoever comes too close ----
 // a stream of fish that goes round and round at one place, each a little behind the next; barracuda hang in it like a slow tower
-export function ring(h, c, swim) {
+// part: of a school only so many come (phones); the same ones for everybody
+export function ring(h, c, swim, part = 1) {
   const { a, b, y, tall, thick, share } = h.ring,
     { look, size } = h.fish,
     { me, T } = c,
@@ -475,7 +476,7 @@ export function ring(h, c, swim) {
     way = dice(h.seed, 1) < 0.5 ? 1 : -1,
     w = (way * pace) / ((a + b) / 2);
   const level = c.w.water(h.x, h.z) ?? 0; // one look for all: that they swim clear of the rock is seen to by their place in sites.js, and by the test
-  for (let m = 0; m < h.n; m++) {
+  for (let m = 0; m < h.n * part; m++) {
     const s = h.seed + m * 7919,
       q = w * T - way * share * TAU * (dice(s, 2) + 0.02 * sin(T * 0.23 + s)),
       // the nearer to the middle of the stream the more of them
@@ -494,7 +495,7 @@ export function ring(h, c, swim) {
     swim(look, x, Y, z, yaw, 0.06 * sin(T * 0.3 + s), T * (look === 'barracuda' ? 4 : 9) + s, dice(s, 7), size * (0.8 + 0.4 * dice(s, 8)), level, 0.07, look === 'barracuda' ? 0.5 : 1); // prettier-ignore
   }
 }
-export function school(h, c, swim) {
+export function school(h, c, swim, part = 1) {
   const { seed } = h,
     t = c.T,
     { look, size, roam, deep, tight } = h.fish,
@@ -511,7 +512,7 @@ export function school(h, c, swim) {
     cy = cos(yaw),
     sy = sin(yaw),
     me = c.me;
-  for (let m = 0; m < h.n; m++) {
+  for (let m = 0; m < h.n * part; m++) {
     const s = seed + m * 7919,
       u = (dice(s, 2) - 0.5) * 2.4 + 0.3 * sin(t * 0.4 + s),
       v = (dice(s, 3) - 0.5) * 1.5 + 0.2 * sin(t * 0.53 + s * 2);

@@ -11,7 +11,7 @@ const dir = new URL('../../js/th/transit/data/', import.meta.url),
   r = Math.round;
 const rail = [];
 for (const l of await readLines(read)) {
-  if (l.city) continue;
+  if (l.city || l.joined) continue;
   await l.load(read);
   const { bare = 1e9, gone = [] } = l.hand;
   rail.push({

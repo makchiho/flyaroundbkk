@@ -111,6 +111,7 @@ void main() {
   vec2 side = abs(N.y) > .7 ? vP.xz : vec2(vP.x * -N.z + vP.z * N.x, vP.y);
   vec4 n = ns(side * .047 + vP.zx * .013), g = ns(side * .41);
   float nr = 1. - smoothstep(60., 260., d);
+#ifdef M0
   if (m == 0) {  // raw concrete: panels of the shuttering, water marks below every edge, a paler skin where the rain does not reach
     a *= (.82 + .26 * n.r) * (.93 + .13 * g.r);
     float w = 1. - abs(N.y);
@@ -136,10 +137,16 @@ void main() {
     a = mix(a, vec3(.07, .075, .06), .30 * smoothstep(.62, .84, n.g * .5 + g.b * .5) * (.4 + .6 * abs(N.y)));
     N = bump(N, (g.g - .5) * .004 * nr);
     ro = .86;
-  } else if (m == 1) {
+  }
+#endif
+#ifdef M1
+  if (m == 1) {
     a *= (.90 + .14 * n.r) * (1. - .14 * smoothstep(.5, .8, ns(vec2(side.x * .4, side.y * .03)).r) * (1. - abs(N.y)));
     ro = .5;
-  } else if (m == 2) {
+  }
+#endif
+#ifdef M2
+  if (m == 2) {
     float A = S.x, w = A > 0. ? (FRONT + vW.y) * A * .5 : STRAIGHT, u = vW.x * w, fu = wd(u);
     vec3 con = vec3(.36, .345, .315) * (.78 + .34 * n.r) * (.9 + .2 * g.g);
     if (S.y < 0.) a = con * .8;
@@ -180,7 +187,10 @@ void main() {
     ao = .85;
     open = .72;
     ro = .7;
-  } else if (m == 3) {
+  }
+#endif
+#ifdef M3
+  if (m == 3) {
     float u = abs(vW.x) * S.x, k = clamp((u - S.x + .62) / wd(u) + .5, 0., 1.);
     a *= (.76 + .34 * n.r) * (.88 + .22 * g.g) * mix(.82, 1.06, k);
     if (N.y > .5) {
@@ -189,7 +199,10 @@ void main() {
     } else a *= .86;
     a = mix(a, a * .5, .5 * smoothstep(.6, .8, g.b * .6 + n.g * .4));
     ro = .82;
-  } else if (m == 4) {
+  }
+#endif
+#ifdef M4
+  if (m == 4) {
     float u = vW.x * S.x + S.x - .62, x = u / SEAT, fx = wd(x), wide = (S.x - .62) * 2.;
     if (u < 0. || u > wide || h21(vec2(floor(x), floor(vD.g * 255. + .5)) + vD.r * 97.) < .008) discard;
     vec2 q = vec2((fract(x) - .5) * SEAT, vW.y), id = vec2(floor(x), floor(vD.g * 255. + .5));
@@ -207,7 +220,10 @@ void main() {
     if (vD.b > .5) N = normalize(N + vec3(0., (vW.y - .5) * .5, 0.));
     ro = .42;
     ao = vD.b > .5 ? .8 : .9;
-  } else if (m == 6) {
+  }
+#endif
+#ifdef M6
+  if (m == 6) {
     float u = vW.x * S.x + S.x - .62, x = u / SEAT, fx = wd(x);
     if (u < 0. || u > (S.x - .62) * 2. || uFull < .001) discard;
     float bay = floor(vD.r * 255. + .5), row = floor(vD.g * 255. + .5), s = floor(x), h = h21(vec2(s, row) + bay * 31.), z = h21(vec2(row, s) + bay * 3.1);
@@ -268,7 +284,10 @@ void main() {
       ao = .42 + .58 * smoothstep(.1, .85, q.y);
       ro = .85;
     }
-  } else if (m == 7) {
+  }
+#endif
+#ifdef M7
+  if (m == 7) {
     vec3 t = normalize(vec3(-N.z, 0., N.x) + vec3(1e-5, 0., 0.));
     vec3 r = vec3(dot(-V, t), -V.y, max(dot(V, N), .03));
     if (dot(dFdx(vP), t) * dFdx(vW.x) + dot(dFdy(vP), t) * dFdy(vW.x) < 0.) r.x = -r.x;
@@ -324,7 +343,10 @@ void main() {
     ao = .15;
     ro = .95;
     open = 0.;
-  } else if (m == 5) {
+  }
+#endif
+#ifdef M5
+  if (m == 5) {
     // sheets run from the back to the front edge, lapped every nine metres, each lap a little darker below; some have been replaced
     float q = vW.x / S.x, f = fw.x / S.x, l = vW.y / 9.2 + .13, fl = fw.y / 9.2, arm = abs(fract(vW.x / S.y + .5) - .5) * S.y, fine = 1. - smoothstep(.25, .8, f);
     vec2 id = floor(vec2(vW.x / 3.6, l));
@@ -349,7 +371,10 @@ void main() {
       ao = .8;
       ro = .7;
     }
-  } else if (m == 8) {
+  }
+#endif
+#ifdef M8
+  if (m == 8) {
     float q = vW.x / S.x, f = fw.x / S.x;
     a *= (.80 + .26 * n.r) * (.94 + .10 * g.r) * mix(1., .92 + .14 * h11(floor(q)), 1. - smoothstep(.3, .9, f));
     a *= 1. - .30 * pulse(q, 0., .10, f);
@@ -358,7 +383,10 @@ void main() {
     f0 = .05;
     if (back) a *= .8;
     else if (N.y > .5) open = .22;  // the masts look past the roof
-  } else if (m == 9) {
+  }
+#endif
+#ifdef M9
+  if (m == 9) {
     vec2 q = vW / S, f = fract(q), w = fw / S;
     float far = smoothstep(.35, .9, max(w.x, w.y)), h = h21(floor(q) + 3.), z = h21(floor(q) + 11.);
     float win = mix(pulse(q.x, .05, .95, w.x) * pulse(q.y, .26, .92, w.y), .6, far), on = step(h, uLitP * .45);
@@ -376,24 +404,36 @@ void main() {
     e = win * uNight * mix(on, .2, far) * mix(vec3(1., .74, .42), vec3(.80, .92, 1.), step(.45, z)) * (.10 + .30 * z) * room;
     ro = mix(.8, .12, win);
     f0 = mix(.04, .10, win);
-  } else if (m == 10) {
+  }
+#endif
+#ifdef M10
+  if (m == 10) {
     float s = mix(uFlood, uNight, step(.5, vD.g));
     e = a * s * vD.r * 24. * mix(.12, 1., smoothstep(40., 300., d));  // close by the lens would draw streaks across the whole picture
     a = vec3(.42, .43, .44);
     ro = .25;
-  } else if (m == 11) {
+  }
+#endif
+#ifdef M11
+  if (m == 11) {
     vec3 t = texture2D(tBoard, vW).rgb;
     float k = 1. - smoothstep(.2, .7, max(fw.x * 256., fw.y * 160.));
     t *= mix(1., 1.5 * pulse(vW.x * 256., .1, .9, fw.x * 256.) * pulse(vW.y * 160., .1, .9, fw.y * 160.), k);
     e = back ? vec3(0.) : t * mix(2.6, 1.15, uNight);
     a = back ? vec3(.12) : vec3(.012);
     ro = .3;
-  } else if (m == 12) {
+  }
+#endif
+#ifdef M12
+  if (m == 12) {
     vec2 q = vW / S.x, w = fw / S.x;
     float k = max(pulse(q.x, 0., S.y, w.x), pulse(q.y, 0., S.y, w.y));
     if (k < mix(.5, ign(), smoothstep(.1, .5, max(w.x, w.y)))) discard;
     ro = .5;
-  } else if (m == 13) {  // the blue band, the measuring line, the sprinters' line, the stayers' line
+  }
+#endif
+#ifdef M13
+  if (m == 13) {  // the blue band, the measuring line, the sprinters' line, the stayers' line
     float y = vW.y;
     a *= (.80 + .28 * n.r) * (.92 + .14 * g.g) * (1. - .22 * pulse(vW.x / 5., 0., .012, fw.x / 5.));
     a = mix(a, vec3(.08, .20, .42), clamp((.6 - y) / fw.y + .5, 0., 1.));
@@ -401,20 +441,30 @@ void main() {
     a = mix(mix(mix(a, vec3(.02), l.x), vec3(.45, .05, .04), l.y), vec3(.05, .12, .42), l.z);
     a = mix(a, a * .6, .5 * smoothstep(.55, .8, ns(vec2(vW.x * .13, y * .02)).r));
     ro = .6;
-  } else if (m == 14) {
+  }
+#endif
+#ifdef M14
+  if (m == 14) {
     a *= .9 + .15 * g.r;
     e += a * uSunCol * .10 * max(-dot(N, uSun), 0.);
     ro = .8;
-  } else if (m == 16) {  // folds run through it
+  }
+#endif
+#ifdef M16
+  if (m == 16) {  // folds run through it
     float t = uTime * 1.7, w1 = sin(vW.x * 1.9 + vW.y * .6 - t), w2 = sin(vW.y * 2.3 - vW.x * .7 + t * 1.3 + 2. * n.r), k = smoothstep(.0, 1.2, S.x);
     a *= .84 + (.12 * w1 + .09 * w2) * k;
     N = normalize(N + vec3(w1 * .16, 0., w2 * .16) * k);
     ro = .8;
-  } else if (m == 15) {
+  }
+#endif
+#ifdef M15
+  if (m == 15) {
     float q = vW.y / S.x, w = fw.y / S.x;
     a *= (.85 + .2 * n.r) * mix(.5, 1.05, pulse(q, .35, 1., w));
     ro = .55;
   }
+#endif
   // below the roof of the west stand no sky is seen: the shade there is lit by the pitch and the sunlit seats opposite, not blue
   vec2 rel = vec2(vP.x - MID.x, MID.z - vP.z);
   float turn = (atan(-rel.y, -rel.x) + ${f(TURN * -1)}) / 1.484, lid = smoothstep(-2., 9., length(rel) - 76.8 - 31. * turn * turn) * smoothstep(1., .9, abs(turn)) * smoothstep(${f(R + 1)}, ${f(R - 1)}, length(rel)) * step(8., vP.y);
@@ -435,9 +485,34 @@ void main() {
   gl_FragColor = vec4(1.);
 }
 `;
+// All seventeen surfaces in one program took Windows eight seconds and more, far longer than each by itself. So there are three, and of a
+// mesh each draws the triangles whose surfaces it knows
+const { slope, seat, folk, under, banner } = T,
+  SHOWN = [slope, under],
+  CROWD = [seat, folk, banner],
+  GROUPS = [Object.values(T).filter((t) => !SHOWN.includes(t) && !CROWD.includes(t)), SHOWN, CROWD];
+/** a mesh cut by those groups: [{ g, of, at }], at(i): how many of its corners come before the i-th of the whole */
+export function parts(whole) {
+  const at = whole.index.array,
+    kind = whole.attributes.aN,
+    of = (i) => GROUPS.findIndex((t) => t.includes(Math.round(kind.getW(at[i]))));
+  return GROUPS.map((_, k) => {
+    const own = [],
+      before = [0];
+    for (let i = 0; i < at.length; i += 3) {
+      if (of(i) === k) own.push(at[i], at[i + 1], at[i + 2]);
+      before.push(own.length);
+    }
+    const g = new THREE.BufferGeometry();
+    for (const n in whole.attributes) g.setAttribute(n, whole.attributes[n]);
+    g.setIndex(new THREE.BufferAttribute(new at.constructor(own), 1));
+    if (whole.boundingSphere) g.boundingSphere = whole.boundingSphere.clone();
+    return { g, of: k, at: (i) => before[Math.min(Math.floor(i / 3), before.length - 1)] };
+  }).filter((q) => q.g.index.count);
+}
 // band: [solid to, gone at, first seen at, solid from] in metres from the eye
-export function paint({ inst = false, band = [0, 0, 0, 0] } = {}) {
-  const o = { side: 2, defines: inst ? { INST: 1 } : {} },
+export function paint({ inst = false, band = [0, 0, 0, 0], of = 0 } = {}) {
+  const o = { side: 2, defines: { ...(inst && { INST: 1 }), ...Object.fromEntries(GROUPS[of].map((t) => ['M' + t, 1])) } },
     u = { ...U, uBand: v(new THREE.Vector4(...band)) };
   return [mat(VS, COMMON + FS, u, o), mat(VS, 'precision highp float;' + DEPTH, u, o)];
 }
