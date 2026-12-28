@@ -24,8 +24,12 @@ async function glass(mode) {
       for (let i = 1; i <= n; i++)
         ((f[id] = [a + ((x - a) * i) / n, c + ((y - c) * i) / n]), await send('touchMove'), await p.waitForTimeout(16));
     },
-    // touchEnd lifts all of them; one alone is a move without it
-    up: (id) => (delete f[id], send(Object.keys(f).length ? 'touchMove' : 'touchEnd')),
+    // touchEnd lifts the one it names; a move that leaves one out lifts nobody
+    up: (id) => {
+      const [x, y] = f[id];
+      delete f[id];
+      return cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x, y, id: +id }] });
+    },
     wait: (ms) => p.waitForTimeout(ms),
     // what the game is told over some frames; look is added up
     hear: () =>

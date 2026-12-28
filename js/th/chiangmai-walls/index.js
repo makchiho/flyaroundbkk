@@ -53,7 +53,7 @@ export function build(P) {
   });
   // the night market by Chiang Mai Gate sets up along the inner side
   P.part('market at Chiang Mai Gate', { near: 90 }, (g) => {
-    ['food', 'food', 'fruit', 'food', 'fruit', 'flowers', 'food', 'veg'].forEach((k, i) => g.at(274 + i * 4.6, -2.4, 781.8 + i * 0.2, 180, 1, (g) => stall(g, 2.1, { goods: k, seed: i, colour: i % 3 ? 0xd84a3a : 0x3a7ac0 }))); // prettier-ignore
+    ['food', 'food', 'fruit', 'food', 'fruit', 'flowers', 'food', 'veg'].forEach((k, i) => g.at(274 + i * 4.6, -2.4, 781.8 + i * 0.2, 180, 1, (g) => g.nook((g) => stall(g, 2.1, { goods: k, seed: i, colour: i % 3 ? 0xd84a3a : 0x3a7ac0 }), 26))); // prettier-ignore
   });
   // bulbs on a wire over the stalls and over the tables on the other side of the way, where people sit on low stools and eat
   const bulbs = Array.from({ length: 8 }, (_, i) => [274 + i * 4.6, 0.02, 781.2 + i * 0.2]).concat([[289, 0.1, 773], [294, 0.1, 773], [299, 0.1, 773]]); // prettier-ignore

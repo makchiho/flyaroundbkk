@@ -29,6 +29,8 @@ at sunset), `-2` (Patong by night), `-3` (the surf at one's feet): full quality,
   needs `see.sh -r`. `w:'rain'`, `'mist'`, `'haze'`; `fov:7` looks through a telescope. `LITE=0 W=1600 H=900 open.sh` for full quality.
 - **`GAME=lon,lat open.sh`** holds the whole game open there, with the same views: roads cut into the hills, houses, cars. **The land alone has no road
   cuttings**: hills bury mountain roads there, and only there.
+- **Before every push that touches land, sea or sand: `tools/dev/ground/favourites.sh`**, and look: surf, fields at sunset, road 1004, kept left, new right.
+  The surf had got worse unseen for two days. `clip.sh` makes a film; `fetched.cjs` counts what a phone fetches after a jump.
 - Black or blinking bits: let the shader say it. Replace its last line on the open page (a view can be any js) by one that paints isnan().
 - By hand: `js/land/test.html?live&at=98.95,18.8&up=2`. `shot.sh` is the older, slower way.
 - `node tools/dev/ground/glsl.mjs`: compiles all shaders of this part in two seconds (needs `glslang-tools`). Run it after every change of a shader.

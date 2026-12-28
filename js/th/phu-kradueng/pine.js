@@ -47,7 +47,7 @@ export function* pine(g) {
     for (let j = 0; j < many; j++, m++) {
       const h = 1 - 1.35 * ((j + 0.5) / many), s0 = Math.sqrt(1 - h * h), b = j * 2.39996 + X * 9, d = R * (0.62 + 0.38 * dice(m)); // prettier-ignore
       const o = [cos(b) * s0, h * 0.62, sin(b) * s0], x = X + o[0] * d, y = Y + o[1] * d, z = Z + o[2] * d; // prettier-ignore
-      if (g.close) g.ink('bark', 0x7a5a42, { q: 1 }).tube([[X, Y - 0.1, Z, 0.012], [x, y, z, 0.007]], 3); // prettier-ignore
+      if (g.close) g.ink('bark', 0x7a5a42, { q: 1 }).tube([[X, Y - 0.1, Z, 0.012], [x, y, z, 0.007]], 3, { caps: false }); // prettier-ignore
       const n = g.close ? 22 : g.fine ? 11 : 7, w = g.close ? 0.013 : g.fine ? 0.028 : 0.07, L = 0.27 + 0.1 * dice(m + 5); // prettier-ignore
       g.ink('leaf', h > 0.2 ? [0x55753a, 0x4c6c34, 0x64823e][m % 3] : [0x3c562b, 0x456030][m % 2]);
       for (let i = 0; i < n; i++) {
