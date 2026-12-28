@@ -260,3 +260,6 @@ Wat Arun beyond.
   lets pass (`FEW`): up to 5 of 48 looks round one spot that end behind a board or in the corner of a rock (Bua Tong's lime, the boards of Hua Hin). It does not know trees, the houses of js/th/houses and Bangkok's own places.
 - **Restart** (`stood`, `again()`, `late` in js/play/index.js): first on what lies there, and once the place stands on its own floor; the second try used to ask whether the ground under the feet was finished,
   not the ground at the goal. If the right spot was found at once only the height changes, the view stays. Seen in tools/dev/walk/restart.cjs on a phone page: hot waterfall, Trang, Richelieu, Maeklong, Sakae Krang, Phu Thok.
+- **Lumphini**: its mound and its 13 bridges are one shape that throws no shadow and is no flat ground; `stay()` hands neither to the solids, so one sank to the neck and walked through the bridges, on every
+  machine. js/lm/lumphini/ground.js tells `hooks.shape` itself now, as the skywalk does. Whoever draws ground with `stay(g, m, null, 0, name)` has to do the same. The hut on the mound stood in it up to its eaves.
+  From the lake the flat lawn hung overhead: it is cut out by a stencil that is right only for an eye above it.
