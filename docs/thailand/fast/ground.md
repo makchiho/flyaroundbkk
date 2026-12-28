@@ -88,7 +88,7 @@ The worker gives the same land byte for byte (checksum of all 146 pieces round P
   the water's surface as whole numbers. Tables known by name, without the 10.5 MB that only the test adds: Phi Phi 103 -> 60 MB, Patong 105 -> 65, Chiang Mai 69 -> 53 (with up to 25 of
   unpacked pictures in them, which go after three seconds). What is left: heights of four tiles 17, two tables of what is built 8.4, the wide cover 6.7 (would be some 2 with 78 m).
 - **Thrown away** (`tools/dev/ground/young.cjs`: small things only, first 80 s of an arrival at Phi Phi, sampled): the land's worker **21.3 GB before, 2.2 to 2.5 after**; the page 1.7 to 1.8; the smith of the
-  rocks 0.8 to 1.2; nobody else above 0.2. Nearly all of the 21 came from js/th/pads.js: for every point of the ground the whole outline of every place about was walked, each corner taken as a
+  rocks 0.8 to 1.2, too much, see below; nobody else above 0.2. Nearly all of the 21 came from js/th/pads.js: for every point of the ground the whole outline of every place about was walked, each corner taken as a
   list of two. Now flat numbers in strips. 338,160 points of 175 places answer as before but for three, which lie at exactly `soft` metres from the box of an outline and further from the outline itself:
   there the old one said "within", wrongly.
 - **In the browser** at Phi Phi, `account.cjs` at the highest moment, one run each: arrays 325 -> 247 MB, scripts' heaps 354 -> 230, of that room for young things in the workers 120 -> 30, the process 1017 -> 935.
@@ -117,3 +117,13 @@ the old one is read (looked at: phone and computer start, nothing but two warnin
 - The triangles were whole numbers, three to a triangle; now one, the corner over a side that is known (js/triangles.js). The same 282,068, each the same way round: the tool checks it whenever it writes.
 - Main roads in steps of 5 cm (they were 32-bit floats). Of 54,109 points none moves by more than 3 cm on either axis; of 151,286 street lamps along them there are 4 fewer.
 - The worker is no slower: water after 0.7 to 0.8 s, 0.8 to 1.2 before, one run each way, twice. `node tools/shore.mjs --check` says whether the three files go with the data.
+
+## The beach and the rocks: rubbish
+
+- **js/th/beach/index.js**: standing at Patong 11 to 12 kB a picture before, 1.3 after (tests of half the ground still missing, software renderer; `andaman` had measured 32 to 35 in another way), .018 to .021 -> .011 ms.
+  Squares by number, looked through anew only after six metres, at the hour the loungers are put away, when a place is to be asked about again, and every sixth picture while ground is missing. Old and new
+  walked side by side through a made-up country, 60,000 pictures at 1.4 to 60 m/s: the same squares whenever the eye rests, the same 570 laid out; on the move the edge 520 m away comes some metres later.
+- **js/th/karst-field.js, karst-thin.js**: three rocks with everything on them 2.1 -> 1.05 GB and 1.70 -> 1.41 s (middle of five), 869,792 numbers the same; all 882 pieces of th/karst at 15 places come out the same byte for byte.
+  In the page this is little: the 0.8 to 1.2 GB above were measured in a workshop without th/karst, where every rock is hewn. With the files, as online, the smith makes 650 MB before and 550 after, one run each.
+- js/th/karst-stamp.js is left as it is, so the files of th/karst online go on being found, and rightly. But `node tools/karst.mjs --check` says that the code has changed, until the tool has run again: then every file
+  has a new name, and stamp and files must go online together.

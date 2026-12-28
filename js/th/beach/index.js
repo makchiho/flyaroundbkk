@@ -24,8 +24,20 @@ const { ROW } = pile,
   names = KINDS.map((k) => k.name),
   done = new Map(); // 'i_j' -> what lay() made of it, or null
 export const all = done;
-const wait = new Map(); // squares whose place does not stand yet -> when to ask again
+// The same squares by a number, for every picture asks after a hundred and more of them and words would have to be made for each
+const id = (i, j) => (i + 32768) * 65536 + j + 32768,
+  held = new Map(), // id -> { i, j, key }
+  wait = new Map(); // squares whose place does not stand yet, by id -> when to ask again
 let clock = 0;
+// Looked through anew only when the eye has moved some steps, when something is missing or when a square is to be asked about again
+const STEP = 6; // metres
+let rest = 0; // pictures to wait for ground that has not come yet
+const at = { E: 1e18, N: 1e18, until: 0 }; // the last look that found nothing to do, and how long that holds
+const away = (i, j, E, N) => {
+  const x = (i + 0.5) * SIDE - E,
+    y = (j + 0.5) * SIDE - N;
+  return Math.sqrt(x * x + y * y);
+};
 const sc = (E, N) => [E - O.x, -N - O.z];
 // on the beach of a place made by hand: nothing of what the place has put there (js/play/solid.js), which stands by then
 const roomy = (E, N, r) => {
@@ -157,46 +169,62 @@ const drop = (key) => {
   dropLamps('@beach ' + key);
   solid.remove('@beach ' + key);
 };
+const keep = (i, j, key, made) => {
+  held.set(id(i, j), { i, j, key });
+  wait.delete(id(i, j));
+  done.set(key, made);
+};
 export function update(eye, dt = 0) {
   if (!cover.a || alt() > 900) return;
   clock += dt;
   prints.update(dt);
   life.update(eye, hour);
   const E = eye.x + O.x,
-    N = -(eye.z + O.z),
-    away = (i, j) => Math.hypot((i + 0.5) * SIDE - E, (j + 0.5) * SIDE - N);
+    N = -(eye.z + O.z);
   if (was !== shut()) {
     was = shut();
     for (const [k, m] of done) if (m) (drop(k), set(k, m));
   }
-  for (const k of done.keys()) {
-    const [i, j] = k.split('_').map(Number);
-    if (away(i, j) < REACH + 160) continue;
-    if (done.get(k)) drop(k);
-    done.delete(k);
+  if (rest > 0) return void rest--;
+  if (clock < at.until && Math.abs(at.E - E) < STEP && Math.abs(at.N - N) < STEP) return;
+  for (const [q, { i, j, key }] of held) {
+    if (away(i, j, E, N) < REACH + 160) continue;
+    if (done.get(key)) drop(key);
+    done.delete(key);
+    held.delete(q);
   }
   const r = Math.ceil(REACH / SIDE),
     I = Math.floor(E / SIDE),
     J = Math.floor(N / SIDE);
-  let best = null,
-    near = REACH;
-  for (let j = J - r; j <= J + r; j++)
-    for (let i = I - r; i <= I + r; i++) {
-      const d = away(i, j);
-      if (d < near && !done.has(i + '_' + j) && !(wait.get(i + '_' + j) > clock)) [near, best] = [d, [i, j]];
+  let i = 0,
+    j = 0,
+    near = REACH,
+    until = Infinity;
+  for (let v = J - r; v <= J + r; v++)
+    for (let u = I - r; u <= I + r; u++) {
+      const d = away(u, v, E, N),
+        q = id(u, v);
+      if (d >= REACH || held.has(q)) continue;
+      const w = wait.get(q);
+      if (w > clock) until = Math.min(until, w);
+      else if (d < near) ((near = d), (i = u), (j = v));
     }
-  if (!best) return;
-  const [i, j] = best,
-    key = i + '_' + j,
+  if (near === REACH) {
+    ((at.E = E), (at.N = N), (at.until = until));
+    return;
+  }
+  at.until = 0;
+  const key = i + '_' + j,
     e = i * SIDE,
     n = j * SIDE;
-  if (old(e, n) || old(e + SIDE, n + SIDE)) return void done.set(key, null);
-  if (!known(e - 20, n - 20) || !known(e + SIDE + 20, n + SIDE + 20) || !land.ready(...sc(e + SIDE / 2, n + SIDE / 2))) return;
+  if (old(e, n) || old(e + SIDE, n + SIDE)) return void keep(i, j, key, null);
+  if (!known(e - 20, n - 20) || !known(e + SIDE + 20, n + SIDE + 20) || !land.ready(...sc(e + SIDE / 2, n + SIDE / 2)))
+    return void (rest = 5);
   // the beach of a place: once the place is complete, with its trees and boats
   const mine = [];
   for (let v = 0; v < 5; v++) for (let u = 0; u < 5; u++) mine.push([e + ((u + 0.5) * SIDE) / 5, n + ((v + 0.5) * SIDE) / 5]); // prettier-ignore
-  if (mine.some((q) => guests(...q)) && !stands(...sc(e + SIDE / 2, n + SIDE / 2), 1000)) return void wait.set(key, clock + 1); // prettier-ignore
+  if (mine.some((q) => guests(...q)) && !stands(...sc(e + SIDE / 2, n + SIDE / 2), 1000)) return void wait.set(id(i, j), clock + 1); // prettier-ignore
   const made = lay(i, j, w);
-  done.set(key, made);
+  keep(i, j, key, made);
   if (made) set(key, made);
 }
