@@ -1,5 +1,5 @@
 // What the traffic costs the page itself, in milliseconds of JavaScript for every picture, without drawing any (this machine has no graphics card).
-//   node tools/dev/drive/ms.cjs CHECKOUT [--at E,N in metres] [--hour 18] [--go walk|drive|stand|glide] [--n 900 pictures] [--slim] [--top 25] [--lines 'update js/traffic.js'] [--slow 1]
+//   node tools/dev/drive/ms.cjs CHECKOUT [--at E,N in metres] [--hour 18] [--go walk|drive|stand|glide] [--n 900 pictures] [--slim] [--top 25] [--lines 'update js/traffic.js'] [--garbage] [--slow 1]
 // Says the middle, the mean and the slowest hundredth of a picture's traffic, of everything together, and which functions it went to (own time,
 // from the browser's profiler, files js/traffic* and js/play/{around,vehicles}.js). The same number of pictures before and after a change; the
 // machine must be idle, three runs where they waver.
@@ -122,6 +122,27 @@ const { chromium } = require('playwright'),
       [n, opt('go', 'walk')],
     );
   await run(); // the compiler has seen it all
+  // --garbage: who makes what the sweeper has to clear away, KB a picture, everything the page allocates (its own numbers waver by a tenth)
+  if (a.includes('--garbage')) {
+    await cdp.send('HeapProfiler.enable');
+    await cdp.send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); // prettier-ignore
+    await run();
+    const { profile } = await cdp.send('HeapProfiler.stopSampling'),
+      m = new Map(),
+      // what the browser's own functions make goes to whoever has called them
+      go = (q, by = '') => {
+        const f = q.callFrame,
+          k = `${f.functionName || '(nameless)'} ${f.url.replace(/.*?\/(js|tools|lib)\//, '$1/').replace(/\?.*/, '')}:${f.lineNumber + 1}`,
+          to = f.url || !by ? k : by;
+        m.set(to, (m.get(to) || 0) + q.selfSize);
+        q.children.forEach((c) => go(c, to));
+      };
+    go(profile.head);
+    const l = [...m].sort((x, y) => y[1] - x[1]);
+    console.log('garbage and what is kept, KB a picture:', (l.reduce((s, q) => s + q[1], 0) / 1024 / n).toFixed(1));
+    for (const [k, t] of l.slice(0, +opt('top', 25))) console.log((t / 1024 / n).toFixed(2), k);
+    return void (await b.close());
+  }
   await cdp.send('Profiler.start');
   console.log(JSON.stringify(await run()));
   const { profile } = await cdp.send('Profiler.stop'),

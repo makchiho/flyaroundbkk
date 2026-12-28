@@ -92,8 +92,8 @@ export function build(P) {
       g.ink('bamboo', 0x8f7d4c, { age: 0.55 });
       if (g.fine) for (let i = 0; i < 9; i++) g.tube([[x0, y - 0.19, z - w / 2 + 0.25 + i * 0.51, 0.09], [x1 + 0.25, y - 0.19, z - w / 2 + 0.25 + i * 0.51, 0.09]], 6); // prettier-ignore
       if (g.close)
-        // the knots of the cane on every second one: they cost forty rings each
-        for (let x = x0 + 0.05, i = 0; x < x1; x += 0.115, i++) g.tube([[x, y - 0.035, z - w / 2 - 0.06, 0.035], [x, y - 0.035, z + w / 2 + 0.06, 0.035]], 4, i % 2 ? { smooth: 0.5 } : {}); // prettier-ignore
+        // on a phone knots on every second cane only: they cost forty rings each
+        for (let x = x0 + 0.05, i = 0; x < x1; x += 0.115, i++) g.tube([[x, y - 0.035, z - w / 2 - 0.06, 0.035], [x, y - 0.035, z + w / 2 + 0.06, 0.035]], g.thrift ? 4 : 5, g.thrift && i % 2 ? { smooth: 0.5 } : {}); // prettier-ignore
       else g.box((x0 + x1) / 2, y - 0.04, z, l, 0.04, w + 0.1);
       // the gangway from the quay
       g.ink('teak', 0x8d7648, { age: 0.4 }).beam([EDGE - 0.4, QUAY + 0.05, z], [EDGE + 0.9, y + 0.05, z], 1.8, 0.05);

@@ -11,9 +11,9 @@ import * as stones from './stones.js';
 import * as patch from './patch.js';
 import { OLD } from '../border.js';
 import { loadSoil, soil, earthAt, stoneAt } from './soil.js';
-import { select, sight, UNIT } from './quadtree.js';
+import { select, sight, waters, UNIT } from './quadtree.js';
 import { coarse, begin, stat as measured } from './coarse.js';
-import { STEPS, corners as cornersOf } from './squares.js';
+import { STEPS, quarter, corners as cornersOf } from './squares.js';
 import { WEST, SOUTH } from './height.js';
 import { LAND_VS, LAND_FS, LAND_DEPTH, NEAR, FAR, DRY, GENTLE, TROD, DIVING, UNSOAKED } from '../shade/land.js';
 import { COMMON } from '../shade/common.js';
@@ -138,9 +138,10 @@ export async function init(ctx) {
   stones.init({ E, own, phone });
   patch.init({ E, own, phone, mirror });
   grid ??= mesh();
-  skin = list(200);
-  flat = list(MOST, mesh(2));
-  open = list(400, { p: grid.p, i: new THREE.BufferAttribute(new Uint16Array(cornersOf(8)), 1) });
+  const few = (I) => ({ p: grid.p, i: new THREE.BufferAttribute(new Uint16Array(I), 1) });
+  skin = list(800, few(quarter(1)));
+  flat = list(MOST, few(quarter(2)));
+  open = list(400, few(cornersOf(8)));
   sea.init({ E, G, own, phone }, [skin, flat, open]);
   forest.init({ E, own, phone, ask: stream.spare });
   land.on = true;
@@ -277,7 +278,7 @@ export function draw({ camera }) {
     w = [skin, flat, open].map((s) => s.attributes.iP.array),
     m = [0, 0, 0];
   drawn = true;
-  begin(E.Q.keen ? 1e9 : Math.min(6, 0.3 + 0.025 * (t - (before ?? t))));
+  begin(E.Q.keen ? 1e9 : Math.min(6, 0.15 + 0.015 * (t - (before ?? t))));
   before = t;
   ask(BEYOND);
   rains();
@@ -320,8 +321,19 @@ export function draw({ camera }) {
       ask(p);
       if (p < BEYOND && !there_[p]) p = ELSE[p].find((q) => there_[q]) ?? BEYOND;
     }
-    const far = d > 450 && !(wet & 8) && m[2] < 400 ? 2 : l < 2 && m[0] < 200 ? 0 : 1;
-    if (wet & 1 && m[1] < MOST) w[far].set([x, z, s, l], m[far]++ * 4);
+    if (wet & 1) {
+      // open sea in whole squares, else by quarters, and only those with water in them: fine where waves lift it, js/shade/land-water.js
+      if (d > 420 && !(wet & 8) && m[2] < 400) w[2].set([x, z, s, 8], m[2]++ * 4);
+      else
+        for (let q = 0, h = s / 2; q < 4; q++) {
+          const a = x + (q & 1) * h,
+            b = z - (q >> 1) * h,
+            is = waters(a + O.x, -b - O.z, h);
+          if (!(is & 1) || !sees(a, lo, b - h, a + h, hi, b)) continue;
+          const far = +!(is & 16 && Math.hypot(out(e.x, a, a + h), out(e.z, b - h, b), up) < 420 && m[0] < 800);
+          if (m[far] < (far ? MOST : 800)) w[far].set([x, z, s, q + 4 * far], m[far]++ * 4);
+        }
+    }
     if ((wet & 3) === 1 && (e.y > 0 || Math.hypot(out(e.x, x, x + s), out(e.z, z - s, z)) > 400)) return; // the deep sea hides its bed, but not from a diver
     let by = coarse(x, z, s, l, r, d, e.y);
     if (by < 0) by = rise >= 0 && rise < 0.005 * d && d > 150 ? 1 : 0; // not measured yet: what is lost by it is about an eighth of the rise
@@ -352,7 +364,7 @@ export function draw({ camera }) {
   stat.kinds = TEXT.map((_, p) => k.slice(p * many, p * many + many).reduce((a, b) => a + b));
   stat.steps = STEPS.map((_, i) => k.reduce((a, n, q) => a + (q % many === i ? n : 0), 0));
   stat.wet = m[0] + m[1] + m[2];
-  stat.sea = m[0] * 2048 + m[1] * 512 + (m[2] * open.index.count) / 3;
+  stat.sea = m[0] * 512 + m[1] * 128 + (m[2] * open.index.count) / 3;
   stat.tris = stat.sea + k.reduce((sum, n, i) => sum + (n * thin[i % many].i.count) / 3, 0);
   stat.measured = measured;
   Object.assign(stat, { plants: plants.stat.tris, trees: forest.stat.trees, crowns: forest.stat.crowns });

@@ -124,7 +124,7 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
 - Under a low bridge the ground is only ever cut down (js/cut.js, pieces with a kind below 0)
 - `pilot()` in tools/dev/drive/stage.js drives by itself: ten minutes from Doi Suthep in one go went 5.4 km without leaving the road, route 1095 through Pai 5.9 km
   (scooter in rain 5.2), an Isan village at 103.4560,14.9280 5.0 km (`cls: 6` for village lanes), Yaowarat 1.8 to 1.9 km in dense traffic. It cuts bends, so it
-  touches railings and oncoming cars that wait for it; that is the pilot, not the road. With `route: line` (from `desk.route`) and `ri` it follows the planner
+  touches railings; oncoming cars go to the edge for it (`gives()` in js/traffic/sim.js, tools/test/oncoming.mjs). With `route: line` (from `desk.route`) and `ri` it follows the planner
 - Piers of elevated roads and railways: js/piers.js says where each stands, once, for the picture (js/worker.js) and the boxes (js/play/cells.js). Order: single in the
   middle, single up to 7 m beside it with an arm (so it finds the median), for rails a slim one (1.3 x 2.2 m) in a narrow median, and only then two legs with a beam.
   Tracks less than 7.6 m apart share one row; the westernmost builds it. tools/test/piers.mjs counts how they stand (five tiles, across cells) and fails above 10 %
@@ -291,6 +291,10 @@ js/engine.js: `early` of a cell, five lines (pose(), the shadow of a deck, where
 - From `people`: they jump aside by themselves, from `play.ride.size`; merged, never tried together
 - For `online`: done. Their boxes carry `player` and `hit(h)`; we take the `player` way first, so a push is sent once
 - For `hud`: the garage pane reads `play.vehicles.list` and calls `bring(id)`
+- Speed (docs/thailand/fast/drive.md has the numbers): whatever js/traffic keeps by the thousand (vehicle, way, lane, street) gets ALL its fields where it is
+  made, numbers with a fraction started with 0.5. A field added later on makes the browser throw away the compiled step. `tools/dev/drive/ms-sim.mjs` says what
+  a step costs and prints a sum that must stay the same unless the driving itself was meant to change; `ms.cjs` measures it in the page, `tris.cjs` counts triangles
+- Streets come in bit by bit (`stream()` in js/traffic.js): `coming`, then `knot()`, then what is closed, then the parked ones; a jump does it all at once
 
 ## The next steps
 1. Somebody holds the keys on a real computer with sound: weight, camera, engines, frame time
