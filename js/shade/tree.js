@@ -160,7 +160,8 @@ void main() {
   float d = length(o + vec3(0., iA.z * .5, 0.) - uEye), cr = uSize[int(uSlot)].x * k * w;
   // when the eye is inside a crown, the leaves around it give way so that one can see out
   vec3 e = (uEye - o - vec3(0., iA.z * .58, 0.)) / vec3(cr, iA.z * .5, cr);
-  vOpen = .35 + 1.6 * cr * smoothstep(1.05, .6, length(e));
+  // (not the ferns on the limbs, js/tree/broadleaf.js: they hide nothing)
+  vOpen = .35 + (aK.z > .02 && aK.z < .08 ? 0. : 1.6 * cr * smoothstep(1.05, .6, length(e)));
   mat3 R = mat3(q, 0., -r, 0., 1., 0., r, 0., q);
   // on a wall, a roof or a trunk made by hand (js/trees.js turns such a tree twenty times more) there is nothing for roots to run over
   float up = step(100., iA.w), stem = .03 * uSize[int(uSlot)].y, low = 1. - smoothstep(.9, 1.5, position.y), out0 = length(position.xz);

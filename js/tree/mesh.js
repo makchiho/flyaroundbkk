@@ -247,7 +247,7 @@ export class Mesh {
     const m = mul(add(add(q.p[0], q.p[1]), add(q.p[2], q.p[3])), 0.25),
       L = this.light(m, q.N, 0),
       b = this.p.length / 3;
-    q.p.forEach((v, i) => this.vert(v, q.Ns?.[i] || q.N, q.uv[i], L, q.tone, q.flex, 0, q.dry || 0, q.rank ?? 1));
+    q.p.forEach((v, i) => this.vert(v, q.Ns?.[i] || q.N, q.uv[i], L, q.tone, q.flex, q.kind || 0, q.dry || 0, q.rank ?? 1));
     this.I.push(b, b + 1, b + 2, b, b + 2, b + 3);
   }
   done() {
