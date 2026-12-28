@@ -3,7 +3,7 @@
 // again. js/sound/hall.js starts them on a footfall. All tunes are made up here. Entries as in wild.js.
 import { add, addLoop, filter, hz, modes, white } from '../dsp.js';
 import { BAND } from '../../play/radio/inst.js';
-import { GHOSTS, TIME } from './pace.js';
+import { CANDLES, GHOSTS, TIME } from './pace.js';
 import { pitch, pong, STEPS, tup } from './north.js';
 const { floor, exp, pow } = Math;
 // [step of the five notes, beats], null is a breath
@@ -126,6 +126,25 @@ export const dances = {
         for (let i = 0; i < 5; i++) hit(can(r.to(360, 620), r.to(0.3, 0.8)), b + r.to(0.1, 1.1), 0.16);
         for (let i = 0; i < 3; i++) hit(tin(sr, r, r.to(0.3, 0.7)), b + r.to(0, 0.2), 0.1);
       }
+    } }) },
+  // the candles of Ubon: three long drums and the small cymbals before a wagon, slow; the deep one falls with the left foot. Two troupes, so that
+  // the next wagon does not play the very same
+  'dance.candles': { ...all, n: 2, level: -24, ref: 6, reach: 200, make: (sr, r, k) =>
+    piece(sr, r, CANDLES, { drums(hit, bar) {
+      const f = k ? 88 : 94, call = bar % 4 === 3;
+      hit(pong(sr, f, 1), 0, 0.55);
+      if (bar % 2 === 0) hit(gong(sr, r, k ? 110 : 98), 0, 0.26);
+      hit(tup(sr, r, 176, 0.8), 1, 0.3);
+      hit(pong(sr, f, 0.8), 1.5, 0.34);
+      hit(pong(sr, f * 1.5, 0.9), 2, 0.42);
+      hit(tup(sr, r, 176, 0.8), 3, 0.3);
+      if (bar % 2 !== k) hit(pong(sr, f * 1.5, 0.6), 2.5, 0.26);
+      if (call) for (const b of [3, 3.33, 3.67]) hit(pong(sr, f * 1.5, 0.6 + 0.08 * b), b, 0.32);
+      else hit(pong(sr, f, 0.6), 3.5, 0.24);
+      // the cymbals ring on the one and are held on the other
+      for (const b of [0, 2]) hit(ching(sr), b, 0.06);
+      for (const b of [1, 3]) hit(ching(sr, true), b, 0.07);
+      hit(chap(sr, r), 2, 0.09);
     } }) },
   // fingernails: the long drum and the gongs walk, two and two, and the salo sings over them
   'dance.lep': { ...all, make: (sr, r) =>

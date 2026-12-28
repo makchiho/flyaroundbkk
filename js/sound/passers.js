@@ -1,7 +1,7 @@
 // What passes by or stands along the road and makes a noise of its own: the trains, ships and aeroplanes of the timetable (js/th/transit/)
 // and the stands, shops and pumps (js/th/roadside/, through hooks.stalls). js/mod/sound.js calls these a few times a second.
 //   new Passers(desk, toCountry, toScene)   .look(ear, t, passing)  twice a second: who is near     .move(dt)  in between: they go on
-//   new Stands(desk)                        .look(ear, stalls)      .call(t0, t1)
+//   new Stands(desk)                        .look(ear, stalls, on foot?)      .call(t0, t1)
 import { strikes } from './standing.js';
 const { min, max, hypot, floor, abs } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x));
@@ -152,14 +152,18 @@ const TRADE = {
   drinks: { do: ['bottles', 17, 0.6] }, bottles: { do: ['bottles', 26, 0.5] }, clothes: { do: ['vendor.call', 47, 0.6] }, shop: { on: ['aircon', 0.8], do: ['shop.door', 38, 0.7] }, taxi: { do: ['talk.man', 14, 0.6] },
   coffee: { do: ['bottles', 21, 0.4] }, porridge: { on: ['pot.simmer', 1], do: ['ladle.pot', 11, 0.8] }, dough: { on: ['fry', 0.9], do: ['wok.clank', 19, 0.3] }, oldcoffee: { on: ['radio.news', 1], do: ['glass.stir', 9, 0.9] }, trinkets: { do: ['talk.woman', 25, 0.6] },
 };
+// how a cart makes itself known to somebody who comes by on foot, from so many metres on: the noodle cook beats two pieces of bamboo
+const HAIL = { noodle: ['bamboo.clack', 32, 2.6] },
+  AGAIN = 240; // seconds until the same cart does it once more
 const keyOf = (s) => s.id + s.sells; // a cart can have another trade in the morning
 export class Stands {
   constructor(desk) {
-    Object.assign(this, { desk, on: new Map(), busy: [] });
+    Object.assign(this, { desk, on: new Map(), busy: [], hailed: new Map(), quiet: 0 });
   }
-  look(ear, stalls) {
+  look(ear, stalls, afoot = false) {
     const all = (stalls?.near(ear.x, ear.z, 42) ?? []).filter((s) => TRADE[s.sells] && abs(ear.y - s.y) < 60 && stalls.isOpen(s));
     this.busy = all.filter((s) => TRADE[s.sells].do).slice(0, 6);
+    if (afoot) this.hail(ear, all);
     // two pans at a time are plenty
     const steady = all.filter((s) => TRADE[s.sells].on).slice(0, 2);
     for (const s of steady) {
@@ -173,6 +177,19 @@ export class Stands {
         l.stop(1);
         this.on.delete(id);
       }
+  }
+  hail(ear, all) {
+    const now = this.desk.ctx.currentTime;
+    for (const s of all) {
+      const [name, far, gain] = HAIL[s.sells] ?? [];
+      if (!name || now < this.quiet || hypot(s.x - ear.x, s.z - ear.z) > far || now - (this.hailed.get(s.id) ?? -1e9) < AGAIN)
+        continue;
+      this.hailed.set(s.id, now);
+      this.quiet = now + 25;
+      // they look up first; and once more, for whoever has not noticed
+      for (const [k, delay] of [2.5, 6.2].entries())
+        this.desk.shot(name, { x: s.x, y: s.y + 1.2, z: s.z, gain, k: k + (floor(abs(s.x)) & 1), delay, patience: 3 });
+    }
   }
   call(t0, t1) {
     for (const s of this.busy) {
