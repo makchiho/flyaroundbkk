@@ -1,5 +1,5 @@
 // What the traffic costs the page itself, in milliseconds of JavaScript for every picture, without drawing any (this machine has no graphics card).
-//   node tools/dev/drive/ms.cjs CHECKOUT [--at E,N in metres] [--hour 18] [--go walk|drive|stand|glide] [--n 900 pictures] [--slim] [--top 25] [--slow 1]
+//   node tools/dev/drive/ms.cjs CHECKOUT [--at E,N in metres] [--hour 18] [--go walk|drive|stand|glide] [--n 900 pictures] [--slim] [--top 25] [--lines 'update js/traffic.js'] [--slow 1]
 // Says the middle, the mean and the slowest hundredth of a picture's traffic, of everything together, and which functions it went to (own time,
 // from the browser's profiler, files js/traffic* and js/play/{around,vehicles}.js). The same number of pictures before and after a change; the
 // machine must be idle, three runs where they waver.
@@ -137,6 +137,14 @@ const { chromium } = require('playwright'),
           ? `. ${f.functionName} ${file}:${f.lineNumber + 1}`
           : '';
     if (k) self.set(k, (self.get(k) || 0) + (dt.get(q.id) || 0));
+  }
+  // --lines 'update js/traffic.js': where in it
+  if (opt('lines')) {
+    const L = new Map();
+    for (const q of profile.nodes)
+      if (opt('lines') === `${q.callFrame.functionName} ${q.callFrame.url.replace(/.*?\/js\//, 'js/').replace(/\?.*/, '')}`)
+        for (const t of q.positionTicks || []) L.set(t.line, (L.get(t.line) || 0) + t.ticks);
+    for (const [k, t] of [...L].sort((a, b) => b[1] - a[1]).slice(0, 24)) console.log('line', k, ((t * 0.2) / n).toFixed(3));
   }
   const l = [...self].sort((a, b) => b[1] - a[1]);
   console.log('own time, ms a picture:', (l.reduce((s, q) => s + q[1], 0) / 1000 / n).toFixed(2));
