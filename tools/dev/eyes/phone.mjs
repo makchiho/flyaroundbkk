@@ -2,12 +2,14 @@
 //   node tools/dev/eyes/phone.mjs CHECKOUT|work/dist-NAME NAME [side] [--port 8899] [--query "at=..."]     stays open; then, as often as you like:
 //   curl -s localhost:8899 -d '["tap #id", "tap 195,400", "down 1 80,520", "move 1 80,470", "run 3", "up 1", "shot"]'      -> what happened, one line each
 //   tap: a finger for 0.1 s on a css selector, on "text=..." or on a point. down / move / up FINGER x,y: a thumb that stays. run S: so many seconds of the
-//   game. shot: $THAI/shots/NAME-n.png. js CODE: what it returns. small: buttons under 44 points, or lying over each other. quit
+//   game. shot: $THAI/shots/NAME-n.png. js CODE: what it returns. small: buttons under 44 points, or lying over each other.
+//   reload: closed and opened again. turn: upright or on its side. call S: a call of S seconds. quit
 // The game stands still between two calls. It is told thirty pictures a second, and only the last ones before a shot are drawn, so nothing here says how
 // smoothly it goes on a real phone. What the page does by its own timers (a hint that fades) goes by the real clock.
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
+let side = process.argv[4] === 'side'; // held upright or on its side
 const require = createRequire((process.env.NODE_PATH || execSync('npm root -g').toString().trim()) + '/x.js'),
   { chromium, devices } = require('playwright'),
   S = process.env.THAI || process.env.HOME + '/thai',
@@ -15,7 +17,6 @@ const require = createRequire((process.env.NODE_PATH || execSync('npm root -g').
   a = process.argv.slice(2),
   opt = (k, d) => (a.includes('--' + k) ? a[a.indexOf('--' + k) + 1] : d),
   [co, name] = a,
-  side = a[2] === 'side',
   port = +opt('port', 8899),
   t0 = Date.now(),
   sec = () => ((Date.now() - t0) / 1000).toFixed(0) + 's';
@@ -145,6 +146,22 @@ async function one(cmd) {
   }
   // somebody closes the page and opens it again: what is kept is kept
   if (what === 'reload') return (await p.reload({ waitUntil: 'commit' }), await onShow(), state());
+  // the phone is turned in the hand
+  if (what === 'turn') {
+    side = !side;
+    await p.setViewportSize(devices[side ? 'iPhone 14 landscape' : 'iPhone 14'].viewport);
+    return (await go(0.5), side ? 'on its side' : 'upright');
+  }
+  // a call comes in with the fingers on the glass, and lasts so many seconds: they are lifted unseen, and the page is hidden until it is over
+  if (what === 'call') {
+    const hide = (yes) => p.evaluate((yes) => { for (const [k, v] of [['hidden', yes], ['visibilityState', yes ? 'hidden' : 'visible']]) Object.defineProperty(document, k, { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); window.dispatchEvent(new Event(yes ? 'blur' : 'focus')); }, yes); // prettier-ignore
+    if (Object.keys(fingers).length) await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    for (const k in fingers) delete fingers[k];
+    await hide(true);
+    await p.waitForTimeout(+rest * 1000);
+    await hide(false);
+    return (await go(0.1), state());
+  }
   if (what === 'type') return (await p.keyboard.type(rest), 'typed');
   if (what === 'js') return JSON.stringify(await p.evaluate((c) => (0, eval)(`(async()=>{${c}})()`), rest));
   if (what === 'shot') {

@@ -109,6 +109,7 @@ export function photo({ E, C }, { where, done, taken }) {
     const c = E.renderer.domElement;
     // the picture only exists right after it has been drawn: the same moment has to copy it
     E.frame(0.001, C.t, C.d);
+    play.tell('snapped');
     const w = where(),
       place = own(w.road) || own(w.district) || 'Thailand',
       under = [own(w.district), own(w.province)].filter((x) => x && x !== place).join(', '),

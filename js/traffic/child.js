@@ -45,7 +45,7 @@ vec3 childs(vec3 skin, vec2 q, float side, float fr, float px, vec3 told, float 
   // a mouth that smiles a little; open, it is dark, with the upper teeth in it
   float x = q.x / (.0185 - .0025 * open), arch = max(1. - x * x, 0.), y = q.y - 1.5165 - .0040 * x * x, dn = (.0012 + .0135 * open) * arch, w = px * .8 + .0004;
   float lips = ink(max(y - .0036 * arch * (1. - .3 * exp(-x * x * 30.)), -dn - .0044 * arch - y), w + .0006);
-  skin = mix(skin, skin * vec3(.96, .52, .50), fr * lips * .8);
+  skin = mix(skin, skin * vec3(.96, .52, .50), fr * lips * .8 * smoothstep(1., .9, abs(x)));
   float in_ = fr * ink(max(y - .0004, -dn - y), w) * step(abs(x), 1.);
   vec3 deep = mix(vec3(.085, .018, .016), vec3(.30, .075, .07), smoothstep(-.005, -.012, y));
   deep = mix(deep, vec3(.50, .47, .43), ink(max(-y - .0012 - .0026 * open, abs(x) - .86), w));

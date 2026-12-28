@@ -27,6 +27,6 @@ rooms() { # as it goes out: no open world
 case ${1:-all} in server | all) server open 8792 & server full 8793 & server halls 8795 & server rooms 8797 & server closing 8798 & ;; esac
 case ${1:-all} in pages | all) pages "" "$2" & [ -n "$2" ] || rooms & ;; esac
 wait # those above measure times to the hundredth of a second; the sums below would take the processor from them
-case ${1:-all} in node | all) for t in words crash pace evening track bodies same aboard apart gone stride gate; do say $t node tools/test/online-$t.mjs & done; say map node tools/test/online-same.mjs map & ;; esac
+case ${1:-all} in node | all) for t in words names crash pace evening track bodies same aboard apart gone stride gate; do say $t node tools/test/online-$t.mjs & done; say map node tools/test/online-same.mjs map & ;; esac
 wait
 ! grep -q ^FAILED "$L/all"

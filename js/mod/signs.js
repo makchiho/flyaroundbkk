@@ -3,7 +3,7 @@
 // props. The painted part of each front (js/shade/low.js) uses the same layout sums, so the pieces land where the wall expects them.
 import * as THREE from 'three';
 import { G, GX, GY, S, Q, alt, renderer } from '../engine.js';
-import { hooks, later, spent, unseen } from '../hooks.js';
+import { hooks, later, spent, unseen, from } from '../hooks.js';
 import { O } from '../land/frame.js';
 import { land } from '../land/index.js';
 import { cutLand } from '../cut.js';
@@ -11,6 +11,7 @@ import { Props, model, PROP_VS } from '../props.js';
 import { Pack } from '../pack.js';
 import { inHero } from '../extras/ground.js';
 import { OPENING, TURN } from '../shade/opening.js';
+import { CLOSED } from '../traffic/closed.js';
 import { lay, unitKey, rnd, isShop, isFront, upperStyle, owner, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
 import { read, readPoly, form, seedOf, shops, REAR, DINE, S0, S1, S2, S5 } from '../th/houses/rules.js';
 import { fonts, signJobs, roomJobs } from './shopart.js';
@@ -65,7 +66,8 @@ const few = (c) => {
       jobs[i]();
     }),
     () => {
-      for (let i = 0; i < WIDES; i++) c.drawImage(one.canvas, ...[...spot(i), WIDTH, HIGH].map((q) => q * k), ...at(i), WIDTH, HIGH);
+      for (let i = 0; i < WIDES; i++)
+        c.drawImage(one.canvas, ...[...spot(i), WIDTH, HIGH].map((q) => q * k), ...at(i), WIDTH, HIGH);
       one.canvas.width = one.canvas.height = 0;
     },
     ...signJobs(c).slice(WIDES),
@@ -698,7 +700,11 @@ const MODELS = {
       side(p(0.6, 0.14, 0.003), p(0.04, 0.14, 0.003), p(0.04, 0.5, 0.003), p(0.6, 1.05, 0.003));
       b.ink(0xf4f6f6, KIT.plain);
       side(p(0.6, 1.05, 0.004), p(0.04, 0.5, 0.004), p(0.04, 0.58, 0.004), p(0.6, 1.2, 0.004));
-      for (const [z, y, q] of [[0.44, 1.5, 0.05], [0.28, 1.32, 0.035], [0.2, 1.62, 0.06]])
+      for (const [z, y, q] of [
+        [0.44, 1.5, 0.05],
+        [0.28, 1.32, 0.035],
+        [0.2, 1.62, 0.06],
+      ])
         side(p(z + q, y, 0.004), p(z, y - q, 0.004), p(z - q, y, 0.004), p(z, y + q * 1.7, 0.004));
     }
     // at the back the coil, the motor behind slots, the cable
@@ -997,6 +1003,23 @@ const prop = {},
 let far = near;
 
 // ---- what stands where ----
+// The streets of bars and rooms to let (Khao San Road; Bangla Road is built by hand): every house along them has its upright signs, lit until late
+const BARS = CLOSED.filter((c) => c.id === 'khaosan').map((c) => c.line);
+const inBars = (x, z) => {
+  const E = x + O.x,
+    N = -(z + O.z);
+  return BARS.some((L) => {
+    if (Math.hypot(L[0] - E, L[1] - N) > 700) return false;
+    for (let i = 2; i < L.length; i += 2) {
+      const ex = L[i] - L[i - 2],
+        ey = L[i + 1] - L[i - 1],
+        t = Math.max(0, Math.min(1, ((E - L[i - 2]) * ex + (N - L[i - 1]) * ey) / (ex * ex + ey * ey)));
+      if (Math.hypot(L[i - 2] + ex * t - E, L[i - 1] + ey * t - N) < 17) return true;
+    }
+    return false;
+  });
+};
+const NIGHTS = [15, 8, 0, 15, 3, 10, 9, 15, 11, 4, 0, 8]; // bar, rooms, massage, hotel, seafood, coffee, tailor, karaoke in TALL of shopart.js
 const nearYaowarat = (x, z) => YAOWARAT.some(([a, b]) => Math.hypot(a - x, b + z) < 75);
 // Every low building of a cell: { x, z, L, W, c, n } or its walls; H: height of the wall, hr: rise of the roof, k, st: kind and style
 // (js/th/houses/rules.js), y: height of its floor, front(face): does this wall look on to the street?
@@ -1227,6 +1250,7 @@ function dressWall(r, b, w, out) {
   const K0 = unitKey(b.s, l, face, 0);
   if (street_ && H > 5.5 && l > 3.2 && rnd(K0, 31) < 0.42)
     put('ledge', 0, g + 0.13, 0, l, 0.13, 0.55 + rnd(K0, 32) * 0.7, 0, pick(COLORS.concrete, rnd(K0, 33)), 0);
+  const bars = street_ && H > 3.9 && inBars(x, z);
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) * bw - l / 2,
       key = unitKey(b.s, l, face, i),
@@ -1238,6 +1262,13 @@ function dressWall(r, b, w, out) {
       paint = PAINT[Math.floor(R(1) * 13)].map((c) => c * (0.82 + 0.2 * R(2)));
     const top = Math.min(2.95, g - 0.45),
       free = kerb > 0.4;
+    if (bars)
+      for (let q = 0, y = Math.max(2.9, Math.min(g, 3.6)) + R(110) * 0.5; q < 3 && y + 1.6 < H + 1.2; q++) {
+        const h = Math.min(H + 1.2 - y, 2 + R(111 + q) * 2.2);
+        if (q < 1 || R(114 + q) < 0.6)
+          put('sign', u - bw / 2 + 0.2 + (q & 1) * 0.5, y, 0, 1.2, h / 4, Math.max(0.62, h / 4), NIGHTS[Math.floor(R(117 + q) * 12)] + 32, W1, 0.13 + 0.8 * R(120 + q)); // prettier-ignore
+        y += h + 0.25;
+      }
     // over the shop door
     if (street_ && g > 3.4 && sells) {
       let ty = Math.floor(own(22) * 16);
@@ -1246,7 +1277,7 @@ function dressWall(r, b, w, out) {
       const deep = Math.min(1.1 + R(40) * 1.1, Math.max(0.8, kerb + 0.5));
       if (R(41) < 0.36) put('awning', u, top - 0.42, 0.02, bw - 0.12, 1, deep, 0, pick(COLORS.canvas, R(42)), R(43));
       else if (R(41) < 0.5) put('leanto', u, top - 0.36, 0.02, bw - 0.02, 1, deep, 0, pick(COLORS.tin, R(42)), R(43));
-      if (first < 0 && R(44) < (cls < 4 ? 0.4 : 0.22) && H > 7.5) {
+      if (!bars && first < 0 && R(44) < (cls < 4 ? 0.4 : 0.22) && H > 7.5) {
         // upright sign at the party wall, its kind matched to the shop below
         const h = Math.min(H - g - 0.6, 2.2 + R(45) * 2.4),
           sh = Math.floor(R(22) * 16),
@@ -1547,7 +1578,8 @@ function dressHouse(r, b, out) {
     }
     if (beach || R(i) > 0.34 || blocked(r, b, w.x + w.nx * 1.2, w.z + w.nz * 1.2)) return;
     // on the piece of wall between two windows, each in the middle of its bay
-    const u = bays > 1 ? ((1 + Math.floor(R(i + 5) * (bays - 1))) / bays - 0.5) * w.l : (R(i + 5) < 0.5 ? -1 : 1) * (w.l / 2 - 0.6),
+    const u =
+        bays > 1 ? ((1 + Math.floor(R(i + 5) * (bays - 1))) / bays - 0.5) * w.l : (R(i + 5) < 0.5 ? -1 : 1) * (w.l / 2 - 0.6),
       yaw = Math.atan2(w.nx, w.nz),
       x = w.x + w.nz * u,
       z = w.z - w.nx * u;
@@ -1828,12 +1860,15 @@ export async function init(ctx) {
     known.delete(cell.key);
   });
 }
+// What is near takes turns with the streets instead of waiting behind all of them: on a slow phone the signs of Yaowarat came after 37 seconds
+const soon = (off, f) => (off < 300 ? from('th:signs~', () => later(f)) : later(f));
 // dress the chunks near the eye, undress the ones left behind
 export function update(dt, eye) {
   since += dt;
   if (since < 0.25 && !still) return;
   since = 0;
-  const reach = alt() > 900 ? 0 : Math.max(far, 950 * (far / near));
+  const reach = alt() > 900 ? 0 : Math.max(far, 950 * (far / near)),
+    want = [];
   for (const r of known.values()) {
     const x0 = GX + r.cell.cx * S,
       z1 = -(GY + r.cell.cy * S),
@@ -1854,7 +1889,7 @@ export function update(dt, eye) {
         r.busy = false;
       };
       if (!still) {
-        later(go);
+        soon(d, go);
         continue;
       }
       go();
@@ -1868,7 +1903,9 @@ export function update(dt, eye) {
       if (r.done[i] || off > reach) continue;
       r.done[i] = 1;
       if (still) dress(r, i);
-      else later(() => r.done && dress(r, i));
+      else want.push([off, () => r.done && dress(r, i)]);
     }
   }
+  want.sort((a, b) => a[0] - b[0]);
+  for (const [off, f] of want) soon(off, f);
 }

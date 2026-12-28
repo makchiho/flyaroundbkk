@@ -85,9 +85,10 @@ export function leave(o) {
     };
   if (s.y === undefined) s.y = S.water ? (solid.wet(s.x, s.z) ?? 0) : solid.ground(s.x, s.z, (play.me.y ?? 0) + 1).y;
   stands.push(s);
-  // the oldest one far away goes
+  // the oldest one far away goes, but never one of the last three that the player drove
   if (stands.length > MOST) {
-    const i = stands.findIndex((q) => q !== s && hypot(q.x - play.me.x, q.z - play.me.z) > 250);
+    const mine = stands.filter((q) => q.drove).sort((a, b) => b.drove - a.drove).slice(0, 3), // prettier-ignore
+      i = stands.findIndex((q) => q !== s && !q.driven && !mine.includes(q) && hypot(q.x - play.me.x, q.z - play.me.z) > 400);
     if (i >= 0) stands.splice(i, 1);
   }
   return s;
@@ -251,7 +252,7 @@ export function take(ride) {
     });
   } else {
     const h = (v.h + v.rh) / 2;
-    s = leave({ id, x: (v.x + v.rx) / 2, z: -(v.y + v.ry) / 2, y: h + 0.04, a: v.an, pitch: Math.atan((v.h - v.rh) / v.wb), look: lookOf(v) }); // prettier-ignore
+    s = leave({ id, k: id ? undefined : modelIn(v), x: (v.x + v.rx) / 2, z: -(v.y + v.ry) / 2, y: h + 0.04, a: v.an, pitch: Math.atan((v.h - v.rh) / v.wb), look: lookOf(v) }); // prettier-ignore
     s.car = v; // it can go on as if nothing had happened
     s.lights = true;
     Tr.sim.leave(v);
@@ -756,7 +757,10 @@ function draw(show, eye, dt) {
     if (play.mode !== 'map') moor(dt);
   }
   for (const s of stands) {
-    if (s.driven) continue;
+    if (s.driven) {
+      s.drove = performance.now(); // see leave()
+      continue;
+    }
     const d = (s.x - eye.x) ** 2 + (s.z - eye.z) ** 2;
     if (d > 480 ** 2) continue;
     const { colour, variant, tone, seed } = s.look;
