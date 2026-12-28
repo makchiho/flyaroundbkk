@@ -5,7 +5,8 @@ import { O } from '../../land/frame.js';
 import { land } from '../../land/index.js';
 import { own, tongueOf, metres } from './say.js';
 import { size } from './size.js';
-const { hypot, max, min, abs, round } = Math,
+import { active as falling } from '../descent.js';
+const { hypot, max, min, abs, round, atan2, PI } = Math,
   MOST = 14;
 export class Over {
   constructor(root, camera) {
@@ -56,14 +57,19 @@ export class Over {
           this.from.delete(name);
           console.error('over', name, e.stack || e);
         }
+      // on the way down from the sky a goal would run across the whole picture and its words: it waits until one stands
+      const air = falling();
       for (const o of L) {
+        o.ok = false;
+        if (air && o.kind === 'go') continue;
         const x = o.x ?? o.E - O.x,
           z = o.z ?? -o.N - O.z,
           y = o.y ?? land.at(x, z) + (o.h ?? 2.2),
           X = v[0] * x + v[4] * y + v[8] * z + v[12],
           Y = v[1] * x + v[5] * y + v[9] * z + v[13],
           Z = v[2] * x + v[6] * y + v[10] * z + v[14];
-        o.ok = o.edge = false;
+        o.edge = false;
+        o.arrow = 0;
         o.d = hypot(X, Y, Z);
         if (o.d > (o.far ?? (o.kind === 'go' ? 1e9 : o.kind === 'say' ? 26 : 60))) continue;
         let u = (p[0] * X) / max(0.01, abs(Z)),
@@ -72,10 +78,16 @@ export class Over {
         if (o.kind !== 'go') {
           if (behind || abs(u) > 1.05 || abs(w) > 1.05) continue;
         } else {
-          // behind or beside: at the edge, on the side one has to turn to
+          // behind or beside: at the edge, on the side one has to turn to, an arrow instead of the dot, and the lower the further behind
           if (behind) ((u = u < 0 ? -2 : 2), (w = 0));
           const k = max(abs(u) / 0.92, abs(w) / 0.72);
-          if (k > 1) ((u /= k), (w /= k), (o.edge = true));
+          if (k > 1) {
+            ((u /= k), (w /= k), (o.edge = true));
+            // which way: 0 up, a quarter to the right, a half behind one
+            const turn = behind ? atan2(X, -Z) : abs(u) > abs(w) ? (u < 0 ? -PI : PI) / 2 : atan2(u, w);
+            o.arrow = round((turn * 12) / PI) * 15;
+            if (behind) w = -0.24 * min(1, max(0, (abs(turn) - PI / 2) / (PI / 2)));
+          }
         }
         o.sx = (u * 0.5 + 0.5) * W;
         o.sy = (0.5 - w * 0.5) * H;
@@ -83,9 +95,10 @@ export class Over {
       }
       // a look at the page costs, and the words seldom change
       if (this.look-- <= 0 && L.some((o) => o.ok && o.kind === 'go')) {
-        this.shut = [...this.root.querySelectorAll('.h-task, .h-mini, .h-road, .h-turn.on')]
+        this.shut = [...this.root.querySelectorAll('.h-task, .h-mini, .h-road, .h-turn.on, .h-line.on')]
           .filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
           .map((e) => e.getBoundingClientRect())
+          .filter((r) => r.top < H * 0.45) // a line at the bottom: no goal is pushed out of the picture by it
           .sort((a, b) => a.top - b.top);
         this.look = 20;
       }
@@ -100,6 +113,7 @@ export class Over {
         if (e.note !== note) e.i.textContent = e.note = note;
         const cls = `${o.kind || 'name'}${o.edge ? ' edge' : ''}${o.you ? ' you' : ''} on`;
         if (e.cls !== cls) e.className = e.cls = cls;
+        if (o.edge && e.arrow !== o.arrow) e.style.setProperty('--turn', (e.arrow = o.arrow) + 'deg');
         // a goal at the edge keeps its name inside the picture; it is measured only when its words are new
         if (o.kind === 'go') {
           if (e.sized !== words + note.length) ((e.sized = words + note.length), (e.half = e.offsetWidth / 2 + 6));
