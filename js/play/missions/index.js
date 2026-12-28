@@ -50,6 +50,9 @@ export const story = {
     if (!m || (!again && !book.open(m))) return false;
     if (run) end();
     else world.clear(); // whoever stood about here is wanted on the stage
+    // nothing else is offered while one runs: the word "Begin" goes where it stood
+    for (const q of next) (play.spot('story/' + q.id), drop(q));
+    ((next = []), (story.giver = null));
     const left = !again && book.s.at?.id === id ? book.s.at : null;
     // to its beginning, unless one is there already or it begins in the air
     const p = W.at(m.at);
