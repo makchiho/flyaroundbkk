@@ -26,7 +26,8 @@ const G = 32, // metres: squares by which the pieces of road of a cell are found
 // from[q + 1] }, from the cell's middle
 const beds = new WeakMap(),
   more = new Map(); // what lay() has been given
-let version = 0; // counts what has changed for the map
+let version = 0, // counts what has changed for the map
+  told = 0; // and cells that came or went
 // Where there is no house and no road for 5 km there is no cell either, but a railway may well go through: in those squares it has cells of ours
 const bare = new Map(), // 'cx_cy', as the others
   cellAt = (key) => cells.get(key) ?? bare.get(key);
@@ -81,8 +82,9 @@ function mark(Q, c) {
       if (into(Q, i, E, M)) m += 1 + Math.abs(Math.sin(Q[i] * 1.7 + Q[i + 1] * 2.3 + Q[i + 2] * 5.1 + Q[i + 3] * 3.7 + Q[i + 4] * 4.9 + Q[i + 5] * 7.3 + Q[i + 6])); // prettier-ignore
   return m;
 }
-hooks.cell.push((cell) => cell.wild && version++);
-hooks.drop.push((cell) => cell.wild && version++);
+hooks.cell.push((cell) => (told++, cell.wild && version++));
+hooks.drop.push((cell) => (told++, cell.wild && version++));
+hooks.shift.push(() => told++);
 // Everything in flat arrays: a list for each square, grown one by one, took ten milliseconds in a dense cell
 function sort(cell) {
   let n = 0,
@@ -145,15 +147,29 @@ function sort(cell) {
   const next = from.slice(),
     of = new Uint32Array(from[N * N]);
   each((q, k) => (of[next[q]++] = k));
-  const o = { P, K: K.slice(0, n), from, of };
+  // a road stays with the cell it was given to, however far it runs on over the edge: how far its ground reaches
+  let w = 1e9,
+    e = -1e9,
+    b = 1e9,
+    t = -1e9;
+  for (let i = 0; i < P.length; i += 7) {
+    const R = P[i + 6] + WIDEST;
+    w = Math.min(w, P[i] - R, P[i + 3] - R);
+    e = Math.max(e, P[i] + R, P[i + 3] + R);
+    b = Math.min(b, P[i + 1] - R, P[i + 4] - R);
+    t = Math.max(t, P[i + 1] + R, P[i + 4] + R);
+  }
+  const o = { P, K: K.slice(0, n), from, of, w, e, s: b, n: t };
   beds.set(cell, o);
   return o;
 }
 let best = 0,
   bed = 0;
 function look(cell, x, y, raw) {
-  const { P, K, from, of } = beds.get(cell) || sort(cell),
-    q = (Math.floor((y + S / 2) / G) + 1) * N + Math.floor((x + S / 2) / G) + 1;
+  const { P, K, from, of, w: west, e: east, s, n } = beds.get(cell) || sort(cell);
+  if (x < west || x > east || y < s || y > n) return;
+  const place = (v) => Math.max(0, Math.min(N - 1, Math.floor((v + S / 2) / G) + 1)), // what lies outside is kept in the squares at the edge
+    q = place(y) * N + place(x);
   for (let e = from[q], end = from[q + 1]; e < end; e++) {
     const k = of[e],
       i = k * 7,
@@ -168,28 +184,29 @@ function look(cell, x, y, raw) {
     if (w > best) [best, bed] = [w, h];
   }
 }
+// the cell one asks in and those round it, as long as one stays there: [cell, how many cells east, north]
+const round = { cx: NaN, cy: NaN, version: -1, told: -1, raw: false, list: [] };
+function gather(cx, cy) {
+  const c = cellAt(cx + '_' + cy);
+  Object.assign(round, { cx, cy, version, told, raw: !!c && !c.wild, list: [] });
+  for (let i = -1; i <= 1; i++)
+    for (let j = -1; j <= 1; j++) {
+      const c = i || j ? cellAt(cx + i + '_' + (cy + j)) : cellAt(cx + '_' + cy);
+      if (c?.wild) round.list.push([c, i * S, j * S]);
+    }
+}
 export function cutLand(x, z) {
   const raw = land.at(x, z),
     u = (x - GX) / S,
     v = (-z - GY) / S,
     cx = Math.floor(u),
-    cy = Math.floor(v),
-    cell = cellAt(cx + '_' + cy);
+    cy = Math.floor(v);
   best = 0;
-  if (cell && !cell.wild) return raw;
+  if (cx !== round.cx || cy !== round.cy || version !== round.version || told !== round.told) gather(cx, cy);
+  if (round.raw) return raw;
   const X = (u - cx - 0.5) * S,
-    Y = (v - cy - 0.5) * S,
-    see = (i, j) => {
-      const c = cellAt(cx + i + '_' + (cy + j));
-      if (c?.wild) look(c, X - i * S, Y - j * S, raw);
-    },
-    e = S / 2 - WIDEST - 8, // near the edge the next cell has a say as well
-    i = X > e ? 1 : X < -e ? -1 : 0,
-    j = Y > e ? 1 : Y < -e ? -1 : 0;
-  see(0, 0);
-  if (i) see(i, 0);
-  if (j) see(0, j);
-  if (i && j) see(i, j);
+    Y = (v - cy - 0.5) * S;
+  for (const [c, i, j] of round.list) look(c, X - i, Y - j, raw);
   return raw + (bed - raw) * Math.min(1, best);
 }
 /** how much of what cutLand() has just answered is the road's doing: 1 on the road, falling to 0 down its bank */
