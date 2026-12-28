@@ -43,7 +43,7 @@ export default {
   'air-yaowarat': [-2300, -460, 'air'],
   'air-pakkhlong': [-3500, 250, 'air'],
   'sathon-pier': [-1883.6, -2818.3, 'shore', 283],
-  'wongwian-lane': [-4327, -2165.6, 'road', 328],
+  'wongwian-yard': [-4406, -2190, 'field', 240],
   'yaowarat-mid': [-2077.4, -591.7, 'side', 303],
   'likay-soi': [-4020, -946, 'road', 134],
   'likay-fair': [-2472.5, 1040, 'field', 270],

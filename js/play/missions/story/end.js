@@ -477,7 +477,7 @@ export default [
         title: ['ขณะเดียวกัน แอ๋ว', 'Meanwhile: Aeow', 'ถนนมิตรภาพ / the Friendship Highway'],
       }),
       go('khonkaen-south', {
-        until: 0.55,
+        until: 0.45,
         by: 'soundtruck',
         r: 26,
         goal: ['พาหน่อพอ พ่อใหญ่สอน ตาพลุ อุ๊ยคำ ลงกรุงเทพฯ', 'Bring Naw Paw, Pho Yai Son, Ta Phlu and Ui Kham to Bangkok'],
@@ -497,17 +497,26 @@ export default [
           [['phlu', 'หา? กรุงเทพฯ? ข้อยนึกว่าไปตลาด!', 'What? BANGKOK? I thought we were going to the market!', { at: 0.5 }]],
         ],
       }),
-      leap('wongwian-lane', {
-        by: 'flytuk',
+      leap('wongwian-yard', {
+        by: 'foot',
         hour: 17.6,
         title: ['ขาสุดท้าย หมายเลขหนึ่ง', 'Last Leg: Number One', 'แม่กลอง – หัวลำโพง / Maeklong to the station'],
       }),
       scene(
         {
-          at: 'wongwian-lane',
-          cast: { mek: [0.6, 1.6, 200, 'stand'], wan: [-1.1, 1.8, 150, 'mend'] },
-          you: [0, 0, 5],
-          shots: { 0: ['two', 'wan', 'mek'], 2: ['close', 'mek'] },
+          at: 'wongwian-yard',
+          stands: [['flytuk', 'flytuk', 'wongwian-yard']],
+          // round the nose of the tuk-tuk they have come in
+          cast: { mek: [0.8, 2.1, 214, 'stand'], wan: [-0.95, 2.3, 146, 'mend'], tonkhao: [1.9, 3.3, 215, 'stand'] },
+          you: [0.1, 4.6, 180],
+          shots: {
+            0: ['spot', [3, 6.2, 1.75], [-0.1, 1.5, 1.15], 40, 0.5],
+            1: ['spot', [-0.6, 4.1, 1.55], [0.55, 1.7, 1.15], 38, 0.3],
+            2: ['close', 'wan'],
+            3: ['close', 'mek'],
+            4: ['close', 'wan'],
+            5: ['spot', [-1.5, 5, 1.6], [0.9, 1.9, 1.35], 34],
+          },
         },
         [
           'wan',
@@ -518,10 +527,10 @@ export default [
         ['mek', '(วางมือบนฝากระโปรง) ...ใครเปลี่ยนซีล', '(lays a hand on the bonnet) ...Who changed the seal?', { act: 'touch' }],
         ['wan', 'ฉันเอง', 'I did.', { wait: 1.4 }],
         ['mek', 'มือดี', 'Good hands.', { wait: 1.6, mood: 'soft' }],
-        ['wan', '...(ช่างหวานยิ้ม เป็นครั้งแรก)', '...(Chang Wan smiles; it has not been seen before)', { wait: 2.6 }],
+        ['wan', '...(ช่างหวานยิ้ม เป็นครั้งแรก)', '...(Chang Wan smiles; it has not been seen before)', { wait: 2.6, mood: 'glad' }],
         ['mek', 'บินให้ฉันที ฉันจะบอกทางด้วยหู', 'Fly me. I’ll find the way by ear.', { look: 'you' }],
       ),
-      ride('flytuk', 'wongwian-lane', { with: ['mek', 'tonkhao'], without: ['aeow', 'kham', 'nawpaw', 'son', 'phlu'] }),
+      ride('flytuk', 'wongwian-yard', { with: ['mek', 'tonkhao'], without: ['aeow', 'kham', 'nawpaw', 'son', 'phlu'] }),
       fly('hlp-plaza', {
         by: 'flytuk',
         r: 60,

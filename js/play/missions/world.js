@@ -781,6 +781,7 @@ function onNose(id, g) {
 // what is known by its colour
 const PAINT = {
   blackpickup: { colour: [0.022, 0.024, 0.029], seed: 0.31 },
+  flytuk: { colour: [0.42, 0.016, 0.02], seed: 0.31 }, // Number One, before it takes off
   van: { colour: [0.012, 0.17, 0.075], seed: 0.31 }, // the puppet troupe's
   songthaew: { colour: [0.45, 0.02, 0.02], seed: 0.31 }, // the red trucks of Chiang Mai: the only ones the story drives
 };
