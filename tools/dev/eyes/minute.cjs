@@ -129,6 +129,14 @@ const pace = () => {
           'blitFramebuffer',
         ])
           if (G?.prototype[k]) G.prototype[k] = () => {};
+      // several stretches in one call as well (js/stretch.js)
+      const P = self.WebGL2RenderingContext.prototype,
+        ext = P.getExtension;
+      P.getExtension = function (n) {
+        const x = ext.call(this, n);
+        if (n === 'WEBGL_multi_draw' && x) for (const k in x) if (/^multiDraw/.test(k)) Object.getPrototypeOf(x)[k] = () => {};
+        return x;
+      };
       // nothing is drawn, so nothing need be put together either
       const s = Object.assign(document.createElement('style'), { textContent: '#c{visibility:hidden}' });
       new MutationObserver((_, o) => document.head && (document.head.append(s), o.disconnect())).observe(document, { childList: true, subtree: true }); // prettier-ignore

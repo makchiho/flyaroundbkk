@@ -5,45 +5,44 @@
 **How measured**: `node tools/dev/eyes/minute.cjs FOLDER OUT.json [--phone] [--slow 4] [--mbit 10 --ms 60] [--step --late] [--list] [--profile]`. It serves the folder
 itself, over a line of that width that all files share evenly, texts in Brotli, and notes every file: size, asked for, there, by whom. The card draws nothing, so
 the seconds are the page's own work and the line, not drawing. `speed` in its answer is a fixed sum before and after, to see whether the machine was the same.
-Live is a copy of https://flyaroundbkk.vercel.app of 28 December, served the same way. Before is `b90fe7888`. Every figure three times, in turns.
+Live is a copy of https://flyaroundbkk.vercel.app of 28 December, served the same way. "Without" is th/next
+(`git merge-base` of the last merge) without this work, "with" is the same with it. Every figure three times, in turns.
 
 Three visitors: a **slow phone** (processor slowed four times, 10 Mbit/s, 60 ms), a **phone** (this machine's own speed, same line: nearer to a phone of the last
 years), a **laptop** (50 Mbit/s, 30 ms).
 
 ## The first picture
 
-| | live | before | after | aim (half of live) |
+| | live | without | with | aim (half of live) |
 | --- | --- | --- | --- | --- |
-| slow phone, s | 34.9 34.7 36.8 | 26.1 27.0 27.7 | **22.4 22.9 23.5** | 17.7 |
-| phone, s | 18.7 18.1 17.7 | 15.1 14.6 14.4 | **13.1 13.8 13.1** | 9.1 |
-| laptop, s | 18.4 18.4 18.9 (hours earlier) | 21.3 20.8 19.7 | **15.6 16.3 15.0** | 9.3 |
-| laptop, s, one merge earlier | 18.4 18.4 18.9 | 17.8 18.4 18.9 | **14.4 14.1 14.1** | 9.3 |
-| asked for before it, slow phone, MB | 20.0 | 13.8 - 14.5 | **11.1** | 12 |
-| ... phone, MB | 12.6 - 14.6 | 11.8 | **10.7** | 12 |
-| ... laptop, MB | 20.0 | 18.7 - 19.2 | **15.2 - 15.8** | 25 |
+| slow phone, s | 34.3 34.6 34.0 | 28.2 27.6 26.9 | **22.8 22.0 22.1** | 17.2 |
+| phone, s | 18.7 18.1 17.7 | 15.3 14.8 15.2 | **11.7 11.9 12.0** | 9.1 |
+| laptop, s | 18.4 18.4 18.9 | 17.3 18.0 17.9 | **13.7 14.0 13.8** | 9.3 |
+| asked for before it, slow phone, MB | 20.0 | 14.4 - 15.7 | **11.0 - 11.4** | 12 |
+| ... phone, MB | 12.6 - 14.6 | 12.8 | **10.7** | 12 |
+| ... laptop, MB | 20.0 | 18.6 - 19.2 | **14.5 - 15.7** | 25 |
 
-The megabytes are inside the limits. **The aim for the seconds is not reached**: the slow phone needs 0.65 of the live page's time, the phone 0.73, the laptop 0.77.
-The machine was slower in the last series (see "before" on the laptop), so only figures of one row compare. On the slow phone live and before are from a series
-some hours before the last "after".
+The megabytes are inside the limits. **The aim for the seconds is not reached**: all three need about two thirds to three quarters of the live page's time (0.65, 0.65,
+0.74), not half. Live on the phone and the laptop was measured some hours earlier than the rest.
 
 ## From "Walk" to the first step
 
 The live page has nobody to walk. Seconds from the tap to the first movement, key held from the moment one stands:
 
-| | before | after |
+| | without | with |
 | --- | --- | --- |
-| slow phone | 29.3 53.9 52.2 | **20.1 19.4 17.9** |
-| phone | 10.9 10.9 10.5 | **6.6 7.0 5.7** |
-| laptop | 15.8 15.5 14.9 | 15.8 17.5 14.7 (no gain) |
-| files and MB up to the step, phone | 235, 19.1 | 215 - 229, 16.3 |
-| ... laptop | 318, 71 | 308, 58 |
+| phone | 9.5 10.1 9.6 | **5.6 5.7 5.5** |
+| laptop | 14.8 13.3 13.3 | 13.8 13.0 14.3 (no gain) |
+| slow phone | 12.9 18.9 16.8 | 16.7 17.5 14.7 (no gain) |
+
+Up to the step the phone fetches about 16 MB in 220 files, the laptop about 58 MB in 310.
 
 And a fault: whoever tapped Walk and held the key at once **never** walked. The key was taken as a wish to steer the opening flight, and the choice was dropped
 without a word. Mended (js/ui.js, js/play/input.js).
 
-These runs are from just before the last line of the list below.
-
 ## What was done, one at a time
+
+Measured on the way, each against the state before it, so the seconds do not add up exactly.
 
 | what | where | gain |
 | --- | --- | --- |
@@ -59,8 +58,11 @@ These runs are from just before the last line of the list below.
 
 ## What did not help
 
+- The tool itself was wrong twice, and looked like a loss of others': it went by metres walked between two looks, and it let calls of `WEBGL_multi_draw` through, which this
+  machine then really drew, 15 s for one frame. Whoever counts with a card that draws nothing has to leave those out too.
+
 - Signs handed to the card as numbers instead of canvases: 0.07 ms each, not worth it.
-- 40 % for the queue on the laptop: the first step there is no sooner. 6 s of it pass before the tap is even taken, 6 to 7 before one is put down.
+- 40 % for the queue on the laptop and the slow phone: the first step there is no sooner. 6 s of it pass before the tap is even taken, 6 to 7 before one is put down.
 - Lining up the roadside's work first, as long as its worker still slept: 8.1 -> 7.1 s only.
 
 ## The same picture
