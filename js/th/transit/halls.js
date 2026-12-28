@@ -230,7 +230,13 @@ export function hall(o, text) {
       if (Math.abs(x) > lc - 1.4) continue;
       S.ink(K.lamp, 0xfff6e6, { light: 0.62 });
       for (const z of [-0.78, -0.42, 0.42, 0.78])
-        S.box(x - 1.1, CEIL - 0.06, z * w - 0.07, x + 1.1, CEIL + 0.01, z * w + 0.07, 'Y');
+        // none where the moving stairs go through
+        if (
+          !ways.some(
+            (v) => z * w > v.a - 0.2 && z * w < v.b + 0.2 && (x + 1.2 - v.lo) * v.k > 0 && (v.hi - x + 1.2 * v.k) * v.k > 0,
+          )
+        )
+          S.box(x - 1.1, CEIL - 0.06, z * w - 0.07, x + 1.1, CEIL + 0.01, z * w + 0.07, 'Y');
       if (i % 5 === 2) both((k) => S.shine(x, CEIL - 0.4, k * w * 0.6, 1));
     }
   // posts from the concourse up to the platforms, and a closed storey for the machines where the line runs very high
@@ -467,8 +473,8 @@ function moving(S, { k, a, b, lo }, { P, C, CEIL, run, d0, d1, L }) {
     S.ink(K.pane, GLASS, { more: 26 }).face(slope(z, 0.25, 0.95));
     S.ink(K.gear, 0x1c1f20).rod([X(run), y(run) + 0.97, z], [X(0), C + 0.97, z], 0.05, { n: 5 });
   }
-  const long = Math.hypot(run, P - C) * 0.27;
-  S.ink(K.slats, 0x5a6064, { light: 0.4 });
+  const long = Math.hypot(run, P - C); // metres, for the steps (steps.js): up between a and the middle, down beside it
+  S.ink(K.comb, 0x5a6064, { light: 0.4 });
   const q = [[X(0), C + 0.02, a], [X(run), y(run), a], [X(run), y(run), b], [X(0), C + 0.02, b]]; // prettier-ignore
   S.face(k > 0 ? [...q].reverse() : q, k > 0 ? [[0, 0], [0, long], [2, long], [2, 0]].map(([u, v]) => [2 - u, v]) : [[0, 0], [0, long], [2, long], [2, 0]]); // prettier-ignore
   S.deck(q);

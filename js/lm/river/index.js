@@ -110,7 +110,7 @@ export function update(dt, eye) {
     }
   }
   // the far models arrive on their own time, so this is repeated until they are there
-  if (flip || !settled) {
+  if (flip || !settled || !landmarks.every((L) => L.o)) {
     trim();
     settled = landmarks.every((L) => L.o);
   }

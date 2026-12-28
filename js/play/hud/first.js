@@ -7,6 +7,7 @@
 import { play } from '../index.js';
 import * as solid from '../solid.js';
 import { leave, take, stands, solids } from '../vehicles.js';
+import { START } from '../spot.js';
 import { SPECS } from '../vehicles-specs.js';
 import { hands } from '../input.js';
 import { toCountry, geo } from '../../land/frame.js';
@@ -51,6 +52,9 @@ export function begin(h) {
     first.placed = true;
     if (play.story?.run) return over();
     if (play.mode === 'drive') return; // at the wheel from the first second: tick() sees the ride and begins with it
+    // chosen on the map: that is somewhere, and it has a name; nobody is sent to a tuk-tuk there
+    const [E, N] = toCountry(play.me.x, play.me.z);
+    if (hypot(E - START[0], N - START[1]) > 600) return over();
     tuk = kerb(play.me);
     from = null;
     show('walk');
@@ -147,11 +151,12 @@ function show(step) {
   // it stays until the tuk-tuk can be got into, and until it drives
   if (step === 'go')
     S.line(t(how === 'touch' ? 'first_hold' : aim ? 'first_ride' : 'first_drive', { name: aim ? own(aim) : '' }), LONG);
-  else S.line(step === 'walk' && how === 'pad' ? t('p_foot') : tuk ? t('first_walk') : '', LONG);
+  else S.line(tuk ? t('first_walk') : '', LONG);
   S.keys(null);
   const W = ['W', 'A', 'S', 'D'];
   if (step === 'walk') {
-    if (how === 'keys') S.keys([[W, t('h_walk')], [[t('mouse')], t('h_look')]], LONG); // prettier-ignore
+    if (how === 'pad') S.keys([[[t('stick_l')], t('h_walk')], [[t('stick_r')], t('h_look')]], LONG); // prettier-ignore
+    else if (how === 'keys') S.keys([[W, t('h_walk')], [[t('mouse')], t('h_look')]], LONG); // prettier-ignore
   }
   if (step === 'go') {
     if (how === 'pad') S.keys([[['RT'], t('gas')]], LONG);

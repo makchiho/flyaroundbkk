@@ -184,77 +184,79 @@ export default [
     online: { n: [1, 4], how: 'together' },
     gives: { baht: 2500, stamp: 'betong' },
     steps: [
-      meet('farida', 'yala-road', ['พบฟารีดาที่ทางขึ้นเบตง', 'Meet Farida where the road starts to climb'], [
+      meet('farida', 'yala-road', ['พบฟารีดาที่ปั๊มน้ำมันก่อนเข้าเบตง', 'Meet Farida at the petrol station before Betong'], [
         ['farida', 'จากนี้ไม่มีรางแล้วนะ มีแต่ถนน กับเสียง', 'No rails from here. Just the road, and the sound.'],
         ['farida', 'หนูต่อเสาอากาศให้ ตรงไปทางไหนเสียงชัด ทางนั้นแหละ', 'I’ve rigged up an aerial. Whichever way sounds clearer, that’s the way.', { act: 'point' }],
         ['tonkhao', 'หนูเตรียมคำถามไว้สามสิบเอ็ดข้อ เรียงตามความสำคัญ', 'I’ve prepared thirty-one questions, in order of importance.', { act: 'count' }],
-      ], { scene: { hour: 4.4, sky: 'haze', cast: { farida: null, tonkhao: [1.4, 0.8, 230, 'map'] } } }), // prettier-ignore
+      ], { scene: { hour: 5.3, sky: 'mist', cast: { farida: null, tonkhao: [1.4, 0.8, 230, 'map'] } } }), // prettier-ignore
       ride('pickup', 'yala-road', { as: 'fogtruck', with: ['farida', 'tonkhao'] }),
       go('betong-tunnel', {
         by: 'pickup',
         r: 20,
         goal: ['ขับในหมอก ตามเสียงวิทยุ', 'Drive through the fog, after the voice'],
         music: 'fog',
+        past: ['betong-bunmi'],
+        dogs: true,
         talk: [
           [
-            [
-              'radio',
-              'คลื่นเจ็ดสิบเจ็ดจุดเจ็ด เช้านี้หมอกหนา ดีแล้ว',
-              'Seventy-seven point seven. Thick fog this morning. Good.',
-              { at: 0.05 },
-            ],
-            ['radio', 'มีคนกำลังขับรถมา สี่สูบ ยางหน้าซ้ายอ่อน', 'Somebody’s driving up. Four cylinders. Front left tyre’s soft.'],
+            ['radio', 'คลื่นเจ็ดสิบเจ็ดจุดเจ็ด เช้านี้หมอกหนา ดีแล้ว', 'Seventy-seven point seven. Thick fog this morning. Good.', { at: 0.02 }],
+            ['radio', 'มีคนกำลังขับรถมา สี่สูบ ยางหน้าซ้ายอ่อน', 'Somebody’s driving up. Four cylinders. Front left a little soft.'],
             ['farida', '...เขาได้ยินเรา จากข้างในวิทยุ', '...She can hear us. From inside the radio.'],
           ],
           [
-            [
-              'radio',
-              'โค้งหน้าขวา แล้วซ้ายทันที มีหมาแก่นอนอยู่ ชื่อบุญมี',
-              'Right-hander coming, then left at once. There’s an old dog asleep. Bunmi.',
-              { at: 0.35 },
-            ],
+            ['radio', 'โค้งหน้าซ้าย แล้วขวาทันที มีหมาแก่นอนอยู่ริมทาง ชื่อบุญมี', 'Left-hander coming, then right at once. An old dog sleeps there. Bunmi.', { at: 0.4 }],
             ['radio', 'ช้าลงหน่อย ...ดี ขอบใจแทนบุญมี', 'Slower. ...Good. Thank you, on Bunmi’s behalf.'],
           ],
-          [
-            [
-              'tonkhao',
-              'คำถามข้อสิบสอง เธอเห็นเราได้ยังไง ...ข้ามไปก่อน',
-              'Question twelve: how can she SEE us? ...I’ll come back to that.',
-              { at: 0.7 },
-            ],
-          ],
+          [['tonkhao', 'คำถามข้อสิบสอง เธอเห็นเราได้ยังไง ...ข้ามไปก่อน', 'Question twelve: how can she SEE us? ...I’ll come back to that.', { at: 0.68 }]],
         ],
-      }),
+      }), // prettier-ignore
       tune('betong-postbox', {
         by: 'pickup',
         r: 18,
         goal: ['เข้าเมืองเบตง หาจุดที่เสียงชัดที่สุด', 'Into Betong: find where the voice is clearest'],
         patience: 80,
+        hour: 5.7,
+        quick: 20,
         talk: [
-          [['radio', 'กลางเมืองมีตู้ไปรษณีย์ตู้หนึ่ง สูงกว่าคน', 'In the middle of town there’s a postbox taller than a man.', { at: 0.2 }]],
-          [
-            [
-              'radio',
-              'ข้างในเขาเคยใส่ลำโพงไว้ ให้คนมายืนฟังข่าว ฉันเริ่มจากตรงนั้น',
-              'It used to have a speaker in it. People stood round for the news. I began there.',
-              { at: 0.5 },
-            ],
-          ],
+          [['radio', 'กลางเมืองมีตู้ไปรษณีย์ตู้หนึ่ง สูงกว่าคน', 'In the middle of town there’s a postbox taller than anyone alive.', { at: 0.1 }]],
+          [['radio', 'ในหัวตู้เคยมีลำโพง ให้คนมายืนฟังข่าว ฉันเริ่มจากตรงนั้น', 'It had a speaker in its head. People stood round for the news. I began there.', { at: 0.5 }]],
         ],
-      }),
+      }), // prettier-ignore
+      go('betong-foot', {
+        by: 'pickup',
+        r: 14,
+        goal: ['ตามเสียงไปตีนเขา ท้ายเมือง', 'After the voice, to the foot of the hill behind the town'],
+        talk: [[['radio', 'จากตู้ไปรษณีย์ เสียงฉันขึ้นเนินไปทางตะวันตก', 'From the postbox my voice goes up the hill, to the west.', { at: 0.05 }]]],
+      }), // prettier-ignore
       off(),
-      go('betong-hut', { by: 'foot', r: 5, goal: ['เดินตามเสียงขึ้นเนิน', 'Follow the voice up the hill, on foot'], hour: 6.1 }),
+      go('betong-hut', {
+        by: 'foot',
+        r: 5,
+        goal: ['เดินตามเสียงขึ้นเนิน', 'Follow the voice up the hill, on foot'],
+        hour: 6.1,
+        quick: 45,
+        talk: [
+          [
+            ['radio', 'จอดรถแล้ว ดี เนินนี้ต้องใช้เท้า', 'You’ve left the car. Good. This hill wants feet.', { at: 0.08 }],
+          ],
+          [['radio', 'ข้างบนมีเชือก จับไว้ก็ได้ ฉันก็จับ', 'There’s a rope at the top. Hold on to it if you like. I do.', { at: 0.6 }]],
+        ],
+      }), // prettier-ignore
       scene(
         {
           at: 'betong-hut',
-          cast: { mek: [0.3, 2.2, 90, 'radio'], tonkhao: [-1.3, 0.8, 30, 'stand'], farida: [1.6, 0.4, 330, 'stand'] },
-          you: [0, 0, 5],
+          cast: { mek: [-0.4, 2.5, 152, 'sit'], tonkhao: [-1.5, 0.3, 25, 'stand'], farida: [1.4, 0.2, 335, 'stand'] },
+          you: [0, 0, 355],
+          sky: 'mist',
+          hour: 6.75,
+          quick: 75,
           shots: {
-            0: ['wide', 'mek'],
+            0: ['spot', [-3.2, -4.6, 1.7], [0.3, 2.4, 1.4], 46, 0.6],
             2: ['close', 'mek'],
             5: ['over', 'mek', 'you'],
             9: ['two', 'mek', 'tonkhao'],
-            14: ['insert', 'phone'],
+            11: ['spot', [1.15, 2.1, 1.55], [1.75, 3.3, 1.12], 34, 0.2],
+            14: ['spot', [2.1, 3.3, 2.0], [-1.6, -6, 1.1], 50, 0.3],
             16: ['close', 'mek'],
           },
           music: 'mek',
@@ -313,18 +315,23 @@ export default [
     after: ['end/fog'],
     at: 'betong-postbox',
     who: 'mek',
-    minutes: 13,
+    minutes: 14,
     online: { n: [1, 6], how: 'together' },
     gives: { baht: 5000, stamp: 'relay', outfit: 'relay-jacket' },
     steps: [
       scene(
         {
-          at: 'betong-postbox',
-          cast: { mek: [0.5, 1.7, 195, 'stand'], farida: [-1.2, 1.4, 140, 'mend'], tonkhao: [1.8, 0.9, 240, 'map'] },
-          you: [0, 0, 5],
+          at: 'betong-box',
+          cast: { mek: [1.2, 0.9, 238, 'stand'], farida: [-1.3, 1.0, 130, 'mend'], tonkhao: [1.6, -0.9, 290, 'map'] },
+          you: [-0.3, -0.5, 30],
           hour: 7,
-          sky: 'haze',
-          shots: { 0: ['wide', 'mek'], 2: ['close', 'tonkhao'], 4: ['insert', 'postbox'] },
+          sky: 'mist',
+          shots: {
+            0: ['spot', [-2.6, -4.4, 1.3], [0.2, 2, 1.9], 50, 0.5],
+            1: ['close', 'mek'],
+            2: ['close', 'tonkhao'],
+            4: ['spot', [0.9, -3.4, 0.7], [0.2, 2.6, 2.3], 52, 0.4],
+          },
         },
         [
           'farida',
@@ -347,13 +354,17 @@ export default [
           { act: 'point' },
         ],
       ),
-      title('ขาที่หนึ่ง ฟารีดา', 'Leg One: Farida', 'เบตง – หาดใหญ่ / Betong to Hat Yai'),
-      ride('pickup', 'betong-postbox', { as: 'leg1', with: ['mek', 'farida'] }),
-      go('betong-down', {
-        until: 0.56,
+      leap('betong-bend', {
+        by: 'pickup',
+        hour: 7.3,
+        title: ['ขาที่หนึ่ง ฟารีดา', 'Leg One: Farida', 'เบตง – หาดใหญ่ / Betong to Hat Yai'],
+      }),
+      go('betong-north', {
+        until: 0.36,
         by: 'pickup',
         r: 20,
         time: 150,
+        with: ['mek', 'farida'],
         goal: ['ออกจากเบตง ลัดเลาะไปตามเขา', 'Out of Betong, through the hills'],
         music: 'relay',
         talk: [
@@ -363,7 +374,7 @@ export default [
               'farida',
               'ป้าเมฆ ขอถามเรื่องหัวฉีด ข้อเดียว ...สิบสองข้อ',
               'Auntie Mek, one question about the nozzles. ...Twelve.',
-              { at: 0.5 },
+              { at: 0.45 },
             ],
           ],
         ],
@@ -374,10 +385,10 @@ export default [
         title: ['ขาที่สอง น้าเลิศ', 'Leg Two: Na Loet', 'หาดใหญ่ – สุราษฎร์ / Hat Yai to Surat'],
       }),
       go('hatyai-north', {
-        until: 0.55,
+        until: 0.45,
         by: 'van',
         r: 20,
-        time: 150,
+        sky: 'haze',
         goal: ['รถตู้คณะหนังตะลุง ฝ่าตลาดหาดใหญ่', 'The puppet troupe’s minibus, out through Hat Yai'],
         with: 'loet',
         without: 'farida',
@@ -396,18 +407,19 @@ export default [
       }),
       leap('chumphon-sea', {
         by: 'speedboat',
-        hour: 16.2,
+        hour: 17.55,
         title: ['ขาที่สาม กัปตันหมิว', 'Leg Three: Captain Miu', 'ชุมพร – หัวหิน / Chumphon to Hua Hin'],
       }),
       go('chumphon-north', {
-        until: 0.5,
+        until: 0.38,
         by: 'speedboat',
         r: 50,
-        time: 160,
+        time: 130,
         goal: ['ตัดอ่าวไทยขึ้นเหนือ', 'North across the Gulf'],
         with: 'miu',
         without: 'loet',
-        sky: 'rain',
+        sky: 'clear',
+        pod: [0.1, 0.94],
         talk: [
           [
             [
@@ -421,17 +433,17 @@ export default [
           [['miu', 'ลุงแสงฝากมา บอกว่า "ไฟยังไม่ดับนะ"', 'Uncle Saeng sends word. He says: “The light’s still on.”', { at: 0.6 }]],
         ],
       }),
-      leap('huahin-road', {
+      leap('salt-west', {
         by: 'blackpickup',
         hour: 9.1,
         title: ['ขาที่สี่ พลอยกับต๋อง', 'Leg Four: Ploy and Tong', 'หัวหิน – แม่กลอง / Hua Hin to Maeklong'],
       }),
-      go('huahin-north', {
-        until: 0.55,
+      go('salt-east', {
+        until: 0.7,
         by: ['pickup', 'blackpickup'],
         r: 20,
-        time: 190,
-        goal: ['กระบะดำ ขึ้นเหนือเลียบทะเล', 'The black pick-up, north along the coast'],
+        time: 150,
+        goal: ['กระบะดำ ขึ้นเหนือ ผ่านนาเกลือ', 'The black pick-up, north past the salt pans'],
         with: ['ploy', 'tong'],
         without: 'miu',
         sky: 'clear',
@@ -441,7 +453,12 @@ export default [
             ['mek', 'หนูคือคนที่นับทุกอย่างใช่ไหม นับให้ฟังหน่อยว่าข้างนอกมีอะไร', 'You’re the one who counts. Count me what’s out there.'],
           ],
           [
-            ['ploy', 'นาเกลือสิบสี่แปลง กังหันลมสามตัว ...เมฆหนึ่งก้อน', 'Fourteen salt pans. Three windmills. ...One cloud.', { at: 0.5 }],
+            [
+              'ploy',
+              'นาเกลือสิบสี่แปลง กังหันลมสามตัว ...เมฆหนึ่งก้อน',
+              'Fourteen salt pans. Three windmills. ...One cloud.',
+              { at: 0.68 },
+            ],
             ['mek', '(หัวเราะ)', '(laughs)', { wait: 2 }],
           ],
           [
@@ -449,7 +466,7 @@ export default [
               'tong',
               'ป้าหิวไหม ผมมีลูกชิ้น ผมมีลูกชิ้นเยอะมาก',
               'Are you hungry? I’ve got meatballs. I’ve got a LOT of meatballs.',
-              { at: 0.8 },
+              { at: 0.86 },
             ],
           ],
         ],
@@ -460,12 +477,11 @@ export default [
         title: ['ขณะเดียวกัน แอ๋ว', 'Meanwhile: Aeow', 'ถนนมิตรภาพ / the Friendship Highway'],
       }),
       go('khonkaen-south', {
-        until: 0.5,
+        until: 0.45,
         by: 'soundtruck',
         r: 26,
-        keep: [20, 60],
         goal: ['พาหน่อพอ พ่อใหญ่สอน ตาพลุ อุ๊ยคำ ลงกรุงเทพฯ', 'Bring Naw Paw, Pho Yai Son, Ta Phlu and Ui Kham to Bangkok'],
-        with: 'aeow',
+        with: ['aeow', 'kham', 'nawpaw', 'son', 'phlu'],
         without: ['ploy', 'tong', 'mek'],
         music: 'morlam',
         talk: [
@@ -481,17 +497,26 @@ export default [
           [['phlu', 'หา? กรุงเทพฯ? ข้อยนึกว่าไปตลาด!', 'What? BANGKOK? I thought we were going to the market!', { at: 0.5 }]],
         ],
       }),
-      leap('wongwian-lane', {
-        by: 'flytuk',
+      leap('wongwian-yard', {
+        by: 'foot',
         hour: 17.6,
         title: ['ขาสุดท้าย หมายเลขหนึ่ง', 'Last Leg: Number One', 'แม่กลอง – หัวลำโพง / Maeklong to the station'],
       }),
       scene(
         {
-          at: 'wongwian-lane',
-          cast: { mek: [0.6, 1.6, 200, 'stand'], wan: [-1.1, 1.8, 150, 'mend'] },
-          you: [0, 0, 5],
-          shots: { 0: ['two', 'wan', 'mek'], 2: ['close', 'mek'] },
+          at: 'wongwian-yard',
+          stands: [['flytuk', 'flytuk', 'wongwian-yard']],
+          // round the nose of the tuk-tuk they have come in
+          cast: { mek: [0.8, 2.1, 214, 'stand'], wan: [-0.95, 2.3, 146, 'mend'], tonkhao: [1.9, 3.3, 215, 'stand'] },
+          you: [0.1, 4.6, 180],
+          shots: {
+            0: ['spot', [3, 6.2, 1.75], [-0.1, 1.5, 1.15], 40, 0.5],
+            1: ['spot', [-0.6, 4.1, 1.55], [0.55, 1.7, 1.15], 38, 0.3],
+            2: ['close', 'wan'],
+            3: ['close', 'mek'],
+            4: ['close', 'wan'],
+            5: ['spot', [-1.5, 5, 1.6], [0.9, 1.9, 1.35], 34],
+          },
         },
         [
           'wan',
@@ -502,10 +527,10 @@ export default [
         ['mek', '(วางมือบนฝากระโปรง) ...ใครเปลี่ยนซีล', '(lays a hand on the bonnet) ...Who changed the seal?', { act: 'touch' }],
         ['wan', 'ฉันเอง', 'I did.', { wait: 1.4 }],
         ['mek', 'มือดี', 'Good hands.', { wait: 1.6, mood: 'soft' }],
-        ['wan', '...(ช่างหวานยิ้ม เป็นครั้งแรก)', '...(Chang Wan smiles; it has not been seen before)', { wait: 2.6 }],
+        ['wan', '...(ช่างหวานยิ้ม เป็นครั้งแรก)', '...(Chang Wan smiles; it has not been seen before)', { wait: 2.6, mood: 'glad' }],
         ['mek', 'บินให้ฉันที ฉันจะบอกทางด้วยหู', 'Fly me. I’ll find the way by ear.', { look: 'you' }],
       ),
-      ride('flytuk', 'wongwian-lane', { with: ['mek', 'tonkhao'], without: 'aeow' }),
+      ride('flytuk', 'wongwian-yard', { with: ['mek', 'tonkhao'], without: ['aeow', 'kham', 'nawpaw', 'son', 'phlu'] }),
       fly('hlp-plaza', {
         by: 'flytuk',
         r: 60,
