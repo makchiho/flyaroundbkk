@@ -2902,6 +2902,7 @@ body:has(#go):not(.play, .fly) #hint {
 }
 /* four seconds and still not there: what is being done, in one small line under it; the words make room for that */
 #go button {
+  min-width: 48px; /* a thumb's width, also under a word of three letters */
   transition:
     margin 0.5s cubic-bezier(0.3, 0, 0.2, 1),
     opacity 0.4s;

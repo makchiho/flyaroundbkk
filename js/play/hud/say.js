@@ -46,7 +46,10 @@ export const WORDS = {
   // hints
   mouse: ['Mouse', 'เมาส์'],
   space: ['Space', 'Space'],
-  first_ride: ['Drive it', 'ลองขับดู'],
+  first_walk: ['Walk to the tuk-tuk', 'เดินไปที่ตุ๊กตุ๊ก'],
+  first_drive: ['Drive the tuk-tuk', 'ลองขับตุ๊กตุ๊ก'],
+  first_ride: ['Drive to {name}', 'ขับไป{name}'],
+  first_hold: ['Hold the pink button to drive', 'กดปุ่มสีชมพูค้างไว้เพื่อขับ'],
   h_look: ['look round', 'หันมอง'],
   h_out: ['get out', 'ลงรถ'],
   h_off: ['get off', 'ลงจากรถ'],

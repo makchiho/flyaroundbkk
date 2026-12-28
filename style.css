@@ -555,8 +555,29 @@ dialog :focus-visible {
 #loadNote:empty {
   display: none;
 }
+/* what it is doing and how far it is (the script in index.html); #loadText is where js/main.js writes, seen only when it is no share */
+#loadSay {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: 100%;
+  max-width: 420px;
+  margin: 10px 0 0;
+  font-size: 17px;
+}
+#loadSay output {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
 #loadText {
+  max-width: 24em;
   margin-top: 10px;
+  font-size: 17px;
+}
+#load:not(.plain) #loadText,
+#load.plain #loadSay,
+#load.plain i {
+  display: none;
 }
 /* why it begins once more, if it does (js/main.js) */
 #load #loadWhy {
@@ -568,10 +589,13 @@ dialog :focus-visible {
   display: none;
 }
 #load i {
+  position: relative;
   display: block;
-  height: 2px;
+  height: 4px;
   max-width: 420px;
-  background: #2a323c;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #ffffff2e;
 }
 #load em {
   display: block;
@@ -579,7 +603,43 @@ dialog :focus-visible {
   transform: scaleX(0);
   transform-origin: 0 0;
   background: var(--lit);
-  transition: transform 0.4s;
+  transition: transform 0.8s;
+}
+#loadBar {
+  visibility: hidden;
+}
+#load #loadRun {
+  position: absolute;
+  inset: 0;
+}
+/* a light that runs along it, so that one sees that it is alive: moved by the browser itself, also while the page's code is busy */
+#load i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 30%;
+  background: linear-gradient(90deg, #fff0, #ffffffb0, #fff0);
+  animation: alive 1.8s linear infinite;
+}
+@keyframes alive {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #load i::after {
+    width: 100%;
+    background: #fff6;
+    animation: breathe 2.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes breathe {
+  from {
+    opacity: 0;
+  }
 }
 /* the picture, or on the public site the film, until the city stands: darker towards the words */
 #load img,
