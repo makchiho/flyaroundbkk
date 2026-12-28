@@ -21,7 +21,10 @@ let multi = null, // the graphics card's call for several stretches
   veil = false, // and by what stands before them (js/behind.js): there the boxes are moved so far
   offX = 0,
   offY = 0,
-  offZ = 0;
+  offZ = 0,
+  band = null, // [from, to]: only what lies so many metres from the eye, on the map
+  eyeX = 0,
+  eyeZ = 0;
 const side = new Float64Array(20); // five planes in the shape's own metres; the far one never matters
 const longer = (o) => {
   const q = new Int32Array(o.length * 2);
@@ -85,6 +88,8 @@ function before(r, scene, camera, g, m) {
   const cell = m.uniforms?.uCell?.value,
     w = this.matrixWorld.elements;
   veil = looking(camera);
+  band = this.userData.band;
+  if (band) ((eyeX = camera.matrixWorld.elements[12]), (eyeZ = camera.matrixWorld.elements[14]));
   [offX, offY, offZ] = [w[12], w[13], w[14]];
   if (cell) {
     let part = moved.get(m);
@@ -129,6 +134,14 @@ const seen = (s) => {
       0
     )
       return false;
+  }
+  if (band) {
+    // what lies across the border is drawn by both, and there is no gap between them
+    const x = Math.abs(now[b] + offX - eyeX),
+      z = Math.abs(now[b + 2] + offZ - eyeZ),
+      p = now[b + 3],
+      q = now[b + 5];
+    if (Math.hypot(x + p, z + q) < band[0] || Math.hypot(Math.max(x - p, 0), Math.max(z - q, 0)) > band[1]) return false;
   }
   return !(veil && hides(now[b] + offX, now[b + 1] + offY, now[b + 2] + offZ, now[b + 3], now[b + 4], now[b + 5]));
 };

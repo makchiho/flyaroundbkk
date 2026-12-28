@@ -784,10 +784,46 @@ const level = (o, size) => {
   for (const [s, q] of o.steps) if (s <= size) g = q;
   return g;
 };
-// before the picture or the mirror is drawn: detail smaller than about a pixel is left out
+// A shape so wide that the eye is always within it, a whole district or its ground, would be drawn in full to its far end: there its first lighter copy
+// is drawn from where its detail is too small to see, each stretch by its own distance (js/stretch.js). from: metres
+function shareOut(o, from) {
+  const { a } = o;
+  if (!o.far) {
+    const m = (o.far = new THREE.Mesh(o.steps[1][1], a.material));
+    m.name = a.name;
+    m.matrixAutoUpdate = false;
+    m.renderOrder = a.renderOrder;
+    inStretches(m);
+    a.userData.band = [0, 0];
+    m.userData.band = [0, Infinity];
+    a.addEventListener('removed', () => m.removeFromParent());
+  }
+  const m = o.far;
+  if (a.parent && !m.parent) a.parent.add(m);
+  m.userData.stays = a.userData.stays;
+  m.matrix.copy(a.matrix);
+  m.matrixWorld.copy(a.matrixWorld);
+  m.visible = a.visible;
+  m.material = a.material; // it goes when the shape goes (js/fell.js)
+  a.userData.band[1] = m.userData.band[0] = from;
+}
+const WIDE = 900; // metres
+// before the picture or the mirror is drawn: detail smaller than about a pixel is left out, on phones, whose dots are finer than the eye, than two
 function thinOut(eye, mirror) {
-  const px = (Math.tan((camera.fov * Math.PI) / 360) * 2) / Math.min(T.h || 1080, 1200);
-  for (const o of thinned) o.a.geometry = level(o, o.g.boundingBox.distanceToPoint(eye) * px * (mirror ? 2.5 : o.keen || 1.15));
+  const px = (Math.tan((camera.fov * Math.PI) / 360) * 2) / Math.min(T.h || 1080, 1200),
+    keen = Q.slim ? 2 : 1.15;
+  for (const o of thinned) {
+    const d = o.g.boundingBox.distanceToPoint(eye);
+    o.a.geometry = level(o, d * px * (mirror ? 2.5 : o.keen || keen));
+    if (o.wide === undefined && o.steps.length > 1) {
+      const { min, max } = o.g.boundingBox;
+      o.wide = Math.max(max.x - min.x, max.z - min.z) > WIDE && Object.hasOwn(o.a, 'onBeforeRender') && o.g.index.count > 60000;
+    }
+    if (!o.wide) continue;
+    if (mirror || d > 0) {
+      if (o.far) ((o.far.visible = false), (o.a.userData.band[1] = Infinity));
+    } else shareOut(o, o.steps[1][0] / (px * keen));
+  }
 }
 
 // ---- one 1250 m cell ----
