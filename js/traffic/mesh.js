@@ -1,6 +1,7 @@
 // Modelling kit for the vehicles: indexed surfaces in typed arrays, quick enough to build every model in a few milliseconds.
 // A vertex is twelve floats: position, normal, colour (aC), surface kind + 32 x part (aM), two free numbers for the shader (aW).
 import * as THREE from 'three';
+import { scrap } from '../row.js';
 const N = 12,
   same = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-5;
 export class Mesh {
@@ -383,7 +384,8 @@ export class Mesh {
   get tris() {
     return this.ni / 3;
   }
-  geo() {
+  /** last: nothing more is made with this one, so that its workshop, a megabyte, can go */
+  geo(last = false) {
     const g = new THREE.BufferGeometry(),
       b = new THREE.InterleavedBuffer(this.v.slice(0, this.nv * N), N);
     [
@@ -396,6 +398,10 @@ export class Mesh {
     g.setIndex(
       new THREE.BufferAttribute(this.nv < 65536 ? new Uint16Array(this.i.subarray(0, this.ni)) : this.i.slice(0, this.ni), 1),
     );
+    if (last) {
+      scrap(this.v);
+      scrap(this.i);
+    }
     return g;
   }
 }

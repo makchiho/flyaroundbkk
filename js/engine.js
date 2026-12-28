@@ -187,6 +187,7 @@ function noiseTex() {
     for (const q of f) d += (q - m) ** 2;
     d = Math.sqrt(d / f.length);
     for (let i = 0; i < f.length; i++) o[i * 4 + c] = Math.max(0, Math.min(255, (0.5 + ((f[i] - m) / d) * 0.155) * 255));
+    scrap(f);
   }
   const t = new THREE.DataTexture(o, N, N);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -2378,10 +2379,15 @@ let low = false,
 function farSheet(L, name, m, ro, x, z) {
   const all = joined(L.map((q) => q.D));
   // joined they are copies: the pieces themselves go, 29 MB of Bangkok's
-  for (const q of L) q.D = null;
+  for (const q of L) {
+    if (q.D) [q.D.p, q.D.n, q.D.a, q.D.i].forEach(scrap);
+    q.D = null;
+  }
   if (name === 'far deck') {
     all.g.computeVertexNormals();
-    all.g.setAttribute('normal', new THREE.BufferAttribute(...pack([all.g.attributes.normal.array, 3, false], 'normal')));
+    const n = all.g.attributes.normal.array;
+    all.g.setAttribute('normal', new THREE.BufferAttribute(...pack([n, 3, false], 'normal')));
+    scrap(n);
   }
   const runs = new Runs(all, m, ro, name),
     on = L.map(() => 1),

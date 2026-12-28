@@ -12,6 +12,7 @@
 import STAIRS from './stairs.js';
 import { grab } from '../data.js';
 import * as THREE from 'three';
+import { scrap } from '../row.js';
 import earcut from '../../lib/earcut.js';
 import { CITY } from '../city.js';
 import { G, mat, here, scene, Q, S as SPAN, GX, GY, frugal, thin } from '../engine.js';
@@ -832,6 +833,7 @@ function bake(D, foot) {
           [a, b] = [b, a];
         }
       }
+      scrap(b);
       return a;
     };
   const wall = blur(0, 4),
@@ -847,6 +849,7 @@ function bake(D, foot) {
       o[b + 2] = light[a + 2];
       o[b + 3] = 255 * (1 - 0.72 * wall[a / 4]) * (1 - 0.62 * roof[a / 4]);
     }
+  [s, wall, roof].forEach(scrap);
   const t = new THREE.DataTexture(o, LW, LH);
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
