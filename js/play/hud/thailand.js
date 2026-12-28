@@ -115,7 +115,7 @@ export const FAMOUS = [
   ['pathom-chedi', 'Phra Pathom Chedi', 'พระปฐมเจดีย์', 100.0601, 13.8195, 't', 300, 'The tallest temple tower in Thailand.', 'เจดีย์ที่สูงที่สุดในไทย'],
   ['cha-am', 'Cha-am', 'ชะอำ', 99.9780, 12.7990, 'b', 3000, 'A long beach with seafood.', 'หาดยาวและอาหารทะเล'],
   ['hua-hin', 'Hua Hin', 'หัวหิน', 99.9547, 12.5673, 'b', 4000, 'A beach town with an old railway station.', 'เมืองชายหาดกับสถานีรถไฟเก่า'],
-  ['sam-roi-yot', 'Phraya Nakhon Cave', 'ถ้ำพระยานคร', 100.0114, 12.1976, 'l', 400, 'A small building inside a cave, lit by the sun.', 'ศาลาในถ้ำที่มีแสงแดดส่องลงมา'],
+  ['sam-roi-yot', 'Phraya Nakhon Cave', 'ถ้ำพระยานคร', 100.0114, 12.1976, 'l', 400, 'A small building inside a cave. The sun finds it at about half past ten.', 'ศาลาในถ้ำ แสงแดดส่องลงมาราวสิบโมงครึ่ง'],
   ['prachuap-bay', 'Ao Manao', 'อ่าวมะนาว', 99.8027, 11.7821, 'b', 1500, 'A round bay with a calm beach.', 'อ่าวกลม หาดสงบ'],
   ['pattaya', 'Pattaya', 'พัทยา', 100.8748, 12.9276, 'b', 4000, 'A busy beach city with much nightlife.', 'เมืองชายหาดที่คึกคักทั้งคืน'],
   ['sanctuary', 'Sanctuary of Truth', 'ปราสาทสัจธรรม', 100.8890, 12.9728, 'l', 150, 'A huge building made only of carved wood.', 'อาคารใหญ่ทำจากไม้แกะสลักทั้งหลัง'],
