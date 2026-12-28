@@ -5,6 +5,7 @@ import { O, home } from '../land/frame.js';
 import { kept, start } from '../th/pads.js';
 import { among } from './lanes.js';
 import { len } from './len.js';
+import * as tumble from './hero/tumble.js';
 const R = 0.28, // half as wide as the shoulders
   TALL = 1.72,
   STEP = 0.46, // the highest step one takes without thinking
@@ -37,7 +38,7 @@ export const body = {
   water: null, // height of its surface, when in it
   on: null, // what moves under the feet
   ledge: null,
-  knock: null,
+  fall: null, // while one is down, see js/play/hero/tumble.js
   seat: null,
   duck: false, // crouching, by one's own wish; low: how far down one is, 0..1
   low: 0,
@@ -83,7 +84,7 @@ export function put(x, z, yaw = body.yaw, y = null) {
   solid.ground(x, z, y ?? 0, g);
   b.y = y !== null && y - g.y > 0.6 ? y : g.y;
   b.water = g.water;
-  b.seat = b.ledge = b.knock = null;
+  b.seat = b.ledge = b.fall = null;
   b.duck = false;
   b.low = 0;
   to(b.y > g.y + 0.6 ? 'air' : 'foot');
@@ -182,17 +183,22 @@ export function pavement(x, z, reach = 60, sky = true) {
   return { x, z, y: solid.ground(x, z, firm(x, z)).y, yaw: 0 };
 }
 // hit by something that comes with vx, vz metres a second
-export function knock(vx, vz) {
+// (how: { kind } as in KINDS of js/play/hero/tumble.js; without it, it depends on how fast, and on the moment. from: 'saddle': thrown over the
+// handlebar, the body put() beside or on the vehicle just before)
+export function knock(vx, vz, { from = null, ...how } = {}) {
   const b = body;
-  if (b.mode === 'down' && b.time < 2) return;
-  const v = len(vx, vz) || 1,
-    k = Math.min(v, 9) / v;
-  b.vx = vx * k * 0.8;
-  b.vz = vz * k * 0.8;
-  b.vy = Math.min(3.2, 1 + v * 0.18);
-  b.y += 0.05;
-  b.knock = [vx, vz];
-  b.seat = null;
+  if (b.mode === 'down') return; // not again before they stand
+  const v = len(vx, vz),
+    dice = (b.x * 7.3 + b.z * 3.1 + v) % 1;
+  // over the bar one goes head first, and rolls or slides; and looks the way one rode
+  if (from === 'saddle') ((b.yaw = Math.atan2(vx, -vz)), (how.kind ??= Math.abs(dice) < 0.55 ? 'roll' : 'back'));
+  b.fall = tumble.fall([vx, vz], b.yaw, { kind: v < 2.2 ? 'sit' : null, dice: Math.abs(dice), quick: true, ...how });
+  [b.vx, b.vz] = tumble.go(b.fall, 0);
+  b.vy = 0;
+  b.seat = b.ledge = null;
+  b.duck = false;
+  b.slowed = 1; // what walls have left of it
+  b.meant = 0;
   to('down', 'knock');
 }
 // is there a ledge ahead to climb? -> { x, y, z, high } or null
@@ -421,9 +427,18 @@ export function step(dt, i, yaw, pitch = 0) {
     if (n > top) ((b.vx *= top / n), (b.vz *= top / n));
     b.yaw = wrap(b.yaw + cl(wrap(way - b.yaw), -3 * dt, 3 * dt));
   } else if (down) {
-    const k = Math.exp(-dt * (g.y >= b.y - 0.05 ? 3.2 : 0.2));
-    b.vx *= k;
-    b.vz *= k;
+    // over the ground as the figure slides or rolls; against a wall it is soon over. Whoever falls off something lands when the ground is there
+    const f = b.fall,
+      falls = g.y < b.y - 0.1;
+    if (falls && b.time > f.land * 0.9) b.time = b.actTime = Math.min(b.time, f.land * 0.9);
+    const v = tumble.go(f, b.time),
+      was = len(b.vx, b.vz);
+    if (b.meant > 0.5 && was < b.meant * 0.6) b.slowed *= 0.5;
+    b.vx = v[0] * b.slowed;
+    b.vz = v[1] * b.slowed;
+    b.meant = len(b.vx, b.vz);
+    // the body lies the way the figure does; that is not seen, for the figure knows about it
+    if (b.time >= f.land) b.yaw = tumble.at(f, b.time).facing;
   }
   // ---- jump, or climb what stands ahead ----
   spare = b.mode === 'foot' ? 0.12 : Math.max(0, spare - dt);
@@ -527,8 +542,8 @@ export function step(dt, i, yaw, pitch = 0) {
         b.speed = Math.max(0, b.vx * Math.sin(b.yaw) - b.vz * Math.cos(b.yaw));
         if (fallen > 12.5) {
           // more than six metres: that hurts
-          b.speed *= 0.3;
-          to('down', 'knock');
+          knock(b.vx * 0.3 + Math.sin(b.yaw) * 0.3, b.vz * 0.3 - Math.cos(b.yaw) * 0.3, { kind: 'back' });
+          b.time = b.actTime = b.fall.land * 0.6; // on the ground already
           news.push('fall');
         } else {
           const roll = fallen > 8 && b.speed > 2.5;
@@ -556,9 +571,8 @@ export function step(dt, i, yaw, pitch = 0) {
     b.vz = (b.z - bz) / dt;
   }
   if (b.mode === 'down' && b.y <= g.y + 0.02) {
-    if (b.act !== 'up' && b.time > 1.6 && len(b.vx, b.vz) < 0.5) act('up');
-    if (b.act === 'up' && b.actTime > 1.5) {
-      b.knock = null;
+    if (b.time >= b.fall.stands) {
+      b.fall = null;
       b.speed = 0;
       to('foot');
       news.push('up');

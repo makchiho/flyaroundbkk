@@ -231,7 +231,8 @@ class Person {
     if (this.figure) this.figure.rides = !!this.deck;
     const { x, y, z, yaw } = this.at,
       out = this.seated; // just got out of something
-    if (out) this.rise(x, y, z);
+    if (out) this.rise(x, y, z, S.act === 'knock');
+    else if (this.bare && S.act !== 'knock') this.unhelm();
     this.shelter(dt, S);
     if (this.first)
       S = {
@@ -258,7 +259,7 @@ class Person {
       this.aside = does.turn ?? 0;
       this.backs = !!does.back;
     }
-    this.mover.step(dt, this.at, out && this.glide ? { ...S, blend: 0.7 } : S, S.ground ?? floor_);
+    this.mover.step(dt, this.at, out && this.glide ? { ...S, blend: S.act === 'knock' ? 0.25 : 0.7 } : S, S.ground ?? floor_);
     m4.makeRotationY(PI - yaw)
       .scale(one.setScalar(this.k))
       .setPosition(x, y, z);
@@ -360,12 +361,16 @@ class Person {
     }
   }
   /** and back on one's feet */
-  rise(x, y, z) {
+  // thrown: off the saddle in one go, and the helmet stays on until one stands
+  rise(x, y, z, thrown = false) {
     const f = this.last,
       near = this.recent() && Math.hypot(f.elements[12] - x, f.elements[13] - y, f.elements[14] - z) < 4.5;
-    this.glide = !near ? null : this.byDoor ? { t: 0, T: 0.25, from: f.clone(), high: 0 } : { t: 0, T: 0.8, from: f.clone(), high: 0, soon: 0.6 }; // prettier-ignore
+    this.glide = !near ? null : this.byDoor || thrown ? { t: 0, T: 0.25, from: f.clone(), high: 0 } : { t: 0, T: 0.8, from: f.clone(), high: 0, soon: 0.6 }; // prettier-ignore
     this.byDoor = this.helmet = false;
     this.seated = null;
+    if (!thrown) this.unhelm();
+  }
+  unhelm() {
     const { bare } = this;
     this.bare = null;
     if (bare) this.look(bare);

@@ -374,14 +374,11 @@ export const ACTS = {
     to(P, 'head', k, 0.42, 0.04, 0.05 * slow(t * 0.3));
     face(P, k, 0.05, 0, -0.25 + 0.4 * go, 0.1, 0, 0.4);
   },
-  watch(P, k, t, w) {
+  watch(P, k) {
     // looking on with the arms behind the back
-    for (const s of ['L', 'R']) {
-      to(P, 'arm' + s, k, -0.42, 0.1, -0.5, 0.75, 0.4);
-    }
-    plus(P, 'chest', k, 0.06);
-    to(P, 'head', k, 0.25, null, null);
-    (void t, w);
+    GESTURES.behind(P, k);
+    plus(P, 'chest', k, 0.04);
+    to(P, 'head', k, 0.1, null, null);
   },
   // rate: strokes a second, for who plays to a song
   drum(P, k, t, w) {
