@@ -3589,7 +3589,7 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
 }
 
 /* what went wrong is said alone: the task and the goals come back with the next try. In a scene there is no dial and no small map either */
-#hud:has(.h-again.on) > :is(.h-task, .h-over, .h-ask, .h-stamp) {
+#hud:has(.h-again.on) > :is(.h-task, .h-over, .h-ask, .h-stamp, .h-turn, .h-line) {
   opacity: 0;
 }
 #hud.wide > :is(.h-dial, .h-mini, .h-road, .h-over) {

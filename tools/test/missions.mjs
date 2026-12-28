@@ -292,6 +292,13 @@ for (const m of ALL) {
   run.step(0.05);
   if (run.step_ === was) bad(m.id, 'does not count the picture the camera has taken');
 }
+// what went wrong is said alone: nothing else that is written over the middle of the picture stays beside it
+{
+  const css = readFileSync(new URL('../../play.css', import.meta.url), 'utf8'),
+    gone = css.match(/#hud:has\(\.h-again\.on\) > :is\(([^)]*)\)/)?.[1] ?? '';
+  for (const c of ['.h-task', '.h-turn', '.h-line', '.h-stamp', '.h-ask'])
+    if (!gone.split(', ').includes(c)) bad('play.css', c, 'stands under the words of what went wrong');
+}
 // who has lost the vehicle a step needs is sent back to it, wherever they are
 for (const m of ALL)
   m.steps.forEach((s, i) => {
