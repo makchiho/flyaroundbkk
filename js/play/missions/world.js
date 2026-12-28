@@ -75,7 +75,7 @@ export const W = {
     if (s.point) point(s, p);
     // while its place is still being built, what lies on top there is a roof at best
     if (s.kind === 'roof' && !s.floor) s.y = s.point ? undefined : above(s);
-    if (s.deck !== undefined && hypot(s.E - me.E, s.N - me.N) < 25) deck(s);
+    if (s.deck !== undefined && hypot(s.E - me.E, s.N - me.N) < 90) deck(s);
     return s;
   },
   path(names, ride, f) {
@@ -325,7 +325,9 @@ function move(to, o = {}) {
   };
   // the game looks for the nearest pavement; in a scene one stands just where one should, as soon as there is ground
   pin = id ? null : { E: p.E, N: p.N, yaw, t: 0, kind: p.kind, y: p.y, of: p.on ?? p };
-  if (pin && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))
+  // where a floor is still to be found one waits for it (see below), or one would stand under it
+  const open = pin && (pin.of.point || pin.of.deck !== undefined);
+  if (pin && !open && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))
     ((how.y = p.y ?? high(p.E, p.N)), (pin = null));
   // across the country the frames have to come along first
   if (far > 2500 && play.jump) {
@@ -766,13 +768,15 @@ const LOOSE = {
     m.stand = { y };
     const t = (m.t = (m.t ?? 0) + m.v * 0.011),
       hop = abs(sin(t * 1.7)) * (m.led ? 1.1 + 1.6 * sin(t * 0.6) ** 2 : 0.4),
-      [x, z] = toScene(m.E, m.N);
+      // from one side of the lane to the other, or whoever rides behind it hides it from the eye
+      aside = m.led ? 2.1 * sin(t * 0.75) : 0,
+      [x, z] = toScene(m.E + aside * cos(m.yaw), m.N - aside * sin(m.yaw));
     things.wear('hat', {
       x,
       y: y + 0.22 + hop + (m.lift ?? 0),
       z,
       turn: [t * 3.1, PI - m.yaw, 0.5 + 0.7 * sin(t * 0.9)],
-      size: m.led ? 2 : 1.25,
+      size: m.led ? 3 : 1.25, // it has to be seen from a motorbike behind it
     });
   },
 };
