@@ -19,6 +19,7 @@ import { chinned, elbows, smoothed, wrists } from '../../play/hero/mend.js';
 import { BONE } from '../../play/hero/rig.js';
 import { LAMP_GLSL, U as STALL } from './lamps.js';
 import { Bones, CLIPS, MODELS, Table, colours, barefoot, doing, extras, modelOf, shape } from './model.js';
+import { along } from './things.js';
 import { Extras, HEADS, PRESS } from './extras.js';
 
 const { abs, floor, max, min, sin, hypot, PI } = Math,
@@ -44,7 +45,7 @@ const { abs, floor, max, min, sin, hypot, PI } = Math,
 const MOVE = (SHARES, FOOT = '') => `
 attribute vec4 aB, aS, iA, iB, iC, iE, iF; attribute vec2 iD; ${FOOT}
 uniform highp sampler2D tMoves, tLive; uniform vec3 uAway, uCam; uniform vec2 uHeadAt, uBand;
-flat varying vec4 vHair, vSkin, vTop, vLegs, vEye; flat varying vec4 vTrim; varying vec3 vB, vP, vE, vN; varying vec2 vUv; varying float vD; flat varying float vBare;
+flat varying vec4 vHair, vSkin, vTop, vLegs, vEye; flat varying vec4 vTrim; varying vec3 vB, vP, vE, vN; varying vec2 vUv; varying float vD; flat varying float vBare; flat varying float vRides;
 ${UNPACK_GLSL}
 ${PRESS}
 void bones(float at, float much, inout vec4 x, inout vec4 y, inout vec4 z) {
@@ -79,7 +80,7 @@ void folk(vec3 n, vec3 t) {
   float c = cos(iA.w), s = sin(iA.w);
   mat3 T = mat3(c, 0., -s, 0., 1., 0., s, 0., c), B = mat3(x.xyz, y.xyz, z.xyz);
   vec4 p = vec4(shaped(mod(iF.w, 64.) > 31.5 ? pressed(position, uBand) : position), 1.); // hair under a hat lies flat
-  vE = T * vec3(dot(x, p), dot(y, p), dot(z, p)) * iB.w + iA.xyz + uAway;
+  vE = T * vec3(dot(x, p), dot(y, p), dot(z, p)) * abs(iB.w) + iA.xyz + uAway;
   vP = vE + uCam;
   vN = T * (n * B);
   vB = position; vUv = uv; vD = iD.x; vEye = iE;
@@ -87,10 +88,10 @@ void folk(vec3 n, vec3 t) {
   vTrim = vec4(unpacked(iD.y).rgb, mod(iF.w, 32.));
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vE, 1.);
   ${SHARES > 3 ? 'vT = vec4(T * (t * B), aT.w);' : ''}
-  vBare = step(63.5, iF.w);
+  vBare = step(63.5, iF.w); vRides = step(iB.w, 0.);
   ${FOOT && 'if (aFoot * (vBare - .5) < 0.) gl_Position = vec4(0., 0., -9., 1.); // either the shoes or the feet'}
 }`;
-const VARY = `flat varying float vBare; flat varying vec4 vHair, vSkin, vTop, vLegs, vEye; flat varying vec4 vTrim; varying vec2 vUv; varying float vD;
+const VARY = `flat varying float vBare; flat varying float vRides; flat varying vec4 vHair, vSkin, vTop, vLegs, vEye; flat varying vec4 vTrim; varying vec2 vUv; varying float vD;
 #define uHair vHair
 #define uSkin vSkin
 #define uTop topped()
@@ -379,7 +380,7 @@ class Figure {
     ['iA', 'iB', 'iC', 'iE', 'iF'].forEach((n, i) => put(n, 4, i * 4));
     put('iD', 2, 20);
     g.instanceCount = 0;
-    const o = new THREE.Mesh(g, moving(E.mat(VS(l), l ? REST(l) : NEAR, uni, { side: THREE.DoubleSide })));
+    const o = new THREE.Mesh(g, along(moving(E.mat(VS(l), l ? REST(l) : NEAR, uni, { side: THREE.DoubleSide }))));
     Object.assign(o, { name: `folk ${this.m.name} ${l}`, frustumCulled: false, matrixAutoUpdate: false, visible: false });
     E.scene.add(ashore(o));
     this.levels[l] = { o, g, b, n: 0, tris: count / 3 };
@@ -498,7 +499,7 @@ export class Drawn {
     }
   }
   /** one figure at a place; shown: 0..1. what: { row, live, w, scale, colours, shape, look } */
-  put(f, x, y, z, turn, row, other, w, scale, looks, build, shown, eyes, wet, on) {
+  put(f, x, y, z, turn, row, other, w, scale, looks, build, shown, eyes, wet, on, rides = false) {
     const e = this.eye,
       dx = x - e.x,
       dy = y - e.y,
@@ -528,7 +529,7 @@ export class Drawn {
         A[o + 4] = row;
         A[o + 5] = other;
         A[o + 6] = w;
-        A[o + 7] = scale;
+        A[o + 7] = rides ? -scale : scale;
         for (let k = 0; k < 4; k++) A[o + 8 + k] = looks[k];
         if (capped && d > HATS) A[o + 8] = on[1];
         A[o + 12] = eyes[0];
@@ -545,12 +546,13 @@ export class Drawn {
     // while the finest is on its way the next one stands in, alone
     if (over && (l || f.levels[0])) (write(l, 1 - over), l < 3 && write(l + 1, over - 1));
     else write(l, shown);
-    if (d < HATS && shown > 0.5 && (on[0] || on[2])) this.dress(f, dx, dy, dz, turn, w > 0.5 ? other : row, scale, build, on);
+    if (d < HATS && shown > 0.5 && (on[0] || on[2]))
+      this.dress(f, dx, dy, dz, turn, w > 0.5 ? other : row, scale, build, on, rides);
   }
   double(f) {
     return this.figures[this.doubles[f.m.fem ? 1 : 0]];
   }
-  dress(f, x, y, z, turn, row, scale, build, [hat, capped, bag, stuff]) {
+  dress(f, x, y, z, turn, row, scale, build, [hat, capped, bag, stuff], rides) {
     const live = row < 0,
       rows = live ? f.rows : f.follows,
       wide = live ? f.table.width * 4 : 24,
@@ -560,6 +562,7 @@ export class Drawn {
       next = live ? at : min(r + 1, f.table.height - 1) * wide,
       much = live ? 0 : row - r;
     PLACE.splice(0, 5, x, y, z, turn, scale);
+    this.extras.things.rides = rides;
     if (hat) this.extras.wear(f.index, hat, rows, at + head, next + head, much, PLACE, build, light(capped));
     if (bag) this.extras.wear(f.index, bag, rows, at + chest, next + chest, much, PLACE, build, light(stuff));
   }
@@ -616,7 +619,7 @@ export class Drawn {
     EYES[1] = ball * sin(g[1]);
     EYES[2] = shut;
     const [x, y, z, turn, scale] = q && posed ? [q.x, q.y, q.z, PI - q.yaw, q.scale] : [p.x, p.y, p.z, PI - p.yaw, (p.who.size * 1.7) / TALL]; // prettier-ignore
-    this.put(f, x, y, z, turn, row, -(f.live + 1), w, scale, c, b, 1 - (p.thin ?? 0), EYES, p.soaked ?? 0, on);
+    this.put(f, x, y, z, turn, row, -(f.live + 1), w, scale, c, b, 1 - (p.thin ?? 0), EYES, p.soaked ?? 0, on, !!p.along);
     if (posed) f.live++;
     p.shown = p.leaving ? p.live : 1; // mind.js lets them go back to their round when nothing of it shows any more
   }

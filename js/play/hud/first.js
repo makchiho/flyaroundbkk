@@ -138,8 +138,12 @@ function driver(s, kx, kz, hx, hz) {
 
 /** Nobody who has just got in is told how to get out */
 export const settling = () => first.on && driven < 30;
-/** Until the first ride is over only the tuk-tuk is offered, not whatever else stands or passes there */
-export const allowed = (o) => !first.on || !!play.ride || (o?.id === 'in' && !!tuk && hypot(tuk.E - H.me.E, tuk.N - H.me.N) < 6);
+/** Until the first ride is over only the tuk-tuk is offered, not whatever else stands or passes there; and a train, for whoever has gone to a platform instead */
+export const allowed = (o) =>
+  !first.on ||
+  !!play.ride ||
+  ['ride', 'wait'].includes(o?.id) ||
+  (o?.id === 'in' && !!tuk && hypot(tuk.E - H.me.E, tuk.N - H.me.N) < 6);
 
 // ---- which of the three is shown ----
 function show(step) {

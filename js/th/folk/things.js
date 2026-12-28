@@ -15,6 +15,7 @@ attribute vec4 aCol;
 uniform vec3 uCam;
 varying vec3 vP, vN, vC;
 varying float vShine;
+flat varying float vRides;
 #include <batching_pars_vertex>
 void main() {
   #include <batching_vertex>
@@ -25,6 +26,7 @@ void main() {
   // the places are measured from the eye, so that nothing trembles far from the middle of the scene
   vec3 p = (batchingMatrix * vec4(position, 1.)).xyz;
   vP = p + uCam;
+  vRides = batchingMatrix[0].w;
   vN = mat3(batchingMatrix) * normal;
   vC = aCol.a > .75 ? tint : aCol.rgb;
   vShine = aCol.a > .25 && aCol.a < .75 ? 1. : 0.;  // a bulb
@@ -35,12 +37,18 @@ ${COMMON}
 ${LAMP_GLSL}
 varying vec3 vP, vN, vC;
 varying float vShine;
+flat varying float vRides;
 void main() {
   if (veiled(vP)) discard;
   vec3 N = normalize(vN);
   if (dot(N, vP - uCam) > 0. && !gl_FrontFacing) N = -N;
   gl_FragColor = vec4(lit(vC, N, vP, .62, 0., .04, 1.) + vC * (stall(vP, N) + vShine * uNight * 9.), 1.);
 }`;
+/** who sits in the player's own train is as still as its walls for the antialiasing and the shutter: riding() in js/engine.js, one by one */
+export const along = (m) => {
+  m.fragmentShader = m.fragmentShader.replace('gl_FragColor.a=.98;', 'gl_FragColor.a = vRides > .5 ? .96 : .98;');
+  return m;
+};
 const M = new THREE.Matrix4(),
   C = new THREE.Color();
 const buffer = (s) => {
@@ -59,7 +67,7 @@ export class Things {
       sum = (f) => parts.reduce((n, g) => n + f(g), 0);
     this.most = most;
     this.own = !!own;
-    this.mesh = new THREE.BatchedMesh(most, sum((g) => g.attributes.position.count), sum((g) => g.index.count), moving(E.mat(VS, FS, LAMPS, { side: THREE.DoubleSide }))); // prettier-ignore
+    this.mesh = new THREE.BatchedMesh(most, sum((g) => g.attributes.position.count), sum((g) => g.index.count), along(moving(E.mat(VS, FS, LAMPS, { side: THREE.DoubleSide })))); // prettier-ignore
     Object.assign(this.mesh, { frustumCulled: false, perObjectFrustumCulled: false, sortObjects: false, matrixAutoUpdate: false, name: called }); // prettier-ignore
     this.kind = new Map(names.map((k, i) => [k, this.mesh.addGeometry(parts[i])]));
     const first = this.kind.get(names[0]);
@@ -69,6 +77,7 @@ export class Things {
       this.mesh.setVisibleAt(id, false);
     }
     this.n = this.was = 0;
+    this.rides = false; // what is laid next goes along with the player: see along()
     E.scene.add(ashore(this.mesh));
   }
   begin() {
@@ -107,6 +116,7 @@ export class Things {
       this.mesh.setGeometryIdAt(id, kind);
       this.mesh._visibilityChanged = true; // three.js forgets this one, and would go on drawing the old shape
     }
+    M.elements[3] = this.rides ? 1 : 0; // the shader makes no other use of that row
     this.mesh.setMatrixAt(id, M);
     this.mesh.setColorAt(id, colour ? C.setRGB(...colour) : C.setRGB(0.6, 0.6, 0.6));
     if (this.n > this.was) this.mesh.setVisibleAt(id, true);
