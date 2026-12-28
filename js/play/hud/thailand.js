@@ -128,6 +128,7 @@ export const FAMOUS = [
   ['noen-nangphaya', 'Noen Nangphaya', 'เนินนางพญา', 101.8811, 12.5912, 'l', 400, 'A famous road along the sea.', 'ถนนเลียบทะเลที่มีชื่อเสียง'],
   ['phimai', 'Phimai', 'ปราสาทหินพิมาย', 102.4938, 15.2210, 'r', 500, 'An old stone temple, older than Angkor Wat.', 'ปราสาทหิน เก่ากว่านครวัด'],
   ['phanom-rung', 'Phanom Rung', 'ปราสาทพนมรุ้ง', 102.9402, 14.5320, 'r', 500, 'An old stone temple on top of a hill.', 'ปราสาทหินบนยอดเขา'],
+  ['yasothon', 'Phaya Thaen Park', 'สวนสาธารณะพญาแถน', 104.1518, 15.7828, 'l', 700, 'Where Yasothon sends its rockets up to ask for rain, in May.', 'ที่ชาวยโสธรจุดบั้งไฟขอฝนในเดือนพฤษภาคม'],
   ['pha-taem', 'Pha Taem', 'ผาแต้ม', 105.5080, 15.3980, 'l', 1500, 'Cliff paintings, three thousand years old.', 'ภาพเขียนบนหน้าผา อายุสามพันปี'],
   ['sam-phan-bok', 'Sam Phan Bok', 'สามพันโบก', 105.4021, 15.7930, 'w', 2000, 'Rocks with thousands of round holes.', 'ลานหินที่มีหลุมนับพัน'],
   ['that-phanom', 'Wat Phra That Phanom', 'พระธาตุพนม', 104.7238, 16.9427, 't', 250, 'A tall white and gold temple tower.', 'พระธาตุสูงสีขาวและทอง'],

@@ -17,7 +17,7 @@ const root = new URL('../../', import.meta.url),
   );
 if (!names.length) throw new Error('no such place');
 // places whose files make a material of their own, beside the kit's: each has to be made in page() below
-const OWN = ['erawan-falls/mist.js', 'lanna/yipeng.js', 'market/smoke.js', 'hot-waterfall/rings.js', 'nakhon-pathom/bulbs.js', 'bang-bao-light/beam.js'],
+const OWN = ['erawan-falls/mist.js', 'lanna/yipeng.js', 'market/smoke.js', 'hot-waterfall/rings.js', 'nakhon-pathom/bulbs.js', 'bang-bao-light/beam.js', 'yasothon-rockets/trail.js'],
   PARTS = ['kit', 'animals', 'transit', 'folk', 'houses', 'roadside', 'beach', 'humans']; // these have tests of their own (humans: "whole figure" in heroglsl.mjs)
 for (const d of readdirSync(new URL('js/th/', root), { withFileTypes: true }))
   if (d.isDirectory() && !PARTS.includes(d.name))
@@ -152,6 +152,7 @@ async function page({ names, loud }) {
   );
   (await import('/js/th/nakhon-pathom/bulbs.js')).bulbs({ id: 'bulbs', look: materials('bulbs'), pose() {} }, [[0, 0, 0]]);
   (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible = true;
+  (await import('/js/th/yasothon-rockets/trail.js')).trail({ id: 'trail', look: materials('trail'), pose() {} }, [0, 11, 0]).set(5, true);
   (await import('/js/th/bang-bao-light/beam.js')).beam({ id: 'beam', at: [0, 0], y0: 6, state: 'near' }); // stands in a scene of its own, see late.js
   const { lights } = await import('/js/th/late.js');
   if (lights().length < 2) out.bad.push('the lighthouse has no beam: look at late.js');
