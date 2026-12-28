@@ -1,8 +1,8 @@
 // The ground floor behind the main doors: the entrance hall under the great arch and what goes on under the tracks, as far as the moving stairs.
 import { M } from './mat.js';
 import { letters } from './wings.js';
-import { LOW, PLATFORMS, RUN, FLIGHTS } from './plan.js';
-import { floor, wall, block, pierced } from './shape.js';
+import { LOW, PLATFORMS, RUN, FLIGHTS, WEST } from './plan.js';
+import { floor, ceiling, wall, block, pierced } from './shape.js';
 const S0 = -113,
   S1 = 43,
   T0 = -46, // the back wall
@@ -47,11 +47,32 @@ export function* near(b) {
       if (!FLIGHTS.some(([p, q]) => t > p - 0.3 && t < q + 0.3 && s < open[1] && s + 7 > open[0]))
         block(b, s, s + 7, t - 0.11, t + 0.11, UP - 0.08, UP - 0.01, { bottom: true, lid: false });
   yield;
-  // walls: lit shops and offices behind glass
-  b.shade(0.5).ink(0xc9c0b0, M.room, 0xfff0d2).panel(6.4, 7.4);
-  wall(b, [S1, T0], [S0, T0], 0.05, UP);
+  // walls: lit shops and offices behind glass, which has no sky to mirror
+  b.shade(0.1).ink(0xc9c0b0, M.room, 0xfff0d2).panel(6.4, 7.4);
+  const [w0, w1] = [WEST.s - WEST.half, WEST.s + WEST.half];
+  wall(b, [S1, T0], [w1, T0], 0.05, UP);
+  wall(b, [w0, T0], [S0, T0], 0.05, UP);
+  // the way from the western doors: shops on either side
+  wall(b, [w0, T0], [w0, WEST.t], 0.05, WEST.up);
+  wall(b, [w1, WEST.t], [w1, T0], 0.05, WEST.up);
+  b.ink(0xe4e2dc, M.paint).panel(3.4, 3.4);
+  wall(b, [w1, T0], [w0, T0], WEST.up, UP);
+  wall(b, [w0, WEST.t + 0.1], [w1, WEST.t + 0.1], 3.5, WEST.up);
+  ceiling(b, w0, w1, WEST.t, T0, WEST.up);
+  b.ink(LAMP, M.lamp).panel(2.4, 2.6);
+  for (let t = WEST.t + 3; t < T0 - 5; t += 8.4)
+    for (const d of [-2.6, 2.6])
+      block(b, WEST.s + d - 0.11, WEST.s + d + 0.11, t, t + 5, WEST.up - 0.08, WEST.up - 0.01, { bottom: true, lid: false });
+  b.shade(0.5).ink(0xcdc8be, M.paving, 0xc2bcb1).panel(1.2, 1.2);
+  floor(b, w0, w1, WEST.t - 0.8, T0, 0.05);
+  b.ink(0xc9a227, M.paint).panel(0.3, 0.3);
+  const f = (FLIGHTS[0][0] + FLIGHTS[0][1]) / 2;
+  floor(b, WEST.s - 0.15, WEST.s + 0.15, WEST.t, f + 0.15, 0.06);
+  floor(b, WEST.s + 0.15, -30.85, f - 0.15, f + 0.15, 0.06);
+  b.shade(0.1).ink(0xc9c0b0, M.room, 0xfff0d2).panel(6.4, 7.4);
   wall(b, [S0, T0], [S0, T1], 0.05, UP);
   wall(b, [S1, T1], [S1, T0], 0.05, UP);
+  b.shade(0.5);
   // tickets: a counter with panes, a wall behind and the word above
   const [a, c] = [DESKS[0] - 4, DESKS.at(-1) + 4];
   b.ink(0xe6e3da, M.paint).panel(2, 0);
@@ -109,9 +130,9 @@ export function* near(b) {
   // the great board of departures over the way to the trains
   b.ink(0x24282c, M.paint);
   block(b, -43, -19, T1 + 0.5, T1 + 0.9, 9.2, 12.4, { bottom: true });
-  b.shade(1).ink(0x101010, M.board);
+  b.shade(0.1).ink(0x101010, M.board);
   for (const [i, s] of [-37.1, -24.9].entries()) {
-    b.panel(i * 6, 0);
+    b.panel(i * 4, 0); // the first four, and those after them
     b.poly([[s - 5.8, 9.45, T1 + 0.93], [s + 5.8, 9.45, T1 + 0.93], [s + 5.8, 12.2, T1 + 0.93], [s - 5.8, 12.2, T1 + 0.93]], [[0, 0], [4.8, 0], [4.8, 1.15], [0, 1.15]]); // prettier-ignore
   }
   b.shade(1);

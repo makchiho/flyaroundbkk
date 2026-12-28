@@ -4,18 +4,14 @@ import * as made from './made.js';
 import * as files from './files.js';
 import { raise, raiseWide } from './hills.js';
 import { scrap } from '../row.js';
+import { again } from '../data.js';
 const SIDE = 20000,
   WEST = -25500,
   SOUTH = -30000;
 // a worker's addresses begin at its own file
 if (typeof document === 'undefined' && globalThis.location) files.setRoot(new URL('../../th/land/', import.meta.url).href);
 // A file that does not come is asked for again, twice: whoever took coarser heights instead would see another ground than the others
-const pause = [400, 1600];
-export const again = (get, n = 0) =>
-  get().catch((e) => {
-    if (n >= pause.length || / 404$/.test(e?.message)) throw e;
-    return new Promise((ok) => setTimeout(ok, pause[n])).then(() => again(get, n + 1));
-  });
+export { again };
 let real = null; // index of the files, or false
 const search = globalThis.location?.search || '',
   asked = /[?&]made\b/.test(search),

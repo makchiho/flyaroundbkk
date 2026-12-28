@@ -31,7 +31,9 @@ const RIVER = -1.6; // the water in Bangkok: WL of engine.js
 // ---- tiles ----
 const tiles = new Map(), // 'A_B' -> tile, or a promise of it
   lru = [];
-export const keep = { most: 7, wide: 9 }; // how many tiles to hold on to, and how many squares of 80 km, 5 MB each
+// how many tiles to hold on to, and how many squares of 80 km, 5 MB each. far: whether need() brings the sheet of the whole country (14 MB)
+// at once, or only where a tile is missing
+export const keep = { most: 7, wide: 9, far: true };
 const wanted = new Map(); // name -> when it was last asked for
 // A tile that is given up is emptied at once, 14 MB. Nobody else holds one: all here ask tile() anew, and what other workers get is a copy
 function drop(k) {
@@ -49,6 +51,13 @@ export function tidy(idle) {
       drop(k);
       wanted.delete(k);
     }
+}
+/** Lets go of all that is held for the distance as well. Only for workers, that ask before every piece of work, and between two of them */
+export function forget() {
+  tidy(-1);
+  for (const m of [...mids.values(), whole]) for (const i in m) scrap(m[i]);
+  mids.clear();
+  whole = asked = null;
 }
 export const name = (A, B) => A + '_' + B;
 export const tileOf = (E, N) => [Math.floor((E - WEST) / SIDE), Math.floor((N - SOUTH) / SIDE)];
@@ -113,13 +122,14 @@ export async function need(E0, N0, E1, N1) {
     [a1, b1] = tileOf(E1 + m, N1 + m),
     box = [];
   for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) box.push([a, b]);
-  await Promise.all([rough(), ...box.map((q) => load(...q).catch(() => 0))]); // one line of questions, not two; what failed is asked for again
+  await Promise.all([keep.far && rough(), ...box.map((q) => load(...q).catch(() => 0))]); // one line of questions, not two; what failed is asked for again
   // while the last of them was on its way, another question may have pushed out the first
   for (let n = 0; n < 4; n++) {
     const got = await Promise.all(box.map((q) => load(...q)));
     // Where there is no tile the wide square answers (distant()). Everybody has to have it: the ground was drawn by a worker that did, the trees
     // were planted by one that did not, and hung a hundred metres up in the air
-    await Promise.all(box.filter((q, i) => !got[i]).map(([a, b]) => loadMid(Math.floor(a / 4), Math.floor(b / 4), true)));
+    const gone = box.filter((q, i) => !got[i]);
+    await Promise.all([gone.length && rough(), ...gone.map(([a, b]) => loadMid(Math.floor(a / 4), Math.floor(b / 4), true))]);
     if (box.every((q, i) => !got[i] || tile(...q))) return;
   }
 }

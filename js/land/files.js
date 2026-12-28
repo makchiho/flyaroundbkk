@@ -1,9 +1,13 @@
 // Reads the files of the land (th/land/, described in th/FORMAT.md): heights, water, cover and pictures. Plain functions on typed arrays:
 // no three.js, no page, so the page, its workers and Node read them alike. Nothing is kept here; whoever asks keeps what it gets.
 // All grids run from the south-west corner eastwards, row after row to the north. Pictures are the exception: north is up.
+<<<<<<< HEAD
 import { grab } from '../data.js';
 import { table } from './unpack.js';
 import { scrap } from '../row.js';
+=======
+import { grab, table, again } from '../data.js';
+>>>>>>> origin/th/next
 
 export const TILE = 20000, // metres: a land tile A, B
   WIDE = 80000, // a wide square a, b = floor(A / 4), floor(B / 4)
@@ -251,7 +255,8 @@ export const BANK_GLSL = `float bank(float h, float d, float w, float sea) {
 
 // ---- pictures ---- (page and workers only) ImageBitmap, north up; flip: south up, as the other grids
 const packed = new Map(); // the last ones as they came, a hundred kilobytes each: paint.js unpacks them again and again
-async function image(name, flip) {
+const image = (name, flip) => again(() => unpacked(name, flip));
+async function unpacked(name, flip) {
   let b = packed.get(name);
   if (!b) {
     const r = await grab(root + name + '.webp');
