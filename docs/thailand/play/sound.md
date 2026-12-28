@@ -11,5 +11,7 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small. Everything was measured o
 | Tyres that slide on grass or gravel | silent | 3 | made (js/play/horn.js), not yet taped |
 | 30 things run over within a second (told by hand) | nothing sounded | 1 | mended: ten voices at once at most were seen, peak -3 dB, no clipping |
 | Thing by thing: plastic, wood, metal, glass, cloth, leaves, clay, water | | | 6 to 18 dB over the street at 5 m |
+| Crash on a phone after 45 s of driving | what nobody hears for 30 s was thrown away, so the first blow would have waited until it was made | 2 | mended: `desk.hold` keeps 2 MB ready at the wheel; the blow came in the same tenth of a second, 15.9 of 16 MB used |
+| 24 vehicles through their own gearboxes (`tools/dev/sound/driven.mjs`, calculated, not in the page) | nothing: 10 to 20 dB between standing and pulling, no clicks in the engines; the two pedal ones show a few steps, which may be the chain | | computed live, there is no loop |
 
 Not played yet: people who are knocked over (sounds are there, the events are not), a row of scooters, all vehicles one by one, a phone after a call, another tab, the silent switch.

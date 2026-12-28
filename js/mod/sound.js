@@ -139,7 +139,8 @@ const wood = (e) => {
 
 // ---- what happens in the game and makes a noise ----
 const HOOT = { bus: 'bus', truck: 'truck', tuk: 'tuktuk', moto: 'scooter' };
-let crash = null;
+let crash = null,
+  ready = 0;
 const knocks = () => (crash ??= new Crash((name, how) => desk.shot(name, how), desk.limits().hrtf === 0));
 // where somebody speaks from, and what the player's own voice is like
 const mouth = (who) =>
@@ -160,7 +161,6 @@ function listen() {
     if (!playing || (cross.now && !cross.now.dead)) return;
     cross.speak({ x, y, z }, { sex: who, seed: random() }, secs, { gain: mood === 'funny' ? 1 : 1.35 });
   });
-  game.on('mode', (mode) => mode === 'drive' && playing && READY.forEach((name) => desk.fetch(name)));
   game.on('climb', body('body.climb'));
   game.on('jump', body('body.jump', 0.8));
   game.on('fall', body('body.fall'));
@@ -852,6 +852,11 @@ export function update(dt, eye) {
   if (!isFinite(ear.x + ear.y + ear.z + ear.fx)) return; // whoever lost the camera: better a moment's silence than a dead desk
   ear.me = there ? { x: me.x, z: me.z, riding: !!game.ride } : null;
   walk(dt);
+  // the blow of a crash must not wait until it is made
+  if (game.mode === 'drive' && (ready -= dt) < 0) {
+    ready = 8;
+    for (const name of READY) for (const k of name === 'scrape' ? [0] : [0, 1]) desk.hold(name, k);
+  }
   tongue.you = game.story?.run && self();
   const { ui, talk } = game.story?.run ?? {},
     head = (who) => mouth(who === 'you' ? who : 'story/' + who);

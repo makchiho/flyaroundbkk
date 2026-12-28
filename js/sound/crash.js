@@ -50,7 +50,7 @@ export function voices(event, e) {
 export class Crash {
   // play(name, how): js/mod/sound.js; small: a phone, which gets half as many at once
   constructor(play, small = false) {
-    Object.assign(this, { play, most: small ? 4 : MOST, begun: [], last: new Map(), turn: new Map() });
+    Object.assign(this, { play, most: small ? 4 : MOST, kinds: small ? 2 : 1e9, begun: [], last: new Map(), turn: new Map() });
   }
   /** t: seconds. -> whether it was played */
   hear(event, e, t) {
@@ -76,7 +76,7 @@ export class Crash {
     this.last.set(v.name, { t, gain: v.gain });
     this.begun.push(t);
     // one after the other, so that the same is never heard twice in a row
-    const k = (this.turn.get(v.name) ?? -1) + 1;
+    const k = ((this.turn.get(v.name) ?? -1) + 1) % this.kinds;
     this.turn.set(v.name, k);
     this.play(v.name, {
       x: e.x,
@@ -92,7 +92,7 @@ export class Crash {
     return true;
   }
 }
-/** what a driver may need the next moment, so that the first blow does not come late */
+/** what a driver may need the next moment, so that the first blow does not come late; two of each, a phone has no others */
 export const READY = [
   'hit.plastic',
   'hit.metal',
