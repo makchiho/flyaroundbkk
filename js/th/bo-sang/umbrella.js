@@ -98,7 +98,8 @@ export function umbrella(g, r, c, motif = null, { stick = 1.15, detail = g.close
   // the paper falls nearly as straight as a cone: with half the rings it is out by less than a hundredth of the radius, and the picture lies over it
   const prof = (g.close ? [1, 0.75, 0.5, 0.25, 0] : [1, 0.5, 0]).map((q) => [q * r, fall(q) * r]);
   g.ink('cloth', c, { age: 0.08 }).round(prof, n);
-  g.round((g.close ? prof : [prof[0], prof.at(-1)]).map(([x, y]) => [x * 0.995, y - 0.008 * r]).reverse(), n); // prettier-ignore
+  // the lining; without ribs nobody is meant to look into it
+  g.round((g.close && (cane || !g.thrift) ? prof : [prof[0], prof.at(-1)]).map(([x, y]) => [x * 0.995, y - 0.008 * r]).reverse(), n); // prettier-ignore
   if (g.fine) g.ink('cloth', 0x2a1a14).round([[r * 1.003, fall(1) * r - 0.012 * r], [r * rim, fall(rim) * r + 0.004]], n).round([[0.07 * r, fall(0.07) * r + 0.004], [0.05 * r, 0.05 * r], [0, 0.07 * r]], 8); // prettier-ignore
   if (stick)
     g.ink('bamboo', CANE).tube(

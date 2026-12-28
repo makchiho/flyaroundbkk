@@ -9,7 +9,7 @@ import { screen } from './screen.js';
 import { thumbs } from './touch.js';
 import { Mini } from './mini.js';
 import { desk } from './desk.js';
-import { way, lead, stop, follow, onWay } from './way.js';
+import { way, lead, stop, follow, onWay, behind } from './way.js';
 import { begin as tour } from './tour.js';
 import { kept, keep, once, onMoney } from './save.js';
 import { WORDS, t, own, tight, onTongue, metres, minutes, money, lang } from './say.js';
@@ -275,6 +275,7 @@ function shown(r) {
 // ---- once a frame ----
 let side = null, // what a mission has written at the side
   quiet = false,
+  back = false, // the way goes on behind one
   slow = 0;
 let invited = false; // asked once, not again and again
 export function update(dt) {
@@ -473,18 +474,21 @@ function words(now) {
   // the next corner
   const n = way.now;
   if (way.goal && n?.step) {
+    back = behind(me.E, me.N, play.mode === 'foot' ? me.look : me.yaw, back) && me.speed < 8;
     const s = n.step,
       last = s.kind === 'arrive',
       soon = n.to < 1200 || last,
       to = own(s.name) || own(s.ref),
       name = to === own(hud.place.road) ? '' : to; // on the same road: which way is enough
-    S.turn(
-      soon ? s.kind : 'straight',
-      metres(last ? n.left : n.to),
-      last
-        ? own(way.goal.name) || minutes(n.eta)
-        : [soon ? (name ? t('onto', { name }) : t(s.kind)) : '', `${metres(n.left)}, ${minutes(n.eta)}`].filter(Boolean)[0],
-    );
+    if (back) S.turn('uturn', '', t('turn_round'));
+    else
+      S.turn(
+        soon ? s.kind : 'straight',
+        metres(last ? n.left : n.to),
+        last
+          ? own(way.goal.name) || minutes(n.eta)
+          : [soon ? (name ? t('onto', { name }) : t(s.kind)) : '', `${metres(n.left)}, ${minutes(n.eta)}`].filter(Boolean)[0],
+      );
   } else if (way.goal && way.none) S.turn('arrive', metres(way.straight || 0), own(way.goal.name) || '');
   else if (way.goal) S.turn('straight', '', t('finding'));
   else S.turn(null);

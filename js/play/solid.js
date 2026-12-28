@@ -920,7 +920,11 @@ export const holy = [];
 export const isHoly = (x, z) => {
   const X = x + O.x,
     Z = z + O.z;
-  return holy.some(([x0, z0, x1, z1]) => X > x0 && X < x1 && Z > z0 && Z < z1);
+  for (let i = 0; i < holy.length; i++) {
+    const h = holy[i];
+    if (X > h[0] && X < h[2] && Z > h[1] && Z < h[3]) return true;
+  }
+  return false;
 };
 /** height of the bare ground, whatever stands on it */
 export const bare = (x, z) => land.at(x, z);

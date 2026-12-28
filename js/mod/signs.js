@@ -8,6 +8,7 @@ import { O } from '../land/frame.js';
 import { land } from '../land/index.js';
 import { cutLand } from '../cut.js';
 import { Props, model, PROP_VS } from '../props.js';
+import { Pack } from '../pack.js';
 import { inHero } from '../extras/ground.js';
 import { OPENING, TURN } from '../shade/opening.js';
 import { lay, unitKey, rnd, isShop, isFront, upperStyle, owner, inTown, onYaowarat, YAOWARAT, away } from '../shade/low.js';
@@ -120,7 +121,7 @@ const KIT = {
 export const KIT_FS = `
 uniform sampler2D tBoard;
 uniform vec4 uShops;  // js/shade/opening.js
-uniform float uGlow;  // 1 for things that stand in the light of an open shop
+flat varying float vTag;  // 1 for things that stand in the light of an open shop
 varying vec3 vP, vN, vC;
 varying vec2 vW;
 flat varying float vM;
@@ -241,18 +242,18 @@ void main() {
     N = normalize(N + vec3(f.x, 0., f.y) * 1.2 * keep * (1. - rim));
     ro = .4;
   }
-  e += a * vec3(1., .84, .60) * uGlow * uNight * (.16 + .40 * max(N.y, 0.));
+  e += a * vec3(1., .84, .60) * vTag * uNight * (.16 + .40 * max(N.y, 0.));
   ao *= mix(.7, 1., smoothstep(0., 2.5, vP.y));
   gl_FragColor = vec4(lit(a, N, vP, ro, me, f0, ao) + e, 1.);
 }
 `;
 
 // goods are carried in when the shop shuts: the row's seed is the number that opens the shop in shopWall(), and the turn of its trade
-const WARES_VS = PROP_VS.replace('uniform vec3 uEye;', `uniform vec3 uEye;\nuniform float uLitP;${OPENING}`)
-  .replace('iB.w, iC.w', 'iB.w, fract(iC.w)')
+const HOUSE_VS = PROP_VS.replace('uniform vec3 uEye;', `uniform vec3 uEye;\nuniform float uLitP;${OPENING}`)
+  .replace('iB.w, iC.w', 'iB.w, vTag > .5 ? fract(iC.w) : iC.w')
   .replace(
     'vec3 p = position * iB.xyz * g',
-    `g *= step(.98, ((iC.w < 1. ? uShops.x : iC.w < 2. ? uShops.y : uShops.z) - fract(iC.w)) * 9.);
+    `if (vTag > .5) g *= step(.98, ((iC.w < 1. ? uShops.x : iC.w < 2. ? uShops.y : uShops.z) - fract(iC.w)) * 9.);
   vec3 p = position * iB.xyz * g`,
   );
 
@@ -1782,6 +1783,7 @@ export async function init(ctx) {
     paint(roomTex, roomJobs);
   });
   if (still) await ready;
+  const pack = new Pack({ name: 'on houses', vs: HOUSE_VS, fs: KIT_FS, shadow: !small });
   for (const k in SPEC) {
     const [range, max, shadow] = SPEC[k],
       stain = k === 'stain';
@@ -1791,10 +1793,10 @@ export async function init(ctx) {
       range: small ? range * 0.55 : range,
       max: small ? max >> 1 : max,
       shadow: shadow && !small,
-      fs: stain ? STAIN_FS : KIT_FS,
-      ...(stain && { order: 2, material: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 } }), // prettier-ignore
-      vs: WARES.has(k) ? WARES_VS : PROP_VS,
-      uniforms: { uGlow: { value: WARES.has(k) ? 1 : 0 } },
+      stands: shadow && !small && !WARES.has(k),
+      tag: +WARES.has(k),
+      ...(!stain && { pack }),
+      ...(stain && { fs: STAIN_FS, order: 2, material: { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 } }), // prettier-ignore
     });
   }
   prop.spill = new Props({
