@@ -194,7 +194,8 @@ export class Run {
     this.friend = false; // somebody sits behind and sees the same story, see guest.js
     this.ui = blank();
     this.ui.mission = { id: mission.id, name: mission.name, line: mission.line };
-    if (from) this.adopt(from);
+    // taken up again: one looks where it goes on, as after a scene
+    if (from) (this.adopt(from), (this.out = true));
     else this.enter(0);
   }
   get step_() {

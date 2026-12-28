@@ -395,7 +395,8 @@ function move(to, o = {}) {
     ...(id ? { ride: id, look: PAINT[o.ride] ?? looks[o.ride] } : {}),
   };
   // the game looks for the nearest pavement; in a scene one stands just where one should, as soon as there is ground
-  pin = id ? null : { E: p.E, N: p.N, yaw, t: 0, kind: p.kind, y: p.y, of: p.on ?? p };
+  // (kerb: taken up again on foot where one had been driving: on the pavement, not among the cars)
+  pin = id || (o.kerb && p.kind === 'road') ? null : { E: p.E, N: p.N, yaw, t: 0, kind: p.kind, y: p.y, of: p.on ?? p };
   // where a floor is still to be found one waits for it (see below), or one would stand under it
   const open = pin && (pin.of.point || pin.of.deck !== undefined);
   if (pin && !open && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))

@@ -75,7 +75,7 @@ export const story = {
         q = o.at && W.at(o.at);
       if (q && Math.hypot(q.E - me.E, q.N - me.N) > 400) {
         W.fade(1, 0);
-        W.move(o.at, { ride: o.ride, leap: true });
+        W.move(o.at, { ride: o.ride, leap: true, kerb: true });
         arrive = 0.6;
       }
     }
