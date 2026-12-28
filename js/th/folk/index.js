@@ -17,6 +17,8 @@ import { whoIs, dressFor } from './cast.js';
 import { KNEELS } from './temple.js';
 import { fit } from './fit.js';
 import { Stir } from './stir.js';
+import { AT } from './pose.js';
+import { faceCode, headCode } from '../../traffic/child.js';
 import { lamps } from './lamps.js';
 import { Company, covers } from './company.js';
 import { Things } from './things.js';
@@ -363,8 +365,21 @@ function step(dt) {
               ? (WORK[p.act ?? p.base] ?? 0)
               : 0,
       p.drawn ? 1 : p.shown || 0, // of the painted ones only the shade on the ground
+      ...living(p),
     );
   }
+}
+const STILL = [0, 0];
+/** head and face of a child near by, for js/traffic/child.js: they look at whoever they talk to, blink and speak as the others do */
+function living(p) {
+  if (p.who.close || !p.stir || p.far > 20 || p.drawn) return STILL;
+  const P = p.stir.P,
+    [shut, open] = p.stir.face,
+    f = AT.face,
+    out = (p.face ??= [0, 0]);
+  out[0] = headCode(P[AT.head + 2], P[AT.head]);
+  out[1] = faceCode(P[f + 4] * 0.45, P[f + 5] * 0.8, shut, open);
+  return out;
 }
 /** those awake whom drawn.js has a figure for */
 function drawAwake(D, dt) {
