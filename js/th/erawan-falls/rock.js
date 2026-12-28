@@ -322,7 +322,7 @@ export function feeder(g, q) {
 export const span = (q) => hypot(q.w, outlet(q));
 /** a tuft of ferns, half a metre high: fronds that bend over */
 export function fern(g) {
-  g.solid(false).ink('plain', 0x3f6a26, { glow: 0.3 });
+  g.solid(false).ink('plain', 0x3f6a26);
   const n = g.close ? 17 : g.fine ? 9 : 4, thin = g.fine ? 0.5 : 1; // prettier-ignore
   for (let i = 0; i < n; i++)
     g.at(0, 0, 0, i * 137.5, 0.8 + 0.4 * hash(i, 3), (g) => {

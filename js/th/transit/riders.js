@@ -1,6 +1,7 @@
 // Who else is on the train: passengers in the seats, looking out, on the phone or eating, and somebody who sells grilled chicken up and down
 // the aisle. They are guests in the minds of js/th/folk like the people on the back of a pick-up. Who sits where follows from the train and
 // the seat alone, and where the seller walks from the clock: the same for everybody aboard.
+import { len, len3 } from '../../play/len.js';
 import * as E from '../../engine.js';
 import { play } from '../../play/index.js';
 import { dice } from '../../play/online/clock.js';
@@ -11,7 +12,7 @@ import { emit } from './many.js';
 import { transit, hold, passing, poolFor } from './index.js';
 import { train, boat } from './ride.js';
 import { POSTS, mooring, doing, bollard, pieces } from './rope.js';
-const { PI, floor, hypot, sin, min, max } = Math,
+const { PI, floor, sin, min, max } = Math,
   // seats nearer than `near` metres fill, beyond `far` they empty, `most` at a time; a film (tools/dev/transit/clip.mjs) wants all of them
   reach = { near: 26, far: 34, most: 15 };
 export { reach };
@@ -77,7 +78,7 @@ function nearest(eye, t) {
     T.parts.forEach((p, i) => {
       if (!p.model.walk) return;
       T.place(i, w, at);
-      const d = hypot(at.E - O.x - eye.x, -at.N - O.z - eye.z);
+      const d = len(at.E - O.x - eye.x, -at.N - O.z - eye.z);
       if (d < best) ((best = d), (is = T));
     });
   });
@@ -104,14 +105,14 @@ function fill(eye, w) {
   T.parts.forEach((p, i) => {
     if (!p.model.walk) return;
     T.place(i, w, at);
-    if (hypot(at.E - O.x - eye.x, -at.N - O.z - eye.z) > p.model.half + reach.far) return;
+    if (len(at.E - O.x - eye.x, -at.N - O.z - eye.z) > p.model.half + reach.far) return;
     seatsOf(p).forEach((s, n) => {
       const id = `${T.key} ${i} ${n}`;
       if ((!s.crew && !taken(T.key, i, n, p.name)) || (mine && s === mine && i === transit.me.part)) return;
       const q = placeIn(at, s.hip[0], s.hip[1], s.hip[2]),
-        d = hypot(q[0] - eye.x, q[1] - eye.y, q[2] - eye.z);
+        d = len3(q[0] - eye.x, q[1] - eye.y, q[2] - eye.z);
       if (play.online?.taken(...q)) return; // a friend sits there
-      if (hypot(q[0] - eye.x, q[2] - eye.z) < 0.3 || d > (seated.has(id) ? reach.far : reach.near)) return;
+      if (len(q[0] - eye.x, q[2] - eye.z) < 0.3 || d > (seated.has(id) ? reach.far : reach.near)) return;
       want.push([s.crew ? 0 : d, id, i, n, s]);
     });
   });
@@ -198,8 +199,7 @@ function step(dt, eye) {
       p.eyes = [o[0], o[1], o[2]];
       p.eyesFor = 1;
     } else if (r > 0.93 && v && p.d < 5) p.see(v.x, v.y + 1.1, v.z, 1);
-    else if (r > 0.8 && seller && hypot(seller.p.x - p.x, seller.p.z - p.z) < 6)
-      p.see(seller.p.x, seller.p.y + 1.4, seller.p.z, 1);
+    else if (r > 0.8 && seller && len(seller.p.x - p.x, seller.p.z - p.z) < 6) p.see(seller.p.x, seller.p.y + 1.4, seller.p.z, 1);
   }
   sell(dt, t, w, eye, v);
   moor(dt, t, w, eye, v);
@@ -210,7 +210,7 @@ function sell(dt, t, w, eye, v) {
   trip.place(q.part, w, at);
   const part = trip.parts[q.part],
     [x, y, z] = placeIn(at, q.x, part.model.floor, 0),
-    d = hypot(x - eye.x, z - eye.z);
+    d = len(x - eye.x, z - eye.z);
   if (d > reach.far) {
     if (seller) (gone(seller.p), (seller = null));
     return;
@@ -249,7 +249,7 @@ function moor(dt, t, w, eye, v) {
     k = q.work,
     floor_ = trip.parts[0].model.floor,
     [x, y, z] = placeIn(at, post.rest[0] + (post.work[0] - post.rest[0]) * k, floor_, side * post.work[1] * k);
-  if (hypot(x - eye.x, z - eye.z) > reach.far) {
+  if (len(x - eye.x, z - eye.z) > reach.far) {
     if (hand) (gone(hand.p), (hand = null));
     return;
   }

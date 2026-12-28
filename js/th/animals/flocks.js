@@ -456,6 +456,7 @@ export function stream(site, c, put, most) {
       d = (dice(s, 1) * FIRST + t * V) % FIRST,
       r = 2 + 5 * ss(0, 900, d);
     line(d, A);
+    if (c.seen && !c.seen(site.x + A[0], site.y + A[1], site.z + A[2], r + 2)) continue;
     line(d + 3, B);
     const a = dice(s, 2) * TAU + t * (0.6 + dice(s, 3)),
       q = r * Math.sqrt(dice(s, 4));
