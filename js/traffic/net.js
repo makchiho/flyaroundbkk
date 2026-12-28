@@ -114,7 +114,9 @@ export class Way {
         Math.exp(-Math.abs(q.turn) * 1.1) *
         (q.w.c > 4.5 ? (this.c > 4.5 ? 0.8 : 0.05) : 1) *
         (Math.abs(q.w.c - this.c) < 1 ? 1.6 : 1) *
-        (q.w.e.f & 1 && Math.abs(q.turn) > 0.6 ? 0.3 : 1);
+        (q.w.e.f & 1 && Math.abs(q.turn) > 0.6 ? 0.3 : 1) *
+        // hardly anybody goes where the road ends, as far as the map knows
+        (q.w.to.out.some((n) => n.e !== q.w.e) ? 1 : 0.03);
     return (this.next = o);
   }
 }

@@ -92,4 +92,4 @@ for (const js of todo)
   } catch (e) {
     console.log('FAIL', e.stack.split('\n').slice(0, 4).join(' | '));
   }
-process.exit(0);
+if (!globalThis.STAY) process.exit(0); // another tool goes on with it: watch.mjs
