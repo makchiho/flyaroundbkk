@@ -22,11 +22,11 @@ export class Over {
   add(name, f) {
     f ? this.from.set(name, f) : this.from.delete(name);
   }
-  // moves a goal down until it stands neither in the words of the task nor in another goal
+  // moves a goal down until it stands neither in the words of the task, the small map or the next turning, nor in another goal
   apart(o, put) {
-    const t = this.shut;
     const tall = own(o.words) ? 62 : 42; // with a name over the metres
-    if (t && o.sx > t.left - 34 && o.sx < t.right + 34 && o.sy > t.top && o.sy - tall < t.bottom) o.sy = t.bottom + tall + 4;
+    for (const t of this.shut)
+      if (o.sx > t.left - 34 && o.sx < t.right + 34 && o.sy > t.top && o.sy - tall < t.bottom) o.sy = t.bottom + tall + 4;
     for (let k = 0; k < 6; k++) {
       const q = put.find((q) => abs(q.sx - o.sx) < 46 && o.sy - q.sy < tall - 8 && q.sy - o.sy < (q.tall ?? 42) - 8);
       if (!q) break;
@@ -39,8 +39,10 @@ export class Over {
     let n = 0;
     // a look at the page costs, and the words seldom change
     if (this.look-- <= 0) {
-      const b = this.root.querySelector('.h-task')?.getBoundingClientRect();
-      this.shut = b?.height ? b : null;
+      this.shut = [...this.root.querySelectorAll('.h-task, .h-mini, .h-turn.on')]
+        .filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        .map((e) => e.getBoundingClientRect())
+        .sort((a, b) => a.top - b.top);
       this.look = 20;
     }
     const put = [];

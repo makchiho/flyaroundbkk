@@ -212,3 +212,12 @@ What moves (`P.moves`) is drawn round its own zero, so to the shader it stands i
 - **All 34 macaques of Sam Yot** were found with a radius of 160 m: 30 at the place, 4 on the wires of the street.
 - `flags(..., { wear })`: 1 for the ways of ruins, 0 at Phanan Choeng, whose court is in use and swept.
 - **Pictures after a jump**: the smith is asked for five models at a time, and only when a frame is drawn. A script that waits in one piece (`js=await ... 12000`) stops it, and everything stays plain: wait in many short pieces with `0.1` between them. `first.mjs` `drawn(id, words)` says which model is drawn.
+
+## Nineteenth round: the boat round the island
+
+- **The line** `ayutthaya-round` (12.7 km, 30 minutes one way, two long-tails, back the same way) is written by `pipeline/country/transit_tour.mjs` beside the old `ayutthaya`. Its stops: Phanan Choeng, Phutthaisawan, Chaiwatthanaram, Hua Ro, Phet Fort. Between Chaiwatthanaram and Hua Ro it goes through the old arm in the north, 18 m wide. A route in water.json may now have manners of its own (`trade`, read in js/th/transit/water.js). Its round of 4000 s keeps the two boats from meeting in the narrow part.
+- **The banks**: six places `river-south`, `-bend`, `-west`, `-north`, `-hua-ro`, `-east` share `js/th/ayutthaya/banks.js`. Six, because a place only has its fine land within about 1 km of its middle. Where each thing stands is an arrangement, worked out by `pipeline/country/river_banks.mjs` (needs `plan.py` pictures of the six middles, see its head): it keeps off streets, bridges, temples, piers, the ways of the boats and everything built by hand. Do not edit `banks-data.js`.
+- Four houses on stilts, six rafts of `sakae-krang`, rice barges, kitchens afloat with guests from 16:30 to 22:30, landings, lift nets. Rows are over the water at that spot, for the river falls by 1 to 2 m within a stretch.
+- **To steer oneself**: a long-tail lies beside each landing of the line (`own` in the data; that of Phanan Choeng in its own index.js).
+- `tools/dev/ayutthaya/voyage.mjs`: `sit(line, seconds)` puts one aboard at any point of the round, `before(stretch, kind, n)` in a boat before a thing, `pier`, `beside`, `say`.
+- **Phones**: `images.js` keeps its skins packed in the worker, `roots.js` is plainer with `g.thrift`. The highest moment of the page is while the game itself loads, before any place stands (`tools/dev/ayutthaya/phone.cjs URL -`).

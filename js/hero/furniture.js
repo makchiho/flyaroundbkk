@@ -325,7 +325,7 @@ export function clear(ring) {
         for (let i = 0, o = 0; i < a.length; i += 12) if (!out.has(i)) (keep.set(a.subarray(i, i + 12), o), (o += 12));
         kinds[name].set(key, keep);
       }
-  return (x, y) => within(T, x, y);
+  return Object.assign((x, y) => within(T, x, y), { box: T.box });
 }
 // Cars that another part parks: it says where, and they are drawn here with the others, finer close by and plain far off.
 // A car of ours in the same place gives way. c: linear colour, size: [x, y, z].

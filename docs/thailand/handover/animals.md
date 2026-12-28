@@ -134,7 +134,7 @@ Not begun: hens leading chicks in a row, nests, dung and tracks, rings and splas
 
 ## The next steps
 1. Rain, a phone and a real graphics card: look, and measure.
-2. Chiang Mai fields: buffalo in the wallow with egrets; then a herd on a slope.
+2. A herd of buffalo on a slope.
 3. Rings round swimming monitors and turtles that come up for air; a line where the surface cuts the eye.
 4. The theft at Sam Yot with `play.body.act = 'eat'`; dogs and vehicles with `play.js`.
 5. Dust under hooves, grass pressed down under sleepers.
@@ -156,3 +156,7 @@ Measured without a graphics card: 265,000 to 290,000 triangles of all animals, 8
 **The troop on the move:** `animals-feast.jpg` the fruit of Sam Yot at half past four, `animals-bedtime.jpg` the same evening on the way up to the roofs. Pictures of moving animals: `animals.hold.still = true` stops them where they are. When measuring by calling `update()` in a loop: the call after `setHour()` waits about five seconds for the new sky on a computer without a graphics card, and `gl.finish()` doubles the time; neither is ours.
 
 **The elephants' evening bath** (16:00 to 18:15): a place of its own, `js/th/elephant-river` (rail, shelter, food, board, no tall grass on the bank), in a bend of the Mae Taeng; the herd of `sites.js` stands beside it. River and meadow are of the open map, the camp is made up. Nobody rides, no chains, the calf never leaves her. `animals-bath.jpg`: 17:24, sun behind the bank. The other camps (Mae Wang, Hang Chat, Khwae Noi) go into their rivers too if `ford()` finds one within 150 m; none of them has been looked at, and they have no rail, so tall grass may hide the bath there. Rings are cut off where a second animal's rings begin; the mist is soft discs, one sees them against a dark wood from very near.
+
+**The buffalo wallow:** `js/th/buffalo-wallow`, a mud hole by a road in the rice plain east of Chiang Mai (the hole is made up, road and fields are the map's). Its herd is a site with `one` and `mire` (how far from the middle they lie, metres) in `sites.js`: six buffalo, two of them calves, lie in it round the middle with their heads outward from about ten to four, and graze round it before and after. Five egrets belong to them, one to each back; the others stand on the rim. `animals-wallow.jpg`. Another wallow: a second place of this kind and a line in `sites.js`; the surface is 0.20 m over the floor (`life.js` counts on it). Not good yet: calves have the horns of the old ones, only smaller. `pool()` of js/th/pads.js answers null in the page there, so whoever walks into the hole does not splash.
+
+**Nakhon Sawan:** nothing was wrong with the roost, the workshop had no map of the town. With `tools/dev/setup.sh` of December (the server fetches what the samples lack) 2,400 swallows come down on the wires of Sawanwithi Road: `animals-sawan.jpg`, 18:16.

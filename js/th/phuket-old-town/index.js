@@ -181,7 +181,7 @@ export function build(P) {
       ink: { age: 0.3 },
     });
     // the passage beside the oyster house: worn slabs instead of the lawn of the map
-    P.paving(g, [[-0.95, -29.3], [11, -29.3], [11, -24.2], [-1.3, -24.2]], { mat: 'concrete', colour: 0x8f8a80, lift: 0.045, ink: { age: 0.8 }, cell: 2 }); // prettier-ignore
+    P.paving(g, [[-0.95, -31.4], [11, -31.4], [11, -24.2], [-1.3, -24.2]], { mat: 'concrete', colour: 0x8f8a80, lift: 0.045, ink: { age: 0.8 }, cell: 2 }); // prettier-ignore
   });
 
   // ---- the crossing of Phang Nga and Phuket Road ----
@@ -267,7 +267,7 @@ function furnish(P, H, out) {
   const W = H.filter((h) => h.row === 'west'), E = H.filter((h) => h.row === 'east'), N = H.filter((h) => h.row === 'north'), S = H.filter((h) => h.row === 'south'); // prettier-ignore
   for (const h of W) { const o = across(h, E); if (hypot(o.x - h.x, o.z - h.z) < 13) string([h.x, h.z], [o.x, o.z], h.y + 6.3 + 0.3 * (h.n % 2), 4); } // prettier-ignore
   N.forEach((h, i) => { if (i % 3 !== 1) return; const o = across(h, S); string([h.x, h.z], [o.x, o.z], h.y + 6.9, 5); }); // prettier-ignore
-  P.part('lanterns', { near: 70, solid: false, cast: false }, (g) => {
+  P.part('lanterns', { near: 70, ...(P.small && { close: 0 }), solid: false, cast: false }, (g) => {
     for (const [x, y, z, a, k, colour] of lamps) g.at(x, y, z, a, k, (g) => {
       const n = g.fine ? 9 : 4;
       if (!g.fine) return void g.ink('lamp', colour, { glow: 0.5 }).round([[0.1, -0.5], [0.27, -0.28], [0.1, -0.06]], n);

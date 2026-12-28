@@ -13,6 +13,7 @@ import * as files from './sources.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 import { field, bund } from './fields.js';
 import { level, dry, touched, soil, covers, reliefs, flow } from '../th/pads.js';
+import { borrow, lender } from './lend.js';
 import { OLD, BLEND, old, rise, within } from '../border.js';
 export const STEP = 39.0625, // metres between surveyed heights
   WEST = -25500,
@@ -47,6 +48,7 @@ export const tile = (A, B) => {
   const t = tiles.get(name(A, B));
   return t?.h ? t : null;
 };
+lender((k) => tile(...k.split('_').map(Number)));
 /** Fetches one tile. -> the tile, or null where there is none (sea, or abroad) */
 export function load(A, B) {
   const k = name(A, B),
@@ -62,21 +64,39 @@ export function load(A, B) {
   }
   const E0 = WEST + A * SIDE,
     N0 = SOUTH + B * SIDE;
-  const p = Promise.all([files.again(() => files.land(A, B)), reliefs(E0, N0, E0 + SIDE, N0 + SIDE)]).then(([raw]) => {
-    if (!raw) {
+  let ready = null; // says to the others that it can be had here
+  const there = reliefs(E0, N0, E0 + SIDE, N0 + SIDE),
+    own = async () => {
+      const { lent, done, fail } = await borrow(k); // another worker may have it, or be at it
+      if (lent) return ((ready = done), lent);
+      try {
+        const raw = await files.again(() => files.land(A, B)),
+          t = raw && make(A, B, raw);
+        if (t) ready = done;
+        else fail();
+        return t;
+      } catch (e) {
+        fail();
+        throw e;
+      }
+    };
+  there.catch(() => 0);
+  const p = own().then(async (t) => {
+    await there;
+    if (!t) {
       tiles.set(k, null); // ready() must know that nothing will come
       return null;
     }
-    const t = make(A, B, raw);
     tiles.set(k, t);
     for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) join(t, tile(A + i, B + j), i, j);
     lru.push(k);
     wanted.set(k, Date.now());
+    ready?.();
     while (lru.length > keep.most) tiles.delete(lru.shift());
     return t;
   });
   tiles.set(k, p);
-  p.catch(() => tiles.delete(k));
+  p.catch(() => (tiles.delete(k), ready?.()));
   return p;
 }
 export async function need(E0, N0, E1, N1) {
@@ -85,7 +105,7 @@ export async function need(E0, N0, E1, N1) {
     [a1, b1] = tileOf(E1 + m, N1 + m),
     box = [];
   for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) box.push([a, b]);
-  await rough();
+  await Promise.all([rough(), ...box.map((q) => load(...q).catch(() => 0))]); // one line of questions, not two; what failed is asked for again
   // while the last of them was on its way, another question may have pushed out the first
   for (let n = 0; n < 4; n++) {
     const got = await Promise.all(box.map((q) => load(...q)));
@@ -871,12 +891,18 @@ function towns({ h, k, nk, s, ns, w, sUnit }) {
   // three times a mean of five along the rows and along the columns: a hill of weights that begins at nothing, 470 m from its top
   let from = a;
   for (const step of [1, 1, 1, WIDE, WIDE, WIDE]) {
-    const to = new Float32Array(from.length);
-    for (let c = 0; c < to.length; c++)
-      for (let e = -2; e <= 2; e++) {
-        const o = c + e * step * SUMS;
-        if (o >= 0 && o < to.length) to[c] += from[o] / 5;
-      }
+    const n = from.length,
+      to = new Float32Array(n),
+      o = step * SUMS,
+      f = Math.fround; // as if it were summed up in the list itself
+    for (let c = 0; c < n; c++) {
+      let sum = c < 2 * o ? 0 : f(from[c - 2 * o] / 5);
+      if (c >= o) sum = f(sum + from[c - o] / 5);
+      sum = f(sum + from[c] / 5);
+      if (c + o < n) sum = f(sum + from[c + o] / 5);
+      if (c + 2 * o < n) sum = f(sum + from[c + 2 * o] / 5);
+      to[c] = sum;
+    }
     from = to;
   }
   return from;

@@ -125,7 +125,8 @@ export function morning(P, H, out, road) {
     const x = some.reduce((s, h) => s + h.x, 0) / some.length, z = some.reduce((s, h) => s + h.z, 0) / some.length; // prettier-ignore
     const y0 = y(x, z);
     // whoever stands before a shop when its hour comes sees the leaves drawn aside, or together, in some seconds
-    const FOLD = 5, s = { to: null, at: -1e9, moving: false, shut: 0 }, leaves = []; // prettier-ignore
+    // (on a phone they are only open or shut: ninety-six leaves that show for ten seconds of a day would take their room all day)
+    const FOLD = P.small ? 1e-3 : 5, s = { to: null, at: -1e9, moving: false, shut: 0 }, leaves = []; // prettier-ignore
     P.tick((dt, eye, time, h) => {
       const to = within(h, hours) ? 1 : 0;
       if (s.to !== to) s.at = s.to === null || abs(h - s.hour) > 0.1 ? -1e9 : time; // at once when the clock was set
@@ -141,7 +142,7 @@ export function morning(P, H, out, road) {
       for (const h of some) { const q = out(h, 0, -WAY + 0.1); g.at(q[0], h.y + 0.2, q[1], h.turn, 1, (g) => doors(g, h)); } // prettier-ignore
       g.pop();
     }, (o) => o.position.set(x, s.to && !s.moving ? y0 : y0 - 60, z)); // prettier-ignore
-    for (const h of some)
+    for (const h of P.small ? [] : some)
       for (const side of [-1, 1]) {
         const e = h.w / 2 - 0.25,
           q = out(h, side * e, -WAY + 0.1); // the post against which the leaves are folded; prettier-ignore
