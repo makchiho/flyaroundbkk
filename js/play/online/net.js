@@ -296,7 +296,7 @@ export class Net {
       this.tell('answer', r.u8());
     } else if (what === M.BUMP) {
       const o = l.slots[r.u8()];
-      if (o) this.tell('bump', o, r.i8() / 4, r.i8() / 4);
+      if (o) this.tell('bump', o, r.i8() / 4, r.i8() / 4, r.i8() / 100, r.i8() / 100);
     } else if (what === M.PLAY) {
       const o = l.slots[r.u8()];
       if (o) this.tell('play', o, readPlay(r, now));
@@ -354,18 +354,20 @@ export class Net {
   // message for each would be more than the server lets anybody send (server/limits.js), and it would hang up in the middle of a race
   shoves = new Map(); // Other -> what it has not been told yet
   shoved = -1e9;
-  bump(o, x, z) {
+  // along, side: where on their vehicle, -1 .. 1 of its half length and half width (from tail to nose, from left to right)
+  bump(o, x, z, along = 0, side = 0) {
     const w = this.shoves.get(o) ?? [0, 0];
-    this.shoves.set(o, [w[0] + x, w[1] + z]);
+    this.shoves.set(o, [w[0] + x, w[1] + z, along, side]);
     this.shove(steady());
   }
   shove(t) {
     if (!this.shoves.size || t - this.shoved < 600) return;
     this.shoved = t;
-    const [o, [x, z]] = this.shoves.entries().next().value,
-      q = (v) => Math.round(Math.max(-15, Math.min(15, v)) * 4);
+    const [o, [x, z, along, side]] = this.shoves.entries().next().value,
+      q = (v) => Math.round(Math.max(-15, Math.min(15, v)) * 4),
+      c = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 100);
     this.shoves.delete(o);
-    if (q(x) || q(z)) this.to(o, (n) => new Out().u8(M.BUMP).u8(n).i8(q(x)).i8(q(z)));
+    if (q(x) || q(z)) this.to(o, (n) => new Out().u8(M.BUMP).u8(n).i8(q(x)).i8(q(z)).i8(c(along)).i8(c(side)));
   }
   play = (p) => this.all(writePlay(new Out().u8(M.PLAY), p));
   block = (o) => this.to(o, (n) => new Out().u8(M.BLOCK).u8(n));

@@ -77,7 +77,15 @@ const G = { fixed: true }, // stands on what does not move; the rest is met as b
   };
 const near = [];
 // another player's: gets the push over the network
-const pushOther = (b, h, m) => play.online?.bump?.(b.player, cl(h.jx / m, -15, 15), cl(h.jz / m, -15, 15));
+function pushOther(b, h, m) {
+  if (!h.jx && !h.jz) return; // only made room
+  const c = cos(b.yaw),
+    s = sin(b.yaw),
+    x = h.x - b.x,
+    z = h.z - b.z,
+    at = { along: cl((x * c - z * s) / b.hl, -1, 1), side: cl((x * s + z * c) / b.hw, -1, 1) };
+  play.online?.bump?.(b.player, cl(h.jx / m, -15, 15), cl(h.jz / m, -15, 15), at, [-h.jx / on.S.mass, -h.jz / on.S.mass]);
+}
 function look(x, z) {
   near.length = boxes.length = 0;
   vehicles.solids(x, z, 14, near);
@@ -86,7 +94,7 @@ function look(x, z) {
   for (const b of near) {
     if (b.id === on.stand || !Number.isFinite(b.x + b.z + b.yaw + b.v)) continue; // somebody else's slip must not become ours
     const m = b.m ?? SPECS[b.ride?.id]?.mass ?? 1200;
-    boxes.push({ x: b.x, z: b.z, a: b.yaw, hl: b.hl, hw: b.hw, y0: b.y0, y1: b.y1, vx: b.v * cos(b.yaw), vz: -b.v * sin(b.yaw), m, soft: b.ride?.from === 'traffic', hit: (h) => (b.player !== undefined ? pushOther(b, h, m) : b.ride ? vehicles.shove(b, h) : b.hit?.(h)) }); // prettier-ignore
+    boxes.push({ x: b.x, z: b.z, a: b.yaw, hl: b.hl, hw: b.hw, y0: b.y0, y1: b.y1, vx: b.vx ?? b.v * cos(b.yaw), vz: b.vz ?? -b.v * sin(b.yaw), m, soft: b.ride?.from === 'traffic', hit: (h) => (b.player !== undefined ? pushOther(b, h, m) : b.ride ? vehicles.shove(b, h) : b.hit?.(h)) }); // prettier-ignore
   }
 }
 
@@ -759,9 +767,16 @@ hooks.shift.push((dx, dz) => {
   fx.shift(dx, dz);
 });
 // another player ran into us
-play.on('pushed', (ix, iz) => {
-  const v = on?.rig?.body.v;
-  if (v && Number.isFinite(ix + iz)) ((v[0] += ix), (v[2] += iz));
+play.on('pushed', (ix, iz, id, at) => {
+  const b = on?.rig?.body;
+  if (!b || !Number.isFinite(ix + iz)) return;
+  const { S, rig } = on,
+    hard = hypot(ix, iz),
+    P = b.at([((at?.along ?? 0) * S.size[0]) / 2, 0, ((at?.side ?? 0) * S.size[1]) / 2]).slice();
+  P[1] = b.p[1]; // at the height of its middle: it is turned round, not over
+  b.hit(P, ix * S.mass, 0, iz * S.mass);
+  if (hard > 0.6) happened({ kind: 'bump', power: hard, at: P });
+  if (S.two && hard > S.two.falls) rig.fall?.(hard);
 });
 // what the driver of a car hears you ask: the model can be begun
 play.on('hail', (s) => fetch(s));
