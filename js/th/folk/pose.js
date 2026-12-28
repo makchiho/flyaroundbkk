@@ -7,6 +7,7 @@
 //   p.set(...)                        what the body does now, see `Pose`
 //   p.write(out, at)                  one 3 x 4 matrix per bone, from resting body to scene
 import { BONE, PARENT, BODY, SIDES, handFrame } from '../../play/hero/rig.js';
+import { exact3, exact4 } from '../../play/len.js';
 
 const { sin, cos, abs, min, max, hypot, atan2, acos, sqrt, floor, PI } = Math,
   TAU = 2 * PI;
@@ -112,6 +113,12 @@ const set = (P, name, ...v) => {
   const i = at[name];
   for (let k = 0; k < v.length; k++) P[i + k] = v[k];
 };
+// the same for three numbers, without a list for them
+const set3 = (P, i, a, b, c) => {
+  P[i] = a;
+  P[i + 1] = b;
+  P[i + 2] = c;
+};
 export { set };
 /** which numbers belong to the step itself and follow it at once; the others may be eased from one pose into the next */
 export const QUICK = new Uint8Array(SIZE);
@@ -144,12 +151,14 @@ export function gait(P, w) {
     nod = -0.12 * old + 0.04 + 0.05 * slow(t * 0.4 + sd * 12);
   const wide = 0.018 + 0.03 * h1(sd * 19),
     ahead = (h1(sd * 23) - 0.5) * 0.16;
-  for (const [n, s, ph] of [
-    ['footR', -1, 0],
-    ['footL', 1, 0.5],
-  ]) {
+  for (let e = 0; e < 2; e++) {
+    const s = e ? 1 : -1, // right, left
+      ph = e ? 0.5 : 0,
+      foot = e ? at.footL : at.footR;
     tread(phase + ph, S, f3);
-    let [z, y, p] = f3;
+    let z = f3[0],
+      y = f3[1],
+      p = f3[2];
     if (run > 0) {
       dash(phase + ph, S, f3);
       z = mix(z, f3[0], run);
@@ -160,7 +169,9 @@ export function gait(P, w) {
     y = mix(0.08, y, g);
     // walking, the feet fall close to one line
     const x = s * (0.088 + mix(wide, -0.012, g));
-    set(P, n, x, y, z, p * g, 0.05 + 0.07 * still);
+    set3(P, foot, x, y, z);
+    P[foot + 3] = p * g;
+    P[foot + 4] = 0.05 + 0.07 * still;
   }
   if (run > 0) {
     up = mix(up, -0.062 + 0.032 * cos(2 * a - 5.03), run);
@@ -171,17 +182,16 @@ export function gait(P, w) {
     turn *= 1 - 0.6 * run;
     nod = mix(nod, -0.02, run);
   }
-  set(P, 'hip', -side, 0.9 + up, fwd);
-  set(P, 'pel', 0, roll, yaw);
-  set(P, 'chest', lean, cr, cy);
-  set(P, 'head', nod, 0.04 * slow(t * 0.23 + sd * 17) * still, turn);
-  set(P, 'knee', 0, 0);
-  set(P, 'shrug', 0, 0);
-  for (const [n, s] of [
-    ['R', 1],
-    ['L', -1],
-  ]) {
-    const own = h1(sd * 43 + s),
+  set3(P, at.hip, -side, 0.9 + up, fwd);
+  set3(P, at.pel, 0, roll, yaw);
+  set3(P, at.chest, lean, cr, cy);
+  set3(P, at.head, nod, 0.04 * slow(t * 0.23 + sd * 17) * still, turn);
+  P[at.knee] = P[at.knee + 1] = 0;
+  P[at.shrug] = P[at.shrug + 1] = 0;
+  for (let h = 0; h < 2; h++) {
+    const s = h ? -1 : 1, // right, left
+      arm = h ? at.armL : at.armR,
+      own = h1(sd * 43 + s),
       c = cos((phase + (s > 0 ? 0.5 : 0)) * TAU),
       kk = min(S / 1.25, 1.2) * g;
     let f = (0.29 + 0.1 * own) * c * kk + still * (-0.05 + 0.1 * (own - 0.5) + 0.03 * slow(t * 0.5 + own * 40)),
@@ -194,23 +204,18 @@ export function gait(P, w) {
       inn = mix(inn, 0.36, run);
       e = mix(e, 1.55 + 0.22 * c, run);
     }
-    set(P, 'arm' + n, f, o, inn, e, 0);
-    P[at['want' + n]] = 0;
-    const g0 = at['grip' + n];
+    set3(P, arm, f, o, inn);
+    P[arm + 3] = e;
+    P[arm + 4] = 0;
+    P[h ? at.wantL : at.wantR] = 0;
+    const g0 = h ? at.gripL : at.gripR;
     for (let i = 0; i < 5; i++) P[g0 + i] = mix(0.18 + 0.06 * i + 0.1 * own, 0.72, run);
   }
   // faces are never quite still
   const blink = (t * (0.21 + 0.1 * h1(sd * 5)) + sd * 17) % 1;
-  set(
-    P,
-    'face',
-    0.12 * h1(sd * 3),
-    0,
-    0.1 * slow(t * 0.3 + sd * 8),
-    blink > 0.972 ? 1 : 0,
-    0.5 * slow(t * 0.61 + sd * 44) * still,
-    0,
-  );
+  const face = at.face;
+  set3(P, face, 0.12 * h1(sd * 3), 0, 0.1 * slow(t * 0.3 + sd * 8));
+  set3(P, face + 3, blink > 0.972 ? 1 : 0, 0.5 * slow(t * 0.61 + sd * 44) * still, 0);
   return P;
 }
 
@@ -273,7 +278,7 @@ const nlerp = (o, oi, a, ai, b, bi, t) => {
   for (let k = 0; k < 4; k++) o[oi + k] *= l;
 };
 const norm = (v) => {
-  const l = hypot(v[0], v[1], v[2]) || 1;
+  const l = exact3(v[0], v[1], v[2]) || 1;
   v[0] /= l;
   v[1] /= l;
   v[2] /= l;
@@ -296,7 +301,15 @@ const frames = (o, i, a, b, c, d) => {
   crossTo(e1, a, b);
   crossTo(e2, c, d);
   for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) m9[r * 3 + k] = c[r] * a[k] + d[r] * b[k] + e2[r] * e1[k];
-  const [a0, a1, a2, b0, b1, b2, c0, c1, c2] = m9,
+  const a0 = m9[0],
+    a1 = m9[1],
+    a2 = m9[2],
+    b0 = m9[3],
+    b1 = m9[4],
+    b2 = m9[5],
+    c0 = m9[6],
+    c1 = m9[7],
+    c2 = m9[8],
     tr = a0 + b1 + c2;
   let x, y, z, w;
   if (tr > 0) {
@@ -524,7 +537,7 @@ export class Poser {
     let dx = W1[0] - sx,
       dy = W1[1] - sy,
       dz = W1[2] - sz,
-      l = hypot(dx, dy, dz) || 1e-6;
+      l = exact3(dx, dy, dz) || 1e-6;
     const L = clamp(l, 0.09 * k, (S.lu + S.lf) * 0.998);
     dx /= l;
     dy /= l;
@@ -535,7 +548,7 @@ export class Poser {
     N1[0] = EH[0] - dx * along;
     N1[1] = EH[1] - dy * along;
     N1[2] = EH[2] - dz * along;
-    if (hypot(N1[0], N1[1], N1[2]) < 1e-3) qv(N1, q, chest * 4, 0, 0, -1);
+    if (exact3(N1[0], N1[1], N1[2]) < 1e-3) qv(N1, q, chest * 4, 0, 0, -1);
     norm(N1);
     U[0] = dx * e + N1[0] * g;
     U[1] = dy * e + N1[1] * g;
@@ -548,7 +561,7 @@ export class Poser {
     V1[2] = sz + dz * L - ez;
     norm(V1); // lower arm
     crossTo(H1, U, V1);
-    if (hypot(H1[0], H1[1], H1[2]) < 0.05) {
+    if (exact3(H1[0], H1[1], H1[2]) < 0.05) {
       // nearly straight: the hinge follows from the side the elbow looks to
       crossTo(H1, N1, V1);
       H1[0] = -H1[0];
@@ -615,20 +628,22 @@ export class Poser {
       m = s ? -1 : 1,
       S = this.side[s],
       g = at['grip' + SIDES[s]];
+    // the thumb comes across the palm and closes on the others
+    for (let r = 0; r < 3; r++) TH[r] = S.ha[r] * 0.75 - S.hc[r] * 0.25 + S.hb[r] * 0.25;
+    norm(TH);
+    // thirty bones a person and picture: nothing is made anew here, and the turn is written out because a number handed on becomes an object
     for (let f = 0; f < 5; f++) {
       const c = this.detail > 1 ? P[g + f] : 0.35;
       let was = hb;
       for (let j = 0; j < 3; j++) {
-        const b = DIGITS[s][f][j];
-        if (f) axisTurn(A, 0, S.hb, (c * [1.35, 1.75, 1.1][j] - 0.1) * -m);
-        else {
-          // the thumb comes across the palm and closes on the others
-          TH[0] = S.ha[0] * 0.75 - S.hc[0] * 0.25 + S.hb[0] * 0.25;
-          TH[1] = S.ha[1] * 0.75 - S.hc[1] * 0.25 + S.hb[1] * 0.25;
-          TH[2] = S.ha[2] * 0.75 - S.hc[2] * 0.25 + S.hb[2] * 0.25;
-          norm(TH);
-          axisTurn(A, 0, j ? S.hc : TH, j ? c * [0, 0.55, 0.8][j] * -m : c * 0.95 * m);
-        }
+        const b = DIGITS[s][f][j],
+          v = f ? S.hb : j ? S.hc : TH,
+          a = f ? (c * CURL[j] - 0.1) * -m : j ? c * THUMB[j] * -m : c * 0.95 * m,
+          n = sin(a / 2);
+        A[0] = v[0] * n;
+        A[1] = v[1] * n;
+        A[2] = v[2] * n;
+        A[3] = cos(a / 2);
         qm(q, b * 4, q, was * 4, A, 0);
         this.joint(b);
         was = b;
@@ -656,7 +671,7 @@ export class Poser {
     let dx = fx - hx,
       dy = fy - hy,
       dz = fz - hz,
-      l = hypot(dx, dy, dz) || 1e-6;
+      l = exact3(dx, dy, dz) || 1e-6;
     const L = clamp(l, 0.16 * k, (S.lt + S.lc) * 0.9995);
     dx /= l;
     dy /= l;
@@ -671,7 +686,7 @@ export class Poser {
     N1[1] = K[1] - dy * a;
     N1[2] = K[2] - dz * a;
     norm(N1);
-    for (let r = 0; r < 3; r++) U[r] = [dx, dy, dz][r] * e + N1[r] * g;
+    for (let r = 0; r < 3; r++) U[r] = (r ? (r > 1 ? dz : dy) : dx) * e + N1[r] * g;
     p[c * 3] = hx + U[0] * S.lt;
     p[c * 3 + 1] = hy + U[1] * S.lt;
     p[c * 3 + 2] = hz + U[2] * S.lt;
@@ -680,7 +695,10 @@ export class Poser {
     V1[2] = hz + dz * L - p[c * 3 + 2];
     norm(V1);
     // the hinge of the knee lies to the left of the way it looks
-    crossTo(H1, N1, [dx, dy, dz]);
+    D1[0] = dx;
+    D1[1] = dy;
+    D1[2] = dz;
+    crossTo(H1, N1, D1);
     norm(H1);
     square(H1, U);
     frames(q, THIGHT[s] * 4, S.t, S.th, U, H1);
@@ -814,6 +832,9 @@ export class Poser {
     }
   }
 }
+// how far the three joints of a finger close, and those of the thumb
+const CURL = Float64Array.of(1.35, 1.75, 1.1),
+  THUMB = Float64Array.of(0, 0.55, 0.8);
 const SPINE = [
     [spine1, 0.3],
     [spine2, 0.35],
@@ -850,7 +871,7 @@ function swing(o, oi, a, ai, r, u) {
   if (d < -0.999) return void nlerp(o, oi, a, ai, a, ai, 0);
   crossTo(S2, S1, u);
   S2[3] = 1 + d;
-  const l = 1 / hypot(S2[0], S2[1], S2[2], S2[3]);
+  const l = 1 / exact4(S2[0], S2[1], S2[2], S2[3]);
   for (let k = 0; k < 4; k++) S2[k] *= l;
   qm(o, oi, S2, 0, a, ai);
 }
