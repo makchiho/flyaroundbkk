@@ -112,7 +112,7 @@ export function board(hour) {
     const c = document.createElement('canvas');
     c.width = 1024;
     c.height = 640;
-    ctx = c.getContext('2d');
+    ctx = c.getContext('2d', { willReadFrequently: true });
     tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;

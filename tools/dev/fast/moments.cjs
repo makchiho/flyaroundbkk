@@ -40,7 +40,12 @@ const pilot = async ({ line, geo0, ref, fast, car }) => {
   const yaw = atan2(P[1][0] - P[0][0], P[1][1] - P[0][1]),
     nap = (ms) => new Promise((r) => setTimeout(r, ms));
   await play.jump(P[0][0], P[0][1], { mode: 'foot', yaw, found: true });
-  for (let i = 0; i < 300 && play.mode !== 'foot'; i++) await nap(200);
+  // (somebody on foot already is so from the first moment on)
+  for (let i = 0; i < 300; i++) {
+    const [x, z] = scene(...P[0]);
+    if (play.mode === 'foot' && hypot(play.me.x - x, play.me.z - z) < 200 && !window.B.E.Q.blind) break;
+    await nap(200);
+  }
   const [x0, z0] = scene(...P[0]);
   play.enter('drive', { ride: car, x: x0, z: z0, yaw });
   for (let i = 0; i < 100 && !play.ride; i++) await nap(200);
@@ -164,7 +169,7 @@ const covered = () => {
         N = window.__card;
       F.on = N.on = false;
       F.steer = null;
-      return { a: F.a, end: performance.now(), frames: F.frames.map(({ at, ms }) => ({ at, ms })), long: F.long.slice(), card: N.all.slice(), dark: F.dark, trip: F.trip, mode: window.B.mods.play.play.mode }; // prettier-ignore
+      return { a: F.a, end: performance.now(), frames: F.frames.map(({ at, ms }) => ({ at, ms })), long: F.long.slice(), card: N.all.slice(), dark: F.dark, trip: F.trip, mode: window.B.mods.play.play.mode, queue: Object.values(window.B.queue?.().left ?? {}).reduce((a, q) => a + q, 0) }; // prettier-ignore
     });
     const { profile } = await cdp.send('Profiler.stop');
     owned(r);
@@ -177,12 +182,34 @@ const covered = () => {
     const seen = r.frames.filter((q) => !q.dark),
       own = up(seen.map((q) => q.own)),
       sum = (k, v) => r.card.reduce((a, q) => a + (q.kind === k ? v(q) : 0), 0),
-      row = { name, who, pace: +pace.toFixed(1), secs: +((r.end - r.a) / 1000).toFixed(1), n: seen.length, dark: r.frames.length - seen.length, mid: +at(own, 0.5).toFixed(1), p99: +at(own, 0.99).toFixed(1), slow: +at(own, 1).toFixed(1), over16: own.filter((v) => v > 16.7).length, over33: own.filter((v) => v > 33.4).length, links: sum('link', () => 1), textures: +(sum('texture', (q) => q.bytes) / 1e6).toFixed(1), buffers: +(sum('buffer', (q) => q.bytes) / 1e6).toFixed(1), mode: r.mode, failed, wrong: [...new Set(wrong)] }; // prettier-ignore
+      row = { name, who, pace: +pace.toFixed(1), secs: +((r.end - r.a) / 1000).toFixed(1), n: seen.length, dark: r.frames.length - seen.length, mid: +at(own, 0.5).toFixed(1), p99: +at(own, 0.99).toFixed(1), slow: +at(own, 1).toFixed(1), over16: own.filter((v) => v > 16.7).length, over33: own.filter((v) => v > 33.4).length, links: sum('link', () => 1), textures: +(sum('texture', (q) => q.bytes) / 1e6).toFixed(1), buffers: +(sum('buffer', (q) => q.bytes) / 1e6).toFixed(1), mode: r.mode, queue: r.queue, failed, wrong: [...new Set(wrong)] }; // prettier-ignore
     if (r.trip) Object.assign(row, { way: Math.round(r.trip.way), kmh: Math.round((r.trip.way / ((r.end - r.a) / 1000)) * 3.6), top: Math.round(r.trip.top * 3.6), set: r.trip.back, high: Math.round(r.trip.high) }); // prettier-ignore
+    // who sent how much, and whose work the slow pictures were, over all of them
+    const from = {};
+    for (const q of r.card) if (q.bytes && q.by) from[q.by.split(' < ')[0]] = (from[q.by.split(' < ')[0]] || 0) + q.bytes / 1e6;
+    const took = {};
+    for (const q of r.card) if (q.by) took[q.by.split(' < ')[0]] = (took[q.by.split(' < ')[0]] || 0) + q.ms;
+    row.from = Object.entries(from).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${v.toFixed(0)} MB ${took[k].toFixed(0)} ms ${k}`); // prettier-ignore
+    const every = {},
+      list = worst(profile, { ...r, frames: seen }, 400);
+    for (const w of list)
+      for (const e of w.all) {
+        const [, k, v] = e.match(/^(.*) (\d+)$/);
+        every[k] = (every[k] || 0) + +v;
+      }
+    row.whose = Object.entries(every).sort((a, b) => b[1] - a[1]).slice(0, 45).map(([k, v]) => `${v} ${k}`); // prettier-ignore
     rows.push(row);
-    console.log(`${name.padEnd(12)} ${row.secs} s | ${row.n} seen, ${row.dark} dark | ${row.mid} / ${row.p99} / ${row.slow} | ${row.over16}, ${row.over33} | ${row.links} | ${row.textures} + ${row.buffers} | ${row.pace}${r.trip ? ` | ${row.way} m, ${row.kmh} km/h on average, ${row.top} at the most, set on ${row.set} times, up to ${row.high} m high` : ''} | ${row.mode}${failed ? ' FAILED ' + failed : ''}`); // prettier-ignore
+    console.log(`${name.padEnd(12)} ${row.secs} s | ${row.n} seen, ${row.dark} dark | ${row.mid} / ${row.p99} / ${row.slow} | ${row.over16}, ${row.over33} | ${row.links} | ${row.textures} + ${row.buffers} | ${row.pace}${r.trip ? ` | ${row.way} m, ${row.kmh} km/h on average, ${row.top} at the most, set on ${row.set} times, up to ${row.high} m high` : ''} | ${row.mode} | ${row.queue} jobs left${failed ? ' FAILED ' + failed : ''}`); // prettier-ignore
     for (const w of row.wrong.slice(0, 4)) console.log('      ! ' + w);
-    row.worst = worst(profile, { ...r, frames: seen }, WORST);
+    console.log('      sent: ' + row.from.join(', '));
+    console.log(
+      '      ms in the slow ones: ' +
+        row.whose
+          .filter((q) => !/three\.module|js\/main/.test(q))
+          .slice(0, 24)
+          .join(', '),
+    );
+    row.worst = list.slice(0, WORST);
     tell(row.worst);
     if (OUT) fs.writeFileSync(OUT, JSON.stringify(rows));
   };

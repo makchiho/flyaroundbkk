@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
 import { again } from '../../data.js';
+import { ahead } from '../../pictures.js';
 import { COMMON, PHONE } from '../../shade/common.js';
 import { COUNT, BONE } from './rig.js';
 import { Goods, HELMET } from './goods.js';
@@ -61,7 +62,7 @@ export function painting(url) {
     const t = new THREE.Texture();
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 8;
-    t.ready = again(() => new THREE.ImageLoader().loadAsync(url)).then((i) => ((t.image = i), (t.needsUpdate = true)));
+    t.ready = again(() => new THREE.ImageLoader().loadAsync(url)).then((i) => ahead(t, i));
     paintings.set(url, t);
   }
   return paintings.get(url);

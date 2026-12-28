@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { later, given } from '../../hooks.js';
+import { ahead } from '../../pictures.js';
 import { ashore } from '../../traffic/moving.js';
 import * as H from '../../th/humans/index.js';
 import { COMMON } from '../../th/humans/shade.js';
@@ -76,7 +77,8 @@ void main() {
   gl_FragColor = vec4(c, .98); // they move by themselves: the antialiasing forgets them quickly
 }`;
 const picture = (name) => {
-  const t = new THREE.TextureLoader().load(H.HERE + name + '.webp');
+  const t = new THREE.Texture();
+  new THREE.ImageLoader().load(H.HERE + name + '.webp', (i) => ahead(t, i));
   t.anisotropy = 4;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;

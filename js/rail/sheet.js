@@ -319,7 +319,7 @@ export async function draw() {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true }); // painted by the page itself, see board() in js/lm/steps.js
   g.fillStyle = '#20262b';
   g.fillRect(0, 0, W, H);
   const T = posters(g);

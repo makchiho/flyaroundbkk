@@ -132,7 +132,7 @@ export async function init(later = (f) => f()) {
   // phones: half as wide and high from the first stroke on, the full one would take 20 MB while everything else is loading
   small = sheets.small ? 0.5 : 1;
   const cv = canvas(SIZE[0] * small, SIZE[1] * small),
-    c = cv.getContext('2d'),
+    c = cv.getContext('2d', { willReadFrequently: true }),
     t = new THREE.CanvasTexture(cv);
   c.scale(small, small);
   t.anisotropy = 8;
@@ -165,7 +165,7 @@ export function paint(block, i, f) {
   const [x, y, w, h] = cellOf(block, i),
     [, , W, H] = BLOCKS[block];
   pad ??= {};
-  const c = (pad[block] ??= canvas(W * small, H * small)).getContext('2d');
+  const c = (pad[block] ??= canvas(W * small, H * small)).getContext('2d', { willReadFrequently: true });
   // painted head down: the copy asks the sheet, not the canvas, whether to turn the picture over, and the sheet says no
   c.setTransform(small, 0, 0, -small, 0, H * small);
   f(pen(c), W, H);

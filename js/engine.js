@@ -15,7 +15,7 @@ import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
-import { atWork, awaited, calm, given, hooks, buildLater, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
+import { atWork, awaited, calm, given, hooks, buildLater, left, runJobs, runPlain, jobs, later, waiting, room } from './hooks.js';
 import { pack } from './coarse.js';
 import { scrap } from './row.js';
 import { exact } from './play/len.js';
@@ -1584,7 +1584,7 @@ export function stream(eye, focus) {
   const spent = () => plays && performance.now() - t;
   if (spent() < 4)
     runJobs(
-      soft ? 2 : Math.max(Q.jobs, share, calm.dark || now - dark > 1800 ? 50 : 0),
+      soft ? 2 : plays ? room() : Math.max(Q.jobs, share, calm.dark || now - dark > 1800 ? 50 : 0),
       eye,
       Q.jobs >= 30,
       low ? 1500 : Infinity,

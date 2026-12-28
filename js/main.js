@@ -12,7 +12,7 @@ import { SPOTS, MORE, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
 import { quality } from './quality.js';
-import { sheets, waiting, queue, hold, hooks, making, apart, places } from './hooks.js';
+import { sheets, waiting, queue, hold, hooks, making, apart, places, told } from './hooks.js';
 import { fell } from './fell.js';
 import { stayAwake } from './doze.js';
 import { setAvenues } from './lightmap.js';
@@ -340,7 +340,11 @@ async function boot() {
   const start = LIGHT ? ladder.length - (phone ? 3 : 1) : ladder.findIndex((r) => r.scale <= (WIN && !phone ? 0.85 : 1)),
     gov = new Governor({ rungs: ladder.length, start, apply: settle, ...(phone && { eager: !LIGHT, hold: ladder.length - 2 }) }),
     // what the words of js/quality.js mean here
-    upTo = (scale) => Math.max(0, ladder.findIndex((r) => r.scale <= scale)),
+    upTo = (scale) =>
+      Math.max(
+        0,
+        ladder.findIndex((r) => r.scale <= scale),
+      ),
     WORD = { auto: null, high: 0, medium: upTo(phone ? 1.25 : max > 1 ? 1 : 0.85), low: upTo(phone ? 0.8 : 0.66) };
   // the best picture was too much a moment ago: not again unasked
   if (LIGHT && quality.now === 'high') quality.pick('auto');
@@ -451,8 +455,10 @@ async function boot() {
     }
     if (!E.Q.blind && shown && !document.hidden && E.Q.jobs === pace) gov.frame(raw); // before drawing: a new size wipes the canvas
     if (shown) {
+      const began = performance.now();
       page.step(dt);
       tick(dt);
+      told(performance.now() - began);
       if (late && E.Q.jobs === pace && now0() - late > 4000) ((late = 0), sharp().then(E.reground));
     } else if (first) tick(0);
     else {

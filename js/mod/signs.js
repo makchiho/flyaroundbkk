@@ -35,7 +35,7 @@ G.tShop = { value: roomTex };
 function paint(t, jobs, after) {
   const c = document.createElement('canvas');
   [c.width, c.height] = t.size_;
-  const x = c.getContext('2d');
+  const x = c.getContext('2d', { willReadFrequently: true });
   x.scale(c.width / 2048, c.width / 2048); // the artwork is drawn for a sheet 2048 wide
   for (const j of jobs(x)) later(j);
   later(() => {
@@ -50,7 +50,7 @@ function paint(t, jobs, after) {
 // The first picture waits for three designs of each kind of shop; until then the other six of the nine are copies of those. They are painted on
 // a sheet of their own: a canvas that is copied onto itself is doubled whole for every single copy.
 const few = (c) => {
-  const one = document.createElement('canvas').getContext('2d'),
+  const one = document.createElement('canvas').getContext('2d', { willReadFrequently: true }),
     k = signTex.size_[0] / 2048,
     jobs = signJobs(one),
     at = (i) => [(i % ACROSS) * WIDTH, Math.floor(i / ACROSS) * HIGH],
@@ -78,7 +78,7 @@ function rest(k) {
   const h = HIGH * ROWS,
     big = Math.max(1, k); // a small sheet is painted large and brought down, as the first one is: finer letters
   for (let y = 0; y < WIDES / ACROSS; y += ROWS) {
-    const c = document.createElement('canvas').getContext('2d'),
+    const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }),
       jobs = signJobs(c).slice(y * ACROSS, (y + ROWS) * ACROSS);
     unseen(() => {
       [c.canvas.width, c.canvas.height] = [2048 * big, Math.round(h * big)];
@@ -89,7 +89,7 @@ function rest(k) {
       let from = c.canvas;
       if (k < big) {
         from = Object.assign(document.createElement('canvas'), { width: 2048 * k, height: Math.round(h * k) });
-        const g = from.getContext('2d');
+        const g = from.getContext('2d', { willReadFrequently: true });
         g.imageSmoothingQuality = 'high';
         g.drawImage(c.canvas, 0, 0, from.width, from.height);
       }

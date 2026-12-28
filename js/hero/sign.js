@@ -1,7 +1,7 @@
 // Signs, rooftop letters, giant screens, points of light and the pools of light they throw on the ground.
 import * as THREE from 'three';
 import { G, Q, camera, mat, here, scene, renderer } from '../engine.js';
-import { hooks } from '../hooks.js';
+import { hooks, room } from '../hooks.js';
 import { home } from '../land/frame.js';
 import { COMMON } from '../glsl.js';
 import { WIN } from '../shade/common.js';
@@ -942,14 +942,10 @@ export class Signs {
     }
   }
   update(eye) {
-    // after the first picture and on return to Bangkok: a sixth of every frame, more while the map still covers the picture (some nine hundred drawings, two seconds of work)
-    const now = performance.now(),
-      frame = now - (this.last ?? now);
-    this.last = now;
+    // after the first picture and on return to Bangkok: a few milliseconds of every frame, more while the map still covers the picture (some nine hundred drawings, two seconds of work)
     this.eye = eye;
     this.list?.update(eye);
-    if (!Q.early && this.atlas.left)
-      this.atlas.work(Q.landing || Q.blind ? 90 : Math.min(90, Math.max(6, frame / 6)), this.wanted());
+    if (!Q.early && this.atlas.left) this.atlas.work(Q.landing || Q.blind ? 90 : room(6), this.wanted());
     this.atlas.settle();
     const night = G.uNight.value > 0.02;
     this.halo.visible = night && this.rows.length > 0;

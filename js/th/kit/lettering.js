@@ -29,7 +29,7 @@ export class Lettering {
     if (was && this.tall === h) return;
     this.canvas = Object.assign(document.createElement('canvas'), { width: 1024, height: h });
     if (was) {
-      this.canvas.getContext('2d').drawImage(was, 0, 0);
+      this.canvas.getContext('2d', { willReadFrequently: true }).drawImage(was, 0, 0);
       was.width = was.height = 0;
     }
     if (this.map) {
@@ -41,7 +41,7 @@ export class Lettering {
   draw(boards) {
     if (!this.canvas) boards = this.all;
     this.room(boards);
-    const x = this.canvas.getContext('2d'),
+    const x = this.canvas.getContext('2d', { willReadFrequently: true }),
       css = (n) => '#' + n.toString(16).padStart(6, '0');
     for (const s of boards) {
       x.save();

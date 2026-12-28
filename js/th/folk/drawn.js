@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { later, given } from '../../hooks.js';
+import { ahead } from '../../pictures.js';
 import { ashore, moving } from '../../traffic/moving.js';
 import * as H from '../humans/index.js';
 import { COMMON } from '../humans/shade.js';
@@ -237,13 +238,13 @@ function face(m) {
   }; // prettier-ignore
 }
 const sheet = (name) => {
-  const t = new THREE.TextureLoader().load(H.HERE + name + '.webp', () => {
-    // once the card has it the picture itself may go; its size is all that is left
-    t.onUpdate = () => {
-      t.onUpdate = null;
-      t.image = { width: t.image.width, height: t.image.height };
-    };
-  });
+  const t = new THREE.Texture();
+  // once the card has it the picture itself may go; its size is all that is left
+  t.onUpdate = () => {
+    t.onUpdate = null;
+    t.image = { width: t.image.width, height: t.image.height };
+  };
+  new THREE.ImageLoader().load(H.HERE + name + '.webp', (i) => ahead(t, i));
   t.anisotropy = 4;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;

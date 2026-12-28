@@ -4,7 +4,8 @@
 // When the eye moves on, all of it is given back.
 import * as THREE from 'three';
 import { mat, renderer, scene, shadowScene, S, GX, GY, Q, G, shadowsDirty } from '../../engine.js';
-import { hooks, spent, unseen } from '../../hooks.js';
+import { given, hooks, spent, unseen } from '../../hooks.js';
+import { inStrips } from '../../strips.js';
 import { O, home } from '../../land/frame.js';
 import { YAOWARAT, away } from '../../shade/low.js';
 import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
@@ -35,7 +36,7 @@ export const stats = { squares: 0, tris: 0, ms: 0, most: 0, solids: 0, there: []
 let built = 0; // ms spent on building in this thread, which only happens without a worker: not counted
 const SOLID = nearFS(false),
   FADING = nearFS(true),
-  goods = { value: null },
+  goods = { value: null }, // grey until the sheet is painted
   look = (there) => ({ tGoods: goods, uAway: away, uFade: { value: there } });
 
 function paint() {
@@ -48,16 +49,17 @@ function paint() {
   t.anisotropy = 4;
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
-  const g = c.getContext('2d');
+  // painted by the page itself: handed to the card stroke by stroke it took 40 times as long while the city was coming, up to 200 ms a square
+  const g = c.getContext('2d', { willReadFrequently: true });
   g.fillStyle = '#8a8274';
   g.scale(k, k);
   g.fillRect(0, 0, ...SIZE);
-  t.needsUpdate = true;
-  goods.value = t;
-  const list = sheetJobs(c.getContext('2d'));
-  // what lies on a shelf is seen from a few steps away, not in the first picture. The last one hands the sheet to the card at once, which
+  goods.value = given(new THREE.DataTexture(new Uint8Array([138, 130, 116, 255]), 1, 1));
+  const list = sheetJobs(g),
+    done = () => (still ? (renderer.initTexture(spent(t)), (goods.value = t)) : inStrips(t, () => (goods.value = t)));
+  // what lies on a shelf is seen from a few steps away, not in the first picture. The last one hands the sheet to the card, a strip at a time, which
   // empties the canvas; nothing paints on it again. Left to the first near house that is drawn, whoever only flies would keep it for ever
-  list.forEach((f, i) => unseen(() => (f(), i === list.length - 1 && renderer.initTexture(spent(t)))));
+  list.forEach((f, i) => unseen(() => (f(), i === list.length - 1 && done())));
 }
 function got(data) {
   if (!data) return;

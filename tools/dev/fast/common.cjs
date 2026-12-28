@@ -159,7 +159,7 @@ const card = () => {
       const t = performance.now(),
         r = was.apply(this, a),
         ms = performance.now() - t,
-        bytes = size ? size(a) : 0;
+        bytes = size ? ((N.name = name), size(a)) : 0;
       if (kind !== 'wait' ? kind === 'link' || ms > 1 || bytes > 2e5 : ms > 0.3) {
         // of a picture: how large, and which of the drawing's uniforms it is, as far as one can tell
         const o = a.find((v) => v && typeof v === 'object' && v.width),
@@ -171,13 +171,19 @@ const card = () => {
       return r;
     };
   };
+  // only the dots that go: a strip out of a larger array or canvas says how wide and high it is
+  const CH = { 6408: 4, 36249: 4, 6407: 3, 33319: 2, 33320: 2, 6403: 1, 36244: 1, 6402: 1 },
+    SZ = { 5121: 1, 5123: 2, 5131: 2, 5125: 4, 5126: 4, 36193: 2 };
   const data = (a) => {
-    for (let i = a.length - 1; i > 1; i--) {
-      const v = a[i];
-      if (ArrayBuffer.isView(v)) return v.byteLength;
-      if (v && typeof v === 'object' && v.width) return v.width * v.height * 4;
-    }
-    return a[1]?.byteLength ?? (typeof a[1] === 'number' ? 0 : 0);
+    const i = a.findLastIndex((v) => v && typeof v === 'object');
+    if (i < 0) return a[1]?.byteLength ?? 0;
+    const v = a[i],
+      whole = ArrayBuffer.isView(v) ? v.byteLength : (v.width || 0) * (v.height || 0) * 4,
+      sub = N.name === 'texSubImage2D' ? 2 : N.name === 'texSubImage3D' ? 3 : 0,
+      // (target, level, x, y, [z,] width, height, [depth,] format, type, data)
+      k = 2 + 2 * sub;
+    if (!sub || i < k + 2) return whole;
+    return a[k - 1] * a[k - 2] * (sub === 3 ? a[k - 3] : 1) * (CH[a[k]] ?? 4) * (SZ[a[k + 1]] ?? 1);
   };
   for (const n of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'compressedTexImage2D', 'compressedTexSubImage2D', 'compressedTexSubImage3D']) watch(n, 'texture', data); // prettier-ignore
   watch('bufferData', 'buffer', (a) => a[1]?.byteLength ?? 0);

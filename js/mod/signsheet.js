@@ -432,7 +432,7 @@ let tex = null;
 export function signSheet() {
   if (tex) return tex;
   const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }),
-    c = cv.getContext('2d');
+    c = cv.getContext('2d', { willReadFrequently: true });
   tex = new THREE.Texture(cv);
   tex.anisotropy = 8;
   tex.minFilter = THREE.LinearMipmapLinearFilter;

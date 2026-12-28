@@ -154,6 +154,18 @@ const rests = (of) =>
 /** Does the work of a place rest just now? Then nobody should wait for it */
 export const resting = rests;
 const took = {};
+let tardy = null;
+// How full a picture is without what is built in it, in milliseconds, evened out: js/main.js tells it after every one. Building takes what is left of
+// 14, and never less than 2.5, or a town would stand half built for minutes. (It used to get a share of every picture: the longer they were, the more
+// it took, and the longer the next one was)
+export const load = { own: 6, jobs: 0 };
+export const room = (most = 12) => Math.max(2.5, Math.min(most, 14 - load.own));
+export function told(ms) {
+  load.own += (Math.min(40, Math.max(0, ms - load.jobs)) - load.own) * 0.1;
+  load.jobs = 0;
+}
+/** for the tools: f(ms, job) after every job */
+export const watch = (f) => (tardy = f);
 // for checks: what is still waiting, and the milliseconds and jobs each part has had
 export const queue = () => ({
   left: jobs.reduce((o, j) => ((o[j.of || 'streets'] = (o[j.of || 'streets'] || 0) + 1), o), {}),
@@ -222,8 +234,11 @@ export function runJobs(ms = 3, eye = null, streets = false, reach = Infinity) {
     } catch (e) {
       console.error('job', j.of || '', e.stack || e);
     }
-    const k = (took[j.of || 'streets'] ??= [0, 0]);
-    k[0] += performance.now() - s;
+    const k = (took[j.of || 'streets'] ??= [0, 0]),
+      ran = performance.now() - s;
+    k[0] += ran;
     k[1]++;
+    tardy?.(ran, j);
   }
+  load.jobs += performance.now() - t;
 }
