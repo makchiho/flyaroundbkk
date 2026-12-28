@@ -51,7 +51,7 @@ const fs = require('fs'),
         return { frames: R.frames, R, calls: S.calls, tris: S.tris };
       }, +(process.env.TOP || 14));
       const now = await rss();
-      await p.screenshot({ path: `${out.replace(/\.json$/, '')}-${name.replace(/[#,]/g, '_')}.png`, timeout: 200e3 });
+      await p.screenshot({ path: `${out.replace(/\.json$/, '')}-${q.replace(/[#,@/]/g, '_')}.png`, timeout: 200e3 });
       all[q] = { up, stood, peak: Math.round(peak), now: Math.round(now), calls: r.calls, tris: r.tris, report: r.R, wrong: [...wrong] };
       fs.writeFileSync(out, JSON.stringify(all));
       console.log(q, `up ${up} s, stands ${stood || '?'} s, ${r.calls} calls, ${(r.tris / 1e6).toFixed(2)} M, ${Math.round(peak)} MB at most, ${Math.round(now)} now`, [...wrong].join(' | ')); // prettier-ignore
