@@ -250,6 +250,21 @@ for (const m of ALL) {
     bad(m.id, 'taken up again', e.stack.split('\n').slice(0, 3).join(' '));
   }
 }
+// while the day turns to that of a feast behind closed eyes the step has not begun: nobody speaks, no second runs
+for (const m of ALL) {
+  const i = m.steps.findIndex((s) => s.feast);
+  if (i < 0) continue;
+  const W = new World(),
+    run = new Run(m, W);
+  run.enter(i);
+  const was = run.i;
+  W.turning = () => true;
+  for (let k = 0; k < 200; k++) run.step(0.05);
+  if (run.i !== was || run.t || run.ui.line) bad(m.id, 'goes on behind the curtain of the feast');
+  W.turning = () => false;
+  run.step(0.05);
+  if (!run.t && run.i === was) bad(m.id, 'stands still after the curtain of the feast');
+}
 // how long it takes, and whether the time allowed is fair: a calm driver needs a quarter less than there is
 for (const m of ALL) {
   const r = took[m.id];

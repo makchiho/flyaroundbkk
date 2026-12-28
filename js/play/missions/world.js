@@ -1590,8 +1590,15 @@ export function clear() {
   if (W.stage) scene(null);
 }
 /** The day of a feast, on any day (js/th/lanna/evening.js): it stays until one leaves the town, sleeps or begins another story */
-W.feast = (id) =>
-  import('../../th/lanna/evening.js').then((e) => e.go(id, { quiet: true })).catch((e) => console.error('feast', id, e.message));
+let dusk = 0; // since when the eyes are closed for it: until they open nobody walks, and nobody speaks unseen
+W.feast = (id) => {
+  dusk = Date.now();
+  import('../../th/lanna/evening.js')
+    .then((e) => e.go(id, { quiet: true }))
+    .catch((e) => console.error('feast', id, e.message))
+    .then(() => (dusk = 0));
+};
+W.turning = () => dusk > 0 && Date.now() - dusk < 20e3;
 /** Steps that change how one gets about: down from the saddle, up into the air */
 export function ease(run, dt) {
   const s = run.step_;
