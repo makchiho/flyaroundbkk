@@ -27,7 +27,7 @@ export function lift(t, rise, k, end = 0) {
 }
 /** the lifts of a station of data/halls.json: middle of the shaft in its axes, height of the concourse, side of the bridge (1: towards smaller z) */
 export const shafts = (o) =>
-  (o.lf || []).map(([side, x, out]) => ({ x, z: -side * (o.w + out + HALF), rise: floorOf(o.up), k: -side }));
+  (o.lf || []).map(([side, x, out]) => ({ x, z: -side * (o.w + out + HALF), rise: o.rise ?? floorOf(o.up), k: -side }));
 /** the cabin: x along the station, y from its underside */
 export function cabin() {
   const S = new Shape(),
@@ -61,21 +61,28 @@ export const LIFT = {
 
 // ---- in the page ----
 /** what the player can do with them; everything it needs comes from there, for this file runs in Node too */
-export function init({ play, solid, transit, list, O, emit, poolFor, world, aboard, off, near = 130 }) {
+export function init({ play, solid, transit, list, more, O, emit, poolFor, world, aboard, off, near = 130 }) {
   const W = { E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0, v: 0 },
     P = [0, 0, 0];
   let L = null,
     by = []; // those near the eye
-  const all = () =>
-    (L ??= list()?.flatMap((o, i) =>
+  let M = null; // those of the main lines' viaducts, once their courses are known
+  const each = (list) =>
+    list?.flatMap((o, i) =>
       shafts(o).map((s, n) => ({
         ...s,
         o,
-        id: `${i} ${n}`,
-        no: i * 2 + n,
+        id: `${o.no ?? i} ${n}`,
+        no: o.no ?? i * 2 + n,
         at: { E: o.E, N: o.N, h: 0, a: o.a, pitch: 0, roll: 0 },
       })),
-    ));
+    );
+  const all = () => {
+    L ??= each(list());
+    const m = more?.();
+    if (m && m.length !== (M?.length ?? 0)) M = (M ?? []).concat(each(m.slice(M?.length ?? 0)));
+    return L;
+  };
   const place = (s, t, out) => {
     const q = lift(t, s.rise, s.no);
     world(s.at, s.x, 0, s.z, P);
@@ -177,7 +184,7 @@ export function init({ play, solid, transit, list, O, emit, poolFor, world, aboa
       if (turn++ % 20 || !all()) return;
       const E = eye.x + O.x,
         N = -eye.z - O.z;
-      by = L.filter((s) => hypot(s.o.E - E, s.o.N - N) < near + 80);
+      by = (M ? L.concat(M) : L).filter((s) => hypot(s.o.E - E, s.o.N - N) < near + 80);
     },
     draw(eye, t) {
       if (!by.length) return;
@@ -185,6 +192,7 @@ export function init({ play, solid, transit, list, O, emit, poolFor, world, aboa
       if (p) for (const s of by) (place(s, t, W), emit(p, W.E - O.x, W.h, -W.N - O.z, W.a, 0, 0, 0, 1, floor(s.no) % 7, 0, 0));
     },
     all,
+    near: () => by,
     place,
     step,
   };

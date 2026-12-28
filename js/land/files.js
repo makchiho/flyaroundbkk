@@ -23,14 +23,15 @@ export async function index() {
 // ---- unpacking ----
 // Every number is kept as the difference from what its neighbours to the west, south and south-west suggest; even: up, odd: down
 function unfold(v, cols, out) {
-  const rows = v.length / cols;
-  for (let r = 0, i = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++, i++) {
-      const d = v[i] & 1 ? -((v[i] + 1) >> 1) : v[i] >> 1,
-        w = c ? out[i - 1] : 0,
-        s = r ? out[i - cols] : 0;
-      out[i] = d + (c && r ? w + s - out[i - cols - 1] : c ? w : s);
-    }
+  // (v >> 1) ^ -(v & 1) is that number. The first row and the first column have one neighbour only
+  const n = v.length;
+  out[0] = (v[0] >> 1) ^ -(v[0] & 1);
+  for (let i = 1; i < cols; i++) out[i] = out[i - 1] + ((v[i] >> 1) ^ -(v[i] & 1));
+  for (let r = cols; r < n; r += cols) {
+    out[r] = out[r - cols] + ((v[r] >> 1) ^ -(v[r] & 1));
+    for (let i = r + 1, end = r + cols; i < end; i++)
+      out[i] = out[i - 1] + out[i - cols] - out[i - cols - 1] + ((v[i] >> 1) ^ -(v[i] & 1));
+  }
   return out;
 }
 async function sheet(name) {
@@ -107,8 +108,10 @@ export function cover(T) {
 // Shores of the whole region at the points of its heights: steps of 80 metres to the shore, positive on water, no more than 10 km;
 // and 1 where the water is the sea.
 export function farShore(T) {
-  const d = unfold(T.d, T.c.cols, new Uint8Array(T.d.length));
-  return { d: Int8Array.from(d, (v) => v - 128), sea: unfold(T.s, T.c.cols, new Uint8Array(T.s.length)) };
+  const d = unfold(T.d, T.c.cols, new Uint8Array(T.d.length)),
+    m = new Int8Array(d.length);
+  for (let i = 0; i < d.length; i++) m[i] = d[i] - 128;
+  return { d: m, sea: unfold(T.s, T.c.cols, new Uint8Array(T.s.length)) };
 }
 
 // Metres to the shore in decimetres, positive on water, worked out from the outlines themselves: exact within 120 m of the shore whatever the

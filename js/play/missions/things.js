@@ -120,6 +120,12 @@ export function wear(id, p, soon) {
     g.quaternion.setFromRotationMatrix(T4.multiply(T5.makeRotationY(-(p.twist ?? 0) * RAD)));
   } else g.rotation.set(...p.turn, 'YXZ');
   g.scale.setScalar(0.1 * p.size);
+  // painted before our eyes: only so much of it is there yet
+  if (p.share !== undefined) {
+    const m = g.children[0];
+    m.all ??= m.geometry.index.count;
+    m.geometry.setDrawRange(0, 3 * Math.round((m.all / 3) * p.share));
+  }
   g.position.set(p.x, p.y, p.z);
   // hold is given in metres as it stands straight, before the twist is taken out
   if (p.hold) g.position.sub(V.set(...p.hold).multiplyScalar(p.size).applyAxisAngle(UP, (p.twist ?? 0) * RAD).applyQuaternion(g.quaternion)); // prettier-ignore
@@ -171,5 +177,24 @@ export function load(id, matrix, harm = 0) {
   for (const m of g.children) m.geometry.setDrawRange(0, 3 * Math.round((m.all / 3) * (1 - 0.55 * harm)));
 }
 const TENTH = new THREE.Vector3(0.1, 0.1, 0.1);
+/** Several of one load, each where its matrix says: they share clay and materials. -> { at: [matrix], show(i, yes), clear() } */
+export function several(id, n) {
+  const first = make(id, true).group,
+    at = Array.from({ length: n }, () => new THREE.Matrix4()),
+    all = at.map((m, i) => {
+      const g = i ? first.clone() : first;
+      g.matrixAutoUpdate = false;
+      for (const b of g.children) b.onBeforeRender = () => (b.matrixWorld.copy(m).scale(TENTH), b.modelViewMatrix.multiplyMatrices(E.camera.matrixWorldInverse, b.matrixWorld)); // prettier-ignore
+      if (i) E.scene.add(g);
+      return g;
+    });
+  return {
+    at,
+    show: (i, yes) => (all[i].visible = yes),
+    clear() {
+      for (const g of all) (E.scene.remove(g), g.children[0].geometry.dispose());
+    },
+  };
+}
 /** made before it is wanted, in a quiet moment */
 export const ready = (id) => MODELS[id] && !made.has(id) && made.set(id, make(id));

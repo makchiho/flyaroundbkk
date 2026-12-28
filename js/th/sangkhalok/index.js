@@ -8,6 +8,7 @@ import { bench } from '../kit/parts.js';
 import * as K from './kiln.js';
 import * as W from './pots.js';
 import { light } from './light.js';
+import { low } from '../../play/low.js';
 import { bank as river } from './bank.js';
 export { place } from './place.js';
 const { sin, cos, PI, max, min, abs, hypot, exp } = Math;
@@ -246,6 +247,7 @@ export function build(P) {
     field(g, EAST, dug, 0.3);
     field(g, WEST, bank, 0.24);
   });
+  low(P, [[14, -2.35, 1.6, 0.15, { en: 'Kneel and look in', th: 'ย่อตัวลงดูข้างใน' }]]);
   P.part('kiln 42', { near: 160, close: 20 }, (g) => g.at(...OLD, 0, 1, (g) => K.kiln(g, { hole: HOLE, high: 4.5, seed: 4 })));
   P.part('kilns below it', { near: 120, close: 16 }, (g) => {
     FEET.forEach((f, i) =>

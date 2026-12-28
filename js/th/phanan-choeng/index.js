@@ -136,10 +136,10 @@ function forecourts(P) {
   sellers(P, [[-70.4, -8.8, -90, 'flowers'], [-70.4, -12.2, -90, 'incense'], [-70.4, 1.8, -90, 'flowers'], [-70.4, 5.2, -90, 'drinks']], { to: [[-82, -3], [-98, -4.2], [-100.6, -13], [-101, -42]] });
   parked(P, [-80.6, 3.4], 0, 9, 4);
   waiting(P, [[-80.4, -12.6, -78, 0x2a7a4a]]);
-  // beside it one that can be driven
+  // beside it one that can be driven, and at the landing of the long-tails a boat
   P.here((P) => {
     if (typeof document === 'undefined' || !document.baseURI) return;
-    import('../airport/rank.js').then((m) => m.rank(P, { cars: [{ id: 'frog', x: -80.6, z: -16.2, y: P.ground(-80.6, -16.2) + 0.03, turn: -84 }] })).catch((e) => console.warn('tuk-tuk', e.message)); // prettier-ignore
+    import('../airport/rank.js').then((m) => m.rank(P, { cars: [{ id: 'frog', x: -80.6, z: -16.2, y: P.ground(-80.6, -16.2) + 0.03, turn: -84 }, { id: 'longtail', x: -65.1, z: 54.5, y: -2.08, turn: 74.4 }] })).catch((e) => console.warn('tuk-tuk', e.message)); // prettier-ignore
   });
   asleep(P, [[-74.4, 11.2, 40], [-74.6, -17.6, 200]]);
   P.walk([[-98.6, -4], [-82, -4], [-58, -4.4]], { width: 2, perMetre: 0.16, hours: [6.2, 20] });

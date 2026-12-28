@@ -1,7 +1,7 @@
 // Streets outside the hero district: pavements beside the asphalt, made from the road ribbons of each cell as the eye comes near. What
 // stands on them is laid out by js/th/roadside/.
 import * as THREE from 'three';
-import { alt, cells, mat, scene, slide, PULL, S } from '../engine.js';
+import { alt, cells, mat, outside, scene, slide, PULL, S } from '../engine.js';
 import { hooks, later } from '../hooks.js';
 import { COMMON } from '../shade/common.js';
 import { ROAD_VS, WALK_FS } from '../shade/road.js';
@@ -30,7 +30,11 @@ function pavement(cell, D) {
   for (let v = 0; v + 1 < n; v += 2) {
     const e = PAVE[a[v * 4 + 3] % 16] || 0;
     // in the country a road beyond the last houses has none
-    if (!e || (village && a[v * 4 + 3] % 16 > 3) || (cell.wild ? (a[v * 4 + 3] / 16) & (4 | 8 | 64 | 128 | 256) : p[v * 3 + 1] > 0.4))
+    if (
+      !e ||
+      (village && a[v * 4 + 3] % 16 > 3) ||
+      (cell.wild ? (a[v * 4 + 3] / 16) & (4 | 8 | 64 | 128 | 256) : p[v * 3 + 1] > 0.4)
+    )
       continue;
     ok[v] = ok[v + 1] = 1;
     const k = e / a[v * 4 + 2],
@@ -57,7 +61,7 @@ function pavement(cell, D) {
       ROAD_VS,
       COMMON + WALK_FS,
       { uCell: cell.u.uCell, uPull: { value: cell.wild ? PULL : 0 } },
-      { ...ROADO, depthTest: cell.wild },
+      { ...ROADO, ...(!cell.wild && outside()), depthTest: cell.wild },
     ),
   );
   m.matrixAutoUpdate = false;

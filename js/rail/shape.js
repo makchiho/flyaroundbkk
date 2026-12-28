@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import earcut from '../../lib/earcut.js';
 import { mat, here, scene, shadowScene, frugal, thin } from '../engine.js';
+import { Row } from '../row.js';
 import { hooks } from '../hooks.js';
 import { COMMON } from '../shade/common.js';
 import { K, RAIL_VS, RAIL_FS, SHADOW_FS, PANE_FS } from './shade.js';
@@ -22,11 +23,11 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
   };
 export class Shape {
   constructor() {
-    this.p = [];
-    this.n = [];
-    this.c = [];
-    this.k = [];
-    this.s = [];
+    this.p = new Row();
+    this.n = new Row(Int8Array);
+    this.c = new Row(Uint8Array);
+    this.k = new Row(Uint8Array);
+    this.s = new Row();
     this.i = [];
     this.at = 0;
     this.ink(0, 0xffffff);
@@ -42,7 +43,7 @@ export class Shape {
   put(q, n, s, t, light = this.light) {
     this.p.push(q[0], q[2], -q[1]);
     this.n.push(Math.round(n[0] * 127), Math.round(n[2] * 127), Math.round(-n[1] * 127), 0);
-    this.c.push(...this.col, Math.max(0, Math.min(255, Math.round(light * 255))));
+    this.c.push(this.col[0], this.col[1], this.col[2], Math.max(0, Math.min(255, Math.round(light * 255))));
     this.k.push(this.kind, this.seed, this.part || 0, 0);
     this.s.push(s, t);
     return this.at++;
@@ -255,11 +256,11 @@ export class Shape {
   geometry() {
     const g = new THREE.BufferGeometry(),
       f = (n, A, k, norm) => g.setAttribute(n, new THREE.BufferAttribute(A, k, norm));
-    f('position', new Float32Array(this.p), 3, false);
-    f('normal', new Int8Array(this.n), 4, true);
-    f('aC', new Uint8Array(this.c), 4, true);
-    f('aK', new Uint8Array(this.k), 4, false);
-    f('aS', new Float32Array(this.s), 2, false);
+    f('position', this.p.copy(), 3, false);
+    f('normal', this.n.copy(), 4, true);
+    f('aC', this.c.copy(), 4, true);
+    f('aK', this.k.copy(), 4, false);
+    f('aS', this.s.copy(), 2, false);
     g.setIndex(new THREE.BufferAttribute(this.at > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), 1));
     g.computeBoundingSphere();
     this.p = this.n = this.c = this.k = this.s = this.i = null;
@@ -321,8 +322,8 @@ export function show(shape, { shadow = true, order = 0 } = {}) {
   const clear = [];
   for (let i = 0; i < shape.i.length; i += 3) {
     const a = shape.i[i] * 4,
-      k = shape.k[a];
-    if (k === K.glass || k === K.barrier || (k === K.bars && shape.k[a + 1] === 2))
+      k = shape.k.a[a];
+    if (k === K.glass || k === K.barrier || (k === K.bars && shape.k.a[a + 1] === 2))
       clear.push(shape.i[i], shape.i[i + 1], shape.i[i + 2]);
   }
   const g = frugal(shape.geometry()),

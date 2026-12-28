@@ -103,12 +103,12 @@ export class Company {
       kind = role === 'cook' || role === 'market' ? 'cart' : role === 'win' ? 'win' : 'stand',
       row = new Float32Array(24);
     // dress: like another role; wear: changes to it, as redress() of cast.js takes them
-    let looks = o.row ?? dressFor(r, o.dress ?? role, kind, o.act?.startsWith?.('mat ') ? (n % 2 ? ACT.chat : ACT.clasp) : null); // at dinner nobody looks at a phone
+    let looks = o.row ?? dressFor(r, o.dress ?? role, kind, o.act?.startsWith?.('mat ') ? (n % 2 ? ACT.chat : ACT.clasp) : null, role === 'giver' ? role : o.act); // at dinner nobody looks at a phone
     if (o.indoors && role !== 'monk') looks = modest(looks);
     if (o.wear) looks = redress(looks, o.wear);
     if (o.hat) looks = redress(looks, { hat: o.hat === 'hardhat' ? 'cap' : o.hat });
     row.set(looks, 12);
-    row[8] = dice(n, 2);
+    row[8] = o.seed ?? dice(n, 2); // the same seed and row for several of a troupe: one body is sewn for all of them, and they are there sooner
     if (o.dry) row[14] = under(row[14]);
     row[10] = o.sit ? 3 : 2;
     row[7] = PI / 2 - q.yaw;

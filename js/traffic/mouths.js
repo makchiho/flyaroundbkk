@@ -131,7 +131,7 @@ export function place() {
           [-1, 0, 1].every((k) => off(f, x - Math.sin(a) * half * k, y + Math.cos(a) * half * k) > f.w / 2 + 0.6),
         );
     let p = Math.max(1, Math.min(IN + 2, last));
-    while (p + 0.5 < Math.min(last, 16) && !free(spot(p))) p += 0.5;
+    while (p + 0.5 < Math.min(last, 24) && !free(spot(p))) p += 0.5; // far, where two streets meet at a sharp angle
     const q = spot(p),
       many = Math.max(1, Math.round((e.w - 1.6) / LONG)),
       size = (e.w - 1.6) / (many * LONG),

@@ -65,7 +65,7 @@ export function build(P) {
     const now = SHOW.some(([a, b]) => hour >= a && hour < b);
     if (!now) {
       if (shown) {
-        doubles.forEach((c) => c.rows.forEach((_, i) => c.set(i, GONE)));
+        for (const c of doubles) for (let i = 0; i < c.n; i++) c.set(i, GONE);
         for (const c of [...giants.flat(), cart]) c.set(0, GONE);
         shown = false;
       }
@@ -95,7 +95,7 @@ export function build(P) {
         near.delete(i);
         q = null;
       }
-      const there = q && (folk.minds?.get(q.id)?.shown ?? 0) > 0.5;
+      const there = !!folk?.minds?.get('feast ghost ' + i)?.fit; // from then on the crowd draws them
       const b = ((time + i * 0.17) / 1.24) * PI * 2; // the double hops and swings with the beat
       doubles[i % 8].set(i >> 3, there ? GONE : [x, y + 0.09 * abs(sin(b)), z, turn + 16 * sin(b), 1]);
     }

@@ -18,7 +18,8 @@ Read js/th/README.md first: it is the contract with everybody who models a place
 | `js/th/kit/shade.js` | the one shader (and its shadow twin, a slim Windows version, and `skin()` for a place's own pattern) |
 | `js/th/kit/cover.js` | a map per place, seen from above, of what covers the ground: under a roof it is dim, warm, dry, free of moss. Builders need do nothing |
 | `js/th/kit/solids.js` | walls and floors to bump into, read off the meshes |
-| `js/th/kit/signs.js`, `lettering.js` | boards on one sheet of 1024 x 2048, Thai and English |
+| `js/th/kit/signs.js`, `lettering.js` | boards on one sheet of 1024 x 2048, Thai and English; packed along a skyline, `wrong` names those without room |
+| `js/th/kit/chairs.js` | chairs the visitor can sit down on, `P.chairs` |
 | `js/th/kit/roof.js halls.js chedi.js parts.js ruins.js houses.js town.js grounds.js figures.js` | the vocabulary |
 | `js/th/kit/flesh.js`, `image.js` | bodies of one piece as nets over fields; the images of the Buddha made with it: seated, standing, walking, lying, with hands, feet, a robe with hems. Below a metre or so, and far away, the tubes of figures.js stand in |
 | `js/th/folk/temple.js` | manners in temples, for js/mod/people.js and the scenes: who kneels in a hall, how dressed, how far from a monk; pose 8 of js/traffic/gait.js and gait-win.js; tools/test/temple.mjs |
@@ -85,7 +86,9 @@ The 45 places of the eight builders (as their branches were that evening) were s
 ## Who waits for what
 - The builders of places wait for nothing at the moment; they write when something in the kit is missing or ugly, and they come before the own list.
 - `hud` reads `rows.points` with `about: { en, th }`. `sound` could read `rows.sounds`. `frames` owns js/th/pads.js, which reads list.js and site.js.
-- Trees with `y` more than 1 m over the land (`roots: true` keeps the foot, see place.js): near trees only. The picture of a far tree still has its roots, and that was not looked at. js/trees.js marks such a tree by twenty more turns (`c.up`). Six trees are concerned today: three yang trees at Chedi Luang, two figs in Songkhla, the crown of Mahathat Ayutthaya.
+- Trees with `y` more than 1 m over the land have no roots near by nor in the far picture (`roots: true` keeps them, see place.js). plant() in js/trees.js adds 100 km to the height of such a tree and the shader takes it off again; the stem is cut at .034 of the height. Seen at 70 m in the game with a rain tree and a fig, one rain tree beside them with its roots. The seven places with `roots: true` look as before.
+- `P.chairs` (chairs.js): sat down and got up again in the game at one table under the opera stage in Songkhla, sat down in a yard of the Sunday street of Chiang Mai (every day made a Sunday by `--js`, see `CLOSED` in js/traffic/closed.js). Chiang Khan and Phuket only by `place.mjs` and by numbers (each guest looks the way his chair does), not in a picture.
+- Edges of layers (`layer`, `steep` in shade.js): seen at arm's length on the elephants of Si Satchanalai, and Mahathat Ayutthaya beside the old state. Their ears and lower lips are still cut in straight edges; that is their shape (guard.js), not the skin.
 - Lawn by lamps: share 1.5 (`byLamps`), chosen by eye at Phu Chi Fa (tea stall, car park), seen once in the lowlands (Nakhon Pathom). The lamp map needs some dozens of drawn frames; until then the grass beside a lit floor is black, for how long on a real machine was not measured.
 - Order of the models (`rank`, `ASKED`, `await` in place.js): five at a time are with the smith. Jump to Mahathat Ayutthaya, two runs each: the finest models within 10 m were numbers 82 to 95 of about 90, now 31 to 44. Counted, not timed; other places not counted. The visitor does not land sooner.
 - Trees and lamps (`lampOn` in place.js): none or 4 of 15. Of 3758 trees without a word 591 stand by a lamp. Seen at Phanom Rung, Nakhon Pathom and That Phanom.
@@ -108,6 +111,7 @@ Three postcards to aim for: the village wat at 18:05 from inside the gate, naga 
 
 Lamps of a place on what is not of the place: `js/th/lamplight.js`, 384 m round the eye at 0.75 m, made again every 48 m, in the slot of the light map that
 is Yaowarat's in Bangkok (`places()` in js/lightmap.js). So a place inside Bangkok (Hua Lamphong) has none of it. Light goes through walls, as in glow.js.
+First light: `FIRST` = 160 cells (120 m) round the feet, then all of it. 8 and 51 steps with 300 lamps, longest step 7 to 11 ms on the slow machine (wished: 4).
 Floodlights are not in it: beside a lit chedi a person gets nothing of its light. `tools/test/lamplight.mjs`.
 
 Bargeboards (`bargeboard()` in roof.js): gilded rims with a field of green glass between them, and on halls wider than 13 m they no longer grow in step with
@@ -150,3 +154,21 @@ from 0.5 m to 40 m, sun and shade. Round columns: `LONG` in mesh.js makes a patt
 Rain running straight down (n3, n5 in shade.js) costs two more texture reads per pixel, since each run is seen from two sides; `frames` measures it. `path()` must wind its quads so that they look up: tools/test/kit.mjs asks for ways in every direction, floors.mjs for every `tread` in the country.
 
 Lamps: `most * 1.7` in shade.js (what the place built) and `2.4 * most` in lamplight.js (people, cars, land) say how soon the eye gets used to them, `.32` in both how much of their colour goes. People take more because their shader sums four sides. Seen at Doi Suthep (court, terrace), Phra Singh, Phanom Rung and Mae Hong Son at 19 h, not at the other places and not on a phone.
+
+## Phones: what a place holds (tools/dev/chiangrai/hold.cjs, iPhone 15 emulated, not a real one)
+
+MB of the place alone on the card, before and after; thousands of triangles held at levels 0, 1, 2:
+
+| place | card | triangles |
+| --- | --- | --- |
+| Kad Kong Ta | 22.8 to 5.5 | 4, 47, 240 to 4, 41, 1 |
+| Mahathat, Ayutthaya | 16.6 to 15.2 | 23, 134, 110 to 23, 125, 86 |
+| Phanom Rung | 17.0 to 17.4 | 14, 219, 1 to 14, 219, 0 |
+| White Temple | 11.4 to 11.6 | 21, 121, 1, the same |
+| Breakfast in Trang | 2.4 to 2.5 | 1, 18, 1 to 1, 18, 0 |
+
+The smith at Ayutthaya: 24.5 to 7.2 MB, for it kept the skins of worn images for good. On the page a place takes 0.5 to 13 MB of scripts and arrays; walls and floors of copies were lists of numbers and are typed arrays now.
+**Weak**: large temples are all plain models (level 1), 44 bytes a corner, and nothing was saved there. Next would be a shorter corner or a nearer `near` on phones (now 0.55 of what the place says). Still of one size on every device: the map of lamplight (512 x 512) and, up to 2.6 MB on the card, the maps of cover and glow.
+
+**Pictures of the look on the card**: the reliefs are one set for all places that stand: 256 x 256 x 33 on phones, 11.5 MB; 512 on computers, 46 MB. They are made when the first place is due, the page keeps no copy, and since now they go 20 s (computers: 2 min) after the last place. Compared on a phone's page at about 2 m, 256 against 512, at Mahathat, Phanom Rung and Phra Singh: joints of tiles and stones are a little wider, else no difference seen. Whoever has flown a mission with a model from js/play/missions/things.js keeps them: it never gives its look back.
+tools/test/place.mjs watches it: at three places as on a phone, the finest comes within reach and all of it goes when the eye does.
