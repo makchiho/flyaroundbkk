@@ -1867,8 +1867,8 @@ function bindCell(c) {
 export const rebind = bind;
 // Phones draw Bangkok's grounds from the uppermost to the lowest, and each marks where it lies (64), so that no dot is painted that another
 // ground hides: else the big picture, the sharper photographs and the hand-made ground would all be worked out in full, one over the other.
-// The hand-made one (FIRST) lies over itself here and there, so it only marks, and with 32 as well: streets stay out of it. Its outline is
-// marked before anything else, for canals and pools lie open in it
+// The hand-made one (FIRST) lies over itself here and there, so it only marks. Its outline keeps the streets
+// out (32) and is marked before anything else, for canals and pools lie open in it
 export const FIRST = {
   stencilWrite: true,
   stencilRef: 96,

@@ -516,8 +516,9 @@ function finish(ctx, cur) {
     0.2 * s.vignette,
   );
   u.uGlow.value.set(look.bloom * s.bloom * (1 - 0.5 * high), look.halo * s.halation, streak, q ? look.grain * s.grain : 0);
-  // by night neon keeps its full colour, and Bangkok its own evenings
-  u.uPale.value = inBangkok() ? 0 : 1 - step(0.5, 0.9, E.G.uNight.value);
+  // only for the sun near the horizon: higher up it would bleach the warm air round it. By night neon keeps its full colour, and Bangkok its
+  // own evenings
+  u.uPale.value = inBangkok() ? 0 : (1 - step(0.5, 0.9, E.G.uNight.value)) * (1 - step(0.06, 0.2, E.G.uSun.value.y));
   u.uTone.value.set(ex, look.con + 0.2 * high * lerp(0.6, 1, s.grade), look.sat, look.warm);
   u.uPow.value = look.pow;
   u.uWhite.value.fromArray(look.white);

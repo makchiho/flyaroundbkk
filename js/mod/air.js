@@ -1,7 +1,7 @@
 // What flies: pigeons wheeling over open ground, egrets going home in lines, bats at dusk, and airliners on the approach to the
 // northern airport, which passes over the city from the south-west. Birds are moved entirely by the vertex shader.
 import * as THREE from 'three';
-import { G, mat, scene, hour, Q, alt } from '../engine.js';
+import { G, mat, scene, camera, hour, Q, alt } from '../engine.js';
 import { land } from '../land/index.js';
 import { O, home as inBangkok } from '../land/frame.js';
 import { COMMON } from '../glsl.js';
@@ -142,38 +142,83 @@ void main() {
 }`;
 // open ground where pigeons gather: x, north, height, radius
 const HOMES = CITY.pigeons || [];
-let birds, home;
+let birds,
+  home, // where each of the pigeons circles
+  seeds,
+  flights = [], // { from, n, kind, luck }: a flock, or all bats ; luck: see `show` in the shader
+  drawn = ''; // those handed to the card
 const MAXF = 12;
 function flocks() {
   const few = Q.near < 2000 ? 0.5 : 1,
     a = [],
     b = [];
-  for (let f = 0; f < MAXF * few; f++)
+  for (let f = 0; f < MAXF * few; f++) {
+    flights.push({ from: a.length / 4, n: 48 + ((f * 7) % 23), kind: 0, luck: 0 });
     for (let i = 0, n = 48 + ((f * 7) % 23); i < n; i++) {
       a.push(0, -500, 0, 40);
       b.push(Math.random(), f / 13 + 0.03, 0, f);
     }
+  }
   const pig = a.length / 4;
-  for (let f = 0; f < 16 * few; f++)
+  for (let f = 0; f < 16 * few; f++) {
+    flights.push({ from: a.length / 4, n: 7 + ((f * 5) % 13), kind: 1, luck: h1((f / 17 + 0.011) * 91) });
     for (let i = 0, n = 7 + ((f * 5) % 13); i < n; i++) {
       a.push(0, 70 + ((f * 37) % 80), 0, 0);
       b.push(Math.random(), f / 17 + 0.011, 1, i);
     }
+  }
+  flights.push({ from: a.length / 4, n: 150 * few, kind: 2, luck: 0 });
   for (let i = 0; i < 150 * few; i++) {
     a.push(0, 22, 0, 0);
     b.push(Math.random(), 0, 2, 0);
   }
   const g = bird();
-  home = new THREE.InstancedBufferAttribute(new Float32Array(a), 4);
-  g.setAttribute('iA', home);
-  g.setAttribute('iB', new THREE.InstancedBufferAttribute(new Float32Array(b), 4));
-  g.instanceCount = b.length / 4;
+  home = new Float32Array(a);
   home.pig = pig;
+  seeds = new Float32Array(b);
+  for (const k of ['iA', 'iB'])
+    g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(a.length), 4).setUsage(THREE.DynamicDrawUsage));
+  g.instanceCount = 0;
   birds = new THREE.Mesh(g, moving(mat(BIRD_VS, COMMON + BIRD_FS, { uClock: clock, uPx, uBase, uKinds: kinds }, { side: 2 })));
   birds.frustumCulled = false;
   birds.matrixAutoUpdate = false;
   birds.renderOrder = 1;
   scene.add(ashore(birds));
+}
+const h1 = (p) => ((p = (p * 0.1031) % 1), (p *= p + 33.33), (p *= p + p), p % 1), // as in the shader
+  ball = new THREE.Sphere(),
+  view = new THREE.Frustum(),
+  sight = new THREE.Matrix4();
+/** Only flocks that are out at this hour, near enough and in the picture (by some metres more, for the eye moves on) go to the card */
+function choose(eye) {
+  view.setFromProjectionMatrix(sight.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const on = kinds.value.toArray(),
+    out = flights.filter(({ from, kind, luck }) => {
+      if (on[kind] < 0.01 || luck > on[kind] + 0.01) return false;
+      if (kind) return true; // these go round with the eye
+      const [x, y, z, r] = home.subarray(from * 4, from * 4 + 4);
+      ball.center.set(x, y, z);
+      ball.radius = 1.8 * r + 30;
+      return ball.center.distanceTo(eye) < 800 + ball.radius && view.intersectsSphere(ball);
+    }),
+    key = out.map((q) => q.from).join();
+  if (key !== drawn) {
+    const { iA, iB } = birds.geometry.attributes;
+    let n = 0;
+    for (const q of out) {
+      iA.array.set(home.subarray(q.from * 4, (q.from + q.n) * 4), n * 4);
+      iB.array.set(seeds.subarray(q.from * 4, (q.from + q.n) * 4), n * 4);
+      n += q.n;
+    }
+    for (const a of [iA, iB]) {
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, n * 4);
+      a.needsUpdate = true;
+    }
+    birds.geometry.instanceCount = n;
+    drawn = key;
+  }
+  birds.visible = out.length > 0;
 }
 const clock = v(0),
   uPx = v(0.001),
@@ -183,8 +228,8 @@ hooks.shift.push((dx, dz) => {
   if (!settledAt) return;
   settledAt.x += dx;
   settledAt.z += dz;
-  for (let i = 0; i < home.pig; i++) ((home.array[i * 4] += dx), (home.array[i * 4 + 2] += dz));
-  home.needsUpdate = true;
+  for (let i = 0; i < home.pig; i++) ((home[i * 4] += dx), (home[i * 4 + 2] += dz));
+  drawn = '';
 });
 let settledAt = null;
 // give each pigeon flock the nearest home; elsewhere in the city a loose grid of homes stands in for the listed ones
@@ -203,10 +248,10 @@ function settle(eye) {
       if (!inHero(x, -z) && (inBangkok() || land.at(x, z) > 1)) H.push([x, land.at(x, z) + 62 + q * 25, z, 30 + q * 26]);
     }
   H.sort((a, b) => Math.hypot(a[0] - eye.x, a[2] - eye.z) - Math.hypot(b[0] - eye.x, b[2] - eye.z));
-  const A = home.array,
-    F = birds.geometry.attributes.iB.array;
+  const A = home,
+    F = seeds;
   for (let i = 0; i < home.pig; i++) A.set(H[F[i * 4 + 3] % H.length] || [0, -500, 0, 40], i * 4); // no home on the open sea
-  home.needsUpdate = true;
+  drawn = '';
 }
 
 // ---- airliners ----
@@ -435,7 +480,7 @@ export function update(dt, eye) {
     const base = land.at(eye.x, eye.z);
     uBase.value += (base - uBase.value) * (Math.abs(base - uBase.value) > 200 ? 1 : Math.min(1, dt * 0.4));
     birds.visible = alt() < 900 && kinds.value.x + kinds.value.y + kinds.value.z > 0.01;
-    if (birds.visible) settle(eye);
+    if (birds.visible) (settle(eye), choose(eye));
   }
   if (!plane) return;
   // the airport all but closes in the small hours
