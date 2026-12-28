@@ -499,10 +499,9 @@ export function update(dt, eye) {
   // on the way new streets begin far off and even out by themselves: a run ahead would take 60 ms and move every car in sight
   if (fresh && leapt) sim.settle();
   hours(dt);
-  if (seen === null || Math.abs(dens - seen) > 0.08) {
-    if (!fresh) sim.regulate(dens, null, true);
-    seen = dens;
-  }
+  // set by hand to another hour, all at once; as the hour goes by itself the streets fill and empty where nobody looks
+  if (seen !== null && Math.abs(dens - seen) > 0.08 && !fresh) sim.regulate(dens, null, true);
+  seen = dens;
   if (!rolled) roll(dt);
   rolled = false;
   // right behind the back of somebody on foot, who does not stand there

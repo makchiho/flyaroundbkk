@@ -731,7 +731,7 @@ function meets(v, u, soon) {
     comes = 1e3;
   const off = v.off || 0,
     wb = Math.max(v.wb, 0.5),
-    wide = v.W * 0.5 + u.r + 0.1,
+    wide = v.W * 0.5 + u.r + (v.lane.moto ? 0.22 : 0.1), // (a motorbike weaves, see pose)
     pace = Math.max(v.v, 2.5);
   for (let d = 0; d < Math.min(36, far * 1.4 + 3) + v.L; d += 1) {
     while (v.p + d - gone > way.len) {
@@ -982,42 +982,6 @@ export function join(v) {
   q.splice(i, 0, v);
   v.v = 0;
   cars.add(v);
-}
-const lies = new Float64Array(2); // how far along its street x, y is, and how far from the middle of the lane
-/** where that is on the lane of v, looked for some way behind and before where it was: [metres along, metres off, heading of the lane], or null */
-export function beside(v, x, y) {
-  const w = v.lane.way;
-  if (w.dead || !w.on || w.e.shut || w.e.still) return null;
-  lies[1] = 1e9;
-  for (let p = Math.max(0.1, v.p - 30); p < Math.min(w.len, v.p + 60); p += 0.5) {
-    at(w, p, v.lane.o + v.j, spot4);
-    const d = dist(spot4[0] - x, spot4[1] - y);
-    if (d < lies[1]) ((lies[1] = d), (lies[0] = p));
-  }
-  if (lies[1] > 1e8) return null;
-  return [lies[0], lies[1], at(w, lies[0], v.lane.o + v.j, spot4)[3], spot4[0], spot4[1]];
-}
-/** Whoever was pushed out of the traffic drives on from where it stands: x, y its front axle, an its heading. false: there is no room yet */
-export function rejoin(v, x, y, an) {
-  const b = beside(v, x, y);
-  if (!b) return false;
-  const [p, , , lx, ly] = b;
-  for (const u of v.lane.q) if (u.p - u.L < p + 1.5 && u.p > p - v.L - 1.5) return false;
-  v.p = p;
-  join(v);
-  v.x = x;
-  v.y = y;
-  v.an = an;
-  v.rx = x - Math.cos(an) * v.wb;
-  v.ry = y - Math.sin(an) * v.wb;
-  v.ex = x - lx;
-  v.ey = y - ly;
-  v.ed = 0;
-  v.el = 7 + b[1] * 4;
-  v.turned = 0;
-  v.wait = v.mad = v.daze = v.held = 0;
-  v.past = null;
-  return true;
 }
 /** puts one of our own there, fit as outfit() gives it, and takes away who is in its place or within so many metres ahead */
 export function place(lane, p, fit, ahead = 22) {
@@ -1506,7 +1470,7 @@ let pace = 3, // how fast traffic moves on average, m/s
   tick = 0;
 // Hold the numbers near what the hour calls for. Traffic flows in where streets enter the circle; elsewhere it changes only
 // where nobody is looking.
-// spot(x, y, h): is that right behind somebody's back. hidden(way), for the tools: nothing changes in the others, whatever `seen` says
+// spot(x, y, h): is that right behind somebody's back. hidden(way, p), for the tools: nothing changes in the others, whatever `seen` says
 // (a number that a function within regulate() adds to would be a new object at every step)
 const total = new Float64Array(1),
   count = (v) => void (total[0] += v.v);
@@ -1547,7 +1511,7 @@ export function regulate(dens, hidden, hurry, dt = 0, spot = null) {
       const W = want(w, dens);
       // a vehicle every couple of seconds on each lane of a busy road, and no more than the street is meant to hold
       if (W && load(w) < W * 1.1 + 0.5 && rnd() < Math.min(0.95, tick * dens * w.cars * (w.c < 4.5 ? 0.45 : 0.03)))
-        squeeze(w.lanes[(w.gate = ((w.gate || 0) + 1) % w.lanes.length)], true);
+        squeeze(w.lanes[(w.gate = ((w.gate || 0) + 1) % w.lanes.length)], true, hidden); // a blind alley may begin right here
     }
     tick = 0;
     summon(spot);
@@ -1557,7 +1521,7 @@ export function regulate(dens, hidden, hurry, dt = 0, spot = null) {
       W = want(w, dens),
       have = load(w);
     // whoever has been stuck for long, and not at a red light, is quietly taken off the road
-    const may = !hidden || hidden(w);
+    const may = !hidden || hidden(w, w.len / 2);
     if (may) for (const l of w.lanes) if (l.q.length && l.q[0].wait > 25 && unseen(l.q[0])) leave(l.q[0]);
     // the last ones in a street that has been closed
     if ((w.e.shut || w.e.still) && have) for (const l of w.lanes) if (l.q.length && !l.q[0].own && unseen(l.q[0])) leave(l.q[0]);
@@ -1573,9 +1537,10 @@ export function regulate(dens, hidden, hurry, dt = 0, spot = null) {
     }
   }
 }
-function squeeze(lane, start) {
+function squeeze(lane, start, hidden) {
   const p = start ? 1 : 3 + rnd() * Math.max(1, lane.way.len - 6),
     q = lane.q;
+  if (hidden && !hidden(lane.way, p)) return;
   let i = 0;
   while (i < q.length && q[i].p > p) i++;
   if (i > 0 && q[i - 1].p - q[i - 1].L - p < 3) return;

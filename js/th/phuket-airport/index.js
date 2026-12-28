@@ -4,7 +4,7 @@ import { any } from '../kata/coast.js';
 import { minibus } from '../promthep/things.js';
 import { shape, roof, walls, columns, feet, inside, panes } from '../airport/terminal.js';
 import * as F from '../airport/forecourt.js';
-import { place } from './place.js';
+import { place, ramp, west } from './place.js';
 export { place };
 const { KERB, rect } = F;
 // the hall for flights within the country, and that for all others further south
@@ -53,16 +53,18 @@ export function build(P) {
   });
   // ---- the ground: kerb, roads, island, car park ----
   P.part('roads', { near: 200, close: 24, solid: 'floor', cast: false }, (g) => {
-    F.tar(g, [[-152, KERBS], [OUT[1], KERBS], [OUT[1], 166], [OUT[0], 166], [OUT[0], 107], [-152, 107], [-152, 98], [OUT[0], 98], [OUT[0], RANK], [-152, RANK]]); // prettier-ignore
+    F.tar(g, [[-152, KERBS], [OUT[1], KERBS], [OUT[1], 126], [OUT[0], 126], [OUT[0], 107], [-112, 107], [-112, 98], [OUT[0], 98], [OUT[0], RANK], [-152, RANK]]); // prettier-ignore
+    for (let z = 126; z < 174; z += 8) { const [a, b] = [ramp(z), ramp(z + 8)], [l, r] = OUT; g.quad([l, b, z + 8], [r, b, z + 8], [r, a, z], [l, a, z], { E: false }); } // prettier-ignore
+    for (let x = -112; x > -160; x -= 8) { const [a, b] = [west(x - 8), west(x)]; g.quad([x - 8, a, 107], [x, b, 107], [x, b, 98], [x - 8, a, 98], { E: false }); } // prettier-ignore
     F.tar(g, rect(-104, PARK[0], 66, PARK[1]));
     for (const x of [-60, 20]) F.tar(g, rect(x, RANK, x + 7, PARK[0]));
     F.lanes(g, -140, 74, KERBS, ISLE[0], 3, CROSS);
     F.lanes(g, -140, 74, ISLE[1], RANK, 2, CROSS);
-    F.lanes(g, -140, 74, 98, 107, 2);
+    F.lanes(g, -110, 74, 98, 107, 2);
     if (!g.fine) return;
     for (const x of CROSS) (F.zebra(g, x, KERBS, ISLE[0]), F.zebra(g, x, ISLE[1], RANK));
     for (const x of [-120, -70, -36, 40]) for (const z of [23.5, 27.2, 41]) g.at(x, 0, z, 0, 1, F.arrow); // prettier-ignore
-    for (const z of [60, 120, 146]) g.at(80.5, 0, z, -90, 1, F.arrow);
+    for (const z of [60, 104, 122]) g.at(80.5, 0, z, -90, 1, F.arrow);
     // the bays of the car park
     g.ink('paint', 0xe9e7de, { age: 0.7 });
     for (const [a, b] of ROWS) for (let x = -100; x <= 62; x += 2.7) g.quad([x, 0.05, b], [x + 0.1, 0.05, b], [x + 0.1, 0.05, a], [x, 0.05, a], { E: false }); // prettier-ignore
@@ -82,8 +84,8 @@ export function build(P) {
       g.pop();
     });
   });
-  P.part('those with a name in their hands', { near: 60, solid: false }, (g) => {
-    for (const { n, x, z } of FETCH) g.at(x, KERB + 1.08, z - 0.4, 180, 1, (g) => F.board(g, P, n));
+  P.part('the names of those expected', { near: 60 }, (g) => {
+    for (const { n, x, z } of FETCH) g.at(x, KERB, z - 0.3, 180, 1, (g) => F.board(g, P, n));
   });
   // ---- green: beds with palms between the road and the car park, and out to the main road ----
   const beds = [-128, -112, -96, -80, -44, -28, -12, 4, 38, 54].map((x) => [x + (x < -60 ? 0 : 1), 46]);
@@ -92,7 +94,7 @@ export function build(P) {
   for (let i = 0; i < 34; i++) P.tree('shrub', -140 + i * 6, 109.5 + 0.8 * any(i, 3), 1 + 0.5 * any(i, 4), { turn: i * 40 }); // prettier-ignore
   beds.forEach(([x, z], i) => { for (const d of [-3.4, 3.4]) P.tree('coconut', x + d, z, 8 + 3 * any(i, d), { turn: i * 71, y: 0.3 }); }); // prettier-ignore
   for (let i = 0; i < 9; i++) for (const z of [66, 82]) P.tree('rain', -96 + i * 19, z, 6 + 1.5 * any(i, z), { turn: i * 50 + z }); // prettier-ignore
-  for (let i = 0; i < 7; i++) for (const x of [72.5, 88.5]) P.tree('coconut', x, 112 + i * 8, 9 + 3 * any(i, x), { turn: i * 97 + x }); // prettier-ignore
+  for (let i = 0; i < 7; i++) for (const x of [72.5, 88.5]) P.tree('coconut', x, 112 + i * 8, 9 + 3 * any(i, x), { turn: i * 97 + x, y: 0.3 * ramp(112 + i * 8) - 0.1 }); // prettier-ignore
   for (const [x, z, h] of [[-120, 122, 11], [-96, 138, 13], [-70, 124, 10], [-44, 142, 14], [-16, 126, 11], [12, 140, 12], [36, 124, 10], [52, 144, 9]]) P.tree(z > 130 ? 'rain' : 'coconut', x, z, h, { turn: x * 3 }); // prettier-ignore
   P.part('welcome', { near: 260, close: 20 }, (g) => {
     g.at(62, 0, 154, 20, 1, (g) => F.welcome(g, P, 17, ['ยินดีต้อนรับสู่ภูเก็ต', 'WELCOME TO PHUKET']));
@@ -146,9 +148,9 @@ export function build(P) {
   for (const x of [-48, -24, 0, 24, 48]) P.lamp(x, 3.5, 33.4, 0.8, 0xfff0d6);
   for (const x of [-22, 0, 22]) P.lamp(x, 5, -6, 1, 0xfff2dc);
   const poles = [[-90, 74], [-45, 74], [0, 74], [45, 74], [74, 122], [74, 148], [-120, 44], [68, 45]]; // prettier-ignore
-  P.copies('lamp posts', { near: 130, close: 0 }, (g) => { g.ink('steel', 0x8a9094).box(0, 0, 0, 0.16, 8.4, 0.16).both((g) => g.beam([0, 8.3, 0], [1.5, 8.6, 0], 0.09).ink('lamp', 0xffe8c4, { glow: 0.7 }).box(1.5, 8.5, 0, 0.6, 0.08, 0.24, { under: true }).ink('steel', 0x8a9094)); }, poles.map(([x, z]) => [x, 0, z, 0])); // prettier-ignore
+  P.copies('lamp posts', { near: 130, close: 0 }, (g) => { g.ink('steel', 0x8a9094).box(0, 0, 0, 0.16, 8.4, 0.16).both((g) => g.beam([0, 8.3, 0], [1.5, 8.6, 0], 0.09).ink('lamp', 0xffe8c4, { glow: 0.7 }).box(1.5, 8.5, 0, 0.6, 0.08, 0.24, { under: true }).ink('steel', 0x8a9094)); }, poles.map(([x, z]) => [x, x === 74 ? 0.84 * ramp(z) - 0.03 : 0, z, 0])); // prettier-ignore
   for (const [x, z] of poles) P.lamp(x, 8.4, z, 1.1, 0xffdca8);
-  // ---- what the page does: real cars at the rank, somebody behind each board ----
+  // ---- what the page does: real cars at the rank, somebody beside each board ----
   if (P.rough) return;
   P.here((P) => {
     if (typeof document === 'undefined' || !document.baseURI) return;
@@ -159,7 +161,7 @@ export function build(P) {
         await folk.up;
         if (P.state === 'gone') return;
         const [A, B] = [P.site.toCountry(0, 0), P.site.toCountry(0, -1)], yaw = Math.atan2(B[0] - A[0], B[1] - A[1]); // prettier-ignore
-        const there = FETCH.map(({ x, z }, i) => { const [E, N] = P.site.toCountry(x, z); return folk.put({ id: `${P.id} fetch ${i}`, E, N, y: P.y0 + KERB, yaw, role: i % 3 === 2 ? 'staff' : 'office', act: 'bowl' }); }); // prettier-ignore
+        const there = FETCH.map(({ x, z }, i) => { const [E, N] = P.site.toCountry(x + (i % 2 ? 0.72 : -0.72), z); return folk.put({ id: `${P.id} fetch ${i}`, E, N, y: P.y0 + KERB, yaw, role: i % 3 === 2 ? 'staff' : 'office', act: i % 4 === 1 ? 'phone' : null }); }); // prettier-ignore
         const watch = setInterval(() => { if (P.state === 'gone') (clearInterval(watch), there.forEach((p) => p?.remove())); }, 1000); // prettier-ignore
       })
       .catch((e) => console.error('fetch', e.message));

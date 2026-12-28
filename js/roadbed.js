@@ -8,6 +8,7 @@
 // far apart. f: 4 the line has heights h above the ground, 16 a bridge (its h, if it has any, is what it rises above the straight line from
 // bank to bank), 64 a track. box: [west, south, east, north] of the tile. pins: [[east, north, height, half], ...]: a road that passes there
 // lies at that height for so many metres to either side, as at a level crossing.
+// knots, guests: where roads of the next tile meet those of this one, and bridges that go on there, see js/meets.js
 const STEP = 12, // metres between points
   MOST = 150, // turns of evening out at most
   JOIN = 0.35, // ends this close are one junction
@@ -39,10 +40,10 @@ function dense(L, pins) {
   return pin;
 }
 // two more points, before and behind the place that is held
-function pinned(L, X, Y, [e, n, height, half], pin) {
+function pinned(L, X, Y, [e, n, height, half, reach = 5], pin) {
   const px = e - L.ox,
     py = n - L.oy;
-  let best = 5,
+  let best = reach,
     at = -1,
     way = 0;
   for (let i = 1, s = 0; i < X.length; i++) {
@@ -73,7 +74,7 @@ function pinned(L, X, Y, [e, n, height, half], pin) {
     if (Math.abs(s - way) < half + 0.3) pin.push([i, height]);
   }
 }
-export function beds(lines, { at, raw = at, water = () => null, box, pins = [] }) {
+export function beds(lines, { at, raw = at, water = () => null, box, pins = [], knots = [], guests = [] }) {
   const E = [],
     N = [],
     low = [], // the ground itself
@@ -103,7 +104,11 @@ export function beds(lines, { at, raw = at, water = () => null, box, pins = [] }
     if (end) ends.set(k, i);
     return i;
   };
-  for (const L of lines) {
+  // both tiles know the ground there, and what a bridge makes of it
+  const tops = knots.map(([e, n, over, rise]) => Math.max(at(e, n), over ? (water(e, n) ?? -1e9) + CLEAR : -1e9) + rise),
+    all = guests.length ? lines.concat(guests) : lines;
+  if (knots.length) pins = [...pins, ...knots.flatMap(([e, n, , , touch], i) => (touch ? [[e, n, tops[i], 2, 3]] : []))];
+  for (const L of all) {
     const pin = dense(L, L.f & BRIDGE ? [] : pins);
     if (L.f & BRIDGE) [L.rise, L.h] = [L.h, null];
     const n = L.x.length;
@@ -118,7 +123,7 @@ export function beds(lines, { at, raw = at, water = () => null, box, pins = [] }
     grade = new Uint8Array(count), // how many ways lead on from here
     fixed = new Uint8Array(count);
   for (const i of links) grade[i]++;
-  const ties = tied(lines, { E, N, ends, grade });
+  const ties = tied(all, { E, N, ends, grade });
   // where a road leaves the tile its neighbour goes on from the same height, which both can only know from the ground
   if (box)
     for (const i of ends.values())
@@ -126,9 +131,17 @@ export function beds(lines, { at, raw = at, water = () => null, box, pins = [] }
         grade[i] === 1 &&
         Math.min(Math.abs(E[i] - box[0]), Math.abs(E[i] - box[2]), Math.abs(N[i] - box[1]), Math.abs(N[i] - box[3])) < 1
       )
-        fixed[i] = 1;
-  span(lines, { E, N, V, low, grade, fixed, water });
-  for (let i = 0; i < held.length; i += 2) ((V[held[i]] = held[i + 1]), (fixed[held[i]] = 1));
+        fixed[i] = 2;
+  span(all, { E, N, V, low, grade, fixed, water });
+  if (knots.length) {
+    const by = new Map(),
+      key = (e, n) => Math.floor(e / 4) + ',' + Math.floor(n / 4);
+    for (const i of ends.values()) (by.get(key(E[i], N[i])) || by.set(key(E[i], N[i]), []).get(key(E[i], N[i]))).push(i);
+    knots.forEach(([e, n], k) => {
+      for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) for (const i of by.get(key(e + a * 4, n + b * 4)) || []) if (Math.hypot(E[i] - e, N[i] - n) < 0.5) held.push(i, tops[k]); // prettier-ignore
+    });
+  }
+  for (let i = 0; i < held.length; i += 2) ((V[held[i]] = held[i + 1]), (fixed[held[i]] = 2));
   const dry = V.slice(), // what a road should keep to
     sum = new Float64Array(count),
     apart = new Float32Array(links.length / 2),
@@ -156,7 +169,7 @@ export function beds(lines, { at, raw = at, water = () => null, box, pins = [] }
       sum[links[k + 1]] += V[links[k]] * w;
     }
     for (let i = 0; i < count; i++) if (grade[i] > 1 && !fixed[i] && often[i] > turn) V[i] += (sum[i] / weight[i] - V[i]) * 0.5;
-    for (const [i, p, q, t] of ties) V[i] = V[p] + (V[q] - V[p]) * t;
+    for (const [i, p, q, t] of ties) if (fixed[i] < 2) V[i] = V[p] + (V[q] - V[p]) * t;
   };
   const deep = (i) => 1 + turns[i] * 0.22,
     // as deep as a cutting and as high as a bank may be, by the evened ground and by the true one

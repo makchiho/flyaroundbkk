@@ -1,6 +1,7 @@
 // All pans lie at one height. Brine is still water that mirrors the sky, the harvest stands in cones, what is saved lies in the barn.
 import { COPY } from '../kit/mats.js';
 import { ARM, PANS } from './place.js';
+import { fetched } from './state.js';
 export { place } from './place.js';
 const { sin, cos, PI, floor, hypot } = Math;
 const noise = (i) => (((sin(i * 127.1 + 11.7) * 43758.5453) % 1) + 1) % 1;
@@ -16,6 +17,21 @@ for (const s of [1, -1])
       pans.push([Math.min(a, b), PANS.z[r], Math.max(a, b), PANS.z[r + 1], (r / 2 + c / 2 + (s > 0 ? 0 : 1)) % 2 ? 'cones' : 'brine']); // prettier-ignore
     }
 export function build(P) {
+  const cone = (g, h, r) => {
+    const n = g.close ? 26 : g.fine ? 14 : 7;
+    g.ink('sand', SALT).round([[r, 0], [r * 0.93, 0.05 * h], [r * 0.56, 0.45 * h], [r * 0.22, 0.86 * h], [r * 0.08, 0.98 * h], [0, h]], n); // prettier-ignore
+  };
+  // the three that nobody has fetched yet, with shovels: gone once the pick-up of js/play/missions/ has been there
+  HEAPS.forEach(([x, z], k) => P.moves('great heap ' + k, { at: k < 2 ? [x + (k ? -7 : 7), 0.04, z] : [x, 0.04, z + 4], far: 700 }, (g) => {
+    g.push().turn([0, 40, 20][k]);
+    cone(g, 1.9, 2.3);
+    if (g.fine) {
+      g.ink('sand', SALT);
+      for (let q = 0; q < 60; q++) { const w = q * 2.4, r = 2.1 + 0.9 * noise(q); g.ball(r * cos(w), 0.02, r * sin(w), 0.05 + 0.09 * noise(q + 3), 0.04, 0.06 + 0.08 * noise(q + 8), 5); } // prettier-ignore
+      for (const [a, l] of [[0.5, 10], [2.6, -12]]) g.at(1.25 * sin(a), 0.95, 1.25 * cos(a), (a * 180) / PI, 1, (g) => { g.push().tilt(-28).roll(l).ink('teak', 0xa88458).tube([[0, 0, 0, 0.02], [0, 1.25, 0, 0.018]], 6).ink('steel', 0x9aa0a4).box(0, -0.3, 0, 0.26, 0.34, 0.03).pop(); }); // prettier-ignore
+    }
+    g.pop();
+  }, (o) => { o.scale.setScalar(fetched.until > Date.now() && fetched.heaps.has(k + 1) ? 0.001 : 1); })); // prettier-ignore
   // the wind pumps first: they turn
   const mills = [[39.1, 47], [-39.1, 91], [39.1, 123]]; // prettier-ignore
   mills.forEach(
@@ -94,22 +110,10 @@ export function build(P) {
   });
 
   // ---- the harvest ----
-  const cone = (g, h, r) => {
-    const n = g.close ? 26 : g.fine ? 14 : 7;
-    g.ink('sand', SALT).round([[r, 0], [r * 0.93, 0.05 * h], [r * 0.56, 0.45 * h], [r * 0.22, 0.86 * h], [r * 0.08, 0.98 * h], [0, h]], n); // prettier-ignore
-  };
   const cones = [];
   let i = 0;
   for (const [a, b, c, d, what] of pans) if (what === 'cones') for (let x = a + 2.4; x < c - 1.6; x += 2.9) for (let z = b + 2.4; z < d - 1.6; z += 2.9) if (noise(++i) > 0.05) cones.push([x + 0.3 * (noise(i * 3) - 0.5), 0.05, z + 0.3 * (noise(i * 5) - 0.5), noise(i) * 360, 0.85 + 0.3 * noise(i * 7)]); // prettier-ignore
   P.copies('cones', { near: 40, close: 10, far: 420 }, (g) => cone(g, 0.62, 0.72), cones);
-  // the three that nobody has fetched yet, with a plank, a barrow and shovels
-  P.copies('great heaps', { near: 90, close: 18, far: 700, solid: true }, (g) => {
-    cone(g, 1.9, 2.3);
-    if (!g.fine) return;
-    g.ink('sand', SALT);
-    for (let k = 0; k < 60; k++) { const w = k * 2.4, r = 2.1 + 0.9 * noise(k); g.ball(r * cos(w), 0.02, r * sin(w), 0.05 + 0.09 * noise(k + 3), 0.04, 0.06 + 0.08 * noise(k + 8), 5); } // prettier-ignore
-    for (const [a, l] of [[0.5, 10], [2.6, -12]]) g.at(1.25 * sin(a), 0.95, 1.25 * cos(a), (a * 180) / PI, 1, (g) => { g.push().tilt(-28).roll(l).ink('teak', 0xa88458).tube([[0, 0, 0, 0.02], [0, 1.25, 0, 0.018]], 6).ink('steel', 0x9aa0a4).box(0, -0.3, 0, 0.26, 0.34, 0.03).pop(); }); // prettier-ignore
-  }, HEAPS.map(([x, z], k) => (k < 2 ? [x + (k ? -7 : 7), 0.04, z, 40 * k] : [x, 0.04, z + 4, 20]))); // prettier-ignore
   P.copies('baskets', { near: 45, close: 9, far: 130, solid: true }, (g) => {
     g.ink('bamboo', COPY).round([[0.2, 0], [0.3, 0.2], [0.32, 0.24], [0.29, 0.22]], g.close ? 18 : 9); // prettier-ignore
     g.ink('sand', SALT).round([[0.285, 0.2], [0.15, 0.3], [0, 0.35]], 12);

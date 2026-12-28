@@ -1,5 +1,6 @@
 // The slim fragment stage of walking people for Windows (see WIN in shade/common.js): same clothes, colours, faces and light as FS in
 // gait.js, with simpler prints, one fold instead of three, no seams, and every derivative and lookup taken once.
+import { CHILD_FS } from './child.js';
 import { SHADE1 } from './shade-win.js';
 export const SLIM_FS = `
 varying vec3 vP, vN, vL, vR;
@@ -11,7 +12,7 @@ flat varying vec3 vT;
 uniform float uFine;
 ${SHADE1}
 float ink(float d, float w) { return smoothstep(w, -w, d); }  // inside where d < 0
-void main() {
+${CHILD_FS}void main() {
   vec3 N = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = -vR, G;
   float d = length(V), key = floor(vK.x + .5), sd = vK.y, k = vK.z, back = gl_FrontFacing ? 1. : 0., ao = vU.w * mix(.5, 1., back), share = vO.x * mix(.4, 1., back);
   float px = max(length(fwidth(vL)), 1e-5), cw = max(fwidth(vU.z), 1e-4), fine = smoothstep(.012, .0025, px) * uFine;
@@ -71,6 +72,8 @@ void main() {
     // ---- the face ----
     vec2 f = vec2(abs(vL.z), vL.y), e = f - vec2(.0318, 1.5895);
     float fr = smoothstep(.03, .06, vL.x), man = step(k, 1.5), X = e.x / .0142, lid = max(1. - X * X, 0.), x = f.x / .0225, b = (f.x - .031) / .0185;
+    if (k == 4.) skin = childs(skin, f, sign(vL.z), fr, px, vD, step(.985, fract(uTime * .23 + sd * 17.)));
+    else {
     skin *= mix(vec3(1.), vec3(1.06, .90, .86), fr * .6 * exp(-dot(f - vec2(.045, 1.556), f - vec2(.045, 1.556)) * 1700.));
     skin = mix(skin, skin * vec3(.95, .50, .49), .85 * fr * ink(abs(f.y - 1.5178) - .0072 * (1. - x * x), px + .0008));
     e.y -= e.x * .10;
@@ -78,6 +81,7 @@ void main() {
     skin = mix(skin, mix(vec3(.45, .42, .39), vec3(.030, .015, .010), ink(length(e) - .0058, px + .0003)), open * ink(abs(e.y - .0008) - .005 * lid, px * .7 + .0003));
     skin = mix(skin, vec3(.02, .014, .012), .85 * fr * step(abs(X), 1.06) * ink(abs(e.y - .0058 * lid) - mix(.0012, .0007, man), px * .6));
     skin = mix(skin, vec3(.022, .015, .012), .75 * fr * step(abs(b), 1.) * ink(abs(f.y - 1.6115 + .003 * b * b + .0022 * b) - mix(.0018, .0030, man) * (1. - .55 * b), px * .7 + .0008));
+    }
     // a mask, or dark glasses
     float mask = mod(vK.w, 2.) > .5 ? ink(max(max(f.y - 1.560, 1.478 - f.y), .012 - vL.x), px) : 0., dark = vK.w > 1.5 && vK.w < 2.5 ? step(-.01, vL.x) * ink(min(length((e + vec2(-.0007, .0025)) * vec2(1., 1.18)) - .0215, max(abs(f.y - 1.594) - .002, f.x - .09)), px) : 0.;
     skin = mix(skin, fract(sd * 23.) < .45 ? vec3(.60) : fract(sd * 23.) < .8 ? vec3(.30, .47, .60) : vec3(.02), mask);
@@ -143,7 +147,7 @@ vec3 stroll() {
   gYaw = m < 1.5 ? atan(-look.y, look.x) + (cross_ ? (back ? 3.14159 : 0.) + (h1(iC.x * 31.) - .5) * 2.4 * smoothstep(L - .5, L, over) : 0.) : iB.w;
   gGo = walk ? 1. : cross_ ? smoothstep(0., .45, over) * smoothstep(0., .45, L - over) : led ? min(iB.x, 1.) : 0.;
   gPh = walk ? s / S : cross_ ? over / S : led ? iA.w : 0.;
-  gUmb = (uRain > .12 && bits(z, 262144., 2.) > .5 || uSunny > .5 && bits(z, 1048576., 2.) > .5) && gPose < .5 && (m < 2.5 || m > 3.5 && iC.y < .01);
+  gUmb = (uRain > .12 && bits(z, 262144., 2.) > .5 || uSunny > .5 && bits(z, 1048576., 2.) > .5) && gPose < .5 && (m < 2.5 || m > 3.5 && hall() < .01);
   // between their hours (tenths of an hour, from * 1000 + to: never under 1000, those numbers are poses) some of them take a picture: the phone goes up and comes down again
   gSnap = !gUmb && m > 1.5 && m < 3.5 && iC.w > 999. && uHour * 10. >= floor(iC.w / 1000.) && uHour * 10. < mod(iC.w, 1000.) ? smoothstep(-.15, .25, sin(uClock * .21 + iC.x * 60.) * .6 + sin(uClock * .483 + iC.x * 138. + 1.7) * .4) : 0.;
   gAct = gUmb ? 5. : gSnap > 0. ? 0. : bits(z, 64., 16.);
@@ -268,6 +272,7 @@ void pose() {
   else if (gAct > 8.5 && gAct < 9.5) gHead = vec2(gHead.x * .5, .04 + .07 * sin(t * 2.1 + sd * 40.) * step(0., s3.x));  // nods in talk
   else if (gAct > 9.5 && gAct < 10.5) gHead.y = .30 + .1 * s3.y;
   else if (gAct > 11.5 && gAct < 12.5) gHead = vec2(0., .22);
+  gHead = headTold(gHead);
   // thigh, knee and foot angles that bring the ankles there; the bones are .43 and .39 long. Walking the feet fall close to one line
   vec2 dx = fx - pel.x - .088 * gTilt.z * pm, dy = fy - hip - (gSit ? 0. : pel.y) - .088 * gTilt.y * pm;
   vec2 L = clamp(sqrt(dx * dx + dy * dy), .3, .8195), kn = 3.14159 - acos(clamp((.337 - L * L) / .3354, -1., 1.));
@@ -368,7 +373,7 @@ void main() {
   giveWay(P);
   float d = length(P + vec3(0., 1., 0.) - uEye), slot = aV.z, seen = uThin * uThin / (d * d);
   int si = clamp(int(slot + .5), 0, 16);
-  vT = vec3(uNear > 0. ? smoothstep(uNear * .86, uNear, d) : 1., 1. - smoothstep(uFar * .86, uFar, d), iC.y);
+  vT = vec3(uNear > 0. ? smoothstep(uNear * .86, uNear, d) : 1., 1. - smoothstep(uFar * .86, uFar, d), hall());
   if (uThin > 0.) vT.y *= smoothstep(seen, seen * .8, h1(iC.x * 517.));
   vT.y *= unveiled(P);
   if (iC.z > 3.5) vT.y = min(vT.y, 1. - iB.z);
@@ -376,7 +381,7 @@ void main() {
   float side = aV.w, kind = bits(k3.x < .5 ? iD.x : k3.x < 1.5 ? iD.y : iD.z, k3.y, k3.z), umb = gUmb ? 1. : 0.;
   bool rainy = uRain > .2;
   if (si == 6 && gAct > 4.5 && gAct < 5.5) kind = 1.;
-  if (si == 13 && rainy && iC.y < .01 && bits(iD.z, 8388608., 2.) > .5 && !gUmb) kind = 5.;
+  if (si == 13 && rainy && hall() < .01 && bits(iD.z, 8388608., 2.) > .5 && !gUmb) kind = 5.;
   if (si == 14 && gUmb) kind = 2.;
   if (vT.x > 0. && vT.y > 0. && here() && kind <= (si == 10 ? 14.5 : slot > 11.5 ? 6.5 : 99.)) {
   int at = int(aV.x + kind * aV.y + .5);
@@ -391,6 +396,7 @@ void main() {
   n = normalize(n);
   vec2 uv = vec2(mod(B.y, 4096.), floor(B.y / 4096.)) / 1023.75 - 2.;
   vec3 w = vec3(mod(B.z, 256.), bits(B.z, 256., 256.), floor(B.z / 65536.)) / 255., n0 = n;
+  if (key < .5 && limb < .5 && bits(iD.x, 1., 16.) == 4.) rounded(p, n, ao);
   whose();
   pose();
   bool hat = cap < 6.5;
@@ -498,7 +504,7 @@ void main() {
   vP = p;
   // ---- colours ----
   vS = hue(iF.x);
-  vD = hue(iD.w);
+  vD = key < .5 ? faceTold() : hue(iD.w);
   vC = hue(key < 1.5 ? iF.x : key < 2.5 ? iE.x : key < 3.5 ? iE.y : key < 4.5 ? iF.y : key < 5.5 ? iF.z : key < 6.5 ? iE.z : key < 9.5 ? iD.w : iE.w);
   float pat = key < 3.5 ? bits(key < 1.5 ? iD.x : iD.z, key < 1.5 ? 1. : key < 2.5 ? 1024. : 16384., 16.) : key < 5.5 || key > 9.5 && key < 10.5 ? kind : key < 6.5 ? (si == 14 ? 20. : kind) : key > 10.5 && key < 11.5 ? floor(h1(iC.x * 211.) * 4.) : 0.;
   float flags = key < 1.5 ? bits(iD.z, 2097152., 4.) : key < 2.5 ? top_ : key < 3.5 && si == 10 && kind < .5 ? 1. : 0.;

@@ -256,11 +256,22 @@ function kolae() {
   return { body: b, fork: { at: [-4.7, 0.62, 0], axis: [0, 1, 0] } };
 }
 export const BOATS = { longtail, speedboat, jetski, kolae };
+// the jet-ski from further off than its full model is drawn: the same outline, with a saddle at the height somebody sits at. A rival is seen like this
+function ski(b) {
+  const HULL = [[-1.55, 0.48, 0.26, -0.2], [-0.9, 0.555, 0.27, -0.2], [0.2, 0.55, 0.3, -0.2], [1.05, 0.36, 0.43, -0.07], [1.58, 0.05, 0.52, 0.46]], // prettier-ignore
+    TOP = [[-1.4, 0.36, 0.3], [-1.15, 0.54, 0.19], [-0.4, 0.62, 0.19], [0.15, 0.72, 0.22], [0.5, 0.88, 0.38], [0.95, 0.8, 0.36], [1.5, 0.54, 0.08]], // prettier-ignore
+    how = { mirror: true, out: [0, 0.2, 0] };
+  b.ink([0.02, 0.021, 0.024], K.flat).sheet(HULL.filter((_, i) => i % 2 === 0).map(([x, w, r, k]) => [[x, r, 0], [x, r, w], [x, r - 0.12, w], [x, k, 0]]), how); // prettier-ignore
+  b.ink(BODY, K.flat).sheet(TOP.filter((_, i) => i % 2 === 0).map(([x, y, w]) => [[x, 0.26, w * 1.05], [x, y - 0.05, w * 0.9], [x, y, 0]]), how); // prettier-ignore
+  b.ink([0.03, 0.03, 0.033], K.vinyl).box(-0.48, 0.55, 0, 1.15, 0.22, 0.34, 0.85);
+  b.ink(BLACK, K.dark).box(0.28, 0.94, 0, 0.05, 0.05, 0.7);
+}
 // for boats that others steer or that lie at a pier: the full thing close by, its hull and roof further off
 export function afloat(b, id, lod) {
   const far = id === 'kolae' && lod < 2 && paint(new Parts(6000), { rough: true }),
     all = far || BOATS[id]().body;
-  if (lod === 2 || far) {
+  // (the jet-ski is a small thing: all of it at middle range as well)
+  if (lod === 2 || far || (lod && id === 'jetski')) {
     const map = new Map(),
       copy = (i) => {
         const o = i * 12,
@@ -272,15 +283,14 @@ export function afloat(b, id, lod) {
     for (let k = 0; k < all.ni; k += 3) b.face(...[0, 1, 2].map((e) => { const i = all.i[k + e]; return map.get(i) ?? (map.set(i, copy(i)), map.get(i)); })); // prettier-ignore
     return;
   }
-  const [l, w, h] = { longtail: [5.3, 0.82, 0.5], speedboat: [3.75, 1.16, 0.8], jetski: [1.55, 0.55, 0.4] }[id],
+  if (id === 'jetski') return ski(b);
+  const [l, w, h] = { longtail: [5.3, 0.82, 0.5], speedboat: [3.75, 1.16, 0.8] }[id],
     n = lod ? 9 : 5,
     X = Array.from({ length: n }, (_, i) => mix(-l, l, i / (n - 1))),
     f = (x) => Math.sqrt(Math.max(0.0004, 1 - ss(0, l, x) ** 1.6)), // narrower towards the bow
     up = (x) => h + (id === 'longtail' ? 1.1 : 0.3) * ss(l * 0.45, l, x) ** 1.5;
   b.ink(id === 'longtail' ? [0.2, 0.075, 0.028] : WHITE, id === 'longtail' ? PLANK : K.flat);
   b.sheet(X.map((x) => [[x, up(x) - 0.05, 0], [x, up(x), w * f(x)], [x, 0.05, w * 0.85 * f(x)], [x, -0.2, 0]]), { mirror: true, out: [0, 0.2, 0], hardJ: [1], uv: (i) => [X[i], 0.5] }); // prettier-ignore
-  if (id !== 'jetski') {
-    const [a, c, y] = id === 'longtail' ? [2.9, -2.6, 1.8] : [-0.25, -2.35, 2.12];
-    b.ink(BODY, CANVAS).sheet([a, (a + c) / 2, c].map((x) => [[x, y - 0.22, w], [x, y, w * 0.6], [x, y + 0.05, 0]]), { mirror: true, out: [(a + c) / 2, 0, 0], uv: () => [0, 0] }); // prettier-ignore
-  } else b.ink(BODY, K.flat).box(0.2, 0.35, 0, 1.6, 0.4, 0.4, 0.6);
+  const [a, c, y] = id === 'longtail' ? [2.9, -2.6, 1.8] : [-0.25, -2.35, 2.12];
+  b.ink(BODY, CANVAS).sheet([a, (a + c) / 2, c].map((x) => [[x, y - 0.22, w], [x, y, w * 0.6], [x, y + 0.05, 0]]), { mirror: true, out: [(a + c) / 2, 0, 0], uv: () => [0, 0] }); // prettier-ignore
 }

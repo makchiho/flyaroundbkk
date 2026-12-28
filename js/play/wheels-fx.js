@@ -71,6 +71,7 @@ void main() {
   } else if (vK.x < 2.5) a *= smoothstep(.12, .75, ns(vQ * .11 + vK.y * 7. + vK.z * .02).r + .35 * a);
   if (vK.x < 2.5) a *= smoothstep(-.18, vK.x > .5 && vK.x < 1.5 ? .05 : .45, vH);   // thins out towards the ground, instead of being cut by it
   a *= vC.a;
+  if (vK.x < 2.5) a *= smoothstep(1.5, 6., distance(vP, uCam));   // nothing hangs before the lens
   if (a < .003) discard;
   vec3 c = vC.rgb;
   if (vK.x > 3.5) c *= 6. * (1. - vK.z);
@@ -272,6 +273,7 @@ function initLamp() {
 // ---- every frame ----
 const EARTH = { earth: [0.42, 0.25, 0.135], sand: [0.52, 0.44, 0.32], gravel: [0.36, 0.33, 0.29], rock: [0.34, 0.32, 0.3], grass: [0.36, 0.28, 0.16] }, // prettier-ignore
   WHITE = [0.75, 0.78, 0.8],
+  DUST = [0.3, 0.28, 0.25],
   RUBBER = [0.62, 0.62, 0.63],
   owed = {}; // parts of a puff not yet given out
 const due = (key, rate, dt) => {
@@ -435,6 +437,21 @@ export function splash(p, power) {
 export function glint(p, power) {
   for (let k = min(14, power * 2); k-- > 0;)
     puff(p[0], p[1], p[2], wide(6), random() * 3, wide(6), 0.25 + random() * 0.3, 0.03, 0.02, GLOW, 0.9, [1, 0.6, 0.22]);
+}
+// two bodies of steel, or one and a wall: a breath of dust, splinters of glass and paint that fly on, from hard knocks a few sparks
+export function crash(x, y, z, vx, vz, power) {
+  if (power < 2.5) return;
+  const much = min(1, power / 14) * (E.Q.near < 2000 ? 0.5 : 1);
+  burst(0, x, y, z, vx * 0.35, 0.6, vz * 0.35, 1.6, 3 + ((9 * much) | 0), DUST, 1.1 + much);
+  burst(3, x, y + 0.2, z, vx * 0.7, 1.4 + 2.2 * much, vz * 0.7, 3 + 4 * much, 5 + ((22 * much) | 0), WHITE, 0.8);
+  if (power > 5) for (let n = 14 * much; n-- > 0;) puff(x, y, z, vx * 0.6 + wide(4), random() * 3, vz * 0.6 + wide(4), 0.25 + random() * 0.35, 0.03, 0.02, GLOW, 1, [1, 0.55, 0.18]); // prettier-ignore
+}
+/** n puffs of a kind (0 dust, 1 spray, 2 smoke, 3 drops or splinters, 4 sparks) from about x, y, z with the speed vx, vy, vz, each a little off by
+ *  `spread`; for what is knocked over beside the road (js/th/roadside/loose.js) */
+export function burst(kind, x, y, z, vx, vy, vz, spread, n, colour, size = 1) {
+  const drop = kind > 2.5;
+  for (; n-- > 0;)
+    puff(x + wide(0.5 * size), y + random() * 0.4 * size, z + wide(0.5 * size), vx + wide(spread), vy + random() * spread * 0.5, vz + wide(spread), (drop ? 0.45 : 0.8) + random() * 0.6, (drop ? 0.045 : 0.35) * size, (drop ? 0.03 : 1.5) * size, kind, drop ? 0.95 : 0.42, colour); // prettier-ignore
 }
 export function stop() {
   own.on = wake.on = false;

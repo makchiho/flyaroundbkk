@@ -14,6 +14,7 @@ import { SPECS, LIST } from './vehicles-specs.js';
 import { MODELS, modelOf } from '../traffic/models.js';
 import { paintOf } from './garage/index.js';
 import { play } from './index.js';
+import { bank } from './bank.js';
 import * as solid from './solid.js';
 import { among } from './lanes.js';
 import { each } from '../traffic/about.js';
@@ -27,6 +28,7 @@ import { swell, sky, tick } from './wheels-waves.js';
 import { now as weather } from '../mod/weather.js';
 import { view } from './camera.js';
 import { veil } from './between.js';
+import { knock, slide, home, pick, lies } from './shunt.js';
 const { abs, hypot, min, max, sin, cos, atan2, asin, sign, PI } = Math,
   TAU = 2 * PI,
   wrap = (a) => a - TAU * Math.round(a / TAU);
@@ -57,10 +59,30 @@ export const stands = [];
 const MOST = 40;
 /** Puts one somewhere. o = { id, x, z, y?, a (heading from east towards north), look?, pitch?, roll? } */
 export function leave(o) {
-  const S = SPECS[o.id],
+  const S = SPECS[o.id] ?? { id: null, size: MODELS[o.k].size, mass: 260, door: [0, 1], cg: [0, 0.5, 0] }, // (a street kitchen: nobody gets in)
     seed = o.look?.seed ?? Math.random(),
-    look = { variant: SIX[o.id] || 0, tone: o.id === 'taxi' ? 1 : 0, seed, colour: paintOf(o.id, seed * 97), ...o.look },
-    s = { pitch: 0, roll: 0, vx: 0, vz: 0, va: 0, dents: null, dirt: 0, ...o, look, k: modelFor(o.id), S, since: 0 };
+    look = {
+      variant: SIX[o.id] || 0,
+      tone: o.id === 'taxi' ? 1 : 0,
+      seed,
+      colour: o.look?.colour ?? paintOf(o.id, seed * 97),
+      ...o.look,
+    },
+    s = {
+      pitch: 0,
+      roll: 0,
+      vx: 0,
+      vz: 0,
+      va: 0,
+      dents: null,
+      dirt: 0,
+      down: 0,
+      ...o,
+      look,
+      k: o.k ?? modelFor(o.id),
+      S,
+      since: 0,
+    };
   if (s.y === undefined) s.y = S.water ? (solid.wet(s.x, s.z) ?? 0) : solid.ground(s.x, s.z, (play.me.y ?? 0) + 1).y;
   stands.push(s);
   // the oldest one far away goes, but never one of the last three that the player drove
@@ -116,8 +138,15 @@ export function solids(x, z, r, out = []) {
     out.push(box(v, modelIn(v), (v.x + v.rx) / 2, (v.h + v.rh) / 2, -(v.y + v.ry) / 2, v.an, v.v, { from: 'traffic', v, id: nameOf(modelIn(v), v.vr) })); // prettier-ignore
   }, Tr.sim); // prettier-ignore
   for (const s of stands)
-    if (!s.driven && abs(s.x - x) < r + 8 && abs(s.z - z) < r + 8)
-      out.push(box(s, s.k, s.x, s.y, s.z, s.a, s.vx * cos(s.a) - s.vz * sin(s.a), { from: 'stand', v: s, id: s.id }));
+    if (!s.driven && abs(s.x - x) < r + 8 && abs(s.z - z) < r + 8) {
+      const b = box(s, s.k, s.x, s.y, s.z, s.a, s.homing ? s.go || 0 : s.vx * cos(s.a) - s.vz * sin(s.a), {
+        from: 'stand',
+        v: s,
+        id: s.id,
+      });
+      if (s.down) b.y1 = s.y + 0.55; // it lies
+      out.push(b);
+    }
   return out;
 }
 // where one stands to get into it: beside the driver's place, on whichever side is free and nearer to x, z
@@ -211,7 +240,16 @@ export function take(ride) {
     if (i >= 0) ride.list.splice(i, 1);
     v.taken = true;
     at = null;
-    s = leave({ id, x: v.x, z: v.z, y: v.y || 0, a: v.a, roll: SPECS[id].two ? 0.12 : 0, look: lookOf(v) });
+    s = leave({
+      id,
+      k: id ? undefined : modelIn(v),
+      x: v.x,
+      z: v.z,
+      y: v.y || 0,
+      a: v.a,
+      roll: SPECS[id]?.two ? 0.12 : 0,
+      look: lookOf(v),
+    });
   } else {
     const h = (v.h + v.rh) / 2;
     s = leave({ id, x: (v.x + v.rx) / 2, z: -(v.y + v.ry) / 2, y: h + 0.04, a: v.an, pitch: Math.atan((v.h - v.rh) / v.wb), look: lookOf(v) }); // prettier-ignore
@@ -227,8 +265,7 @@ export function hail(ride) {
   const was = ride.from,
     s = take(ride);
   s.asked = 14; // seconds that the driver waits for you to get in
-  if (was === 'traffic' || (s.hurt && s.car)) out(s);
-  s.hurt = null;
+  if (was === 'traffic') out(s);
   play.tell('hail', s);
   return s;
 }
@@ -257,7 +294,26 @@ function out(s) {
   const [dx, dz] = spot(...S.door),
     front = spot(S.size[0] / 2 + 0.7, S.door[1] * 0.8),
     across = spot(S.size[0] / 2 + 0.7, -S.door[1] * 0.8);
-  folk.push({ s, seed, who: P.outfitOf(seed, 'walk'), idle: P.outfitOf(seed, 'stand'), x: dx, z: dz, y: s.y, a: s.a, v: 0, step: seed, path: S.two ? [[kx, kz]] : [front, across, [kx, kz]], wait: S.two ? 0.5 : 1 }); // prettier-ignore
+  folk.push({ s, seed, who: P.outfitOf(seed, 'walk'), idle: P.outfitOf(seed, 'stand'), x: dx, z: dz, y: s.y, a: s.a, v: 0, step: seed, path: S.two ? [[kx, kz]] : [front, across, [kx, kz]], wait: S.two ? 0.5 : 1, hurt: S.two && s.vx * s.vx + s.vz * s.vz > 4 ? { p: null, t: 0, down: false } : null }); // prettier-ignore
+}
+// Whoever was on a motorbike that is run into goes down with it: for so long one of the people in the street (js/th/folk), who can fall
+function thrown(f, dt) {
+  const h = f.hurt,
+    all = play.folk;
+  if (!h.p) {
+    if (!all?.put) return void (f.hurt = null);
+    const [E, N] = toCountry(f.x, f.z);
+    h.p = all.put({ id: 'rider ' + f.seed, E, N, y: f.y, yaw: PI / 2 - f.a, row: f.who });
+    h.push = [f.s.vx * 0.85, f.s.vz * 0.85];
+  }
+  const p = h.p.person;
+  h.t += dt;
+  if (p && !h.down) h.down = !!all.knock(p, h.push);
+  // up again, or it never came to that
+  if (h.down ? p?.fall && h.t < 14 : h.t < 0.4) return;
+  if (h.down && p) ((f.x = p.x), (f.y = p.y), (f.z = p.z), (f.a = PI / 2 - p.yaw));
+  h.p.remove();
+  f.hurt = null;
 }
 function people(dt) {
   const P = crowd;
@@ -265,9 +321,11 @@ function people(dt) {
     const f = folk[i],
       far = hypot(f.x - play.me.x, f.z - play.me.z);
     if (far > 160) {
+      f.hurt?.p?.remove();
       folk.splice(i, 1);
       continue;
     }
+    if (f.hurt && (thrown(f, dt), f.hurt)) continue;
     if ((f.wait -= dt) > 0) f.v = 0;
     else if (f.path.length) {
       const [tx, tz] = f.path[0],
@@ -309,11 +367,7 @@ function goOn(s) {
       Tr.sim.join(v);
     };
   if (!f) return away();
-  const c = cos(s.a),
-    n = sin(s.a),
-    [u, w] = s.S.door;
-  f.path = [...(s.S.two ? [] : [[s.x + c * (s.S.size[0] / 2 + 0.7) + n * w * 0.8, s.z - n * (s.S.size[0] / 2 + 0.7) + c * w * 0.8]]), [s.x + c * u + n * w, s.z - n * u + c * w]]; // prettier-ignore
-  f.back = away;
+  returns(s, f, away);
 }
 
 // ---- pushed about ----
@@ -321,147 +375,34 @@ function goOn(s) {
 export function shove(b, h) {
   const { ride } = b;
   if (!ride) return;
-  const kick = hypot(h.jx, h.jz) / SPECS[ride.id || 'sedan'].mass; // by so many metres a second it is faster or slower afterwards
-  if (ride.from === 'traffic' && (kick < 0.8 || !ride.id)) {
-    const k = 0.6 / SPECS[ride.id || 'sedan'].mass;
+  const m0 = massOf(b);
+  // one of the traffic that only gets a push stays in its lane; a real knock takes it out of the row, see js/play/shunt.js
+  // (nor does one that is pushed on and on: after half a metre it gives in)
+  if (ride.from === 'traffic' && h.jx * h.jx + h.jz * h.jz > 0) b.id.heaved = (b.id.heaved || 0) * 0.995 + hypot(h.dx, h.dz);
+  if (ride.from === 'traffic' && !(b.id.heaved > 0.5) && (h.hard < 2 || hypot(h.jx, h.jz) < m0 * 0.7)) {
+    const k = 0.6 / m0;
     Tr.sim.knock(b.id, h.dx + h.jx * k * 0.2, -(h.dz + h.jz * k * 0.2), h.hard);
     return;
   }
-  if (!ride.id) return; // a street kitchen stays where it is
-  const drove = ride.from === 'traffic' ? ride.v : null;
   if (ride.from === 'parked' && h.hard < 0.25 && hypot(h.dx, h.dz) < 0.004) return;
-  const s = take(ride),
-    m = s.S.mass;
-  if (drove) {
-    // out of its lane and on its own four wheels, with the driver in it
-    s.vx = drove.v * cos(s.a);
-    s.vz = -drove.v * sin(s.a);
-    s.hurt = { t: 0, rest: 1.2 + Math.random() * 1.8, kick: 0, leg: 0, said: false, lost: 0 };
-  }
-  if (s.hurt) {
-    s.hurt.t = 0;
-    s.hurt.kick = max(s.hurt.kick, kick);
-    s.hurt.on = false;
-  }
+  const was = ride.from,
+    s = take(ride);
   s.x += h.dx;
   s.z += h.dz;
-  s.vx += h.jx / m;
-  s.vz += h.jz / m;
-  // off the middle it turns
-  const rx = h.x - s.x,
-    rz = h.z - s.z,
-    turn = (rz * h.jx - rx * h.jz) / (m * (s.S.size[0] ** 2 + s.S.size[1] ** 2) * 0.1);
-  s.va = max(-4, min(4, s.va + turn));
+  knock(s, h, m0 * (h.light ?? 1));
   s.asked = 0;
-  if (s.car && !s.hurt) s.car = null;
+  if (s.car?.lane && !s.driven) {
+    // its driver needs a moment, then drives on (the first tuk-tuk has none: js/play/hud/first.js)
+    s.hurt = max(s.hurt || 0, 1.6 + s.look.seed * 2.5);
+    s.homing = false;
+    s.held = 0;
+    s.lane ??= s.car.lane;
+    if (was === 'traffic') {
+      Tr.sim.told.hoot?.(s.car);
+      if (s.S.two && s.down) out(s);
+    }
+  }
   if (h.hard > 1.5) dent(s, h.x, s.y + s.S.size[2] * 0.42, h.z, h.jx, h.jz, h.hard);
-}
-// One of the traffic that was hit slides, spins, stands a moment, hoots, and drives on by itself; from across the street it first shuffles round
-const HOOT = { x: 0, y: 0, h: 0, k: '' },
-  room_ = [];
-/** does something stand or walk at x, z that is not s itself? */
-function taken(s, x, z) {
-  if (play.mode === 'foot' && hypot(x - play.me.x, z - play.me.z) < s.S.size[1] / 2 + 0.6) return true;
-  room_.length = 0;
-  for (const b of solids(x, z, 3, room_)) {
-    const u = (x - b.x) * cos(b.yaw) - (z - b.z) * sin(b.yaw),
-      w = (x - b.x) * sin(b.yaw) + (z - b.z) * cos(b.yaw);
-    if (b.id !== s && abs(u) < b.hl + 0.3 && abs(w) < b.hw + s.S.size[1] / 2) return true;
-  }
-  return false;
-}
-function mend(s, dt) {
-  const u = s.hurt,
-    v = s.car,
-    far = hypot(s.x - play.me.x, s.z - play.me.z);
-  if (!v) return void (s.hurt = null);
-  u.t += dt;
-  const fast = hypot(s.vx, s.vz);
-  // a motorbike that was hit hard lies down, rider and all, and is picked up again
-  if (s.S.two) {
-    const lie = u.kick > 3.5 && !u.on && u.t < 2.6 + u.rest ? 1.25 * (u.lean ??= s.va < 0 ? -1 : 1) : 0;
-    s.roll += (lie - s.roll) * min(1, dt * (lie ? 7 : 3));
-  }
-  if (!u.said && u.t > 0.5) {
-    u.said = true;
-    HOOT.x = s.x;
-    HOOT.y = -s.z;
-    HOOT.h = s.y;
-    HOOT.k = v.k;
-    Tr.sim.told.hoot?.(HOOT);
-  }
-  if (!u.on) {
-    if (fast > 0.3 || u.t < u.rest + (s.S.two && u.kick > 3.5 ? 3.4 : 0)) return;
-    u.on = true;
-    u.t = 0;
-  }
-  // nobody looks any more: it has gone its way
-  if (far > 170 && Tr.sim.seen.not?.(s.x, -s.z)) return void gone(s);
-  const b = Tr.sim.beside(v, s.x, -s.z);
-  if (!b || u.t > 40) return; // it stands there with its lights blinking
-  const axle = v.wb / 2,
-    fx = s.x + cos(s.a) * axle,
-    fy = -s.z + sin(s.a) * axle,
-    askew = abs(wrap(s.a - b[2]));
-  if (b[1] < 3.2 && askew < 0.7) {
-    if ((u.lost -= dt) > 0) return;
-    if (Tr.sim.rejoin(v, fx, fy, s.a)) {
-      s.car = s.hurt = null;
-      return gone(s);
-    }
-    u.lost = 0.4;
-    return;
-  }
-  // to a point of its lane some metres on; when that lies behind it, to and fro
-  const to = atan2(b[4] + sin(b[2]) * 7 + s.z, b[3] + cos(b[2]) * 7 - s.x),
-    off = wrap((b[1] < 3.2 ? b[2] : to) - s.a);
-  u.leg += dt;
-  const back = abs(off) > 0.8 && u.leg % 2.8 > 1.4,
-    pace = (back ? -1.5 : 1.7) * min(1, (u.leg % 1.4) * 3, (1.4 - (u.leg % 1.4)) * 3 + (abs(off) > 0.8 ? 0 : 1));
-  // somebody in the way: it waits
-  const e = sign(pace) * (s.S.size[0] / 2 + 0.7);
-  if (taken(s, s.x + cos(s.a) * e, s.z - sin(s.a) * e)) return void (s.vx = s.vz = 0);
-  s.vx = cos(s.a) * pace;
-  s.vz = -sin(s.a) * pace;
-  s.va = 0;
-  s.a += ((max(-0.55, min(0.55, off * 2)) * abs(pace) * dt) / 1.7) * (2.6 / max(2.6, v.wb));
-}
-/** what slides runs into what stands or drives there, and hands on its share */
-const met = [];
-function pile(s) {
-  const r = min(0.95, s.S.size[1] / 2),
-    m = s.S.mass;
-  met.length = 0;
-  for (const b of solids(s.x, s.z, s.S.size[0] / 2 + 2, met)) {
-    if (b.id === s || b.y0 > s.y + 2 || b.y1 < s.y) continue;
-    const c = cos(b.yaw),
-      n = sin(b.yaw);
-    for (const e of [s.S.size[0] / 2 - r, r - s.S.size[0] / 2]) {
-      const px = s.x + cos(s.a) * e,
-        pz = s.z - sin(s.a) * e,
-        u = (px - b.x) * c - (pz - b.z) * n,
-        w = (px - b.x) * n + (pz - b.z) * c,
-        qu = max(-b.hl, min(b.hl, u)),
-        qw = max(-b.hw, min(b.hw, w)),
-        d = hypot(u - qu, w - qw);
-      if (d >= r || d < 1e-3) continue;
-      const nx = ((u - qu) * c + (w - qw) * n) / d, // from the other one to this
-        nz = ((w - qw) * c - (u - qu) * n) / d,
-        o = SPECS[b.ride?.id || 'sedan'].mass,
-        into = -((s.vx - b.v * c) * nx + (s.vz + b.v * n) * nz),
-        x = b.x + qu * c + qw * n,
-        z = b.z - qu * n + qw * c;
-      s.x += nx * (r - d) * 0.6;
-      s.z += nz * (r - d) * 0.6;
-      if (into < 0.3) break;
-      const j = (1.25 * into * m * o) / (m + o);
-      s.vx += (nx * j) / m;
-      s.vz += (nz * j) / m;
-      shove(b, { x, z, jx: -nx * j, jz: -nz * j, dx: -nx * (r - d) * 0.4, dz: -nz * (r - d) * 0.4, hard: into });
-      if (into > 1.5) play.tell('crash', x, s.y + 0.6, z, into);
-      break;
-    }
-  }
 }
 /** A dent where it was hit; kept on the vehicle for as long as it stands about */
 export function dent(s, x, y, z, jx, jz, hard) {
@@ -495,32 +436,21 @@ function settle(s, dt) {
     }
   }
   if (s.led) return; // somebody of the story steers it: js/play/missions/world.js
+  if (!S.water) return void (s.homing || slide(s, dt, W));
   const v = hypot(s.vx, s.vz);
   if (v < 0.02 && abs(s.va) < 0.02) {
     s.vx = s.vz = s.va = 0;
     return;
   }
-  if (!S.water && v > 1) pile(s);
-  // its wheels roll on for a moment before the driver brakes, but they do not go sideways
-  if (s.hurt?.t < 0.7 && !s.S.two) {
-    const c = cos(s.a),
-      n = -sin(s.a),
-      along = s.vx * c + s.vz * n,
-      side = s.vz * c - s.vx * n,
-      less = side * max(0, 1 - (7.5 * dt) / max(abs(side), 0.01)),
-      on = along * (1 + ((5.5 - 2) * dt) / max(v, 0.5)); // the rest of its slowing follows below
-    s.vx = c * on - n * less;
-    s.vz = n * on + c * less;
-  }
-  const slow = max(0, 1 - ((S.water ? 0.5 * v + 0.1 : 5.5) * dt) / max(v, 0.001));
-  if (!S.water || solid.wet(s.x + s.vx * dt, s.z + s.vz * dt) !== null) {
+  const slow = max(0, 1 - ((0.5 * v + 0.1) * dt) / max(v, 0.001));
+  if (solid.wet(s.x + s.vx * dt, s.z + s.vz * dt) !== null) {
     s.x += s.vx * dt;
     s.z += s.vz * dt;
   } else s.vx = s.vz = 0; // a boat is not pushed up the bank
   s.a += s.va * dt;
   s.vx *= slow;
   s.vz *= slow;
-  s.va *= Math.exp(-dt * (S.water ? 0.8 : s.hurt ? 2.4 : 5));
+  s.va *= Math.exp(-dt * 0.8);
   const r = min(0.8, S.size[1] / 2);
   for (const u of [S.size[0] / 2 - r, r - S.size[0] / 2]) {
     const px = s.x + cos(s.a) * u,
@@ -532,10 +462,85 @@ function settle(s, dt) {
     s.vx *= 0.3;
     s.vz *= 0.3;
   }
-  if (!S.water) {
-    const g = solid.ground(s.x, s.z, s.y - 0.8);
-    s.y += (g.y - s.y) * min(1, dt * 10);
+}
+const massOf = (b) => b.ride?.v?.S?.mass ?? SPECS[b.ride?.id]?.mass ?? b.m ?? (b.ride && !b.ride.id ? 260 : 1200);
+export { massOf };
+// what a vehicle that slides about needs to know: js/play/shunt.js
+const FIXED = { fixed: true };
+const W = {
+  push: solid.push,
+  // only what stands still: a bike that lies is so low that it would climb onto its own box, higher with every picture
+  ground: (x, z, y) => solid.ground(x, z, y - 0.3, FIXED), // (a kerb it gets over)
+  solids,
+  // everybody, the player too
+  all(x, z, r, out) {
+    solids(x, z, r, out);
+    others(x, z, r, out);
+    if (own && !own.S.water) out.push({ x: own.x, z: own.z, y0: own.y, y1: own.y + 1.5, yaw: own.a, hl: own.S.size[0] / 2, hw: own.S.size[1] / 2, v: own.v, id: own }); // prettier-ignore
+    else if (play.mode === 'foot') out.push({ x: play.me.x, z: play.me.z, y0: play.me.y, y1: play.me.y + 1.7, yaw: 0, hl: 0.5, hw: 0.5, v: 0, id: play.me }); // prettier-ignore
+  },
+  shove,
+  mass: massOf,
+  tell: (x, y, z, speed, mass, into) => play.tell('crash', { x, y, z, speed, mass, into }),
+};
+// ---- whoever was hit in the traffic goes back to it ----
+/** the place on its lane so many metres on from where it stands: { x, z, a, p } */
+function lane(v, x, z, on) {
+  const { way, o } = v.lane;
+  let best = 1e9,
+    p = v.p;
+  for (let q = max(0.5, v.p - 15); q <= min(way.len - 0.5, v.p + 70); q += 0.5) {
+    const [px, py] = Tr.sim.point(way, q, o + v.j),
+      d = hypot(px - x, -py - z);
+    if (d < best) ((best = d), (p = q));
   }
+  const [tx, ty, , a] = Tr.sim.point(way, min(way.len - 0.3, p + on), o + v.j);
+  return { x: tx, z: -ty, a, p, d: best };
+}
+function mend(s, dt) {
+  const v = s.car,
+    way = v.lane.way;
+  if (s.homing) {
+    if (!pick(s, dt)) return;
+    const c = cos(s.a),
+      n = sin(s.a),
+      T = lane(v, s.x + (c * v.wb) / 2, s.z - (n * v.wb) / 2, 7),
+      how = way.dead || !way.on ? 'stuck' : home(s, T, dt, W);
+    s.spin = ((s.spin || 0) + (s.go || 0) * dt * 3) % 6283;
+    if (!how) return;
+    s.homing = false;
+    s.hurt = undefined;
+    if (how === 'stuck') {
+      // it cannot get on: it stands there with its lamps blinking, and the others go round it. Another try later
+      s.hurt = 12;
+      s.held = 0;
+      s.tried = false;
+      return;
+    }
+    const [x, y] = [s.x + (c * v.wb) / 2, -(s.z - (n * v.wb) / 2)],
+      [px, py] = Tr.sim.point(way, T.p, v.lane.o + v.j);
+    Object.assign(v, { p: T.p, x, y, h: s.y, ex: x - px, ey: y - py, el: 9, ed: 0, rx: x - c * v.wb, ry: y - n * v.wb, rh: s.y, an: s.a, off: 0, shy: 0, past: null, daze: 0, wait: 0, dents: s.dents, heaved: 0 }); // prettier-ignore
+    gone(s);
+    Tr.sim.join(v);
+    v.v = max(0.5, s.go || 0);
+    return;
+  }
+  if (hypot(s.vx, s.vz) > 0.1 || s.fall) return;
+  if ((s.hurt -= dt) > 0) return;
+  const f = folk.find((q) => q.s === s);
+  s.go = 0;
+  s.tried = s.backing = false;
+  if (!f) return void (s.homing = true);
+  if (f.back) return;
+  returns(s, f, () => (stands.includes(s) && !s.driven ? (s.homing = true) : 0));
+}
+// the driver at the kerb goes back to the door
+function returns(s, f, back) {
+  const c = cos(s.a),
+    n = sin(s.a),
+    [u, w] = s.S.door;
+  f.path = [...(s.S.two ? [] : [[s.x + c * (s.S.size[0] / 2 + 0.7) + n * w * 0.8, s.z - n * (s.S.size[0] / 2 + 0.7) + c * w * 0.8]]), [s.x + c * u + n * w, s.z - n * u + c * w]]; // prettier-ignore
+  f.back = back;
 }
 
 // has a boat got room there: water under its whole length, nothing standing in it, no pier over it
@@ -712,6 +717,11 @@ export function room(id, x, z, yaw = null, me = null) {
       if (free(px, pz, a, g.y)) return { x: px, z: pz, y: g.y, a };
     }
   }
+  // no street, and only water here: on the bank then, not at the bottom
+  if (solid.wet(x, z) !== null) {
+    const dry = bank(x, z, S, me);
+    if (dry) return dry;
+  }
   const g = solid.ground(x, z, level(x, z));
   return { x, z, y: g.y, a: yaw === null ? 0 : PI / 2 - yaw };
 }
@@ -738,11 +748,10 @@ function draw(show, eye, dt) {
   sky.wind = weather.rain;
   tick();
   if (!play.paused) {
-    for (const s of [...stands]) {
+    for (const s of stands) {
       settle(s, dt);
-      if (s.driven) s.hurt = null;
-      if (s.hurt) mend(s, dt);
-      else if (s.car && !s.driven && (s.asked -= dt) < 0 && !folk.some((f) => f.s === s && f.back)) goOn(s);
+      if (s.car?.lane && !s.driven && s.hurt !== undefined) mend(s, dt);
+      else if (s.car?.lane && !s.driven && (s.asked -= dt) < 0 && !folk.some((f) => f.s === s && f.back)) goOn(s);
     }
     people(dt);
     if (play.mode !== 'map') moor(dt);
@@ -755,7 +764,11 @@ function draw(show, eye, dt) {
     const d = (s.x - eye.x) ** 2 + (s.z - eye.z) ** 2;
     if (d > 480 ** 2) continue;
     const { colour, variant, tone, seed } = s.look;
-    show(s.k, d + (s.y - eye.y) ** 2, s.x, s.y, s.z, s.a, colour, (s.S.two && !s.hurt ? 5 : variant) + 8 * tone, s.pitch, s.S.two && !s.led && !s.hurt ? s.roll || 0.12 : s.roll, s.led ? (s.spin = ((s.spin || 0) + s.v * dt * 3) % 6283) : seed * 6, s.led ? 8 + seed : s.hurt ? 8 + seed + (s.hurt.on ? 0 : 1) + ((performance.now() / 420) & 1 ? 6 : 0) : 16 + seed + (s.car ? 8 : 0)); // prettier-ignore
+    // lamps: on the way 8, standing 16; whoever was hit blinks on both sides until the driver goes on
+    const goes = s.led || s.homing,
+      hurt = s.hurt !== undefined && !s.homing,
+      blink = hurt && s.since % 0.72 < 0.38 ? 6 : 0;
+    show(s.k, d + (s.y - eye.y) ** 2, s.x, s.y + lies(s), s.z, s.a, colour, (s.S.two && !goes ? 5 : variant) + 8 * tone, s.pitch, s.S.two && !goes ? s.roll || 0.12 : s.roll, s.led ? (s.spin = ((s.spin || 0) + s.v * dt * 3) % 6283) : (s.spin ?? seed * 6), (goes ? 8 : 16 + (s.car ? 8 : 0)) + (hurt && hypot(s.vx, s.vz) > 0.5 ? 1 : 0) + blink + seed); // prettier-ignore
   }
   if (own) {
     const { colour, variant, tone, seed } = own.look;
@@ -797,7 +810,7 @@ function tellTraffic() {
   if (Tr.sim.driver) Tr.sim.driver.at = own && !own.S.water ? { x: own.x, y: -own.z, an: own.a, v: own.v } : null;
   if (own && !own.S.water) put(own.x, own.z, own.y, own.a, own.S.size[0] / 2, own.S.size[1] / 2, own.v);
   for (const s of stands)
-    if (!s.driven && !s.S.water && hypot(s.x - play.me.x, s.z - play.me.z) < 400) put(s.x, s.z, s.y, s.a, s.S.size[0] / 2, s.S.size[1] / 2, s.led ? s.v : 0); // prettier-ignore
+    if (!s.driven && !s.S.water && hypot(s.x - play.me.x, s.z - play.me.z) < 400) put(s.x, s.z, s.y, s.a, s.S.size[0] / 2, s.S.size[1] / 2, s.led ? s.v : (s.homing && s.go) || 0); // prettier-ignore
   seen.length = 0;
   others(play.me.x, play.me.z, 150, seen);
   for (const b of seen) put(b.x, b.z, b.y0, b.yaw, b.hl, b.hw, b.v);
