@@ -189,7 +189,7 @@ export function build(P) {
   // ---- the round terrace with its balustrade, on a wall over the slope ----
   // left open: the stair to the east, the way south (57 to 70 degrees), the way to the gate (222 to 236)
   P.part('terrace', { near: 220, close: P.small ? 9 : 26 }, (g) => {
-    g.ink('marble', 0xdedad0, { age: 0.25 }).flat([...around(R, 48)], 0.06);
+    g.ink('marble', 0xdedad0, { age: 0.25 }).flat([...around(R, 48)], 0.07);
     g.ink('granite', 0x8a8478).solid(false);
     for (const r of [12.9, 16.9]) g.sweep([[0.18, 0.075], [-0.18, 0.075]], around(r, 48).map(([x, z]) => [x, 0, z]), { closed: true }); // prettier-ignore
     g.solid(true).ink('concrete', 0xb4aea2, { age: 0.5 });

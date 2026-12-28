@@ -18,6 +18,8 @@ export default {
   'hlp-hall': 'hua-lamphong/board',
   'salong-terrace': 'mae-salong/@0.5',
   'mahasarakham-hall': 'khaen-stage/wings',
+  'prachuap-pier': 'prachuap-pier/@2.9',
+  'prachuap-corner': 'prachuap-pier/corner',
   'bangpu-bay': 'bang-pu/bay',
   'bangpu-pier': 'bang-pu/end',
   'phuwiang-pit': 'phu-wiang/pit',

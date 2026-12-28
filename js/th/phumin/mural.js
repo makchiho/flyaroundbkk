@@ -817,24 +817,23 @@ function around(P, x, y, w, h) {
     for (let j = 0; j < 5; j++) P.dot(u + 0.036 * cos(j * 1.57), v + 0.036 * sin(j * 1.57), 0.024, 0.024, j < 4 ? GOLD : DARK);
 }
 const DOOR = [1.7, 2.9], WINDOW = [1, 1.35, 1.15]; // prettier-ignore
-/** paints both strips on a canvas, or only the first (0, the upper one) or the second (1) */
-export function paint(canvas, only = -1) {
+/** paints both strips on a canvas, a scene at a time: the page has other things to do between them */
+export function* paint(canvas) {
   const c = canvas.getContext('2d');
   if (!c.createLinearGradient?.(0, 0, 0, 1)) return; // no canvas here, only a test
   const S = canvas.width / LONG, row = canvas.height / 2; // prettier-ignore
-  const strip = (k, f) => {
-    if (only === 1 - k) return;
+  const strip = function* (k, f) {
     c.save();
     c.beginPath();
     c.rect(0, k * row, canvas.width, row);
     c.clip();
     c.translate(0, (k + 1) * row);
     c.scale(S, -row / HIGH);
-    f(pen(c));
+    yield* f(pen(c));
     c.restore();
   };
   // ---- the ends of the long arms, and their sides ----
-  strip(0, (P) => {
+  yield* strip(0, function* (P) {
     seed = 41;
     // 0 .. 7.8: whispering, and across the door those who wait
     ground(P, 0, 7.8);
@@ -842,18 +841,23 @@ export function paint(canvas, only = -1) {
     cloud(P, 6.6, 3.25, 0.9);
     P.at(0.42, 0.42, 1, (P) => tree(P, 2.5, { fruit: RED }));
     tufts(P, 0.1, 2.9, 0.42, 0.75, 16);
+    yield;
     P.at(1.75, 0.44, 1.42, whisper);
+    yield;
     P.at(3.9, 3.12, 0.9, (P) => { for (const s of [-1, 1]) P.at(s * 0.45, 0, 1, (P) => bird(P, 0, 0, s)); }); // prettier-ignore
     P.at(5.45, 0.44, 1.18, (P) => woman(P, { k: 0, arms: 'carry', flower: RED }));
     P.at(6.25, 0.44, 1.18, (P) => woman(P, { k: 2, arms: 'reach', flower: WHITE }), -1);
+    yield;
     P.at(7.2, 0.42, 1, (P) => tree(P, 2.6, { leaf: '#4d6a5a', light: '#86a58c' }));
     tufts(P, 5, 7.7, 0.42, 0.7, 14);
     around(P, 3.9, 0, ...DOOR);
+    yield;
     // 7.8 .. 13.5: a town by the river
     ground(P, 7.8, 5.7);
     river(P, 7.8, 13.5, 0.38, 1.02);
     P.at(9.25, 0.86, 0.92, (P) => boat(P, 2.3, { rowers: 5 }));
     P.at(12.3, 0.84, 0.9, (P) => boat(P, 1.7, { rowers: 3, sail: true }), -1);
+    yield;
     rocks(P, 7.9, 13.4, 1.42);
     P.at(8.8, 1.52, 1, (P) => hall(P, 1.35, 1.75, { tiers: 2, windows: 2 }));
     P.at(12.55, 1.52, 1, (P) => hall(P, 1.25, 1.65, { roof: '#506a86', tiers: 2, windows: 2 }));
@@ -861,6 +865,7 @@ export function paint(canvas, only = -1) {
     P.at(11.62, 1.48, 0.8, (P) => tree(P, 2.1, { fruit: GOLD }));
     cloud(P, 10.6, 3.1, 0.9);
     around(P, 10.65, WINDOW[2], WINDOW[0], WINDOW[1]);
+    yield;
     // 13.5 .. 17.4: music
     ground(P, 13.5, 3.9);
     tufts(P, 13.6, 17.3, 0.42, 0.7, 18);
@@ -870,8 +875,9 @@ export function paint(canvas, only = -1) {
     cloud(P, 14.2, 3.25, 0.7);
     around(P, 15.45, WINDOW[2], WINDOW[0], WINDOW[1]);
   });
+  yield;
   // ---- the ends of the short arms, and their sides ----
-  strip(1, (P) => {
+  yield* strip(1, function* (P) {
     seed = 97;
     // 0 .. 7.8: weaving and coming home
     ground(P, 0, 7.8);
@@ -888,6 +894,7 @@ export function paint(canvas, only = -1) {
     P.at(5.95, 2.02, 0.5, (P) => tree(P, 1.8, { leaf: '#4d6a5a', light: '#86a58c' }));
     P.at(3.9, 3.1, 0.8, (P) => { for (const s of [-1, 1]) P.at(s * 0.5, 0, 1, (P) => bird(P, 0, 0, -s)); }); // prettier-ignore
     around(P, 3.9, 0, ...DOOR);
+    yield;
     // 7.8 .. 13.5: a procession with offerings
     ground(P, 7.8, 5.7);
     tufts(P, 7.9, 13.4, 0.42, 0.62, 20);
@@ -899,6 +906,7 @@ export function paint(canvas, only = -1) {
     cloud(P, 8.7, 3.3, 0.8);
     cloud(P, 12.4, 3.25, 0.9);
     around(P, 10.65, WINDOW[2], WINDOW[0], WINDOW[1]);
+    yield;
     // 13.5 .. 17.4: the river again, a wood beyond it
     ground(P, 13.5, 3.9);
     river(P, 13.5, 17.4, 0.38, 0.98);
@@ -946,7 +954,7 @@ export const skin = ({ a, A, n, e, f }) => ({
 });
 /** paints them when somebody comes near, a strip at a time, and gives the picture back when they have left */
 export function painted(P) {
-  let step = 0, canvas = null, busy = false; // prettier-ignore
+  let step = 0, canvas = null, busy = false, work = null; // prettier-ignore
   P.tick((dt, eye) => {
     const d = hypot(eye.x, eye.z);
     if (d > 110 && step === 3) {
@@ -960,7 +968,9 @@ export function painted(P) {
         document.createElement('canvas'),
         matchMedia('(pointer:coarse)').matches ? { width: 2048, height: 954 } : { width: 4096, height: 1908 },
       );
-      return paint(canvas, step++);
+      work ??= paint(canvas);
+      if (work.next().done) (work = null), (step = 2); // prettier-ignore
+      return;
     }
     busy = true;
     import('three').then((T) => {

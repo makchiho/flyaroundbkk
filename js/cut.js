@@ -404,7 +404,7 @@ function paint(s, u, L, x, z) {
   for (const c of L) {
     const m = model(c);
     if (m.way) r.render(m.glow, cam);
-    if (s.houses) for (const o of roofs(c, m)) ((o.geometry = o.of.a.geometry), r.render(o, cam));
+    if (s.houses) for (const o of roofs(c, m)) ((o.geometry = o.of.all?.() ?? o.of.a.geometry), r.render(o, cam));
   }
   r.setRenderTarget(was);
   r.setClearColor(clear, alpha);

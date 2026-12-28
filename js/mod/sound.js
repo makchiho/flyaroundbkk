@@ -26,9 +26,8 @@
 // place sounds like js/sound/place.js, how each sound is made js/sound/bank/.
 import * as E from '../engine.js';
 import { hooks } from '../hooks.js';
-import { roads, roadPoint } from '../props.js';
 import { land, KIND } from '../land/index.js';
-import { O, toCountry, toScene } from '../land/frame.js';
+import { toCountry, toScene } from '../land/frame.js';
 import { CITY } from '../city.js';
 import { clock } from '../play/online/clock.js';
 import { play as game } from '../play/index.js';
@@ -65,6 +64,7 @@ import { standing } from '../th/index.js';
 import { Radio } from '../play/radio/index.js';
 import { Under } from '../play/radio/under.js';
 import { Rota } from '../sound/rota.js';
+import { BIN, came, houses, spot, trees, ways } from '../sound/around.js';
 const { sin, cos, exp, max, min, hypot, random, PI, pow, abs, floor } = Math,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x));
@@ -74,44 +74,8 @@ export const probe = { an: null, level: {}, claps: 0, calls: 0, count: desk.coun
 let mods = null,
   vol = 0.8;
 
-// ---- what is where: roads, elevated rail and trees near the ear, gathered as the map arrives ----
-const BIN = 125,
-  trees = new Map(), // how many in each square of 125 m
-  houses = new Map(), // key of the cell -> what the map says of its houses, for the rain on their roofs
-  ways = new Map(); // their heights are above the ground, not above the sea
-let moves = 0; // goes up when houses come or go
-const spot = (x, z) => (floor(x / BIN) + 32768) * 65536 + floor(z / BIN) + 32768; // a number: thousands of words would have to be made for every cell
 export function init() {
-  hooks.cell.push((cell, D) => {
-    const k = cell.key,
-      x = cell.mid.x - E.S / 2,
-      z = cell.mid.z + E.S / 2,
-      R = [];
-    for (const r of roads(D)) {
-      if (r.c > 6) continue;
-      for (let i = 0; i < r.x.length; i += 2) {
-        const p = roadPoint(cell, r, i);
-        R.push(p[0], r.h ? r.h[i] : 0, p[1], r.c <= 4 ? 1 - r.c * 0.14 : 0.12);
-      }
-    }
-    if (R.length) ways.set(k, Float32Array.from(R));
-    if (D.a?.length) {
-      const [west, north] = [x + O.x, cell.mid.z - E.S / 2 + O.z];
-      houses.set(k, { cell, west, north, D: { a: D.a, b: D.b, ag: D.ag } });
-      moves++;
-    }
-    if (D.t) {
-      const T = new Map();
-      for (let i = 0; i < D.t.length; i += 4) {
-        const s = spot(x + (D.t[i] / 65535) * E.S, z - (D.t[i + 1] / 65535) * E.S);
-        T.set(s, (T.get(s) || 0) + 1);
-      }
-      trees.set(k, T);
-    }
-  });
-  hooks.drop.push((c) => (moves++, [trees, ways, houses].forEach((m) => m.delete(c.key))));
   hooks.shift.push((dx, dz) => {
-    [trees, ways].forEach((m) => m.clear());
     desk.shift(dx, dz);
     passers.shift(dx, dz);
     lake.shift();
@@ -747,9 +711,9 @@ let roofs = null;
 function above(ear) {
   const [e, n] = toCountry(ear.x, ear.z),
     { y } = ear;
-  if (!(roofs?.of === moves && hypot(roofs.e - e, roofs.n - n, roofs.y - y) < 0.3)) {
+  if (!(roofs?.of === came.moves && hypot(roofs.e - e, roofs.n - n, roofs.y - y) < 0.3)) {
     const near = [...houses.values()].filter(({ cell: { mid } }) => hypot(mid.x - ear.x, mid.z - ear.z) < E.S * 0.71 + 90);
-    roofs = { e, n, y, of: moves, is: roofsAt(near, e, n, y, E.S) };
+    roofs = { e, n, y, of: came.moves, is: roofsAt(near, e, n, y, E.S) };
   }
   Object.assign(cover, roofs.is);
   cover.house = !!cover.over;
