@@ -23,31 +23,33 @@ export default [
         ['sri', 'เสาฉัน! ไปเที่ยวไหนมา!', 'My pole! And where have YOU been!', { mood: 'soft' }],
         ['tonkhao', 'หนองคายค่ะ สองรอบ', 'Nong Khai. Twice.'],
         ['tonkhao', 'รถเข้าในสองนาทีสี่สิบวินาที เร็วค่ะ', 'Train in two minutes forty. Quickly, please.', { act: 'count' }],
-      ], { scene: { hour: 14.2, cast: { sri: null, tonkhao: [1.4, 0.7, 230, 'stand'] } } }), // prettier-ignore
+      ], { scene: { hour: 14.2, cast: { sri: null, tonkhao: [1.4, 0.7, 230, 'stand'] } }, load: 'pole' }), // prettier-ignore
       go('maeklong-stall', {
         by: 'foot',
         r: 3.5,
         carry: 'pole',
-        time: 150,
+        load: 'pole',
+        way: 'maeklong-market', // between the rails, through the whole market, and not round it by the street
+        time: 128, // and a quarter more with something to carry: the two minutes forty Ton Khao speaks of
         goal: ['แบกเสาไปปักที่แผงป้าศรี อย่ากวาดปลาทู', 'Carry the pole to her stall. Don’t sweep up the mackerel.'],
         music: 'market',
         talk: [
-          [['crowd', 'ก้มลูก ก้ม! ...ปลาทูฉัน!', 'Duck, dear, duck! ...My mackerel!', { at: 0.15 }]],
           [
             [
               'tonkhao',
               'วิ่งไม่ได้นะ เสาแกว่ง เดินแบบคนมีความลับ',
               'No running, it swings. Walk like somebody with a secret.',
-              { at: 0.45 },
+              { at: 0.05 },
             ],
           ],
+          [['crowd', 'ก้มลูก ก้ม! ...ปลาทูฉัน!', 'Duck, dear, duck! ...My mackerel!', { at: 0.66 }]], // in among the stalls
         ],
         oops: {
           spill: ['ปลาทูทั้งแผง ตะกร้าพริก และหมวกหนึ่งใบ', 'A whole tray of mackerel, a basket of chillies, and a hat.'],
           time: ['รถมาแล้ว! หลบ! เอาใหม่เที่ยวหน้า', 'Train! Get in! We’ll try before the next one.'],
         },
       }),
-      hold(4, { at: 'maeklong-stall', still: true, goal: ['ปักเสา', 'Set the pole'], bar: ['ปักเสา', 'Setting'] }),
+      hold(4, { at: 'maeklong-stall', still: true, load: 'pole', goal: ['ปักเสา', 'Set the pole'], bar: ['ปักเสา', 'Setting'] }),
       scene(
         {
           at: 'maeklong-stall',
@@ -56,10 +58,10 @@ export default [
           you: [-0.1, 0.1, 90],
           pass: { n: 1, line: 'maeklong', sec: 4 },
           shots: {
-            0: ['wide', 'sri'],
+            0: ['spot', [2.3, -2.7, 1.6], [-0.1, -0.75, 1.3], 40, 0.03, [-0.35, -4.2, 1.55]],
             1: ['spot', [-0.35, 4.6, 1.5], [0.75, -6, 1.45], 44, 0.02],
             2: ['spot', [-0.1, 3.3, 1.3], [-0.12, 1.2, 1.18], 32, 0.03],
-            3: ['spot', [-0.35, 5.5, 1.7], [-0.2, 0, 1.3], 42, 0.1],
+            3: ['spot', [2.4, 0.5, 1.6], [-0.15, -1, 1.3], 40, -0.03, [-0.35, -4.2, 1.55]],
             4: ['spot', [2.3, 1.3, 1.6], [-0.1, -0.35, 1.32], 40, 0.04, [-0.35, 3.4, 1.55]], // from the rails, if they are free
           },
           music: 'train-pass',
@@ -692,7 +694,7 @@ export default [
         ['farida', 'เรือลำสุดท้ายของท่าน ขาดเส้นคลื่นเส้นเดียว หัวเรือ', 'His last boat lacks one line. One wave, on the prow.', { act: 'point', shot: ['wide', 'farida'] }],
         ['farida', 'หนูเรียนวิศวะ คำนวณคลื่นได้ แต่เขียนไม่กล้า', 'I study engineering. I can calculate a wave. I’ve never dared to paint it.'],
         ['farida', 'ท่านบอกว่าก่อนเขียน ต้องออกไปถามทะเลก่อน ไปด้วยกันไหม', 'He said you have to go out and ask the sea first. Coming?', { look: 'you' }],
-      ], { scene: { hour: 7.2, sky: 'clear', cast: { farida: [1.3, 3.6, 215, 'stand'] }, you: [-0.2, 0.4, 25],
+      ], { scene: { at: 'saiburi-yard', hour: 7.2, sky: 'clear', cast: { farida: [1.3, 3.6, 215, 'stand'] }, you: [-0.2, 0.4, 25],
         shots: { 0: ['two', 'farida', 'you'], 1: ['close', 'farida'], 2: ['spot', [0.2, 1.9, 1.35], [2.5, 4.7, 1.25], 44, 0.03], 3: ['close', 'farida'], 4: ['over', 'you', 'farida'] } } }), // prettier-ignore
       ride('kolae', 'saiburi-water', { as: 'waukolae', with: 'farida' }),
       race('fleet', ['saiburi-water', 'saiburi-mouth', 'saiburi-sea-1'], {

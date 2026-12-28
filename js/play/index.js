@@ -727,7 +727,7 @@ function pose(dt) {
     if (walk.manner.soft) s.crouch = walk.manner.lug ? 0.15 : 0.45;
     if (b.low) s.crouch = Math.max(s.crouch ?? 0, b.low);
     if (b.act) ((s.act = b.act), (s.t = b.actTime));
-    else if (walk.manner.lug) s.act = 'lug';
+    else if (walk.manner.lug) s.act = walk.manner.lug === 'shoulder' ? 'shoulder' : 'lug';
     else if (walk.manner.lamp) s.act = 'lamp';
     else if (walk.manner.down) s.act = walk.manner.down;
     if (b.mode === 'climb') {

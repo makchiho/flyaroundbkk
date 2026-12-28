@@ -93,11 +93,11 @@ async function open() {
       play.enter(mode, { x: X, z: Z, yaw: (((q?.yaw || 0) + (yaw ?? g.yaw ?? 0)) * Math.PI) / 180 });
     };
     T.spot = (id, x, z) => toScene(...(id === '-' ? [x, z] : site(list.find((q) => q.id === id)).toCountry(x, z)));
-    T.road = async (id, x, z) => {
+    T.road = async (id, x, z, by = 'car') => {
       const { desk } = await imp('js/play/hud/desk.js'),
         { toCountry, toScene: S } = await imp('js/land/frame.js'), // prettier-ignore
         [X, Z] = T.spot(id, x, z),
-        r = await desk.route(toCountry(play.me.x, play.me.z), toCountry(X, Z), { by: 'car', heading: play.me.yaw }),
+        r = await desk.route(toCountry(play.me.x, play.me.z), toCountry(X, Z), { by, heading: play.me.yaw }),
         out = [];
       if (!r) return null;
       const L = [];
@@ -108,7 +108,7 @@ async function open() {
       L.push(...r.line.slice(-2));
       for (let i = 0; i < L.length; i += 2) {
         // on the left of the middle, as one drives here
-        const j = Math.min(i, L.length - 4), l = Math.hypot(L[j + 2] - L[j], L[j + 3] - L[j + 1]) || 1, off = r.left ?? 1.8; // prettier-ignore
+        const j = Math.min(i, L.length - 4), l = Math.hypot(L[j + 2] - L[j], L[j + 3] - L[j + 1]) || 1, off = by === 'foot' ? 0 : (r.left ?? 1.8); // prettier-ignore
         out.push(S(L[i] - ((L[j + 3] - L[j + 1]) / l) * off, L[i + 1] + ((L[j + 2] - L[j]) / l) * off));
       }
       return out;
@@ -251,6 +251,16 @@ async function open() {
     async road([id, xz], q) {
       const pts = await p.evaluate(([id, xz]) => T.road(id, ...xz.split(',').map(Number)), [id, xz]);
       return pts ? DO.path([pts], q) : 'no way there';
+    },
+    // to the mark of the story, the way the game shows it: hand.cjs mark [--max 120] [--film ...]
+    async mark(_, q) {
+      const pts = await p.evaluate(async () => {
+        const { W } = await import(new URL('js/play/missions/world.js', document.baseURI).href), { story } = await import(new URL('js/play/missions/index.js', document.baseURI).href), s = story.run?.step_, to = s && W.at(s.to ?? s.at); // prettier-ignore
+        if (story.run?.m?.way) return story.run.m.way.map(([E, N]) => T.spot('-', E, N));
+        if (to && play.ride?.S?.water || to?.kind === 'water') return [T.spot('-', to.E, to.N)]; // prettier-ignore
+        return to ? ((await T.road('-', to.E, to.N, play.mode === 'foot' ? 'foot' : 'car')) ?? [T.spot('-', to.E, to.N)]) : null;
+      });
+      return pts ? DO.path([pts], q) : 'no mark';
     },
     async path([pts], q) {
       const F = [],

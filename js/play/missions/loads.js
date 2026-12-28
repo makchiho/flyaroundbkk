@@ -316,6 +316,17 @@ export const LOADS = {
     g.pop();
   },
   /** a branch the storm has torn off, along x, as long as a car is wide twice over */
+  /** the pole of an awning, bamboo with an iron fork at the end that holds the cloth up; along z, the hand at 0, the foot ahead */
+  pole(g) {
+    const at = (z) => 0.012 * Math.sin(z * 1.3);
+    g.ink('bamboo', 0xb8924e).tube(Array.from({ length: 13 }, (_, i) => { const z = -0.85 + i * 0.25; return [at(z), 0, z, 0.021 - 0.0004 * i]; }), 10, { cap: true }); // prettier-ignore
+    for (let z = -0.7; z < 2.1; z += 0.31) g.ink('bamboo', 0xa07c42).tube([[at(z), 0, z - 0.008, 0.0225], [at(z), 0, z + 0.008, 0.0225]], 10, { cap: true }); // prettier-ignore
+    g.ink('iron', 0x6e6c66).tube([[0, 0, 1.98, 0.0195], [0, 0, 2.16, 0.0195]], 10, { cap: true }); // prettier-ignore
+    for (const s of [-1, 1]) g.tube([[0, 0, 2.14, 0.007], [s * 0.03, 0, 2.18, 0.007], [s * 0.035, 0, 2.25, 0.006]], 6, { cap: true }); // prettier-ignore
+    // ten years of string have left their colours on it, and the train a red rag
+    for (const [z, c] of [[1.2, 0x2f7ab8], [1.27, 0xd8d2c0], [1.5, 0x2f7ab8]]) g.ink('rope', c).tube([[at(z), 0, z - 0.03, 0.024], [at(z), 0, z + 0.03, 0.024]], 10, { cap: true }); // prettier-ignore
+    g.ink('cloth', 0xc8302a).quad([-0.03, 0, 1.92], [0.03, 0, 1.98], [0.05, -0.3, 1.99], [-0.02, -0.26, 1.9], { two: true });
+  },
   branch(g) {
     const bark = 0x5a4634, limb = (a, b, r, q) => g.ink('teak', bark, { age: 0.5 }).tube([[...a, r], [(a[0] + b[0]) / 2 + 0.05, (a[1] + b[1]) / 2 + 0.07, (a[2] + b[2]) / 2 - 0.04, r * 0.8], [...b, q]], 8, { cap: true }); // prettier-ignore
     limb([-1.7, 0.12, 0], [0.3, 0.2, 0.06], 0.1, 0.075);

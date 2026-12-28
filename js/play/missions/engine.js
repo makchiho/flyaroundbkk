@@ -27,7 +27,7 @@ const TALKERS = ['say', 'meet', 'scene', 'choose', 'title', 'cook', 'leap'];
 // not everything one carries is soup
 const BROKEN = { th: 'บุบสลาย', en: 'Damage' },
   SHAKEN = { th: 'ช้ำ', en: 'Bruised' };
-export const HARM = { any: { th: 'หก', en: 'Spilled' }, garland: SHAKEN, cabbage: SHAKEN, durian: SHAKEN, greens: SHAKEN, bulb: BROKEN, eggs: BROKEN, jar: BROKEN, pot: BROKEN, lamp: BROKEN, drum: BROKEN, star: BROKEN, shells: BROKEN, pole: BROKEN, tray: BROKEN, candle: BROKEN, shirt: { th: 'ยับ', en: 'Creased' } }; // prettier-ignore
+export const HARM = { any: { th: 'หก', en: 'Spilled' }, garland: SHAKEN, cabbage: SHAKEN, durian: SHAKEN, greens: SHAKEN, bulb: BROKEN, eggs: BROKEN, jar: BROKEN, pot: BROKEN, lamp: BROKEN, drum: BROKEN, star: BROKEN, shells: BROKEN, pole: { th: 'ปลาทูหล่น', en: 'Mackerel spilled' }, tray: BROKEN, candle: BROKEN, shirt: { th: 'ยับ', en: 'Creased' } }; // prettier-ignore
 const LOST = {
   garland: ['มะลิร่วงหมด ร้อยใหม่ ไปต่อ', 'Petals everywhere. We string it again and go on.'],
   shirt: ['ยับหมดแล้ว รีดใหม่ ไปต่อ', 'Creased beyond rescue. We iron it and go on.'],

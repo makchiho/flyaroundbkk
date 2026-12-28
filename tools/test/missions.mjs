@@ -43,6 +43,21 @@ const LOOSE = new Set(
 const THAI = 66, // letters that fit two rows of a phone, without the vowels above and below
   ENGLISH = 80;
 const KNOWN = new Set([...Object.keys(CAST), ...Object.keys(GUESTS), 'you', 'radio', 'crowd']);
+// whoever carries something on foot is seen with it: the pole of Mae Klong was spoken of, handed over and never there.
+// (small enough for a pocket or a bag, until somebody makes them)
+{
+  const things = {
+      ...(await import('../../js/play/missions/loads.js')).LOADS,
+      ...(await import('../../js/play/missions/models.js')).MODELS,
+    },
+    POCKET = new Set(['east/light', 'side/phrae', 'side/tak']);
+  for (const m of ALL)
+    for (const s of flatten(m.steps).steps) {
+      const load = s.load ?? s.spec?.load;
+      if (load && !things[load]) bad(m.id, 'nobody has made the', load);
+      if (s.carry && s.by === 'foot' && !load && !POCKET.has(m.id)) bad(m.id, s.do, 'carries', s.carry, 'and nothing is seen');
+    }
+}
 const LINE = new Set(['at', 'wait', 'act', 'look', 'mood', 'wears', 'shot', 'sky', 'cue', 'if', 'walk']);
 const STEP = new Set('go ride off fly leap train race chase follow find photo sneak tune cook until wait hold say meet scene choose title set give put jump'.split(' ')); // prettier-ignore
 function lineOk(id, l) {

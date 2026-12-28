@@ -1165,6 +1165,9 @@ function soon(s) {
     if (!(play.mode === 'fly')) actor(s.who, s.at, { pose: s.pose });
     return;
   }
+  // who stands beside whoever waits for us is there before we come
+  if (s.do === 'meet' && !spec.at && actors.has(s.who) && here(W.at(s.at)) && (play.mode === 'foot' || play.mode === 'drive'))
+    return void beside(s.who, spec.cast);
   if (!at || spec.keep || at.kind === 'water' || play.mode === 'fly' || !here(at)) return;
   const put = marks(at, spec);
   for (const id in spec.cast ?? {}) {
@@ -1176,6 +1179,37 @@ function soon(s) {
     if (a) a.extra = true;
     return; // the next one half a second later
   }
+}
+/** The others of a talk that has no place of its own: they stand beside the one who waits for us, on whichever side there is room. One at a time;
+ *  true if somebody came */
+function beside(who, cast = {}) {
+  const w = actors.get(who);
+  if (!w || w.with || w.on) return false;
+  const yaw = w.yaw ?? 0,
+    y0 = bare(w.E, w.N);
+  for (const id in cast) {
+    const c = cast[id];
+    if (!c || id === who || id === 'you' || actors.has(id) || movers.has(id)) continue;
+    const bad = ([right, ahead]) => {
+      const [e, n] = side(yaw, right, ahead),
+        [x, z] = toScene(w.E + e, w.N + n),
+        y = solid.ground(x, z, y0 + 0.6, G).y,
+        s = solid.street(x, z, 12),
+        p = solid.push(x, z, 0.3, y + 0.35, 1.2);
+      return (
+        (s && s.off < s.half - 0.1) + (hypot(e + w.E - me.E, n + w.N - me.N) < 0.9) + 2 * (abs(y - y0) > 0.35) +
+        2 * (hypot(p[0], p[1]) > 0.05 || eyeOf.clear([w.E, w.N, y0 + 1.2], [w.E + e, w.N + n, y0 + 1.2]) < 0.98)
+      ); // prettier-ignore
+    };
+    const [r, a = 0, to = 180] = c,
+      all = [[r, a, to], [-r, a, -to], [r, -0.3, to + 40], [-r, -0.3, -to - 40]], // prettier-ignore
+      best = all.reduce((p, q) => (bad(q) < bad(p) ? q : p)),
+      [e, n] = side(yaw, best[0], best[1]),
+      b = actor(id, { E: w.E + e, N: w.N + n, yaw: yaw + best[2] * RAD }, { yaw: yaw + best[2] * RAD, pose: c[3], kind: w.kind });
+    if (b) b.extra = true;
+    return !!b;
+  }
+  return false;
 }
 /** does everybody of the scene that is on stand there with a body of their own? */
 function all() {
@@ -1255,6 +1289,7 @@ function scene(spec, run) {
       if (a) ((a.extra = true), (a.on = at.point || at.deck !== undefined ? at : null));
     }
   }
+  if (!at && spec.who) while (beside(spec.who, spec.cast));
   if (!at && play.mode === 'foot') {
     apart(Object.keys(spec.cast ?? {}));
     // who stands turns all of themselves to whoever has come, not only the head: the camera counts on their face
@@ -1700,8 +1735,8 @@ export function painted(share) {
 /** What a step has the player carry in both arms (`load`), or what lies there to be picked up (`lies`: [what, where]) */
 let burden = null;
 // at: a place, or [right, ahead, up, turned] of the place of the scene, for what is set into a wall there
-function lug(what, at) {
-  walk.manner.lug = !!what && !at && play.mode === 'foot';
+function lug(what, at, up = 0) {
+  walk.manner.lug = !!what && !at && play.mode === 'foot' && (what === 'pole' ? 'shoulder' : true);
   if (burden && burden !== what) things.wear(burden, null);
   burden = what;
   if (!what) return;
@@ -1721,6 +1756,11 @@ function lug(what, at) {
   if (!a || !walk.manner.lug) return things.wear(what, null);
   const yaw = play.me.yaw;
   if (what === 'branch') return trail(what, b, yaw);
+  // over the shoulder, its foot ahead and low; up 0..1: being stood on the ground, the hand slides along it
+  if (what === 'pole') {
+    const foot = b[1] - play.me.y;
+    return things.wear(what, { x: b[0], y: b[1] + 0.02, z: b[2], turn: [-(19 + 71 * up) * RAD, -yaw, 0], size: 1, hold: [0, 0, up * (foot - 0.85)] }); // prettier-ignore
+  }
   things.wear(what, {
     x: (a[0] + b[0]) / 2 + sin(yaw) * 0.04,
     y: (a[1] + b[1]) / 2 - 0.13,
@@ -1815,7 +1855,7 @@ export function ease(run, dt) {
     far >= 0 && far >= s.pod[0] && far <= s.pod[1] ? { yaw: PI / 2 - play.me.yaw, v: abs(me.v ?? 0) } : null,
   );
   const load = s.load ?? s.spec?.load;
-  if (load) lug(load);
+  if (load) lug(load, undefined, W.stage ? 1 : s.do === 'hold' ? run.m.p : 0);
   else lug(...(s.lies ?? s.spec?.lies ?? [null]));
   raise(s.you === 'lamp' || s.spec?.you?.[3] === 'lamp');
   walk.manner.down = (W.stage && play.mode === 'foot' && DOWN[(s.spec ?? s.scene)?.you?.[3]]) || null;

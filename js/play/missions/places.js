@@ -318,7 +318,7 @@ export default {
   // south
   'maeklong-market': [-57060.4, -37499.9, 'rail', 225],
   'maeklong-stall': [-57338.8, -37585.6, 'rail', 271],
-  'amphawa-water': [-62370, -36010, 'water'],
+  'amphawa-water': [-62370, -36010, 'water', 251],
   'amphawa-trees': [-62684.1, -36116.1, 'water'],
   'cheowlan-pier': [-185465.1, -527782.2, 'shore', 206],
   'cheowlan-water': [-185725.5, -527685.6, 'water'],

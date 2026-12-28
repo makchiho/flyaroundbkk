@@ -374,6 +374,22 @@ export const ACTS = {
       grip(p, 'R', 0.62, { oppose: 0.7, w });
     },
   },
+  // something long over the right shoulder, the hand on it in front; the left arm swings
+  shoulder: {
+    time: 4,
+    loops: true,
+    do(m, p, t) {
+      const w = ss(0, 0.4, t),
+        c = chest(m, p);
+      m.c.reach(p, 'R', c.at(-0.2, 1.36, 0.31), {
+        pole: c.way(-0.9, -0.7, 0),
+        palm: c.way(0.55, 0.8, 0),
+        along: c.way(0.5, 0.25, 0.8),
+        w,
+      });
+      grip(p, 'R', 0.55, { oppose: 0.6, w });
+    },
+  },
   // a heavy box in both arms, against the belly
   lug: {
     time: 1.2,
