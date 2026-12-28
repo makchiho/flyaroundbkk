@@ -35,7 +35,7 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | Speedboat on the open sea off Pattaya | The guide goes on saying "150 m, Turn left" from the way by road | 3 | hud |
 | Flying straight on for 25 s without moving the mouse | The tuk-tuk flies off by itself and the start menu lies over the picture | 1 | mended: three minutes, js/ui.js; not yet seen |
 | Flying at 390 m, E | "Too high to land", although the line had said that E lands | 2 | mended by somebody else: it comes down from any height; not yet seen |
-| People stepping aside | A man and a woman stood inside each other | 2 | people |
+| People stepping aside | A man and a woman stood inside each other | 2 | mended by people (th/people), not yet seen |
 | Squeezed against a wall | The camera comes so close that it cuts the car | 3 | drive |
 | Any crash | The speed shown lags: 42 where it is 8 | 3 | hud |
 | A scooter that fell | Its rider goes on sitting on it like a puppet | 3 | hero |
