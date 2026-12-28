@@ -16,7 +16,7 @@ import { Rocket } from './rocket.js';
 import { Fireballs } from './fireballs.js';
 import { Guest, word } from './guest.js';
 import { W, me } from './world.js';
-import { Run, sofar } from './engine.js';
+import { Run, sofar, whence } from './engine.js';
 import { flatten } from './steps.js';
 import { Book, MISSIONS, mission, LINES } from './book.js';
 import { load, keep } from './save.js';
@@ -25,7 +25,6 @@ import { named, hang } from './gifts.js';
 import { changes } from '../hud/who.js';
 import { RIDES } from './rides.js';
 import { clock } from '../online/clock.js';
-import { trodden } from '../../th/pads.js';
 import ITEMS, { thing, from } from './items.js';
 const words = (a) => (Array.isArray(a) ? { th: a[0], en: a[1] } : a);
 let ctx = null,
@@ -63,8 +62,8 @@ export const story = {
     // nothing else is offered while one runs: the word "Begin" goes where it stood
     for (const q of next) (play.spot('story/' + q.id), drop(q));
     ((next = []), (story.giver = null));
-    const left = !again && book.s.at?.id === id ? book.s.at : null;
-    for (const [name, r] of m.trodden ?? []) trodden.push({ E: W.at(name).E, N: W.at(name).N, r });
+    const at = book.s.at,
+      left = !again && at?.id === id ? { ...at, i: whence(flatten(m.steps).steps, at.i) } : null;
     // to its beginning, unless one is there already or it begins in the air
     const p = W.at(m.at);
     if (!m.self && !left && Math.hypot(p.E - me.E, p.N - me.N) > 90) {
@@ -166,7 +165,6 @@ function end() {
   light.out = false;
   rocket = void rocket?.clear();
   lights = void lights?.clear();
-  trodden.length = 0;
   kite = void kite?.clear();
   if (flute?.told) lull(false, false);
   W.soars = null;
@@ -186,6 +184,7 @@ function show() {
     skip: () => r.skip(),
     choose: (i) => r.choose(i),
     pass: () => r.pass(),
+    press: (k) => W.press?.(k),
     quit: () => story.quit(),
     done: () => read(r),
   };

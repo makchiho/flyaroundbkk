@@ -584,6 +584,7 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
       const r = (i / lid.cols) | 0,
         up = lid.lid[i % lid.cols],
         k = mix(0.75, 1, b.fem) * ss(0.15, 0.6, abs(up)); // none in the corners
+      if (detail < 0.7 && up > 0) return ss(0.15, 0.6, up) * ([254, 254, 215, 90][r] ?? 0); // further off it takes more, or shut eyes have no line
       return k * (up > 0 ? ([200, 235, 110][r] ?? 0) : ([40, 50][r] ?? 0));
     };
   for (const q of [lid, ml])

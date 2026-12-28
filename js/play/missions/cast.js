@@ -331,6 +331,7 @@ export const GUESTS = {
   mim: one('คุณมิม', 'Khun Mim', 'woman', 84, { top: ['lace blouse', 'f3efe8'], low: ['sarong', '8a6a2c'] }), // the key
   // side missions
   phra_ek: one('พระเอกโต', 'Leading Man Toh', 'man', 36, { top: ['sequins', 'c9a23a'], wear: ['likay headdress:e8ae30'] }),
+  squidman: one('คนเรือไดหมึก', 'A fisherman', 'man', 45), // heard across the waves, east/light
   dealer: one('แม่ค้าพลอย', 'A dealer', 'woman', 48), // at the other two tables
   thientia: one('เตี่ยของเฮียเทียน', 'Thien’s father', 'man', 96, {
     // (one figure for all old men: cloth and hat tell him from his son)

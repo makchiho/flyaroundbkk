@@ -4,8 +4,10 @@
 //
 //   aboard(trip, { part, x, z, seat })   trip: what train() or boat() make
 //   transit.menu(), transit.board(id), transit.around(x, z, r)   for the page "Trains and boats" of the interface
+import { t as say } from '../../play/hud/say.js';
 import { len } from '../../play/len.js';
 import { play, solid, camera } from '../../play/index.js';
+import * as feet from '../../play/walk.js';
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
 import { shelter } from '../../mod/weather.js';
@@ -23,6 +25,7 @@ import { show } from './clouds.js';
 import { giveWay, look } from './aloft.js';
 import { NAME as LAKE } from './lake.js';
 import { emit } from './many.js';
+import { below, buried, dig } from './under.js';
 import { transit, flights, placeCar, poolFor, passing, hold, railTop, rise, houseAt } from './index.js';
 const { cos, sin, abs, max, min, PI } = Math,
   UP = 1.6, // eyes of who stands, and of who sits, above the floor and the seat
@@ -317,7 +320,7 @@ export function doorNear(x, y, z, reach, t) {
       trip.place(i, w, at);
       const dx = x - (at.E - O.x),
         dz = z - (-at.N - O.z);
-      if (len(dx, dz) > p.model.half + 6) return;
+      if (len(dx, dz) > p.model.half + 4 + reach) return;
       if (trip.kind === 'boat') {
         // over the side, wherever the pier is
         const c = cos(at.a),
@@ -328,10 +331,13 @@ export function doorNear(x, y, z, reach, t) {
         if (d < reach + 1.2 && y > at.h - 1 && y < at.h + 4 && (!best || d < best.d)) best = { trip, part: i, x: p.model.door[0], z: Math.sign(v) * p.model.door[1], d }; // prettier-ignore
         return;
       }
+      const aside = dx * sin(at.a) + dz * cos(at.a); // from its middle, + to its right
       for (const [u, v] of doorsOf(p, trip.open?.(p, w, t))) {
+        // from some way off only one that opens to this side, with no other track in between
+        if (reach > 3 && (v * aside < 0 || abs(aside) > 5.2)) continue;
         const q = world(u, p.model.floor, v * 1.25),
           d = len(q[0] - x, q[2] - z);
-        if (d < reach + 0.4 && abs(q[1] - y) < 2.6 && (!best || d < best.d)) best = { trip, part: i, x: u, z: v, d }; // prettier-ignore
+        if (d < reach + 0.4 && abs(q[1] - y) < (reach > 3 ? 1.4 : 2.6) && (!best || d < best.d)) best = { trip, part: i, x: u, z: v, d }; // prettier-ignore
       }
     });
   };
@@ -404,8 +410,24 @@ export function aboard(trip, how = {}) {
   return true;
 }
 export const off = (to) => leave(to);
-function leave(to = outOf()) {
+let left = null; // { t, x, z }: where one has just got off
+function leave(to) {
+  if (me.deep) {
+    // up the stairs, in a blink of dark
+    const q = me.trip.here(now) ?? me.trip.to;
+    left = { t: transit.time() + 2, x: q.E, z: -q.N };
+    return doze(() => surface(q), { en: q.en, th: q.th });
+  }
+  to ??= outOf();
+  left = { t: transit.time(), x: to?.x + O.x, z: to?.z + O.z };
   play.enter('foot', { ...to, from: 'drive' });
+}
+/** on to the pavement over a station of the underground */
+function surface(q) {
+  const x = q.E - O.x,
+    z = -q.N - O.z;
+  Object.assign(play.me, { x, z, y: 0 });
+  play.enter('foot', { x, z, firm: true });
 }
 function tellRide() {
   const T = me.trip;
@@ -426,10 +448,16 @@ function curtain(dark) {
   if (!cloth && dark && typeof document !== 'undefined') {
     cloth = document.createElement('div');
     cloth.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4;transition:opacity .7s';
+    cloth.className = 'cloth';
+    cloth.append(document.createElement('p'));
     document.body.append(cloth);
     void cloth.offsetWidth;
   }
-  if (cloth) cloth.style.opacity = dark ? 1 : 0;
+  if (!cloth) return;
+  cloth.style.opacity = dark ? 1 : 0;
+  // where it takes longer it says that something is coming (play.css)
+  cloth.classList.toggle('long', !!dark);
+  if (dark) cloth.firstChild.textContent = say('wait_dark');
 }
 /** closes the eyes, does something, and opens them again when everything there has arrived */
 //   until: asked in every frame whether one may open them; after half a minute one does anyway
@@ -483,7 +511,7 @@ export function sleep(q) {
   doze(
     () => {
       if (a && a.in < 150) return aboard(a.trip(), { part: undefined, seat: true });
-      put(q);
+      put(q, T.way);
     },
     { en: q.en, th: q.th },
   );
@@ -506,8 +534,17 @@ function pierAt(E, N, name) {
     }
   return best && head(best);
 }
-/** on foot to the platform or pier of a station */
-export function put(q) {
+/** metres up the line from the middle of the station to the nearest door of a train that stands there */
+function atDoor(l, q, way) {
+  const L = l.departures(q, transit.time(), 6),
+    d = L.find((d) => d.way === way) ?? L[0];
+  if (!d) return 0;
+  const A = consist(l, l.kindOf(d.no), d.no, d.way).cars.flatMap((c) => (CARS[c.name].doors ?? []).map((x) => d.way * (c.at + (c.turned ? -x : x)))); // prettier-ignore
+  return A.reduce((a, b) => (abs(b) < abs(a) ? b : a), 1e9) % 1e9;
+}
+/** on foot to the platform or pier of a station; way: to the trains that go that way */
+export function put(q, way = 1) {
+  if (buried(q)) return surface(q);
   let E = q.E,
     N = q.N,
     yaw = 0,
@@ -516,11 +553,12 @@ export function put(q) {
   else {
     const l = q.line,
       p = [0, 0, 0, 0, 0];
-    l.course.at(q.s, p);
     if (l.rails) {
-      const m = l.doors(q, 1),
-        [o, h] = l.track(q.s, 1),
+      const s = q.s + atDoor(l, q, way),
+        m = l.doors(q, way) * way,
+        [o, h] = l.track(s, way),
         off = o - m * 3.1;
+      l.course.at(s, p);
       ((E = p[0] - p[3] * off), (N = p[1] + p[2] * off), (yaw = Math.atan2(-p[3] * m, p[2] * m)), (y = h + 1.1));
       const x = E - O.x,
         z = -N - O.z;
@@ -558,19 +596,31 @@ play.mode_('aboard', {
     play.hero?.stand?.();
     play.hero?.hide?.();
     me.trip = null;
+    me.deep = false;
+    dig(null);
   },
   step(dt) {
     const T = me.trip,
-      t = hold();
+      t = hold(false, dt);
     T.roll?.(dt);
     now = T.when(t);
     if (!now) {
       // the end of the line: everybody gets off
       if (T.end) return T.end();
       const q = T.to;
-      return put(q);
+      return put(q, T.way);
     }
-    if (play.input.view) outside = !outside;
+    if (T.kind === 'train' && T.line.city) {
+      // it goes under the street, or comes up again: that is in the dark
+      const v = now.v,
+        soon = below(T.line, now.s + v * 0.9, T.way);
+      me.deep = below(T.line, now.s, T.way);
+      if (soon !== me.deep && !asleep) doze(null, null);
+      dig(me.deep ? T.line : null, now.s, T.way, abs(T.parts[0].at) * 2 + 22);
+      if (me.deep) outside = false;
+    }
+    if (play.input.view && !me.deep) outside = !outside;
+    if (play.input.jump && me.seat && T.kind !== 'road' && T.kind !== 'plane') up();
     if (me.want) {
       const L = seats();
       if (L.length) {
@@ -735,19 +785,122 @@ function offer() {
   if (best) return { id: 'sit', d: 0, en: best.s.bed ? 'Lie down' : 'Sit down', th: best.s.bed ? 'นอนลง' : 'นั่ง', go: () => ((me.seat = best.s), (me.sat = 0)) }; // prettier-ignore
   return null;
 }
+// From anywhere on the platform one is taken to the nearest open door: whoever stands between two of them must not see the train off
 play.use('transit', (m, reach) => {
   if (!transit.ready || asleep) return null;
-  const q = doorNear(m.x, m.y, m.z, reach, transit.time());
+  // whoever has just got off does not want in again: a key pressed twice must not take one along
+  if (left && transit.time() - left.t < 3 && len(m.x + O.x - left.x, m.z + O.z - left.z) < 2.5) return null;
+  const on = m === play.me && platform(m),
+    q = doorNear(m.x, m.y, m.z, on ? RUN : reach, transit.time());
   if (!q) return null;
   const { trip } = q;
+  // through the open doors of a city train one just walks in, as one walks out
+  if (on && trip.line.city && q.d < 0.9 && play.mode === 'foot' && len(m.vx, m.vz) > 0.7) {
+    const p = trip.parts[q.part];
+    trip.place(q.part, trip.when(transit.time()), at);
+    const a = world(q.x, p.model.floor, 0);
+    if ((a[0] - m.x) * m.vx + (a[2] - m.z) * m.vz > 0.8 * len(a[0] - m.x, a[2] - m.z) * len(m.vx, m.vz)) return (aboard(trip, { part: q.part, x: q.x, z: q.z, keep: true }), null); // prettier-ignore
+  }
   return {
     id: 'ride',
-    d: q.d,
+    d: on ? min(q.d, 0.2) : q.d, // it does not wait: before a word with whoever stands beside one
     en: 'Get on',
     th: 'ขึ้น',
     say: { en: `Get on: ${trip.label.en} to ${trip.to.en}`, th: `ขึ้น${trip.label.th} ไป${trip.to.th}` },
-    go: () => aboard(q.trip, { part: q.part, x: q.x, z: q.z }),
+    go: () => enter(q),
   };
+});
+
+const RUN = 11; // metres to a door, no further than one gets there in time
+/** through that door, or first up to it if it is a few steps away */
+function enter(q) {
+  const { trip, part, x, z } = q,
+    go = () => aboard(trip, { part, x, z });
+  if (q.d < 1.5 || trip.kind === 'boat' || play.mode !== 'foot') return go();
+  const w = trip.when(transit.time());
+  if (!w) return;
+  trip.place(part, w, at);
+  const p = trip.parts[part],
+    to = world(x, p.model.floor, Math.sign(z) * 2.05),
+    yaw = PI / 2 - at.a - (Math.sign(z) * PI) / 2;
+  play.walkTo(to[0], to[2], yaw, () => {
+    const t = transit.time(),
+      w = trip.when(t);
+    if (w && stands(w.v) && doorsOf(p, trip.open?.(p, w, t)).length) return go();
+    play.tell('hint', { en: 'The doors have closed', th: 'ประตูปิดแล้ว' }, 3);
+  }, true); // prettier-ignore
+}
+// ---- on a platform ----
+let stood = null; // { x, z, y, p }: asked again after a metre
+/** beside which track one stands on the platform: { l, q, ways, d }, or null */
+function platform({ x, y, z }) {
+  if (stood && len(stood.x - x, stood.z - z) < 0.7 && abs(stood.y - y) < 0.5 && stood.at === O.x) return stood.p;
+  const E = x + O.x,
+    N = -(z + O.z);
+  let best = null;
+  for (const l of transit.lines)
+    for (const q of l.stations) {
+      if (!l.plan || !l.course || abs(q.E - E) > 160 || abs(q.N - N) > 160) continue;
+      const c = l.course.project(E, N, 40);
+      if (!c || abs(c[0] - q.s) > (l.city ? 80 : 130)) continue;
+      for (const way of [1, -1]) {
+        const r = l.rails ? l.track(c[0], way) : null,
+          left = c[1] - (r ? r[0] : l.apart(c[0]) * way), // of the track
+          floor = r ? r[1] + 1.1 : railTop(l, c[0]) + rise(q);
+        if (r && left * way * l.doors(q, way) > 0) continue; // on the other side of it there is no platform
+        const d = abs(left);
+        if (d < 1.4 || d > (r ? 8 : 6) || abs(y - floor) > 0.8) continue;
+        if (best && best.l === l && best.q === q && abs(best.d - d) < 0.1) best.ways.push(way);
+        else if (!best || d < best.d) best = { l, q, ways: [way], d };
+      }
+    }
+  stood = { x, y, z, at: O.x, p: best };
+  return best;
+}
+let due = null; // { q, way, d, until }: what comes next there, asked anew every second
+const heard = { q: null, no: -1 };
+// over a station of the underground: down to the trains, the side of the street says which way
+play.use('metro', (m) => {
+  if (!transit.ready || asleep || play.mode !== 'foot' || (left && transit.time() - left.t < 3)) return null;
+  const E = m.x + O.x,
+    N = -(m.z + O.z);
+  for (const l of transit.lines)
+    for (const q of l.stations) {
+      if (!l.rails || abs(q.E - E) > 28 || abs(q.N - N) > 28 || !buried(q) || abs(m.y) > 5) continue; // not from the bridges over the street
+      const c = l.course.project(E, N, 40),
+        way = !c || abs(l.track(c[0], 1)[0] - c[1]) < abs(l.track(c[0], -1)[0] - c[1]) ? 1 : -1,
+        w = under(q, way) ? way : -way,
+        r = under(q, w);
+      if (!r) continue;
+      return { id: 'metro', d: 2.4, en: 'Take the underground', th: 'ลงรถไฟใต้ดิน', say: { en: `Underground: ${l.en} to ${r.to.en}`, th: `รถไฟใต้ดิน ${l.th} ไป${r.to.th}` }, go: () => straight(q, w) }; // prettier-ignore
+    }
+  return null;
+});
+play.use('platform', (m) => {
+  if (!transit.ready || asleep || play.mode !== 'foot' || (left && transit.time() - left.t < 6)) return null;
+  const p = platform(m);
+  if (!p) return null;
+  const t = transit.time();
+  if (due?.q !== p.q || due.way !== p.ways[0] || t > due.until || t < due.until - 1.5)
+    due = { q: p.q, way: p.ways[0], until: t + 1, d: p.l.departures(p.q, t, 12).find((d) => p.ways.includes(d.way) && d.train.to && d.train.kind !== 'freight') }; // prettier-ignore
+  const { d } = due;
+  if (!d) return null;
+  const { to } = d.train,
+    more = d.at - t,
+    w = more < 400 ? train(p.l, d.no, d.way).when(t) : null,
+    off = w ? (p.q.s - w.s) * d.way : 1e9; // metres it still has to go
+  if (off < 1000 || more < 75) {
+    // told while it can be seen coming, not of one that stands there or rolls out
+    if (off > 40 && off < 1000 && abs(w.v) > 1 && !(heard.q === p.q && heard.no === d.no)) {
+      ((heard.q = p.q), (heard.no = d.no));
+      play.tell('hint', { en: `The train to ${to.en} is coming`, th: `ขบวนไป${to.th} กำลังเข้าสถานี` }, 5);
+    }
+    return null;
+  }
+  if (feet.bench()) return null; // one can wait sitting down
+  if (!under(p.q, d.way)) return null;
+  const n = Math.round(more / 60);
+  return { id: 'wait', d: 2.3, en: 'Skip the wait', th: 'ไม่ต้องรอ', say: { en: `Train to ${to.en} in ${n} min: skip the wait`, th: `ขบวนไป${to.th} อีก ${n} นาที ไม่ต้องรอ` }, go: () => straight(p.q, d.way) }; // prettier-ignore
 });
 
 // on a pier from which nothing goes for a while: what the page of trains and boats can do as well, offered where one waits
@@ -836,12 +989,23 @@ function straight(p, way) {
   if (r) doze(() => aboard(l.water ? boat(l, r.no, way) : train(l, r.no, way), { seat: true }), { en: l.water ? l.en : `To ${r.to.en}`, th: l.water ? l.th : `ไป${r.to.th}` }); // prettier-ignore
 }
 /** the one that has left p that way and is not there yet, for a boat else the next that is on its way to p: { no, to }, or null */
+const lately = new Map(); // station and way -> { until, r }: it is asked ten times a second
 function under(p, way) {
+  const id = `${p.line.id} ${p.i} ${way}`,
+    t = transit.time(),
+    k = lately.get(id);
+  if (k && t < k.until && t > k.until - 5) return k.r;
+  if (lately.size > 60) lately.clear();
+  const r = last(p, way);
+  lately.set(id, { until: t + 2, r });
+  return r;
+}
+function last(p, way) {
   const l = p.line,
     t = transit.time();
   if (!l.water) {
     const d = l
-      .departures(p, t - 5400, 40)
+      .departures(p, t - (l.city ? 1200 : 5400), 40) // a city line has twenty in as many minutes: 40 from longer ago would all have arrived
       .filter((d) => d.way === way && d.at < t - 20 && d.train.kind !== 'freight')
       .reverse()
       .find((d) => l.where(d.no, way, t));
@@ -870,6 +1034,15 @@ function toLake(s) {
   if (!f) return [];
   const m = Math.max(1, Math.round(f.in / 60));
   return [{ label: f.in ? { en: `Floating train: on the Pa Sak lake in ${m} min`, th: `รถไฟลอยน้ำ ถึงเขื่อนป่าสักใน ${m} นาที` } : { en: 'Floating train: on the Pa Sak lake now', th: 'รถไฟลอยน้ำ จอดกลางเขื่อนป่าสักแล้ว' }, use: () => float(f, { en: 'The floating train', th: 'รถไฟลอยน้ำ' }) }]; // prettier-ignore
+}
+/** the next stop, as words, or null */
+function nextStop() {
+  const T = me.trip;
+  if (!T || !now || (T.kind !== 'train' && T.kind !== 'boat')) return null;
+  const q = T.ahead(transit.time()).find((a) => a.station?.en && a.in > 1);
+  if (!q) return null;
+  const m = Math.round(q.in / 60);
+  return m > 1 ? { en: `Next stop: ${q.station.en}, ${m} min`, th: `ป้ายหน้า ${q.station.th} อีก ${m} นาที` } : { en: `Next stop: ${q.station.en}`, th: `ป้ายหน้า ${q.station.th}` }; // prettier-ignore
 }
 function menu() {
   const T = me.trip;
@@ -915,7 +1088,7 @@ function menu() {
     .concat(toLake(s))
     .concat(coaches);
 }
-Object.assign(transit, { fly, flight, board: departures, around, pierAt, menu, doorNear, aboard, me, riding: () => (me.trip ? { trip: me.trip, at, now } : null) }); // prettier-ignore
+Object.assign(transit, { fly, flight, board: departures, around, pierAt, menu, nextStop, doorNear, aboard, me, riding: () => (me.trip ? { trip: me.trip, at, now } : null) }); // prettier-ignore
 play.transit = transit;
 /** once a frame, also when nobody rides */
 // The name of the stop stays for three seconds after one has got off, and goes at once when one walks on. The page itself gives words more time

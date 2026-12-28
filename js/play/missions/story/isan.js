@@ -574,7 +574,6 @@ export default [
     online: { n: [1, 4], how: 'together' },
     items: ['nongkhai'],
     gives: { baht: 1800, stamp: 'mekong', outfit: 'river-cloth', clue: 'river' },
-    trodden: [['phonphisai-pier', 6]],
     lights: { at: 'mekong-deep', step: 4, line: 6, sinks: ['scale', 4, [1.7, -3.4]] },
     steps: [
       meet('son', 'phonphisai-pier', ['ถามพ่อใหญ่สอนริมโขง', 'Ask Pho Yai Son by the Mekong'], [

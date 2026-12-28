@@ -3,7 +3,6 @@
 // name: { r: how far it reaches from its middle, mid: height of the middle, item: its line in the ledger, for the tag, draw(g, board) }
 // See them all on a shelf: node tools/sketch.mjs ../../tools/dev/missions/shelf out.png --level 2 "look(0,1,0,9,10,12,40)"
 import { dragonJar } from '../../th/jar-landing/jar.js';
-import { cabbage } from '../../th/kit/cabbage.js';
 const { sin, cos, PI, abs, min, max, hypot, exp } = Math,
   ss = (a, b, x) => ((x = min(1, max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x)),
   circle = (r, n = 28, sx = 1, x = 0, y = 0) =>
@@ -1107,12 +1106,35 @@ const survivor = {
   r: 1.5,
   mid: 1.25,
   draw(g, board) {
-    // the fifth cabbage: a dent, a torn leaf, and a name on a strip of tape
+    // the fifth cabbage: leaf over leaf with pale ribs, the outermost ones stand off a little, one is torn; and a name on a strip of tape
+    const R = 1.16,
+      leaf = (turn, wide, from, to, off, hue, k) => {
+        const on = (u, v, out = 0) => {
+          const w = wide * sin(PI * min(1, 0.22 + 0.74 * v)) ** 0.8,
+            a = turn + u * w,
+            e = from + (to - from) * v,
+            r =
+              R *
+              (1 + off + out + (0.05 + off) * abs(u) ** 3 + 1.6 * off * v ** 5 + 0.018 * sin(13 * v + 5 * u + k) * abs(u) ** 2);
+          return [r * cos(e) * sin(a), 0.93 * r * sin(e), r * cos(e) * cos(a)];
+        };
+        const N = 10, K = 14; // prettier-ignore
+        g.ink('plain', hue);
+        for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const u = (q) => (q / N) * 2 - 1, v = (q) => q / K; g.quad(on(u(i), v(j)), on(u(i + 1), v(j)), on(u(i + 1), v(j + 1)), on(u(i), v(j + 1)), { two: true }); } // prettier-ignore
+        g.ink('plain', 0xdfe8c0);
+        g.tube(
+          Array.from({ length: 9 }, (_, i) => [...on(0, i / 9, 0.004), 0.055 * (1 - i / 9) + 0.008]),
+          6,
+        );
+        for (const s of [-1, 1]) for (let q = 1; q < 6; q++) g.tube(Array.from({ length: 5 }, (_, i) => [...on(s * i * 0.2, q * 0.13 + i * 0.045, 0.002), 0.016 - 0.003 * i]), 4); // prettier-ignore
+      };
     g.push().move(0, 1.18, 0).turn(20);
-    cabbage(g, 1.3, 2, 0xb4d088, 0x86ac5c);
-    g.ink('leaf', 0x6f9450).quad([-0.5, 0.9, 0.62], [0.35, 1.05, 0.6], [0.75, 0.62, 1.12], [-0.2, 0.5, 1.2], { two: true }); // prettier-ignore
+    g.ink('plain', 0xc3d99a).ball(0, 0, 0, R * 0.99, R * 0.92, R * 0.99, 24);
+    for (let i = 0; i < 5; i++)
+      leaf(i * 1.26 + 0.5, 0.95, -1.15, 1.45, 0.012 + 0.006 * i, [0xb4d088, 0xa9c97a, 0xbdd694][i % 3], i);
+    for (let i = 0; i < 4; i++) leaf(i * 1.65 + 1.1, 0.9, -1.3, i === 1 ? 0.35 : 0.8, 0.06 + 0.012 * i, [0x86ac5c, 0x7a9f50, 0x92b566][i % 3], i + 7); // prettier-ignore
     g.pop();
-    g.push().move(0.05, 0.86, 1.36).tilt(-6);
+    g.push().move(0.05, 0.86, 1.5).tilt(-6);
     board(g, ['บุญรอด', 'Survivor'], 1.15, 0.5, { back: 0xf0e6c8, ink: 0x24406a, thick: 0.01, frame: false });
     g.pop();
   },

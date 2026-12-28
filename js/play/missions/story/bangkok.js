@@ -156,7 +156,7 @@ export default [
           cast: { jaem: [0, 1.5, 180, 'lean'], tonkhao: [1.55, 0.05, 250, 'stand'], tok: [-1.2, 0, 100, 'nap'] },
           you: [0, 0, 0],
           hour: 19.2,
-          shots: { 0: ['insert', 'stool'], 1: ['over', 'you', 'jaem'] },
+          shots: { 0: ['insert', 'stool'], 1: ['close', 'jaem'] },
         },
         ['jaem', 'เริ่มจากของใกล้ ๆ ก่อน', 'Start with something near.', { act: 'give' }],
         ['jaem', 'มากับขบวนแปดสิบสาม เจ้าของอยู่เยาวราช', 'Came in on train 83. The owner is in Yaowarat.'],
@@ -397,8 +397,8 @@ export default [
     steps: [
       meet('wan', 'wan-garage', ['คุยกับช่างหวาน', 'Talk to Chang Wan'], [
         ['wan', 'อย่าจับ', 'Don’t touch that.', { act: 'mend' }],
-        ['wan', '...แม่เจ้า ใครปล่อยให้มาถึงสภาพนี้', '...Oh, sweetheart. Who let you get like this?', { look: 'flytuk', mood: 'soft', shot: ['over', 'wan', 'flytuk'] }],
-        ['tonkhao', 'เขาพูดกับรถ', 'She means the tuk-tuk.', { look: 'you' }],
+        ['wan', '...แม่เจ้า ใครปล่อยให้มาถึงสภาพนี้', '...Oh, sweetheart. Who let you get like this?', { look: 'flytuk', mood: 'soft', shot: ['close', 'wan'] }],
+        ['tonkhao', 'เขาพูดกับรถ', 'She means the tuk-tuk.', { look: 'you', shot: ['close', 'tonkhao'] }],
         ['wan', 'หัวฉีดมาจากบั้งไฟ เปลือกเชื่อมแบบอู่เรือตราด', 'Nozzles off a festival rocket. Hull welded like a boat in Trat.', { act: 'mend' }],
         ['wan', 'ฉนวนทอมือ ลายน่าน แผ่นทองเหลืองนี่ภูเก็ต', 'Hand-woven lagging, that’s Nan. This brass plate: Phuket.'],
         ['wan', 'ไม่มีโรงงานไหนทำ มีคนเดินทางไปขอมาทีละชิ้น', 'No factory made this. Someone went round and asked, piece by piece.', { look: 'you' }],
@@ -485,7 +485,7 @@ export default [
           cast: { jaem: [0, 1.5, 180, 'write'], tonkhao: [1.55, 0.05, 250, 'map'], tok: [-1.2, 0, 100, 'nap'] },
           you: [0, 0, 0],
           hour: 20.4,
-          shots: { 0: ['over', 'you', 'jaem'], 3: ['close', 'jaem'], 5: ['two', 'tonkhao', 'jaem'] },
+          shots: { 0: ['over', 'you', 'jaem'], 3: ['close', 'jaem'], 5: ['close', 'tonkhao'] },
           music: 'home',
         },
         ['jaem', 'หกโมงทุกเย็น ฉันโทรอ่านรายการของหายให้วิทยุฟัง', 'Every evening at six I read the lost list down the telephone.'],

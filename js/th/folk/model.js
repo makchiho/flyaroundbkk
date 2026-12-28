@@ -33,10 +33,10 @@ export const MODELS = [
       tone: 0x3f2a1c,
       ball: 0.0105,
     },
-    lid: 0x9a6850,
+    lid: 0x8e5846,
     brows: 0.0165,
     mien: [0.7, 0],
-    calm: [0.004, 0.009],
+    calm: [0.005, 0.0135],
     face: { mouth: [1.54, 0.019, -0.002, 0] },
   },
   { name: 'blouse', ...FIGURES.blouse, open: true },
@@ -178,6 +178,11 @@ export const shape = (row, at, seed) => [
   roll(f(seed), 2) * 2 - 1,
   roll(f(seed), 3) * 2 - 1,
 ];
+
+// so much further out than on the slim figure the poses are made for the front of each stands, metres
+const FRONT = { office: 0.025, uncle: 0.075, blouse: 0.027, athlete: 0.04, granny: 0.06 };
+/** how far hands before the body have to keep away from it: model as modelOf() says, fat -1..1 as the first of shape() */
+export const frontOf = (model, fat) => (FRONT[MODELS[model]?.name] ?? 0) + fat * (fat > 0 ? 0.055 : 0.018);
 
 /** One figure's skeleton, moved by a Poser of ours: rest: for new Poser(rest, tall); rows(poser, out, at): three rows of four for each of
  *  its bones, from the corners in the file (told in a body of 1.72 m, as rest is) to the posed body: its own space, before place and size */

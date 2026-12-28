@@ -679,11 +679,12 @@ export function moving(list) {
 // ---- the questions ----
 // other surfaces: f(x, z, y) -> { y, kind } or null, in scene metres; for ground that is worked out and not modelled (js/hero/ground.js)
 export const layers = [];
+// (under trees and bushes leaves and green cover the earth: no dust rises there)
 const OF = [];
 for (const [k, name] of Object.entries({
   none: 'earth',
-  forest: 'earth',
-  shrub: 'earth',
+  forest: 'grass',
+  shrub: 'grass',
   grass: 'grass',
   crop: 'earth',
   paddy: 'earth',
@@ -691,26 +692,40 @@ for (const [k, name] of Object.entries({
   bare: 'earth',
   sand: 'sand',
   water: 'earth',
-  marsh: 'earth',
+  marsh: 'grass',
   mangrove: 'earth',
   orchard: 'grass',
+  rubber: 'grass',
+  oilpalm: 'grass',
+  coconut: 'grass',
   rock: 'rock',
   slab: 'rock',
 }))
   // prettier-ignore
   OF[KIND[k]] = name;
 const n3 = [0, 1, 0];
+/** the ground as it is seen: with the banks and cuttings of the roads, which run on far beyond their pavements */
+export const bare = (x, z) => hooks.dug?.(x, z) ?? land.at(x, z);
+// how it leans there
+function lean(x, z, n) {
+  const h = bare(x, z),
+    a = (h - bare(x + 0.7, z)) / 0.7,
+    b = (h - bare(x, z + 0.7)) / 0.7,
+    l = 1 / len3(a, 1, b);
+  ((n[0] = a * l), (n[1] = l), (n[2] = b * l));
+}
 export function ground(x, z, y = 0, out = {}) {
   const X = x + O.x,
     Z = z + O.z,
     lim = y + STEP_UP,
     q = square(X, Z);
-  let best = land.at(x, z),
+  let best = bare(x, z),
     kind = null,
     shape = null,
     bent = null, // the road on a slope that lies here
     wet = land.water(x, z) ?? pond(X, -Z);
-  const dry = best;
+  const dry = best,
+    banked = hooks.dug && Math.abs(best - land.at(x, z)) > 0.02;
   if (wet !== null && wet <= best) wet = null;
   if (q) {
     let street = null,
@@ -785,7 +800,8 @@ export function ground(x, z, y = 0, out = {}) {
     n3[0] = dx * k * m;
     n3[1] = m;
     n3[2] = dz * k * m;
-  } else if (!old(X, -Z)) land.normal(x, z, n3);
+  } else if (banked) lean(x, z, n3);
+  else if (!old(X, -Z)) land.normal(x, z, n3);
   else ((n3[0] = 0), (n3[1] = 1), (n3[2] = 0));
   out.y = best;
   out.water = wet;
@@ -891,11 +907,11 @@ export function ray(ax, ay, az, bx, by, bz, thin = 0.35, still = false) {
   // and the land itself: looked at every two metres
   const l = len(R.dx, R.dz),
     n = land.on ? Math.min(60, Math.ceil(l / 2)) || 1 : 1;
-  let was = ay - land.at(ax, az);
+  let was = ay - bare(ax, az);
   for (let k = 1; k <= n; k++) {
     const t = k / n;
     if ((k - 1) / n >= best) break;
-    const h = ay + R.dy * t - land.at(ax + R.dx * t, az + R.dz * t);
+    const h = ay + R.dy * t - bare(ax + R.dx * t, az + R.dz * t);
     if (h < 0 && was >= 0) best = Math.min(best, (k - 1 + was / (was - h)) / n);
     was = h;
   }
@@ -953,8 +969,6 @@ export const isHoly = (x, z) => {
   }
   return false;
 };
-/** height of the bare ground, whatever stands on it */
-export const bare = (x, z) => land.at(x, z);
 export function street(x, z, r = 40) {
   const X = x + O.x,
     Z = z + O.z,
@@ -980,7 +994,7 @@ export function street(x, z, r = 40) {
     t = Math.max(0, Math.min(1, ((X - best.ax) * dx + (Z - best.az) * dz) / (l * l)));
   return {
     x: best.ax + dx * t - O.x,
-    y: best.ya === null ? land.at(x, z) : best.level(X, Z),
+    y: best.ya === null ? bare(x, z) : best.level(X, Z),
     z: best.az + dz * t - O.z,
     dx: dx / l,
     dz: dz / l,

@@ -22,5 +22,5 @@ const [a, b] = [P['phonphisai-pier'], P['phonphisai-water']];
 assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 25, 'the boat lies at the bank, not in the middle of the river');
 const m = story.find((q) => q.id === 'isan/naga'),
   L = m.lights;
-assert.ok(L && P[L.at] && m.trodden.every(([p]) => P[p]));
+assert.ok(L && P[L.at]);
 console.log('fireballs: all well');

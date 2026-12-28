@@ -98,8 +98,16 @@ export function furnish({
   C.lines = C.lines.filter((l) => !l.h);
   for (const l of [...C.lines, ...C.next])
     for (let k = 1; k < l.x.length; k++) g.road(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half);
+  // a ramp has come down before its line ends: from there on it is a road like any other
+  for (const l of C.decks)
+    for (let k = 1; k < l.x.length; k++)
+      if (Math.max(l.h[k - 1], l.h[k]) < 1.5) g.road(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half);
   for (const l of [...C.decks, ...C.spans])
-    for (let k = 1; k < l.x.length; k++) g.deck(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half + 1.2);
+    for (let k = 1; k < l.x.length; k++) {
+      g.deck(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half + 1.2);
+      // so low that nobody gets through below it: whatever is put there stands on the roadway (a plot's wall ran across the motorway to Pattaya)
+      if (l.h && Math.min(l.h[k - 1], l.h[k]) < 2.5) g.road(l.x[k - 1], l.y[k - 1], l.x[k], l.y[k], l.half);
+    }
   for (let b = 0; b < boxes.length; b += 7) {
     // a house that stands alone has its fence 1.1 m from the road, at most 5.5 m from its walls (js/mod/signs.js)
     g.house(boxes[b], boxes[b + 1], boxes[b + 2], boxes[b + 3], boxes[b + 4], boxes[b + 6] === 1 ? 5 : 0);

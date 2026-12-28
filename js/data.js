@@ -5,7 +5,17 @@ const HOME = 'flyaroundbkk.vercel.app',
   FAR = 'https://flyaroundbkk.pk-code-pk.workers.dev/';
 let far = globalThis.location?.hostname === HOME ? FAR : '',
   misses = 0;
+/** Without a connection nothing fails: it waits until there is one again, and is asked for then (a tunnel, a lift, flight mode) */
 export async function grab(url, how) {
+  for (;;)
+    try {
+      return await ask(url, how);
+    } catch (e) {
+      if (globalThis.navigator?.onLine !== false || how?.signal?.aborted) throw e;
+      await new Promise((ok) => addEventListener('online', ok, { once: true }));
+    }
+}
+async function ask(url, how) {
   // (what index.html has asked for beforehand is on its way from the page's own host)
   const name = far && /(?:^|\/)data\/([\w.-]+)$/.exec(url)?.[1],
     file = name && !globalThis.document?.querySelector(`link[rel=preload][href="data/${name}"]`) ? name : '';
@@ -47,6 +57,17 @@ export const again = (get, n = 0) =>
       if (n >= pause.length || / 404$/.test(e?.message)) throw e;
       return new Promise((ok) => setTimeout(ok, pause[n])).then(() => again(get, n + 1));
     });
+/** For what is loaded once for the whole visit: when again() gives up it waits until the line is back, or a while, and asks anew. What a server
+ *  says is not there is not asked for again */
+export const patient = (get, rest = 10000) =>
+  again(get).catch((e) => {
+    if (/ 404$/.test(e?.message)) throw e;
+    return new Promise((ok) => {
+      const go = () => (clearTimeout(late), globalThis.removeEventListener?.('online', go), ok()),
+        late = setTimeout(go, rest);
+      globalThis.addEventListener?.('online', go);
+    }).then(() => patient(get, Math.min(rest * 2, 60000)));
+  });
 /** a file as a blob. The page a server sends for a file it lacks is no picture, and must not be unpacked as one */
 export async function blob(url, how) {
   const r = await grab(url, how);
