@@ -94,7 +94,7 @@ async function boot() {
     const [x, y] = CITY.start.flight?.[0] || CITY.start.still?.at || [START[0], START[1]],
       to = CITY.start.flight?.[5]; // the way the flight looks
     E.Q.early = true; // all hands
-    E.fetchAhead(x, -y, to && [to[0] - x, y - to[1]]);
+    E.fetchAhead(x, -y, to && [to[0] - x, y - to[1]], true);
   });
   C = new Controls(E.camera, cv);
   C.there = () => E.stat.want === 0 && E.idle();
