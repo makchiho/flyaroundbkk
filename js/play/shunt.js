@@ -127,7 +127,8 @@ function others(s, W) {
     s.vz += (c.nz * j) / M;
     if (into > 0.5) {
       W.shove(b, { jx: -c.nx * j, jz: -c.nz * j, x: c.x, z: c.z, dx: 0, dz: 0, hard: into });
-      if (into > 1.5 && !s.loud) ((s.loud = 0.4), W.tell(c.x, s.y + 0.5, c.z, into, min(m, M), b.ride && SPECS[b.ride.id]?.two ? 'bike' : 'car'));
+      if (into > 1.5 && !s.loud)
+        ((s.loud = 0.4), W.tell(c.x, s.y + 0.5, c.z, into, min(m, M), b.ride && SPECS[b.ride.id]?.two ? 'bike' : 'car'));
     }
   }
 }

@@ -496,6 +496,7 @@ function happened({ kind, power, at, into, who, h }) {
       else L[(l * 1000) & 3] = d;
       fx.glint(at, power);
     }
+    if (at && into && into !== 'ground' && !S.water) fx.crash(at[0], at[1], at[2], rig.body.v[0], rig.body.v[2], power);
   } else if (kind === 'land') {
     play.tell('bump', cl(power / 12));
     horn.land(power, rig.body.p);
@@ -808,6 +809,9 @@ function camera() {
 hooks.shift.push((dx, dz) => {
   on?.rig?.moveBy(dx, dz);
   fx.shift(dx, dz);
+});
+play.on('crash', (c) => {
+  if (on?.rig && hypot(c.x - play.me.x, c.z - play.me.z) < 70) fx.crash(c.x, c.y, c.z, 0, 0, c.speed);
 });
 // another player ran into us
 play.on('pushed', (ix, iz, id, at) => {

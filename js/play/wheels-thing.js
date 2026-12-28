@@ -142,7 +142,8 @@ export class Thing {
         if (S.two && hard * (1 - glance) > S.two.falls) this.fall(hard);
       }
     }
-    this.press = this.wall && this.gas > 0.3 && fast < 1.2 ? min(3, (this.press || 0) + STEP) : max(0, (this.press || 0) - STEP * 2);
+    this.press =
+      this.wall && this.gas > 0.3 && fast < 1.2 ? min(3, (this.press || 0) + STEP) : max(0, (this.press || 0) - STEP * 2);
     if (this.wall && (this.wall[2] -= STEP) <= 0) this.wall = null;
     if (!world.others) return;
     const y = b.p[1] - S.cg[1];
@@ -276,8 +277,7 @@ export class Thing {
     // which way round is out: about the upright axis
     let side = (R[2] * nx - R[0] * nz) * s > 0 ? 1 : -1;
     if (pressed && into > 0.9 && abs(this.want || 0) > 0.2) side = -Math.sign(this.want) * s;
-    const
-      want = side * min(3.2, (Math.asin(min(1, into)) + 0.02) * 9),
+    const want = side * min(3.2, (Math.asin(min(1, into)) + 0.02) * 9),
       yaw = b.w[1];
     if (yaw * side < want * side) b.w[1] += (want - yaw) * 0.35 * k * this.assist;
   }
