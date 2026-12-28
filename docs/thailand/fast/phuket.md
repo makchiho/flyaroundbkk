@@ -68,3 +68,5 @@ floors and blocks for books in the next house. That is why computers keep the wh
 Not compared: stalls at Promthep and Chalong; Big Buddha, Patong and Sarasin on a computer.
 
 - `tools/dev/gulf/copies.cjs` stops at places without `P.copies`: `P.sheets` is not there. `P.sheets?.` mends it.
+- The airport's row in the table was taken with its old arrival, which faced a pane of glass. Now one looks along the front: 498k triangles, 837 MB
+  (one run, unpacked page, after a merge: not to be compared with the row above).

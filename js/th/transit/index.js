@@ -829,11 +829,14 @@ function safely(f, ...a) {
     if (!n) tell(e);
   }
 }
+let lap = null; // f(name) after each part of a frame, for tools/dev/transit/pace.mjs
+export const timed = (f) => (lap = f);
 export function update(dt, eye) {
   if (!transit.ready) return;
   const t = held ?? transit.time(),
     E0 = eye.x + O.x,
     N0 = -(eye.z + O.z);
+  lap?.('');
   if (Math.hypot(E0 - near.E, N0 - near.N) > 120) survey(E0, N0);
   if (turnOf % 200 === 0) tidy();
   if (turnOf++ % 6 === 0) {
@@ -841,21 +844,28 @@ export function update(dt, eye) {
     bed.update(!flying);
     crossing.mind(eye);
   }
+  lap?.('lay');
   held = null;
-  for (const f of parts) safely(f, dt, eye, t);
+  for (const f of parts) (safely(f, dt, eye, t), lap?.(f.name || 'part'));
   begin(eye);
   trains(eye, t);
+  lap?.('trains');
   crossing.draw(eye, t);
   signal.draw(eye, t);
   dawn.draw(eye, t, poolFor);
   lamps.update(eye);
   noise.update(eye, t);
-  for (const f of actors) safely(f, eye, t);
+  lap?.('crossings, signals, lamps, sound');
+  for (const f of actors) (safely(f, eye, t), lap?.(f.name || 'actor'));
   transit.stat.boats = afloat.update(eye, t);
+  lap?.('boats');
   transit.stat.planes = aloft.update(eye, t);
+  lap?.('planes');
   shared.uDot.value = (2.6 * Math.tan((E.camera.fov * Math.PI) / 360)) / (E.renderer?.domElement.height || 1080);
   sleepers(eye);
+  lap?.('sleepers');
   flush();
+  lap?.('flush');
 }
 /** for whoever works on the models: shapes made anew from the files as they are now, without loading the page again */
 export function renew() {

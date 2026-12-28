@@ -10,6 +10,8 @@ const TUNE = { bpm: 72, rounds: 1, beats: [[0, 'left'], [2, 'up'], [3, 'right'],
 export const HEAR = [[-1.6, -4.6, 'a'], [-2.8, -4.4, 'b'], [-4.6, -3.6, 'c'], [-6.0, -4.9, 'd'], [-3.7, -6.4, 'e'], [2.6, -6.8, 'f'], [1.5, -7.6, 'g']]; // prettier-ignore
 const WAKE = [['Did I just sleep?', 'เมื่อกี้หลับไปเหรอ'], ['I was only resting my eyes.', 'แค่พักสายตาเฉย ๆ'], ['Not that song again!', 'เพลงนี้อีกแล้วเหรอ'], ['What day is it?', 'วันนี้วันอะไรนะ']]; // prettier-ignore
 
+// what a story asks for: the player goes on playing; they fall asleep, and stay so
+export const told = { play: false, sleep: false };
 // ---- how they sit, listen and drop off: two gestures for js/th/folk/acts.js ----
 let known = null;
 const learn = () =>
@@ -86,7 +88,7 @@ export function spell(P) {
   let frame = null;
   P.moves('flute', { at: [3.5, 0.5, -2.5], far: 40, cast: false }, pipe, (o) => {
     const { page: G } = S;
-    if (!G || S.t < 0 || S.t > PLAY - 0.3 || G.body.act !== 'flute' || S.t < 0.45) return void o.position.set(0, -60, 0);
+    if (!G || G.body.act !== 'flute' || (!told.play && (S.t < 0.45 || S.t > PLAY - 0.3))) return void o.position.set(0, -60, 0);
     const { eyes, head, handL, handR } = G.hero.points;
     if (!eyes || !handL || !handR) return void o.position.set(0, -60, 0);
     const [ox, oz] = frame.toScene(0, 0), [ax, az] = frame.toScene(1, 0), [bx, bz] = frame.toScene(0, 1); // prettier-ignore
@@ -124,11 +126,21 @@ export function spell(P) {
     };
     play.use('samet flute', (me) => {
       if (Q.state === 'gone') return (play.use('samet flute', null), null);
-      if (S.t >= 0 || Math.abs(me.y - Q.y0 - 1) > 2.5) return null;
+      if (S.t >= 0 || told.play || told.sleep || Math.abs(me.y - Q.y0 - 1) > 2.5) return null;
       const [x, z] = Q.toScene(3.5, -2.5), d = hypot(x - me.x, z - me.z); // prettier-ignore
       return d > 7 ? null : { id: 'flute', d: d * 0.25, en: 'Play the flute', th: 'เป่าปี่', go };
     });
+    let s = 0; // seconds since a story sent them to sleep
     Q.tick((dt) => {
+      if (told.play && S.page.body.act !== 'flute') play.act('flute', 90);
+      if (told.sleep || s > 0) {
+        const was = s;
+        s = told.sleep ? s + dt : 0;
+        S.deep = told.sleep;
+        S.folk.forEach((q, i) =>
+          told.sleep ? was < i * 0.7 + 0.1 && s >= i * 0.7 + 0.1 && q.act?.('samet doze') : q.act?.('samet hear'),
+        );
+      }
       if (S.t < 0) return;
       const was = S.t, past = (s) => was < s && S.t >= s; // prettier-ignore
       S.t += dt;
