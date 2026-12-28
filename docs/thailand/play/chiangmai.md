@@ -31,6 +31,9 @@ not played. How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | every tune (nine stories) | phone | arrows only by the stick, and nothing at all to press for the dot, which nobody was told | 1 | mended: four buttons under the thumbs, the one whose turn it is lights up; on a keyboard the dot reads E (`hud/story.js`, `play.css`), seen and struck by touch in side/phitsanulok only |
 | people of a story | both | wiped their brow, hand over the face, in the last tender picture | 2 | mended (`js/th/folk/mind.js`) |
 | side/phitsanulok, market | both | the greens were fetched in the middle of a large crossing; 100 s back were too few for whoever stops at red | 2 | mended: at the shops before the crossing, 165 s; not ridden again yet |
+| side/sukhothai, first word to card | computer | an outside stair of a stilt house stands in the lane, one hangs there three times (pictures/chiangmai-stair.jpg) | 2 | `houses` |
+| the same, the pond | computer | the robot walked into the water and was carried on to the kiln: that ride was not seen | - | the tool; the scenes were all good |
+| side/phetchabun, mountain road | phone | both lanes stood still round the truck | - | the robot overtook a queue. Looked at twice without that: 58 cars at 33 km/h, nobody stands |
 | north/shoe, up Doi Suthep at night | computer | the bend the guide line used to lead off the road at | 1 | mended (`clear.js`), driven again by the line with keys: 1.8 km through every bend, kept to the road |
 | side/phetchabun, start | computer | Jai stood hidden behind the player | 3 | mended, not seen again yet |
 | side/phetchabun, "Survivor" | computer | a cabbage of hedge leaves with square cards for its outer ones | 2 | mended: leaf over leaf with ribs |
@@ -42,5 +45,5 @@ not played. How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | the mark's label | both | lies over the words of the task at the top right | 3 | `hud` |
 | words of the task | phone | pale over a bright sky | 3 | `hud` |
 
-Not played: north/spectacles on the phone since it was mended, north/brick on the phone since the new ending, side/phetchabun on the phone,
-side/sukhothai on the computer, all of the difficult tour.
+Not played: north/spectacles on the phone since it was mended, north/brick on the phone since the new ending, side/phetchabun on the phone
+beyond the first kilometre, the new kerb of the greens in side/phitsanulok, all of the difficult tour.
