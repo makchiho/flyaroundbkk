@@ -47,7 +47,15 @@ function ribbon(g, L, up, ridge, full = L[1][2]) {
     const p = L[max(0, i - 1)], q = L[min(last, i + 1)], l = hypot(q[0] - p[0], q[1] - p[1]) || 1, u = -(q[1] - p[1]) / l, v = (q[0] - p[0]) / l, h = 0.004 + up * min(1, w / full), e = ridge ? 0.004 : h * 0.7, o = ridge ? 0.6 : 0.85; // prettier-ignore
     const now = [g.v([x + u * w, y + v * w, e], [u * 0.8, v * 0.8, 0.6], x, y, undefined, o), ridge ? g.v([x, y, h], [0, 0, 1], x, y) : 0, g.v([x - u * w, y - v * w, e], [-u * 0.8, -v * 0.8, 0.6], x, y, undefined, o)]; // prettier-ignore
     if (was)
-      for (const [a, b] of ridge ? [[0, 1], [1, 2]] : [[0, 2]]) (g.face(was[a], was[b], now[b]), g.face(was[a], now[b], now[a])); // prettier-ignore
+      for (const [a, b] of ridge
+        ? [
+            [0, 1],
+            [1, 2],
+          ]
+        : [[0, 2]]) {
+        g.face(was[a], was[b], now[b]);
+        if (w > 2e-4) g.face(was[a], now[b], now[a]); // a point needs no second one
+      }
     was = now;
   });
 }
@@ -67,12 +75,12 @@ export function tendrils(g, P, foot, tall, rich = g.close) {
   const C = pack(P, foot, tall, rich ? 20 : 11), [, y0, R] = C[0]; // prettier-ignore
   g.both((g) => {
     for (let i = 1; i < C.length; i++) {
-      const big = C[i][2] > tall * 0.07, steps = !big ? 14 : C[i][2] > tall * 0.12 ? (rich ? 40 : 30) : rich ? 28 : 22; // prettier-ignore
+      const big = C[i][2] > tall * 0.07, few = g.thrift && !rich, steps = !big ? (few ? 10 : 14) : C[i][2] > tall * 0.12 ? (rich ? 40 : few ? 22 : 30) : rich ? 28 : few ? 16 : 22; // prettier-ignore
       const [x, y, r, from] = C[i], q = C[from], a = atan2(q[1] - y, q[0] - x), s = i % 2 ? 1 : -1, turns = 1.55, w = r * 0.085; // prettier-ignore
       const on = (t) => { const e = a + s * 2 * PI * turns * t, k = r * (0.93 - 0.72 * t + (t < 0 ? 1.6 * t * t * 4 : 0)); return [x + cos(e) * k, y + sin(e) * k, w * (1.2 - 0.6 * t) * min(1, 0.12 + (t + 0.12) * 5), e]; }; // prettier-ignore
       ribbon(g, Array.from({ length: steps + 1 }, (_, j) => on(-0.12 + (1.12 * j) / steps)), r * 0.13, rich && big, w); // prettier-ignore
       // leaves on both sides, all blown the way it grows: the outer ones fill the corners, the inner ones the space between the coils
-      const n = rich ? (big ? 11 : 5) : big ? 5 : 3;
+      const n = rich ? (big ? 11 : 5) : big ? 5 : few ? 2 : 3;
       for (let j = 0; j < n; j++) {
         const t = 0.02 + (0.9 * j) / n, p = on(t), ahead = p[3] + s * (PI / 2), long = r * (0.46 - 0.2 * t); // prettier-ignore
         tongue(g, p[0], p[1], ahead - s * 0.55, long, r * 0.062, r * 0.09, -s * 0.8, rich && big);
