@@ -38,3 +38,8 @@ export async function before(id, kind, n = 0, out = 26, aside = 30) {
   play.enter('drive', { ride: 'longtail', x: X, z: Z, yaw: Math.atan2(q[0] - p[0], q[1] - p[1]) });
   return say();
 }
+/** a boat of the line lies at its first pier now, `s` seconds after it came to rest there */
+export function lies(id, s = 5) {
+  transit.boats.find((q) => q.id === id).phase = transit.time() - s;
+  return say();
+}
