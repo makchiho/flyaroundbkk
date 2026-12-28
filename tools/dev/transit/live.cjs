@@ -178,6 +178,20 @@ const TYPE = {
 const files = () =>
   http
     .createServer((q, r) => {
+      // THAI_MAP=http://localhost:8800/NAME: the map from the workshop's server, which has the whole country
+      if (process.env.THAI_MAP && q.url.startsWith('/th/'))
+        return void http
+          .get(
+            process.env.THAI_MAP + q.url,
+            (a) => (
+              r.writeHead(a.statusCode, {
+                'content-type': a.headers['content-type'] || 'application/octet-stream',
+                'cache-control': 'max-age=9999',
+              }),
+              a.pipe(r)
+            ),
+          )
+          .on('error', () => (r.writeHead(502), r.end()));
       const f = root + decodeURIComponent(q.url.split('?')[0]).replace(/\.\./g, '');
       fs.readFile(f, (e, b) => {
         r.writeHead(e ? 404 : 200, {
@@ -207,6 +221,8 @@ const files = () =>
     }),
     p = await b.newPage({ viewport: { width: +o.w, height: +o.h }, ...(o.phone && { hasTouch: true, isMobile: true }) });
   p.setDefaultTimeout(400000);
+  // told to stop: the browser goes by itself then, and these two servers with it
+  process.on('SIGTERM', () => setTimeout(() => process.exit(0), 500));
   let said = [];
   p.on('pageerror', (e) => said.push('PAGEERROR ' + (e.stack || e.message).slice(0, 500)));
   p.on('console', (m) => {

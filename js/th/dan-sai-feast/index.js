@@ -95,7 +95,7 @@ export function build(P) {
         near.delete(i);
         q = null;
       }
-      const there = !!folk?.minds?.get('feast ghost ' + i)?.fit; // from then on the crowd draws them
+      const there = q && (folk.minds?.get(q.id)?.shown ?? 0) > 0.5;
       const b = ((time + i * 0.17) / 1.24) * PI * 2; // the double hops and swings with the beat
       doubles[i % 8].set(i >> 3, there ? GONE : [x, y + 0.09 * abs(sin(b)), z, turn + 16 * sin(b), 1]);
     }

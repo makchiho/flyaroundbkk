@@ -17,6 +17,7 @@ const root = new URL('../../', import.meta.url).href,
 if (!win) execFileSync(process.execPath, [process.argv[1], '--win', ...process.argv.slice(2)], { stdio: 'inherit' });
 globalThis.FORCE_WIN = win;
 globalThis.Worker = class {
+  terminate() {}
   postMessage() {}
 };
 globalThis.made = [];

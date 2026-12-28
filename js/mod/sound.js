@@ -271,7 +271,7 @@ export const play = (name, how) => (playing && !(name === 'bump' && again(how)) 
 // Who leans on a wall or on another car touches it twenty times a second. Only a harder knock than the last is news; the rest is worn down.
 let knock = { t: -9, gain: 0 };
 function again(how) {
-  const t = desk.ctx?.currentTime ?? 0,
+  const t = performance.now() / 1000,
     gain = how?.gain ?? 1,
     left = knock.gain * exp((knock.t - t) / 1.1);
   if (gain < left * 1.25) return true;

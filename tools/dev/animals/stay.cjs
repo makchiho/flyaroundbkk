@@ -3,13 +3,18 @@
 //   curl -s localhost:8901/run --data-binary 'await look("dog")'                             runs js there, answers its value and the log
 //   curl -s "localhost:8901/shot?/abs/a.png" --data-binary 'await look("dog")'               the same, then a picture
 //   curl -s localhost:8901/reload                                                            after a change in the code
+//   curl -s localhost:8901/prof --data-binary '...'                                          runs js, says which functions took the time, ms
+//   ... 390 780 phone                                                                         as last arguments: the page takes itself for a phone
 // Errors of the page come back with the next answer.
 const { chromium } = require('playwright'),
   http = require('http');
-const [co, port, page, w = 800, h = 500] = process.argv.slice(2);
+const [co, port, page, w = 800, h = 500, phone] = process.argv.slice(2);
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), // prettier-ignore
-    p = await b.newPage({ viewport: { width: +w, height: +h } });
+    p = await b.newPage({
+      viewport: { width: +w, height: +h },
+      ...(phone && { isMobile: true, hasTouch: true, deviceScaleFactor: 2 }),
+    });
   const cdp = await p.context().newCDPSession(p);
   let log = [];
   const say = (s) => log.length < 60 && log.push(s.slice(0, 700));
@@ -32,7 +37,27 @@ const [co, port, page, w = 800, h = 500] = process.argv.slice(2);
     let v;
     try {
       if (q[0] === '/reload') await open();
+      if (q[0] === '/prof') {
+        await cdp.send('Profiler.enable');
+        await cdp.send('Profiler.setSamplingInterval', { interval: 100 });
+        await cdp.send('Profiler.start');
+      }
       if (js) v = await p.evaluate((js) => (0, eval)(`(async()=>{${js}\n})()`), js);
+      if (q[0] === '/prof') {
+        const { profile: P } = await cdp.send('Profiler.stop'),
+          by = new Map(P.nodes.map((n) => [n.id, n])),
+          t = {};
+        P.samples.forEach((s, i) => {
+          const f = by.get(s).callFrame,
+            k = f.functionName + ' ' + f.url.split('/').pop() + ':' + f.lineNumber;
+          t[k] = (t[k] || 0) + P.timeDeltas[i] / 1000;
+        });
+        v = Object.entries(t)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 26)
+          .map(([k, m]) => m.toFixed(1) + ' ' + k)
+          .join('\n');
+      }
       if (q[0] === '/shot') await p.screenshot({ path: decodeURIComponent(q[1]) });
     } catch (e) {
       say('FAIL ' + e.message);

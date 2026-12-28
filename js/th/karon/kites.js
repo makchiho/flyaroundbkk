@@ -1,14 +1,15 @@
-// Afternoon on the open sand of Karon, where a visitor arrives: kites in the wind from the sea, a sandcastle, football until the sun is down.
-// Where a kite hangs follows from the clock alone: the same for all who look.
+// Afternoon on the open sand of Karon, where a visitor arrives: kites in the wind, a sandcastle, football until the sun is down.
+// The kites stand down the wind of the weather, the one that moves the palms (js/shade/wind.js): higher when it freshens, restless when it is
+// gusty, and whoever holds the string turns with it. Wind and swing follow from day and clock: the same for all who look.
 import { country, guests } from '../andaman-life.js';
 const { sin, cos, PI } = Math;
 const HOURS = [14.5, 18.4];
-// who holds it: x, z; the string: metres, degrees above the ground, which way it blows (turn); the kind of kite and its colours
+// who holds it: x, z; the string: metres, degrees above the ground in a good breeze, degrees off the wind; the kind of kite and its colours
 const KITES = [
-  [112, 646, 40, 21, 150, 'star', 0xd8382c, 0xf4e6b0],
-  [116, 634, 46, 26, 163, 'snake', 0xf08a24, 0x3aa66a],
-  [108, 622, 34, 24, 140, 'gem', 0x2f7fc8, 0xf6d04a],
-  [111, 604, 44, 30, 128, 'gem', 0xe0447c, 0xf4f0e4],
+  [106, 622, 33, 34, -4, 'star', 0xd8382c, 0xf4e6b0],
+  [96, 610, 40, 40, 5, 'snake', 0xf08a24, 0x3aa66a],
+  [92, 638, 26, 40, -7, 'gem', 0x2f7fc8, 0xf6d04a],
+  [88, 598, 40, 44, 3, 'gem', 0xe0447c, 0xf4f0e4],
 ];
 const HAND = 1.12; // how high a hand holds the string
 /** paper seen from both sides: corners round a middle that stands a little forward */
@@ -54,34 +55,43 @@ const tape = (g, p, q, w) => {
   g.quad(D, C, B, A).quad(A, B, C, D);
 };
 export function kites(P) {
-  let hour = 0, G = null; // prettier-ignore
+  let hour = 0, G = null, W = null, blow = 145, lift = 1, wild = 1; // prettier-ignore
   P.here?.(() => {
     if (typeof document === 'undefined' || !document.baseURI) return; // a test without a page
     import('./acts.js');
     import('../../engine.js').then((E) => (G = E.G));
+    import('../../shade/wind.js').then((m) => (W = m.wind));
   });
   // in the rain nobody is out here: then it is no hour at all
   const dry = (h) => (G?.uRain.value > 0.12 ? -1 : h);
-  P.tick((dt, eye, time, h) => (hour = dry(h)));
+  P.tick((dt, eye, time, h) => {
+    hour = dry(h);
+    if (!W) return;
+    // which way it blows here, as a turn of this place; how strongly, metres a second
+    const { x: e, y: s } = W.uWind.value, v = Math.hypot(e, s), [X, Z] = P.toScene(0, 0), [x, z] = P.toLocal(X + e, Z + s); // prettier-ignore
+    if (v > 0.2) blow = (Math.atan2(x, z) * 180) / PI;
+    lift = 0.6 + 0.4 * Math.min(1, v / 4);
+    wild = 0.5 + 1.2 * W.uGust.value;
+  });
   const Q = Object.create(P, { tick: { value: (f) => P.tick((dt, eye, time, h) => f(dt, eye, time, dry(h))) } });
   const y = P.ground;
-  KITES.forEach(([x, z, long, up, blow, kind, a, b], i) => {
+  KITES.forEach(([x, z, long, up, off, kind, a, b], i) => {
     const h = y(x, z) + HAND;
     // the hand is the middle of the thing: the string runs from it along +z and hangs through a little
     P.moves('kite ' + (i + 1), { at: [x, h, z], far: 420, cast: false }, (g) => {
       g.solid(false).ink('cloth', 0xe8e4d8, { q: 0.3 });
       const at = (k) => [0, -0.05 * long * 4 * k * (1 - k) * 0.5, 0.25 + (long - 0.25) * k]; // prettier-ignore
       for (let k = 0; k < 8; k++) g.beam(at(k / 8), at((k + 1) / 8), 0.008, 0.008);
-      // it leans on the wind: its face looks down the string to whoever holds it
-      g.push().move(0, 0, long).turn(180).tilt(-up * 0.55).size(1.5);
+      // it leans on the wind: its face looks down the string, a little aside: along the beach it is not seen edge-on
+      g.push().move(0, 0, long).turn(222).tilt(-up * 0.4).size(2.5);
       KINDS[kind](g, a, b);
       g.pop();
     }, (o, t) => {
       const on = hour >= HOURS[0] && hour < HOURS[1], q = t % 3600, s = i * 1.9; // prettier-ignore
       // gusts: slow swings to the side, a quicker nod
-      const side = 0.13 * sin((q * 2 * PI) / 24 + s) + 0.05 * sin((q * 2 * PI) / 7.5 + s * 2), nod = 0.05 * sin((q * 2 * PI) / 14.4 + s) + 0.018 * sin((q * 2 * PI) / 3.6 + s); // prettier-ignore
+      const side = wild * (0.13 * sin((q * 2 * PI) / 24 + s) + 0.05 * sin((q * 2 * PI) / 7.5 + s * 2)), nod = wild * (0.05 * sin((q * 2 * PI) / 14.4 + s) + 0.018 * sin((q * 2 * PI) / 3.6 + s)); // prettier-ignore
       o.position.set(x, on ? h : -60, z);
-      o.rotation.set(-(up * PI) / 180 - nod, (blow * PI) / 180 + side, 0.9 * side, 'YXZ');
+      o.rotation.set(-(up * lift * PI) / 180 - nod, ((blow + off) * PI) / 180 + side, 0.9 * side, 'YXZ');
     }); // prettier-ignore
   });
   P.part('sandcastle', { near: 45, close: 9 }, (g) => {
@@ -115,16 +125,24 @@ export function kites(P) {
     });
   });
   const BARE = { foot: 'bare', gear: 0 };
+  // they stand behind their hands, with the wind in the back, and step round when it turns
+  const stand = ([x, z, , , off]) => { const a = ((blow + off) * PI) / 180, X = x - 0.32 * sin(a), Z = z - 0.32 * cos(a); return country(P, X, y(X, Z), Z, blow + off); }; // prettier-ignore
+  let held = [], faced = 0; // prettier-ignore
   guests(Q, [101, 640], HOURS, (folk, say) => {
-    KITES.forEach(([x, z, , , blow], i) => say({ id: 'kite ' + i, ...country(P, x - 0.32 * sin((blow * PI) / 180), y(x, z), z - 0.32 * cos((blow * PI) / 180), blow), role: 'beach', act: 'kite', wear: BARE })); // prettier-ignore
+    held = KITES.map((k, i) => say({ id: 'kite ' + i, ...stand(k), role: 'beach', act: 'kite', wear: BARE }));
+    faced = blow;
     const [x, z] = CASTLE; // prettier-ignore
     for (const [i, a] of [70, 200].entries()) say({ id: 'castle ' + i, ...country(P, x + 1.25 * sin((a * PI) / 180), y(x, z), z + 1.25 * cos((a * PI) / 180), a + 180), role: 'beach', act: 'build', wear: BARE }); // prettier-ignore
-  });
-  // football beside the kites: the scene comes with the gestures of the beach
-  guests(Q, [102, 636], [15.5, 18.5], (folk, say, keep) => {
+  }, () => {
+    if (Math.abs(((((blow - faced) % 360) + 540) % 360) - 180) < 3) return;
+    faced = blow;
+    KITES.forEach((k, i) => { const q = stand(k); held[i]?.move?.(q.E, q.N, q.y, q.yaw); }); // prettier-ignore
+  }); // prettier-ignore
+  // football on the dry sand above the kites: the scene comes with the gestures of the beach
+  guests(Q, [116, 638], [15.5, 18.5], (folk, say, keep) => {
     let game = null, gone = false; // prettier-ignore
     keep({ remove: () => ((gone = true), game?.remove()) });
-    import('../beach/acts.js').then(() => gone || (game = folk.scene('sandball', { ...country(P, 101, y(101, 640), 640, 3), key: 'karon football' })), () => {}); // prettier-ignore
+    import('../beach/acts.js').then(() => gone || (game = folk.scene('sandball', { ...country(P, 118, y(118, 640), 640, 3), key: 'karon football' })), () => {}); // prettier-ignore
   });
 }
-const CASTLE = [102, 667];
+const CASTLE = [103.6, 666.5];

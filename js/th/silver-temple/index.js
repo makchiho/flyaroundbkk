@@ -5,7 +5,16 @@ import { naga, singha } from '../kit/figures.js';
 import { sema } from '../kit/parts.js';
 import { PALE, SILVER, disc } from '../wua-lai/silver.js';
 export { place } from './place.js';
-const COURT = [[-11.6, 26.7], [-11.4, 9.6], [-11, -15.7], [2.4, -15.6], [15, -8], [15, 15.4], [1.3, 30.3]]; // prettier-ignore
+// the court: what lies near the hall takes its coloured light, so it is laid in squares whose share of it fades outwards
+const LIT = [-11, -14, 5, 22]; // x and z from, x and z to
+const COURT = [
+  [[-11.55, 22], [8.9, 22], [1.3, 30.3], [-11.6, 26.7]],
+  [[5, -14.05], [15, -8], [15, 15.4], [8.9, 22], [5, 22]],
+  [[-11, -14], [-11, -15.7], [2.4, -15.6], [5, -14.05], [5, -14]],
+  [[-11.55, 22], [-11.4, 9.6], [-11, -14], [-11, 22]],
+]; // prettier-ignore
+/** metres to the foot of the silver hall and its stair */
+const off = (x, z) => Math.min(Math.hypot(Math.max(Math.abs(x) - 4.5, 0), Math.max(Math.abs(z) - 8.8, 0)), Math.hypot(Math.max(Math.abs(x) - 3, 0), Math.max(Math.abs(z - 9.5) - 1.8, 0))); // prettier-ignore
 const NEW = { age: 0.08, glow: 1 };
 /** the hall of silver: on every field of its walls and gables a disc that was beaten by hand */
 function silver(g) {
@@ -44,13 +53,24 @@ export function build(P) {
   const bounds = [[-5.6, 11.2], [5.35, 11.2], [-5.6, 0], [5.35, 0], [-5.6, -9.7], [5.35, -9.7], [0, -9.9]].map(([x, z]) => [x, P.ground(x, z) + 0.06, z, Math.abs(x) > 1 && !z ? 90 : 0]); // prettier-ignore
   P.copies('boundary stones', { near: 60, close: 10, solid: true }, (g) => sema(g, 1.0, { mat: 'steel', colour: SILVER, o: { age: 0.2, glow: 1 } }), bounds); // prettier-ignore
   // ---- the older hall beside it ----
-  P.part(
-    'old hall',
-    { near: 160, close: 16 },
-    (g) =>
-    g.at(10.2, P.ground(10.2, 5.6) + 0.02, 5.6, 0, 1, (g) => hall(g, { style: 'lanna', w: 7.2, l: 16, floor: 0.6, wall: 3.0, bays: 5, porch: [1, 0], aisles: 0, front: 1, steps: 2 })), // prettier-ignore
-  );
-  P.part('court', { near: 120, solid: false }, (g) => P.paving(g, COURT, { mat: 'slabs', colour: 0xb4b0a8, ink: { age: 0.45 }, lift: 0.05 })); // prettier-ignore
+  P.part('old hall', { near: 160, close: 16 }, (g) => {
+    // the coloured light is meant for the silver: this one has the warm lamps at its door and windows alone
+    const ink = g.ink;
+    g.ink = (m, c, o) => ink.call(g, m, c, { ...o, glow: 0 });
+    g.at(10.2, P.ground(10.2, 5.6) + 0.02, 5.6, 0, 1, (g) => hall(g, { style: 'lanna', w: 7.2, l: 16, floor: 0.6, wall: 3.0, bays: 5, porch: [1, 0], aisles: 0, front: 1, steps: 2 })); // prettier-ignore
+    delete g.ink;
+  });
+  P.part('court', { near: 120, close: 40, solid: false }, (g) => {
+    const lay = (plan, glow = 0) =>
+      P.paving(g, plan, { mat: 'slabs', colour: 0xb4b0a8, ink: { age: 0.45, glow }, lift: 0.05, y: Y - 0.02 });
+    COURT.forEach((plan) => lay(plan));
+    const [x0, z0, x1, z1] = LIT, d = g.fine ? 0.8 : 4; // prettier-ignore
+    for (let x = x0; x < x1 - 0.01; x += d)
+      for (let z = z0; z < z1 - 0.01; z += d) {
+        const a = Math.max(0, 1 - off(x + d / 2, z + d / 2) / 8);
+        lay([[x, z], [x + d, z], [x + d, z + d], [x, z + d]], a); // prettier-ignore
+      }
+  });
   lights(P, Y);
   life(P);
 }
@@ -60,11 +80,12 @@ function lights(P, Y) {
   for (const [x, z] of [[-6.6, 7], [-6.6, -6], [5.6, 11.6], [-2.6, 12.6]]) P.lamp(x, Y + 0.5, z, 0.4, 0xc4c0ff, { spark: false }); // prettier-ignore
   P.lamp(0, Y + 3.6, 5, 0.6, 0xffc070, { spark: false }); // gold, from within
   P.lamp(10.2, Y + 3, 14.4, 0.6, 0xffb868, { spark: false });
+  for (const z of [1, 9]) P.lamp(6, Y + 2.6, z, 0.35, 0xffb868, { spark: false });
   const mix = (t) => {
     const s = (((t / 15) % 5) + 5) % 5, i = Math.floor(s), k = Math.min(1, Math.max(0, (s - i - 0.4) / 0.6)), q = k * k * (3 - 2 * k); // prettier-ignore
     return HUES[i].map((a, j) => a + (HUES[(i + 1) % 5][j] - a) * q);
   };
-  P.flood(0xa070ff, 5, 11);
+  P.flood(0xa070ff, 5, 11, 0, { under: 0.4 });
   // (the page plays P.flood() back once only, so what changes is written where the shaders read it)
   P.tick((dt, eye, time) => P.look.u.uFlood.value.set(...mix(time).map((v) => v * 4.5), 11));
 }
