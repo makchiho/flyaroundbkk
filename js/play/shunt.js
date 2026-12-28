@@ -45,6 +45,7 @@ const O = { x: 0, z: 0, a: 0, hl: 0, hw: 0 },
 /** one step of a stand that has been hit. W: { push, ground, solids, shove(box, h), tell(x, y, z, speed, mass, into) }. -> does it still move? */
 export function slide(s, dt, W) {
   const { S } = s;
+  s.loud = max(0, (s.loud || 0) - dt);
   if (s.down) tumble(s, dt, W);
   let v = hypot(s.vx, s.vz);
   if (v < 0.05 && abs(s.va) < 0.05) {
@@ -100,7 +101,7 @@ function wall(s, W) {
       s.vz += nz * into * 1.15;
       s.va += (-sin(s.a) * u * nx - cos(s.a) * u * nz) * into * 0.25; // the end that struck is held back
       s.va = max(-4.5, min(4.5, s.va * 0.8));
-      if (into > 2) W.tell(px - nx * r, s.y + 0.5, pz - nz * r, into, S.mass, 'wall');
+      if (into > 2 && !s.loud) ((s.loud = 0.4), W.tell(px - nx * r, s.y + 0.5, pz - nz * r, into, S.mass, 'wall'));
     }
   }
 }
@@ -126,7 +127,7 @@ function others(s, W) {
     s.vz += (c.nz * j) / M;
     if (into > 0.5) {
       W.shove(b, { jx: -c.nx * j, jz: -c.nz * j, x: c.x, z: c.z, dx: 0, dz: 0, hard: into });
-      if (into > 1.5) W.tell(c.x, s.y + 0.5, c.z, into, min(m, M), b.ride && SPECS[b.ride.id]?.two ? 'bike' : 'car');
+      if (into > 1.5 && !s.loud) ((s.loud = 0.4), W.tell(c.x, s.y + 0.5, c.z, into, min(m, M), b.ride && SPECS[b.ride.id]?.two ? 'bike' : 'car'));
     }
   }
 }

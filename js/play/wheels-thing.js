@@ -151,7 +151,8 @@ export class Thing {
       const c = boxes(this, o);
       if (!c) continue;
       const Q = [c.x, mix(y, b.p[1], 0.9), c.z],
-        m = o.m || 1e9,
+        // the pedal down against it for a moment: then it is pushed out of the way, whatever it weighs
+        m = (o.m || 1e9) * ((this.press || 0) > 0.5 && o.m < 1e5 ? 0.3 : 1),
         // the traffic never moves whoever stands: only what one drives into it oneself counts, and otherwise it is the other that gives way
         soft = o.soft,
         mine = -(b.v[0] * c.nx + b.v[2] * c.nz),
@@ -170,6 +171,11 @@ export class Thing {
           [(o.vx || 0) - c.nx * less, 0, (o.vz || 0) - c.nz * less],
           m,
         );
+      if (mine > -0.2) {
+        (this.wall ??= [0, 0, 0])[0] = c.nx;
+        this.wall[1] = c.nz;
+        this.wall[2] = 0.15;
+      }
       const share = idle ? 0 : m / (m + S.mass);
       b.p[0] += c.nx * c.d * share;
       b.p[2] += c.nz * c.d * share;
@@ -183,7 +189,7 @@ export class Thing {
         dx: -c.nx * c.d * (1 - share),
         dz: -c.nz * c.d * (1 - share),
       });
-      if (glance > 0.3 && hard > 0.3 && m > S.mass * 0.5) this.swing(c.nx, c.nz, glance);
+      if (glance > 0.3 && (hard > 0.3 || this.press > 0.5) && m > S.mass * 0.3) this.swing(c.nx, c.nz, glance);
       if (hard > 0.6) this.tell('bump', hard * (m < 100 ? 0.3 : 1), Q, 'car');
       if (S.two && hard * (1 - glance) > S.two.falls && m > 100) this.fall(hard);
     }
