@@ -4,6 +4,7 @@ import { dragonJar } from '../../th/jar-landing/jar.js';
 import { drum } from '../../th/kit/parts.js';
 import { boat } from '../../th/kit/town.js';
 import { cabbage } from '../../th/kit/cabbage.js';
+import { bowwave } from '../../th/kolae-yard/boat.js';
 const { sin, cos, PI, max, min, hypot, sqrt } = Math;
 const noise = (i) => (((sin(i * 127.1 + 11.7) * 43758.5453) % 1) + 1) % 1;
 export const FLOOR = 0.72;
@@ -27,6 +28,7 @@ function classboat(g, colour) {
   g.ink('metal', 0x5a6064, { age: 0.4 }).box(0, 0.42, -2.75, 0.3, 0.3, 0.44).ink('steel', 0x8a8e90).tube([[0, 0.62, -2.9, 0.026], [0, -0.3, -5.1, 0.02]], 6).tube([[0.02, 0.66, -2.6, 0.016], [0.1, 0.74, -1.5, 0.014]], 5); // prettier-ignore
 }
 export const LOADS = {
+  bowwave, // the last line on the last boat of Sai Buri
   cabbage(g) {
     heap(0.135, 5, (x, y, z, i) => {
       g.push().move(x, y, z);
