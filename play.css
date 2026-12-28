@@ -1882,7 +1882,8 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 }
 /* the other words at the foot of the picture stand down meanwhile */
 /* one thing to read at a time: the keys wait for a passing word, and nothing lies over the pan while something is cooked */
-#hud:has(.h-line.on) > .h-keys,
+/* (in the first minute the line says where to and the keys under it how) */
+#hud:not(.first):has(.h-line.on) > .h-keys,
 #hud:has(.h-keys.on) > .h-road,
 #hud:has(.h-beat.on) > :is(.h-ask, .h-line, .h-keys, .h-road, .h-caption, .h-mini) {
   opacity: 0;

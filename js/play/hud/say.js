@@ -45,6 +45,8 @@ export const WORDS = {
   use: ['Use', 'ใช้'],
   // hints
   mouse: ['Mouse', 'เมาส์'],
+  stick_l: ['Left stick', 'แท่งซ้าย'],
+  stick_r: ['Right stick', 'แท่งขวา'],
   space: ['Space', 'Space'],
   first_walk: ['Walk to the tuk-tuk', 'เดินไปที่ตุ๊กตุ๊ก'],
   first_drive: ['Drive the tuk-tuk', 'ลองขับตุ๊กตุ๊ก'],
