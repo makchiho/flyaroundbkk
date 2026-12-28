@@ -13,7 +13,9 @@ const STEP = 12, // metres between points
   MOST = 150, // turns of evening out at most
   JOIN = 0.35, // ends this close are one junction
   CLEAR = 3, // how high a bridge stands above the water at least
-  DAM = 0.35; // and a road that has none
+  DAM = 0.35, // and a road that has none
+  RAMP = 0.1, // how steep it goes up to that
+  ROUND = [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]]; // prettier-ignore
 export const BRIDGE = 16,
   TUNNEL = 32,
   TRACK = 64;
@@ -106,7 +108,14 @@ export function beds(lines, { at, raw = at, water = () => null, box, pins = [], 
     return i;
   };
   // both tiles know the ground there, and what a bridge makes of it
-  const tops = knots.map(([e, n, over, rise]) => Math.max(at(e, n), over ? (water(e, n) ?? -1e9) + CLEAR : -1e9) + rise),
+  const beside = (e, n) => ROUND.reduce((h, [a, b]) => Math.max(h, water(e + a, n + b) ?? -1e9), -1e9),
+    tops = knots.map(([e, n, over, rise, , ramps = []]) => {
+      const end = (a, b) => Math.max(at(a, b), (water(a, b) ?? -1e9) + CLEAR);
+      return ramps.reduce(
+        (h, [a, b, way]) => Math.max(h, Math.min(end(a, b), at(e, n) + end(a, b) - at(a, b)) - RAMP * way),
+        (over ? end(e, n) : Math.max(at(e, n), beside(e, n) + DAM)) + rise,
+      );
+    }),
     all = guests.length ? lines.concat(guests) : lines;
   if (knots.length) pins = [...pins, ...knots.flatMap(([e, n, , , touch], i) => (touch ? [[e, n, tops[i], 2, 3]] : []))];
   for (const L of all) {
@@ -212,8 +221,29 @@ export function beds(lines, { at, raw = at, water = () => null, box, pins = [], 
     for (let i = 0; i < count; i++) if (!fixed[i]) V[i] = keep(i, V[i]);
   }
   // where the map leads a road through water without a bridge it lies on a low dam
+  // (beside it counts as well, or it lies lower than the lake and half of it is wet; in all directions alike, for the next square must find the same)
+  const high = new Uint8Array(count); // 1: the road comes up to here
   for (const L of all)
-    if (!(L.f & BRIDGE) && L.c < 7) for (const i of L.n) V[i] = Math.max(V[i], (water(E[i], N[i]) ?? -1e9) + DAM);
+    if (!(L.f & BRIDGE) && L.c < 7)
+      for (const i of L.n) {
+        const w = beside(E[i], N[i]) + DAM;
+        if (w > V[i]) ((V[i] = w), (high[i] = 1));
+      }
+  // and up to it leads a ramp, as to a bridge from next door. What is handed on is how high above the ground, or a mountain road became a wall
+  if (knots.length) for (let i = 0; i < held.length; i += 2) high[held[i]] = 1;
+  const lift = V.map((v, i) => (high[i] ? Math.max(0, v - low[i]) : 0));
+  for (let turn = 0, more = lift.some((v) => v > 0.3); more && turn < 40; turn++) {
+    more = false;
+    for (let k = 0; k < links.length; k++) {
+      const q = links[k ^ 1],
+        y = lift[links[k]] - RAMP * apart[k >> 1];
+      if (y > lift[q] + 0.01 && !fixed[q]) {
+        lift[q] = y;
+        V[q] = Math.max(V[q], low[q] + y);
+        more = true;
+      }
+    }
+  }
   for (const L of lines) {
     const n = L.n.length,
       g = (L.g = new Float32Array(n));

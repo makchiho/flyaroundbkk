@@ -6,7 +6,7 @@ import { Things } from './things.js';
 const { abs, cos, hypot, max, min, sin, PI } = Math,
   ANY = [255, 255, 255, 255], // takes the colour of whoever wears it
   BAND = [92, 62, 38, 0],
-  SKULL = [0.1, 0.097, 0.13]; // what the hair is pressed into under a hat, half its size; drawn.js does it
+  SKULL = [0.1, 0.097, 0.098]; // what the hair is pressed into under a hat, half its size, lower than the lowest crown; drawn.js does it
 /** where a hat sits on each figure (model.js): height of its band and how far before the axis, in a body of 1.72 m */
 export const HEADS = { shirt: [1.622, -0.022], blossom: [1.622, -0.022], office: [1.63, 0.018], uncle: [1.643, -0.006], blouse: [1.622, -0.006], athlete: [1.618, -0.014], granny: [1.61, -0.026] }; // prettier-ignore
 export const PRESS = `const vec3 SKULL = vec3(${SKULL.join(', ')});
@@ -155,6 +155,7 @@ export class Extras {
       most,
       Object.fromEntries(Object.entries(HATS).map(([k, h]) => [k, () => hat(h)])),
       'folk hats and bags',
+      true,
     );
     this.of = [];
   }

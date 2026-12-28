@@ -56,6 +56,17 @@ if (isMainThread) {
       await b((g) => g.online.asks.answer(true));
       await until(a, (g) => g.S.E > 880, 'to be there');
       console.log('ok   only rooms; may I come: no, not again, yes');
+      // both press the same word and arrive at the same spot: one steps aside, the other stays
+      for (const p of two) await p((g) => (g.go({ mode: 'foot', E: 300, N: 40, yaw: 0, v: 0 }), g.play.tell('place', g.play.me)));
+      const gap = async () => {
+        const [p, q] = await Promise.all(two.map((x) => x((g) => [g.S.E, g.S.N])));
+        return Math.hypot(p[0] - q[0], p[1] - q[1]);
+      };
+      for (const t = Date.now(); Date.now() - t < 5000 && (await gap()) < 1; ) await sleep(100);
+      await sleep(1500);
+      assert((await gap()) > 1 && (await gap()) < 1.6, 'one in the other: ' + (await gap()));
+      assert((await Promise.all(two.map((x) => x((g) => g.S.E === 300)))).filter(Boolean).length === 1, 'both have moved, or none');
+      console.log('ok   two who arrive at one spot stand beside each other');
       // hidden: remembered on the device, not only in the tab
       await b((g) => g.online.hide(g.online.near[0].id));
       await until(a, (g) => g.online.near.length === 0, 'to be hidden');

@@ -22,6 +22,7 @@ import { t, own, onTongue, dress } from './say.js';
 import { el, day } from './panes.js';
 import * as todo from './todo.js';
 import { together, wardrobe, stories, departures } from './rooms.js';
+import { question } from './question.js';
 const body = document.body.classList;
 export let open = null; // 'map' | 'menu' | 'photo'
 /** h = { me, S, ctx, hud } from index.js */
@@ -234,6 +235,10 @@ export function panels({ me, S, ctx, hud }) {
     over('menu');
     m.show(w);
   };
+  question(
+    () => open === 'menu' || open === 'map',
+    () => (open === 'menu' ? m.hide() : shutMap()),
+  );
   const showPhoto = () => {
     if (open || !E.renderer) return;
     cam ||= photo(ctx, { where: () => hud.place, done: back, taken: todo.taken });

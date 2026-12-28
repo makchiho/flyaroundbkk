@@ -3663,3 +3663,50 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
     text-overflow: ellipsis;
   }
 }
+/* a window that is not wide: the name of a place stands under the next turning, not in it */
+@media (max-width: 1400px) {
+  #hud:not([data-hand='touch']):has(.h-turn.on) > .h-caption {
+    top: calc(var(--t) + 104px);
+  }
+}
+/* a tablet, and any larger picture with thumbs: the task stands beside the menu and the camera, as on a phone on its side */
+@media (min-width: 600px) and (min-height: 481px) {
+  #hud[data-hand='touch'] .h-task {
+    top: var(--t);
+    right: calc(var(--r) + 56px);
+  }
+}
+@media (min-width: 600px) and (min-height: 481px) and (max-width: 900px) {
+  #hud[data-hand='touch'] .h-task {
+    top: calc(var(--t) + 104px);
+    right: var(--r);
+  }
+}
+/* what a friend asks while the menu or the map is open (js/play/hud/question.js) */
+.asked {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(var(--b) + 6px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px 22px;
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: rgba(12, 16, 22, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 17px;
+}
+.asked[hidden] {
+  display: none;
+}
+.asked p {
+  margin: 0;
+}
+.asked button {
+  min-height: 44px;
+  min-width: 44px;
+}

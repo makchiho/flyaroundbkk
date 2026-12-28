@@ -44,7 +44,14 @@ Played and good: start screen, first step, getting in, driving to the first sigh
 | Flying | The hint spoke of the mouse, Space and E | 2 | Mended: "The left stick steers, A climbs, X lands." Seen |
 | Flying, Start | Threw one out to the start screen | 2 | Mended: the menu. Same test, not seen |
 
-Played and good: steering, landing, walking, menu and back.
+Played and good: steering, landing, walking, menu and back; on the scooter gas, steering, brake, falling off, "X Get on".
+
+## Together (two pages on one machine, a computer and a phone, with the game's server beside them)
+
+| Played | What was wrong | How bad | Now |
+|---|---|---|---|
+| Menu, Together, Play together, Make a room, Send the link; the other opens it, says yes, asks to come, is let in | A friend's question was not to be seen while the menu or the map was open, and that is where one is who has just sent the link: it ran out unanswered | 1 | Mended: it is asked on top of them. Seen in the menu, answered yes, the friend came; seen over the map. Tests: `firsttouch.mjs`, asked; `together.mjs` |
+| The page Together | "1 other players", "0 other players" | 3 | Mended. "One other player" seen |
 
 ## When something goes wrong
 
@@ -59,7 +66,9 @@ Played and good: steering, landing, walking, menu and back.
 | Coach to Ayutthaya from the menu | Black for ten seconds and more without a word | 2 | Mended: "Loading" after two seconds. Seen |
 | Something goes wrong in a story (too late, seen, lost, over the edge) | Nothing was said at all, one was simply put back; only what was spilled, and steps with words of their own, had any | 1 | Mended (js/play/missions/engine.js). Seen, "too late" only. Test: `oops.mjs` |
 | The same, the words | Lay over the task and the goal's mark | 3 | Mended: they stand alone. Seen |
-| Marks of goals | Lay over the task, the small map, the round buttons and the pink one (three players) | 2 | Mended: a mark moves to the nearest free place. Seen on foot, both ways round; test `labels.mjs`. Not seen at the wheel |
+| Marks of goals | Lay over the task, the small map, the round buttons and the pink one (three players) | 2 | Mended: a mark moves to the nearest free place. Where the edge is full of buttons (a phone on its side, driving) it moves inwards. Seen on foot and at the wheel, both ways round; test `labels.mjs` |
+| Tablet, driving in a story | The task lay on the camera button, upright on the next turning | 2 | Mended. Seen at 1024x768, 820x1180, 744x1133 |
+| Window up to 1400 wide, name of a place | Ran into the next turning | 2 | Mended: it stands under it. Seen with a name and a turning put there by hand |
 | Another tab for a minute, in a story | - | - | Good |
 | After a scene | The stamp held one picture up for 162 ms (measured by `frames`) | 3 | Changed, not measured again |
 | Reload in the first minute | Leads to the start screen, all works | - | Good |
@@ -68,4 +77,4 @@ Played and good: steering, landing, walking, menu and back.
 
 ## Not played yet
 
-A train and a boat (the coach was), tilt, one thumb, driving with a gamepad, a slow network.
+A train and a boat (the coach was), tilt, one thumb, a slow network.

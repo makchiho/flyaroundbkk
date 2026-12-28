@@ -33,6 +33,12 @@ for (const [w, h] of [
     { left: w - 140, right: w - 14, top: 139, bottom: 182 }, // the task
     { left: w - 100, right: w - 14, top: h * 0.54, bottom: h * 0.54 + 50 }, // the button that says what one can do
     { left: w - 88, right: w - 14, top: h - 134, bottom: h - 22 }, // gas
+    ...(h < 400
+      ? [
+          { left: w - 45, right: w - 15, top: 62, bottom: 98 },
+          { left: w - 78, right: w - 24, top: 148, bottom: 202 },
+        ]
+      : []), // on its side: the edge is full
   ];
   for (let x = 0; x <= w; x += 13)
     for (let y = 80; y <= h - 40; y += 11) {

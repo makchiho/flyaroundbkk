@@ -12,7 +12,7 @@ def js(c):
     j=o.find(': ',60); 
     try: return json.loads(o[o.index(': ',min(70,len(c)))+2:o.rfind(' (')])
     except Exception: return o[:400]
-SET='''const {play}=await import(new URL('js/play/index.js',document.baseURI).href); window.play=play; const F=await import(new URL('js/land/frame.js',document.baseURI).href);
+SET='''const {play}=await import(new URL('js/play/index.js',document.baseURI).href); window.play=play; window.D??=await import(new URL('js/play/drive.js',document.baseURI).href); const F=await import(new URL('js/land/frame.js',document.baseURI).href);
  const [x,z]=F.fromLonLat?F.fromLonLat(%s):[%s]; if(play.mode==='drive'){play.enter('foot',{x,z});} await new Promise(r=>setTimeout(r,0)); play.enter('drive',{ride:'%s',x:%s,z:%s,sudden:true}); window.LOG={jump:[],hang:[],person:0,crash:0,knock:0,bump:0,flung:0,dist:0,top:0}; if(!window.LON){window.LON=true;
  play.on('knock',e=>{LOG.knock++; if(e.what==='person')LOG.person++}); play.on('crash',()=>LOG.crash++); play.on('bump',()=>LOG.bump++);
  let was=null,stand=0,n=0; const old=window.EACH; window.EACH=()=>{ old?.(); const m=play.me; const L=window.LOG; if(!L)return; n++; if(was){const d=Math.hypot(m.x-was[0],m.z-was[1]); if(d>4&&play.mode==='drive'&&was[2]==='drive')L.jump.push([+(n/60).toFixed(1),+d.toFixed(1),was.slice(0,2).map(v=>+v.toFixed(1)).join(),window.WHY,JSON.stringify(window.INP)]); else L.dist+=d; if(was[2]==='drive'&&play.mode==='foot'&&play.body.mode==='down')L.flung++;
@@ -56,7 +56,9 @@ while t<secs:
     o=do(*c); t+=d
     if 'PAGEERROR' in o or 'CONSOLE' in o: print('\n!!',[l for l in o.split('\n') if 'ERROR' in l or 'CONSOLE' in l][:3])
     if 'foot/' in o.strip().split('\n')[-1] and '/down' not in o:
-        do(*keys(set()),'run 3.5'); r=do("js play.act('use'); return 1",'run 2.5') if phone else do('tap KeyE','run 2.5'); t+=6
+        do(*(['lift'] if phone else keys(set())),'run 3.5'); t+=6
+        b=js("const b=document.querySelector('.pads .use'), r=b&&b.checkVisibility()&&b.getBoundingClientRect(); return r?[Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]:[]") if phone else 0
+        r=do(*(['finger 1 %d %d'%tuple(b),'run .1','lift'] if b and len(b)==2 else [] if phone else ['tap KeyE']),'run 2.5')
         if 'foot/' in r.strip().split('\n')[-1]: js("play.enter('drive',{ride:'%s',x:play.me.x,z:play.me.z,sudden:true}); return 1"%vid); do('run 2')
 do(*(['lift'] if phone else keys(set())+['run 0.1']))
 r=js('const L=LOG; L.dist=Math.round(L.dist); return L'); print(json.dumps(r))
