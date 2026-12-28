@@ -227,8 +227,18 @@ function add(lane, p, i, fit = outfit(lane.way.c, lane.moto, false, mix(lane.way
   cars.add(v);
   return v;
 }
+// Straight on from as many lanes into as many over a short piece, as where a soi joins: everybody stays in lane. Looking for the emptier one, as below,
+// both lanes would choose the same: on five metres one car is a full street
+function keep(from, to, turn) {
+  if (to.len > 40 || Math.abs(turn) > 0.6) return null;
+  const a = from.way.lanes.filter((l) => l.moto === from.moto),
+    b = to.lanes.filter((l) => l.moto === from.moto);
+  return a.length === b.length ? b[a.indexOf(from)] : null;
+}
 // keep the next few ways decided, so drivers can look past a junction
 function pickLane(v) {
+  const same = keep(v.lane, v.path[0].way, v.path[0].turn);
+  if (same) return ((same.turn = v.path[0].turn), same);
   const n = v.path[0],
     w = n.way,
     L = w.lanes.filter((l) => l.moto === n.moto);
@@ -270,6 +280,7 @@ function route(v) {
     const L = c.w.lanes.filter((l) => l.moto === !!v.lane.moto);
     let l;
     if (!L.length) l = c.w.lanes[0];
+    else if ((l = keep(last, c.w, c.turn))) void 0;
     else if (c.turn * KEEP > 0.6)
       l = L[0]; // turns to the near side hug the kerb, the others take the inside
     else if (c.turn * KEEP < -0.6) l = L[L.length - 1];
@@ -683,13 +694,28 @@ function halt(w) {
       if (m < best) ((best = m), (p = d));
     }
     // two shelters side by side are one stop, and the bus goes up to the one in front
-    if (p > 6 && p < w.len - 6 && (!w.halt || p > w.halt.p)) w.halt = { lane: l, p: p + 2.5, last: w.halt?.last ?? -99 };
+    if (p > 6 && p < w.len - 6 && (!w.halt || p > w.halt.p)) {
+      // E, N, a: the shelter and which way the road runs there
+      const a = at(w, p, l.o, near)[3];
+      w.halt = {
+        lane: l,
+        p: p + 2.5,
+        last: w.halt?.last ?? -99,
+        E: s.x,
+        N: s.y,
+        a,
+        key: Math.round(s.x) + '_' + Math.round(s.y),
+      };
+    }
   }
   return w.halt;
 }
-/** metres to where it stops for those who wait there; 1e3: goes by. Opens and shuts its doors (v.doors), which others may show and sound */
+/** the stops on the streets that are simulated */
+export const halts = () => (stops.length ? live.map(halt).filter(Boolean) : []);
+/** metres to where it stops for those who wait there; 1e3: goes by. Opens and shuts its doors (v.doors, and v.ajar from 0 to 1 how far; v.stop: where), which others may show and sound */
 function calls(v, w, dt) {
   const h = halt(w);
+  v.ajar = Math.max(0, Math.min(1, (v.ajar || 0) + (v.doors ? dt / 0.9 : -dt / 1.1)));
   v.doors = false;
   if (
     !h ||
@@ -707,9 +733,10 @@ function calls(v, w, dt) {
   if (v.v < 0.1 && (s < 2.5 || v.stood)) {
     const stay = 10 + ((v.sd * 91.3) % 1) * 5;
     v.stood = (v.stood || 0) + dt;
+    v.stop = h;
     v.doors = v.stood > MOTION[0] && v.stood < MOTION[0] + stay;
     h.last = clock;
-    if (v.stood > MOTION[0] + stay + MOTION[1]) ((v.called = h), (v.stood = 0), (v.due = false));
+    if (v.stood > MOTION[0] + stay + MOTION[1]) ((v.called = h), (v.stood = 0), (v.due = v.served = false));
   }
   return Math.max(s, 0.02);
 }
@@ -1059,8 +1086,9 @@ export const crawl = [];
 // out in the country roads are far emptier than between houses (128: no lamps, 8: not even asphalt)
 const EMPTY = (e) => (e.f & 8 ? 0.06 : e.f & 128 ? (e.c < 1.5 ? 0.45 : e.c < 2.5 ? 0.3 : 0.15) : 1);
 // For somebody new here (on, set by js/play/around.js) the queues at the lights round about stay short: one red light at most before the first corner
-export const calm = { on: false };
-const short = (w) => (calm.on && w.sig && middle && Math.hypot(w.sig.x - middle.x, w.sig.y - middle.y) < 160 ? 0.07 : 1);
+// r: how far off such a light may be, further for whoever drives up to it than for whoever is on foot beside it
+export const calm = { on: false, r: 160 };
+const short = (w) => (calm.on && w.sig && middle && Math.hypot(w.sig.x - middle.x, w.sig.y - middle.y) < calm.r ? 0.07 : 1);
 const thick = (w) =>
   short(w) *
   (w.thick ??=
