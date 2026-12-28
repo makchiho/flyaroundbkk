@@ -2,6 +2,17 @@
 // in the page, before anything else
 const before = () => {
   const R = (window.__fast = { on: false, still: true, frames: [], long: [], steer: null, tris: 0, calls: 0, bits: 0 });
+  // how fast this machine is just now: the same sum, the best of five. It is not alone here, and was twice as slow an hour later
+  window.__pace = () => {
+    let pace = 1e9;
+    for (let k = 0; k < 5; k++) {
+      const t = performance.now();
+      let x = 0;
+      for (let q = 0; q < 4e6; q++) x = (x * 1.0000001 + q) % 1e6;
+      pace = Math.min(pace, performance.now() - t + (x < 0 ? 1 : 0));
+    }
+    return pace;
+  };
   const count = (n, mode, times = 1) => {
     R.tris += (mode === 4 ? n / 3 : mode === 5 || mode === 6 ? n - 2 : 0) * times;
     R.calls++;
@@ -127,4 +138,84 @@ function told(profile, from, to, most) {
   return { sum, own: top(own), all: top(all) };
 }
 
-module.exports = { before, told };
+// in the page, before anything else: what goes to the card, how long that took, and who sent it
+const card = () => {
+  const N = (window.__card = { on: false, all: [] }),
+    G = WebGL2RenderingContext.prototype;
+  // the first line of the way here that is not three.js itself
+  const whose = () => {
+    const was = Error.stackTraceLimit;
+    Error.stackTraceLimit = 40;
+    const L = new Error().stack.split('\n').slice(3);
+    Error.stackTraceLimit = was;
+    const own = L.filter((l) => !/three|fast|<anonymous>:|eval/.test(l)).slice(0, 3);
+    return own.map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\/[^/]*\//, '').replace(/\?[^:]*/, '')).join(' < '); // prettier-ignore
+  };
+  const watch = (name, kind, size) => {
+    const was = G[name];
+    if (!was) return;
+    G[name] = function (...a) {
+      if (!N.on) return was.apply(this, a);
+      const t = performance.now(),
+        r = was.apply(this, a),
+        ms = performance.now() - t,
+        bytes = size ? size(a) : 0;
+      if (kind !== 'wait' ? kind === 'link' || ms > 1 || bytes > 2e5 : ms > 0.3) {
+        // of a picture: how large, and which of the drawing's uniforms it is, as far as one can tell
+        const o = a.find((v) => v && typeof v === 'object' && v.width),
+          n = o
+            ? [o.width, o.height, o.constructor.name]
+            : a.filter((v) => typeof v === 'number' && v > 7 && v < 5000).slice(0, 3);
+        N.all.push({ t, kind, ms, bytes, by: (kind === 'texture' ? n.join('x') + ' ' : '') + whose() });
+      } else N.all.push({ t, kind, ms, bytes });
+      return r;
+    };
+  };
+  const data = (a) => {
+    for (let i = a.length - 1; i > 1; i--) {
+      const v = a[i];
+      if (ArrayBuffer.isView(v)) return v.byteLength;
+      if (v && typeof v === 'object' && v.width) return v.width * v.height * 4;
+    }
+    return a[1]?.byteLength ?? (typeof a[1] === 'number' ? 0 : 0);
+  };
+  for (const n of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'compressedTexImage2D', 'compressedTexSubImage2D', 'compressedTexSubImage3D']) watch(n, 'texture', data); // prettier-ignore
+  watch('bufferData', 'buffer', (a) => a[1]?.byteLength ?? 0);
+  watch('bufferSubData', 'buffer', (a) => (a[4] ? a[4] * (a[2].BYTES_PER_ELEMENT ?? 1) : (a[2]?.byteLength ?? 0)));
+  watch('linkProgram', 'link');
+  for (const n of ['getProgramParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getActiveUniform', 'getActiveAttrib', 'getUniformLocation', 'getAttribLocation', 'getShaderParameter']) watch(n, 'wait'); // prettier-ignore
+};
+
+/** A picture's own time: waiting for a shader is this browser's, which has no KHR_parallel_shader_compile. r: { frames, card } */
+function owned(r) {
+  for (const f of r.frames) {
+    f.sent = r.card.filter((q) => q.t >= f.at && q.t < f.at + f.ms);
+    f.wait = f.sent.reduce((a, q) => a + (q.kind === 'wait' ? q.ms : 0), 0);
+    f.own = f.ms - f.wait;
+  }
+}
+/** The n worst pictures over 16.7 ms, whose work they were and what went to the card in them. r: { a, frames }, a function __mark ran at a in the page */
+function worst(profile, r, n) {
+  const mark = new Set(profile.nodes.filter((n) => n.callFrame.functionName === '__mark').map((n) => n.id));
+  let t = profile.startTime,
+    zero = null;
+  profile.samples.forEach((id, i) => ((t += profile.timeDeltas[i]), mark.has(id) && (zero ??= t)));
+  const clock = (v) => zero + (v - r.a) * 1000;
+  return r.frames
+    .filter((f) => f.own > 16.7)
+    .sort((a, b) => b.own - a.own)
+    .slice(0, n)
+    .map((f) => {
+      const q = zero === null ? { all: [], own: [] } : told(profile, clock(f.at), clock(f.at + f.ms), 40),
+        by = f.sent.filter((e) => e.by && (e.kind !== 'wait' || e.ms > 2)).sort((a, b) => b.ms + b.bytes / 1e6 - a.ms - a.bytes / 1e6).slice(0, 4); // prettier-ignore
+      return { s: +((f.at - r.a) / 1000).toFixed(1), ms: +f.own.toFixed(0), cut: !!f.cut, all: q.all.filter(([, v]) => v > 0.18 * f.ms).map(([k, v]) => `${k} ${v.toFixed(0)}`), own: q.own.slice(0, 5).map(([k, v]) => `${k} ${v.toFixed(0)}`), sent: by.map((e) => `${e.kind} ${(e.bytes / 1e6).toFixed(1)} MB ${e.ms.toFixed(0)} ms ${e.by}`) }; // prettier-ignore
+    });
+}
+function tell(list) {
+  for (const w of list) {
+    console.log(`      ${w.ms} ms at ${w.s} s${w.cut ? ' (cut)' : ''}: ${w.all.join(' > ')} | itself: ${w.own.join(', ')}`);
+    for (const e of w.sent) console.log('         ' + e);
+  }
+}
+
+module.exports = { before, card, told, owned, worst, tell };

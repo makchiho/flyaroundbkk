@@ -9,7 +9,7 @@
 // KHR_parallel_shader_compile: it is taken off a picture's time and told apart.
 const fs = require('fs'),
   { chromium, devices } = require('playwright'),
-  { before, told } = require('./common.cjs');
+  { before, card, owned, worst, tell } = require('./common.cjs');
 const args = process.argv.slice(2),
   opt = (k, d) => {
     const i = args.indexOf('--' + k);
@@ -24,54 +24,6 @@ const ONLY = opt('only', '').split(',').filter(Boolean),
   [url, who = 'desk'] = args;
 const up = (L) => [...L].sort((a, b) => a - b),
   at = (L, q) => (L.length ? L[Math.min(L.length - 1, Math.floor(L.length * q))] : 0);
-
-// in the page, before anything else: what goes to the card, how long that took, and who sent it
-const card = () => {
-  const N = (window.__card = { on: false, all: [] }),
-    G = WebGL2RenderingContext.prototype;
-  // the first line of the way here that is not three.js itself
-  const whose = () => {
-    const was = Error.stackTraceLimit;
-    Error.stackTraceLimit = 40;
-    const L = new Error().stack.split('\n').slice(3);
-    Error.stackTraceLimit = was;
-    const own = L.filter((l) => !/three|scenes\.cjs|<anonymous>:|eval/.test(l)).slice(0, 3);
-    return own.map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\/[^/]*\//, '').replace(/\?[^:]*/, '')).join(' < '); // prettier-ignore
-  };
-  const watch = (name, kind, size) => {
-    const was = G[name];
-    if (!was) return;
-    G[name] = function (...a) {
-      if (!N.on) return was.apply(this, a);
-      const t = performance.now(),
-        r = was.apply(this, a),
-        ms = performance.now() - t,
-        bytes = size ? size(a) : 0;
-      if (kind !== 'wait' ? kind === 'link' || ms > 1 || bytes > 2e5 : ms > 0.3) {
-        // of a picture: how large, and which of the drawing's uniforms it is, as far as one can tell
-        const o = a.find((v) => v && typeof v === 'object' && v.width),
-          n = o
-            ? [o.width, o.height, o.constructor.name]
-            : a.filter((v) => typeof v === 'number' && v > 7 && v < 5000).slice(0, 3);
-        N.all.push({ t, kind, ms, bytes, by: (kind === 'texture' ? n.join('x') + ' ' : '') + whose() });
-      } else N.all.push({ t, kind, ms, bytes });
-      return r;
-    };
-  };
-  const data = (a) => {
-    for (let i = a.length - 1; i > 1; i--) {
-      const v = a[i];
-      if (ArrayBuffer.isView(v)) return v.byteLength;
-      if (v && typeof v === 'object' && v.width) return v.width * v.height * 4;
-    }
-    return a[1]?.byteLength ?? (typeof a[1] === 'number' ? 0 : 0);
-  };
-  for (const n of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'compressedTexImage2D', 'compressedTexSubImage2D', 'compressedTexSubImage3D']) watch(n, 'texture', data); // prettier-ignore
-  watch('bufferData', 'buffer', (a) => a[1]?.byteLength ?? 0);
-  watch('bufferSubData', 'buffer', (a) => (a[4] ? a[4] * (a[2].BYTES_PER_ELEMENT ?? 1) : (a[2]?.byteLength ?? 0)));
-  watch('linkProgram', 'link');
-  for (const n of ['getProgramParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getActiveUniform', 'getActiveAttrib', 'getUniformLocation', 'getAttribLocation', 'getShaderParameter']) watch(n, 'wait'); // prettier-ignore
-};
 
 // in the page: one of them. -> { dark, frames: [{ at, ms, cut }], long, card, wrong }
 const scene = async ({ id, i, line }) => {
@@ -123,14 +75,7 @@ const scene = async ({ id, i, line }) => {
     if (n !== said) ((said = n), (since = now()));
     else if (line && now() - since > line * 1000) ((since = now()), run.say());
   };
-  // how fast this machine is just now: the same sum, the best of five. It is not alone here, and was twice as slow an hour later
-  let pace = 1e9;
-  for (let k = 0; k < 5; k++) {
-    const t = now();
-    let x = 0;
-    for (let q = 0; q < 4e6; q++) x = (x * 1.0000001 + q) % 1e6;
-    pace = Math.min(pace, now() - t + (x < 0 ? 1 : 0));
-  }
+  const pace = window.__pace();
   const a = now();
   (function __mark() {
     while (performance.now() - a < 8);
@@ -207,12 +152,7 @@ const scene = async ({ id, i, line }) => {
       console.log(`${name.padEnd(24)} NOT PLAYED: ${r.wrong}`);
       continue;
     }
-    // waiting for a shader is this browser's own
-    for (const f of r.frames) {
-      f.sent = r.card.filter((q) => q.t >= f.at && q.t < f.at + f.ms);
-      f.wait = f.sent.reduce((a, q) => a + (q.kind === 'wait' ? q.ms : 0), 0);
-      f.own = f.ms - f.wait;
-    }
+    owned(r);
     const still = up(r.frames.filter((f) => !f.cut).map((f) => f.own)),
       cut = up(r.frames.filter((f) => f.cut).map((f) => f.own)),
       sum = (k, v) => r.card.reduce((a, q) => a + (q.kind === k ? v(q) : 0), 0),
@@ -220,25 +160,8 @@ const scene = async ({ id, i, line }) => {
     Object.assign(row, { dark: +r.dark.toFixed(1), pace: +r.pace.toFixed(1), long_: +((r.end - r.a) / 1000).toFixed(1), n: r.frames.length, mid: +at(still, 0.5).toFixed(1), slow: +at(still, 1).toFixed(1), cut: +at(cut, 1).toFixed(1), cuts: r.cuts, over16: r.frames.filter((f) => f.own > 16.7).length, over33: r.frames.filter((f) => f.own > 33.4).length, tasks: long.map((q) => Math.round(q[1])), links: sum('link', () => 1), textures: +(sum('texture', (q) => q.bytes) / 1e6).toFixed(1), buffers: +(sum('buffer', (q) => q.bytes) / 1e6).toFixed(1), wait: +sum('wait', (q) => q.ms).toFixed(0), late: r.late, wrong_: [...new Set(wrong)] }); // prettier-ignore
     console.log(`${name.padEnd(24)} ${String(row.dark).padStart(5)} | ${String(row.n).padStart(4)} | ${row.mid} / ${row.slow} | ${row.cut} | ${row.over16}, ${row.over33} | ${row.tasks.length ? row.tasks.length + ' (' + Math.max(...row.tasks) + ')' : 0} | ${row.links} (${row.wait} ms) | ${row.textures} + ${row.buffers} | ${row.pace}${row.late ? ' | DID NOT END' : ''}`); // prettier-ignore
     for (const w of row.wrong_.slice(0, 5)) console.log('      ! ' + w);
-    // whose work
-    const mark = new Set(profile.nodes.filter((n) => n.callFrame.functionName === '__mark').map((n) => n.id));
-    let t = profile.startTime,
-      zero = null;
-    profile.samples.forEach((id, i) => ((t += profile.timeDeltas[i]), mark.has(id) && (zero ??= t)));
-    const clock = (v) => zero + (v - r.a) * 1000;
-    row.worst = r.frames
-      .filter((f) => f.own > 16.7)
-      .sort((a, b) => b.own - a.own)
-      .slice(0, WORST)
-      .map((f) => {
-        const q = zero === null ? { all: [], own: [] } : told(profile, clock(f.at), clock(f.at + f.ms), 40),
-          by = f.sent.filter((e) => e.by && (e.kind !== 'wait' || e.ms > 2)).sort((a, b) => b.ms + b.bytes / 1e6 - a.ms - a.bytes / 1e6).slice(0, 4); // prettier-ignore
-        return { s: +((f.at - r.a) / 1000).toFixed(1), ms: +f.own.toFixed(0), cut: !!f.cut, all: q.all.filter(([, v]) => v > 0.18 * f.ms).map(([k, v]) => `${k} ${v.toFixed(0)}`), own: q.own.slice(0, 5).map(([k, v]) => `${k} ${v.toFixed(0)}`), sent: by.map((e) => `${e.kind} ${(e.bytes / 1e6).toFixed(1)} MB ${e.ms.toFixed(0)} ms ${e.by}`) }; // prettier-ignore
-      });
-    for (const w of row.worst) {
-      console.log(`      ${w.ms} ms at ${w.s} s${w.cut ? ' (cut)' : ''}: ${w.all.join(' > ')} | itself: ${w.own.join(', ')}`);
-      for (const e of w.sent) console.log('         ' + e);
-    }
+    row.worst = worst(profile, r, WORST);
+    tell(row.worst);
     row.linked = r.card.filter((q) => q.kind === 'link').map((q) => q.by);
     if (OUT) fs.writeFileSync(OUT, JSON.stringify(rows));
   }

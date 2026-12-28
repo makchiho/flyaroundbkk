@@ -1,4 +1,5 @@
-// node tools/dev/fast/ways.mjs : works out the ways of tools/dev/fast/bench.cjs, so that every run takes the same one -> ways.json next to it
+// node tools/dev/fast/ways.mjs : works out the ways of tools/dev/fast/bench.cjs, so that every run takes the same one -> ways.json next to it,
+// and those of moments.cjs -> ways-fast.json
 // { place: { car: [E, N, ...], foot: [E, N, ...] } }, country metres, whole ones
 import { readFile, writeFile } from 'node:fs/promises';
 import { geo } from '../../../js/land/frame.js';
@@ -12,6 +13,9 @@ const WAYS = {
   bangkok: { car: [100.5285, 13.7468, 100.561, 13.7375], foot: [100.5301, 13.7465, 100.5405, 13.7441] }, // Rama I to Asok
   nan: { car: [100.765, 18.764, 100.779, 18.7935], foot: [100.7705, 18.7755, 100.7765, 18.7795] }, // through the old town
   'doi suthep': { car: [98.9445, 18.8085, 98.9216, 18.805], foot: null }, // the road up to the temple; on foot its last kilometre
+  // for moments.cjs, at 150 km/h
+  expressway: { car: [100.556, 13.718, 100.564, 13.848] },
+  motorway: { car: [100.7, 13.729, 101.02, 13.56] }, // out of the city to the east
 };
 const out = {};
 for (const [name, W] of Object.entries(WAYS)) {
@@ -38,4 +42,6 @@ for (const [name, W] of Object.entries(WAYS)) {
     console.log(name, by, Math.round(r.length), 'm', out[name][by].length / 2, 'points', Math.round(r.seconds), 's');
   }
 }
-await writeFile(new URL('ways.json', import.meta.url), JSON.stringify(out) + '\n');
+const { expressway, motorway, ...slow } = out;
+await writeFile(new URL('ways.json', import.meta.url), JSON.stringify(slow) + '\n');
+await writeFile(new URL('ways-fast.json', import.meta.url), JSON.stringify({ expressway, motorway }) + '\n');
