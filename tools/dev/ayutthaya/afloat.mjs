@@ -108,3 +108,9 @@ export async function toward(name) {
   }
   return 'none ' + where();
 }
+/** the timetable is put forward so that a boat comes in at this stop in `s` seconds */
+export function soon(name, s = 30) {
+  const v = line(), t = transit.time(), a = v.arrivals(v.stations.find((q) => q.en.includes(name)), t, 1)[0]; // prettier-ignore
+  v.phase -= a.in - s;
+  return Math.round(a.in) + ' s';
+}
