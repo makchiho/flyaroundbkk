@@ -3617,3 +3617,22 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
     text-overflow: ellipsis;
   }
 }
+/* a window that is not wide: the name of a place stands under the next turning, not in it */
+@media (max-width: 1400px) {
+  #hud:not([data-hand='touch']):has(.h-turn.on) > .h-caption {
+    top: calc(var(--t) + 104px);
+  }
+}
+/* a tablet, and any larger picture with thumbs: the task stands beside the menu and the camera, as on a phone on its side */
+@media (min-width: 600px) and (min-height: 481px) {
+  #hud[data-hand='touch'] .h-task {
+    top: var(--t);
+    right: calc(var(--r) + 56px);
+  }
+}
+@media (min-width: 600px) and (min-height: 481px) and (max-width: 900px) {
+  #hud[data-hand='touch'] .h-task {
+    top: calc(var(--t) + 104px);
+    right: var(--r);
+  }
+}

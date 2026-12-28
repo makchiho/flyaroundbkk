@@ -319,7 +319,7 @@ export const WORDS = {
   hide_them: ['Hide', 'ซ่อน'],
   getting_there: ['Getting there', 'กำลังไป'],
   waits_for: ['Waiting for {what} …', 'กำลังรอ{what}…'],
-  comes_land: ['the land', 'ผืนดิน'],
+  comes_land: ['the ground', 'พื้นดิน'],
   comes_streets: ['streets and houses', 'ถนนและบ้านเรือน'],
   comes_hills: ['fields and hills', 'ทุ่งนาและภูเขา'],
   comes_life: ['trees, stalls, people', 'ต้นไม้ แผงลอย ผู้คน'],
