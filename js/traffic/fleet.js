@@ -89,7 +89,7 @@ function kind(k) {
     }
   };
   // from afar a street is made of these. The better ones a phone gets only when the first of their kind is close enough: most never are. (Computers
-  // build them all behind the loading screen: done after it they cost pictures of 60 ms on the first streets)
+  // build them all behind the loading screen: after it the first streets looked rougher)
   (Q.slim && RARE.has(k) ? unseen : later)(() => {
     build('far', 0);
     o.id = lights.KIND[k];

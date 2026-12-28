@@ -93,15 +93,15 @@ The player at the wheel (`ms.cjs --go drive --under 'step js/play/drive.js'`): 0
 rest of the pose 0.04. Nothing left to gain there but the figure, and `walk` has just done that.
 
 Before the first picture a phone no longer makes the figures of the crowd and ten rare vehicles. Slow phone (`minute.cjs --phone --slow 4`), profile: 1.4 s less work.
-Seconds to the first picture, seven pairs: half a second sooner on average, which is less than two runs of the same page differ. On computers the same thing cost pictures of
-60 ms on the first streets, so there it stays behind the loading screen.
+Seconds to the first picture, seven pairs: half a second sooner on average, which is less than two runs of the same page differ. On computers the slowest hundredth
+of the first streets looked worse with it (60 and 62 ms against 47 and 54, two runs), so there it stays behind the loading screen.
 
 Packed page, driving in Bangkok, before -> after (ms a picture middle / slowest hundredth, tasks over 50 ms):
 
 | | before | after |
 | --- | --- | --- |
-| phone, 20 s | 11.0 / 60, 1; 12.3 / 40, 0; 12.9 / 60, 2 | 12.1 / 57, 3; 11.5 / 39, 0; 11.0 / 54, 1 |
-| computer, 40 s | 17.2 / 157, 25; 16.6 / 320, 14; 13.9 / 67, 5 | 15.1 / 110, 23; 16.8 / 103, 14; 14.9 / 106, 24 |
+| phone, 20 s | 11.0 / 22.6, 1; 12.3 / 23.9, 0; 12.9 / 29.5, 2 | 12.1 / 27.2, 3; 11.5 / 25.4, 0; 11.0 / 28.5, 1 |
+| computer, 40 s | 17.2 / 54.3, 25; 16.6 / 39.0, 14; 13.9 / 32.1, 5 | 15.1 / 44.6, 23; 16.8 / 40.4, 14; 14.9 / 46.1, 24 |
 
 **No gain that could be proven.** (The phone's three were taken before the last change, which touches computers only.) Who it is, 60 s with names, one run: the phone has
 one task over 50 ms (51, shaders being asked for). The computer has 19; of its twelve longest (64 to 113 ms) ten lie in the first four seconds after setting off, one at 7 s,
