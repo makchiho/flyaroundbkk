@@ -422,7 +422,7 @@ function guests(o, N, stem, limbs, seed) {
       let p = P;
       for (let i = 0; i <= parts; i++) {
         const s = i / parts,
-          el = e - droop * s * s,
+          el = e - droop * (look.bend || ((q) => q * q))(s),
           d = [Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)],
           half = W * look.wide(s);
         at.push({ l: add(p, side, -half), r: add(p, side, half), n: unit(add(cross(side, d), UP, 0.25)), s });
@@ -443,10 +443,12 @@ function guests(o, N, stem, limbs, seed) {
           dry: look.dry || 0,
           kind: 10, // a leaf that stays when the crown opens round the eye (js/shade/tree.js)
           rank: 1,
+          extra: look.extra,
         });
       }
     },
-    strap = { wide: (s) => 0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, 0.12 + s * 0.88) ** 0.8) };
+    // a frond of the big ones: narrow at its foot, widest beyond the middle, pointed
+    strap = { wide: (s) => Math.max(0.05, Math.sin(Math.PI * (0.06 + 0.94 * s) ** 1.15)) };
   // on limbs that can carry one, low enough to be looked at and out where nothing hides it; one below the first fork's height at most, none beside another
   const homes = [],
     far = ({ p }) => Math.hypot(p[0] - N[stem].p[0], p[2] - N[stem].p[2]),
@@ -462,21 +464,50 @@ function guests(o, N, stem, limbs, seed) {
       // it sits on the side that looks away from the trunk's axis, and its roots hold on to the bark
       out_ = unit([n.p[0] - N[stem].p[0], 0.9, n.p[2] - N[stem].p[2]]),
       foot = add(n.p, out_, n.r * 0.9),
-      many = 34;
+      leaf = (s, t) => GREEN(t, lerp(-0.17, 0.25, s)), // between two slits of the banana leaf
+      many = 24;
     for (let i = 0; i < many; i++) {
-      const q = i / many, // the outer ones first: they lie low, the young ones in the middle stand
+      const q = i / (many - 1), // the outer ones first: they lean out, the young ones in the middle stand
         a = i * 2.39996 + T.u(-0.2, 0.2),
-        old = i < 3,
-        e = old ? T.u(-0.5, -0.1) : lerp(0.35, 1.3, q) + T.u(-0.1, 0.1),
-        L = big * lerp(1.05, 0.6, q) * T.u(0.85, 1.1),
-        look = { ...strap, tone: old ? 0.1 : lerp(0.45, 1, q), dry: old ? 0.55 : 0 },
-        from = add(foot, [Math.cos(a), 0, Math.sin(a)], 0.05 + 0.08 * (1 - q)),
-        leaf = (s, t) => GREEN(t, lerp(-0.17, 0.25, s)); // between two slits of the banana leaf
-      blade(0, from, a, e, L, 0.075 * big, T.u(1, 1.6), 5, look, leaf);
-      // further off without the dead ones: a few yellow strips are all one would see of it
-      if (old) continue;
-      if (i % 2) blade(1, from, a, e, L, 0.1 * big, 1.3, 2, look, leaf);
-      if (i % 6 === 0) blade(2, from, a, e, L, 0.17 * big, 1.1, 1, look, leaf);
+        e = lerp(0.6, 1.35, q) + T.u(-0.1, 0.1),
+        L = big * lerp(1.1, 0.65, q) * T.u(0.85, 1.12),
+        droop = lerp(1.1, 0.5, q) * T.u(0.8, 1.2),
+        W = 0.052 * big,
+        look = { ...strap, tone: lerp(0.4, 1, q) },
+        from = add(foot, [Math.cos(a), 0, Math.sin(a)], 0.03 + 0.06 * (1 - q));
+      blade(0, from, a, e, L, W, droop, 5, look, leaf);
+      // the rib, dark brown, a little above the blade
+      blade(
+        0,
+        add(from, UP, 0.006),
+        a,
+        e,
+        L * 0.92,
+        0.0045 * big,
+        droop * 0.9,
+        5,
+        { wide: (s) => 1 - 0.7 * s, tone: 0, dry: 1, extra: true },
+        leaf,
+      );
+      if (i % 2) blade(1, from, a, e, L, W * 1.35, droop, 2, look, leaf);
+      if (i % 6 === 0) blade(2, from, a, e, L, W * 2.4, droop, 1, look, leaf);
+    }
+    // one or two of last year's: brown and thin, they hang down along the bark and roll up at the end. Not in the lighter models
+    for (let i = 0; i < 1 + (j % 2); i++) {
+      const a = T.r() * TAU,
+        look = { wide: (s) => 1 - 0.75 * s, bend: (s) => Math.min(1, s * 3) * 0.55 + 0.45 * s ** 4, tone: 0.1, dry: 1 };
+      blade(
+        0,
+        add(foot, [Math.cos(a), 0, Math.sin(a)], 0.05),
+        a,
+        0.1,
+        0.55 * big * T.u(0.8, 1.2),
+        0.022 * big,
+        3.4,
+        9,
+        look,
+        leaf,
+      );
     }
   }
   // the small ones: a feather of the sheet each (it is two tiles wide), on the upper side of what lies more level than steep
@@ -509,7 +540,7 @@ function guests(o, N, stem, limbs, seed) {
       L = T.u(0.3, 0.55),
       look = { wide: () => 1, tone: T.u(0.3, 0.9), dry: T.r() < 0.08 ? 1 : 0 };
     blade(0, p, a, T.u(0.5, 1.2), L, L * 0.24, T.u(0.9, 1.7), 3, look, feather);
-    blade(0, p, a + T.u(1.4, 2.6), T.u(0.4, 1.1), L * 0.8, L * 0.2, 1.2, 2, look, feather);
+    blade(0, p, a + T.u(1.4, 2.6), T.u(0.4, 1.1), L * 0.8, L * 0.2, 1.2, 2, { ...look, extra: true }, feather);
     if (c % 3 === 0) blade(1, p, a, 0.8, L * 1.35, L * 0.3, 0.8, 1, look, feather);
   }
   return out;
@@ -591,8 +622,8 @@ export function broadleaf(o, seed) {
     if (o.root?.high > 0.15 && w < 2) litter(T, o, swell, sets[w][0].tile).forEach((c, i) => (w ? i % 3 : 1) && M.card(c));
     // on phones one leaf in five stays away
     sets[w].forEach((c, i) => (w || !M.w.slim || i % 5) && M.card(c));
-    // phones do without the second frond of each
-    others[w].forEach((q, i) => (w || !M.w.slim || i % 2) && M.quad(q));
+    // phones do without the ribs, and without the second frond of the small ones
+    for (const q of others[w]) if (!(M.w.slim && q.extra)) M.quad(q);
     return M.done();
   });
   return { r: B.r, y: B.y, arm: weights[0], near: weights[1], mid: weights[2], N, sets };

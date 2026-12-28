@@ -158,34 +158,65 @@ export function choose(x, z, yaw, sun = null, over = null, either = false) {
     fz = -Math.cos(yaw),
     t0 = performance.now(),
     tries = ALONG.flatMap((a) => ACROSS.map((b) => [a, b])).sort((p, q) => Math.hypot(...p) - Math.hypot(...q));
+  // of ten looks to both sides of the street that way, how many end at the front of a house close by: a row of shops has them all, a lawn none
+  const rows = (s, q, way) => {
+    const [ux, uz] = [Math.sin(way), -Math.cos(way)],
+      far = q.half + 9;
+    let n = 0;
+    for (const k of [6, 13, 20, 27, 34])
+      for (const side of [far, -far]) {
+        const [px, pz] = [q.x + ux * k, q.z + uz * k];
+        n += solid.ray(px, s.y + 3.2, pz, px - uz * side, s.y + 3.2, pz + ux * side, 0.02, true) < 1;
+      }
+    return n;
+  };
   // from afar: rather beside a street where something happens than in the yard behind it
   const life = (s, q, way) => {
     const [ux, uz] = [Math.sin(way), -Math.cos(way)],
       // under or beside a stand: of many a roof only the posts or the bench below are solid, and it may hang right before the lens
       tight = [0, -1.5].some((k) => solid.inside(s.x + ux * k, s.z + uz * k, 1.9, s.y + 0.25, 2).length) ? 12 : 0;
-    return (q ? Math.min(q.half, 5) * 1.6 - Math.max(0, q.off - q.half - 2) * 0.4 : 0) - tight;
+    // a lane of concrete is no asphalt, but cars drive there just the same
+    const lane = town && q && q.off < q.half + 0.2 ? 12 : 0;
+    return (q ? Math.min(q.half, 5) * 1.6 - Math.max(0, q.off - q.half - 2) * 0.4 : 0) - tight - lane;
   };
+  // whoever is sent to a street wants to stand beside it, not in the yard behind the houses because there is more room:
+  // first up and down that street on both its pavements, whichever way the map happened to look at it
+  const town = either ? solid.street(x, z, 12) : null,
+    spots = tries.map(([a, b]) => (a || b ? [x + fx * a - fz * b, z + fz * a + fx * b] : null));
+  if (town) {
+    const rim = town.half + 1.3,
+      along = [];
+    for (let k = 0; k <= 56; k += 7)
+      for (const a of k ? [k, -k] : [0])
+        for (const b of [rim, -rim]) along.push([town.x + town.dx * a - town.dz * b, town.z + town.dz * a + town.dx * b]);
+    spots.unshift(...along);
+  }
   let best = first,
     most = -1e9,
     wrong = 9;
-  Object.assign(last, { tries: 0, of: tries.length });
-  for (const [along, across] of tries) {
-    const s = along || across ? walk.pavement(x + fx * along - fz * across, z + fz * along + fx * across, 10) : first,
+  Object.assign(last, { tries: 0, of: spots.length });
+  for (const p of spots) {
+    const s = p ? walk.pavement(...p, 10) : first,
       off = Math.hypot(s.x - first.x, s.z - first.z);
     if (off <= 60 && Math.abs(s.y - first.y) < 1.5 && solid.ready(s.x, s.z, 6) && solid.ready(s.x + fx * 14, s.z + fz * 14, 12)) {
       // nobody has said which way: along the street at whose side it is, this way or that
       const q = either && solid.street(s.x, s.z, 14);
       let way = q ? Math.atan2(q.dx, -q.dz) : yaw,
-        n = faults(s, way);
+        n = faults(s, way),
+        front = q ? rows(s, q, way) : 0;
       if (either) {
-        const m = faults(s, way + Math.PI);
-        if (m < n || (m === n && ahead(s, way + Math.PI) > ahead(s, way) + 2)) ((n = m), (way += Math.PI));
+        const m = faults(s, way + Math.PI),
+          back = q ? rows(s, q, way + Math.PI) : 0;
+        if (m < n || (m === n && ahead(s, way + Math.PI) * 0.12 + back > ahead(s, way) * 0.12 + front + 0.24))
+          ((n = m), (front = back), (way += Math.PI));
       }
       if (distant(s)) n++;
+      if (town && (!q || q.off > q.half + 5)) ((n += 2), (front = 0));
       const lit =
           sun?.y > 0.05 &&
           solid.ray(s.x, s.y + 1.5, s.z, s.x + sun.x * 90, s.y + 1.5 + sun.y * 90, s.z + sun.z * 90, 0.35, true) === 1,
-        worth = -20 * n + ahead(s, way) * 0.12 + (lit ? 1.5 : 0) - off * 0.04 + (either ? life(s, q, way) : 0);
+        worth =
+          -20 * n + ahead(s, way) * 0.12 + (lit ? 1.5 : 0) - off * 0.04 + (either ? life(s, q, way) + front * (town ? 2 : 1) : 0);
       if (worth > most) ((most = worth), (best = either ? { ...s, yaw: way, good: !n } : s), (wrong = n));
     }
     // it is a moment in which the picture stands: longer only as long as nothing good has been found

@@ -25,7 +25,8 @@ const [url, out, ...ids] = process.argv.slice(2);
           { toScene } = await import(base + 'js/land/frame.js'),
           wait = (ms) => new Promise((r) => setTimeout(r, ms));
         window.__jobs ??= setInterval(() => H.runJobs(60, window.B.E.camera.position), 80);
-        (await import(base + 'js/engine.js')).setHour(hour);
+        const E = await import(base + 'js/engine.js');
+        E.setHour(hour);
         play.enter('map');
         await wait(300);
         const at = site(T.places.find((q) => q.id === id)), spot = T.arrival(at.E, at.N); // prettier-ignore
@@ -35,8 +36,11 @@ const [url, out, ...ids] = process.argv.slice(2);
         go(true);
         const t = performance.now(), on = () => { const P = T.standing.get(id); return P && !P.rough && P.state === 'on'; }; // prettier-ignore
         while (performance.now() - t < 200000 && !(on() && play.mode === 'foot')) await wait(500);
+        // once more: who enters a place goes by the clock of all players again
+        E.followClock(false);
+        E.setHour(hour);
         await wait(25000);
-        return [on(), play.mode, Math.round((performance.now() - t) / 1000)];
+        return [on(), play.mode, E.hour.toFixed(1) + ' h', Math.round((performance.now() - t) / 1000)];
       },
       [base, id, +(process.env.HOUR || 10)],
     );

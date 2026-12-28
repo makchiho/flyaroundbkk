@@ -6,6 +6,7 @@
 //   C.show(persons, eye, dt)     persons as in mind.js, nearest first, each posed: p.body (pose.js), p.fit (fit.js)
 //                                sets p.shown 0..1: how much of them is drawn here; the crowd draws the rest, dot for dot
 //   C.stats                      { people, tris, waiting, ms, made: bodies so far, sewing: seconds the worker took for them }
+import { helper } from '../../turns.js';
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { moving, ashore } from '../../traffic/moving.js';
@@ -261,10 +262,11 @@ export class Close {
     };
     // a second pair of hands where there are cores to spare
     this.workers = Array.from({ length: (navigator.hardwareConcurrency || 4) > 7 ? 2 : 1 }, () => {
-      const w = new Worker(new URL('./tailor.js', import.meta.url), {
-        type: 'module',
-        name: 'tailor',
-      });
+      const w = helper(
+        'tailor',
+        4,
+        () => new Worker(new URL('./tailor.js', import.meta.url), { type: 'module', name: 'tailor' }),
+      );
       w.onmessage = done;
       w.onerror = (e) => (this.stats.faults++, console.warn('tailor:', e.message));
       return w;
