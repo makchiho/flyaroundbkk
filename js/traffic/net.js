@@ -260,10 +260,17 @@ export function minor(D) {
 }
 export const centre = (cell) => [GX + (cell.cx + 0.5) * S, GY + (cell.cy + 0.5) * S];
 export function addCell(cell, small) {
-  const [ox, oy] = centre(cell),
-    list = [];
+  for (const _ of adding(cell, small));
+}
+/** the same a few streets at a time: a full square takes as long as a whole picture may */
+export function* adding(cell, small) {
+  const list = [];
+  edges.set(cell.key, list); // from the start, so that they move along when the frame does
+  let ox, oy;
   for (const L of cell.cars) {
     if (L.c > 4.5 || L.f & 64) continue;
+    yield;
+    [ox, oy] = centre(cell);
     const X = Float32Array.from(L.x, (v) => v + ox),
       Y = Float32Array.from(L.y, (v) => v + oy);
     if (divided(X, Y, L)) {
@@ -280,6 +287,8 @@ export function addCell(cell, small) {
   }
   for (const L of small) {
     if (L.c > 5.5) continue;
+    yield;
+    [ox, oy] = centre(cell);
     const e = edge(
       Float32Array.from(L.x, (v) => v + ox),
       Float32Array.from(L.y, (v) => v + oy),
@@ -293,7 +302,6 @@ export function addCell(cell, small) {
     );
     if (e) list.push(e);
   }
-  edges.set(cell.key, list);
   dirty();
 }
 export function dropCell(k) {
