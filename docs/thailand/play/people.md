@@ -12,9 +12,13 @@ Kind 1: breaks the game or the picture. 2: one sees at once that something is wr
 | people whom places and small scenes put there (`folk.put`) | they appeared at 42 m, in the picture | 2 | mended: 150 m where the place asks in time; the small scenes of the country 102 m at worst. The alms, tables and kerbs of `roadside` ask at 26 to 34 m, its stalls at 70 m, js/th/beach/life.js at 70 m: theirs, told |
 | 28 of the 112 people of the stories, standing | patches of old paint on the trousers and cardigans of all old ladies | 2 | mended (js/th/folk/drawn.js) |
 | the same | children had blank faces and pointed shoes | 2 | mended: head and shoes here, the living face is from `heads` |
-| 24 of the 65 things they do | a child does not show: map, count, close, point | 2 | open |
-| the same | smile, bow, wink and open hardly differ from standing in a picture | 3 | to look at in motion, `hero` |
+| the bodies of the cast, counted | 18 had the body of another age (Ami, 28, that of an old woman); 35 changed their body at the wheel or on deck | 1 | mended: js/play/missions/bodies.js gives the seed; tools/test/castbody.mjs |
+| all 65 things they do, one picture of each | the long drum was sunk into the belly, and white | 2 | mended (js/th/folk/hold.js) |
+| the same | wide trousers become boxes in a deep squat (Nid, `kneel`) | 2 | open: `hero` |
+| the same | a child does not show: map, count, close, point, take, shout | 2 | open, mine |
+| the same | bow, smile, wink, raise, pick, press and the ghost dances hardly differ from standing | 3 | to look at in motion; the ghosts belong to Dan Sai |
+| the same, 5 m away | the coarser figure of the old lady has torn knees when she sits, whole ones close by | 3 | open, mine |
 | a full market street for a film | somebody close before the lens dissolves in dots | 3 | as it is meant: they would cover the player |
 
-Not played yet: the other 41 things they do, the other 84 of the cast close by, the real scenes with tools/dev/missions/live.cjs, any of this on a
+Not played yet: the other 84 of the cast close by, the real scenes with tools/dev/missions/live.cjs, any of this on a
 phone, running into somebody on foot, stools thrown over beneath those who sit on them (tested in Node only), rain, night.

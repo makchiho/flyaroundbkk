@@ -1,6 +1,7 @@
 // From the words in cast.js (blouse, sarong, bun, ...) to the twelve numbers a person in the street is drawn with (js/traffic/wardrobe.js),
 // and from what they do in the story to the movements people know (js/th/folk/acts.js).
 import { number as N } from '../../traffic/figure.js';
+import { dice } from '../online/clock.js';
 const NO = 7,
   { max, min, round } = Math,
   hex = (s) => parseInt(s, 16) || 0,
@@ -24,6 +25,19 @@ const HAIR = {
   PAT = { plain: 0, stripe: 1, check: 2, flower: 3, denim: 4, band: 6, dot: 10, hem: 11 },
   HATS = { cap: 'cap', 'cap back to front': 'backcap', 'captain’s cap': 'cap', 'peaked cap': 'cap', 'straw hat': 'sun', 'knitted cap': 'bucket', helmet: 'cap', 'kapiyoh cap': 'kapiyoh', 'flying helmet': 'cap', 'likay headdress': 'crown' }; // prettier-ignore
 const num = (kind, k, or) => N[kind][k] ?? N[kind][or] ?? 0;
+/** the number that decides which of the painted figures somebody has (figure() in js/th/folk/model.js rolls with it): the same wherever they are
+ * put, and one of their own age. The old, above 60, are told by their row */
+function seedOf(id, she, age) {
+  const n = [...('story/' + id)].reduce((h, c) => (Math.imul(h, 31) + c.codePointAt(0)) | 0, 7),
+    [from, to] = she ? (age < 40 ? [0, 0.95] : age < 55 ? [0.24, 0.95] : [0.95, 1]) : age < 50 ? [0, 0.86] : [0.86, 1];
+  for (let k = 0; k < 400; k++) {
+    const s = Math.fround(k ? dice(n, 2, k) : dice(n, 2)),
+      x = Math.sin(s * 127.1 + 311.7) * 43758.5453,
+      r = x - Math.floor(x);
+    if (r > from + 0.002 && r < to - 0.002) return s;
+  }
+  return Math.fround(dice(n, 2));
+}
 /** look as in cast.js -> { row: twelve numbers, role, seed } */
 export function body(id, look = {}) {
   const h = hash(id),
@@ -62,7 +76,12 @@ export function body(id, look = {}) {
     pack(hex(look.skin ?? 'b68b6c')), pack(hex(hair[1])), pack(hex(shoes[1] ?? '26272b')),
     q(((tall - 0.55) / 0.65) * 255, 255) + 256 * q((fat + 1) * 127.5, 255) + 65536 * (q((child ? 0.35 : she ? 0.9 : 0.1) * 15, 15) + 16 * years),
   ]; // prettier-ignore
-  return { row, role: child ? 'school' : monk ? 'monk' : apron ? 'cook' : 'keeper', tall: tall * 1.7 };
+  return {
+    row,
+    role: child ? 'school' : monk ? 'monk' : apron ? 'cook' : 'keeper',
+    tall: tall * 1.7,
+    seed: seedOf(id, she, look.age ?? 40),
+  };
 }
 // ---- what they do ----
 const DOES = {
