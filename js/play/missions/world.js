@@ -956,6 +956,7 @@ function scene(spec, run) {
   });
   if (!spec) {
     W.stage = framed = null;
+    globalThis.B?.gov?.still(false);
     KEY.uKeyCol.value.set(0, 0, 0);
     crowd?.spare([]);
     things.show(null);
@@ -1244,7 +1245,9 @@ function shoot(dt) {
     f = s?.frame(dt);
   if (!f) return;
   things.show(s.thing?.id, s.thing);
-  if (framed !== s.shot) {
+  const cut = framed !== s.shot;
+  globalThis.B?.gov?.still(true, cut);
+  if (cut) {
     framed = s.shot;
     clear_(s, f);
     if (borrowed.on && s.shot?.[0] === 'screen') borrowed.act = s.shot[1];
