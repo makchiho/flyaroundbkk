@@ -8,6 +8,7 @@
 //   --js "(await import(new URL('js/stretch.js', document.baseURI).href)).stretches.on = false" (unpacked checkout)
 // --rung N: pins the ladder of settings (js/govern.js) to one rung, 0 the best. Left alone it goes its own way, and two runs that stood on different rungs
 // cannot be compared; the row says where it stood. For two versions always with it.
+// --mem: who held what, page and helpers, at the moment the process was largest (scripts, the room the browser keeps for them, arrays).
 // --trace: a trace of the browser instead of a profile, and what lay in every task over 50 ms: collections, waits for the graphics process, pictures.
 // GLES2::ReadPixels in it is the browser itself, which without a graphics card reads the finished canvas back: no fault of the page.
 // The version that is online (branch main) knows no feet and no car: there --only bangkok,fly. Over Bangkok both fly 110 m high.
@@ -32,6 +33,7 @@ const SECS = +opt('secs', 60),
   NAMES = flag('names'),
   TRACE = flag('trace'), // (an environment variable of the same name prints where the traveller is)
   RUNG = opt('rung', ''),
+  MEM = flag('mem'),
   OF = opt('of', ''),
   [url, who = 'both'] = args;
 const REF = { bangkok: [100.5301, 13.7465], nan: [100.7705, 18.7755], 'doi suthep': [98.9216, 18.805] };
@@ -310,6 +312,60 @@ function told(profile, from, to, most) {
   return { sum, own: top(own), all: top(all) };
 }
 
+/** Twice a second: what the page and each helper hold, nothing collected first -> the moment at which the process was largest */
+async function holding(cdp) {
+  const W = new Map(),
+    asked = new Map();
+  let id = 0,
+    pids = [],
+    rows = [],
+    timer;
+  cdp.on('Target.attachedToTarget', (e) => W.set(e.sessionId, e.targetInfo));
+  cdp.on('Target.detachedFromTarget', (e) => W.delete(e.sessionId));
+  cdp.on('Target.receivedMessageFromTarget', (e) => {
+    const m = JSON.parse(e.message);
+    asked.get(m.id)?.(m.result);
+    asked.delete(m.id);
+  });
+  await cdp.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: false });
+  const ask = (sessionId) =>
+    new Promise((ok) => {
+      const n = ++id;
+      asked.set(n, ok);
+      setTimeout(() => ok(null), 1500);
+      const message = JSON.stringify({ id: n, method: 'Runtime.getHeapUsage' });
+      cdp.send('Target.sendMessageToTarget', { sessionId, message }).catch(() => ok(null));
+    });
+  const rss = () => Math.max(0, ...pids.map((k) => { try { return +/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${k}/status`, 'utf8'))[1] / 1024; } catch { return 0; } })); // prettier-ignore
+  const look = async () => {
+    const mb = rss(),
+      own = await cdp.send('Runtime.getHeapUsage').catch(() => null),
+      all = [...W],
+      got = await Promise.all(all.map(([k]) => ask(k)));
+    rows.push({ mb, own, helpers: all.map(([, t], i) => [t.title.replace(/^https?:.*\/js\//, ''), got[i]]) });
+  };
+  return {
+    begin(mine) {
+      pids = mine;
+      rows = [];
+      clearInterval(timer);
+      timer = setInterval(look, 500);
+    },
+    told() {
+      clearInterval(timer);
+      if (!rows.length) return '';
+      const top = rows.reduce((a, b) => (b.mb > a.mb ? b : a)),
+        n = (h) =>
+          h
+            ? `${(h.usedSize / 1e6).toFixed(0)} (room ${(h.totalSize / 1e6).toFixed(0)}) + ${(h.backingStorageSize / 1e6).toFixed(0)}`
+            : '?',
+        size = (h) => (h ? h.totalSize + h.backingStorageSize : 0),
+        L = [['page', top.own], ...top.helpers].sort((a, b) => size(b[1]) - size(a[1])),
+        sum = L.reduce((a, [, h]) => a + size(h) / 1e6, 0);
+      return `   at the highest, ${top.mb.toFixed(0)} MB (first ${rows[0].mb.toFixed(0)}, last ${rows.at(-1).mb.toFixed(0)}): scripts + arrays ${sum.toFixed(0)}, the rest is the browser's\n` + L.map(([k, h]) => `      ${k}: ${n(h)}`).join('\n'); // prettier-ignore
+    },
+  };
+}
 /** Starts a trace of the whole browser -> a function that ends it and hands over the events */
 async function tracing(b) {
   const s = await b.newBrowserCDPSession(),
@@ -415,6 +471,7 @@ function inTasks(events) {
       }, RUNG);
       if (JS) await p.evaluate(`(async () => {${JS}})()`);
       const cdp = await c.newCDPSession(p);
+      const mem = MEM && (await holding(cdp, p));
       await cdp.send('Profiler.enable');
       await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
       for (const kind of names) {
@@ -433,6 +490,7 @@ function inTasks(events) {
         const trace = TRACE && (await tracing(b));
         // 5 ms that nobody else spends: ties the clock of the profile to the clock of the page
         peak = 0;
+        mem?.begin?.(mine);
         const t0 = await p.evaluate(() => {
           const R = window.__fast;
           R.frames.length = R.long.length = 0;
@@ -458,6 +516,7 @@ function inTasks(events) {
           return { frames, long, rungs: R.rungs ?? [], state: { ...state }, mode: window.B.mods.play?.play.mode ?? 'fly' };
         });
         const mb = Math.round(peak);
+        const held = mem && (await mem.told());
         const row = {
           mb,
           who: kindOf,
@@ -477,6 +536,7 @@ function inTasks(events) {
         Object.assign(row, { frames: ms.length, mid: +at(ms, 0.5).toFixed(1), slow: +at(ms, 0.99).toFixed(1), worst: +at(ms, 1).toFixed(0), long: L.length, longest: Math.round(Math.max(0, ...L.map((q) => q[1]))), tris: [at(T, 0.5), at(T, 1)].map((v) => +(v / 1e6).toFixed(2)), calls: [at(K, 0.5), at(K, 1)], bits: [at(B, 0.5), at(B, 1)], wrong: [...new Set(wrong.splice(0))].slice(0, 40) }); // prettier-ignore
         rows.push(row);
         console.log(`${kindOf.padEnd(6)}${place.padEnd(11)}${kind.padEnd(6)} frame ${row.mid} / ${row.slow} / ${row.worst} ms, over 50: ${row.long} (longest ${row.longest}), ${row.tris.join(' / ')} M, ${row.calls.join(' / ')} calls, ${row.bits.join(' / ')} stretches, ${row.mb} MB, rung ${row.rungs.join(' > ')}; ${row.way} m in ${row.frames} frames, set down again ${row.back}${row.mode === { walk: 'foot', drive: 'drive', fly: 'fly' }[kind] ? '' : ', NOT ' + kind + ' but ' + row.mode}${row.wrong.length ? '\n   ' + row.wrong.join('\n   ') : ''}`); // prettier-ignore
+        if (held) console.log(held);
         if (NAMES) {
           const { profile } = await cdp.send('Profiler.stop');
           const mark = profile.nodes.filter((n) => n.callFrame.functionName === '__mark').map((n) => n.id);
