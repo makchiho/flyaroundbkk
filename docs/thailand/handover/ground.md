@@ -88,6 +88,13 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 
 ## Decisions, and roads not to walk again
 
+- **Since 28 December the one by the sea is three**: COAST, PRINTS (`TROD`: the player's footprints, only squares within 26 m of the eye) and DEEP (`DIVING`:
+  the bed as a diver sees it, only with the eye less than a metre above the sea); `ELSE` in js/land/show.js says what stands in until one has come.
+  `soilOf()` and `sward()` read tables instead of a chain of else-if. Windows, before rain, single runs that scatter by a tenth: far 3.4 s, plains 3.4, hills 4.4,
+  coast 4.8 (was 6.0), footprints 5.9, diving 5.1. Still over 3. What the rest goes by (one part taken out at a time, plains): all that shows only
+  near the eye 1.6, the sky and hills mirrored in flooded fields 0.6, the ragged end of a beach 0.4; in the far one the parcels of fields 1.1, the bed 0.8; by the coast
+  the walls of rock 0.7. `lit()` alone is 0.25. No gain: integer division, the branch round the near part, hashing four corners at once in `parcel()`, fewer footprints,
+  constant tables or uniforms (the same). A program for level beaches: nearly every beach has a steep square, so it was one more to wait for.
 - **Near the eye there are three programs since then**: PLAIN (`DRY` and `GENTLE`: no sea near, no steep land), SLOPE (`DRY`) and WHOLE; `needs()`
   in js/land/show.js says which a square takes, and each is made when the first square asks. What stands inside `#ifndef DRY` or `#ifndef GENTLE` must
   come to nothing on the squares that leave it out, or their edges show. Bit 4 of a level's `wet`: a water level is known. Until the first rain all are

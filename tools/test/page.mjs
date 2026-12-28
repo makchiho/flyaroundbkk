@@ -60,6 +60,11 @@ function places() {
   }
   return out.sort();
 }
+const less = (a, b) => {
+  const left = new Map();
+  for (const q of b) left.set(q, (left.get(q) || 0) + 1);
+  return a.filter((q) => !left.get(q) || (left.set(q, left.get(q) - 1), false));
+};
 const was = places(),
   eye = toCountry(E.camera.position.x, E.camera.position.z),
   from = [O.x, O.z];
@@ -75,21 +80,33 @@ const there = toCountry(E.camera.position.x, E.camera.position.z),
   moved = places();
 E.shift(...from);
 for (let i = 0; i < 2; i++) (near ? tick(0) : E.frame(0, C.t, C.d), await wait(5));
-const back = toCountry(E.camera.position.x, E.camera.position.z),
-  now = places();
+const back = toCountry(E.camera.position.x, E.camera.position.z);
+// Phones let go of Bangkok's blocks and of the Skytrain while the scene is elsewhere. On return they are built again: within apart.reach of the eye
+// in the next frames, what lies further off when somebody comes nearer, and until then it waits in the line
+const { apart, queue } = await import('../../js/hooks.js'),
+  waits = (q) => {
+    const [E, N] = q.split(' ').slice(-3).map(Number);
+    return Math.hypot(E - back[0], N - back[1]) > apart.reach && Object.keys(queue().left).some((k) => k !== 'streets');
+  };
+let now = places();
+for (let i = 1; i < 900 && less(was, now).some((q) => !waits(q)); i++) {
+  tick(0);
+  await wait(5);
+  if (i % 10 === 0) now = places();
+}
 assert(
   Math.hypot(there[0] - eye[0], there[1] - eye[1]) < 0.01 && Math.hypot(back[0] - eye[0], back[1] - eye[1]) < 0.01,
   'the eye stays where it was',
 );
 // What was made by hand for Bangkok rests while the scene is measured from elsewhere; nothing else may be missing or stand somewhere new
-const less = (a, b) => {
-  const left = new Map();
-  for (const q of b) left.set(q, (left.get(q) || 0) + 1);
-  return a.filter((q) => !left.get(q) || (left.set(q, left.get(q) - 1), false));
-};
 const gone = less(was, moved),
   strange = near ? less(moved, was) : [], // far from an edge no whole step can be made there, and what follows the eye would lag behind
-  after = [...less(was, now).map((q) => '- ' + q), ...less(now, was).map((q) => '+ ' + q)];
+  after = [
+    ...less(was, now)
+      .filter((q) => !waits(q))
+      .map((q) => '- ' + q),
+    ...less(now, was).map((q) => '+ ' + q),
+  ];
 console.log(
   was.length,
   'things;',
