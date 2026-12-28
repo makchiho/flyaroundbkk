@@ -131,14 +131,16 @@ let cloudy = 0;
 const settled = (now) => (landing(now) && (cloudy = now + QUIET), now >= cloudy);
 // the vehicle itself may still be on its way
 const activity = () => (play.ride || play.mode === 'drive' ? 'drive' : 'foot');
+const guest = () => play.mode === 'aboard' || !!play.ride?.guest; // somebody else drives: nothing to be told about pedals
 function hint() {
-  if (!me.out || first.on) return; // a newcomer is shown it, see first.js
+  if (!me.out || first.on || guest()) return; // a newcomer is shown it, see first.js
   const m = activity(),
     h = hands.kind;
   if (kept.told[`how-${m}-${h}`]) return;
   hintDue = performance.now() + 1400;
 }
 function giveHint() {
+  if (guest()) return;
   const m = activity(),
     h = hands.kind;
   if (!once(`how-${m}-${h}`)) return;
