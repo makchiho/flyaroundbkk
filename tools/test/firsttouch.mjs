@@ -44,12 +44,18 @@ const undrawn = () => {
 const T0 = Date.now(),
   since = () => ((Date.now() - T0) / 1000).toFixed(0) + ' s';
 const say = process.env.TALK ? (...a) => console.log(since(), ...a) : () => {};
-async function open() {
+async function open(name) {
   const x = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'en-GB' }),
     p = await x.newPage(),
     cdp = await x.newCDPSession(p);
   p.setDefaultTimeout(90000);
   await p.addInitScript(undrawn);
+  // a browser that keeps nothing: asking for the memory throws
+  if (name === 'forgetful')
+    await p.addInitScript(() => {
+      for (const k of ['localStorage', 'sessionStorage'])
+        Object.defineProperty(window, k, { configurable: true, get: () => { throw new DOMException('denied', 'SecurityError'); } }); // prettier-ignore
+    });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.abort());
   await p.goto(url, { waitUntil: 'commit' });
   await p.waitForSelector('#load.done', { state: 'attached' });
@@ -170,10 +176,43 @@ const CASES = {
     await until(p, () => PL.mode === 'foot', 'Land from 520 m', 40);
   },
 };
+// a gamepad and nothing else: the cross and A choose "Fly", the stick steers, Start is the menu and B leads back
+CASES.pad = async ({ p }) => {
+  await p.evaluate(() => {
+    window.G = { id: 'pad', index: 0, connected: true, mapping: 'standard', timestamp: 1, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; // prettier-ignore
+    navigator.getGamepads = () => [G];
+  });
+  const b = async (i) => {
+    for (const on of [true, false]) {
+      await p.evaluate(([i, on]) => Object.assign(G.buttons[i], { pressed: on, value: +on }), [i, on]);
+      await wait(0.4);
+    }
+  };
+  for (let i = 0; i < 12 && (await p.evaluate(() => document.activeElement.dataset.go !== 'fly')); i++) await b(13);
+  assert.equal(
+    await p.evaluate(() => document.activeElement.dataset.go),
+    'fly',
+    'the cross walks through the words of the start',
+  );
+  await b(0);
+  await until(p, () => PL.mode === 'fly' && !document.querySelector('#go')?.checkVisibility({ opacityProperty: true, visibilityProperty: true }), 'A takes the word', 10); // prettier-ignore
+  await p.evaluate(() => (G.axes[0] = 0.8));
+  await until(p, () => !BIRD.auto, 'the stick steers', 5);
+  await p.evaluate(() => (G.axes[0] = 0));
+  await until(p, () => document.querySelector('#hud.air:not([hidden])'), 'the interface in the air', 10);
+  await b(9);
+  await until(p, () => !document.querySelector('#menu').hidden, 'Start opens the menu', 3);
+  await b(1);
+  await until(p, () => document.querySelector('#menu').hidden, 'B leads back', 3);
+};
+CASES.forgetful = async (o) => {
+  await CASES.drive(o);
+  await until(o.p, () => PL.missions?.list, 'the stories, in a browser that keeps nothing');
+};
 let bad = 0;
 for (const [name, run] of Object.entries(CASES)) {
   if (process.env.ONLY && process.env.ONLY !== name) continue;
-  const o = await open();
+  const o = await open(name);
   o.p.on('pageerror', (e) => (bad++, console.log(`firsttouch ${name}: ${e.message}`)));
   say(name, 'open');
   await run(o).catch((e) => (bad++, console.log(`firsttouch ${name}: ${e.message}`)));
@@ -183,6 +222,8 @@ for (const [name, run] of Object.entries(CASES)) {
 await b.close();
 server?.close();
 console.log(
-  bad ? `firsttouch: ${bad} wrong` : 'firsttouch ok: the first story, the race, Walk, Drive, Fly, several fingers, down from high up',
+  bad
+    ? `firsttouch: ${bad} wrong`
+    : 'firsttouch ok: the first story, the race, Walk, Drive, Fly, several fingers, down from high up, no memory, a gamepad',
 );
 process.exit(bad ? 1 : 0);

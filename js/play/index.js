@@ -195,7 +195,8 @@ function stand() {
   for (const k of ['x', 'y', 'z', 'yaw', 'vx', 'vy', 'vz']) me[k] = body[k];
 }
 // lets the player walk somewhere by itself, then calls back; whoever steers meanwhile calls it off
-export const walkTo = (x, z, yaw, then) => (going = { x, z, yaw, then, t: 0 });
+// (haste: at a run while it is far, for a train does not wait)
+export const walkTo = (x, z, yaw, then, haste = false) => (going = { x, z, yaw, then, haste, t: 0 });
 play.walkTo = walkTo;
 // begun already, before the flight was left, it goes on from there and not from where the map would look on; to a place far off it begins anew
 let goal = null;
@@ -352,7 +353,7 @@ play.mode_('foot', {
       } else if (going.t > 6) going = null;
       else {
         yaw = Math.atan2(dx, -dz);
-        input = { move: [0, d > 1.5 ? 0.75 : 0.45], run: false, jump: false };
+        input = { move: [0, d > 1.5 ? (going.haste && d > 2.5 ? 1 : 0.75) : 0.45], run: going.haste && d > 2.5, jump: false };
       }
     }
     climbs = false;
@@ -948,8 +949,9 @@ export function update(dt) {
       use = play.input.use;
     spent = false;
     play.step(Math.min(dt, 0.1));
-    // whoever has just got in: until its first step a vehicle is not drawn, nor who sits in it, and both would blink
-    if (play.ride && play.ride !== had) {
+    // whoever has just got in: until its first step a vehicle is not drawn, nor who sits in it, and both would blink. Whoever has just got out
+    // is already on the bank, and the body would sit in the boat for one more picture
+    if (play.ride !== had && (play.ride || play.mode === 'foot')) {
       play.input.use = false; // that press is spent: else who gets on beside the door is off again at once
       play.step(1 / 240);
     }

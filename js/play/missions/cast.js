@@ -41,10 +41,10 @@ export const CAST = {
   },
   tonkhao: {
     name: ['ต้นข้าว', 'Ton Khao'],
-    age: 11,
+    age: 20,
     about: ['หลานลุงเส็ง ท่องตารางรถไฟได้ทั้งประเทศ', 'Uncle Seng’s granddaughter. Knows the whole timetable by heart.'],
-    voice: 'A project manager in school socks. Numbers first. Never laughs at her own jokes.',
-    look: L('girl', 11, 1.38, { skin: 'bf9778', hair: ['bob', '1c1614'], top: ['tee', 'f0c23a'], low: ['shorts', '33486a'], shoes: ['sneakers', 'e9e7e2'], wear: ['pencil behind the ear', 'backpack:c0392b'] }), // prettier-ignore
+    voice: 'A student who runs everything like a project manager. Numbers first. Never laughs at her own jokes.',
+    look: L('woman', 20, 1.55, { skin: 'bf9778', hair: ['bob', '1c1614'], top: ['tee', 'f0c23a'], low: ['shorts', '33486a'], shoes: ['sneakers', 'e9e7e2'], wear: ['pencil behind the ear', 'backpack:c0392b'] }), // prettier-ignore
     side: 'ffe066',
     days: [
       [6, 7.5, 'seng-stall', 'eat'],
@@ -331,6 +331,7 @@ export const GUESTS = {
   mim: one('คุณมิม', 'Khun Mim', 'woman', 84, { top: ['lace blouse', 'f3efe8'], low: ['sarong', '8a6a2c'] }), // the key
   // side missions
   phra_ek: one('พระเอกโต', 'Leading Man Toh', 'man', 36, { top: ['sequins', 'c9a23a'], wear: ['likay headdress:e8ae30'] }),
+  squidman: one('คนเรือไดหมึก', 'A fisherman', 'man', 45), // heard across the waves, east/light
   dealer: one('แม่ค้าพลอย', 'A dealer', 'woman', 48), // at the other two tables
   thientia: one('เตี่ยของเฮียเทียน', 'Thien’s father', 'man', 96, {
     // (one figure for all old men: cloth and hat tell him from his son)

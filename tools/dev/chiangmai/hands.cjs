@@ -9,6 +9,8 @@
 //   ... film SECONDS /abs/prefix [--every 1] ["until"]   nobody touches anything; a picture every so many game seconds
 //   ... story ID /abs/prefix [--every 8] [--dense 1.5] [--from STEP] [--to STEP] [--pick n] [--most SECONDS]   all of a story like that: dense in the scenes
 //   ... close
+let clock = 9, // seconds played, and when use was pressed last: nobody presses it ten times a second
+  used = 0;
 const http = require('http'),
   path = require('path'),
   a = process.argv.slice(2),
@@ -166,21 +168,27 @@ async function open() {
     film: ([s, pre, u], q) => film(+s, pre, +(q.every ?? 1), plain, u),
     async follow([s, u, pre], q) {
       const go = async (sec) => {
-        for (let t = 0; t < sec; t += 0.1) {
+        for (let t = 0; t < sec; t += 0.1, clock += 0.1) {
           const w = await p.evaluate(async (u) => {
             await T.run(0.1);
             const H = T.hand;
-            return { m: H.move, run: H.run, use: H.use, offer: !!play.offer, steer: H.steer, gas: H.gas, back: H.back, mode: play.mode, ask: !!story.run?.ui.ask, end: new Function('return ' + u)() };
+            return { m: H.move, run: H.run, use: H.use, offer: !!play.offer, steer: H.steer, gas: H.gas, back: H.back, mode: play.mode, ask: !!story.run?.ui.ask, tune: !!story.run?.ui.beat, end: new Function('return ' + u)() };
           }, u || 'false'); // prettier-ignore
           const wheel = w.steer !== undefined,
             x = wheel ? w.steer : w.m[0],
             y = wheel ? (w.gas > 0.2 ? 1 : 0) - (w.back > 0.15 ? 1 : 0) : w.m[1];
-          if (o.phone) {
+          if (o.phone && w.tune) {
+            // a tune is struck on its own four buttons
+            const k = w.use ? 4 : w.m[0] < -0.5 ? 1 : w.m[1] > 0.5 ? 2 : w.m[0] > 0.5 ? 3 : 0,
+              q = k && (await p.evaluate((k) => { const r = document.querySelector(`.h-strike button:nth-child(${k})`)?.getBoundingClientRect(); return r?.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; }, k)); // prettier-ignore
+            await thumbs({});
+            if (q) await p.touchscreen.tap(...q);
+          } else if (o.phone) {
             const names = [];
             if (wheel && y > 0) names.push('gas');
             if (wheel && y < 0) names.push('back');
             if (w.run && !wheel) names.push('run');
-            if (w.use && (w.offer || w.mode === 'drive')) names.push('use');
+            if (w.use && (w.offer || w.mode === 'drive') && clock - used > 3) (names.push('use'), (used = clock));
             await thumbs({ stick: Math.hypot(x, wheel ? 0 : y) > 0.1 ? [x, wheel ? 0 : y] : null, names });
           } else {
             const k = [];
@@ -189,7 +197,7 @@ async function open() {
             if (y > 0.3) k.push('KeyW');
             if (y < -0.3) k.push('KeyS');
             if (w.run) k.push('ShiftLeft');
-            if (w.use) k.push('KeyE');
+            if (w.use && clock - used > 3) (k.push('KeyE'), (used = clock));
             await keys(k);
           }
           if (w.end) break;
@@ -234,7 +242,6 @@ async function open() {
       fs.appendFileSync(pre + '.log', `END ${((Date.now() - t1) / 1000) | 0}s\n`);
       return 'done ' + n;
     },
-    close: () => (setTimeout(() => b.close().then(() => process.exit(0)), 50), 'closed'),
   };
   let line = Promise.resolve();
   http
@@ -243,6 +250,8 @@ async function open() {
       q.on('data', (d) => (s += d));
       q.on('end', () => {
         const { what, rest, o: q } = JSON.parse(s);
+        // whatever is being played: over at once
+        if (what === 'close') return (r.end('closed'), setTimeout(() => b.close().finally(() => process.exit()), 100));
         line = line.then(async () => {
           let v;
           try {
