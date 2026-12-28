@@ -1,0 +1,162 @@
+// What along the roads gives way to a car, and what it weighs. Whatever is not named here holds: poles and lamps, concrete, walls, shrines, shelters,
+// parked trucks, masts, and the table with food for the monks.
+//   name: [kg, what it is made of, more]
+//     into: it comes apart, [[kind, how many, x, y, z, colour, size], ...] in its own metres; the thing itself is gone then
+//     spill: the same, but the thing itself flies as well
+//     points: where it touches the ground when it lies about, instead of the corners of its box; heart: how high its weight sits, 0..1 of its height
+//     burst: what comes out of it besides (loose.js, BURST)
+export const COLOURS = { crate: [0xc8321e, 0x2f6ea8, 0x2f8f5c, 0xf2c21c], fruit: [0xf0911c, 0xe8b51e, 0x5f9a2a, 0xc8321e, 0xd9c23a], melon: [0x2c5a24, 0x7a5a34, 0x6f9a3a], clay: [0x9a4f2c, 0x8a4526, 0x6a3a22], tarp: [0x2f6ea8, 0x3a7d52, 0xc9c3b0], stool: [0xc8321e, 0x3a6fb5, 0xc8321e, 0x2f8f5c] }; // prettier-ignore
+const FRUIT = (n, y = 0.9, l = 0.5) => ['bitFruit', n, l, y, 0.2, 'fruit', 1],
+  MELON = (n, y = 0.9) => ['bitFruit', n, 0.6, y, 0.3, 'melon', 2.4],
+  STOOL = (n, x = 0.7) => ['stool', n, x, 0, 0.6, 'stool', 1],
+  CRATE = (n, y = 0.4, x = 0.8) => ['bitCrate', n, x, y, 0.1, 'crate', 1],
+  SHARD = (n) => ['bitShard', n, 0.4, 0.25, 0.1, 'clay', 1.3];
+// a plate on a post: its foot, the upper corners of the plate, and its lower ones
+const plate = (r, top, low) => [-0.05, 0, 0, 0.05, 0, 0, 0, 0, 0.05, -r, top, 0.02, r, top, 0.02, -r, low, 0.02, r, low, 0.02],
+  // a parasol: eight points round its rim and its iron foot
+  parasol = (r, rim, foot) => [...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [Math.cos((i * Math.PI) / 4) * r, rim, Math.sin((i * Math.PI) / 4) * r]), ...[0, 1, 2, 3].flatMap((i) => [Math.cos((i * Math.PI) / 2) * foot, 0, Math.sin((i * Math.PI) / 2) * foot]), 0, rim + 0.4, 0], // prettier-ignore
+  // a cart: its body, and the edge of the roof or the parasol over it
+  CARTED = [-0.8, 0, -0.42, 0.8, 0, -0.42, -0.8, 0, 0.42, 0.8, 0, 0.42, -0.8, 1.05, -0.42, 0.8, 1.05, -0.42, -0.8, 1.05, 0.42, 0.8, 1.05, 0.42, -0.6, 2.15, -0.4, 0.6, 2.15, -0.4, -0.6, 2.15, 0.4, 0.6, 2.15, 0.4], // prettier-ignore
+  BIKE = [-0.62, 0, 0, 0.62, 0, 0, -0.85, 0.45, -0.16, 0.85, 0.3, -0.1, -0.85, 0.45, 0.16, 0.85, 0.3, 0.1, 0.45, 0.98, -0.34, 0.45, 0.98, 0.34, -0.5, 0.8, -0.14, -0.5, 0.8, 0.14, 0.42, 1.28, -0.2, 0.42, 1.28, 0.2]; // prettier-ignore
+const sign = (kg, r, top, low) => [kg, 'metal', { points: plate(r, top, low), heart: 0.62, thin: 0.05 }],
+  cart = (kg, ...spill) => [kg, 'metal', { points: CARTED, heart: 0.3, spill, burst: 'splinters' }],
+  bike = (kg) => [kg, 'metal', { points: BIKE, heart: 0.36, bike: true, burst: 'sparks' }],
+  // a stand under a roof on four posts
+  shed = (kg, ...more) => [kg, 'wood', { into: [['bitTarp', 2, 0.9, 2.2, 0, 'tarp', 1.2], ['bitPole', 4, 1.2, 1.2, 0.6, null, 1], ['bitPlank', 3, 0.8, 0.8, 0.3, null, 1.2], ['tableBare', 1, 0, 0, 0.3, null, 1], ...more], burst: 'splinters' }]; // prettier-ignore
+export const WEIGHTS = {
+  cone: [3, 'plastic', { points: [-0.18, 0, -0.18, 0.18, 0, -0.18, -0.18, 0, 0.18, 0.18, 0, 0.18, 0, 0.71, 0], heart: 0.28, bounce: 0.45 }], // prettier-ignore
+  guide: [7, 'plastic', { bounce: 0.35 }],
+  chevron: sign(14, 0.3, 1.75, 0.95),
+  chevronL: sign(14, 0.3, 1.75, 0.95),
+  signRound: sign(20, 0.34, 2.7, 2.0),
+  signWarn: sign(20, 0.45, 2.8, 2.0),
+  signSquare: sign(20, 0.34, 2.65, 2.0),
+  signStop: sign(20, 0.36, 2.7, 2.0),
+  signGive: sign(20, 0.42, 2.75, 2.0),
+  signBig: sign(42, 0.6, 2.75, 1.5),
+  townRound: sign(20, 0.3, 2.8, 2.2),
+  townSquare: sign(20, 0.3, 2.8, 2.2),
+  shield: sign(17, 0.3, 2.45, 1.8),
+  soi: sign(20, 0.84, 2.66, 2.3),
+  village: sign(48, 1.2, 1.95, 1.2),
+  board: sign(110, 1.7, 3.3, 1.9),
+  billSmall: sign(75, 1.5, 2.9, 1.0),
+  lightBox: sign(38, 0.42, 3.3, 2.4),
+  lotBoard: sign(12, 0.45, 1.8, 1.0),
+  flag: [5, 'metal', { points: plate(0.05, 3.5, 2.6), heart: 0.5, thin: 0.04 }],
+  beachFlag: [5, 'metal', { points: plate(0.1, 3.5, 2.6), heart: 0.4, thin: 0.05 }],
+  cartGrill: cart(120, ['bitPot', 1, 0.3, 1.1, 0, null, 1], ['bitBowl', 3, 0.4, 1.1, 0.1, null, 1]),
+  cartBalls: cart(120, ['bitBowl', 4, 0.4, 1.1, 0.1, null, 1], ['bitPot', 1, 0.3, 1.1, 0, null, 1]),
+  cartNoodle: cart(150, ['bitBowl', 5, 0.5, 1.1, 0.1, null, 1], ['bitPot', 2, 0.4, 1.1, 0, null, 1], STOOL(1)),
+  cartFruit: cart(120, FRUIT(7, 1.1), MELON(3, 1.1)),
+  cartDrinks: cart(120, CRATE(1, 1), ['bitFoam', 1, 0.3, 1.1, 0, null, 1]),
+  cartRoti: cart(110, ['bitBowl', 3, 0.4, 1.1, 0.1, null, 1]),
+  cartSweets: cart(110, ['bitFoam', 2, 0.4, 1.1, 0, null, 0.7]),
+  cartFried: cart(120, ['bitPot', 1, 0.3, 1.1, 0, null, 1], FRUIT(3, 1.1)),
+  cartPorridge: cart(140, ['bitBowl', 5, 0.5, 1.1, 0.1, null, 1], ['bitPot', 1, 0.4, 1.1, 0, null, 1]),
+  cartDough: cart(120, ['bitPot', 1, 0.3, 1.1, 0, null, 1], ['bitBowl', 2, 0.4, 1.1, 0.1, null, 1]),
+  cartCoffee: cart(110, ['bitPot', 1, 0.3, 1.1, 0, null, 0.8], ['bitBowl', 3, 0.4, 1.1, 0.1, null, 0.8]),
+  cartSquid: cart(110, ['bitFoam', 1, 0.4, 1.1, 0, null, 1]),
+  cartInsects: cart(110, ['bitBowl', 4, 0.4, 1.1, 0.1, null, 1]),
+  cartShut: [110, 'cloth', { heart: 0.35, spill: [STOOL(1)] }],
+  somtam: shed(120, ['bitBowl', 3, 0.6, 0.9, 0.3, null, 1], STOOL(2), FRUIT(4)),
+  fruitStand: shed(160, FRUIT(10, 0.9, 1.4), MELON(5), CRATE(2)),
+  durianStand: shed(150, MELON(8), CRATE(2)),
+  curryStand: shed(150, ['bitPot', 4, 1, 1, 0.3, null, 1.1], ['bitBowl', 3, 0.8, 1, 0.3, null, 1]),
+  tyreShop: shed(150, CRATE(2), ['bitPot', 1, 0.5, 0.8, 0.3, null, 1]),
+  crafts: shed(120, CRATE(1), STOOL(1), ['bitBowl', 3, 0.8, 0.8, 0.2, null, 1]),
+  shedShut: shed(130, CRATE(2), STOOL(2)),
+  coconutStand: [90, 'wood', { into: [['umbrella', 1, 0, 0, 0, 'tarp', 1], ['tableBare', 1, 0, 0, 0, null, 1], MELON(9), ['bitPlank', 2, 0.6, 0.6, 0.2, null, 1]], burst: 'splinters' }], // prettier-ignore
+  garlandStand: [55, 'wood', { into: [['umbrella', 1, 0, 0, -0.4, 'tarp', 1], ['tableBare', 1, 0, 0, 0, null, 1], ['bitPlank', 2, 0.6, 0.6, 0.2, null, 1], STOOL(1)], burst: 'leaves' }], // prettier-ignore
+  bambooRice: [60, 'wood', { into: [['umbrella', 1, 0, 0, -0.5, 'tarp', 1], ['tableBare', 1, 0, 0, 0, null, 1], ['bitPlank', 5, 0.7, 0.7, 0.2, null, 0.4]], burst: 'splinters' }], // prettier-ignore
+  lottery: [22, 'wood', { into: [['umbrella', 1, -0.6, 0, -0.3, 'tarp', 0.9], ['tableBare', 1, 0, 0, 0, null, 0.8], STOOL(1)] }],
+  bottleRack: [40, 'glass', { spill: [CRATE(1)], burst: 'water' }],
+  handPump: [70, 'metal', { heart: 0.4, burst: 'water' }],
+  potteryYard: [120, 'clay', { into: [SHARD(14), ['bitShard', 6, 0.8, 0.4, 0.3, 'clay', 2.2]], burst: 'dust' }],
+  vegStand: [55, 'wood', { into: [['tableBare', 1, 0, 0, 0, null, 1.1], CRATE(2), FRUIT(8), ['bitPlank', 2, 0.6, 0.5, 0.3, null, 1]], burst: 'leaves' }], // prettier-ignore
+  fishStand: [60, 'wood', { into: [['tableBare', 1, 0, 0, 0, null, 1.1], ['bitFoam', 4, 0.6, 0.7, 0.2, null, 1], ['bitPlank', 1, 0.6, 0.5, 0.3, null, 1]], burst: 'water' }], // prettier-ignore
+  clothStand: [22, 'cloth', { heart: 0.5 }],
+  swimRings: [18, 'plastic', { heart: 0.5, bounce: 0.5 }],
+  tourBoard: [14, 'wood', {}],
+  trinkets: [30, 'wood', { spill: [['bitBowl', 3, 0.6, 0.8, 0.2, null, 0.6]] }],
+  tent: [38, 'cloth', { heart: 0.75, air: 0.5 }],
+  tentOut: [38, 'cloth', { heart: 0.75, air: 0.5 }],
+  umbrella: [14, 'cloth', { points: parasol(1.42, 2.1, 0.24), heart: 0.45, air: 0.7, thin: 0.12 }],
+  stool: [1.4, 'plastic', { bounce: 0.45 }],
+  tables: [22, 'metal', { into: [['tableBare', 1, 0, 0, 0, null, 1], ['stool', 1, -0.28, 0, 0.58, 'own', 1, true], ['stool', 1, 0.28, 0, 0.6, 'stool', 1, true], ['stool', 1, -0.26, 0, -0.6, 'own', 1, true], ['stool', 1, 0.3, 0, -0.57, 'stool', 1, true], ['bitBowl', 1, -0.22, 0.73, 0.16, null, 1]] }], // prettier-ignore
+  tableBare: [16, 'metal', {}],
+  tableShut: [26, 'metal', {}],
+  icebox: [12, 'plastic', { burst: 'water' }],
+  crates: [18, 'plastic', { into: [['bitCrate', 1, 0, 0, 0, 'own', 1, true], ['bitCrate', 1, 0.02, 0.31, 0.01, 'crate', 1, true], ['bitCrate', 1, -0.55, 0, 0.05, 'crate', 1, true]], burst: 'glass' }], // prettier-ignore
+  aboard: [7, 'wood', {}],
+  bulbs: [16, 'wood', { points: [-2.7, 0, 0, 2.7, 0, 0, -2.7, 2.7, 0, 2.7, 2.7, 0, 0, 2.2, 0.13, 0, 2.2, -0.13], thin: 0.06 }],
+  bougain: [35, 'leaves', { heart: 0.35, burst: 'leaves' }],
+  topiary: [45, 'leaves', { heart: 0.4, burst: 'leaves' }],
+  hedge: [40, 'leaves', { heart: 0.4, burst: 'leaves' }],
+  planter: [38, 'clay', { heart: 0.35, burst: 'leaves', spill: [SHARD(3)] }],
+  pots: [30, 'clay', { heart: 0.35, burst: 'leaves', spill: [SHARD(5)] }],
+  potsHerbs: [26, 'clay', { heart: 0.35, burst: 'leaves', spill: [SHARD(4)] }],
+  potsLotus: [70, 'clay', { into: [SHARD(9)], burst: 'water' }],
+  scooter: bike(105),
+  scooterBox: bike(112),
+  scooterBasket: bike(106),
+  schoolRide: bike(105),
+  gasRider: bike(150),
+  sacks: [90, 'cloth', { bounce: 0.05, burst: 'dust' }],
+  bin: [14, 'plastic', { heart: 0.4, spill: [['bitFoam', 1, 0, 0.9, 0, null, 0.6]] }],
+  trash: [10, 'plastic', { bounce: 0.1, burst: 'litter' }],
+  waterBox: [95, 'metal', { heart: 0.4, burst: 'water' }],
+  topUp: [60, 'metal', { heart: 0.45, burst: 'sparks' }],
+  jars: [45, 'clay', { into: [SHARD(9)], burst: 'water' }],
+  bench: [40, 'wood', {}],
+  hydrant: [70, 'metal', { heart: 0.4, burst: 'fountain' }],
+  charcoal: [12, 'clay', { burst: 'dust' }],
+  washing: [10, 'plastic', { burst: 'water' }],
+  stools: [
+    9,
+    'plastic',
+    {
+      into: [
+        ['stool', 3, -0.4, 0.2, 0, 'stool', 1],
+        ['stool', 2, 0.3, 0.3, 0, 'stool', 1],
+        ['tableBare', 1, 0.5, 0, 0, null, 1],
+      ],
+    },
+  ],
+  laundry: [7, 'metal', { air: 0.6 }],
+  laundry2: [7, 'metal', { air: 0.6 }],
+  laundry3: [7, 'metal', { air: 0.6 }],
+  laundry4: [7, 'metal', { air: 0.6 }],
+  laundryRack: [5, 'metal', {}],
+  washLine: [12, 'wood', { air: 0.5 }],
+  sundries: [28, 'metal', { heart: 0.45, spill: [['bitFoam', 1, 0, 1, 0, null, 0.6]] }],
+  jugs: [22, 'plastic', { burst: 'water' }],
+  corner: [12, 'plastic', { into: [STOOL(2, 0.55), ['tableBare', 1, 0, 0, 0, null, 0.7]] }],
+  firewood: [50, 'wood', { into: [['bitPlank', 9, 0.6, 0.4, 0.1, null, 0.5]], burst: 'splinters' }],
+  fenceBamboo: [12, 'wood', { burst: 'splinters', thin: 0.06 }],
+  fencePost: [20, 'wood', { burst: 'splinters', thin: 0.06 }],
+  wallIron: [32, 'metal', { thin: 0.06, burst: 'dust', air: 0.4 }],
+  telBox: [75, 'metal', { heart: 0.4, burst: 'sparks' }],
+  tyreBin: [30, 'plastic', { bounce: 0.4 }],
+  papers: [6, 'cloth', { burst: 'litter' }],
+  iceSacks: [45, 'cloth', { burst: 'water', bounce: 0.05 }],
+  loungers: [24, 'wood', { into: [['umbrella', 1, 0, 0, -0.6, 'tarp', 1], ['bitPlank', 5, 0.5, 0.3, 0.2, null, 1.3], ['bitTarp', 1, 0, 0.4, 0, 'tarp', 0.8]], burst: 'splinters' }], // prettier-ignore
+  loungersShut: [35, 'wood', { heart: 0.4, burst: 'splinters' }],
+  sandTable: [8, 'wood', {}],
+  beachLamp: [22, 'metal', { points: plate(0.12, 2.7, 1.8), thin: 0.05 }],
+  driftwood: [50, 'wood', { burst: 'splinters' }],
+  crabTraps: [35, 'metal', {}],
+  squidRack: [18, 'wood', {}],
+  iceBoxes: [35, 'plastic', { into: [['bitFoam', 4, 0.8, 0.3, 0.2, null, 1.5]], burst: 'water' }],
+  // the pieces themselves, when they are hit again
+  bitCrate: [2.5, 'plastic', { bounce: 0.35 }],
+  bitFruit: [0.3, 'leaves', { ball: 0.05, bounce: 0.35 }],
+  bitBowl: [0.4, 'plastic', { bounce: 0.4 }],
+  bitPot: [3, 'metal', { bounce: 0.3 }],
+  bitPlank: [2, 'wood', {}],
+  bitSheet: [8, 'metal', { air: 0.6 }],
+  bitTarp: [5, 'cloth', { air: 1.1, bounce: 0.05 }],
+  bitPole: [3.5, 'metal', { bounce: 0.35 }],
+  bitFoam: [0.8, 'plastic', { air: 0.8, bounce: 0.3 }],
+  bitShard: [0.8, 'clay', { bounce: 0.2 }],
+};
