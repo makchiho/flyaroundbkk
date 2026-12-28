@@ -570,11 +570,13 @@ function meets(v, u, far, soon = false) {
     ry = v.ry,
     most = -1e3,
     side = 0,
-    room = 0,
+    where = null, // where that is: street, metres along it, and how the car lies there
+    mid = 0,
+    spot = 0,
     comes = 1e3;
   const off = v.off || 0,
     wb = Math.max(v.wb, 0.5),
-    need = v.W * 0.5 + u.r + (soon ? 0.6 : 0.1),
+    wide = v.W * 0.5 + u.r + 0.1,
     pace = Math.max(v.v, 2.5);
   for (let d = 0; d < Math.min(36, far * 1.4 + 3) + v.L; d += 1) {
     while (v.p + d - gone > way.len) {
@@ -598,19 +600,43 @@ function meets(v, u, far, soon = false) {
       along = (ux - near[0]) * c + (uy - near[1]) * s;
     if (along > v.nose + u.r || along < v.nose - v.L - u.r) continue;
     const left = (uy - near[1]) * c - (ux - near[0]) * s,
+      // who walks along the street needs no more room than who stands; who comes across it does
+      need = soon ? wide + Math.min(0.5, Math.abs(u.vy * c - u.vx * s)) : wide,
       short = need - Math.abs(left);
     if (short > most) {
       most = short;
       side = Math.sign(left) * way.dir; // on which side of it, as lanes are counted
-      room = way.e.w * 0.5 + 0.1 - v.W * 0.5 - Math.abs(o + off - side * (short + 0.25));
+      where = way;
+      mid = o + off;
+      spot = v.p + d - gone;
     }
     if (short > 0 && comes > 99) comes = Math.max(d + v.nose - 0.4, 0.05);
   }
   if (soon) return comes;
   // whoever stands at the edge is passed a little further out
-  if (most > -0.25 && most < 0.7 && room > 0) v.shy = off - side * (most + 0.25);
-  else if (most > -0.7 && off) v.shy = off;
+  if (most > -0.25) {
+    const step = -side * (most + 0.25),
+      far = side * (2 * wide - most + 0.25); // round the other side of them
+    // beside somebody who runs one would drive on the wrong side for ever
+    const slow = u.vx * v.fx + u.vy * v.fy < v.v0 - 2.2;
+    if (most < 0.7 && fits(v, where, spot, mid + step)) v.shy = off + step;
+    else if (slow && fits(v, where, spot, mid + step, true)) v.shy = off + step;
+    else if (slow && fits(v, where, spot, mid + far, true)) v.shy = off + far;
+    else if (off && slow) v.shy = off;
+  } else if (most > -0.7 && off) v.shy = off;
   return comes;
+}
+// is there room for v so far from the middle of its street? free: and does nobody come the other way, if it needs their half
+function fits(v, w, p, o, free = false) {
+  if (Math.abs(o) > w.e.w * 0.5 + (free && w.e.c > 4.5 ? 0.35 : 0.1) - v.W * 0.5) return false; // (in a lane a wheel may go on the verge)
+  if (!free) return true;
+  if (w.e.free && Math.abs(aside(w.e.free, w.dir > 0 ? p : w.len - p, o) - o) > 0.1) return false;
+  const other = w.e.ways.find((q) => q !== w);
+  if (!other || (Math.abs(v.off || 0) > 0.6 && w === v.lane.way && p - v.p < 5)) return true; // (beside them already)
+  const s = Math.sign(other.lanes[0].o);
+  if (o * s + v.W * 0.5 < 0.2) return true;
+  const from = w.len - p;
+  return !other.lanes.some((l) => l.q.some((u) => u.p < from + 12 && u.p > from - 45));
 }
 function giveWay() {
   for (const v of cars) {
@@ -630,6 +656,7 @@ function giveWay() {
       if ((v.ed < v.el || v.past) && a < 34 && Math.abs(x * v.fy - y * v.fx) < v.W * 0.5 + u.r + 0.25)
         v.give = Math.min(v.give, Math.max(a, 0.05));
       let comes = meets(v, u, far);
+      // where they will be by the time it gets there, for whoever is about to step off the kerb
       if (u.vx * u.vx + u.vy * u.vy > 0.16) comes = Math.min(comes, meets(v, u, far, true));
       v.give = Math.min(v.give, comes);
       // in somebody's first minutes even the hardest braking is right
@@ -664,7 +691,16 @@ function halt(w) {
 function calls(v, w, dt) {
   const h = halt(w);
   v.doors = false;
-  if (!h || h.lane !== v.lane || v.called === h || v.vr === 4 || v.own || v.quit || (!v.due && (v.sd * 37.7) % 1 > 0.6))
+  if (
+    !h ||
+    h.lane !== v.lane ||
+    v.called === h ||
+    v.vr === 4 ||
+    v.own ||
+    v.quit ||
+    (calm.on && driver.at && !v.stood) ||
+    (!v.due && (v.sd * 37.7) % 1 > 0.6)
+  )
     return 1e3;
   const s = h.p - v.p - v.nose;
   if (s > 45 || (!v.stood && (s < -2 || s < (v.v * v.v) / 7))) return 1e3;
@@ -678,11 +714,10 @@ function calls(v, w, dt) {
   return Math.max(s, 0.02);
 }
 // Where the player stands by a stop, no more than so many seconds pass without a bus: the next one is on its way, from where nobody looks
-let middle = null;
 const EVERY = 20; // and a red light or two on its way
 function summon(hidden, spot, first = false) {
   const me = middle; // of what is simulated: the eye
-  if (!stops.length || !me) return;
+  if (!stops.length || !me || (calm.on && driver.at)) return; // nor does a bus pull in right before their first ride
   let w = null,
     h = null,
     best = 160;
@@ -1023,7 +1058,11 @@ export function step(dt) {
 export const crawl = [];
 // out in the country roads are far emptier than between houses (128: no lamps, 8: not even asphalt)
 const EMPTY = (e) => (e.f & 8 ? 0.06 : e.f & 128 ? (e.c < 1.5 ? 0.45 : e.c < 2.5 ? 0.3 : 0.15) : 1);
+// For somebody new here (on, set by js/play/around.js) the queues at the lights round about stay short: one red light at most before the first corner
+export const calm = { on: false };
+const short = (w) => (calm.on && w.sig && middle && Math.hypot(w.sig.x - middle.x, w.sig.y - middle.y) < 160 ? 0.07 : 1);
 const thick = (w) =>
+  short(w) *
   (w.thick ??=
     mix(w)?.only === 'none'
       ? 0 // an island where nothing drives
@@ -1074,6 +1113,7 @@ const clearWay = (w) => {
   }
 };
 // wake the streets within R of a point (metres east and north), put the rest to sleep; gives how many were woken
+let middle = null;
 export function focus(x, y, R, dens) {
   middle = { x, y };
   live = [];

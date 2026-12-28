@@ -6,6 +6,7 @@ import { TEMPLE_ROOF } from '../th/kit/roofs.js';
 import { CITY } from '../city.js';
 import { NINE, ACROSS, DOWN, WIDES } from '../mod/boardgrid.js';
 import { SHEETS, THATCH, TILE_INK, SHEET_INK, FIRMS, SHOWN } from '../th/houses/rules.js';
+import { OPENING } from './opening.js';
 import { ROOF_FORM } from './box.js';
 import { HIGH } from '../th/houses/bays.js';
 
@@ -377,7 +378,7 @@ vec3 weather(vec3 a, float u, float v, float H, float s, float ledge, float amou
 }
 `;
 const glv = (a) => `vec3(${a.map((x) => Number(x).toFixed(3)).join(', ')})`;
-export const LOW_FN = `${LOW_BASE}${ROOF_FORM}
+export const LOW_FN = `${LOW_BASE}${ROOF_FORM}${OPENING}
 const vec3 THATCH = ${glv(THATCH)};
 const float SHEETS[14] = float[14](${SHEETS.map((x) => x.toFixed(2)).join(', ')});
 const vec3 TILE_INK[5] = vec3[5](${TILE_INK.map(glv).join(', ')});
@@ -757,7 +758,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     uint own = first < 0. ? key : unitKey(s, wl, face, first);
     float hs = uf(own, 21U), ty = floor(uf(own, 22U) * 16.), jt = uf(own, 23U);
     if (town && ty > 10.5 && ty < 11.5) ty = jt < .5 ? 2. : 12.;
-    float share = mix(.70, .22 + .60 * uLitP, uNight);
+    float share = shopShare(ty);
     if (abs(ty - 14.) < .5) share = smoothstep(.3, .6, uNight) * (.3 + .65 * smoothstep(.25, .4, uLitP));  // karaoke: openAt() in js/th/houses/build.js
     // 1 open, 0 shut, a few caught half-way; the board says that it is to let: shut
     float opn = home || (abs(ty - 8.) < .5 && uf(own, 25U) < 1. / 3.) ? 0. : clamp((share - hs) * 9., 0., 1.);
@@ -833,7 +834,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
     if (sr < .82 && m > .001 && H > 3.4) {
       vec2 q = (vec2(X2, v) - R.xy) / (R.zw - R.xy);
       vec3 t = signCell(ty * ${NINE}. + floor(uf(own, 25U) * ${NINE}.), q, gx / (R.zw - R.xy), gy / (R.zw - R.xy)).rgb;
-      float on = step(sr, .60) * step(hs, .25 + uLitP * .75);
+      float on = step(sr, .60) * step(hs, boardShare(ty));
       vec3 fade = mix(t, vec3(dot(t, vec3(.33))) * 1.1 + .04, .35 * uf(key, 26U)) * (.75 + .35 * ns(vec2(u * .4, v * .4)).r);
       float rim = 1. - rect(vec2(X2, v), R + vec4(.045, .045, -.045, -.045), w);
       o.alb = mix(o.alb, mix(fade * .82, vec3(.34), rim), m);
@@ -847,7 +848,7 @@ vec3 shopWall(vec3 P, vec3 N, vec3 V, vec3 T, vec3 dT, float u, float v, float w
       o.emis = mix(o.emis, e * (1. - rim) * uNight, m);
     } else if (uNight > .01 && sr < .60) {  // the sign's own light on the wall around it
       float dy = max(max(y0 - v, v - y0 - sh), 0.);
-      o.emis += o.alb * (1. - o.gl) * vec3(1., .82, .62) * uNight * .55 * exp(-dy * 2.4) * step(hs, .25 + uLitP * .75);
+      o.emis += o.alb * (1. - o.gl) * vec3(1., .82, .62) * uNight * .55 * exp(-dy * 2.4) * step(hs, boardShare(ty));
     }
   }
   return finish(o, P, N);

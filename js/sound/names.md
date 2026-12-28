@@ -12,6 +12,7 @@ calls, on the common clock; leave it out for what suits the kind. Any name of th
 Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that runs; plain `water` is a stream, from r = 65 on a waterfall.
 
 - `bell`: temple.bell every 45 s
+- `far bell`: temple.bell every 45 s
 - `bells`: temple.chimes
 - `beach bar`: 
 - `street music`: 
@@ -28,6 +29,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `party street`: crowd.night, laugh.woman every 9 s, laugh.man every 11 s, shout.man every 40 s, shout.woman every 60 s, crowd.cheer every 50 s
 - `kitchen`: fry, wok.clank every 8 s, mortar every 14 s, knife every 9 s
 - `river kitchen`: water.lap, crowd.night, fry, plates every 5 s, talk.woman every 9 s, talk.man every 11 s, wok.clank every 13 s, laugh.woman every 37 s, laugh.man every 53 s
+- `shadow play`: 
 - `northern band`: band.north
 - `ghost drums`: dance.ghosts
 - `ghost bells`: dance.bells
@@ -43,7 +45,7 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `canal`: water.lap
 - `fountain`: water.stream
 - `surf`: sea.wave every 7 s, water.lap
-- `far sea`: sea.far
+- `far sea`: sea.far, sea.swell
 - `bamboo floor`: 
 - `old planks`: 
 - `wet rock`: 
@@ -169,7 +171,8 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `wind.pump` goes on, -34 at 5 m, to 130 m
 
 ## sea
-- `sea.far` goes on, -32 at 3 m, to 200 m
+- `sea.far` goes on, -35 at 3 m, to 200 m
+- `sea.swell` goes on, -35 at 3 m, to 200 m
 - `sea.wave` n 5, -25 at 14 m, to 420 m
 - `sea.ripple` n 5, -30 at 10 m, to 260 m
 
@@ -540,6 +543,13 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 
 ## clap
 - `clap.few` n 3, -30 at 3 m, to 50 m
+
+## shadow
+- `shadow.pi` goes on, -26 at 6 m, to 170 m
+- `shadow.band` goes on, -21 at 6 m, to 170 m
+- `shadow.clown` n 12, -20 at 5 m, to 75 m
+- `shadow.hermit` n 3, -22 at 5 m, to 75 m
+- `shadow.giant` n 3, -20 at 5 m, to 75 m
 
 ## engines
 

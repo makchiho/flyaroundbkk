@@ -12,7 +12,7 @@ uniform sampler2D tC, tD;
 uniform vec3 uR, uU, uF, uCam, uLamp;
 uniform vec4 uAt[${N}];  // x, height of the middle, z, radius
 uniform vec4 uHow;       // y of the water, length, brightness of the lamp, uNight
-uniform vec2 uNF;
+uniform vec3 uNF;        // near, far, and how far the eye itself is inside: 0 .. 1
 uniform vec3 uSkyCol, uSunCol;
 void main() {
   vec3 ray = uF + uR * (vUv.x * 2. - 1.) + uU * (vUv.y * 2. - 1.);
@@ -40,19 +40,34 @@ void main() {
   float r = length(q);
   gets += vec3(1., .86, .66) * uHow.z * (1. + 5. * uHow.w) / (1. + .10 * r * r) * exp(-r * .10);
   vec3 c = s.rgb * mix(vec3(1.), min(gets, vec3(1.)), in_);
+  // Whoever is inside sees the day through the two ends only. Between coarse and fine tiles of rock there are cracks as thin as a hair, and it shone in
+  vec2 way = normalize(ray.xz), one = uAt[0].xz - uCam.xz, two = uAt[${N - 1}].xz - uCam.xz;
+  float past = min(length(one - way * max(dot(one, way), 0.)), length(two - way * max(dot(two, way), 0.)));
+  c *= 1. - uNF.z * (1. - in_) * smoothstep(8., 11., past);
   // the day comes in under the water too, further than over it, and the water glows with it: green from the shaft, blue from the sea
   float flat_ = pow(1. - clamp(-ray.y / length(ray), 0., 1.), 5.);
   float wave = dot(s.rgb, vec3(.3, .5, .2)) / (dot(uSkyCol + uSunCol * .35, vec3(.3, .5, .2)) + 1e-4);
-  c += wet * in_ * clamp(.45 + 3.5 * wave, .5, 1.7) * (1. - .85 * flat_) * (uSkyCol + uSunCol * .35) * (vec3(.008, .150, .092) * exp(-left / 15.) + vec3(.005, .07, .085) * exp(-along / 8.)) * smoothstep(-.1, 9., min(along, left));
+  c += wet * in_ * clamp(.6 + 1.6 * wave, .6, 1.15) * (1. - .85 * flat_) * (uSkyCol + uSunCol * .35) * (vec3(.008, .150, .092) * exp(-left / 15.) + vec3(.005, .07, .085) * exp(-along / 8.)) * smoothstep(-.1, 9., min(along, left));
   gl_FragColor = vec4(c, s.a);
 }`;
+// how far inside the eye is: 1 from three metres behind either end, if it is between the walls
+function inside(at, eye) {
+  let best = 1e9, along = 0, sum = 0, r = 0, up = 0; // prettier-ignore
+  for (let i = 0; i + 1 < N; i++) {
+    const a = at[i], b = at[i + 1], u = b.x - a.x, w = b.z - a.z, l = Math.hypot(u, w), k = Math.max(0, Math.min(1, ((eye.x - a.x) * u + (eye.z - a.z) * w) / (l * l))); // prettier-ignore
+    const d = Math.hypot(eye.x - a.x - u * k, eye.z - a.z - w * k);
+    if (d < best) ((best = d), (along = sum + l * k), (r = a.w + (b.w - a.w) * k), (up = a.y + (b.y - a.y) * k));
+    sum += l;
+  }
+  return best > r + 1 || eye.y > up + r + 1 ? 0 : Math.max(0, Math.min(1, Math.min(along, sum - along) / 3));
+}
 let m = null,
   out = null;
 function init() {
   const G = E.G;
   m = E.post('precision highp float;precision highp int;precision highp sampler2D;varying vec2 vUv;' + DARK_FS, {
     tC: v(null), tD: v(null), uR: v(new THREE.Vector3()), uU: v(new THREE.Vector3()), uF: v(new THREE.Vector3()), uCam: v(new THREE.Vector3()), uLamp: v(new THREE.Vector3()),
-    uNF: v(new THREE.Vector2()), uHow: v(new THREE.Vector4()), uAt: v(Array.from({ length: N }, () => new THREE.Vector4())), uSkyCol: G.uSkyCol, uSunCol: G.uSunCol,
+    uNF: v(new THREE.Vector3()), uHow: v(new THREE.Vector4()), uAt: v(Array.from({ length: N }, () => new THREE.Vector4())), uSkyCol: G.uSkyCol, uSunCol: G.uSunCol,
   }); // prettier-ignore
   hooks.resize.push(() => (out?.dispose(), (out = null)));
   hooks.pass.fogged.unshift({
@@ -62,7 +77,7 @@ function init() {
       out ??= E.rt(c.T.w, c.T.h);
       u.tC.value = src.texture;
       u.tD.value = c.D;
-      u.uNF.value.copy(c.nf);
+      u.uNF.value.set(c.nf.x, c.nf.y, inside(u.uAt.value, k.position));
       u.uR.value.set(e[0], e[1], e[2]).multiplyScalar(c.ty * k.aspect);
       u.uU.value.set(e[4], e[5], e[6]).multiplyScalar(c.ty);
       u.uF.value.set(-e[8], -e[9], -e[10]);

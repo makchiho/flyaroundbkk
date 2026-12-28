@@ -217,3 +217,23 @@ export function giant(g, lamp) {
   k.dark(k.limb([[-0.34, 0.92, 0.018], [-0.24, 1.2, 0.03], [-0.17, 1.4, 0.055], [-0.14, 1.47, 0.02]])); // prettier-ignore
   k.dark(k.limb([[0.12, 0.92, 0.055], [0.3, 0.8, 0.042], [0.36, 0.95, 0.03]])); // prettier-ignore
 }
+/** a roof with somebody's room under it, in metres: the ridge 0.52 up, for the story of the one who took it for the ground */
+export function roof(g, lamp) {
+  const k = kit(g, lamp);
+  k.stick(0);
+  k.dark([[-0.72, 0], [0.72, 0], [0.72, 0.2], [-0.72, 0.2]]); // prettier-ignore
+  k.dark([[-1.0, 0.16], [1.0, 0.16], [0.78, 0.5], [0.84, 0.6], [0.7, 0.53], [-0.7, 0.53], [-0.84, 0.6], [-0.78, 0.5]]); // prettier-ignore
+  // tiles, in rows
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 13 - (j >> 1); i++) { const w = 1.62 - j * 0.1, x = -w / 2 + ((i + (j % 2 ? 0.5 : 0.25)) * w) / (13 - (j >> 1)), y = 0.215 + j * 0.075; k.hole([[x - 0.035, y + 0.035], [x, y - 0.012], [x + 0.035, y + 0.035]], j % 2 ? RED : GOLD); } // prettier-ignore
+  for (const x of [-0.45, 0.45])
+    k.hole(
+      [
+        [x - 0.1, 0.03],
+        [x + 0.1, 0.03],
+        [x + 0.1, 0.13],
+        [x - 0.1, 0.13],
+      ],
+      PALE,
+    );
+  k.hole([[-0.08, 0], [0.08, 0], [0.08, 0.14], [-0.08, 0.14]], GOLD); // prettier-ignore
+}
