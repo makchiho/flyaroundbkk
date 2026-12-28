@@ -268,8 +268,13 @@ export class Run {
   /** The whole scene */
   skip() {
     if (this.step_?.do === 'title') this.t = 99;
-    else if (this.talk && this.step_ && ['scene', 'meet', 'say', 'choose'].includes(this.step_.do))
+    else if (this.talk && this.step_ && ['scene', 'meet', 'say', 'choose'].includes(this.step_.do)) {
+      // as if one had watched: the weather that would have come with a line is there, and no time is served out
+      const sky = this.talk.lines.slice(this.talk.said + 1).findLast((l) => l[3]?.sky)?.[3].sky;
+      if (sky) this.W.weather(sky, 1);
       this.talk.n = this.talk.lines.length;
+      this.t = Math.max(this.t, (this.step_.spec?.least ?? 0) + 0.01);
+    }
   }
   choose(k) {
     this.m.chosen = k;

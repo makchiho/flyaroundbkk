@@ -233,6 +233,23 @@ for (const m of ALL) {
   } catch (e) {
     bad(m.id, 'after failures', e.stack.split('\n').slice(0, 3).join(' '));
   }
+  // every scene skipped as soon as it can be: the story goes on all the same
+  try {
+    const long = [];
+    play(m, {
+      legs,
+      each(run) {
+        const s = run.step_;
+        if (!s || !run.ui.line || !['meet', 'scene'].includes(s.do)) return;
+        if (long.at(-1)?.[0] !== run.i) long.push([run.i, run.t]);
+        else if (run.t < long.at(-1)[1] + (s.spec?.least ?? 0) && run.t > long.at(-1)[1] + 0.5)
+          bad(m.id, 'step', run.i, 'goes on after Skip');
+        run.skip();
+      },
+    });
+  } catch (e) {
+    bad(m.id, 'skipping', e.stack.split('\n').slice(0, 3).join(' '));
+  }
   // left and taken up again, or somebody joins: at every step, from nothing but what is shared
   try {
     const at = new Set();

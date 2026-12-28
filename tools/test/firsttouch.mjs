@@ -44,12 +44,18 @@ const undrawn = () => {
 const T0 = Date.now(),
   since = () => ((Date.now() - T0) / 1000).toFixed(0) + ' s';
 const say = process.env.TALK ? (...a) => console.log(since(), ...a) : () => {};
-async function open() {
+async function open(name) {
   const x = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'en-GB' }),
     p = await x.newPage(),
     cdp = await x.newCDPSession(p);
   p.setDefaultTimeout(90000);
   await p.addInitScript(undrawn);
+  // a browser that keeps nothing: asking for the memory throws
+  if (name === 'forgetful')
+    await p.addInitScript(() => {
+      for (const k of ['localStorage', 'sessionStorage'])
+        Object.defineProperty(window, k, { configurable: true, get: () => { throw new DOMException('denied', 'SecurityError'); } }); // prettier-ignore
+    });
   await p.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.abort());
   await p.goto(url, { waitUntil: 'commit' });
   await p.waitForSelector('#load.done', { state: 'attached' });
@@ -170,10 +176,14 @@ const CASES = {
     await until(p, () => PL.mode === 'foot', 'Land from 520 m', 40);
   },
 };
+CASES.forgetful = async (o) => {
+  await CASES.drive(o);
+  await until(o.p, () => PL.missions?.list, 'the stories, in a browser that keeps nothing');
+};
 let bad = 0;
 for (const [name, run] of Object.entries(CASES)) {
   if (process.env.ONLY && process.env.ONLY !== name) continue;
-  const o = await open();
+  const o = await open(name);
   o.p.on('pageerror', (e) => (bad++, console.log(`firsttouch ${name}: ${e.message}`)));
   say(name, 'open');
   await run(o).catch((e) => (bad++, console.log(`firsttouch ${name}: ${e.message}`)));
@@ -183,6 +193,8 @@ for (const [name, run] of Object.entries(CASES)) {
 await b.close();
 server?.close();
 console.log(
-  bad ? `firsttouch: ${bad} wrong` : 'firsttouch ok: the first story, the race, Walk, Drive, Fly, several fingers, down from high up',
+  bad
+    ? `firsttouch: ${bad} wrong`
+    : 'firsttouch ok: the first story, the race, Walk, Drive, Fly, several fingers, down from high up, no memory',
 );
 process.exit(bad ? 1 : 0);

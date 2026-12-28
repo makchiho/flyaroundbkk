@@ -36,7 +36,19 @@ place card, going to Chiang Mai, walking, looking, jumping, photo, landing.
 
 Played and good: start screen, first step, getting in, driving to the first sight, view from within, getting out, photo, map, menu, stories list.
 
+## When something goes wrong
+
+| Played | What was wrong | How bad | Now |
+|---|---|---|---|
+| Storage switched off (cookies blocked, a page inside another app) | "Drive" did nothing, there were no stories | 1 | Mended: a stand-in for the page's life (index.html). Seen. Test: `firsttouch.mjs`, forgetful |
+| Network gone, then to another town | One stood in brown emptiness, without a word, also after the network was back | 1 | Mended: says so and does not go; what was being loaded waits and comes when the network is back. Seen |
+| The same | People who were just being made stay black afterwards | 2 | Open, `people`: pictures/hud-black-people.jpg |
+| A scene | No way to skip it; "Go on" named no key and Space did nothing | 1 | Mended: "Skip" in the lower bar (X, B on a gamepad, a thumb), Space goes on. Seen on both. Test: `missions.mjs` skips every scene |
+| After a scene | The stamp held one picture up for 162 ms (measured by `frames`) | 3 | Changed, not measured again |
+| Reload in the first minute | Leads to the start screen, all works | - | Good |
+| 844x390, 320x568, 568x320, 390x330, 1024x500 | Nothing cut off, nothing on top of something else | - | Good |
+| 240x600 | The button to jump lies on the stick | 3 | Left: no phone is that narrow |
+
 ## Not played yet
 
-Leaving a story in the middle, trains and boats, tilt, one thumb, gamepad, turning the phone in the middle, very small and
-very wide windows, another tab, reload in the middle, storage switched off, slow and lost network.
+Leaving a story in the middle, trains and boats, tilt, one thumb, gamepad, another tab for a minute, a slow network.

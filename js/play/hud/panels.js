@@ -138,6 +138,8 @@ export function panels({ me, S, ctx, hud }) {
   let spots = null; // the famous places: [id, E, N]
   let asked = 0; // of several journeys asked for at once the last one counts, not the one whose street is found last
   async function jump(E1, N1, how = {}) {
+    // without a connection there would be nothing there
+    if (navigator.onLine === false && Math.hypot(E1 - me.E, N1 - me.N) > 400) return S.line(t('offline_go'), 6);
     [E1, N1, how] = better(E1, N1, how);
     const mode = how.mode || 'foot',
       roam = how.roam ?? how.yaw === undefined,

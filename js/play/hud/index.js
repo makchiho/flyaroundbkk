@@ -69,6 +69,14 @@ export async function init(c) {
   mini = new Mini(S.$('mini').querySelector('canvas'));
   if (matchMedia('(pointer: coarse)').matches) hands.kind = 'touch';
   S.root.dataset.hand = hands.kind;
+  // the connection goes: said again now and then, when nothing else is to be read, and once when it is back
+  let gone = false;
+  setInterval(() => {
+    if (navigator.onLine === false) {
+      if (!S.busy()) S.line(t('offline'), gone ? 6 : 10);
+      gone = true;
+    } else if (gone) ((gone = false), S.line(t('online'), 4));
+  }, 2000);
   onHand('kind', (k) => ((S.root.dataset.hand = k), hint(), hand()));
   play.on('mode', (m, was) => mode(m, was));
   play.on('hint', (w, sec) => S.line(own(w), sec));
