@@ -2,18 +2,18 @@
 // the same mesh of 32 x 32; js/shade/land.js melts each into the next coarser one before the switch, so nothing pops and no cracks open.
 import { WEST, SOUTH } from './height.js';
 import { within, BLEND } from '../border.js';
-import { levels } from './index.js';
+import { levels, changes } from './index.js';
 import { O } from './frame.js';
 export const UNIT = 39.0625, // side of the smallest square: its mesh has the 1.22 m of the finest heights
   TOP = 12, // largest: 160 km
   FAR = 92000;
-const range = [0, 0, 0, 0];
 // How low and how high roads and railways lie (js/cut.js): the ground gives way to them, so a square reaches further than the land's own heights
 // say, and in a deep cutting it would be left out right under the eye. By squares of 4 to 128 units, each in a map of its own.
 const beds = [2, 3, 4, 5, 6, 7].map(() => new Map()),
   spot = (i, j) => (i + 32768) * 65536 + j + 32768;
 /** the ground from W to E and S to N, in country metres, may now be as low as lo and as high as hi */
 export function gives(W, S, E, N, lo, hi) {
+  changes.beds++;
   for (const [k, m] of beds.entries()) {
     const u = UNIT * 2 ** (k + 2);
     for (let i = Math.floor((W - WEST) / u); i <= Math.floor((E - WEST) / u); i++)
@@ -45,16 +45,22 @@ export function waters(E, N, side) {
   }
   return -1;
 }
-/** how many pieces of road reach into the square of 2^n units with its south-west corner at E, N; 0: none */
-export const laid = (E, N, n) => {
-  const k = Math.min(7, Math.max(2, n)),
-    u = UNIT * 2 ** k;
-  return beds[k - 2].get(spot(Math.floor((E - WEST + 1) / u), Math.floor((N - SOUTH + 1) / u)))?.[2] ?? 0;
-};
 /** all of it is forgotten; true if there was much */
-export const forgets = (most) => beds[0].size > most && (beds.forEach((m) => m.clear()), true);
+export const forgets = (most) => beds[0].size > most && (beds.forEach((m) => m.clear()), changes.beds++, true);
 // lowest and highest ground with some room, whether water and dry ground are there (1, 2), and the rise without the room, in a square that starts at place i, j of the units and is 2^n units wide
+// (0 as the fifth: no road, else how many pieces of road reach into it). The answers are kept until the ground or a road changes
+const answers = new Map();
+let known = -1;
 export function relief(i, j, n) {
+  const now = changes.beds + changes.ground;
+  if (now !== known || answers.size > 20000) (answers.clear(), (known = now));
+  const key = spot(i, j) * 16 + n;
+  let r = answers.get(key);
+  if (!r) answers.set(key, (r = look(i, j, n)));
+  return r;
+}
+function look(i, j, n) {
+  const range = [0, 0, 0, 0, 0];
   // windows have squares of 16 x 16 posts: 19.5, 78, 312, 1250, 5000 m
   const m = 2 ** n;
   for (let l = n < 3 ? 1 : n < 5 ? 2 : n < 7 ? 3 : 4; l < 5; l++) {
@@ -89,6 +95,7 @@ export function relief(i, j, n) {
       const k = Math.max(n, 2),
         v = beds[k - 2].get(spot(Math.floor(i / 2 ** k), Math.floor(j / 2 ** k)));
       if (v) {
+        range[4] = v[2];
         range[0] = Math.min(range[0], v[0] - 1.5);
         range[1] = Math.max(range[1], v[1] + 1.5);
       }
