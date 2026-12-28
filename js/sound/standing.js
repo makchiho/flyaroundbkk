@@ -31,6 +31,8 @@ const { min, max, floor, cos, PI, abs } = Math,
 export const KINDS = {
   // temples
   bell: () => [now('temple.bell', 45, sum(0.55, about(17.5, 2)), 0.7)],
+  // a great bell in a tower by a river, heard on the other bank: as loud as the others beside it, but it carries (give it r: 160)
+  'far bell': () => [{ ...now('temple.bell', 45, sum(0.55, about(17.5, 2)), 0.8), ref: 60 }],
   bells: () => [go('temple.chimes')],
   'beach bar': () => [], // the radio of the bar and its bottles (beach.js), from half past nine in the morning to one at night
   'street music': () => [], // guitars in the evening, { n: 3 } with a drum or one alone (buskers.js)

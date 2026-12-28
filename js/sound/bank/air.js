@@ -191,7 +191,7 @@ export const air = {
     return o;
   } },
   // the open sea from the shore, without any single wave
-  'sea.far': { loop: true, level: -32, sr: 32000, make(sr, r) {
+  'sea.far': { loop: true, whole: true, level: -32, sr: 32000, make(sr, r) {
     // the deep part is all of the surf together; above it the hiss of what breaks just now somewhere along the beach, here, then there
     const o = breathe(sr, r, 19, bed(sr, r, 19, pink, ['low', 520, 0.5], ['high', 45]), 0.28, [1, 2, 3, 4, 7]),
       foam = round(sr, 19, 13, (k, put) => {

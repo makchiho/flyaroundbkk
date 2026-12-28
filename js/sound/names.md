@@ -12,6 +12,7 @@ calls, on the common clock; leave it out for what suits the kind. Any name of th
 Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that runs; plain `water` is a stream, from r = 65 on a waterfall.
 
 - `bell`: temple.bell every 45 s
+- `far bell`: temple.bell every 45 s
 - `bells`: temple.chimes
 - `beach bar`: 
 - `street music`: 
