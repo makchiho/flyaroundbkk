@@ -29,6 +29,22 @@ export function gives(W, S, E, N, lo, hi) {
       }
   }
 }
+/** what waters there are (js/land/stream.js) in a square of so many metres, 19.5 or twice, four times ... that, with its south-west corner at E, N; -1: not known */
+export function waters(E, N, side) {
+  const x = Math.round((E - WEST) / (UNIT / 2)),
+    y = Math.round((N - SOUTH) / (UNIT / 2)),
+    m = Math.round(side / (UNIT / 2));
+  for (let l = Math.min(4, Math.floor(Math.log2(m) / 2)); l < 5; l++) {
+    const w = levels[l],
+      u = 4 ** l,
+      [a0, b0, a1, b1] = [Math.floor(x / u), Math.floor(y / u), Math.floor((x + m - 1) / u), Math.floor((y + m - 1) / u)];
+    if (a0 * 16 < w.i0 || b0 * 16 < w.j0 || a1 * 16 + 16 > w.i1 || b1 * 16 + 16 > w.j1) continue;
+    let wet = 0;
+    for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) wet |= w.wet[(b & 31) * 32 + (a & 31)];
+    return wet;
+  }
+  return -1;
+}
 /** how many pieces of road reach into the square of 2^n units with its south-west corner at E, N; 0: none */
 export const laid = (E, N, n) => {
   const k = Math.min(7, Math.max(2, n)),
