@@ -8,7 +8,7 @@ import { keepPacks } from './mapfiles.js';
 const small = globalThis.name === 'land, all in one';
 if (small) {
   Object.assign(H.keep, { most: 4, wide: 5 });
-  paint.keep.most = 3;
+  Object.assign(paint.keep, { most: 3, idle: 3000 });
   tables.most = 2;
   keepPacks(4);
 }
@@ -55,7 +55,7 @@ const light = async ({ A, B }) => ({ came: await H.loadLight(A, B) });
 const jobs = { heights, light, woods, ...paint.jobs };
 let atWork = 0;
 // between two jobs, never within one: it has asked for its tiles and reads them now
-setInterval(() => atWork || H.tidy(small ? 8000 : 30000), 5000);
+setInterval(() => atWork || H.tidy(small ? 4000 : 30000), small ? 2000 : 5000);
 onmessage = async ({ data }) => {
   atWork++;
   try {

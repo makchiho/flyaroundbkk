@@ -210,9 +210,11 @@ Southern hills, a phone, Windows, a real graphics card, a long drive or flight.
 - Made by `tools/dev/ground/hills/`: `survey.mjs` (heights, cover, houses, roads of a tile), `around.mjs` (places, main roads), `hills.py` (the rule, at
   its head). RAW is the surface model on our points, by `DEM.on()` of pipeline/country/land_sources.py. When the country is computed again with a better
   filter, the patch has to go or be made anew, or the hills stand twice.
-- Near houses and roads the ground stays low and rises away from them at 1.1 at most. `feet.mjs` counts what is wrong there. What stands on the very top
-  is lifted with the hill. Places keep 900 m free of it, those with rocks of their own up to 8 km (`ROCKS` in around.mjs).
-- Tall forest may pass for a hill; among hills the rule asks for 46 m instead of 28 for that reason.
+- Only sure ones, some 1,500 of the 10,800 places of lost-hills.md: at least 36 m are missing (50 among hills), an older model of the heights (NASADEM, 2000) shows
+  the hill too, and the map of tree heights (GLAD, 2019) lacks 18 m to explain it by trees. `RAW/../s` and `RAW/../t` hold the two on our points: `SPARE.on()` and `Trees.on()` of
+  pipeline/country/land_sources.py. Whoever wants more hills lowers SURE and ROCK, and looks at each: with 28 and 14 a mound stood in a flat town of Isan.
+- Round houses and roads the ground stays as it is; a hill that would move it by half a metre under one of them is left out. `feet.mjs` counts that.
+  Places keep 900 m free of it, those with rocks of their own up to 8 km (`ROCKS` in around.mjs).
 - Test: `node tools/test/lost-hills.mjs`.
 
 ## Memory of the worker
