@@ -5,7 +5,7 @@
 //   fumes.js     smoke and steam,  glow.js light on the ground   stead.js   for the furniture of Bangkok's hand-made districts
 //   siam.js      the pavements of Rama I Road, set by hand
 import { cells, S, Q, alt, hour } from '../../engine.js';
-import { hooks, later, unseen } from '../../hooks.js';
+import { hooks, later, sooner, awaited, unseen } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { O, toCountry } from '../../land/frame.js';
 import { pave } from '../../land/stream.js';
@@ -48,7 +48,7 @@ const weigh = (o) =>
   ArrayBuffer.isView(o) ? o.byteLength : o && typeof o === 'object' ? Object.values(o).reduce((n, v) => n + weigh(v), 0) : 0;
 
 export function init() {
-  hooks.roadside = true;
+  hooks.roadside = pile.stands; // (x, z) -> is all there that stands along the road at x, z?
   hooks.cell.push((cell, D) => (cell.wild || D.g) && waiting.set(cell.key, [cell, D]));
   hooks.drop.push((cell) => {
     waiting.delete(cell.key);
@@ -61,14 +61,17 @@ export function init() {
     gone[0] += dx;
     gone[1] += dz;
   });
-  sheet.init(unseen).then(() => {
-    pile.init({ tInk: sheet.ink, tNames: sheet.names, uSig: signals.uniform });
-    signals.init();
-    stalls.init();
-    fumes.init();
-    glow.init();
-    ready = true;
-  });
+  unseen(pile.wake, true); // with the first picture there, not with the first question: it has much to read first
+  sheet
+    .init((f) => unseen(f, true))
+    .then(() => {
+      pile.init({ tInk: sheet.ink, tNames: sheet.names, uSig: signals.uniform });
+      signals.init();
+      stalls.init();
+      fumes.init();
+      glow.init();
+      ready = true;
+    });
 }
 function clear(key) {
   done.delete(key);
@@ -156,9 +159,10 @@ export function update(eye) {
   if (!waiting.size || up > 1200) return;
   let best = null,
     near = REACH();
+  const at = awaited.at || eye; // where somebody is about to be set down, before what the eye sees
   const town = near * 0.7; // Bangkok is dense, and has a haze of roofs between
   for (const [k, [cell]] of waiting) {
-    const d = Math.hypot(Math.max(Math.abs(cell.mid.x - eye.x) - S / 2, 0), Math.max(Math.abs(cell.mid.z - eye.z) - S / 2, 0));
+    const d = Math.hypot(Math.max(Math.abs(cell.mid.x - at.x) - S / 2, 0), Math.max(Math.abs(cell.mid.z - at.z) - S / 2, 0));
     if (d < (cell.wild ? near : Math.min(near, town)) && (cell.wild ? land.ready(cell.mid.x, cell.mid.z) : cell.full))
       [near, best] = [d, k];
   }
@@ -168,9 +172,9 @@ export function update(eye) {
   waiting.delete(best);
   busy++;
   done.set(best, { ends: [] });
-  later(() => furnish(cell, D).finally(() => busy--));
+  sooner(() => furnish(cell, D).finally(() => busy--));
 }
-const frame = () => new Promise((go) => later(go));
+const frame = () => new Promise((go) => sooner(go));
 const there = (cell) => cells.get(cell.key) === cell && done.has(cell.key);
 async function furnish(cell, D) {
   if (!there(cell)) return;
@@ -266,7 +270,7 @@ async function furnish(cell, D) {
   if (cell.wild) (room(key, K, rows), floor(cell, K, rows, what));
   pile.set(key, { kinds: K, rows, blocks });
   hours.set(key, K, rows);
-  later(() => {
+  sooner(() => {
     if (!there(cell)) return;
     const all = lift(hard, cell.mid.x, cell.mid.z, H, S / 2 + 30);
     solid.add(name, all);
@@ -329,9 +333,9 @@ const slices = (n, size, f) =>
       do for (const to = Math.min(n, i + size); i < to; i++) f(i);
       while (i < n && performance.now() - t < 1.5);
       stats.ms = Math.max(stats.ms, performance.now() - t);
-      i < n ? later(go) : end();
+      i < n ? sooner(go) : end();
     };
-    later(go);
+    sooner(go);
   });
 // Wires from pole to pole, and over the edge of the cell to the last pole of the same line in the next one
 function string(cell, wires) {

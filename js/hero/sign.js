@@ -84,6 +84,9 @@ const loadFonts = async () => {
     new Promise((r) => setTimeout(r, 2500)),
   ]);
 };
+// sent for as soon as this file is there, while the streets are still on their way: a host of its own, and the signs wait for it
+const lettering = globalThis.document?.fonts && !/[?&]nohero\b/.test(globalThis.location?.search) ? loadFonts() : null;
+lettering?.catch(() => {}); // told where it is waited for
 const font = (px, f = 0, wgt = 500) => `${wgt} ${px}px ${FACES[f]}, Kanit, Loma, 'Leelawadee UI', Thonburi, sans-serif`;
 // largest type that fits a box
 function fit(c, text, x, y, w, h, f = 0, wgt = 500, align = 'center', tube = false) {
@@ -744,7 +747,7 @@ export class Signs {
     this.screens = [];
     for (let i = 0; i < 8; i++)
       (lights.uLP.value.push(new THREE.Vector4(0, -1e5, 0, 1)), lights.uLC.value.push(new THREE.Vector3()));
-    await loadFonts();
+    await (lettering || loadFonts());
     this.atlas.fascias();
     this.words = v(
       WORDS.map((t) => {

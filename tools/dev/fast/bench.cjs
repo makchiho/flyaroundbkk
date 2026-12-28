@@ -3,6 +3,7 @@
 // URL: a packed page (node tools/build.mjs) for the numbers. --names: takes a profile as well and says which functions the time went to, all in all and in
 // every task over 50 ms; for that the URL of an unpacked checkout, or the names are those of the packer. The profile itself costs time: its numbers are not
 // for the table.
+// --of 'th/houses|mod/signs' (with --names): the functions of these files, milliseconds a frame and the longest each ran at one stretch.
 // --js "code": run in the page before the first way, to compare with something switched off:
 //   --js "(await import(new URL('js/stretch.js', document.baseURI).href)).stretches.on = false" (unpacked checkout)
 // The version that is online (branch main) knows no feet and no car: there --only bangkok,fly. Over Bangkok both fly 110 m high.
@@ -21,10 +22,12 @@ const SECS = +opt('secs', 60),
   ONLY = opt('only', '').split(',').filter(Boolean),
   OUT = opt('out', ''),
   JS = opt('js', ''),
+  WAYS = JSON.parse(fs.readFileSync(opt('ways', path.join(__dirname, 'ways.json')))), // others: { place: { ref: [lon, lat], car, foot } }
+  TASKS = +opt('tasks', 12), // so many of the longest are told one by one
   NAMES = flag('names'),
+  OF = opt('of', ''),
   [url, who = 'both'] = args;
-const WAYS = JSON.parse(fs.readFileSync(path.join(__dirname, 'ways.json'))),
-  REF = { bangkok: [100.5301, 13.7465], nan: [100.7705, 18.7755], 'doi suthep': [98.9216, 18.805] };
+const REF = { bangkok: [100.5301, 13.7465], nan: [100.7705, 18.7755], 'doi suthep': [98.9216, 18.805] };
 const DO = ['walk', 'drive', 'fly'];
 const at = (L, q) => (L.length ? L[Math.min(L.length - 1, Math.floor(L.length * q))] : 0),
   up = (L) => [...L].sort((a, b) => a - b);
@@ -219,6 +222,33 @@ const begin = async ({ kind, line, ref, geo, high }) => {
   return { mode: play.mode, ride: play.ride?.id ?? null };
 };
 
+/** Functions of some files: all their time, and the longest one of them (with what it calls) ran without a break */
+function longest(profile, from, files) {
+  const node = new Map(profile.nodes.map((n) => [n.id, n])),
+    above = new Map(),
+    out = {};
+  for (const n of profile.nodes) for (const c of n.children || []) above.set(c, n.id);
+  let t = profile.startTime,
+    run = {};
+  profile.samples.forEach((id, i) => {
+    t += profile.timeDeltas[i];
+    if (t < from) return;
+    const d = (profile.timeDeltas[i + 1] ?? 0) / 1000,
+      now = {};
+    for (let k = id; k !== undefined; k = above.get(k)) {
+      const { functionName: f, url, lineNumber: l } = node.get(k).callFrame;
+      if (!files.test(url)) continue;
+      const q = `${f || '-'} ${url.replace(/^https?:\/\/[^/]+\/[^/]*\//, '').replace(/\?.*/, '')}:${l + 1}`;
+      if (now[q]) continue;
+      now[q] = (run[q] || 0) + d;
+      const o = (out[q] ||= [0, 0]);
+      o[0] += d;
+      o[1] = Math.max(o[1], now[q]);
+    }
+    run = now;
+  });
+  return Object.entries(out);
+}
 /** Which functions the time went to: time in each and in what it calls, a function counted once a sample */
 function told(profile, from, to, most) {
   const node = new Map(profile.nodes.map((n) => [n.id, n])),
@@ -283,7 +313,7 @@ function told(profile, from, to, most) {
       await cdp.send('Profiler.enable');
       await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
       for (const kind of names) {
-        const on = await p.evaluate(begin, { kind, line: kind === 'walk' ? W.foot : W.car, ref: REF[place], geo: geo(...REF[place]), high: place === 'bangkok' ? 110 : 0 }); // prettier-ignore
+        const on = await p.evaluate(begin, { kind, line: kind === 'walk' ? W.foot : W.car, ref: (W.ref || REF[place]), geo: geo(...(W.ref || REF[place])), high: place === 'bangkok' ? 110 : 0 }); // prettier-ignore
         // the arrival itself is another table: until everything stands, 45 s at the most
         await p.evaluate(async () => {
           const { E } = window.B,
@@ -353,8 +383,13 @@ function told(profile, from, to, most) {
           for (const [k, v] of whole.own.slice(0, 18)) console.log(`   ${(v / n).toFixed(3).padStart(8)}  ${k}`);
           console.log('   and with all it calls:');
           for (const [k, v] of whole.all.slice(0, 40)) console.log(`   ${(v / n).toFixed(3).padStart(8)}  ${k}`);
+          if (OF) {
+            const L = longest(profile, clock(t0), new RegExp(OF));
+            console.log(`   ${OF}: a frame, and the longest stretch`);
+            for (const [k, v] of L.sort((a, b) => b[1][1] - a[1][1]).slice(0, 40)) console.log(`   ${(v[0] / n).toFixed(3).padStart(8)} ${v[1].toFixed(1).padStart(6)}  ${k}`); // prettier-ignore
+          }
           row.tasks = L.sort((a, b) => b[1] - a[1])
-            .slice(0, 12)
+            .slice(0, TASKS)
             .map(([a, d]) => {
               // prettier-ignore
               const q = told(profile, clock(a), clock(a + d), 14);

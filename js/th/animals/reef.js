@@ -504,6 +504,7 @@ tell((list) => {
     if (tiles.get(k)) (tiles.delete(k), remove('reef:' + k));
   }
 });
+const asked = [1e9, 0, 0, undefined]; // where and when it was last looked for, and the reef there
 export function update(eye, T, sites, w, swim) {
   stat.tris = stat.calls = 0;
   const show = (yes) =>
@@ -511,7 +512,7 @@ export function update(eye, T, sites, w, swim) {
       L.forEach((h) => ((h.o.visible = yes && h.n > 0), yes && h.n && ((stat.tris += h.n * h.tris), stat.calls++))),
     );
   const [E, N] = toCountry(eye.x, eye.z),
-    site = sites.find((s) => s.kind === 'reef' && hypot(s.E - E, s.N - N) < s.r + 80);
+    site = hypot(E - asked[0], N - asked[1]) < 12 && T - asked[2] < 2 && T >= asked[2] ? asked[3] : ((asked[0] = E), (asked[1] = N), (asked[2] = T), (asked[3] = sites.find((s) => s.kind === 'reef' && hypot(s.E - E, s.N - N) < s.r + 80))); // prettier-ignore
   // the free camera cuts away what is nearer than half a metre: among corals it would look into hollow branches.
   // Whoever plays has a closeness of his own, that one is left alone
   // (and a hand above the water it would cut a strip out of the surface, through which the bed shines green)

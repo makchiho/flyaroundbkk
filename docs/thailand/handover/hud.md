@@ -194,3 +194,12 @@ Never seen: the first minute with a gamepad, the hint for one's phone held sidew
 10. Search by voice of the street: "ร้านก๋วยเตี๋ยวใกล้ฉัน", "beach near Krabi"; the kinds are in the data, the words are not.
 
 Postcards, `docs/thailand/shots/`: `hud-1.jpg` Yaowarat at dusk with the way on the road (`play.sh`, real city), `hud-2.jpg` the way from Bangkok to Mae Hong Son with visited provinces (`shots.sh OUT journey`), `hud-3.jpg` the bends up to Doi Suthep in the morning.
+
+## The search of the map: everyday words
+
+- `js/play/hud/daily.js`: "coffee", "food", "clothes", "toilet", "7-eleven", "hotel", "beach" ... lead to the nearest one that is there: stands along the streets that are loaded
+  (`hooks.stalls`, 1 to 2 km round one), beds, and places of that kind (`desk.sort`). What is open comes first; if there is none, that is said. New words go into the list `DAILY`.
+- `sure` leaves out places without a rank: the list of businesses has beaches of Krabi in the middle of Bangkok. The search by name still finds those.
+- Names (`finder.js`): whole words before beginnings of words before likenesses; within 3 km a little before all others; one word that is only alike by its sound must be nearly the same by
+  its letters. Test: `tools/test/find.mjs`.
+- "Turn round" (`behind()` in way.js): the way goes on behind whoever stands or drives slowly; it goes when they look half way round.

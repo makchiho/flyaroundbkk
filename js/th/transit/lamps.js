@@ -1,5 +1,6 @@
 // Which lamps of stations and piers light their surroundings just now: the nearest dozen, handed to skin.js. The models say where they hang
 // (shine() of shape.js).
+import { len3 } from '../../play/len.js';
 import { G } from '../../engine.js';
 import { O } from '../../land/frame.js';
 import { shared } from './skin.js';
@@ -29,7 +30,7 @@ export function update(eye) {
     list = [];
     for (const L of places.values())
       for (let i = 0; i < L.length; i += 4) {
-        const d = Math.hypot(L[i] - E0, L[i + 1] - N0, L[i + 2] - eye.y);
+        const d = len3(L[i] - E0, L[i + 1] - N0, L[i + 2] - eye.y);
         if (d < FAR) list.push([d, L, i]);
       }
     list.sort((a, b) => a[0] - b[0]);
@@ -41,7 +42,7 @@ export function update(eye) {
   list.forEach(([, L, i], k) => {
     const x = L[i] - O.x,
       z = -L[i + 1] - O.z,
-      d = Math.hypot(x - eye.x, z - eye.z, L[i + 2] - eye.y),
+      d = len3(x - eye.x, z - eye.z, L[i + 2] - eye.y),
       f = Math.max(0, Math.min(1, (list.edge - d) / (list.edge - from)));
     U[k].set(x, L[i + 2], z, STRENGTH[L[i + 3]] * night * f * (L[i + 3] ? -1 : 1));
   });

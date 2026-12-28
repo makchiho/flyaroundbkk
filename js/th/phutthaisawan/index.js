@@ -111,7 +111,7 @@ export function build(P) {
     g.ink('slabs', 0xb09a86, { age: 0.7 }).box(0, -0.3, 0, 2 * (G - D) + 0.4, COURT + 0.3, 2 * (G - D) + 0.4, { no: 'y' });
     old(g, 0.8, 0.15, 0.6);
     g.push().move(0, COURT - 0.02, -1.6);
-    yield* worn(g, square(35, 26), [[0.2, 0], [0.2, 0.3], [0, 0.45], [0, 0.75], [0.15, 0.85], [0.15, 1]], { seed: 21, wear: 0.05, cell: 1.4, lid: false }); // prettier-ignore
+    yield* worn(g, square(35, 26), [[0.2, 0], [0.2, 0.3], [0, 0.45], [0, 0.75], [0.15, 0.85], [0.15, 1]], { seed: 21, wear: 0.05, cell: 1.4, lid: 'kerb' }); // prettier-ignore
     g.ink('slabs', 0xb8a894, { age: 0.6 }).flat(square(35, 26), 0.98);
     g.pop();
     for (const x of [-12.7, 0, 12.7]) g.at(x, COURT - 0.02, 11.4, 0, 1, (g) => (old(g, 0.8, 0.12, 0.5), wornStair(g, 2.4, 0.98, 1.5, { seed: 23 + x, rise: 0.2, cheeks: 0.35 }))); // prettier-ignore
@@ -178,7 +178,7 @@ export function build(P) {
   P.part('lying image', { near: 160, close: 16 }, function* (g) {
     g.push().move(-29.7, 0, 49.5);
     old(g, 0.2, 0.5);
-    yield* worn(g, square(8.6, 19.4), [[0.2, 0], [0.2, 0.3], [0, 0.4], [0, 0.55]], { seed: 51, wear: 0.12, cell: 1.2, lid: false }); // prettier-ignore
+    yield* worn(g, square(8.6, 19.4), [[0.2, 0], [0.2, 0.3], [0, 0.4], [0, 0.55]], { seed: 51, wear: 0.12, cell: 1.2, lid: 'kerb' }); // prettier-ignore
     g.ink('bricks', 0x9a5a40, { age: 0.9 }).flat(square(8.4, 19.2), 0.52);
     old(g, 0.5, 0.35);
     g.push().move(0, 0.48, 0);

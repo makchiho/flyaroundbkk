@@ -1,0 +1,45 @@
+// js/govern.js on machines of different strength: does it find an even pace, and keep it when the phone grows hot? No page needed, a second or two.
+//   node tools/test/govern.mjs
+// The model: a frame costs cpu ms, and card ms at sharpness 1, half of which goes by the dots drawn and half by the dots shown (measured: a third
+// to a half of a phone's looks into textures are spent at the size that is shown). The display shows a frame only on a beat of its own.
+import { Governor } from '../../js/govern.js';
+const S = [1.5, 1.25, 1, 0.85, 0.8, 0.75, 0.66, 0.58], // the phone's rungs in js/main.js
+  O = [2, 2, 2, 1.75, 1.6, 1.5, 1.33, 1.16],
+  F = [1, 1, 1, 1, 0.8, 0.65, 0.5, 0.42];
+let bad = 0;
+//    name, cpu, card, slowest pace allowed, share of frames that may miss it, softest mean rung
+for (const [name, cpu, card, pace, share, soft] of [
+  ['strong', 3, 3, 17, 0.02, 0.5],
+  ['good', 5, 9, 17, 0.08, 3],
+  ['middling', 6, 13, 17, 0.08, 4.5],
+  ['weak', 8, 17, 17, 0.08, 7],
+  ['very weak', 12, 25, 34, 0.1, 5],
+])
+  for (const rate of [60, 120]) {
+    let seed = 1,
+      at = 0,
+      n = 0,
+      late = 0,
+      sum = 0,
+      moves = 0;
+    const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+      g = new Governor({ rungs: S.length, start: 2, apply: () => moves++ });
+    while (at < 180000) {
+      const l = g.level,
+        cost = cpu * (0.7 + 0.3 * F[l]) + card * (0.5 * S[l] ** 2 * (0.85 + 0.15 * F[l]) + (0.5 * O[l] ** 2) / 4),
+        ms = cost * (at > 90000 ? 1.25 : 1) * (1 + 0.12 * (r() - 0.5) + (r() < 0.02 ? 0.5 : 0)),
+        shown = (Math.max(1, Math.ceil((ms * rate) / 1000 - 0.02)) * 1000) / rate;
+      at += shown;
+      n++;
+      sum += l;
+      late += shown > pace;
+      g.frame(shown);
+    }
+    const ok = late / n <= share && sum / n <= soft && moves <= 24;
+    bad += !ok;
+    console.log(
+      `${ok ? 'ok ' : 'BAD'} ${name} at ${rate} Hz: ${((100 * late) / n).toFixed(1)} % over ${pace} ms, mean rung ${(sum / n).toFixed(1)}, ${moves} changes in three minutes`,
+    );
+  }
+console.log(bad ? 'govern: ' + bad + ' BAD' : 'govern ok');
+process.exit(bad ? 1 : 0);

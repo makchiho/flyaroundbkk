@@ -86,7 +86,7 @@ export function* build(P) {
         seed: 5 + i,
         wear: 0.12,
         cell: 1.5,
-        lid: false,
+        lid: 'kerb',
         holes: 0.06,
       });
       g.ink('bricks', 0x96604a, { age: 0.95 }).flat(square(w), h - 0.04);
@@ -146,7 +146,7 @@ export function* build(P) {
     P.part(`chapel beside the stair ${i}`, { near: 150, close: 9 }, function* (g) {
       g.push().move(x, 0, 24.2);
       old(g, 0.12, 0.4);
-      yield* worn(g, square(9.9, 10.5), [[0.18, 0], [0.18, 0.5], [0, 0.65], [0, 1.2], [0.18, 1.4], [0.18, 1.7]], { seed: 60 + i, wear: 0.12, cell: 1.2, lid: false }); // prettier-ignore
+      yield* worn(g, square(9.9, 10.5), [[0.18, 0], [0.18, 0.5], [0, 0.65], [0, 1.2], [0.18, 1.4], [0.18, 1.7]], { seed: 60 + i, wear: 0.12, cell: 1.2, lid: 'kerb' }); // prettier-ignore
       g.ink('bricks', 0x96604a, { age: 0.95 }).flat(square(10, 10.6), 1.66);
       old(g, 0.04, 0.3);
       wornStair(g.push().move(0, 0, 5.2), 2.6, 1.65, 2.3, { seed: 62 + i, cheeks: 0.35, rise: 0.22 });
@@ -187,7 +187,7 @@ export function* build(P) {
       // the inner side is -z here: first the floor of the gallery, on it the long seat, behind that the wall
       old(g, 0.08, 0.5);
       g.push().move(0, 0, -3);
-      yield* worn(g, square(l, 6.6), [[0.1, 0], [0.1, 0.25], [0, 0.35], [0, 0.6]], { seed: 100 + s, lid: false, cell: 1.6, wear: 0.12 }); // prettier-ignore
+      yield* worn(g, square(l, 6.6), [[0.1, 0], [0.1, 0.25], [0, 0.35], [0, 0.6]], { seed: 100 + s, lid: 'kerb', cell: 1.6, wear: 0.12 }); // prettier-ignore
       g.ink('bricks', 0x96604a, { age: 0.95 }).flat(square(l, 6.6), 0.56);
       g.pop();
       old(g, 0.42, 0.35);
@@ -260,7 +260,7 @@ export function* build(P) {
   P.part('reclining buddha', { near: 160, close: 18 }, function* (g) {
     g.push().move(49.5, 0, 87);
     old(g, 0.1, 0.45);
-    yield* worn(g, square(24.2, 11.6), [[0.16, 0], [0.16, 0.35], [0, 0.45], [0, 0.8]], { seed: 170, wear: 0.14, cell: 1.3, lid: false }); // prettier-ignore
+    yield* worn(g, square(24.2, 11.6), [[0.16, 0], [0.16, 0.35], [0, 0.45], [0, 0.8]], { seed: 170, wear: 0.14, cell: 1.3, lid: 'kerb' }); // prettier-ignore
     g.ink('bricks', 0x96604a, { age: 0.95 }).flat(square(24.2, 11.6), 0.76);
     old(g, 0.05, 0.4);
     for (const x of [-6, 6])

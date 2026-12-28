@@ -66,12 +66,27 @@ const ones = (n) => {
   for (; n; n &= n - 1) c++;
   return c;
 };
+// The sound of what was typed is only the beginning of a longer word (next: the letter after it): is it that word as far as it goes, by its letters too?
+// "chian" is the beginning of Chiang, but "coffee", which sounds like "kofi", none of coffin
+const begun = (typed, word, next = 'x') =>
+  !next || next === ' ' || apart(typed, word.slice(0, typed.length), 2) <= Math.floor(typed.length / 5);
 const keyOf = (p) => {
   const c = clean(p[0] || ''),
     s = sound(c),
     w = c.split(' ').map(sound),
     one = s.replace(/ /g, '');
-  return { c, s, w, one, m: w.map(mask), all: mask(one), t: bare(p[1] || ''), cs: ' ' + c, ws: ' ' + w.join(' ') };
+  return {
+    c,
+    s,
+    w,
+    r: c.split(' '),
+    one,
+    m: w.map(mask),
+    all: mask(one),
+    t: bare(p[1] || ''),
+    cs: ' ' + c,
+    ws: ' ' + w.join(' '),
+  };
 };
 export class Finder {
   /** places: [name, thai, E, N, size in metres or rank, kind, province or undefined] */
@@ -121,7 +136,8 @@ export class Finder {
       c = ALSO[raw] || raw,
       s = sound(c),
       W = c.split(' ').map(sound).filter(Boolean),
-      heavy = c.split(' ').map((w) => (STOP.test(w) ? 0.35 : 1)),
+      R = c.split(' ').filter((w) => sound(w)),
+      heavy = R.map((w) => (STOP.test(w) ? 0.35 : 1)),
       M = W.map(mask),
       one = s.replace(/ /g, ''),
       cs = ' ' + c,
@@ -144,9 +160,11 @@ export class Finder {
         if (k.c === c) v = 1;
         else if (k.c.startsWith(c)) v = 0.92;
         else if (k.s === s) v = 0.9;
+        else if ((k.cs + ' ').includes(cs + ' '))
+          v = 0.87; // a whole word of it
         else if (k.cs.includes(cs)) v = 0.84;
-        else if (s.length > 1 && k.s.startsWith(s)) v = 0.8;
-        else if (s.length > 2 && k.ws.includes(ws)) v = 0.74;
+        else if (s.length > 1 && k.s.startsWith(s)) v = begun(c, k.c, k.s[s.length]) ? 0.8 : 0.5;
+        else if (s.length > 2 && k.ws.includes(ws)) v = (k.ws + ' ').includes(ws + ' ') ? 0.74 : 0.7;
         else if (s.length > 2) {
           // word by word: every word typed has to have something like it
           let sum = 0,
@@ -158,7 +176,7 @@ export class Finder {
             for (let x = 0; x < k.w.length && best < 1; x++) {
               const o = k.w[x];
               if (o === w) best = 1;
-              else if (w.length > 1 && o.startsWith(w)) best = Math.max(best, 0.92);
+              else if (w.length > 1 && o.startsWith(w)) best = Math.max(best, begun(R[j], k.r[x]) ? 0.92 : 0.5);
               else if (most && best < 0.78 && ones(M[j] & ~k.m[x]) <= most) {
                 const d = apart(w, o.length > w.length + most ? o.slice(0, w.length) : o, most);
                 if (d <= most) best = Math.max(best, 1 - d * 0.22);
@@ -166,7 +184,7 @@ export class Finder {
             }
             sum += best * heavy[j];
             all += heavy[j];
-            if (!best && heavy[j] === 1) sum -= 0.6;
+            if (!best && heavy[j] === 1) sum -= 9; // nothing like this word in it: that is not what was meant
           }
           v = (sum / all) * 0.72;
           // or the whole thing typed as one word: "samutprakarn", "changmai"
@@ -181,7 +199,21 @@ export class Finder {
         }
       }
       if (v < 0.42) continue;
+      // one word that is only alike by its sound has to be nearly the same by its letters too
+      if (!isThai && v < 0.74 && W.length === 1) {
+        const w = c.replace(/ /g, ''),
+          most = Math.floor(w.length * 0.4);
+        if (
+          ![...k.r, k.c.replace(/ /g, '')].some(
+            (r) => apart(w, r.length > w.length + most ? r.slice(0, w.length) : r, most) <= most,
+          )
+        )
+          continue;
+      }
       const far = Math.hypot(p[2] - E, p[3] - N);
+      // one word of many that only sounds a little like it, of something small and far away: a "coffin cave" for "coffee"
+      if (!isThai && v < 0.74 && far > 30000 && (p[4] || 0) < 5000 && one.length < k.one.length * 0.6) continue;
+      if (far < 3000) v += 0.07;
       // large and well-known before small, near before far; neither outweighs a better match
       v +=
         Math.min(0.09, Math.log10(1 + (p[4] || 0)) * 0.018) -
@@ -198,6 +230,23 @@ export class Finder {
       if (out.push(o) >= n) break;
     }
     return out;
+  }
+  /** The nearest of some kinds; also: kinds that count only if they are called so; like, not: patterns for the name, English or Thai;
+   *  sure: metres, smaller ones are left out (the list of businesses has beaches of Krabi in the middle of Bangkok) */
+  sort(E, N, { kinds = '', also = '', like = null, not = null, sure = 0 }, n = 8) {
+    const L = [],
+      yes = like && new RegExp(like, 'i'),
+      no = not && new RegExp(not, 'i');
+    for (let i = 0; i < this.P.length; i++) {
+      const p = this.P[i],
+        of = kinds.includes(p[5]);
+      if (!of && !also.includes(p[5])) continue;
+      if ((p[4] || 0) < sure) continue;
+      if (yes && !(yes.test(p[0] || '') || yes.test(p[1] || ''))) continue;
+      if (no && (no.test(p[0] || '') || no.test(p[1] || ''))) continue;
+      L.push([Math.hypot(p[2] - E, p[3] - N), i]);
+    }
+    return L.sort((a, b) => a[0] - b[0]).slice(0, n * 2).map(([d, i]) => this.tell(i, d)); // prettier-ignore
   }
   near(E, N, r = 500, n = 12) {
     const L = [];

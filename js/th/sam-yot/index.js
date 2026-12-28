@@ -166,7 +166,7 @@ export function* build(P) {
     const X = -0.35, W = 6.3, a = 8.2, b = 19.2, m = (a + b) / 2, l = b - a, B = ['brick', undefined, { p: 0.42, q: 0.25, age: 0.7, glow: 0.8 }]; // prettier-ignore
     old(g, 0.1, 0.5);
     g.push().move(X, 0, m);
-    yield* worn(g, square(W + 0.8, l + 0.8), [[0.12, 0], [0.12, 0.25], [0, 0.35], [0, 0.6]], { seed: 90, wear: 0.1, cell: 1, lid: false }); // prettier-ignore
+    yield* worn(g, square(W + 0.8, l + 0.8), [[0.12, 0], [0.12, 0.25], [0, 0.35], [0, 0.6]], { seed: 90, wear: 0.1, cell: 1, lid: 'kerb' }); // prettier-ignore
     g.ink('bricks', 0x96604a, { age: 0.95 }).flat(square(W + 0.8, l + 0.8), 0.57);
     g.at(0, 0, l / 2 + 0.4, 0, 1, (g) => (old(g, 0.05, 0.4), wornStair(g, 2.4, 0.57, 0.95, { seed: 91, rise: 0.19, cheeks: 0.35 }))); // prettier-ignore
     g.at(0, 0.56, -l / 2 + 0.75, 0, 1, (g) => (old(g, 0.05, 0.3), wornStair(g, 1.7, F - 0.58, 0.8, { seed: 92, rise: 0.2 })));

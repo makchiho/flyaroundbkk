@@ -25,6 +25,11 @@ const before = () => {
       if (!R.on || !n) return;
       R[R.arrays?.table.includes(d?.buffer) ? 'table' : R.arrays?.bodies.includes(d?.buffer) ? 'bodies' : 'rest'] += n;
     };
+  const bind = G.bindBuffer;
+  G.bindBuffer = function (t, b) {
+    if (t === 0x8f36) R.bound = b;
+    return bind.call(this, t, b);
+  };
   for (const n of ['texImage2D', 'texSubImage2D', 'texSubImage3D', 'bufferData', 'bufferSubData']) {
     const was = G[n];
     G[n] = function (...a) {
@@ -33,7 +38,7 @@ const before = () => {
       if (n === 'bufferSubData') bytes = a[4] ? a[4] * d.BYTES_PER_ELEMENT : all;
       // a piece of a picture of four numbers a point
       if (n === 'texSubImage2D' && d instanceof Float32Array && a.length > 7) bytes = Math.min(all, a[4] * a[5] * 16);
-      book(d, bytes);
+      book(a[0] === 0x8f36 ? { buffer: R.bound } : d, bytes);
       return was.apply(this, a);
     };
   }
@@ -127,7 +132,7 @@ const ride = async ({ from, to, kmh, secs, back, hour }) => {
       if (C)
         R.arrays = {
           table: [C.was.image.data, C.table.image.data].filter(Boolean).map((q) => q.buffer),
-          bodies: [...Object.values(C.at), C.g.index].map((q) => q.array.buffer),
+          bodies: [...Object.values(C.at), C.g.index].map((q) => q.array?.buffer ?? q.buffer), // on the card alone since the end of December
         };
       put(((t - t0) / 1000) * v);
       if (R.on) R.frames.push([R.table, R.bodies, R.rest, C?.stats.people ?? 0, C?.stats.ms ?? 0, folk.stats().awake]);
