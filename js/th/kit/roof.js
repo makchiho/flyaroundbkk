@@ -125,7 +125,7 @@ export function bargeboard(
 const GROUND = { gable: 0x6a1812, kanok: 0x5a1c12 };
 /** the wall in a gable: from the ridge down along the laps to the height foot, at the frame's z = 0, facing +z.
  *  art: tendrils that grow out of a wheel instead of the repeated pattern (as a rule for the materials of GROUND); bands: rails of a panelled gable, where there is no art;
- *  behind: most of it is hidden by a lower roof before it */
+ *  behind: most of it is hidden by a lower roof before it: on phones only the small foliage of the ground is drawn, not the carving on it */
 export function pediment(
   g,
   T,
@@ -157,7 +157,8 @@ export function pediment(
       g.tri([-c, d, 0], [c, d, 0], [0, b, 0], { E: false, U: [[-c, d - foot], [c, d - foot], [0, b - foot]] }); // prettier-ignore
     else g.quad([-c, d, 0], [c, d, 0], [a, b, 0], [-a, b, 0], o);
   }
-  if (grown) (g.ink('gilt', undefined, { glow, age }), tendrils(g, P, foot + tall * 0.03, tall * 0.97, g.close && !behind));
+  if (grown && !(behind && g.thrift))
+    (g.ink('gilt', undefined, { glow, age }), tendrils(g, P, foot + tall * 0.03, tall * 0.97, g.close && !behind));
   if (frame && g.fine) {
     // posts and rails, as in the panelled gables of the north
     ink(g, frame, { glow, age });

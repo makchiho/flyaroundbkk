@@ -12,6 +12,7 @@ export const place = {
   lon: 101.391134,
   lat: 15.638577,
   yaw: 0,
+  level: 745.8, // the ridge's height above the sea at the zero, for one arrives 360 m from it
   arrive: { x: 150, z: 330, yaw: 215 }, // where a visitor stands first, and which way they look
   reach: 5000,
   clear: MILLS.map((p) => ring(p, 15)),
