@@ -391,8 +391,20 @@ function loose() {
   rig.place(p.x, p.y + 0.05, p.z, p.a);
   cut(PI / 2 - p.a);
 }
+// in the middle of a river, and no good place is known: the nearest street on a bank. null: it is not in the water, or there is none
+function ashore(x, z) {
+  if (solid.wet(x, z) === null) return null;
+  for (let r = 15; r < 600; r += 15)
+    for (let i = 0, n = Math.ceil(r / 4); i < n; i++) {
+      const px = x + cos((i / n) * 2 * PI) * r,
+        pz = z + sin((i / n) * 2 * PI) * r,
+        q = solid.wet(px, pz) === null && solid.street(px, pz, 14);
+      if (q && solid.wet(q.x, q.z) === null) return [q.x, q.z];
+    }
+  return null;
+}
 function back() {
-  const { rig, id } = on;
+  const { rig, id, S } = on;
   let g = null;
   // a little way back, not just before the edge
   for (let k = max(0, good.length - 3); k >= 0 && !g; k--) if (good[k]?.id === id) g = good[k];
@@ -404,7 +416,8 @@ function back() {
   } else {
     const [x, y, z] = Number.isFinite(rig.body.p[0]) ? rig.body.p : [play.me.x, play.me.y, play.me.z],
       to = rig.body.heading || 0,
-      p = vehicles.room(id, x, z, PI / 2 - to, on.stand) || { x, y, z, a: to };
+      dry = S.water ? null : ashore(x, z),
+      p = vehicles.room(id, ...(dry || [x, z]), PI / 2 - to, on.stand) || { x, y, z, a: to };
     rig.place(p.x, p.y + 0.05, p.z, p.a);
   }
   cut(PI / 2 - rig.body.heading);
