@@ -369,6 +369,7 @@ async function drive({ city, country, brief, skins, mains }) {
         [[0, 0, 0, 1]],
       );
       (await import('/js/th/thi-lo-su/rainbow.js')).rainbow({ id: 'rainbow', pose() {} }, [[0, 0, 9, 1], [9, 0, 9, 1]], 0, [1, 1, 1]);
+      (await import('/js/th/yasothon-rockets/trail.js')).trail({ id: 'trail', look: materials('trail'), pose() {} }, [0, 0, 0]).mesh.visible = true;
       (await import('/js/th/hot-waterfall/rings.js')).rings({ id: 'rings', look: materials('rings'), pose() {} }).mesh.visible =
         true;
       (await import('/js/th/animals/smoke.js')).init();
