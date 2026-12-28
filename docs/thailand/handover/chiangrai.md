@@ -206,3 +206,6 @@ worker. `without` strikes the place off the list. `TIDY=1` cleans up every secon
 - A page that goes on far from Bangkok still makes Bangkok's rivers (27 MB), main roads (39), avenues, one square and the ground of Siam first, and moves to the country at 7 s.
 - Tried, not kept: starting in the country at once (Phumin, first height 932 instead of 1007, later as high as before; one run); at most 5 tiles and 2 + 2 pictures in the land's worker, let go of after 4 s and 2 s
   (White Temple 1165 and 1189 instead of 1283; Phumin no gain; at rest 36 instead of 62). Too little to be sure of, and not my files.
+- Tried, not kept: the workers of roadside, helper and tailor one after another, helper and tailor closed when done (61dc2e92e, taken back in the commit after it; `git cherry-pick 61dc2e92e` brings it).
+  Highest moment after the page stands, mean of three runs each, before and after: START 974 -> 928 as Chrome likes and 715 -> 668 cleaned up; White Temple 1449 -> 1405 and 1064 -> 1070 (five runs after).
+  Single runs lie up to 190 apart. The small map of a phone would have filled later for it. In the second height arrays are 350-490 MB, some 160-200 of them the page's own, and buffers for the card grow from 83 to 133.
