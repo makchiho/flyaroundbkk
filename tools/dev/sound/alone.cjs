@@ -74,7 +74,27 @@ const PLACES = {
   await p.evaluate(() => radio.on('phone'));
   await p.waitForTimeout(60000);
   await tell('and the radio for a minute');
-  await p.evaluate(() => (clearInterval(shots), s.press(false, true)));
+  // a call: everything stands still for a while, and then the music has to go on
+  const music = () =>
+    p.evaluate(async () => {
+      let top = 0;
+      for (let k = 0; k < 30; k++) {
+        const d = new Float32Array(desk.an.fftSize);
+        desk.an.getFloatTimeDomainData(d);
+        top = Math.max(top, Math.sqrt(d.reduce((a, v) => a + v * v, 0) / d.length));
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return (20 * Math.log10(top + 1e-6)).toFixed(0) + ' dB';
+    });
+  await p.evaluate(() => (clearInterval(shots), loops.forEach((l) => l.stop())));
+  await p.waitForTimeout(4000);
+  console.log('the radio alone', await music());
+  await p.evaluate(() => desk.ctx.suspend());
+  await p.waitForTimeout(15000);
+  await p.evaluate(() => desk.touch());
+  await p.waitForTimeout(5000);
+  console.log('after a call of 15 s', await music());
+  await p.evaluate(() => s.press(false, true));
   await p.waitForTimeout(8000);
   await tell('switched off');
   await p.evaluate(() => s.press(true, true));

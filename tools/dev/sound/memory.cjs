@@ -45,7 +45,9 @@ const TOUR = [
     wait = (sec) => p.waitForTimeout(sec * 1000),
     // the middle of ten looks, after the rubbish has been taken out
     size = async () => {
-      await s.send('HeapProfiler.collectGarbage');
+      // (now and then the browser never answers that: then it is measured with the rubbish, and the line says so)
+      const clean = await Promise.race([s.send('HeapProfiler.collectGarbage').then(() => true), wait(20)]);
+      if (!clean) console.log('  not collected:');
       const L = [];
       for (let i = 0; i < 10; i++) {
         await wait(0.5);
@@ -54,6 +56,7 @@ const TOUR = [
       return L.sort((a, b) => a - b)[5];
     },
     tell = async (what) => {
+      const took = await size();
       const q = await p.evaluate(() => {
         const o = {
           made: !!desk.ctx,
@@ -64,7 +67,7 @@ const TOUR = [
         window.most = 0;
         return o;
       });
-      console.log(what.padEnd(26), `process ${(await size()).toFixed(0)} MB`, JSON.stringify(q));
+      console.log(what.padEnd(26), `process ${took.toFixed(0)} MB`, JSON.stringify(q));
     },
     go = async ([, at, hour]) => {
       await p.evaluate(
@@ -85,6 +88,18 @@ const TOUR = [
     },
     turn = (on) => p.evaluate((on) => sound.on(on), on);
   await wait(20);
+  // is the page itself still there? (the browser also forgets long waits in it when the rubbish goes and nobody asks)
+  let last = Date.now();
+  const watch = setInterval(async () => {
+    const t = Date.now(),
+      a = await Promise.race([
+        p.evaluate(() => [play.mode, Math.round(performance.now() / 1000), document.hidden]).catch((e) => e.message),
+        wait(4),
+      ]);
+    if (a === undefined || !Array.isArray(a))
+      console.log('  the page does not answer', a ?? '', Math.round((t - last) / 1000), 's since it did');
+    else last = t;
+  }, 15000);
   await tell('before anything');
   if (stay) {
     await go(TOUR[0]);
@@ -102,7 +117,7 @@ const TOUR = [
     await tell('START, off again');
   } else {
     if (how === 'on') await turn(true);
-    for (let round = 1; round < 3; round++)
+    for (let round = 1; round <= +(process.env.ROUNDS ?? 2); round++)
       for (const q of TOUR) {
         await go(q);
         await wait(48);
@@ -110,5 +125,6 @@ const TOUR = [
       }
   }
   console.log('errors', bad);
+  clearInterval(watch);
   await b.close();
 })().catch((e) => (console.log('FAIL', e.message.slice(0, 300)), process.exit(1)));
