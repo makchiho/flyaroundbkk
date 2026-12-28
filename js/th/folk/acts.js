@@ -538,6 +538,18 @@ export const ACTS = {
     hand(P, 'L', k, [0.1, -0.32 + 0.1 * a, 0.44], [-0.4, -0.5, 0.7], [-0.4, 0.6, -0.4], 'stick', 0.3);
     to(P, 'head', k, 0.4, 0, 0);
   },
+  // round and round in a wide pan or a vat, with both hands on a long stick
+  stir(P, k, t) {
+    const a = sin(t * 2.6),
+      b = Math.cos(t * 2.6);
+    plus(P, 'chest', k, 0.34 + 0.05 * b, 0, -0.12 * a);
+    to(P, 'hip', k, 0.02 * a, 0.89, -0.05);
+    to(P, 'footL', k, 0.14, 0.08, 0.14, 0, 0.12);
+    to(P, 'footR', k, -0.13, 0.08, -0.1, 0, 0.25);
+    hand(P, 'R', k, [0.1 + 0.03 * a, -0.16 + 0.02 * b, 0.2 + 0.05 * b], [-0.4, -0.6, 0.6], [-0.4, 0, -0.8], 'stick', 0.5);
+    hand(P, 'L', k, [0.08 - 0.07 * a, -0.3, 0.54 + 0.05 * b], [-0.4, -0.5, 0.7], [-0.4, 0.6, -0.4], 'stick', 0.3);
+    to(P, 'head', k, 0.42, 0, 0);
+  },
   squat(P, k, t, w) {
     squat(P, k);
     for (const s of ['L', 'R']) hand(P, s, k, [0.13, -0.24, 0.34], [-0.55, -0.4, 0.6], [-0.2, -0.8, -0.2], 'easy', 0.4);
@@ -643,9 +655,9 @@ export const PROP = {
   bowl: ['almsbowl', 'L'], give: ['rice', 'L'], eat: ['noodles', 'L', 'sticks', 'R'], drink: ['cup', 'R'], cook: ['wok', 'L'], // the ladle: company.js
  
   chop: ['cleaver', 'R'], halt: ['paddle', 'R'], sweep: ['broom', 'R'], mend: ['net', 'L', 'needle', 'R'], plant: ['seedlings', 'L'], reap: ['bunch', 'L', 'sickle', 'R'],
-  drum: ['longdrum', ''], strum: ['guitar', ''], khaen: ['khaen', ''], hammer: ['hammer', 'R'], shovel: ['shovel', 'R'],
+  drum: ['longdrum', ''], strum: ['guitar', ''], khaen: ['khaen', ''], hammer: ['hammer', 'R'], shovel: ['shovel', 'R'], stir: ['stirrer', 'R'],
 }; // prettier-ignore
 /** acts that hold both feet in place: nobody walks while doing them */
 export const FIXED = new Set(
-  'give lap pray sit steer eat mend weave plant reap chess hammer shovel squat lie kick taichi dance cook chop'.split(' '),
+  'give lap pray sit steer eat mend weave plant reap chess hammer shovel stir squat lie kick taichi dance cook chop'.split(' '),
 );

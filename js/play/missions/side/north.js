@@ -95,23 +95,28 @@ export default [
     id: 'side/phrae',
     name: ['ย้อมเสื้อหม้อห้อม', 'Dye a Shirt Blue'],
     about: ['เสื้อหม้อห้อมตัวหนึ่ง ซักมาสามสิบปี ยังตกสีอยู่เลย', 'An indigo shirt, washed for thirty years and still bleeding blue.'],
-    at: 'thunghong-yard',
+    at: 'thunghong-lane',
     who: 'mo',
-    minutes: 6,
+    minutes: 4,
     items: ['phrae'],
     gives: { baht: 500, stamp: 'mo-hom', outfit: 'mo-hom' },
     steps: [
       meet('mo', 'thunghong-yard', ['คืนเสื้อให้ป้าหม้อที่ทุ่งโฮ้ง', 'Return the shirt to Pa Mo in Thung Hong'], [
         ['mo', 'ตะเข็บนี้ฝีมือฉันเอง ตอนยังเย็บเบี้ยว', 'That’s my own seam. From when I still sewed crooked.', { act: 'take' }],
-        ['mo', 'ดูมือสิ คนที่นี่ไปไหน ใครก็รู้ว่ามาจากไหน', 'Look at my hands. Wherever we go, everyone knows where we’re from.'],
+        ['mo', 'ดูมือสิ ไปไหนใครก็รู้ว่ามาจากไหน', 'Look at my hands. Wherever we go, everyone knows where we’re from.'],
         ['mo', 'หม้อครามวันนี้อารมณ์ดี ย้อมใหม่เลย จังหวะต้องได้นะ', 'The vat’s in a good mood today. Let’s dip it again. Mind the rhythm.'],
-      ]), // prettier-ignore
+      ], { hour: 14.6, sky: 'clear', scene: { at: 'thunghong-yard', you: [-0.65, -0.35, 60], cast: { mo: [0.55, 0.3, 240] }, shots: {
+        0: ['spot', [2.3, -2.4, 1.5], [-0.5, 1.4, 1.25], 46, 0.35], 1: ['close', 'mo'], 2: ['spot', [-2.6, -2.2, 1.5], [1.2, 2.6, 1.5], 46, 0.25],
+      } } }), // prettier-ignore
       cook('indigo', [
         [0, 'left', 'จุ่ม', 'Dip'], [2, 'right', 'บีบ', 'Squeeze'], [3, 'right', 'บีบ', 'Squeeze'], [4, 'up', 'ยก', 'Lift'], [6, 'use', 'รอให้หายใจ', 'Let it breathe'],
         [8, 'left', 'จุ่ม', 'Dip'], [9, 'right', 'บีบ', 'Squeeze'], [10, 'right', 'บีบ', 'Squeeze'], [11, 'up', 'ยก', 'Lift'], [12, 'left', 'สะบัด', 'Shake'], [13, 'right', 'สะบัด', 'Shake'], [15, 'use', 'ตาก', 'Hang'],
-      ], { bpm: 84, pass: 0.5, goal: ['ย้อมครามกับป้าหม้อ', 'Dye with Pa Mo'] }), // prettier-ignore
-      go('thunghong-line', { by: 'foot', r: 5, carry: 'shirt', goal: ['เอาไปตากที่ราวหน้าบ้าน', 'Hang it on the line out front'] }),
-      say(
+      ], { bpm: 84, pass: 0.5, scene: { at: 'thunghong-vat', you: [1.3, 0.05, -20], cast: { mo: [0, 0, 0, 'stir'] } }, shots: {
+        0: ['spot', [1.7, 2.35, 1.5], [0.35, 0, 1.0], 48, 0.15], 3: ['spot', [0.55, 2.2, 1.65], [0, 0.85, 0.6], 42, 0.1], 5: ['spot', [-2.3, -2.4, 1.6], [0.6, 0.8, 0.85], 46, 0.3], 8: ['spot', [-0.95, 1.8, 1.25], [0, 0, 1.2], 38, 0.1],
+      }, goal: ['ย้อมครามกับป้าหม้อ', 'Dye with Pa Mo'] }), // prettier-ignore
+      go('thunghong-line', { by: 'foot', r: 3, carry: 'shirt', goal: ['เอาไปตากที่ราวหน้าบ้าน', 'Hang it on the line out front'] }),
+      scene(
+        { at: 'thunghong-line', you: [-0.6, -0.1, 25], cast: { mo: [0.75, -0.25, -40] }, shots: { 0: ['spot', [3.4, -2.4, 1.55], [-0.5, 0.8, 1.35], 46, 0.3], 1: ['close', 'mo'], 2: ['spot', [-3.2, -2.9, 1.5], [0.5, 0.6, 1.25], 46, 0.3] } }, // prettier-ignore
         [
           'mo',
           'ขึ้นมาเขียว แล้วพอโดนลมก็น้ำเงิน เห็นกี่ทีก็ยังตกใจ',
@@ -119,8 +124,9 @@ export default [
         ],
         [
           'mo',
-          'ใส่ไปเลย มือเธอจะน้ำเงินไปสามวัน ถือว่าเป็นญาติ',
-          'Wear it. Your hands will be blue for three days. That makes you family.',
+          'มือเธอจะน้ำเงินไปสามวัน ถือว่าเป็นญาติ',
+          'Your hands will be blue for three days. That makes you family.',
+          { mood: 'happy' },
         ],
         [
           'mo',
@@ -130,17 +136,17 @@ export default [
         ],
       ),
       ride('bicycle', 'thunghong-road', { as: 'shirtbike' }),
-      go('thunghong-school', { by: 'bicycle', r: 9, time: 400, stop: true, goal: ['ปั่นเอาเสื้อไปส่งโรงเรียน', 'Cycle the shirts to the school'], music: 'errand', talk: [
-        [['mo', '(ตะโกนตามหลัง) อย่าจับแฮนด์ขาวของใคร!', '(shouting after you) Don’t touch anything white!', { at: 0.05 }]],
+      go('thunghong-school', { by: 'bicycle', r: 9, time: 300, stop: true, goal: ['ปั่นเอาเสื้อไปส่งโรงเรียน', 'Cycle the shirts to the school'], music: 'errand', talk: [
+        [['mo', '(ตะโกนตามหลัง) อย่าจับอะไรขาว ๆ นะ!', '(shouting after you) Don’t touch anything white!', { at: 0.05 }]],
         [['tonkhao', '(วิทยุ) มีคนโทรมาถามว่าใครปั่นจักรยานสีน้ำเงิน', '(radio) Someone’s rung to ask who’s on the blue bicycle.', { at: 0.5 }], ['tonkhao', '(วิทยุ) ...มันเคยเป็นสีขาวใช่ไหม', '(radio) ...It used to be white, didn’t it?']],
       ] }), // prettier-ignore
-      say(
-        [
-          'crowd',
-          '(ระฆังดัง ยี่สิบคนยกมือไหว้ มือน้ำเงินทุกคน)',
-          '(the bell; twenty children thank you with twenty pairs of blue hands)',
-          { wait: 3 },
-        ],
+      scene(
+        { at: 'thunghong-school', you: [0, 0, 0], cast: { hom1: [-1.35, 2.3, 170], hom2: [-0.45, 2.5, 176], hom3: [0.5, 2.45, 184], hom4: [1.4, 2.3, 190] }, shots: {
+          0: ['spot', [-2.3, -2.9, 1.55], [0.5, 3.4, 1.55], 48, 0.4], 1: ['spot', [-0.4, 0.5, 1.25], [-0.1, 2.5, 1.0], 44, 0.1], 2: ['spot', [2.4, 5.4, 1.5], [-0.4, 0, 1.05], 46, 0.3], 3: ['spot', [-5, -5.5, 2.3], [1, 5, 1.0], 46, 0.8],
+        } }, // prettier-ignore
+        ['hom1', '(ระฆังดัง) ขอบคุณค่ะ!', '(the bell rings) Thank you!', { act: 'wai' }],
+        ['hom2', 'มือพี่ก็น้ำเงินเหมือนผมเลย!', 'Your hands are blue as well. Just like mine!', { act: 'wave' }],
+        ['hom3', 'ญาติป้าหม้อแน่ ๆ', 'Must be family of Pa Mo’s.', { mood: 'happy' }],
         ['mo', '(โทรศัพท์) เห็นไหม ใครก็รู้ว่ามาจากไหน', '(on the phone) See? Everyone knows where they’re from.', { mood: 'soft' }],
       ),
     ],

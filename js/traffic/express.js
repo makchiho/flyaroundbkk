@@ -43,6 +43,7 @@ export function lit(P) {
     lamps.get(k).push([P[i], -P[i + 2], P[i + 1] - 9]);
   }
   for (const k of done.keys()) drop(k);
+  if (job) (forget(job.k), (job = null));
 }
 hooks.cell.push((cell, D) => {
   if (!cell.wild && D.cars?.some((L) => L.c < 2.5))
@@ -55,7 +56,7 @@ hooks.drop.push((cell) => {
 function drop(k) {
   if (!done.delete(k)) return;
   seams.delete(k);
-  for (const [q, c] of taken) if (c === k) taken.delete(q);
+  forget(k);
   pile.drop('@x' + k);
   pile.drop('@arm' + k);
   words.drop('@x' + k);
@@ -64,11 +65,12 @@ function drop(k) {
 const G = 40, // metres of a field in the net below
   taken = new Map(); // board, plate, gate or light -> the cell that has put it up: a road belongs to one cell and may run on into the next
 /** the roads of these cells ({ D, X, Y }) as straight pieces, in a net to find them quickly; x and y from X0, Y0 */
-export function net(list, X0, Y0) {
+function* netting(list, X0, Y0) {
   const F = new Map();
   for (const c of list)
     for (const L of c.D.cars || []) {
       if (L.f & 32) continue;
+      yield;
       for (let i = 1; i < L.x.length; i++) {
         const p = [
           L.x[i - 1] + c.X - X0,
@@ -150,8 +152,16 @@ const round = (k) => {
   const [x, y] = k.split('_').map(Number);
   return [0, 1, -1].flatMap((i) => [0, 1, -1].map((j) => x + i + '_' + (y + j)));
 };
+// Laying out a cell takes up to 20 ms, on a phone four times that: so it is done in small steps (yield), a few of them in every picture
+const whole = (job) => {
+  let r;
+  while (!(r = job.next()).done);
+  return r.value;
+};
+export const net = (...a) => whole(netting(...a));
 /** what stands along the roads of a cell; about: the cells round it that are there. { kinds: names, rows, said, boxes, gates, missed: boards and gates there is no room for } */
-export function lay(k, me, about = [me]) {
+export const lay = (...a) => whole(laying(...a));
+function* laying(k, me, about = [me]) {
   const { D, X, Y } = me,
     kinds = [],
     rows = [],
@@ -160,7 +170,7 @@ export function lay(k, me, about = [me]) {
     gates = [],
     missed = [],
     joints = [],
-    P = net(about, X, Y),
+    P = yield* netting(about, X, Y),
     mine = (L, c) => c === me,
     // only once, by the cell whose road it is
     free = (q) => !taken.has(q) || taken.get(q) === k,
@@ -181,6 +191,7 @@ export function lay(k, me, about = [me]) {
   // posts under the lights
   for (const lamp of round(k).flatMap((c) => lamps?.get(c) || [])) {
     if (!free(lamp)) continue;
+    yield;
     const [x, y, h] = [lamp[0] - X, lamp[1] - Y, lamp[2]],
       q = find(P, x, y, null, 14, (L, b, d, w, c) => mine(L, c) && L.c < 2.5 && Math.abs(b - h) < 1.6);
     if (!q || q.h < 2.5) continue;
@@ -195,6 +206,7 @@ export function lay(k, me, about = [me]) {
         .filter(free),
     fast = (L) => L.c < 0.5;
   for (const board of here('signs')) {
+    yield;
     const [E, N, a, text] = board,
       q = find(P, E - X, N - Y, a, 14, (L, h, d, w, c) => mine(L, c) && fast(L) && !(L.f & 1));
     if (!q) continue;
@@ -209,6 +221,7 @@ export function lay(k, me, about = [me]) {
     if (q.h < 0.9) boxes.push(X + x - O.x, -(Y + y) - O.z, q.a, 0.5, 0.5, q.h - 0.2, q.h + 8);
   }
   for (const stone of here('stones')) {
+    yield;
     const [E, N, a, km] = stone,
       q = find(P, E - X, N - Y, a, 14, (L, h, d, w, c) => mine(L, c) && fast(L) && !(L.f & 1));
     if (!q) continue;
@@ -218,6 +231,7 @@ export function lay(k, me, about = [me]) {
     say(put('kmPlate', x, y, q.h, q.a), 'strip', { soi: ['', 'กม. ' + km] });
   }
   for (const gate of here('gates')) {
+    yield;
     const [E, N, a, en, th] = gate,
       ramp = (L, h, d, w, c) => mine(L, c) && L.c < 2.5 && L.f & 1 && L.w < 13;
     let q = find(P, E - X, N - Y, a, 14, ramp),
@@ -294,6 +308,7 @@ export function lay(k, me, about = [me]) {
         dy = L.y[i] - L.y[i - 1],
         l = Math.hypot(dx, dy),
         n = Math.floor(l / PANEL);
+      yield;
       if (Math.min(L.h[i], L.h[i - 1]) > 4 && n) {
         const a = Math.atan2(dy, dx),
           long = l / n / PANEL; // stretched a little, so that no gap is left
@@ -322,6 +337,7 @@ export function lay(k, me, about = [me]) {
   // joints between the spans
   for (const L of D.cars) {
     if (L.c > 2.4 || !L.h || L.f & 32) continue;
+    yield;
     let to = SPAN / 2;
     for (let i = 1; i < L.x.length; i++) {
       const dx = L.x[i] - L.x[i - 1],
@@ -342,12 +358,26 @@ export function lay(k, me, about = [me]) {
   }
   return { kinds, rows, said, boxes, gates, joints, missed };
 }
-function build(k, cell) {
-  const { kinds, rows, said, boxes, gates, joints } = lay(
-    k,
-    cell,
-    round(k).flatMap((c) => cells.get(c) || []),
-  );
+// the one being laid out: { k, cell, steps, x and z of the frame it is laid in }
+let job = null;
+const begin = (k, cell) => ({ k, cell, x: O.x, z: O.z, steps: laying(k, cell, round(k).flatMap((c) => cells.get(c) || [])) }); // prettier-ignore
+const forget = (k) => {
+  for (const [q, c] of taken) if (c === k) taken.delete(q);
+};
+function further(most) {
+  const { k, cell } = job,
+    until = performance.now() + most;
+  if (cells.get(k) !== cell || job.x !== O.x || job.z !== O.z) {
+    forget(k);
+    job = null; // gone meanwhile, or the frame has moved: from the start, when its turn comes
+    return;
+  }
+  let r;
+  while (!(r = job.steps.next()).done) if (performance.now() > until) return;
+  job = null;
+  build(k, cell, r.value);
+}
+function build(k, cell, { kinds, rows, said, boxes, gates, joints }) {
   done.set(k, gates);
   seams.set(k, joints);
   if (kinds.length) pile.set('@x' + k, { kinds: Uint16Array.from(kinds, pile.kind), rows: Float32Array.from(rows) });
@@ -373,7 +403,8 @@ function swing(k, gates, X, Y) {
 export function tick(dt, eye) {
   const E = eye.x + O.x,
     N = -(eye.z + O.z);
-  if ((wait -= dt) < 0) {
+  if (job) further(2);
+  else if ((wait -= dt) < 0) {
     wait = 0.5;
     const near = (c, r) => Math.hypot(c.X - E, c.Y - N) < r;
     for (const k of [...done.keys()]) if (!cells.has(k) || !near(cells.get(k), FAR)) drop(k);
@@ -389,7 +420,7 @@ export function tick(dt, eye) {
       Promise.all([import('../th/roadside/pile.js'), import('../th/roadside/signs.js')]).then(
         ([p, s]) => ((pile = p), (words = s), (wait = 0)),
       );
-    } else if (best) build(best, cells.get(best));
+    } else if (best) job = begin(best, cells.get(best));
   }
   for (const [k, gates] of done) {
     let moved = false;

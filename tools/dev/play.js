@@ -113,7 +113,8 @@ process.on('SIGINT', () => process.exit(1));
         i.kind = 'keys';
       };
       const { updateMods } = await import(new URL('js/mods.js', document.baseURI).href),
-        { runJobs } = await import(new URL('js/hooks.js', document.baseURI).href);
+        { runJobs, apart } = await import(new URL('js/hooks.js', document.baseURI).href);
+      if (apart.reach < 2600) apart.reach = 2600; // js/main.js does it when the loading screen goes, which it never does here
       // one step of the game without a picture
       T.step = (dt) => {
         runJobs(4, E.camera.position); // the page does it in its loop: traffic, models and stalls are made there
