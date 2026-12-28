@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { given } from '../../hooks.js';
 const S = 512,
   PI = Math.PI;
-export const SHEET = { gable: 0, scroll: 1, lacquer: 2, lotus: 3, frieze: 4, flower: 5, chinese: 6, fret: 7 };
 const grey = (k) => `rgb(${k | 0},${k > 40 ? 255 : 0},0)`;
 // a rounded bead along a path: strokes that get thinner and lighter
 function bead(c, path, w, lo = 90, hi = 250, n = 5) {

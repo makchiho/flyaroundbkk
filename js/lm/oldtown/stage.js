@@ -6,7 +6,8 @@ import { hooks } from '../../hooks.js';
 import { stay as add, shadowsDirty, Q } from '../../engine.js';
 import { doze, awake } from '../../doze.js';
 import { paint } from './mat.js';
-import { MODELS, make } from './models.js';
+import { MODELS } from './models.js';
+import { geo } from '../shape.js';
 const FADE = [330, 460],
   SOFT = 0.76; // copies start to dissolve at this share of their reach
 const shown = [], // { o: meshes, c: centre, r: radius, from, reach }
@@ -40,26 +41,26 @@ function hold(o, reach, from = 0) {
   show(o, false);
 }
 export function showFar(far, lod) {
-  add(far.geo(), ...paint());
-  hold(add(lod.geo(), ...band(false, [0, 0, ...FADE])), 1e9, FADE[0]);
+  add(geo(far), ...paint());
+  hold(add(geo(lod), ...band(false, [0, 0, ...FADE])), 1e9, FADE[0]);
   shadowsDirty();
 }
-export function showNear(S) {
-  if (S.near.i) hold(add(S.near.geo(), ...band(false, [...FADE, 0, 0]), -1), FADE[1]);
+export function showNear(near) {
+  if (near.tris) hold(add(geo(near), ...band(false, [...FADE, 0, 0]), -1), FADE[1]);
 }
-// rows: twelve numbers a copy, see Site.put. A kind with a plainer twin (low) is drawn finely up to `near` metres and plainly from there on
+// all: { kind: { rows, solid: the model to stand on or bump into, models: the fine one and its plainer twin } }; rows: twelve numbers a copy, see Site.put. A kind with a plainer twin (low) is drawn finely up to `near` metres and plainly from there on
 export function* showCopies(all) {
   for (const kind in all) {
-    const [draw, { reach, shade, near, low }] = MODELS[kind],
-      rows = new Float32Array(all[kind]);
-    if (shade) for (const f of hooks.copies) f(make(low || draw), rows);
+    const [, { reach, shade, near, low }] = MODELS[kind],
+      { rows, solid, models } = all[kind];
+    if (solid) for (const f of hooks.copies) f(geo(solid), rows);
     for (const [d, from, to] of low
       ? [
-          [draw, 0, near],
-          [low, near, reach],
+          [models[0], 0, near],
+          [models[1], near, reach],
         ]
-      : [[draw, 0, reach]]) {
-      const src = make(d),
+      : [[models[0], 0, reach]]) {
+      const src = geo(d),
         g = new THREE.InstancedBufferGeometry(),
         buf = new THREE.InstancedInterleavedBuffer(new Float32Array(rows.length), 12).setUsage(THREE.DynamicDrawUsage);
       g.setIndex(src.index);

@@ -1,6 +1,6 @@
 // Small things of the market that are repeated: [shape, how far they are seen, casts a shadow]. Local axes: x along, y up, front to +z.
 // White in the shape takes the tint of the copy, black a second tint made from its seed (skin.js).
-import { S } from './skin.js';
+import { S } from './surfaces.js';
 const TINT = 0xffffff,
   ODD = 0x000000,
   POLE = 0x8d8d8a;

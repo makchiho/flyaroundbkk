@@ -6,13 +6,16 @@ import { stay as add, mat, Q, shadowsDirty } from '../../engine.js';
 import { later } from '../../hooks.js';
 import { addLamps } from '../../lights.js';
 import { plant } from '../../trees.js';
-import { Clay } from './clay.js';
 import { split } from '../split.js';
+import { geo } from '../shape.js';
+import { all } from '../steps.js';
+import { ask, shop } from '../yard.js';
+import { steps } from '../../lightmap.js';
 import { SKIN_VS, SKIN_FS, china } from './skin.js';
 import { at, TURN, world } from './site.js';
-import * as P from './prang.js';
-import { halls } from './halls.js';
-import { ground, furnish, LAMPS, TREES } from './grounds.js';
+import { LAMPS, TREES } from './grounds.js';
+import { SATROW } from './prang.js';
+import { seats } from './halls.js';
 import { company } from './company.js';
 export { at };
 export const range = 1300;
@@ -26,73 +29,43 @@ const NEAR = 700, // the full models stand within this distance
   far = [],
   near = [];
 let crowds = [];
-// a model in the site's frame becomes a mesh in the world
-function put(b, list, o = {}) {
-  const g = b.geo(),
-    M = new THREE.Matrix4().makeRotationY(TURN).setPosition(at[0], 0, -at[1]),
-    n = g.attributes.aN,
-    c = Math.cos(TURN),
-    s = Math.sin(TURN);
-  g.applyMatrix4(M);
-  for (let i = 0; i < n.count; i++) {
-    const x = n.getX(i),
-      z = n.getZ(i);
-    n.setXYZW(i, x * c + z * s, n.getY(i), -x * s + z * c, n.getW(i));
-  }
-  const U = { uBand: v(new THREE.Vector4(0, 0, 0, 0)), uFig: fig, ...o.uniforms },
+// a model from the yard becomes a mesh
+function put(q, list, o = {}) {
+  const g = geo(q),
+    U = { uBand: v(new THREE.Vector4(0, 0, 0, 0)), uFig: fig, ...o.uniforms },
     S = g.attributes.aS,
     m = split(
       add(g, mat(SKIN_VS, SKIN_FS, U, { side: 2, ...o.opts }), mat(SKIN_VS, DEPTH, {}, { side: 2 }), o.order ?? 0),
       (i) => china(Math.round(S.getZ(i))),
       () => mat(SKIN_VS, SKIN_FS, U, { side: 2, ...o.opts, defines: { ...o.opts?.defines, CHINA: 1 } }),
     );
-  m.tris = b.tris();
+  m.tris = q.tris;
   list.push(m);
   shadowsDirty();
   return m;
 }
-function* temple(b, fine) {
-  P.platform(b, fine);
-  yield;
-  P.greatPrang(b, fine);
-  yield;
-  for (let k = 0; k < 4; k++) {
-    corner(b, k, fine);
-    yield;
-  }
-}
-// a satellite on its corner and the mondop on the side next to it
-function corner(b, k, fine) {
-  b.push().turn((k * Math.PI) / 2);
-  b.push().move(P.SAT, 0, P.SAT);
-  P.satellite(b, fine);
-  b.pop().push().move(0, 0, P.MON);
-  P.mondop(b, fine);
-  b.pop().pop();
-}
-// run a shared-out job in one go
-const all = (job) => {
-  while (!job.next().done);
-};
-export function init() {
-  const b = new Clay(60000);
-  later(() => all(temple(b, false)));
-  later(() => {
-    all(halls(b, b, false));
-    furnish(b, false);
-  });
-  later(() => put(b, far));
-  later(() => {
-    const g = new Clay(3000);
-    ground(g, true);
-    const posts = LAMPS.map(([x, z]) => new THREE.Vector2(...world(x, z)));
-    put(g, [], {
-      uniforms: { uPost: v(posts) },
-      opts: { defines: { GROUND: 1, POSTS: posts.length }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 },
-      order: -5,
+let yard = null; // ?still: everything is made in the page, at once
+const mine = (what, f) => (yard ? f(yard[what]()) : ask('arun', what, [], at, f));
+export async function init(ctx) {
+  if (ctx?.still) yard = await shop('arun');
+  const go = yard ? (f) => f() : later;
+  mine('far', (o) => {
+    put(o.site, far);
+    go(() => {
+      const posts = LAMPS.map(([x, z]) => new THREE.Vector2(...world(x, z)));
+      put(o.ground, [], {
+        uniforms: { uPost: v(posts) },
+        opts: {
+          defines: { GROUND: 1, POSTS: posts.length },
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -4,
+        },
+        order: -5,
+      });
     });
   });
-  later(() => {
+  go(() => {
     plant(
       'arun',
       TREES.map(([x, z, h, k]) => [...world(x, z), h, k]),
@@ -106,36 +79,18 @@ export function init() {
   });
 }
 // The full models stand in parts, so that what lies outside the picture costs nothing.
-export default function* () {
-  const part = (n) => new Clay(n),
-    a = part(70000);
-  P.platform(a, true);
-  yield;
-  P.greatPrang(a, true);
-  yield;
-  put(a, near);
-  yield;
-  // the satellites and mondops, two sides to a part
-  for (const side of [0, 2]) {
-    const b = part(40000);
-    for (const k of [side, side + 1]) {
-      corner(b, k, true);
-      yield;
+export default function () {
+  mine('near', ({ parts, row, seats: places }) => {
+    Object.assign(SATROW, row);
+    if (!yard) seats.splice(0, seats.length, ...places);
+    if (yard) {
+      for (const q of parts) put(q, near);
+      crowds = all(company(fig));
+      return;
     }
-    put(b, near);
-    yield;
-  }
-  // the halls to the north and west, those before the prang with the river front
-  const n = part(60000),
-    e = part(70000);
-  yield* halls(n, e, true);
-  put(n, near);
-  yield;
-  furnish(e, true);
-  yield;
-  put(e, near);
-  yield;
-  crowds = company(fig);
+    for (const q of parts) later(() => put(q, near));
+    steps(company(fig), (c) => (crowds = c));
+  });
 }
 export function update(dt, eye) {
   if (!far.length) return;

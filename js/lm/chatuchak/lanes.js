@@ -2,8 +2,8 @@
 // Everything here is seen from close by only.
 import { W, C, B, PITCH } from './plan.js';
 import { PIECES, LANE, H, at, front, rail, dice } from './sheds.js';
-import { S } from './skin.js';
-import { PLACE, wide } from './signs.js';
+import { S } from './surfaces.js';
+import { PLACE, wide } from './names.js';
 import { sign } from './halls.js';
 import { lin } from './models.js';
 const IN = 1.15;

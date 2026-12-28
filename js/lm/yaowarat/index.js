@@ -9,6 +9,7 @@ import * as houses from './houses.js';
 import * as named from './named.js';
 import * as signs from './signs.js';
 import * as glow from './glow.js';
+import { inOrder, walk } from '../steps.js';
 import { crawl } from '../../traffic/sim.js';
 import { along, LENGTH } from './road.js';
 import { load, paint } from './glyphs.js';
@@ -36,24 +37,32 @@ const clocked = (what, f, n) => {
   if (d > 25) slow.push([what, d | 0, n ?? f.name]);
   return v;
 };
-export default function* fine(k) {
-  const put = shelf(k),
-    parts = [
-      () => houses.styles(k),
-      () => named.near(k),
-      houses.near(k),
-      () => nearTemple(k, put),
-      street(k, put),
-      fill(k, put),
-      furnish,
-      firmly(),
-    ];
+// what is laid out, plan(), says where stalls and shops stand; its lettering may take its time to come
+let laid = false;
+const waiting = [];
+function planned() {
+  laid = true;
+  for (const f of waiting.splice(0)) f();
+}
+function* through(parts) {
   for (const [i, p] of parts.entries()) {
     let n = 0;
-    if (typeof p === 'function') clocked('near', p, i);
-    else while (!clocked('near', () => p.next(), i + '.' + n++).done) yield;
+    const it = p();
+    for (let r; it?.next && !(r = clocked('near', () => it.next(), i + '.' + n++)).done;) yield r.value;
     yield;
   }
+}
+export default (k) => inOrder(k, fine(k), true);
+function* fine(k) {
+  const put = shelf(k);
+  yield* through([() => houses.styles(k), () => named.near(k), () => houses.near(k), () => nearTemple(k, put)]);
+  const rest = () => through([() => street(k, put), () => fill(k, put), furnish, firmly]);
+  if (laid) return yield* rest();
+  k.pending++; // not finished before that is there as well
+  waiting.push(() => {
+    walk(k, () => inOrder(k, rest(), true));
+    k.pending--;
+  });
 }
 crawl.push((x, y) => {
   const [s, o] = along(x, y);
@@ -64,20 +73,38 @@ let ready = false;
 export function init({ still } = {}) {
   const there = load(ALL + '華都大酒店蘭花大旅社龍蓮寺中門唐人街').then(() => from('yaowarat', plan));
   if (still) return there;
-  there.catch((e) => console.error('yaowarat', e.stack || e));
+  there.catch((e) => {
+    console.error('yaowarat', e.stack || e);
+    planned();
+  });
 }
 function plan() {
   const jobs = [signs.plan, () => named.signs(signs.word, signs.column), planStalls, marketLights, laneLights, templeLights];
-  for (const f of jobs) later(() => clocked('plan', f));
-  later(() => {
-    const n = clocked('plan', signs.build);
-    signs.show(false);
-    ready = true;
-    glow.map.build(signs.lights, (top) => {
-      n.brightest = top;
-      glow.mist();
-      Object.assign(took, n);
-    });
+  let it = null;
+  // one after the other: a sign takes its place on the sheet of glyphs when it is laid out
+  const step = () => {
+    if (it) it = clocked('plan', () => it.next()).done ? null : it;
+    else {
+      const f = jobs.shift(),
+        r = clocked('plan', f);
+      if (r?.next) it = r;
+    }
+    if (it || jobs.length) later(step);
+    else {
+      planned();
+      later(built);
+    }
+  };
+  later(step);
+}
+function built() {
+  const n = clocked('plan', signs.build);
+  signs.show(false);
+  ready = true;
+  glow.map.build(signs.lights, (top) => {
+    n.brightest = top;
+    glow.mist();
+    Object.assign(took, n);
   });
 }
 // Prisms until the fine part is complete, and again far away; the signs reach a little further than the walls.

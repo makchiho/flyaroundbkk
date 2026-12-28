@@ -1,5 +1,6 @@
 // The people of the park: runners and cyclists on the ring, aerobics in the evening, tai chi in the morning, picnics in the shade, readers
 // on the benches, couples in the swan boats. They are drawn with the people of the streets (js/mod/people.js); who is where is decided here.
+import { pace } from '../steps.js';
 import * as E from '../../engine.js';
 import { walkway, lead, outfitOf, strideOf } from '../../mod/people.js';
 import { S, PI, cos, sin, hypot, max, min } from './make.js';
@@ -64,8 +65,10 @@ let asked = 0;
 const key = () => 'lumphini ' + (asked++ >> 3);
 export function* people(Q, seats, trees, small) {
   const r = dice(21),
-    k = small ? 0.4 : 1;
+    k = small ? 0.4 : 1,
+    due = pace();
   ring = table(Q);
+  yield;
   const room = rows(PLAN.ROOM);
   const L = ring.length * STEP;
   // how far from the lane someone keeps: runners on foot use the wider side of the road
@@ -75,6 +78,7 @@ export function* people(Q, seats, trees, small) {
   }
   // everybody goes round the same way
   for (let i = 0; i < 430 * k; i++) {
+    if (due()) yield;
     const kind = i % 7 === 0 ? BIKE : i % 7 < 5 ? RUN : WALK;
     movers.push({
       kind,
@@ -98,8 +102,10 @@ export function* people(Q, seats, trees, small) {
     if (r() < 0.12 * k)
       put(still.all, x + sin((a * PI) / 180) * 0.55, y - cos((a * PI) / 180) * 0.55, level(x, y), (a * PI) / 180, SEAT);
   });
+  yield;
   // strollers on all the paths, walked by the city's own crowd
   for (const s of PLAN.WALKS) {
+    if (due()) yield;
     const P = read(s),
       R = [];
     // short pieces where the way climbs, so that nobody walks inside a bridge
@@ -115,9 +121,11 @@ export function* people(Q, seats, trees, small) {
     });
     walkway(key(), R, { width: 2, perMetre: small ? 0.012 : 0.028 });
   }
+  yield;
   // across the forecourt: from the crossing to the gate on either side of the circle, and along its edges
   for (const P of [[[-34, 3], [4, 4], [24, 5], [36, 16], [60, 18], [88, 8]], [[-34, -4], [2, -4], [24, -5], [36, -16], [60, -18], [88, -8]], [[-20, 26], [30, 27], [66, 25]], [[-14, -27], [34, -27], [78, -24]]]) // prettier-ignore
     walkway(key(), P.map(([u, v]) => [...fore(u, v), 0.02]), { width: 2.4, perMetre: small ? 0.03 : 0.07 }); // prettier-ignore
+  yield;
   // and some who rest on the kerbs
   for (let i = 0; i < 22 * k; i++) {
     const s = r() < 0.5 ? 1 : -1,
@@ -128,16 +136,19 @@ export function* people(Q, seats, trees, small) {
   yield;
   // which trees stand near a place: lists for squares of 12 metres
   const near_ = new Map();
-  for (const t of trees)
+  for (const t of trees) {
+    if (due()) yield;
     for (const i of [-1, 0, 1])
       for (const j of [-1, 0, 1]) {
         const q = (Math.floor(t[0] / 12) + i) * 1e4 + Math.floor(t[1] / 12) + j;
         near_.has(q) ? near_.get(q).push(t) : near_.set(q, [t]);
       }
+  }
   // picnics: a mat in the grass near the trees, three to five people round it
   const mats = [],
     lawns = PLAN.LAWNS.map(read);
   for (let i = 0; i < 4000 && mats.length < 84 * k * 8; i++) {
+    if (due()) yield;
     const P = lawns[Math.floor(r() * lawns.length)],
       q = P[Math.floor(r() * P.length)],
       x = q[0] + (r() - 0.5) * 60,
@@ -165,6 +176,7 @@ export function* people(Q, seats, trees, small) {
       );
     }
   }
+  yield;
   yield new Copies(model(mat), mats, { reach: 120, shade: false, name: 'mats' });
   // aerobics on the great lawn, tai chi on the lawn before the bandstand
   for (let i = 0; i < 84 * k; i++) {
@@ -174,6 +186,7 @@ export function* people(Q, seats, trees, small) {
   }
   put(still.dance, 1253.5, -1698.5, 0, PI / 2, DANCE);
   for (let i = 0; i < 30 * k; i++) put(still.taichi, 1345 + (i % 6) * 2.5 + (r() - 0.5) * 0.4, -1537 + Math.floor(i / 6) * 2.5, 0, 0.4, TAICHI); // prettier-ignore
+  yield;
   // children in the sand of the two playgrounds, someone who watches them
   for (const [x, y] of [
     [1238, -1322],
@@ -184,6 +197,7 @@ export function* people(Q, seats, trees, small) {
         d = 4.5 + r() * 5;
       put(still.all, x + cos(a) * d, y + sin(a) * d, 0.02, r() * 6.28, GROUND, i > 1);
     }
+  yield;
   const n = movers.filter((m) => m.kind === BIKE).length;
   bikes = new Copies(model(bicycle), Array.from({ length: n }, (_, i) => [0, 0, -50, 0, 1, ...[[0.5, 0.04, 0.03], [0.03, 0.03, 0.035], [0.55, 0.55, 0.53], [0.03, 0.14, 0.4]][i % 4]]).flat(), { reach: 170, live: true, name: 'bicycles' }); // prettier-ignore
 }

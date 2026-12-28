@@ -101,17 +101,19 @@ const pair = (u, defines) => {
 };
 // ---- one part of the park, close by ----
 export class Quarter {
-  // b: a finished Mason; id: its place in the list of fades; reach: metres from its edge at which it is there in full and gone
-  constructor(b, id, reach = [200, 290], caster = true) {
+  // o: a shape from the yard, tris: its triangles; id: its place in the list of fades; reach: metres from its edge at which it is there in full and gone
+  constructor(o, tris, id, reach = [200, 290], caster = true) {
     const u = { uFade: { value: 0 } },
       [m, s] = pair(u, {});
     this.id = id;
     this.reach = reach;
     this.fade = u.uFade;
-    this.tris = b.tris;
-    this.o = E.stay(E.frugal(geometry(b.done())), m, caster ? s : null, 0, 'lumphini ' + id);
-    this.o.g.computeBoundingBox();
-    this.box = this.o.g.boundingBox;
+    this.tris = tris;
+    this.o = E.stay(E.frugal(geometry(o)), m, caster ? s : null, 0, 'lumphini ' + id);
+    this.box = this.o.g.boundingBox = new THREE.Box3(
+      new THREE.Vector3(...o.box.slice(0, 3)),
+      new THREE.Vector3(...o.box.slice(3)),
+    );
     this.grown = 0;
     this.show(0);
   }
@@ -133,32 +135,10 @@ export class Quarter {
     if (this.id >= 0) fades.value[this.id] = f;
   }
 }
-// ---- the plain models: list of [Mason, id] ----
-export function distant(list) {
-  const nv = list.reduce((n, [b]) => n + b.nv, 0),
-    ni = list.reduce((n, [b]) => n + b.ni, 0),
-    M = {
-      p: new Float32Array(nv * 3),
-      n: new Int8Array(nv * 4),
-      c: new Uint8Array(nv * 4),
-      f: new Uint8Array(nv * 4),
-      w: new Float32Array(nv * 2),
-      s: new Float32Array(nv),
-      i: new Uint32Array(ni),
-    };
-  let v = 0,
-    i = 0;
-  for (const [b, id] of list) {
-    const o = b.done();
-    M.p.set(o.p, v * 3);
-    M.w.set(o.w, v * 2);
-    for (const k of ['n', 'c', 'f']) M[k].set(o[k], v * 4);
-    M.s.fill(id, v, v + b.nv);
-    for (const q of o.i) M.i[i++] = q + v;
-    v += b.nv;
-  }
+// ---- the plain models, all in one ----
+export function distant(o) {
   const [m, s] = pair({ uFades: fades }, { FAR: 1 });
-  return E.stay(geometry(M), m, s, 0, 'lumphini far');
+  return E.stay(geometry(o), m, s, 0, 'lumphini far');
 }
 // ---- many copies of one model ----
 const all = [];

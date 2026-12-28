@@ -49,9 +49,9 @@ export default function state(t) {
   const bar = p.P(95);
   t.mass(bar, BODY, DECK, 'st-blank', { roof: { ...flat, surface: 'si-stone' } });
   t.solid((b) => dress(b, p, body, t.near));
-  t.solid((b) => orders(b, ccw(p.P(2)), t.near));
+  for (const o of ORDERS) t.solid((b) => orders(b, ccw(p.P(2)), t.near, o));
   t.solid((b) => dome(b, t.near));
-  if (t.near) t.solid((b) => upper(b, body, bar));
+  if (t.near) body.forEach((_, i) => t.solid((b) => upper(b, body, i)));
   t.fine((k) => details(k, p, body, bar));
 }
 const cornice = (y, s = 1) => [[0, y - 1.5 * s], [0.35 * s, y - 1.2 * s], [0.4 * s, y - 0.7 * s], [1.2 * s, y - 0.25 * s], [1.25 * s, y], [0, y + 0.02]]; // prettier-ignore
@@ -69,7 +69,7 @@ function dress(b, p, body, near) {
   for (const y of [83.4, 116.8, 150.2]) band(b, body, string(y));
   for (const [id, y] of WINGS) (band(b, p.P(id), cornice(y + 0.05)), band(b, p.P(id), cornice(y - 6.7, 0.6)));
 }
-function orders(b, P, near) {
+function orders(b, P, near, [e, n]) {
   const M = {
     shaft: [PALE, near ? 33 : 0],
     stone: [near ? 0xeadfc8 : 0xd8cbb2, near ? 33 : 0],
@@ -77,35 +77,32 @@ function orders(b, P, near) {
     dark: [0xcdbf9f, 33],
     gilt: [0xe0a848, 32],
   };
-  for (const [e, n] of ORDERS) {
-    const [q, r] = [P[e], P[(e + 1) % P.length]];
-    order(b, q, r, FOOT, HEAD, n, { mats: M, fine: near });
-    if (n > 10 && near) pediment(b, q, r, len(q, r) / 2, (len(q, r) / n) * 2 + 1.4, HEAD + 3.25, 6.4, 4.3, M);
-  }
+  const [q, r] = [P[e], P[(e + 1) % P.length]];
+  order(b, q, r, FOOT, HEAD, n, { mats: M, fine: near });
+  if (n > 10 && near) pediment(b, q, r, len(q, r) / 2, (len(q, r) / n) * 2 + 1.4, HEAD + 3.25, 6.4, 4.3, M);
 }
 // arches of the hall, colossal pilasters down the shaft, teeth under the cornices
-function upper(b, body) {
+function upper(b, body, i) {
   const M = TOP;
-  body.forEach((p, i) => {
-    const q = body[(i + 1) % body.length],
-      L = len(p, q),
-      m = Math.max(1, Math.round(L / 3.95)),
-      n = Math.max(1, Math.round(m / 2));
-    arcade(b, p, q, 197.1, 210.1, n, { pier: 1.9, sill: 1.3, deep: 1.35, over: 1.9, face: [PALE, 35], inner: [0xe2d3b4, 34] });
-    wallFrame(b, p, q);
-    for (let j = 1; j < n; j++) column(b, (j * L) / n, 0.35, 198.1, 208.6, 0.5, M);
-    b.ink(PALE, 33);
-    dentils(b, 1, L - 1, BODY - 1.75, 0.45, 0.6, 1.5);
-    // sunk panels between small pilasters on the attic
-    for (let j = 0; j <= n; j++) b.box(Math.min(L - 0.7, Math.max(0.7, (j * L) / n)), 210.3, 0.12, 1.3, BODY - 2 - 210.3, 0.34);
-    // every fourth pier of the shaft runs through all storeys
-    if (L < 20) return;
-    const step = Math.max(2, Math.round(m / Math.max(1, Math.round(L / 15.8))));
-    for (let j = step; j < m - 1; j += step) {
-      const x = (j * L) / m;
-      b.ink(PALE, 33).box(x, 50, 0.4, 1.5, 144.6, 0.9).box(x, 194.6, 0.5, 2, 0.7, 1.2).box(x, 195.3, 0.6, 2.3, 0.6, 1.5).box(x, 50, 0.55, 2, 2.4, 1.2); // prettier-ignore
-    }
-  });
+  const p = body[i],
+    q = body[(i + 1) % body.length],
+    L = len(p, q),
+    m = Math.max(1, Math.round(L / 3.95)),
+    n = Math.max(1, Math.round(m / 2));
+  arcade(b, p, q, 197.1, 210.1, n, { pier: 1.9, sill: 1.3, deep: 1.35, over: 1.9, face: [PALE, 35], inner: [0xe2d3b4, 34] });
+  wallFrame(b, p, q);
+  for (let j = 1; j < n; j++) column(b, (j * L) / n, 0.35, 198.1, 208.6, 0.5, M);
+  b.ink(PALE, 33);
+  dentils(b, 1, L - 1, BODY - 1.75, 0.45, 0.6, 1.5);
+  // sunk panels between small pilasters on the attic
+  for (let j = 0; j <= n; j++) b.box(Math.min(L - 0.7, Math.max(0.7, (j * L) / n)), 210.3, 0.12, 1.3, BODY - 2 - 210.3, 0.34);
+  // every fourth pier of the shaft runs through all storeys
+  if (L < 20) return;
+  const step = Math.max(2, Math.round(m / Math.max(1, Math.round(L / 15.8))));
+  for (let j = step; j < m - 1; j += step) {
+    const x = (j * L) / m;
+    b.ink(PALE, 33).box(x, 50, 0.4, 1.5, 144.6, 0.9).box(x, 194.6, 0.5, 2, 0.7, 1.2).box(x, 195.3, 0.6, 2.3, 0.6, 1.5).box(x, 50, 0.55, 2, 2.4, 1.2); // prettier-ignore
+  }
 }
 function dome(b, near) {
   const n = near ? 48 : 18,
