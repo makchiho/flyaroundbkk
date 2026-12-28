@@ -323,8 +323,32 @@ export class Figure {
     if (!s || s.off === !!unshod) return;
     s.off = !!unshod;
     if (this.swims) return; // they have triangles of their own
-    const index = s.off ? s.bare : s.shod;
-    for (const { geometry: g } of this.meshes) (g.setIndex(index), g.setDrawRange(0, index.count));
+    this.fit();
+  }
+  /** which triangles the body and its shadow are drawn with: in shoes, barefoot, in swimming clothes; on phones fewer where that does not show */
+  fit() {
+    const w = this.A.whole,
+      bare = this.soles?.off ? 1 : 0,
+      few = (l) => (l?.[bare] ? ((l.sent ??= [])[bare] ??= attr(l[bare], 1)) : null),
+      all = this.swims ? w.swim.all : bare ? this.soles.bare : this.shod,
+      body = (PHONE && !this.swims && this.small && few(w.mid)) || all,
+      shade = (PHONE && !this.swims && few(w.low)) || all;
+    for (const o of this.meshes) {
+      const g = o.geometry,
+        index = o === this.cast ? shade : body;
+      if (g.index === index) continue;
+      g.setIndex(index);
+      g.setDrawRange(0, index.count);
+    }
+  }
+  /** once a picture, on phones: does it fill less than half the height of the picture? Then the middle step does */
+  size(eye) {
+    if (!this.A?.whole) return;
+    const e = this.root.elements,
+      far = Math.sqrt((e[12] - eye.x) ** 2 + (e[13] + 1 - eye.y) ** 2 + (e[14] - eye.z) ** 2),
+      much = (0.88 * E.camera.projectionMatrix.elements[5]) / Math.max(far, 0.1);
+    this.small = much < (this.small ? 0.6 : 0.5); // half a metre between going and coming back, or it would flicker
+    this.fit();
   }
   /** a little of the work on them, while somebody is still on the beach. -> whether they are there */
   sew() {
@@ -358,11 +382,8 @@ export class Figure {
         })
       : this.dry;
     if (on) s.all ??= attr(s.index, 1);
-    const index = on ? s.all : this.soles?.off ? this.soles.bare : this.shod;
-    for (const { geometry: g } of this.meshes) {
-      for (const k in all) g.setAttribute(k, all[k]);
-      (g.setIndex(index), g.setDrawRange(0, index.count));
-    }
+    for (const { geometry: g } of this.meshes) for (const k in all) g.setAttribute(k, all[k]);
+    this.fit();
   }
   /** a helmet for a whole figure, whose hair has to go into it */
   helmet(on) {
@@ -433,6 +454,7 @@ export function ready() {
   r.clear();
   cam.up.set(0, Math.abs(sun.y) > 0.98 ? 0 : 1, Math.abs(sun.y) > 0.98 ? 1 : 0);
   for (const f of list) {
+    if (PHONE) f.size(eye);
     const e = f.u.uRoot.value.copy(f.root).elements;
     e[12] -= eye.x;
     e[13] -= eye.y;

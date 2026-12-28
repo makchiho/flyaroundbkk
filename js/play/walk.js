@@ -295,6 +295,57 @@ export const stand = () => {
   else if (s) put(s.x + Math.sin(s.yaw) * far, s.z - Math.cos(s.yaw) * far, s.yaw, body.y + (s.brink ? s.high : 0));
   else to('foot');
 };
+// ---- round what stands in the way ----
+// Whoever holds forward against a cabinet, a post or a parked cart slides off it at a slant, but square against its middle hangs there for ever. So after a
+// third of a second a step to the side, if there is a way past close by; along a house front there is none, and one stands before it as ever.
+const PAST = 1.35; // radians off the way
+let hang = 0, // seconds it has got nowhere; below 0: it has looked just now and found nothing
+  side = 0, // -1 to the left, 1 to the right, 0 straight on
+  aside = 0, // for so long already
+  meant = 0; // where to, when it began
+const open = (x, z) => {
+  const b = body,
+    q = solid.push(x, z, R, b.y + STEP, TALL - STEP, hit);
+  return len(q[0], q[1]) < 0.02 && Math.abs(solid.ground(x, z, b.y + STEP - 1.2, lies).y - b.y) < 0.5; // not off a quay either
+};
+const hit = [0, 0, 0],
+  lies = {};
+const ahead = (x, z, way, far) => {
+  for (let d = 0.2; d <= far; d += 0.2) if (!open(x + Math.sin(way) * d, z - Math.cos(way) * d)) return false;
+  return true;
+};
+function past(way) {
+  const { x, z } = body,
+    rx = Math.cos(way),
+    rz = Math.sin(way);
+  let l = true,
+    r = true; // still open that far to this side
+  for (let d = 0.15; d <= 1.2; d += 0.15) {
+    // a little back from it, or its own face would be in the way
+    const u = x - Math.sin(way) * 0.06,
+      v = z + Math.cos(way) * 0.06;
+    if (r && !(r = open(u + rx * d, v + rz * d)) && !l) return 0;
+    if (l && !(l = open(u - rx * d, v - rz * d)) && !r) return 0;
+    if (r && ahead(u + rx * d, v + rz * d, way, 1.6)) return 1;
+    if (l && ahead(u - rx * d, v - rz * d, way, 1.6)) return -1;
+  }
+  return 0;
+}
+// where the legs really go, for somebody who wants to go `way`
+function round(dt, way, push) {
+  if (way === null || push < 0.6 || body.mode !== 'foot' || (side && Math.abs(wrap(way - meant)) > 0.5)) {
+    hang = side = 0;
+    return way;
+  }
+  if (!side) {
+    if (hang < 0.33) return way;
+    side = past(way);
+    hang = side ? 0 : -1.5;
+    aside = 0;
+    meant = way;
+  } else if ((aside += dt) > 1.6 || ahead(body.x, body.z, way, 1)) side = 0;
+  return way + side * PAST;
+}
 // One step. i: { move: [right, forward], run, jump }, yaw and pitch: where the camera looks. Tells what happened as a list of names.
 export function step(dt, i, yaw, pitch = 0) {
   const b = body,
@@ -310,7 +361,8 @@ export function step(dt, i, yaw, pitch = 0) {
   const tall = !b.duck ? TALL : b.low === 1 ? SHORT : BENT;
   want = i.jump && !b.duck ? 0.16 : Math.max(0, want - dt);
   const push = Math.min(1, len(i.move[0], i.move[1])),
-    way = push > 0.08 ? yaw + Math.atan2(i.move[0], i.move[1]) : null;
+    wish = push > 0.08 ? yaw + Math.atan2(i.move[0], i.move[1]) : null,
+    way = round(dt, wish, push);
   if (b.mode === 'sit') {
     b.x = b.seat.x;
     b.y = b.seat.y;
@@ -496,6 +548,9 @@ export function step(dt, i, yaw, pitch = 0) {
   if (b.mode === 'foot' && dt > 0) {
     // the legs do what was really covered: nobody runs on the spot against a wall
     const real = len(b.x - bx, b.z - bz) / dt;
+    // not forward by a hand's breadth in a third of a second
+    if (hang < 0) hang = Math.min(0, hang + dt);
+    else if (wish !== null && !side) hang = (b.x - bx) * Math.sin(wish) - (b.z - bz) * Math.cos(wish) < 0.35 * dt ? hang + dt : 0;
     if (real < b.speed * 0.6) b.speed += (real - b.speed) * Math.min(1, dt * 12);
     b.vx = (b.x - bx) / dt;
     b.vz = (b.z - bz) / dt;

@@ -90,7 +90,7 @@ const measure = () => [
 ];
 let until = 0,
   shift = 0;
-export const stat = { measured: 0, ms: 0 };
+export const stat = { measured: 0, ms: 0, full: false }; // full: every square with all its corners, to see what is lost (tools/dev/ground/step.js)
 /** a new picture: so many milliseconds may go into measuring */
 export function begin(ms) {
   const at = O.x + O.z;
@@ -102,7 +102,7 @@ export function begin(ms) {
 }
 /** which meshes will do (see pick) for the square with its south-west corner at x, z in the scene; -1: not known yet. d: metres to the eye, which is at height y */
 export function coarse(x, z, s, n, r, d, y) {
-  if (d < 40 || r[3] < 0) return r[3] < 0 ? -1 : 8;
+  if (d < 40 || r[3] < 0 || stat.full) return r[3] < 0 && !stat.full ? -1 : 8;
   const E = x + O.x,
     N = -(z + O.z),
     far = Math.max(Math.abs(E + s / 2 - C.E), Math.abs(N + s / 2 - C.N));

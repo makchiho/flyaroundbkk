@@ -77,7 +77,17 @@ function wall(S, style, line) {
   }
 }
 // takes away every wall inside a piece of ground; inside(x, y) in plan metres
-const wanted = [];
+const wanted = [],
+  FIELD = 40; // metres: which walls stand in which square, or every clearing would go through all there are
+let squares = null;
+function sort(p, I) {
+  squares = new Map();
+  for (let i = 0; i < I.count; i += 3) {
+    const [a, b, c] = [I.array[i] * 3, I.array[i + 1] * 3, I.array[i + 2] * 3],
+      k = Math.floor((p[a] + p[b] + p[c]) / 3 / FIELD) + '_' + Math.floor(-(p[a + 2] + p[b + 2] + p[c + 2]) / 3 / FIELD);
+    squares.has(k) ? squares.get(k).push(i) : squares.set(k, [i]);
+  }
+}
 export function clear(inside) {
   if (!inside) return;
   if (!mesh) return wanted.push(inside);
@@ -86,7 +96,14 @@ export function clear(inside) {
     q = I.array,
     { box = [-1 / 0, -1 / 0, 1 / 0, 1 / 0] } = inside; // most of the walls stand far away
   let any = false;
-  for (let i = 0; i < I.count; i += 3) {
+  if (!squares) sort(p, I);
+  const near = [],
+    [x0, y0, x1, y1] = box.map((v) => Math.floor(v / FIELD));
+  if (!inside.box) near.push(...squares.values());
+  else
+    for (let x = x0; x <= x1; x++)
+      for (let y = y0; y <= y1; y++) if (squares.has(x + '_' + y)) near.push(squares.get(x + '_' + y));
+  for (const i of near.flat()) {
     const a = q[i] * 3,
       b = q[i + 1] * 3,
       c = q[i + 2] * 3;

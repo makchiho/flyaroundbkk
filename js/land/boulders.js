@@ -12,7 +12,7 @@ export const SIDE = 48, // of a block
   LEAST = 0.3; // metres from the middle to the outside: below that it is a stone (js/shade/land-stones.js)
 const CELL = 3,
   n = SIDE / CELL,
-  blocks = new Map(); // 'i_j' -> [{ E, N, y, size, tall, deep, turn, seed, moss }]
+  blocks = new Map(); // number of a block -> { i, j, list: [{ E, N, y, size, tall, deep, turn, seed, moss }], low, high: of their feet }
 export const all = blocks;
 // size of the boulder in one of the cells, 0: none
 function size(k, a, b, E, N) {
@@ -69,7 +69,7 @@ export const known = (E, N) => {
 };
 const asked = new Map(); // squares of 1536 m -> are the railways there known?
 function rails(i, j) {
-  const k = (i >> 5) + '_' + (j >> 5);
+  const k = id(i >> 5, j >> 5);
   if (!asked.has(k)) {
     const E = WEST + (i >> 5) * 32 * SIDE,
       N = SOUTH + (j >> 5) * 32 * SIDE,
@@ -79,18 +79,29 @@ function rails(i, j) {
   }
   return asked.get(k);
 }
+// Looked through anew only when the eye has moved some steps, or something is still missing: in a city there is nothing to do in most frames
+const STEP = 6; // metres
+let at = null, // { E, N, reach } of the last look that found all there
+  rest = 0; // frames to wait for ground that has not come yet
+const away = (i, j, E, N) => {
+  const x = WEST + (i + 0.5) * SIDE - E,
+    y = SOUTH + (j + 0.5) * SIDE - N;
+  return Math.sqrt(x * x + y * y);
+};
+const id = (i, j) => (i + 32768) * 65536 + j + 32768;
 /** Once a frame: makes the nearest block that is missing within reach, and lets go of those left behind. true: something has changed */
 export function follow(eye, reach, finished) {
   const eE = eye.x + O.x,
-    eN = -(eye.z + O.z),
-    away = (i, j) => Math.hypot(WEST + (i + 0.5) * SIDE - eE, SOUTH + (j + 0.5) * SIDE - eN);
+    eN = -(eye.z + O.z);
+  if (at && at.reach === reach && Math.abs(at.E - eE) < STEP && Math.abs(at.N - eN) < STEP) return false;
+  if (rest > 0) return (rest--, false);
   let changed = false,
-    best = null,
+    bi = 0,
+    bj = 0,
     far = reach;
-  for (const k of blocks.keys()) {
-    const [i, j] = k.split('_').map(Number);
-    if (away(i, j) < reach + 80) continue;
-    if (blocks.get(k).length) for (const f of hooks.wild) f('stones ' + k, null);
+  for (const [k, b] of blocks) {
+    if (away(b.i, b.j, eE, eN) < reach + 80) continue;
+    if (b.list.length) for (const f of hooks.wild) f(`stones ${b.i}_${b.j}`, null);
     blocks.delete(k);
     changed = true;
   }
@@ -99,23 +110,32 @@ export function follow(eye, reach, finished) {
     J = Math.floor((eN - SOUTH) / SIDE);
   for (let j = J - r; j <= J + r; j++)
     for (let i = I - r; i <= I + r; i++) {
-      const d = away(i, j);
-      if (d < far && !blocks.has(i + '_' + j)) [far, best] = [d, [i, j]];
+      const d = away(i, j, eE, eN);
+      if (d < far && !blocks.has(id(i, j))) ((far = d), (bi = i), (bj = j));
     }
-  if (!best) return changed;
-  const [i, j] = best,
-    E = WEST + i * SIDE,
-    N = SOUTH + j * SIDE;
+  if (far === reach) {
+    at ??= { E: 0, N: 0, reach: 0 };
+    ((at.E = eE), (at.N = eN), (at.reach = reach));
+    return changed;
+  }
+  at = null;
+  const E = WEST + bi * SIDE,
+    N = SOUTH + bj * SIDE;
   if (
-    !rails(i, j) ||
+    !rails(bi, bj) ||
     !known(E - 6, N - 6) ||
     !known(E + SIDE + 6, N + SIDE + 6) ||
     !land.ready(E + SIDE / 2 - O.x, -(N + SIDE / 2) - O.z)
-  )
+  ) {
+    rest = 5;
     return changed;
-  const list = make(i, j, finished);
-  blocks.set(i + '_' + j, list);
-  if (list.length) for (const f of hooks.wild) f('stones ' + i + '_' + j, { x: E, z: -N, side: SIDE, stones: list });
+  }
+  const list = make(bi, bj, finished);
+  let low = Infinity,
+    high = -Infinity;
+  for (const s of list) ((low = Math.min(low, s.y)), (high = Math.max(high, s.y)));
+  blocks.set(id(bi, bj), { i: bi, j: bj, list, low, high });
+  if (list.length) for (const f of hooks.wild) f(`stones ${bi}_${bj}`, { x: E, z: -N, side: SIDE, stones: list });
   return true;
 }
 /** how far a boulder reaches out, and how high: a little less than it looks, for it is no cylinder */

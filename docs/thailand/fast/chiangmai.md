@@ -128,3 +128,26 @@ Own triangles in the main picture, emulated phone, one run each, the packed page
 - Pair: `chiangmai-4.jpg`, old on the left of each. Phone: 21 views, 5 of them by night. Computer: one view each of Kad Kong Ta and Doi Suthep, by day; Phra Singh and Lampang Luang not compared there.
 - The small towers of the second round on a computer, day and night, from some 11 m: no difference seen.
 - Not looked at: a real phone; the backs of the houses of Kad Kong Ta from close by.
+- Looked at later on a computer, by day: Phra Singh, pavilion (144k before, 122k after), Lampang Luang, stalls (82k, 76k). No difference seen.
+
+## Fourth round
+Own triangles in the main picture, emulated phone, before (5cb518ce6) and after.
+
+| spot | before | after |
+| --- | --- | --- |
+| kad-kong-ta, arrival | 185k | 171k |
+| kad-kong-ta, up the street (0, 0) | 179k | 160k |
+| kad-kong-ta, yellow house (44, -3) | 154k | 144k |
+| bo-sang, arrival (three runs each) | 175k | 162k |
+| bo-sang, arrival at 20 h | 126k | 112k |
+| bo-sang, from the road (32, -34) | 112k | 92k |
+| bo-sang, before the gate (32, -29) | 137k | 124k |
+| bo-sang, towards the workshop (20.6, -3) | 118k | 111k |
+
+- Kad Kong Ta: on phones no backs on fretwork and balusters that are only seen from the street; the lace under the gallery floors keeps its back, one looks up at it from the footway. One bead less on a baluster. Everywhere slats only on the side of a shutter that shows.
+- Mended with it, seen on a computer: the slats on the inside of open shutters had their front left out and their back drawn. The open shutters of the yellow house now show slats at their edge.
+- Bo Sang: poles and pots each for themselves, fine only near by; plainer linings on phones in the wheel over the gate.
+- White specks on a balcony of Kad Kong Ta in two pictures: the visitor was being pushed by a carriage. Standing still there are none.
+- A first reading of 148k at the arrival of Bo Sang (before) did not repeat; three runs give 175k.
+- No gain claimed for the whole frame or memory: single runs differ by more. Highest moment 1048 to 1163 MB after, still over the limit.
+- Pair: `chiangmai-5.jpg`, old on the left of each. Computer: one view of Kad Kong Ta by day; Bo Sang not looked at there.

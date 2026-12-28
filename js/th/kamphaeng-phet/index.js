@@ -216,7 +216,7 @@ export function build(P) {
   // short pillars of the gallery
   const posts = round4(9, 14.2, 3.4, ([x, z], i) => [THAT + x, 0.55, 242.9 + z, i * 7, [0.62, 0.42 + 0.3 * r(), 0.62]]).filter(() => r() < 0.62); // prettier-ignore
   P.part('pool', { solid: false, near: 160 }, (g) => S.pond(P, g, [[-3, 335], [25, 335], [25, 342], [-3, 342]], -0.6)); // prettier-ignore
-  P.copies('lotus', { near: 22, far: 130, cast: false }, (g) => S.lotusPatch(g, 4), S.lotusRows(P, [[-1.5, 336.2], [23.5, 336.2], [23.5, 340.8], [-1.5, 340.8]], -0.58, { every: 1.9, seed: 8, keep: (x) => 0.4 + 0.4 * sin(x * 0.4) })); // prettier-ignore
+  P.copies('lotus', { near: 22, far: 130, cast: false }, (g) => S.lotusPatch(g, 4, undefined, true), S.afloat(S.lotusRows(P, [[-1.5, 336.2], [23.5, 336.2], [23.5, 340.8], [-1.5, 340.8]], -0.58, { every: 1.9, seed: 8, keep: (x) => 0.4 + 0.4 * sin(x * 0.4) }), [[-3, 335], [25, 335], [25, 342], [-3, 342]])); // prettier-ignore
 
   // ---- what there are many of ----
   for (const kind of ['bell', 'ring', 'corner', 'foot']) P.copies(`small chedi, ${kind}`, { near: 44, far: 600, close: 13, solid: true }, (g) => K.small(g, kind), SMALL.filter((q) => q[3] === kind).map(([x, z, w], i) => [x, 0, z, (i % 4) * 90, w / 4])); // prettier-ignore

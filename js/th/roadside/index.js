@@ -190,9 +190,15 @@ async function furnish(cell, D) {
   if (!known) return;
   const { cell: what, move } = known,
     t = performance.now(),
-    { K, rows, blocks, wires, stalls: stands, signs: words, lamps, lampOf, solid: hard } = await pile.ask({ cell: what }, move);
+    answer = await pile.ask({ cell: what }, move);
   stats.worker = performance.now() - t;
   if (!there(cell)) return;
+  if (!answer) {
+    // the worker was let go or stumbled: the cell takes its place in the line again, but not for ever
+    if ((cell.unasked = (cell.unasked || 0) + 1) < 4) (done.delete(cell.key), waiting.set(cell.key, [cell, D]));
+    return;
+  }
+  const { K, rows, blocks, wires, stalls: stands, signs: words, lamps, lampOf, solid: hard } = answer;
   // from the middle of the cell to the scene, and down on to the ground: a slice at a time
   const n = K.length,
     SLICE = 16, // few, as each may ask for the height of the ground three times

@@ -67,11 +67,10 @@ export function corners(h) {
  * the triangles of a level with bare feet in place of the shoes, for the same corners (a second index); undefined where a figure has none:
  * the shoes are the last h.shoe[level] numbers of its list, `foot` the feet
  */
-export function barefoot(h, level = 0) {
-  const all = h.get('index' + (level || '')),
-    feet = h.get('foot');
-  if (!feet || !h.shoe?.[level]) return undefined;
-  const legs = all.length - h.shoe[level],
+export function barefoot(h, level = 0, all = h.get('index' + (level || '')), shoe = h.shoe?.[level]) {
+  const feet = h.get('foot');
+  if (!feet || !shoe) return undefined;
+  const legs = all.length - shoe,
     a = new all.constructor(legs + feet.length);
   a.set(all.subarray(0, legs));
   a.set(feet, legs);

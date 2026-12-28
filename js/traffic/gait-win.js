@@ -12,7 +12,7 @@ uniform float uFine;
 ${SHADE1}
 float ink(float d, float w) { return smoothstep(w, -w, d); }  // inside where d < 0
 void main() {
-  vec3 N = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = uCam - vP, G;
+  vec3 N = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = -vR, G;
   float d = length(V), key = floor(vK.x + .5), sd = vK.y, k = vK.z, back = gl_FrontFacing ? 1. : 0., ao = vU.w * mix(.5, 1., back), share = vO.x * mix(.4, 1., back);
   float px = max(length(fwidth(vL)), 1e-5), cw = max(fwidth(vU.z), 1e-4), fine = smoothstep(.012, .0025, px) * uFine;
   vec4 n1 = ns(vL.xy * 1.3 + sd * 3.), n2 = ns(vec2(vU.x * 14. + sd, vU.y * .55));
@@ -96,7 +96,7 @@ void main() {
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? share * shade1(vP, G) * cloudSh(vP.xz) : 0.;
   vec3 sun = uSunCol * sh, H = normalize(V + uSun), T = cross(N, cross(vec3(0., 1., 0.) + V * .15, N));
   vec3 col = c * (sun * max(nl, 0.) + mix(uGndCol, uSkyCol, up) * Ao + localLight(vP, N));
-  col += c * uNight * vec3(1., .68, .40) * (.115 * exp(-max(vP.y - uHere.y, 0.) / 6.) + .018) * (.35 + 1.5 * smoothstep(.42, .72, textureLod(tNoise, vP.xz * .0061, 0.).g)) * (.6 + .4 * N.y + .3 * (1. - abs(N.y)));
+  col += c * uNight * uHere.x * vec3(1., .68, .40) * (.115 * exp(-max(vP.y - uHere.y, 0.) / 6.) + .018) * (.35 + 1.5 * smoothstep(.42, .72, textureLod(tNoise, vP.xz * .0061, 0.).g)) * (.6 + .4 * N.y + .3 * (1. - abs(N.y)));
   float gl = 1. - nv, g2 = gl * gl, hh = max(dot(N, H), 0.), a2 = ro * ro, qq = hh * hh * (a2 * a2 - 1.) + 1., xx = dot(T, H) / max(length(T), .35);
   col += mix(uGndCol * .7, uSkyCol, smoothstep(-.7, .7, reflect(-V, N).y)) * (f0 + (1. - ro) * .35 * g2 * g2) * ao * (1. - .5 * li);
   col += sun * max(nl, 0.) * a2 * a2 / (PI * qq * qq) * .25 * f0 / max(ro, .3);
@@ -105,7 +105,7 @@ void main() {
   col += sheen * (sun * fine * max(nl + .2, 0.) * (c * 1.6 + .012) * pow(max(1. - xx * xx, 0.), 40.) * 1.1 + (c + .006) * uSkyCol * .55 * smoothstep(.2, .9, N.y) * ao);
   col += soft * c * (uSkyCol + uGndCol * .5) * .55 * g2 * gl * ao;
   // shop fronts after dark, or the lamps of a hall; lightning
-  col += c * uNight * vec3(1., .78, .52) * .16 * ao * (1. - li);
+  col += c * uNight * uHere.x * vec3(1., .78, .52) * .16 * ao * (1. - li);
   col += c * li * ao * ((uNight * .62 + .16) * vec3(1., .95, .84) * mix(.42, 1.15, up) + (1. - uNight) * dot(uSkyCol + uGndCol, vec3(.33)) * mix(.55, 1., up));
   col += FLASH * uFlash * c * Ao * (.20 + .14 * N.y + .60 * max(dot(N, uStrike), 0.));
   if (key == 8.) col = vC * (.10 + .9 * uNight) * (.35 + .9 * h21(floor(vL.zy * vec2(40., 24.)))) + col * .15;
@@ -122,8 +122,8 @@ vec3 stroll() {
   bool led = m > 3.5, walk = m < .5, cross_ = m > .5 && m < 1.5;
   float L = max(length(d.xz), .01), v = led ? iB.y : iB.w, narrow = bits(iD.y, 16384., 16.);
   gH = .55 + .65 * bits(iF.w, 1., 256.) / 255.;
-  gPose = m > 1.5 ? iC.w : 0.;
-  gSit = m > 2.5 && m < 3.5 || gPose > 5.5 && gPose < 7.5;
+  gPose = m > 3.5 || m > 1.5 && iC.w < 999. ? iC.w : 0.;  // from 1000 on it is the hours for a picture
+  gSit = m > 2.5 && m < 3.5 && gPose < 2.5 || gPose > 5.5 && gPose < 7.5;
   float S = (.60 + .58 * v / sqrt(gH)) * gH * (.95 + .1 * h1(iC.x * 7.));
   if (m < 1.5) S *= narrow == 1. || narrow == 5. ? .84 : narrow == 4. || narrow == 6. ? .93 : 1.;  // a narrow skirt makes for short steps
   gS = m < 1.5 || led ? S / gH : 1.3;
@@ -144,7 +144,9 @@ vec3 stroll() {
   gGo = walk ? 1. : cross_ ? smoothstep(0., .45, over) * smoothstep(0., .45, L - over) : led ? min(iB.x, 1.) : 0.;
   gPh = walk ? s / S : cross_ ? over / S : led ? iA.w : 0.;
   gUmb = (uRain > .12 && bits(z, 262144., 2.) > .5 || uSunny > .5 && bits(z, 1048576., 2.) > .5) && gPose < .5 && (m < 2.5 || m > 3.5 && iC.y < .01);
-  gAct = gUmb ? 5. : bits(z, 64., 16.);
+  // between their hours (tenths of an hour, from * 1000 + to: never under 1000, those numbers are poses) some of them take a picture: the phone goes up and comes down again
+  gSnap = !gUmb && m > 1.5 && m < 3.5 && iC.w > 999. && uHour * 10. >= floor(iC.w / 1000.) && uHour * 10. < mod(iC.w, 1000.) ? smoothstep(-.15, .25, sin(uClock * .21 + iC.x * 60.) * .6 + sin(uClock * .483 + iC.x * 138. + 1.7) * .4) : 0.;
+  gAct = gUmb ? 5. : gSnap > 0. ? 0. : bits(z, 64., 16.);
   return P;
 }
 `;
@@ -207,7 +209,7 @@ void pose() {
       gHead = vec2(gHead.x * .4, -.12);
       wide = 0.;
     } else if (gPose < 3.5) {
-      bool up = one < .5;
+      bool up = one < .5 || gPose > 3.1;
       pel = vec3(-.12, -.8, 0.);
       gTilt = vec3(0.);
       fx = up ? vec2(.36, .43) : vec2(.74, one < .8 ? .72 : .42);
@@ -240,6 +242,16 @@ void pose() {
       fx = .50 + .08 * cos(c) * pm;
       fy = .24 + .07 * sin(c) * pm;
       fa = vec2(-.15);
+    } else if (gPose > 8.5) {
+      float u = .5 + .5 * sin(t * (gPose < 9.5 ? 1.9 : 2.4) + sd * 40.), lean = gPose < 9.5 ? .98 + .14 * u : .28 + .42 * u;
+      pel = vec3(-.2 * lean, -.05 - .07 * lean, 0.);
+      fx = vec2(.14, -.10);
+      fy = vec2(.08);
+      fa = vec2(0.);
+      wide = .08;
+      gTilt = vec3(0.);
+      gChest = vec3(lean, 0., .10 * (u - .5));
+      gHead = vec2(gHead.x * .2, .12);
     } else if (gPose > 7.5) {
       pel = vec3(-.12, -.57, 0.);
       gTilt = vec3(0.);
@@ -292,6 +304,11 @@ void reach(float side, out vec4 q, out vec2 r) {
     else { q = vec4(.80 + .60 * y * (h1(floor(c / TAU) * 3.) < .5 ? 1. : side), .32, .30, .55 + .25 * y); r = vec2(.3, -.2); }
     if (gPose < 2.5 || gPose > 3.5) i = 0;
   }
+  if (gPose > 8.5) {
+    float u = .5 + .5 * sin(t * (gPose < 9.5 ? 1.9 : 2.4) + sd * 40.);
+    q = gPose < 9.5 ? vec4(.98 + .22 * u * s, .10, .22, .30 + .25 * u) : vec4(s > 0. ? .55 + .35 * u : .95 + .3 * u, .14, .5, s > 0. ? 1.0 : .55);
+    i = 0;
+  }
   i = clamp(i, 0, 15);
   vec4 Q = AQ[i];
   vec3 R = AR[i];
@@ -307,8 +324,8 @@ void reach(float side, out vec4 q, out vec2 r) {
     q = s > 0. ? vec4(.08, .16, .23, 1.53) : vec4(.27, .50, .76, 1.53);
     r = s > 0. ? vec2(-.13, .03) : vec2(-.99, -.12);
   }
-  q = mix(q, Q, e);
-  r = mix(r, R.xy, e);
+  q = mix(mix(q, Q, e), vec4(1.22, .10, .42, 1.12), gSnap);
+  r = mix(mix(r, R.xy, e), vec2(1.2, -.2), gSnap);
 }
 void arms(inout vec3 p, inout vec3 n, vec3 w, float side, float broad) {
   vec4 q;
