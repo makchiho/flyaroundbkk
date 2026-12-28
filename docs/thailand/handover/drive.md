@@ -178,6 +178,10 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   lorries have neither moving blades nor streaks yet; nor has the pane of the Windows shader streaks (blades and film only).
 - Headlamps on the ground (PO_FS in js/traffic/lights.js): what the eye bears is worked out first and the form of the two cones laid over it last. The
   other way round a dark lane was one even field from kerb to kerb. Cars: brightest at 8 to 20 m, gone at 45; motorbikes: gone at 25. shots/drive-lamps.jpg.
+- Memory: all models of the traffic are 13.4 MB of corners (`tools/dev/drive/hold.mjs`), once on the page and once on the card. The page lets go of its copy
+  after the upload (`cardOnly` in js/traffic/fleet.js, also for the own vehicle), and on phones (`Q.slim`) the middle and near models are made when first
+  wanted, the near ones within 14 m only. On Sukhumvit, phone emulated: 1.8 MB on the page and 4.4 on the card. What an own vehicle was built with (2 to 6 MB)
+  goes at once. Pictures by script: the traffic chooses what lies in view when the game ticks, not in `E.frame` alone, so turn the camera before that.
 - Known: junctions let few through from the side street at 17 h, since the next queue stands across them. More green after the people on foot was
   tried and measured (8 runs each): no gain, taken out again.
   Not tried: a person who walks.
