@@ -254,6 +254,27 @@ for (const m of ALL) {
     bad(m.id, 'taken up again', e.stack.split('\n').slice(0, 3).join(' '));
   }
 }
+// a picture that is wanted can be taken with the key, with the button on the glass and with the camera of the interface
+for (const m of ALL) {
+  const i = m.steps.findIndex((s) => s.do === 'photo');
+  if (i < 0) continue;
+  const W = new World(),
+    run = new Run(m, W),
+    s = m.steps[i];
+  run.enter(i);
+  Object.assign(W.me, { E: W.at(s.from ?? s.of).E, N: W.at(s.from ?? s.of).N });
+  W.sees = () => 1;
+  run.snapped();
+  run.step(0.05);
+  if (run.m.taken || run.ui.press) bad(m.id, 'takes a picture of something else for it');
+  W.sees = () => 0.1;
+  run.step(0.05);
+  if (!run.ui.press) bad(m.id, 'does not offer the picture');
+  const was = run.step_;
+  run.snapped();
+  run.step(0.05);
+  if (run.step_ === was) bad(m.id, 'does not count the picture the camera has taken');
+}
 // while the day turns to that of a feast behind closed eyes the step has not begun: nobody speaks, no second runs
 for (const m of ALL) {
   const i = m.steps.findIndex((s) => s.feast);
@@ -306,6 +327,12 @@ for (const m of ALL) {
     console.log(m.id.padEnd(22), min.toFixed(1).padStart(5), 'min', r.run.steps.map((s, i) => (r.spent[i] > 25 ? `${s.do}:${s.to ?? s.whom ?? s.rival ?? s.at ?? ''} ${r.spent[i] | 0}` : null)).filter(Boolean).join(' ')); // prettier-ignore
 }
 
+// phones and Windows have one shader for each sort of material: a thing that asks for the first alone has its lamps, gold and cloth as dull clay
+{
+  const text = readFileSync(new URL('../../js/play/missions/things.js', import.meta.url), 'utf8');
+  for (const [, how] of text.matchAll(/look\.mat\(([^)]*)\)/g))
+    if (how.split(',').length < 5) bad('things', `look.mat(${how}) names no sort of material`);
+}
 // ---- down the stairs, not over the railing: the mark follows the way for as long as it is clearly longer than the straight line ----
 {
   const w = [[0, 0], [10, 0], [10, 6], [0, 6]], // prettier-ignore

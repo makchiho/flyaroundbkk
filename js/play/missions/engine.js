@@ -280,6 +280,11 @@ export class Run {
   }
 
   // ---- what the player says to it ----
+  /** A picture has been taken with the camera of the interface */
+  snapped() {
+    const s = this.step_;
+    if (s && !this.over) DO[s.do].snapped?.(this, s, this.m);
+  }
   /** The next line at once */
   say() {
     this.talk?.next();
@@ -803,6 +808,11 @@ export const DO = {
     },
   },
   photo: {
+    /** the camera of the interface has taken one: is it the picture that was wanted? */
+    snapped(run, s, m) {
+      const { W } = run;
+      if (gap(W.me, W.at(s.from ?? s.of)) <= (s.r ?? (s.from ? 12 : 60)) && W.sees(W.at(s.of)) < 0.35) m.taken = true;
+    },
     step(run, s, m) {
       const { W, ui } = run,
         o = W.at(s.of),
@@ -819,6 +829,7 @@ export const DO = {
       const off = W.sees(o);
       ui.more = off < 0.35 ? ['ได้มุมแล้ว กดถ่าย', 'That’s the one. Take it.'] : ['หันกล้องหาให้เจอ', 'Turn until you see it'];
       run.mark(o, 'photo', 0, s.of);
+      if (m.taken) return (W.cue('shutter'), true); // with the camera of the interface
       if (off < 0.35) ui.press = ['ถ่ายรูป', 'Take the picture'];
       if (!(W.shot || W.use)) return;
       if (off < 0.35) return (W.cue('shutter'), true);

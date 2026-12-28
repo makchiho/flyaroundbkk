@@ -242,6 +242,8 @@ export async function init(c) {
   await world.init(c);
   play.missions = { list, start: (id, o) => story.start(id, o) };
   play.story = story;
+  // the interface's own camera counts as well for a picture that somebody asks for
+  play.on('snapped', () => run?.snapped());
   play.hands = (input) => {
     const s = run?.step_;
     world.hands(input, !!run && !run.over && (run.ui.wide || W.turning() || s?.do === 'cook' || !!run.ui.card));
