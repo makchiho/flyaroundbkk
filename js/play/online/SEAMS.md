@@ -27,8 +27,10 @@ Nothing in here ever throws at the player: no server, a full world or a day that
 
 ## For driving (js/play/drive.js)
 - `play.online?.solids(x, z, r, out)`: the others' vehicles as `vehicles.solids` gives them, `yaw` as for `solid.moving()`, with `player` = id
-- ran into one: react to it yourself, then `play.online.bump(player, ix, iz)`, the push in m/s in the scene (at most 15). The other one hears
-  `play.on('pushed', (ix, iz, id) => {})`, already limited: add it to the speed. Nobody is pushed by whoever makes a sport of it
+- ran into one: react to it yourself, then `play.online.bump(player, ix, iz, { along, side }, [mx, mz])`: the speed they get from it in m/s in the scene
+  (at most 15), where on their vehicle (-1 .. 1 of half its length and width), and the speed I got. Their picture gives way here at once. The other one
+  hears `play.on('pushed', (ix, iz, id, { along, side }) => {})`: a knock at that place, already limited, and only what their own page has not felt by
+  itself (`crash.js`, `tools/test/online-crash.mjs`). Among strangers nobody is pushed by whoever makes a sport of it
 - read from `play.ride`: `id` (place in LIST), `matrix`, `speed`, `lit`, `colour` (three numbers, linear), and `variant`, `tone`, `seed` of `stand.look`
 - a guest on somebody's seat is in the mode 'guest' ('aboard' is the trains' own), with `play.ride.guest` = true
 

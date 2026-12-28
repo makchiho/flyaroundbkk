@@ -39,7 +39,7 @@ const LEGS = JSON.parse(readFileSync(new URL('./missions-legs.json', import.meta
 const THAI = 66, // letters that fit two rows of a phone, without the vowels above and below
   ENGLISH = 80;
 const KNOWN = new Set([...Object.keys(CAST), ...Object.keys(GUESTS), 'you', 'radio', 'crowd']);
-const LINE = new Set(['at', 'wait', 'act', 'look', 'mood', 'shot', 'sky', 'cue', 'if', 'walk']);
+const LINE = new Set(['at', 'wait', 'act', 'look', 'mood', 'wears', 'shot', 'sky', 'cue', 'if', 'walk']);
 const STEP = new Set('go ride off fly leap train race chase follow find photo sneak tune cook until wait hold say meet scene choose title set give put jump'.split(' ')); // prettier-ignore
 function lineOk(id, l) {
   if (!Array.isArray(l) || l.length < 3) return bad(id, 'not a line', JSON.stringify(l).slice(0, 80));

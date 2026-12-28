@@ -70,9 +70,9 @@ const DOES = {
   stir: 'stir', // a pan of sugar, a vat of blue
   ghost: 'ghost hop 4', 'ghost 2': 'ghost hop 1', // in a mask, js/th/dan-sai/dance.js
   umbrella: 'brolly', lean: 'lean', map: 'phone', sit: 'sit', row: 'sit', floor: 'sit', write: 'write', eat: 'eat', mend: 'tinker', kneel: 'squat', mud: 'squat', sing: 'talk', khaen: 'khaen', listen: 'listen', loupe: 'peruse', watch: 'watch', radio: 'phone', carry: 'tray', puppets: 'talk',
-  pose: 'photo', cup: 'drink', doze: 'sit', cook: 'cook', weave: 'mend', 'dry coffee': 'sweep', teach: 'point', nets: 'mend', boat: 'squat', pour: 'offer', football: 'kick', paint: 'tinker', count: 'point', give: 'offer', pick: 'offer', point: 'point',
-  search: 'tinker', open: 'offer', read: 'peruse', beckon: 'wave', salute: 'shield', phone: 'call', whistle: 'call', wink: 'laugh', smile: 'laugh', take: 'offer', hug: 'laugh', shout: 'call', press: 'offer', rope: 'tinker', fan: 'sweat', awning: 'point',
-  ring: 'call', key: 'offer', catch: 'offer', laugh: 'laugh', bow: 'wai', wai: 'wai', wave: 'wave', close: 'offer', touch: 'offer', stamp: 'fist', drum: 'drum', raise: 'clap', dance: 'dance',
+  pose: 'photo', cup: 'drink', doze: 'drowse', cook: 'cook', weave: 'mend', 'dry coffee': 'sweep', teach: 'tell', nets: 'mend', boat: 'squat', pour: 'pour', football: 'kick', paint: 'tinker', count: 'count', give: 'offer', pick: 'pick', point: 'point',
+  search: 'tinker', open: 'open', read: 'peruse', beckon: 'beckon', salute: 'salute', phone: 'call', whistle: 'whistle', wink: 'wink', smile: 'smile', take: 'take', hug: 'hold', shout: 'shout', press: 'press', rope: 'tinker', fan: 'fan', awning: 'pull',
+  ring: 'pull', key: 'key', catch: 'hold', laugh: 'laugh', bow: 'wai', wai: 'wai', wave: 'wave', close: 'close', touch: 'touch', stamp: 'stamp', drum: 'drum', raise: 'raise', cheer: 'cheer', wear: 'wear', dance: 'dance',
 }; // prettier-ignore
 /** a word of the story -> an act of js/th/folk, or null: just standing there */
 export const does = (word) => DOES[word] ?? null;

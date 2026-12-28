@@ -22,6 +22,10 @@ const { sin, cos, hypot, floor, PI, min, max } = Math,
   LOTS = 3, // and in open country, where nobody else is about, up to so many,
   ALONG = [0, 1.5, -1.5, 3, -3, 4.5, -4.5, 6.5, -6.5, 9, -9], // metres to either side in search of room
   APART = 24; // that far from each other
+/** one of a story's cast (js/play/missions/world.js puts them) */
+export const ofStory = (id) => String(id).startsWith('story');
+/** whether somebody may be left out of the picture where they cover the player: not in a scene of the story they play in, whatever they stand on */
+export const covers = (p, filmed) => !p.with && !(filmed && ofStory(p.id));
 const roller = (...n) => {
   let k = 0;
   return () => dice(n[0] | 0, ...n.slice(1), k++);
@@ -108,7 +112,7 @@ export class Company {
   come(q) {
     const p = this.made(q);
     q.p = p;
-    p.told = q.id.startsWith('story'); // one of a story's cast
+    p.told = ofStory(q.id); // stands where the story says, until its floor is known (below)
     this.w.minds.guests.set(q.id, p);
     this.hold(p, q.act, q.o);
   }
@@ -359,7 +363,8 @@ export class Company {
     this.stopped = stop.length;
     for (const q of this.puts.values()) {
       const d = hypot(q.E - E, q.N - N);
-      if (!q.p && d < COME * (q.o.far ? 2.2 : 1) && minds.guests.size < 40) this.come(q);
+      // however full a temple is: whoever has a part in a story finds room
+      if (!q.p && d < COME * (q.o.far ? 2.2 : 1) && (minds.guests.size < 40 || q.id.startsWith('story'))) this.come(q);
       else if (q.p && d > GO * (q.o.far ? 2.2 : 1)) this.leave(q);
       const { p } = q;
       if (q.way) this.walk(q, dt);

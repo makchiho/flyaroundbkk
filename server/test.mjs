@@ -147,8 +147,11 @@ const PARTS = {
         assert(Math.abs(a.net.clock.now() - b.net.clock.now()) < 60, 'the clocks differ');
         a.net.say(3);
         await until(() => b.heard.some((h) => h[0] === 'say' && h[2] === 3), 'the phrase');
-        a.net.bump(other(a, b), 2, -1);
-        await until(() => b.heard.some((h) => h[0] === 'bump' && h[2] === 2 && h[3] === -1), 'the bump');
+        a.net.bump(other(a, b), 2, -1, 0.9, -0.5);
+        await until(
+          () => b.heard.some((h) => h[0] === 'bump' && h[2] === 2 && h[3] === -1 && h[4] === 0.9 && h[5] === -0.5),
+          'the bump',
+        );
         // leaning on somebody for five seconds, sixty times a second: told now and then, and nobody is thrown out for it
         const pushes = () => b.heard.filter((h) => h[0] === 'bump').length,
           before = pushes();
