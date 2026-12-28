@@ -12,10 +12,10 @@ const HOURS = [17.6, 22.2], N = WAGONS.length, ROPE = [5.7, 12.9], GONE = [0, -6
 const SHIRTS = [0x44567c, 0x8a3a3a, 0xc8b890, 0x3f6a5a, 0xb07a3a, 0x5a4a6a],
   CLOTH = [
     [0xf0e2c0, 0x7a1f4a],
-    [0xd8702a, 0x3a2a5a],
-    [0xe8e4da, 0x1f5f4a],
-    [0xc8a8d0, 0x4a2060],
-    [0xe6c04a, 0x8a2420],
+    [0xf4e8d0, 0x9a4a1c],
+    [0xece4d0, 0x1f5f4a],
+    [0xeee2d8, 0x4a2060],
+    [0xf0e0b8, 0x8a2420],
   ]; // as in dance.js // prettier-ignore
 // who goes with a wagon: what they do, metres before its middle, metres to the left; the last place on the right-hand rope is free for the player
 const FREE = [12.1, -0.78];
@@ -54,7 +54,7 @@ export function build(P) {
       wagons[i].set(0, [x, P.ground(x, z), z, t, 1]);
       ropes.set(i, [u, P.ground(u, v), v, w, 1]);
     }
-    const most = P.small ? 8 : 26, reach = P.small ? 13 : 24; // prettier-ignore
+    const most = P.small ? 9 : 20, reach = P.small ? 14 : 20; // prettier-ignore
     for (const [n, q] of all.entries()) {
       const own = sin(n * 2.4 + 1), s = at(q.i) + q.s + (q.kind === 'fon' ? 0.12 : 0.06) * own; // prettier-ignore
       [q.x, q.z, q.t] = lane(s, q.d + 0.05 * own);
@@ -71,7 +71,7 @@ export function build(P) {
       let p = near.get(n);
       if (real.has(n)) {
         const c = country(P, x, y, z, turn);
-        if (!p) near.set(n, (p = { id: 'ubon candles ' + n, act, api: folk.put({ ...c, id: 'ubon candles ' + n, same: true, mute: true, star: 12, act, ...D.look(q.kind, q.i, q.j) }) })); // prettier-ignore
+        if (!p) near.set(n, (p = { id: 'ubon candles ' + n, act, api: folk.put({ ...c, id: 'ubon candles ' + n, same: true, mute: true, star: 16, act, ...D.look(q.kind, q.i, q.j) }) })); // prettier-ignore
         p.api.move(c.E, c.N, c.y, c.yaw);
         if (p.act !== act) p.api.act((p.act = act));
       } else if (p) {
@@ -79,7 +79,7 @@ export function build(P) {
         near.delete(n);
         p = null;
       }
-      const there = p && (folk.minds?.get(p.id)?.shown ?? 0) > 0.5, b = (time / 1.24 + n * 0.01) * PI * 2; // prettier-ignore
+      const there = !!folk?.minds?.get('ubon candles ' + n)?.fit, b = (time / 1.24 + n * 0.01) * PI * 2; // prettier-ignore
       const colour = q.kind === 'fon' ? CLOTH[q.i][1] : q.kind === 'drum' ? 0x27365a : SHIRTS[(q.i * 3 + q.j) % 6];
       people[q.k].set(q.row, there ? GONE : [x, y + 0.02 * abs(sin(b)), z, turn + (q.kind === 'fon' ? 9 : 4) * sin(b), 0.95 + 0.04 * sin(n), colour]); // prettier-ignore
     }
@@ -148,11 +148,23 @@ function rope(g) {
 function double(g, kind) {
   const n = g.level ? 9 : 5, skin = 0x9a6a48; // prettier-ignore
   const she = kind === 'fon';
-  if (she) g.ink('cloth', COPY).round([[0.2, 0.04], [0.19, 0.5], [0.17, 0.95]], n); // prettier-ignore
+  if (she) {
+    g.ink('cloth', COPY).round([[0.19, 0.1], [0.2, 0.5], [0.175, 0.86], [0.14, 0.98]], n);
+    g.ink('cloth', 0xd8a840).round([[0.192, 0.14], [0.194, 0.24]], n); // the woven hem
+  } // prettier-ignore
   else for (const m of [-1, 1]) g.ink('cloth', 0x2a2c36).tube([[m * 0.09, 0.95, 0, 0.1], [m * 0.1, 0.5, 0.05 * m, 0.08], [m * 0.1, 0.06, 0.1 * m, 0.07]], n - 2); // prettier-ignore
+  for (const m of [-1, 1]) g.ink('plain', she ? skin : 0x2c241e).ball(m * 0.09, 0.05, 0.05 + 0.07 * m, 0.045, 0.05, 0.12, 6);
+  if (she) for (const m of [-1, 1]) g.ink('plain', skin).tube([[m * 0.08, 0.2, 0.07 * m, 0.045], [m * 0.09, 0.05, 0.02 + 0.07 * m, 0.035]], 5); // prettier-ignore
   g.push();
   if (kind === 'rope') g.move(0, 0, -0.08).tilt(9);
   g.ink('cloth', she ? 0xe8dcc0 : COPY).tube([[0, 0.9, 0, 0.14], [0, 1.2, 0, 0.17], [0, 1.4, 0, 0.15], [0, 1.47, 0, 0.06]], n); // prettier-ignore
+  g.ink('plain', skin).tube(
+    [
+      [0, 1.44, 0, 0.045],
+      [0, 1.54, 0, 0.045],
+    ],
+    6,
+  );
   g.ink('plain', skin).ball(0, 1.6, 0.01, 0.088, 0.115, 0.1, n);
   g.ink('plain', 0x17120f).ball(0, 1.64, -0.025, 0.096, 0.095, 0.1, n);
   if (she) g.ball(0, 1.74, -0.06, 0.05, 0.05, 0.05, 6);
