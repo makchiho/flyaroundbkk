@@ -879,6 +879,8 @@ function offers(dt) {
 // ---- the frame ----
 let near = []; // what moves near the player, this frame
 const movers = [];
+// people a vehicle can knock over: f(x, z, r, out) puts { who, x, z, y0, y1, r, mass, hit({ x, y, z, vx, vz, mass, speed, side }) } into out
+play.bodies ??= [];
 play.movers = movers; // f(x, z, r, out): puts { x, z, y0, y1, yaw, hl, hw, v, id } of everything that moves there into out
 let kept = 0;
 const STORE = 'flyaround.place';
