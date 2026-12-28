@@ -19,7 +19,12 @@ export function build(P) {
   P.part('rail', { close: 14 }, rails);
   P.part('hall of the crystal image', { close: 8 }, (g) => crystal(P, g));
   P.part('ordination hall', { close: 8 }, (g) => ordination(P, g));
-  P.part('halls', { close: 7 }, halls);
+  // each by itself: together they were all made at their finest for whoever stood at one
+  P.part('long sala', { close: 7 }, (g) => open(g, -31.7, 48.8, 90, 6.6, 13, 3));
+  P.part('small sala, 1', { close: 7 }, (g) => open(g, 32.6, -9.5, -90, 4.2, 8.2, 2));
+  P.part('small sala, 2', { close: 7 }, (g) => open(g, -31.8, 3.5, 90, 4.2, 8, 2));
+  P.part('belfry', { close: 7 }, (g) => g.at(-28.8, 0, -22.4, 90, 1, (g) => belfry(g, 3.4, 9.5)));
+  P.part('bells', { near: 110, close: 7 }, (g) => g.at(14.3, 0, 60.4, 180, 1, (g) => bells(g, 9, { gap: 0.95, h: 2 })));
   P.part('sala by the river gate', { close: 7 }, (g) => open(g, 26.9, 55.5, -86, 8, 11, 3));
   // the images by themselves, so that only the one somebody sits before is made in full
   for (const [name, x, y, z, turn, back, w, h, o] of IMAGES) P.part(name, { near: 40, close: 5 }, (g) => g.at(x, y, z, turn, 1, (g) => altar(g.push().move(0, 0, back), w, h, { manner: 'lanna', ...o }).pop())); // prettier-ignore
@@ -155,15 +160,6 @@ const IMAGES = [
 ];
 // an open sala beside the court
 const open = (g, x, z, t, w, l, bays, o) => g.at(x, 0, z, t, 1, (g) => sala(g, { w, l, bays, floor: 0.45, wall: 3.4, roof: { ...TILES }, columns: { mat: 'wash', kind: 'redent' }, ...o })); // prettier-ignore
-function* halls(g) {
-  open(g, -31.7, 48.8, 90, 6.6, 13, 3);
-  yield;
-  open(g, 32.6, -9.5, -90, 4.2, 8.2, 2);
-  open(g, -31.8, 3.5, 90, 4.2, 8, 2);
-  yield;
-  g.at(-28.8, 0, -22.4, 90, 1, (g) => belfry(g, 3.4, 9.5));
-  g.at(14.3, 0, 60.4, 180, 1, (g) => bells(g, 9, { gap: 0.95, h: 2 }));
-}
 function gifts(g) {
   // before the front gate of the inner wall: trays of candles, incense, flowers, mats to kneel on
   for (const [x, z, t] of [

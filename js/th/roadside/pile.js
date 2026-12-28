@@ -17,10 +17,12 @@ import { KINDS } from './catalog.js';
 export const ROW = 16;
 const BIG = 192, // corners in a run
   SMALL = 48,
-  HIGH = 1152, // rows of the vertex texture
+  HIGH = 2048, // most rows of the vertex texture, 32 KB each
+  STEP = 128, // it grows by so many: one place needs 200 to 650 of them, all kinds together some 1300
   STEPS = [13, 40, 115]; // how far each level of detail reaches
 const kinds = KINDS.map((k) => ({ ...k, levels: null, asked: false })),
   cells = new Map();
+const sent = { value: null };
 let verts = null,
   row = 0, // rows of it in use
   worker = null,
@@ -55,13 +57,34 @@ function list(max, size, uniforms, shadow) {
   } else scene.add(m);
   return L;
 }
+// room on the card for so many rows; models are written into it as they arrive
+function room(high) {
+  const t = new THREE.DataTexture(null, WIDE, high, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
+  t.internalFormat = 'RGBA32UI';
+  t.source.dataReady = false;
+  t.needsUpdate = true;
+  renderer.initTexture(t);
+  return t;
+}
+const onCard = (t) => renderer.properties.get(t).__webglTexture;
+// a larger one, and what lies in the old one copied over by the card itself
+function grow(high) {
+  const gl = renderer.getContext(),
+    more = room(Math.min(HIGH, Math.ceil(high / STEP) * STEP)),
+    from = gl.createFramebuffer();
+  renderer.state.bindFramebuffer(gl.FRAMEBUFFER, from);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, onCard(verts), 0);
+  renderer.state.bindTexture(gl.TEXTURE_2D, onCard(more));
+  gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, WIDE, row);
+  renderer.state.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(from);
+  verts.dispose();
+  verts = sent.value = more;
+}
 export function init(uniforms) {
-  verts = new THREE.DataTexture(null, WIDE, HIGH, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
-  verts.internalFormat = 'RGBA32UI';
-  verts.source.dataReady = false; // room only; models are written into it as they arrive
-  verts.needsUpdate = true;
-  const u = { ...uniforms, tVerts: { value: verts } },
-    less = Q.near < 2000 ? 0.5 : 1;
+  verts = sent.value = room(STEP * 2);
+  const u = { ...uniforms, tVerts: sent },
+    less = Q.slim ? 0.5 : 1;
   lists = [
     list(7000 * less, BIG, u, false),
     list(9000 * less, SMALL, u, false),
@@ -113,11 +136,14 @@ function arrived({ model, levels, lo, hi }) {
     if (high) {
       const o = new Uint32Array(high * WIDE * 4);
       for (const m of made.values()) o.set(m.data, m.at * 4);
-      const t = new THREE.DataTexture(o, WIDE, high, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
-      t.internalFormat = 'RGBA32UI';
-      t.needsUpdate = true;
-      renderer.copyTextureToTexture(t, verts, null, new THREE.Vector2(0, row));
-      t.dispose();
+      if (row + high > verts.image.height) grow(row + high);
+      // by hand: copyTextureToTexture() asks the card for its state five times, and each answer takes as long as all that was sent before
+      const gl = renderer.getContext();
+      renderer.state.bindTexture(gl.TEXTURE_2D, onCard(verts));
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, WIDE, high, gl.RGBA_INTEGER, gl.UNSIGNED_INT, o);
     }
     k.levels = levels.map((l) => {
       const m = made.get(l.same);
@@ -223,7 +249,7 @@ const PLENTY = 320000, // triangles, shadows included
 function fill(eye, up) {
   const t0 = performance.now(),
     [A, B, SA, SB] = lists,
-    far = Q.near < 2000 ? 0.6 : 1;
+    far = Q.slim ? 0.6 : 1;
   for (const L of lists) L.n = 0;
   late.length = 0;
   stats.copies = 0;
@@ -292,6 +318,21 @@ function fill(eye, up) {
   else if (all < PLENTY * 0.7) ease = Math.min(1, ease / 0.95);
   stats.fills++;
   stats.ms = performance.now() - t0;
+}
+/** What it holds, in MB: arrays of the page; the lists, which the card has as well; and the models on the card */
+export function held() {
+  let page = 0,
+    lies = 0;
+  for (const c of cells.values()) page += c.rows.byteLength + c.kinds.byteLength;
+  for (const L of lists) lies += L.buf.array.byteLength;
+  const mb = (n) => Math.round(n / 1e5) / 10;
+  return {
+    cells: cells.size,
+    things: mb(page),
+    lists: mb(lies),
+    models: mb(verts ? WIDE * verts.image.height * 16 : 0),
+    asked: kinds.filter((k) => k.asked).length,
+  };
 }
 // is every model that has been asked for here?
 export const settled = () => !todo.length && kinds.every((k) => !k.asked || k.levels);

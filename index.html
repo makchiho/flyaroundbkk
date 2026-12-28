@@ -82,7 +82,77 @@
   <form method="dialog"><button>Close</button></form>
 </dialog>
 
-<div id="load" role="status"><img src="load.jpg" alt=""><b data-city="land">Thailand</b><small data-city="begin">You begin in Bangkok</small><p id="loadNote"></p><span id="loadText">Starting</span><small id="loadWhy"></small><i><em id="loadBar"></em></i></div>
+<div id="load" role="status"><img src="load.jpg" alt=""><b data-city="land">Thailand</b><small data-city="begin">You begin in Bangkok</small><p id="loadNote"></p><p id="loadSay"><span>Loading</span><output></output></p><span id="loadText">Starting</span><small id="loadWhy"></small><i role="progressbar" aria-label="Loading"><em id="loadBar"></em><em id="loadRun"></em></i></div>
+<script>
+// The loading screen before js/main.js can speak: on a slow line its own files alone take half a minute. Counts what has arrived,
+// then takes over the share that js/main.js writes into #loadText. Plain script, so that it runs before anything else is there.
+(() => {
+  const $ = (id) => document.getElementById(id),
+    box = $('load'),
+    main = $('loadText'),
+    begin = box.querySelector('small'),
+    say = $('loadSay').firstChild,
+    much = $('loadSay').lastChild,
+    run = $('loadRun'),
+    SELF = 3.6e6, // bytes until js/main.js reports for the first time
+    ONE = 30; // and the per cent of the whole they stand for
+  let th = (navigator.languages?.[0] || '').startsWith('th'),
+    at = 0,
+    from = null,
+    lost = false;
+  try {
+    const set = JSON.parse(localStorage.getItem('thailand-1'))?.set?.lang;
+    if (set) th = set === 'th';
+  } catch {}
+  const show = (k, en, thai) => {
+    at = Math.max(at, k);
+    say.textContent = th ? thai : en;
+    much.textContent = `${Math.round(at)}%`;
+    run.style.transform = `scaleX(${at / 100})`;
+    run.parentNode.setAttribute('aria-valuenow', Math.round(at));
+  };
+  const step = () => {
+    if (box.classList.contains('done')) return;
+    if (th && begin.textContent === 'You begin in Bangkok') begin.textContent = 'คุณเริ่มที่กรุงเทพฯ';
+    const words = main.textContent,
+      own = /(\d+)%$/.exec(words);
+    box.classList.toggle('plain', lost || (!own && words !== 'Starting')); // js/main.js has something else to say
+    if (lost) return;
+    const off = navigator.onLine === false;
+    if (own) {
+      const k = +own[1];
+      from ??= Math.min(k, 90);
+      if (k >= 97) show(k, 'Nearly there', 'ใกล้เสร็จแล้ว');
+      else if (off) show(at, 'No internet connection', 'ไม่มีอินเทอร์เน็ต');
+      else show(ONE + ((96 - ONE) * Math.max(0, k - from)) / (97 - from), 'Building the city', 'กำลังสร้างเมือง');
+      return;
+    }
+    // the big files that are still on their way do not count themselves, and they share the line with the small ones that have come:
+    // so the time since the last arrival counts double
+    let got = 0,
+      last = 1;
+    for (const e of performance.getEntriesByType('resource')) ((got += e.encodedBodySize), (last = Math.max(last, e.responseEnd)));
+    const now = performance.now(),
+      x = (got * Math.min(12, 1 + 2 * Math.max(0, now / last - 1))) / SELF,
+      k = ONE * (x < 0.7 ? x : 1 - 0.3 * Math.exp((0.7 - x) / 0.3)); // never quite there, if it is more than was thought
+    if (off) show(at, 'No internet connection', 'ไม่มีอินเทอร์เน็ต');
+    else if (now > 12000) show(k, 'Slow connection, still loading', 'อินเทอร์เน็ตช้า กำลังโหลดต่อ');
+    else show(k, 'Loading the game', 'กำลังโหลดเกม');
+  };
+  setInterval(step, 250);
+  step();
+  // a file of the page that does not come: without this it would stand here for ever
+  const fail = () => {
+    if (lost || from !== null) return;
+    lost = true;
+    main.textContent = th ? 'โหลดไม่สำเร็จ แตะที่นี่เพื่อลองใหม่' : 'The game did not load. Tap here to try again.';
+    step();
+    box.addEventListener('click', () => location.reload(), { once: true });
+    addEventListener('online', () => location.reload(), { once: true });
+  };
+  addEventListener('error', (e) => /js\/main\.js$/.test(e.target?.src || '') && fail(), true);
+})();
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -690,6 +690,8 @@ function pose(dt) {
     if (b.low) s.crouch = Math.max(s.crouch ?? 0, b.low);
     if (b.act) ((s.act = b.act), (s.t = b.actTime));
     else if (walk.manner.lug) s.act = 'lug';
+    else if (walk.manner.lamp) s.act = 'lamp';
+    else if (walk.manner.down) s.act = walk.manner.down;
     if (b.mode === 'climb') {
       s.t = (b.time * hero.climbTime(b.ledge.high)) / walk.CLIMB(b.ledge.high, b.ledge.pace); // at the body's own pace
       s.ledge = [b.ledge.x, b.ledge.y, b.ledge.z];
