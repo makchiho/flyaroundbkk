@@ -938,7 +938,7 @@ function summon(hidden, spot, first = false) {
       k = from.reduce((p, q) => (a(q) < a(p) ? q : p));
       const l = k.lanes.find((q) => !q.moto);
       far += k.len;
-      if (far > 70 && k.len > 16 && hidden(k)) {
+      if (far > 70 && k.len > 16 && hidden(k, k.len * 0.5)) {
         const v = place(l, k.len * 0.5, { ...busFit(), sd: rnd() * 0.998 }, 8);
         v.path = path.slice(0, 3);
         v.due = h;
@@ -1424,7 +1424,7 @@ function ease(dt) {
     const far = [queued.lane, ...queued.path, ...(lead ? lead.path : [])]
       .flatMap((l) => [...l.q])
       .filter(
-        (v) => (v.lane !== queued.lane || v.p > queued.p) && !v.quit && !v.own && v.v < 2 && dist(v.x - g.x, v.y - g.y) > 75,
+        (v) => (v.lane !== queued.lane || v.p > queued.p) && !v.quit && !v.own && v.v < 2 && dist(v.x - g.x, v.y - g.y) > 155,
       );
     const v = far[(rnd() * far.length) | 0];
     if (v) ((v.quit = 0.01), quits.add(v));
@@ -1445,7 +1445,7 @@ let pace = 3, // how fast traffic moves on average, m/s
   tick = 0;
 // Hold the numbers near what the hour calls for. Traffic flows in where streets enter the circle; elsewhere it changes only
 // where nobody is looking.
-// hidden(way), spot(x, y, h): does nobody see it
+// hidden(way, p), spot(x, y, h): does nobody see it there, p metres along. A street may begin behind one's back and end before one's eyes
 // (a number that a function within regulate() adds to would be a new object at every step)
 const total = new Float64Array(1),
   count = (v) => void (total[0] += v.v);
@@ -1496,22 +1496,23 @@ export function regulate(dens, hidden, hurry, dt = 0, spot = null) {
       W = want(w, dens),
       have = load(w);
     // whoever has been stuck for long, and not at a red light, is quietly taken off the road
-    if (hidden(w)) for (const l of w.lanes) if (l.q[0]?.wait > 25) leave(l.q[0]);
+    for (const l of w.lanes) if (l.q[0]?.wait > 25 && hidden(w, l.q[0].p)) leave(l.q[0]);
     if (less > 0.2 && have > W + 0.5) {
       const { q } = pick(w.lanes),
         v = q[(rnd() * q.length) | 0];
-      if (v && !v.quit && !v.own && dist(v.x - driver.at?.x, v.y - driver.at?.y) > 75) ((v.quit = 0.01), quits.add(v));
+      if (v && !v.quit && !v.own && dist(v.x - driver.at?.x, v.y - driver.at?.y) > 155) ((v.quit = 0.01), quits.add(v));
     }
-    if (have < W * 0.8 && w.len > 14 && hidden(w)) squeeze(pick(w.lanes));
-    else if (have > W * 1.3 + 2 && hidden(w)) {
+    if (have < W * 0.8 && w.len > 14) squeeze(pick(w.lanes), false, hidden);
+    else if (have > W * 1.3 + 2) {
       const l = pick(w.lanes);
-      if (l.q.length) leave(l.q[l.q.length - 1]);
+      if (l.q.length && hidden(w, l.q[l.q.length - 1].p)) leave(l.q[l.q.length - 1]);
     }
   }
 }
-function squeeze(lane, start) {
+function squeeze(lane, start, hidden) {
   const p = start ? 1 : 3 + rnd() * Math.max(1, lane.way.len - 6),
     q = lane.q;
+  if (hidden && !hidden(lane.way, p)) return;
   let i = 0;
   while (i < q.length && q[i].p > p) i++;
   if (i > 0 && q[i - 1].p - q[i - 1].L - p < 3) return;
