@@ -50,3 +50,10 @@ The seconds until a place stands are left out: the same place took 1 s in one ru
 - Tiger Cave: the kiosk and the spirit house at the foot of the stair as parts of their own. 914k and 956k before, 941k and 895k after: nothing one can tell from the noise. Taken back.
 - Similan: the granite in four rows, one for each side of the island. 746k to 751k before, 724k to 731k after, three runs each. Taken back all the same, because since then no copy outside
   the picture is drawn anywhere (docs/thailand/fast/kit.md).
+- The same two changes (lanes, chedis) had meanwhile been made in 5f8a4ee17 as well. Kept: the lanes of here (joints and posts stay exactly where they were), the chedis of there with `base(-11)`.
+
+## Found on the way
+
+- Phi Phi, from the summit to the foot of the stair, after the repair of the path: 89 s of game time at a run, not stuck anywhere, two steps of 0.4 m.
+- **Things stayed undrawn for a frame wherever houses came and went** (js/engine.js, `unbind()`, an old fault of ours): a shape that throws away another with itself (js/th/houses/near.js) left
+  no vertex array bound, and what was drawn next was lost with `Must have element array buffer bound`. Three walks before: errors in each (up to 49 lost draws); two after: none.

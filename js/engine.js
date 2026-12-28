@@ -662,12 +662,19 @@ function unbind(gl) {
     if (o === bound) bound = null;
     return remove.call(this, o);
   };
+  let within = false; // a shape may throw away others with itself: the first one binds again what was bound
   T.dispose = function () {
+    if (within) return dispose.call(this);
+    within = true;
     bound = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
     gl.bindVertexArray(null);
-    dispose.call(this);
-    if (bound) gl.bindVertexArray(bound);
-    bound = null;
+    try {
+      dispose.call(this);
+    } finally {
+      if (bound) gl.bindVertexArray(bound);
+      bound = null;
+      within = false;
+    }
   };
 }
 const kill = (o) => {
