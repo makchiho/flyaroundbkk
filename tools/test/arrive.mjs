@@ -48,4 +48,18 @@ for (const [id, { E, N, yaw }] of Object.entries(SIGHTS)) {
   n++;
 }
 assert.equal(arrival(0, 0, spots), null);
+// a province sends whoever walks to a famous place or a point of its own (js/play/hud/arrive.js), never far out of it
+const { FIRST, SPOTS, arriveAt } = await import(root + 'js/play/hud/arrive.js'),
+  { PROVINCES } = await import(root + 'js/play/hud/thailand.js');
+for (const id of Object.keys(SPOTS)) assert.ok(FAMOUS.some((f) => f[0] === id), `nothing famous is called ${id}`); // prettier-ignore
+for (const [number, to] of Object.entries(FIRST)) {
+  const p = PROVINCES.find((q) => q[0] === +number);
+  assert.ok(p, `no province ${number}`);
+  assert.ok(typeof to === 'object' || FAMOUS.some((f) => f[0] === to), `${p[1]}: nothing famous is called ${to}`);
+  const [E, N] = geo(p[3], p[4]),
+    a = arriveAt(E, N);
+  assert.ok(a && Math.hypot(a.E - E, a.N - N) < 100000, `${p[1]}: arrives too far away`);
+  if (a.yaw !== undefined) assert.ok(Math.abs(a.yaw) < 7, `${p[1]}: the bearing is in degrees`);
+}
+assert.equal(arriveAt(0, 0), null);
 console.log(`arrive ok, ${n} places`);

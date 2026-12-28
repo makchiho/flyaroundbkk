@@ -14,6 +14,7 @@ export const uniforms = (more) => ({ ...more, ...u });
 /** the way it is mixed with the picture: added, and the fourth channel, which is a mark for the antialiasing, left alone */
 export const ADD = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }; // prettier-ignore
 let own = null;
+export const lights = () => own?.children ?? []; // for tests
 export function late(mesh) {
   if (!own) {
     own = new THREE.Scene();

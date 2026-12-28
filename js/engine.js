@@ -4,6 +4,7 @@ import { grab } from './data.js';
 import * as THREE from 'three';
 import { CITY } from './city.js';
 import { COMMON, BOX_VS, POLY_VS, FACADE, FAR_HOUSE } from './glsl.js';
+import { PHONE } from './shade/common.js';
 import * as X from './glsl2.js';
 import { AIR, exposure, hour, initShafts, initSky, setHour, sky, skyReady, skyStep } from './sky/index.js';
 export { AIR, dateHere, exposure, followClock, following, hour, setDay, setHour, sky, skyDirty, sunbeam } from './sky/index.js'; // the light: js/sky/
@@ -14,6 +15,7 @@ import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
 import { atWork, given, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
+import { scrap } from './row.js';
 import { fitted } from './texels.js';
 import { RIVER, initRiver, updateRiver } from './river.js';
 import { initLights, updateLights } from './lights.js';
@@ -24,7 +26,7 @@ import { land } from './land/index.js';
 import { initTrees, stand, thin as thinTrees, fell, growing, updateTrees, mirrorTrees } from './trees.js';
 import { O, home, leaving, toCountry } from './land/frame.js';
 import { away } from './shade/low.js';
-import { GRID, flat, within } from './border.js';
+import { BLEND, GRID, OLD, flat, within } from './border.js';
 import { HALF, around, begin, country, own, past, wanted } from './country.js';
 import { follow as horizon } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
@@ -209,8 +211,15 @@ fsMesh.frustumCulled = false;
 fsScene.add(fsMesh);
 const FVS = 'varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
 const passes = []; // the materials of the passes that nothing has been drawn with yet
-const post = (fs, u) => {
-  const m = new THREE.ShaderMaterial({ vertexShader: FVS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
+const post = (fs, u, o) => {
+  const m = new THREE.ShaderMaterial({
+    vertexShader: FVS,
+    fragmentShader: fs,
+    uniforms: u,
+    depthTest: false,
+    depthWrite: false,
+    ...o,
+  });
   passes.push(m);
   return m;
 };
@@ -520,7 +529,6 @@ function handBack() {
   scrap(this.array);
   this.array = null;
 }
-const scrap = (a) => a?.buffer.byteLength && a.buffer.transfer?.(0);
 const unsent = [],
   sent = (g) => !(g.isInstancedBufferGeometry ? g.attributes.aA || g.attributes.iA : g.attributes.position).array;
 // alone: nobody else reads its arrays
@@ -1122,7 +1130,9 @@ const flatly = { uPull: v(0) }; // what Bangkok's flat streets have
 class Streets {
   constructor(cells, hilly) {
     const all = joined(cells.map((c) => c.g));
-    streetM ??= [0, 1].map((ph) => mat(X.ROAD_VS, ROAD_F, { uCell: ZERO, uPh: v(new V4(0, 0, 0, ph)), ...flatly }, ROADO));
+    streetM ??= [0, 1].map((ph) =>
+      mat(X.ROAD_VS, ROAD_F, { uCell: ZERO, uPh: v(new V4(0, 0, 0, ph)), ...flatly }, { ...ROADO, ...outside() }),
+    );
     if (hilly) trackM ??= [mat(X.ROAD_VS, ROAD_F, { uCell: ZERO, uPh: noPh, uPull: v(PULL) }, { ...ROADO, depthTest: true })];
     this.cells = cells;
     this.runs = (hilly ? trackM : streetM).map(
@@ -1155,6 +1165,10 @@ const ROADO = {
   depthWrite: false,
   side: 2,
 };
+
+// phones: not where the hand-made ground lies, see TOPMOST
+export const outside = () =>
+  PHONE && { stencilWrite: true, stencilRef: 0, stencilFunc: THREE.EqualStencilFunc, stencilFuncMask: 32, stencilWriteMask: 0 };
 
 // ---- streaming ----
 const files = new Map();
@@ -1701,6 +1715,7 @@ function photoStream(px, pz, eye) {
         h.t = t;
         h.rect = [x - sz / 2, z - sz / 2, sz];
         const g = new THREE.PlaneGeometry(sz, sz).rotateX(-Math.PI / 2);
+        const top = TOPMOST(k[0] === 'o' ? -14 : -15);
         const m = (h.m = new THREE.Mesh(
           g,
           mat(
@@ -1713,13 +1728,13 @@ function photoStream(px, pz, eye) {
               tPhoto: v(t),
               uPh: v(new V4(...h.rect.slice(0, 2), 1 / sz, 1)),
             },
-            NOTW,
+            { ...NOTW, ...top?.with, ...(!within(x + O.x - sz / 2, -z - O.z - sz / 2, sz, BLEND) && { defines: { EDGE: 1 } }) },
           ),
         ));
         m.position.set(0, 0, 0);
         m.matrixAutoUpdate = false;
         m.geometry.boundingSphere = new THREE.Sphere(new V3(x, 0, z), sz * 0.72);
-        m.renderOrder = k[0] === 'o' ? -8 : -7;
+        m.renderOrder = top?.renderOrder ?? (k[0] === 'o' ? -8 : -7);
         scene.add(m);
         bind();
       })
@@ -1737,6 +1752,31 @@ function bindCell(c) {
   c.photo(h && photos.has(c.cx + '_' + c.cy) ? h.t : null, h && h.rect, h === b);
 }
 export const rebind = bind;
+// Phones draw Bangkok's grounds from the uppermost to the lowest, and each marks where it lies (64), so that no dot is painted that another
+// ground hides: else the big picture, the sharper photographs and the hand-made ground would all be worked out in full, one over the other.
+// The hand-made one (FIRST) lies over itself here and there, so it only marks, and with 32 as well: streets stay out of it. Its outline is
+// marked before anything else, for stairs lead down through it to the trains
+export const FIRST = {
+  stencilWrite: true,
+  stencilRef: 96,
+  stencilWriteMask: 96,
+  stencilFunc: THREE.AlwaysStencilFunc,
+  stencilZPass: THREE.ReplaceStencilOp,
+};
+const TOPMOST = (order) =>
+  PHONE
+    ? {
+        renderOrder: order,
+        with: {
+          stencilWrite: true,
+          stencilRef: 0,
+          stencilFunc: THREE.EqualStencilFunc,
+          stencilFuncMask: 65, // nor over the river
+          stencilWriteMask: 64,
+          stencilZPass: THREE.InvertStencilOp,
+        },
+      }
+    : null;
 // ground skips the river (stencil 1), water fills it
 const NOTW = { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, depthFunc: THREE.AlwaysDepth };
 
@@ -2073,7 +2113,10 @@ export async function init(canvas, small, listed) {
     uNF: v(new V2()),
     uNight: G.uNight,
   });
-  P.taa = post(X.TAA_FS, {
+  const t2 = PHONE && { tM0: v(0), tM1: v(0), tM2: v(0) }; // see AROUND_FS
+  if (t2) P.around = post(X.AROUND_FS, { tC: v(0), tD: v(0) }, { glslVersion: THREE.GLSL3 });
+  P.taa = post(t2 ? X.TAA2_FS : X.TAA_FS, {
+    ...t2,
     tC: v(0),
     tH: v(0),
     tD: v(0),
@@ -2425,7 +2468,7 @@ export function farRoads(o, x = 0, z = 0, wild = false) {
       fours[s].get(id).push({ k, D: { ...o[k][s], n: null } });
       o[k][s] = null;
     }
-  const road = mat(X.ROAD_VS, ROAD_F, u, wild ? { ...ROADO, depthTest: true } : ROADO),
+  const road = mat(X.ROAD_VS, ROAD_F, u, wild ? { ...ROADO, depthTest: true } : { ...ROADO, ...outside() }),
     deck = mat(X.DECK_VS, DECK_F, u, { side: 2 });
   if (!wild) laneM = road;
   for (const L of fours.g.values()) sheets.push(farSheet(L, 'far road', road, -5, x, z));
@@ -2453,33 +2496,65 @@ const earth = () => {
   t.needsUpdate = true;
   return t;
 };
+// level ground over rectangles [west, north, east, south], its corners measured from `mid`. Cut into squares: a single 100 km triangle
+// underfoot loses its depth at some camera angles and hides everything below the horizon
+function carpet(rects, mid, step) {
+  const p = [],
+    at = [];
+  for (const [a, b, c, d] of rects) {
+    if (c <= a || d <= b) continue;
+    const nx = Math.ceil((c - a) / step - 0.01),
+      nz = Math.ceil((d - b) / step - 0.01),
+      o = p.length / 3;
+    for (let j = 0; j <= nz; j++)
+      for (let i = 0; i <= nx; i++) p.push(a + ((c - a) * i) / nx - mid.x, 0, b + ((d - b) * j) / nz - mid.y);
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++) {
+        const q = o + j * (nx + 1) + i;
+        at.push(q, q + nx + 1, q + 1, q + nx + 1, q + nx + 2, q + 1);
+      }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3));
+  g.setIndex(new THREE.BufferAttribute(new Uint32Array(at), 1));
+  return g;
+}
 export function ground(list) {
   for (const [picture, x, z, w, h, ro] of list) {
     if (!picture && ro) continue;
     const t = picture || earth();
-    // cut into squares: a single 100 km triangle underfoot loses its depth at some camera angles and hides everything below the horizon
-    const g = new THREE.PlaneGeometry(w + (ro ? 0 : 120000), h + (ro ? 0 : 120000), 40, 40).rotateX(-Math.PI / 2);
-    const m = new THREE.Mesh(
-      g,
-      mat(
-        X.FLAT_VS,
-        GROUND_F,
-        {
-          uCell: v(new V3(x + w / 2, z + h / 2, 0)),
-          tGround: v(t),
-          uGr: v(new V4(x, z, 1 / w, 1 / h)),
-          tPhoto: v(null),
-          uPh: noPh,
-        },
-        { ...NOTW, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }, // under the country's ground where the two lie at one height
-      ),
-    );
-    m.frustumCulled = false;
-    m.matrixAutoUpdate = false;
-    m.renderOrder = -10 + ro;
+    const top = TOPMOST(-12 - ro * 0.1);
+    const more = ro ? 0 : 60000,
+      all = [x - more, z - more, x + w + more, z + h + more],
+      u = {
+        uCell: v(new V3(x + w / 2, z + h / 2, 0)),
+        tGround: v(t),
+        uGr: v(new V4(x, z, 1 / w, 1 / h)),
+        tPhoto: v(null),
+        uPh: noPh,
+      };
+    const o = { ...NOTW, ...top?.with, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }, // under the country's ground where the two lie at one height
+      lay = (rects, defines) => {
+        const m = new THREE.Mesh(
+          carpet(rects, u.uCell.value, (w + 2 * more) / 40),
+          mat(X.FLAT_VS, GROUND_F, u, { ...o, ...(defines && { defines }) }),
+        );
+        m.frustumCulled = false;
+        m.matrixAutoUpdate = false;
+        m.renderOrder = top?.renderOrder ?? -10 + ro;
+        return m;
+      };
+    let m;
+    if (PHONE) {
+      // Bangkok's own part apart from what lies round it (see EDGE in js/shade/ground.js)
+      const [W, N, E, S] = all,
+        [a, b, c, d] = [Math.max(W, OLD.west), Math.max(N, -OLD.north), Math.min(E, OLD.east), Math.min(S, -OLD.south)];
+      m = lay([[a, b, c, d]]);
+      m.add(lay([[W, N, E, b], [W, d, E, S], [W, b, a, d], [c, b, E, d]], { EDGE: 1 })); // prettier-ignore
+    } else m = lay([all]);
     settled(m);
-    m.material.uniforms.uGr.value.x -= O.x;
-    m.material.uniforms.uGr.value.y -= O.z;
+    u.uGr.value.x -= O.x;
+    u.uGr.value.y -= O.z;
     scene.add(m);
     soils.push(m);
   }
@@ -2555,6 +2630,7 @@ export function resize(w, h) {
   dt.minFilter = dt.magFilter = THREE.NearestFilter;
   T.main = rt(W, H, { depthBuffer: true, stencilBuffer: true, depthTexture: dt });
   T.fog = rt(W, H);
+  if (PHONE) T.around = rt(W, H, { count: 3, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   T.a = rt(OW, OH);
   T.b = rt(OW, OH);
   const w2 = Math.ceil(W / 2),
@@ -2709,6 +2785,11 @@ export function frame(dt, focus, dist) {
     u.uUp.value = up;
     u.uStill.value = mv < 1e-5 ? 1 : 0;
     u.uN.value = cut ? 0 : mv < 1e-5 ? 22 : 9;
+    if (P.around) {
+      Object.assign(P.around.uniforms, u);
+      pass(P.around, T.around);
+      [u.tM0.value, u.tM1.value, u.tM2.value] = T.around.textures;
+    }
     pass(P.taa, b);
     cur = b;
   }
