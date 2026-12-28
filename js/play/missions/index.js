@@ -39,6 +39,8 @@ let ctx = null,
 const book = new Book(load(), keep);
 W.book = book;
 W.saved = () => run && !run.over && !run.guest && book.left(run.share());
+let calm = 0, // even pictures in a row, and how long they have been waited for
+  late = 0;
 let arrive = 0; // seconds of dark left at the least before a story begins that was called up from far away
 export const story = {
   book,
@@ -73,8 +75,11 @@ export const story = {
     }
     // the opening flight, begun from the menu: whoever is on foot or at the wheel sits in the air first, or it would be over in the same frame
     if (m.self && play.mode !== 'fly' && !(left?.i >= 4)) {
+      // in the dark: the city below comes back in pieces, and the picture stood still for each of them
+      W.fade(1, 0);
       play.enter('fly', { sudden: true });
       W.move(m.at, { ride: 'flytuk' });
+      arrive = 0.6;
     }
     run = new Run(m, W, { book, from: left });
     W.beasts?.(m.steps);
@@ -375,7 +380,10 @@ function step(dt) {
   world.ease(run, dt);
   // from far off one arrives in the dark, and nothing begins before the place stands
   if (arrive) {
-    if ((arrive = Math.max(0.01, arrive - dt)) > 0.01 || !W.settled()) return;
+    if ((arrive = Math.max(0.01, arrive - dt)) > 0.01 || !W.settled()) return void (calm = late = 0);
+    // the curtain rises on a picture that runs: what was still to be made is made before. A slow machine is not waited for longer than this
+    calm = dt < 0.04 ? calm + 1 : 0;
+    if (calm < 12 && (late += dt) < 1.5) return;
     arrive = 0;
     W.fade(0, 0.9);
   }
