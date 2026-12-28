@@ -127,7 +127,15 @@ bool away(float much) { return much != 1. && (much > 0. ? ign() >= much : ign() 
 const MASK = `
 vec3 masked(vec2 uv) { vec3 m = texture2D(tMask, uv).rgb; if (vB.y < uHeadAt.y) m.r = min(m.r, m.b); return m; }
 // what is worn under an open shirt is painted white: it takes a colour, and with that of the shirt the two become one
+uniform float uMend;
 vec3 under(vec3 a, vec3 m) {
+  if (uMend > .5) {
+    // the mask of this one has holes along the seams of the trousers and the edge of the cardigan, where the paint of before looked through
+    float legs = smoothstep(.13, .15, vB.y) * (1. - smoothstep(.84, .86, vB.y)) * (1. - smoothstep(.28, .3, abs(vB.x))),
+      hole = smoothstep(.9, .92, vB.y) * (1. - smoothstep(1.38, 1.4, vB.y)) * (1. - smoothstep(.3, .6, max(m.r, max(m.g, m.b)))) * smoothstep(2.2, 3., a.r / max(a.b, .004));
+    a = mix(a, uLegs.rgb * .8, legs * (1. - smoothstep(.4, .8, min(m.r, m.b))) * uLegs.a);
+    a = mix(a, topped().rgb * .8, hole * topped().a);
+  }
   if (vTrim.w < 7.5) return a;
   float in_ = smoothstep(.9, .915, vB.y) * (1. - smoothstep(1.44, 1.46, vB.y)) * (1. - smoothstep(.19, .21, abs(vB.x))) * (1. - smoothstep(.05, .3, max(m.r, max(m.g, m.b))));
   in_ *= smoothstep(.12, .3, a.b) * (1. - smoothstep(1.25, 1.6, a.r / max(a.b, .01)));
@@ -309,6 +317,7 @@ class Figure {
       ...KEY, ...STALL, uAway, tMoves: v(given(halves(T.data, T.width, T.height))), tLive: v(floats(this.rows, T.width, live())),
       uHeadAt: v(new THREE.Vector2(B.bind[h.bones.indexOf('head')][1], this.m.nape ?? 0)),
     }; // prettier-ignore
+    this.uni.uMend = v(this.m.name === 'granny' ? 1 : 0);
     this.uni.uBand = v(new THREE.Vector2(...HEADS[this.m.name]));
     // of the table the page keeps what hats and bags follow: twelve numbers of the head and twelve of the chest
     this.hangs = [h.bones.indexOf('head') * 12, h.bones.indexOf('chest') * 12];

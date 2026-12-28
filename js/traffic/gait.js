@@ -389,7 +389,7 @@ void shape(inout vec3 p, inout vec3 n, float limb, vec3 w, bool cloth, out float
       gBust = gFem * (.55 + .6 * h1(iC.x * 47.)) * (1. - gChild);
     }
   }
-  if (limb < .5) p = mix(p, vec3(-.012, 1.475, 0.) + (p - vec3(-.012, 1.475, 0.)) * (.98 + .27 * gChild - .025 * gFem), w.x);
+  if (limb < .5) p = mix(p, vec3(-.012, 1.475, 0.) + (p - vec3(-.012, 1.475, 0.)) * (.98 + .42 * sqrt(gChild) - .025 * gFem), w.x);
   n = normalize(n);
 }
 `;
@@ -652,6 +652,28 @@ vec3 weave(float k, vec2 u, vec3 a, vec3 b, float w, float sd) {
   float y = u.y - .13, o = step(y, .15) * pulse(y / .03, 0., .5, w / .03) + step(y, .15) * step(.03, y) * ink(abs(fract(u.x / .04) - .5) + abs(y - .09) / .06 - .5, .06);
   return mix(a, b, clamp(o, 0., 1.) * .8 + .12 * pulse(u.y / .012, 0., .3, w / .012));
 }
+// the face of a child: drawn as in a picture book, large dark eyes, soft brows, a small smile, warm cheeks. q: to the side, height
+vec3 young(vec3 skin, vec2 q, float fr, float px, float sd) {
+  vec2 c = (q - vec2(.048, 1.549)) / vec2(.017, .013), e = q - vec2(.0315, 1.5875);
+  skin *= mix(vec3(1.), vec3(1.05, .80, .76), .8 * fr * exp(-dot(c, c)));
+  skin *= 1. - .28 * step(.085, vL.x) * exp(-dot((q - vec2(0., 1.5545)) / vec2(.0065, .0035), (q - vec2(0., 1.5545)) / vec2(.0065, .0035)));
+  float shut = step(.985, fract(uTime * .23 + sd * 17.)), w = px * .7 + .0003,
+        ball = fr * ink((length(e / vec2(.0128, .0104)) - 1.) * .012, w) * (1. - shut),
+        iris = ink((length((e - vec2(-.0006, 0.)) / vec2(.0098, .0114)) - 1.) * .0095, w);
+  vec3 eye = mix(vec3(.80, .77, .74), mix(vec3(.075, .034, .016), vec3(.012, .008, .007), smoothstep(-.006, .002, e.y)), iris);
+  float side = vL.z - sign(vL.z) * .0315;
+  eye = mix(eye, vec3(.95), max(ink(length(vec2(side, e.y) - vec2(.0030, .0040)) - .0021, w), .45 * ink(length(vec2(side, e.y) - vec2(-.0032, -.0042)) - .0010, w)));
+  skin = mix(skin, eye * mix(.6, 1., smoothstep(.0125, .006, e.y)), ball);
+  // the upper lid, one soft line; shut, it is the whole eye
+  float X = e.x / .0142, y = mix(.0098 * sqrt(max(0., 1. - X * X * .92)), -.0035 * (1. - X * X), shut);
+  skin = mix(skin, vec3(.03, .02, .016), fr * step(abs(X), 1.) * ink(abs(e.y - y) - .0013, w) * .9);
+  float b = (q.x - .031) / .0150;
+  skin = mix(skin, vec3(.05, .035, .028), fr * step(abs(b), 1.) * ink(abs(q.y - 1.6125 - .0032 * (1. - b * b)) - .0014 * (1.1 - b * b * .7), w) * .7);
+  // a smile, and a little shade under the lower lip
+  float m = q.x / .0175, smile = 1.5205 + .0050 * m * m;
+  skin = mix(skin, skin * vec3(1.0, .60, .58), fr * step(m, 1.) * ink(abs(q.y - smile + .0022 * (1. - m * m)) - .0026 * (1. - m * m), px + .0006) * .8);
+  return mix(skin, skin * vec3(.36, .20, .18), fr * step(m, 1.05) * ink(abs(q.y - smile) - .0010, w) * .9);
+}
 void main() {
   if (vT.x < 1. || vT.y < 1.) { float q = ign(); if (q >= vT.y || q < 1. - vT.x) discard; }
   vec3 N = normalize(vN) * (gl_FrontFacing ? 1. : -1.), V = -vE;
@@ -748,6 +770,8 @@ void main() {
       vec2 q = vec2(abs(vL.z), vL.y);
       float fr = smoothstep(.03, .06, vL.x), man = step(vK.z, 1.5), grown = vK.z > 3.5 && vK.z < 4.5 ? 0. : 1.;
       vec3 warm = vec3(1.06, .90, .86);
+      if (grown < .5) skin = young(skin, q, fr, px, sd);
+      else {
       skin *= mix(vec3(1.), warm, .75 * exp(-dot((q - vec2(.045, 1.556)) * vec2(38., 45.), (q - vec2(.045, 1.556)) * vec2(38., 45.))) * fr + .5 * exp(-pow(length(q - vec2(0., 1.556)) / .014, 2.)) * step(.09, vL.x));
       if (man > .5) skin *= mix(vec3(1.), vec3(.84, .87, .92), .6 * grown * fr * smoothstep(1.548, 1.53, q.y));
       // lips
@@ -775,6 +799,7 @@ void main() {
       float b = (q.x - .031) / .0185, by = 1.6085 + .0030 * (1. - b * b) - .0022 * b;
       float brow = fr * ink(abs(q.y - by) - (man > .5 ? .0030 : .0018) * (1. - .55 * b), px * .7 + .0008) * step(abs(b), 1.);
       skin = mix(skin, vec3(.022, .015, .012), brow * (.55 + .35 * ns(vL.zy * 40.).a));
+      }
       // a mask, or dark glasses
       if (mod(vK.w, 2.) > .5) {
         float e = max(q.y - 1.560 + .22 * max(q.x - .012, 0.) * step(.012, q.x), 1.478 - q.y), m = ink(max(e, .012 - vL.x), px);
