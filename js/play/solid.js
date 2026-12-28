@@ -20,7 +20,7 @@ import { O } from '../land/frame.js';
 import { old } from '../land/height.js';
 import { pool as pond } from '../th/pads.js'; // ponds and canals the places draw themselves
 import { hooks, later } from '../hooks.js';
-import { NONE, Box, Wall, Post, Tri, Water } from './shapes.js';
+import { NONE, Box, Wall, Post, Tri, Lid, Water } from './shapes.js';
 import { CellSource, WildSource, StoneSource } from './cells.js';
 const SIDE = 8, // of a square
   STEP_UP = 1.2,
@@ -423,10 +423,14 @@ const KINDS = ['concrete', 'wood', 'metal', 'grass', 'sand', 'water'];
 //   posts: [x, z, r, y0, y1, ...]                        round things
 //   boxes: [x, z, yaw, halfLength, halfWidth, y0, y1, ...]  solid blocks one can stand on
 //   floors: [x0, y0, z0, x1, y1, z1, x2, y2, z2, ...]    triangles to stand on; steeper than 50 degrees they are walls
+//   lids: triangles as in floors, roofs of thatch and bare ceilings: they stop the camera and whatever else asks ray(), not feet and shoulders
 //   kinds: one a floor triangle, a place in KINDS        all in metres of the place itself. The arrays are kept, not copied
 //   step, from: walls and floors are counted in steps of so many metres from there [x, y, z], see pack() in soup.js }
 // It stays where it is in the country when the frame of the scene shifts. add() with the same id replaces it.
-export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, floors, kinds, box, step = 1, from = [0, 0, 0] }) {
+export function add(
+  id,
+  { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, floors, kinds, lids, box, step = 1, from = [0, 0, 0] },
+) {
   const X = x + O.x,
     Z = z + O.z,
     c = Math.cos(yaw),
@@ -450,6 +454,7 @@ export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, flo
     for (let k = 0; k < (posts?.length || 0); k += 5) wide(posts[k], posts[k + 1]);
     for (let k = 0; k < (boxes?.length || 0); k += 7) wide(boxes[k], boxes[k + 1]);
     for (let k = 0; k < (floors?.length || 0); k += 3) wide(ux(floors[k]), uz(floors[k + 2]));
+    for (let k = 0; k < (lids?.length || 0); k += 3) wide(ux(lids[k]), uz(lids[k + 2]));
   }
   if (x0 > x1) return drop(id);
   const size = Math.max(x1 - x0, z1 - z0) + 0.01,
@@ -488,24 +493,24 @@ export function add(id, { x = 0, y = 0, z = 0, yaw = 0, walls, posts, boxes, flo
         put(new Box(px(a, b), pz(a, b), yaw + turn, hl, hw, y + lo, y + hi));
       },
     });
-  if (floors?.length)
-    q.todo.push({
-      list: floors,
-      each: 9,
-      mid: (a, k) => {
-        const u = ux((a[k] + a[k + 3] + a[k + 6]) / 3),
-          w = uz((a[k + 2] + a[k + 5] + a[k + 8]) / 3);
-        return [px(u, w), pz(u, w)];
-      },
-      make: (k, put) => {
-        const f = floors,
-          v = (i) => {
+  for (const f of [floors, lids])
+    if (f?.length)
+      q.todo.push({
+        list: f,
+        each: 9,
+        mid: (a, k) => {
+          const u = ux((a[k] + a[k + 3] + a[k + 6]) / 3),
+            w = uz((a[k + 2] + a[k + 5] + a[k + 8]) / 3);
+          return [px(u, w), pz(u, w)];
+        },
+        make: (k, put) => {
+          const v = (i) => {
             const [a, h, b] = [ux(f[k + i]), uy(f[k + i + 1]), uz(f[k + i + 2])];
             return [px(a, b), y + h, pz(a, b)];
           };
-        put(new Tri(...v(0), ...v(3), ...v(6), KINDS[kinds?.[k / 9] || 0]));
-      },
-    });
+          put(f === lids ? new Lid(...v(0), ...v(3), ...v(6)) : new Tri(...v(0), ...v(3), ...v(6), KINDS[kinds?.[k / 9] || 0]));
+        },
+      });
   source(id, q);
   underfoot(q);
   if (floors?.length || boxes?.length)

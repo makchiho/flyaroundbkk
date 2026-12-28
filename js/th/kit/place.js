@@ -337,7 +337,8 @@ export class Place {
   point(o) {
     this.rows.points.push({ r: 3, kind: 'view', y: this.ground(o.x, o.z), ...o });
   }
-  /** solids by hand: { boxes: [[x, z, turn, half length, half width, y0, y1]], walls: [[ax, az, bx, bz, y0, y1]], posts: [[x, z, r, y0, y1]], floors: [[[x, y, z], [], []]] } */
+  /** solids by hand: { boxes: [[x, z, turn, half length, half width, y0, y1]], walls: [[ax, az, bx, bz, y0, y1]], posts: [[x, z, r, y0, y1]], floors: [[[x, y, z], [], []]],
+   *  lids: [[nine numbers]] a roof that only the camera minds } */
   bump(o) {
     this.extra.push(o);
   }
@@ -725,6 +726,7 @@ export class Place {
         boxes: flat('boxes'),
         floors,
         kinds: new Uint8Array(floors.length / 9),
+        lids: flat('lids'),
         box: null,
       });
     }
@@ -854,8 +856,8 @@ export class Place {
     this.unsorted = true;
   }
   // the solids of all copies in one go
-  stamp(c, { walls, floors, kinds }) {
-    const W = [], F = [], K = []; // prettier-ignore
+  stamp(c, { walls, floors, kinds, lids = [] }) {
+    const W = [], F = [], K = [], V = []; // prettier-ignore
     for (const {
       v: [x, y, z, a, sx, sy, sz],
     } of typeof c.solid === 'number' ? c.a.slice(0, c.solid) : c.a) {
@@ -865,9 +867,10 @@ export class Place {
         W.push(...at(walls[i], walls[i + 1]), ...at(walls[i + 2], walls[i + 3]), y + walls[i + 4] * sy, y + walls[i + 5] * sy);
       for (let i = 0; i < floors.length; i += 3)
         ((p) => F.push(p[0], y + floors[i + 1] * sy, p[1]))(at(floors[i], floors[i + 2]));
+      for (let i = 0; i < lids.length; i += 3) ((p) => V.push(p[0], y + lids[i + 1] * sy, p[1]))(at(lids[i], lids[i + 2]));
       K.push(...kinds);
     }
-    this.extra.push({ walls: [W], floors: [[F]] });
+    this.extra.push({ walls: [W], floors: [[F]], lids: [V] });
     this.later(() => this.solids());
   }
   fill(c) {
