@@ -92,7 +92,7 @@ const want = ids.length ? ids : ["phumin", "si-sanphet", "phuket-old-town"];
     let far = "";
     if (process.env.WALK) {
       const at = () => p.evaluate(async () => {
-        const { me } = (await import(new URL("js/play/index.js", location.href).href)).play;
+        const { me } = window.B.mods.play.play;
         return [me.x, me.z];
       });
       const a = await at(), way = []; // prettier-ignore
