@@ -77,8 +77,7 @@ for (const [a, b] of mine) {
                     : L.c < 5
                       ? 'street'
                       : 'lane';
-        if (w !== null && !L.h && !(L.f & 16) && top(i) < w + 0.02 && L.g[i] - land.at(E, N) < 0.5)
-          found.wet.push([r1(E), r1(N), r2(w - top(i)), L.c, L.f || 0]);
+        if (w !== null && !L.h && !(L.f & 16) && top(i) < w + 0.02) found.wet.push([r1(E), r1(N), r2(w - top(i)), L.c, L.f || 0]);
         const q = (by[kind] ??= { n: 0, at: [] });
         q.n++;
         const yaw = Math.atan2(L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1]);
