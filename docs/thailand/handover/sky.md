@@ -189,3 +189,11 @@ No banding, no flicker, no noise that crawls; cost on average no higher than bef
   (Silom, Asok): only those with `at` count.
 - On phones only the outline of the hand-made ground keeps the city's streets out (stencil 32), not the ground itself: the underside of a bridge reaches 5 m over the outline.
 - The water's mirror is drawn with left and right exchanged and read so (js/shade/mirror.js, js/shade/water.js); no material changes its side.
+
+### Light while playing (28 December; what was played: `docs/thailand/play/sky.md`)
+- `lightAt(h)` (js/sky/index.js) relights between two told hours without repainting: the sun of a scene moves with it in every picture.
+- Under rain clouds the exposure opens before sunset, so that no dusk is darker than its night. `tools/test/firstlight.mjs` checks this, and that dawn and dusk have no steps.
+- `js/hero/flush.js`: walls of hand-made houses that lie in one plane get a rank, and the shader pushes the hinder one back in depth only. Test: `tools/test/flush.mjs`.
+- After a cut the map of roofs is drawn at once (`lookUp`, js/shade/rain.js), or it rains indoors.
+- By day the lamp of a scene is a white board: a share of the sky's light (js/play/missions/world.js).
+- Open: about 58 of the 101 scenes in the list have not been looked at for their light.

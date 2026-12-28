@@ -120,5 +120,24 @@ for (const [lon, lat, up] of [
     }
   }
 }
+// and under rain clouds the hour before sunset is not darker than the night
+{
+  const [e, m] = geo(100.53, 13.73);
+  [O.x, O.z] = frameOf(e, m);
+  E.camera.position.set(e - O.x, 2, -m - O.z);
+  E.camera.updateMatrixWorld();
+  for (const kind of ['rain', 'storm']) {
+    sky.setDay(dayOf(2026, 12, 28));
+    weather.set(kind, 0);
+    const at = (h) => {
+        sky.setHour(h);
+        step(0);
+        const c = E.G.uSkyCol.value;
+        return (0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z) * sky.exposure;
+      },
+      night = at(20);
+    for (let h = 17; h < 19; h += 0.05) assert(at(h) > 0.9 * night, `${kind}: darker at ${h.toFixed(2)} h than at night`);
+  }
+}
 console.log('first light: fine,', n, 'numbers');
 process.exit(0);

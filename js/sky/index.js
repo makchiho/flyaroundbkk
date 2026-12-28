@@ -900,6 +900,9 @@ function relight() {
     Math.min(exposure, 1.55 + nt * (0.55 + 1.1 * dark + 0.7 * moon * (1 - lit_))) *
     (1 - (0.36 + Math.max(0.08 * storm, 0.13 * squall)) * deck * (1 - 0.7 * nt)) *
     (1 - 0.22 * wx.smoke);
+  // under rain clouds the eye opens before the lamps do the rest: no dusk is darker than the night that follows it
+  const sky_ = 0.2126 * A[0] + 0.7152 * A[1] + 0.0722 * A[2];
+  exposure += Math.max(0, Math.min(1.7, 0.088 / Math.max(sky_, 0.001)) - exposure) * deck;
   sky.uEx.value = exposure;
 }
 // A place may have a date of its own, f(hour) -> day: a temple that is built for the sunrise of one day of the year has it every morning.

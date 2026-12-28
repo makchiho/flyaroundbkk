@@ -24,6 +24,10 @@ as in play, looked at one by one (`film=` in `tools/dev/play.js`, `tools/dev/fil
 | Khon Kaen, noon, tuk-tuk through the traffic | error in the console when a vehicle that has no driver's seat is hit (`js/play/vehicles.js`) | 2 | mended |
 | Bang Rak, in the air, rain coming up in two seconds | light and clouds change without a step | | |
 | Khon Kaen direction Korat, 21 h, rain, 47 km/h, film of 60 | lamps, flowers and curbs pass steadily, no flicker | | |
+| Silom, storm, driving, 18:12 and 18:18, phone | in rain and storm the last quarter of an hour before sunset was darker than the night after it | 2 | mended in `js/sky/index.js`: `sky-dusk.jpg` (18:12 before, after, and 20 h); test in `firstlight.mjs` |
+| Rain, 14 h, walking and turning, phone | steady | | |
+| 18 more scenes, computer, among them Hua Lamphong, the camera shop, elephants, lighthouse, radio, lotus lake, folding market, likay | faces to be seen, light holds from shot to shot. Shots without a face in `bkk/wan` 6 and `south/bell` 4: a street alone while somebody speaks | 3 | for `missions` |
+| Out of a tunnel | the country has no road tunnels: underpasses are plain road (`js/play/hud/nets.js`) | | nothing to mend |
 
-Not played: a road tunnel from inside (the blind drive to the one of Khon Kaen left the road), the phone in rain by day, the other scenes.
-The test for steps in the light of dawn and dusk is in `tools/test/firstlight.mjs`; `tools/dev/sky/steps.js` finds them in the page.
+Not played: the other scenes; every weather in the air on the phone. All scenes were begun at their own step, not played up to.
+The tests for steps in the light and for the dark before sunset are in `tools/test/firstlight.mjs`; `tools/dev/sky/steps.js` finds steps in the page.
