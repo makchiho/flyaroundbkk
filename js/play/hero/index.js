@@ -432,7 +432,7 @@ class Person {
     f.helmet(this.helmet);
     this.change(dt, S);
     f.swim(this.bathes);
-    f.paint(mover.closed ?? 0, mover.gaze.eye, this.unshod || this.bathes);
+    f.paint(mover.closed ?? 0, mover.gaze.eye, this.unshod || this.bathes, mover.says);
     // where there are corals to look at: put on with the head under water, and kept on until one is out
     const wet = S.mode === 'swim' || S.mode === 'dive';
     this.masked = wet && !!(this.masked || (S.mode === 'dive' && this.reef && this.sea));

@@ -3,7 +3,6 @@
 //   new Crowd(desk)   .look(ear, nearby, hour, open, awake)   twice a second; nearby(eye, R, f(numbers, index, place, distance)) of js/mod/people.js
 //                     knows all but those next to the player: awake, the people of js/th/folk/mind.js
 //                     .call(t0, t1)              who opens the mouth between two moments of the clock
-//                     .say(at, who, secs, mood)  somebody speaks to the player (the words are on the screen)
 //                     .n                         how many people that is as heard: ten round a table are ten, ten across the road are two
 import { dice } from '../play/online/clock.js';
 const { min, max, hypot, floor, sqrt, exp } = Math,
@@ -92,13 +91,6 @@ export class Crowd {
     if (w?.age === 'child') return 'child';
     const she = w ? /^(f|she|woman|w)/.test(String(w.sex)) : dice(floor(seed * 1e5), 7) < 0.5;
     return she ? 'woman' : 'man';
-  }
-  say(at, who, secs = 2, mood = 'plain') {
-    if (!at) return;
-    const v = this.voice(who, who?.seed),
-      grown = v === 'child' ? 'talk.child' : (mood === 'shout' ? 'shout.' : mood === 'laugh' ? 'laugh.' : 'talk.') + v;
-    this.desk.shot(grown, { x: at[0], y: at[1], z: at[2], gain: mood === 'shout' ? 0.75 : 1.6, k: floor(dice(floor((who?.seed ?? 0.4) * 1e6), floor(secs * 10)) * 97), patience: 1.2 }); // prettier-ignore
-    this.busy = 0;
   }
   stop() {
     for (const k in this.beds) (this.beds[k].stop(0.5), delete this.beds[k]);
