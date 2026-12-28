@@ -43,7 +43,7 @@ const fs = require('fs'),
       }
       // the way visitors of a place arrive
       await p.evaluate(([E, N, yaw, id, y]) => { const { play, toScene } = window.B.mods.play, [x, z] = toScene(E, N); play.enter('foot', { x, z, yaw, spot: { id, y } }); }, [E, N, yaw, id, (go.y || 0) + 0.1]); // prettier-ignore
-      await p.waitForTimeout(25000);
+      await p.waitForTimeout(process.env.DESK ? 90000 : 25000); // the camera glides down to who arrives, slowly without a graphics card
       const r = await p.evaluate(async (top) => {
         window.B.E.stats?.report(true);
         await new Promise((r) => setTimeout(r, 12000));
