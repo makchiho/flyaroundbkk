@@ -455,9 +455,10 @@ class Herd {
     this.n = 0;
     const o = (this.o = new THREE.Mesh(g, wrap(mat(vs, fs, { uAt, uPx, ...uniforms }, how))));
     o.frustumCulled = o.matrixAutoUpdate = o.visible = false;
-    scene.add(ashore(o));
+    ashore(o); // joins the scene with the first of them: until then nobody makes its program
   }
   end(stat) {
+    if (this.n && !this.o.parent) scene.add(this.o);
     this.o.visible = this.n > 0;
     this.g.instanceCount = this.n;
     if (!this.n) return;
@@ -498,6 +499,7 @@ class Cloud {
   }
   end(stat) {
     const { herd } = this;
+    if (herd.n && !herd.o.parent) scene.add(herd.o);
     herd.o.visible = herd.n > 0;
     herd.g.instanceCount = herd.n;
     if (!herd.n) return;
@@ -581,7 +583,9 @@ let near = null,
   glows,
   eye = null;
 export const stat = { tris: 0, calls: 0, flying: 0, swimming: 0 };
-export function init() {
+let seen = () => true; // show.seen: nobody is put on the list who is not in the picture
+export function init(view) {
+  if (view) seen = view;
   if (near) return;
   const k = phone() ? 0.4 : 1,
     two = { side: THREE.DoubleSide };
@@ -600,6 +604,7 @@ export function init() {
 }
 // tests: those that are made only when there is one to be seen
 export const all = () => (
+  [near, far, fish, glows].forEach((h) => scene.add(h.o)),
   (cloud ??= make[0](2400)),
   towns.push(make[1]()),
   (crowd ??= make[0](3000, EXODUS_VS)),
@@ -629,6 +634,7 @@ export const exodus = (site, r, t) => (crowd ??= make[0](3000, EXODUS_VS)).put(s
 export const passage = (cols, birds, t) => (hawks ??= make[2]()).put(cols, birds, t);
 export const roomy = () => near.max + far.max - near.n - far.n;
 export function fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size = 1, down = 0) {
+  if (!seen(x, y, z, 1.5 * LOOK[look].span * size)) return;
   x -= eye.x;
   y -= eye.y;
   z -= eye.z;
@@ -654,7 +660,7 @@ export function fly(look, x, y, z, yaw, pitch, bank, flap, open, seed, size = 1,
 }
 // long: the length of this one in metres
 export function swim(look, x, y, z, yaw, pitch, phase, seed, long, level, clear = 0.2, strong = 1) {
-  if (fish.n >= fish.max) return;
+  if (fish.n >= fish.max || !seen(x, y, z, long)) return;
   const o = fish.n++ * 12,
     { a } = fish.rows;
   a[o] = x - eye.x;
@@ -671,7 +677,7 @@ export function swim(look, x, y, z, yaw, pitch, phase, seed, long, level, clear 
   a[o + 11] = clear;
 }
 export function glow(x, y, z, strength) {
-  if (glows.n < glows.max) glows.rows.a.set([x - eye.x, y - eye.y, z - eye.z, strength], glows.n++ * 4);
+  if (glows.n < glows.max && seen(x, y, z, 1)) glows.rows.a.set([x - eye.x, y - eye.y, z - eye.z, strength], glows.n++ * 4);
 }
 export function end() {
   stat.tris = stat.calls = 0;

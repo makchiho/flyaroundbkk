@@ -2,10 +2,10 @@
 import { hash } from '../../land/noise.js';
 import { stall } from '../kit/houses.js';
 import { bench } from '../kit/parts.js';
-import { deck, legs, WHITE } from '../kit/pier.js';
+import { deck, landing, legs, ramp, WHITE } from '../kit/pier.js';
 import { TOP, LOW, SEA, FLOORS, STAGE, EDGES, RAIL } from './place.js';
 export { place } from './place.js';
-const { min, max, PI, sin, cos } = Math;
+const { PI, sin } = Math;
 const BED = -5.5, FOOT = -3, HEAD = 16; // prettier-ignore
 export function build(P) {
   deck(P, { floors: FLOORS, edges: EDGES, top: TOP, rail: RAIL, line: false });
@@ -15,20 +15,7 @@ export function build(P) {
   for (const z of [252, 264, 276]) piles.push([-10, z]);
   for (const z of [369, 382]) for (const x of [-8, 8]) piles.push([x, z]);
   legs(P, { piles, heads, top: TOP, bed: BED, sea: SEA });
-  // ---- the way up from the shore road ----
-  P.part('ramp', { near: 120, far: 900 }, (g) => {
-    const n = 14, Y = (z) => { const k = min(1, max(0, (z - FOOT) / (HEAD - FOOT))), e = k * k * (3 - 2 * k), u = P.ground(0, FOOT); return u + 0.04 + (TOP - u - 0.04) * e; }; // prettier-ignore
-    for (let i = 0; i < n; i++) {
-      const p = FOOT + ((HEAD - FOOT) * i) / n, q = FOOT + ((HEAD - FOOT) * (i + 1)) / n, [u, v] = [Y(p), Y(q)]; // prettier-ignore
-      g.ink('concrete', i % 2 ? 0xa39d8f : 0xaaa496, { age: 0.45 }).quad([-4, v, q], [4, v, q], [4, u, p], [-4, u, p]);
-      for (const s of [-1, 1]) {
-        const A = [s * 4, u, p], B = [s * 4, v, q], a = [s * 4.3, -1, p], b = [s * 4.3, -1, q]; // prettier-ignore
-        g.ink('concrete', 0x99938a, { age: 0.7 });
-        s > 0 ? g.quad(a, A, B, b) : g.quad(b, B, A, a);
-        if (i > 2) g.ink('concrete', WHITE, { age: 0.35 }).beam([s * 3.9, u + 0.35, p], [s * 3.9, v + 0.35, q], 0.16, 0.7);
-      }
-    }
-  });
+  ramp(P, { foot: FOOT, head: HEAD, wide: 4, top: TOP });
   // two posts with the name between them, where the pier begins
   P.part('gate', { near: 120, close: 26, far: 700 }, (g) => {
     g.at(0, TOP, HEAD + 1, 180, 1, (g) => {
@@ -38,30 +25,7 @@ export function build(P) {
       for (const t of [0, 180]) g.at(0, 3.45, 0, t, 1, (g) => { P.sign(g.push().move(0, 0, 0.12), ['สะพานสราญวิถี', 'SARANWITHI PIER'], 5.4, 0.68, { back: 0x1f5f78, ink: 0xffffff, night: true }); g.pop(); }); // prettier-ignore
     });
   });
-  // ---- down to the landing stage: twelve steps along the edge, a floor of concrete, tyres for the boats ----
-  P.part('stage', { near: 110, close: 24, far: 700 }, (g) => {
-    const [a, b, c, d] = STAGE;
-    g.ink('concrete', 0x9a9486, { age: 0.6 }).box((a + b) / 2, LOW - 0.35, (c + d) / 2, b - a, 0.35, d - c, { under: true });
-    // the little landing at the gap in the rail, and the flight from there towards +z
-    g.box(-12.2, TOP - 0.3, 259.3, 2.4, 0.3, 2.2, { under: true });
-    const n = 11, h = (TOP - LOW) / n; // prettier-ignore
-    for (let i = 1; i < n; i++) g.box(-12.2, LOW, 260.4 + (i - 0.5) * 0.32, 2, TOP - LOW - i * h, 0.32);
-    g.ink('steel', 0xd8dcd8, { age: 0.4 });
-    for (const x of [-13.25, -11.25]) {
-      g.beam([x, TOP + 0.95, 260.4], [x, LOW + 0.95, 260.4 + n * 0.32], 0.05, 0.05);
-      for (let i = 0; i <= n; i += 2) g.beam([x, TOP - i * h - (i ? 0.2 : 0), 260.4 + i * 0.32], [x, TOP - i * h + 0.95, 260.4 + i * 0.32], 0.04, 0.04);
-    }
-    g.beam([-13.35, TOP + 0.95, 258.2], [-13.35, TOP + 0.95, 260.4], 0.05, 0.05).beam([-13.35, TOP + 0.95, 258.2], [-11, TOP + 0.95, 258.2], 0.05, 0.05).beam([-13.35, TOP, 258.2], [-13.35, TOP + 0.95, 258.2], 0.05, 0.05); // prettier-ignore
-    g.ink('concrete', 0x8c867a, { age: 0.8 });
-    for (const x of [a + 0.4, b - 0.4]) for (const z of [c + 0.5, (c + d) / 2, d - 0.5]) g.box(x, BED, z, 0.4, LOW - 0.35 - BED, 0.4);
-    g.ink('plain', 0x1c1c1e, { age: 0.4 });
-    for (let i = 0; i < 6; i++) { const z = c + 1.5 + i * 3; g.tube(Array.from({ length: 13 }, (_, k) => [a - 0.12, LOW - 0.3 + 0.3 * sin((k * PI) / 6), z + 0.3 * cos((k * PI) / 6), 0.1]), g.sides(8, 5), { caps: false }); } // prettier-ignore
-    g.ink('steel', 0x3a4044, { age: 0.6 });
-    for (const z of [c + 3, d - 3]) g.box(a + 0.4, LOW, z, 0.14, 0.24, 0.14).box(a + 0.4, LOW + 0.2, z, 0.18, 0.07, 0.5);
-    // a coil of rope, crates for the catch
-    if (g.fine) for (let i = 0; i < 3; i++) g.ink('rope', 0xb8a888).tube(Array.from({ length: 19 }, (_, k) => [b - 0.8 + (0.36 - i * 0.06) * sin((k * PI) / 9), LOW + 0.04 + i * 0.06, d - 1.2 + (0.36 - i * 0.06) * cos((k * PI) / 9), 0.035]), 6, { caps: false }); // prettier-ignore
-    for (const [x, z, y, c] of [[-11.7, 272.6, 0, 0x2f6fae], [-11.75, 272.55, 0.3, 0xd8642e], [-11.7, 271.8, 0, 0x2f6fae]]) g.ink('plain', c, { age: 0.4 }).box(x, LOW + y, z, 0.62, 0.28, 0.44); // prettier-ignore
-  }); // prettier-ignore
+  landing(P, { stage: STAGE, top: TOP, low: LOW, bed: BED });
   // ---- lamps ----
   const lights = []; // prettier-ignore
   for (let i = 0; i < 15; i++) lights.push([i % 2 ? 3.6 : -3.6, 24 + i * 24.6, i % 2 ? -90 : 90]);

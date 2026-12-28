@@ -324,6 +324,8 @@ export const own = (n) =>
       : Array.isArray(n)
         ? own({ en: n[0], th: n[1] })
         : (lang() === 'th' ? n.th || n.en : n.en || n.th) || '';
+/** A number and its measure stay on one line: 10 baht, 20 m */
+export const tight = (s) => s.replace(/(\d) (?=(baht|m|km|min|บาท|ม\.|กม\.|นาที)(?![a-z\u0e00-\u0e7f]))/g, '$1\u00a0');
 /** The same name in the other language, for the second line; '' when there is none */
 export const other = (n) => {
   if (!n || typeof n === 'string') return '';

@@ -25,7 +25,7 @@ import {
   wrap,
 } from './maths.js';
 import { BONE, SIDES } from './rig.js';
-import { get, set } from './pose.js';
+import { get, set, still } from './pose.js';
 import { mixed } from './bones.js';
 import { waiting } from './modes.js';
 import { HEEL } from './gait.js';
@@ -51,10 +51,13 @@ export function recorded(m, p, S, ground) {
     want = back ? wrap(to + PI) : to;
   R.way += wrap(want - R.way) * ease(9, dt);
   const legs = clips.pace.step(dt, back ? -v : v),
-    now = mixed([
-      [clips.idle.at(m.time / clips.idle.long), 1 - R.go],
-      [legs, R.go],
-    ]);
+    now = mixed(
+      [
+        [clips.idle.at(m.time / clips.idle.long), 1 - R.go],
+        [legs, R.go],
+      ],
+      (R.now ??= still()),
+    );
   p.q.set(now.q);
   p.at = now.at.slice();
   m.swing = R.go;

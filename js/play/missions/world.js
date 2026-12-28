@@ -376,6 +376,16 @@ function actor(id, place, o = {}) {
   }
   return a;
 }
+/** the people of a mission are sewn before one meets them */
+W.people = (steps) => {
+  const ids = new Set(),
+    look = (v) => {
+      if (typeof v === 'string') return void (v.length < 16 && cast(v)?.look && !cast(v).animal && ids.add(v));
+      if (v && typeof v === 'object') for (const k in v) (Array.isArray(v) || look(k), look(v[k]));
+    };
+  look(steps);
+  folk?.expect?.([...ids].filter((id) => !actors.has(id)).slice(0, 9).map((id) => { const b = body(id, cast(id).look); return { id: 'story/' + id, row: b.row, role: b.role }; })); // prettier-ignore
+};
 /** the animals of a mission get their bodies as it begins, not when they are first looked at */
 W.beasts = (steps) => {
   const t = JSON.stringify(steps);

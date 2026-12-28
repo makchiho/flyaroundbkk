@@ -590,6 +590,21 @@ export class Tri {
       this.holds((x0 + x1) / 2, (z0 + z1) / 2)
     );
   }
+  // most of them lie nowhere near a ray that crosses their square: seen without a root, and with a little to spare, so that cut() has the last word
+  misses(R) {
+    const { ay, by, cy } = this,
+      y0 = R.dy < 0 ? R.ay + R.dy : R.ay,
+      y1 = R.dy < 0 ? R.ay : R.ay + R.dy;
+    if ((ay > y1 + 0.01 && by > y1 + 0.01 && cy > y1 + 0.01) || (ay < y0 - 0.01 && by < y0 - 0.01 && cy < y0 - 0.01)) return true;
+    const { ax, bx, cx } = this,
+      x0 = R.dx < 0 ? R.ax + R.dx : R.ax,
+      x1 = R.dx < 0 ? R.ax : R.ax + R.dx;
+    if ((ax > x1 + 0.01 && bx > x1 + 0.01 && cx > x1 + 0.01) || (ax < x0 - 0.01 && bx < x0 - 0.01 && cx < x0 - 0.01)) return true;
+    const { az, bz, cz } = this,
+      z0 = R.dz < 0 ? R.az + R.dz : R.az,
+      z1 = R.dz < 0 ? R.az : R.az + R.dz;
+    return (az > z1 + 0.01 && bz > z1 + 0.01 && cz > z1 + 0.01) || (az < z0 - 0.01 && bz < z0 - 0.01 && cz < z0 - 0.01);
+  }
   holds(x, z) {
     const { ax, az, bx, bz, cx, cz } = this,
       a = (bx - ax) * (z - az) - (bz - az) * (x - ax),
@@ -654,6 +669,7 @@ export class Tri {
     return true;
   }
   cut(R) {
+    if (this.misses(R)) return 1;
     this.normal();
     const d = R.dx * NX + R.dy * NY + R.dz * NZ;
     if (Math.abs(d) < 1e-9) return 1;

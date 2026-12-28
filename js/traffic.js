@@ -362,6 +362,7 @@ const inView = (x, y, z, r) => {
 };
 // The parked ones in reach, of all the thousands: looked through again after a few metres, or when one has come or gone
 let about = [],
+  where = new Float64Array(0), // x and z of each, side by side: a thousand and a half are looked through in every picture
   from = { x: 1e9, z: 0, n: 0 };
 function around(eye) {
   let n = parked.size * 1e6;
@@ -370,6 +371,8 @@ function around(eye) {
   from = { x: eye.x, z: eye.z, n };
   about = [];
   for (const P of parked.values()) for (const v of P) if ((v.x - eye.x) ** 2 + (v.z - eye.z) ** 2 < 495 ** 2) about.push(v);
+  if (where.length < about.length * 2) where = new Float64Array(about.length * 3);
+  about.forEach((v, i) => ((where[2 * i] = v.x), (where[2 * i + 1] = v.z)));
   return about;
 }
 const fwd = new THREE.Vector3();
@@ -447,9 +450,12 @@ export function update(dt, eye) {
     const d2 = (v.x - eye.x) ** 2 + (v.y + eye.z) ** 2;
     if (d2 <= R2) near[d2 < bands[0][1] ? 0 : d2 < bands[1][1] ? 1 : 2].push(v);
   }
-  for (const v of around(eye)) {
-    const d2 = (v.x - eye.x) ** 2 + (v.z - eye.z) ** 2;
-    if (d2 < bands[1][1]) still[d2 < bands[0][1] ? 0 : 1].push(v);
+  const stood = around(eye);
+  for (let i = 0; i < stood.length; i++) {
+    const dx = where[2 * i] - eye.x,
+      dz = where[2 * i + 1] - eye.z,
+      d2 = dx * dx + dz * dz;
+    if (d2 < 230400) still[d2 < 40000 ? 0 : 1].push(stood[i]);
   }
   for (let b = 0; b < 3; b++) {
     const b0 = bands[b][0];

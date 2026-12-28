@@ -93,6 +93,7 @@ export function update(dt, eye) {
     paint(() => (painted = 2));
   }
   if (ready && (painted > 1 && walls && d < (lettered ? 3000 : 2800) * phone) !== lettered) signs.show((lettered = !lettered));
+  if (lettered) signs.update(eye);
   const k = hero.kits?.yaowarat;
   if (!k?.stat) return;
   const now = d < (close ? 1750 : 1600);
