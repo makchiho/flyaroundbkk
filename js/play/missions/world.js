@@ -323,7 +323,7 @@ function move(to, o = {}) {
   if (far > 2500 && play.jump) {
     const mine = (under = Date.now()),
       there = () => under === mine && (under = 0);
-    Promise.resolve(play.jump(p.E, p.N, { mode: id ? 'drive' : 'foot', yaw, ride: id })).then(there, there);
+    Promise.resolve(play.jump(p.E, p.N, { mode: id ? 'drive' : 'foot', yaw, ride: id, look: how.look })).then(there, there);
   } else play.enter(id ? 'drive' : 'foot', how);
   [me.E, me.N] = [p.E, p.N];
 }
@@ -367,6 +367,7 @@ W.beasts = (steps) => {
   const t = JSON.stringify(steps);
   if (/"(tok)"/.test(t)) play.animals?.ready?.('dog');
   if (t.includes('"monkey"')) play.animals?.ready?.('macaque');
+  if (t.includes('"pod"')) play.animals?.ready?.('dolphin');
   if (t.includes('"lizard"')) play.animals?.ready?.('monitor');
   if (t.includes('"billy"')) play.animals?.ready?.('goat');
   for (const k of ['elephant', 'buffalo', 'pony']) if (t.includes(`"kind":"${k}"`)) play.animals?.ready?.(k);
@@ -780,6 +781,7 @@ function onNose(id, g) {
 // what is known by its colour
 const PAINT = {
   blackpickup: { colour: [0.022, 0.024, 0.029], seed: 0.31 },
+  van: { colour: [0.012, 0.17, 0.075], seed: 0.31 }, // the puppet troupe's
   songthaew: { colour: [0.45, 0.02, 0.02], seed: 0.31 }, // the red trucks of Chiang Mai: the only ones the story drives
 };
 // whoever steers sits in it, unless they are standing somewhere else in the story just now
@@ -1438,6 +1440,11 @@ export function ease(run, dt) {
   walk.manner.soft = s.do === 'sneak' && run.m.ear > 0.02 && !W.stage; // out of earshot one walks as always
   // they lie there before anybody creeps past them
   guard(s.dogs ? s : ([1, 2].map((k) => run.steps[run.i + k]).find((q) => q?.dogs) ?? s), s.dogs ? run.m : {}, dt);
+  // pod: [from, to] of the way: dolphins keep the boat company, two on the left, one on the right
+  const far = s.pod && play.mode === 'drive' ? (run.m.p ?? 0) : -1;
+  play.animals?.escort?.(
+    far >= 0 && far >= s.pod[0] && far <= s.pod[1] ? { yaw: PI / 2 - play.me.yaw, v: abs(me.v ?? 0) } : null,
+  );
   const load = s.load ?? s.spec?.load;
   if (load) lug(load);
   else lug(...(s.lies ?? s.spec?.lies ?? [null]));

@@ -385,7 +385,7 @@ export default [
         title: ['ขาที่สอง น้าเลิศ', 'Leg Two: Na Loet', 'หาดใหญ่ – สุราษฎร์ / Hat Yai to Surat'],
       }),
       go('hatyai-north', {
-        until: 0.55,
+        until: 0.45,
         by: 'van',
         r: 20,
         sky: 'haze',
@@ -407,18 +407,19 @@ export default [
       }),
       leap('chumphon-sea', {
         by: 'speedboat',
-        hour: 16.2,
+        hour: 17.55,
         title: ['ขาที่สาม กัปตันหมิว', 'Leg Three: Captain Miu', 'ชุมพร – หัวหิน / Chumphon to Hua Hin'],
       }),
       go('chumphon-north', {
-        until: 0.5,
+        until: 0.38,
         by: 'speedboat',
         r: 50,
-        time: 160,
+        time: 130,
         goal: ['ตัดอ่าวไทยขึ้นเหนือ', 'North across the Gulf'],
         with: 'miu',
         without: 'loet',
-        sky: 'rain',
+        sky: 'clear',
+        pod: [0.1, 0.94],
         talk: [
           [
             [
@@ -432,17 +433,17 @@ export default [
           [['miu', 'ลุงแสงฝากมา บอกว่า "ไฟยังไม่ดับนะ"', 'Uncle Saeng sends word. He says: “The light’s still on.”', { at: 0.6 }]],
         ],
       }),
-      leap('huahin-road', {
+      leap('salt-west', {
         by: 'blackpickup',
         hour: 9.1,
         title: ['ขาที่สี่ พลอยกับต๋อง', 'Leg Four: Ploy and Tong', 'หัวหิน – แม่กลอง / Hua Hin to Maeklong'],
       }),
-      go('huahin-north', {
-        until: 0.55,
+      go('salt-east', {
+        until: 0.7,
         by: ['pickup', 'blackpickup'],
         r: 20,
-        time: 190,
-        goal: ['กระบะดำ ขึ้นเหนือเลียบทะเล', 'The black pick-up, north along the coast'],
+        time: 150,
+        goal: ['กระบะดำ ขึ้นเหนือ ผ่านนาเกลือ', 'The black pick-up, north past the salt pans'],
         with: ['ploy', 'tong'],
         without: 'miu',
         sky: 'clear',
@@ -452,7 +453,12 @@ export default [
             ['mek', 'หนูคือคนที่นับทุกอย่างใช่ไหม นับให้ฟังหน่อยว่าข้างนอกมีอะไร', 'You’re the one who counts. Count me what’s out there.'],
           ],
           [
-            ['ploy', 'นาเกลือสิบสี่แปลง กังหันลมสามตัว ...เมฆหนึ่งก้อน', 'Fourteen salt pans. Three windmills. ...One cloud.', { at: 0.5 }],
+            [
+              'ploy',
+              'นาเกลือสิบสี่แปลง กังหันลมสามตัว ...เมฆหนึ่งก้อน',
+              'Fourteen salt pans. Three windmills. ...One cloud.',
+              { at: 0.68 },
+            ],
             ['mek', '(หัวเราะ)', '(laughs)', { wait: 2 }],
           ],
           [
@@ -460,7 +466,7 @@ export default [
               'tong',
               'ป้าหิวไหม ผมมีลูกชิ้น ผมมีลูกชิ้นเยอะมาก',
               'Are you hungry? I’ve got meatballs. I’ve got a LOT of meatballs.',
-              { at: 0.8 },
+              { at: 0.86 },
             ],
           ],
         ],
@@ -471,12 +477,11 @@ export default [
         title: ['ขณะเดียวกัน แอ๋ว', 'Meanwhile: Aeow', 'ถนนมิตรภาพ / the Friendship Highway'],
       }),
       go('khonkaen-south', {
-        until: 0.5,
+        until: 0.55,
         by: 'soundtruck',
         r: 26,
-        keep: [20, 60],
         goal: ['พาหน่อพอ พ่อใหญ่สอน ตาพลุ อุ๊ยคำ ลงกรุงเทพฯ', 'Bring Naw Paw, Pho Yai Son, Ta Phlu and Ui Kham to Bangkok'],
-        with: 'aeow',
+        with: ['aeow', 'kham', 'nawpaw', 'son', 'phlu'],
         without: ['ploy', 'tong', 'mek'],
         music: 'morlam',
         talk: [
@@ -516,7 +521,7 @@ export default [
         ['wan', '...(ช่างหวานยิ้ม เป็นครั้งแรก)', '...(Chang Wan smiles; it has not been seen before)', { wait: 2.6 }],
         ['mek', 'บินให้ฉันที ฉันจะบอกทางด้วยหู', 'Fly me. I’ll find the way by ear.', { look: 'you' }],
       ),
-      ride('flytuk', 'wongwian-lane', { with: ['mek', 'tonkhao'], without: 'aeow' }),
+      ride('flytuk', 'wongwian-lane', { with: ['mek', 'tonkhao'], without: ['aeow', 'kham', 'nawpaw', 'son', 'phlu'] }),
       fly('hlp-plaza', {
         by: 'flytuk',
         r: 60,
