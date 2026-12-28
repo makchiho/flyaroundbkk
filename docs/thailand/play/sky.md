@@ -17,3 +17,13 @@ as in play, looked at one by one (`film=` in `tools/dev/play.js`, `tools/dev/fil
 | Chiang Mai, 17:36, turning right round, phone | exposure steady, faces to be seen | | |
 | Korat, 21 h, dry and in rain, tuk-tuk, phone | the road is to be seen, the wet one beautiful | | |
 | Khun Tan, by day, off the road, phone | plants before the lens; light steady | | |
+| Samut Sakhon, salt barn in the storm ("no rain either") | it rained indoors in the first pictures after every cut: the map of roofs waited for the shadows | 1 | mended (`lookUp` in `js/shade/rain.js`), seen in the film |
+| the same, and other scenes under roofs or against the light | faces nearly black by day | 2 | mended: by day the crew's lamp is a white board that gives back some of the sky |
+| 25 scenes of dusk, night, rain and noon, computer | faces to be seen; hour and light hold from shot to shot | | |
+| Kret, `side/kret` 3; the Mekong, `isan/naga` 4 (both begun at that step) | nobody in the picture, or people standing in the water | ? | perhaps only because the way there was skipped: for `missions` to look at |
+| Khon Kaen, noon, tuk-tuk through the traffic | error in the console when a vehicle that has no driver's seat is hit (`js/play/vehicles.js`) | 2 | mended |
+| Bang Rak, in the air, rain coming up in two seconds | light and clouds change without a step | | |
+| Khon Kaen direction Korat, 21 h, rain, 47 km/h, film of 60 | lamps, flowers and curbs pass steadily, no flicker | | |
+
+Not played: a road tunnel from inside (the blind drive to the one of Khon Kaen left the road), the phone in rain by day, the other scenes.
+The test for steps in the light of dawn and dusk is in `tools/test/firstlight.mjs`; `tools/dev/sky/steps.js` finds them in the page.
