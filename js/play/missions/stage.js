@@ -14,6 +14,8 @@ import { readTime } from './steps.js';
 const { sin, cos, atan2, hypot, max, min, PI, exp, abs } = Math,
   ss = (x) => ((x = max(0, min(1, x))), x * x * (3 - 2 * x)),
   mix = (a, b, t) => a + (b - a) * t;
+// shots in which the camera itself goes somewhere
+const MOVES = new Set(['crane', 'after', 'by']);
 export class Stage {
   /** w: { who(id) -> { E, N, y, yaw, tall } | null, place(name) -> { E, N, y } | null, high(E, N, y) -> ground, clear([E,N,y], [E,N,y]) -> 0..1, aspect() -> width to height of the screen } */
   constructor(w, spec = {}, lines = []) {
@@ -85,8 +87,15 @@ export class Stage {
       f = { two: this.two, over: this.over, close: this.close, wide: this.wide, crane: this.crane, by: this.by, insert: this.insert, toward: this.toward, spot: this.spot, after: this.after, cut: this.cutTo, screen: this.screen }[kind] ?? this.wide; // prettier-ignore
     const o = f.call(this, A, B, t, { a, b, c, d, e });
     // somebody else stands where the camera would: from in front, then
-    if (kind === 'over' && (this.cast.some((id) => id !== a && this.near(id, o.eye)) || this.w.clear(o.at, o.eye) < 0.75))
-      return this.fit(this.settle(this.close(B, A, t)), 'over', a, b);
+    // (and it stays there until the next shot: people sway, and the picture would leap to and fro with them)
+    if (
+      kind === 'over' &&
+      this.shut !== this.shot &&
+      (this.cast.some((id) => id !== a && this.near(id, o.eye)) || (t < 0.2 && this.w.clear(o.at, o.eye) < 0.75))
+    )
+      // prettier-ignore
+      this.shut = this.shot;
+    if (kind === 'over' && this.shut === this.shot) return this.fit(this.settle(this.close(B, A, t)), 'over', a, b);
     if (o.whole) return this.settle(o);
     return this.fit(this.settle(o), kind, a, b);
   }
@@ -164,18 +173,24 @@ export class Stage {
               return k > 0 && k < 1 && hypot(e[0] + dx * k - h[0], e[1] + dy * k - h[1]) < 0.42;
             });
           });
-          return min(1, this.w.clear(m, e)) + apart - (hides ? 0.8 : 0) - 0.02 * i;
+          // the other side of the line only for a good reason once one of the two has been seen from this one
+          return min(1, this.w.clear(m, e)) + apart - (hides ? 0.8 : 0) - 0.02 * i - (o < 0 && this.sided ? 0.5 : 0);
         },
         // on an upright screen more along the line than across it: one behind the other, not side by side
         all = tall ? [0.72, 0.95, 0.5, 1.22, -0.72, -0.95, -0.5, -1.22] : [1.22, 1.6, 0.95, 1.95, -1.22, -1.6, -0.95, -1.95],
         score = all.map(worth);
-      this.pair = { n: this.n, shot: this.shot, o: all[score.indexOf(max(...score))] };
+      let o = all[score.indexOf(max(...score))];
+      // a picture of two picks the side, and the others after it keep to it
+      if (o < 0) ((this.side = -this.side), (o = -o));
+      this.pair = { n: this.n, shot: this.shot, o };
     }
-    const w = yaw + s * (this.pair.o + 0.012 * t);
+    const w = yaw + this.across(A, B) * (this.pair.o + 0.012 * t);
+    this.sided = true;
     return { eye: [m[0] + sin(w) * r, m[1] + cos(w) * r, m[2] + 0.2], at: m, fov: 34 };
   }
   over(A, B, t) {
     if (A === B || hypot(A[0] - B[0], A[1] - B[1]) < 0.4) return this.close(B, A, t);
+    this.sided = true;
     const yaw = atan2(B[0] - A[0], B[1] - A[1]),
       s = this.across(A, B),
       // over whoever stands before somebody who sits: from higher up and further to the side
@@ -197,8 +212,16 @@ export class Stage {
     const rides = this.w.who(this.shot?.[1])?.rides,
       to = !rides && hypot(A[0] - B[0], A[1] - B[1]) > 0.4 ? atan2(B[0] - A[0], B[1] - A[1]) : A[3],
       s = A === B ? 1 : this.across(A, B),
-      w = to + s * 0.55,
-      r = 1.75 - 0.03 * min(t, 6);
+      w = to + s * 0.55;
+    if (A !== B) this.sided = true;
+    // somebody stands just there: nearer, then
+    if (t < 0.2 && this.tight?.shot !== this.shot) {
+      const free = [1.75, 1.35, 1.1].find(
+        (r) => !['you', ...this.cast].some((id) => this.near(id, [A[0] + sin(w) * r, A[1] + cos(w) * r])),
+      );
+      this.tight = { shot: this.shot, r: free ?? 1.75 };
+    }
+    const r = (this.tight?.r ?? 1.75) - 0.03 * min(t, 6);
     // an animal: from its own height, all of it above the words
     const small = (this.w.who(this.shot?.[1])?.tall ?? 1) < 0.8,
       u = to + s * (hypot(A[0] - B[0], A[1] - B[1]) < 2.8 ? 0.75 : 0.16); // not between the legs of whoever stands before it
@@ -343,11 +366,25 @@ export class Stage {
   // not through a wall, not under the ground, and a hand that holds the camera
   settle({ eye, at, fov, dof }) {
     const k = this.w.clear(at, eye),
-      q = k < 0.98 ? max(0.22, k * 0.92) : 1,
+      want = k < 0.98 ? max(0.22, k * 0.92) : 1,
+      // the room there is, found as the shot begins. What comes in the way later is given way to, but the camera does not go back again: a
+      // twig or somebody's shoulder at the edge of its way would shake it
+      cut = this.room?.shot !== this.shot || this.room.n !== this.n,
+      R = cut ? (this.room = { shot: this.shot, n: this.n, q: want, t: this.t, up: null }) : this.room,
+      dt = max(0, this.t - R.t),
+      moves = MOVES.has(this.shot?.[0]);
+    R.t = this.t;
+    if (want < R.q || moves) {
+      const most = (2.5 * dt) / max(1, hypot(eye[0] - at[0], eye[1] - at[1])); // and nowhere faster than somebody jumps aside
+      R.q += max(-most, min(most, (want - R.q) * (1 - exp(-dt * (want < R.q ? 5 : 1.2)))));
+    }
+    const q = R.q,
       e = [mix(at[0], eye[0], q), mix(at[1], eye[1], q), mix(at[2], eye[2], q)],
       // what one could step up to counts as ground (solid.js), and that must not be the eave overhead
-      g = this.w.high(e[0], e[1], e[2] - 1.1) + 0.25;
-    if (e[2] < g) e[2] = g;
+      g = max(0, this.w.high(e[0], e[1], e[2] - 1.1) + 0.25 - e[2]);
+    // up over a step slowly as well
+    R.up = R.up === null ? g : g > R.up || moves ? R.up + (g - R.up) * (1 - exp(-dt * 6)) : R.up;
+    e[2] += R.up;
     const s = this.t,
       sway = 0.006;
     e[0] += sway * sin(s * 0.9);

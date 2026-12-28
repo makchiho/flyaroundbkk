@@ -45,6 +45,22 @@ for (const [m, screen] of [1.78, 0.46].flatMap((a) => MISSIONS.map((m) => [m, a]
     for (const [n, l] of s.lines.entries()) {
       S.line(n, l);
       const long = readTime(l[1], l[2]);
+      // two who talk stay left and right from shot to shot, whoever asks for the picture
+      {
+        const [kind, a, b] = S.shot,
+          pair = ['two', 'over', 'close'].includes(kind) && S.people[a] && [a, S.people[b] ? b : S.other(a)].sort();
+        if (pair && S.people[pair[1]] && pair[0] !== pair[1]) {
+          const f = S.frame(0),
+            [p, q] = pair.map((k) => S.people[k]),
+            side = Math.sign((q.E - p.E) * (f.eye[1] - p.N) - (q.N - p.N) * (f.eye[0] - p.E)),
+            key = pair.join('+');
+          S.sides ??= {};
+          // (a new picture of two may, where a third one would stand before them: the others after it go along)
+          if (S.sides[key] && S.sides[key] !== side && !(kind === 'two' && S.cast.length > 2))
+            wrong.push(`${m.id} ${i} line ${n} (${S.shot}): across the line of ${key}`);
+          S.sides[key] = side;
+        }
+      }
       for (let t = 0; t < long; t += 0.25) {
         const f = S.frame(0.25);
         pictures++;
@@ -83,6 +99,48 @@ for (const [m, screen] of [1.78, 0.46].flatMap((a) => MISSIONS.map((m) => [m, a]
       }
     }
   });
+}
+// Heads sway, a leaf or a shoulder comes between now and then, the ground has steps: within a shot the camera neither leaps nor trembles
+{
+  let t = 0,
+    seed = 7;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+    A = { E: 0, N: 0, y: 0, yaw: 0, tall: 1.6 },
+    B = { E: 0, N: 1.5, y: 0, yaw: Math.PI, tall: 1.6 },
+    S = new Stage(
+      {
+        who: (id) => ({ you: A, a: { ...B, E: 0.05 * sin(t * 2), N: 1.5 + 0.04 * sin(t * 3) } })[id] ?? null,
+        place: () => null,
+        high: () => (r() < 0.1 ? 1.1 : 0),
+        size: () => null,
+        clear: () => (r() < 0.2 ? 0.5 + 0.5 * r() : 1),
+        aspect: () => 1.78,
+      },
+      { cast: { a: null } },
+    );
+  for (const shot of [
+    ['two', 'you', 'a'],
+    ['over', 'you', 'a'],
+    ['close', 'a'],
+    ['wide', 'a'],
+  ]) {
+    // prettier-ignore
+    S.cut(shot, 0);
+    let was = S.frame(0.03),
+      most = 0,
+      back = 0,
+      last = 0;
+    for (t = 0; t < 7; t += 1 / 30) {
+      const f = S.frame(1 / 30),
+        d = hypot(...f.eye.map((v, k) => v - was.eye[k]));
+      most = Math.max(most, d);
+      const up = f.fov - was.fov;
+      if (Math.abs(up) > 0.05 && up * last < 0) back++;
+      if (Math.abs(up) > 0.05) last = up;
+      was = f;
+    }
+    if (most > 0.35 || back > 1) wrong.push(`${shot}: the camera leaps ${most.toFixed(2)} m, the lens turns back ${back} times`);
+  }
 }
 console.log(wrong.length ? [...new Set(wrong)].join('\n') : `stage: ${scenes} scenes, ${pictures} pictures, all well`);
 process.exit(wrong.length ? 1 : 0);

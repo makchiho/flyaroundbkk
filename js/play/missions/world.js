@@ -147,11 +147,16 @@ export const W = {
     // and until it bears
     if (goal?.floor && high(goal.E, goal.N, goal.y) < goal.y - 0.3 && Date.now() - began < 25e3) return false;
     // work comes in waves with nothing to do in between: it has to be quiet for a while
-    quiet = solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z) ? quiet + 1 : 0;
+    quiet =
+      (all() || Date.now() - began > 6e3) && solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z)
+        ? quiet + 1
+        : 0;
     // what does not come at all keeps nobody waiting for ever; but many quick pictures are no proof of that
     return (since > 900 && Date.now() - began > 25e3) || quiet > 20;
   },
   where: (id) => actors.get(id) ?? null,
+  soon,
+  ready: () => all(),
   done: () => W.saved?.(),
 };
 const spots = {};
@@ -437,6 +442,12 @@ function company(id, on) {
     b = actor(id, a ? { E: a.E, N: a.N, yaw: a.yaw } : { E: me.E + e, N: me.N + n, yaw: me.yaw });
   b.with = true;
 }
+/** The camera looks at their heads: it goes along slowly, quicker when they sit down or get up, and all at once only at a cut */
+function eyes(a, y, far, dt) {
+  const off = abs(y - (a.eyes ?? 9)) > far;
+  if (a.eyes === undefined || (off && !(W.stage?.t > 0.1))) a.eyes = y;
+  else a.eyes += (y - a.eyes) * min(1, dt * (off ? 5 : 1.5));
+}
 function walkers(dt) {
   let k = 0;
   for (const [id, a] of actors) {
@@ -447,7 +458,7 @@ function walkers(dt) {
       r = b?.here && b.body?.rig;
     if (r?.no?.head !== undefined) {
       const y = (r.X[r.no.head * 3 + 1] + 0.04) * b.scale;
-      if (y > 0.05 && y < 3) a.eyes = abs(y - (a.eyes ?? 9)) > 0.4 ? y : a.eyes + (y - a.eyes) * min(1, dt * 1.5);
+      if (y > 0.05 && y < 3) eyes(a, y, 0.4, dt);
     }
     // whoever plays a part does not hold a hand over their head when it rains
     const p = a.api?.person;
@@ -456,7 +467,7 @@ function walkers(dt) {
     if (p?.body?.p && !p.fresh) {
       const i = BONE.head * 3,
         y = p.body.toScene([p.body.p[i], p.body.p[i + 1], p.body.p[i + 2]])[1] + 0.07 * (p.body.k || 1) - p.y;
-      if (y > 0.3 && y < 2) a.eyes = abs(y - (a.eyes ?? 9)) > 0.25 ? y : a.eyes + (y - a.eyes) * min(1, dt * 1.5);
+      if (y > 0.3 && y < 2) eyes(a, y, 0.25, dt);
     }
     if (p && a.turns !== undefined) {
       const left = turn(a.turns - p.yaw),
@@ -948,6 +959,65 @@ const eyeOf = {
     return solid.ray(ax, a[2], az, bx, b[2], bz);
   },
 };
+/** the places of a scene: [right, ahead, turn] -> where that is. The same before it as in it */
+const turned_ = new WeakMap();
+function marks(at, spec) {
+  if (at.kind === 'side' && !turned_.has(spec)) turned_.set(spec, aside(at, spec));
+  const yaw = at.yaw + (turned_.get(spec) ?? 0);
+  return ([right = 0, ahead = 0, to = 0] = []) => {
+    const [e, n] = side(yaw, right, ahead);
+    return {
+      E: at.E + e,
+      N: at.N + n,
+      yaw: yaw + to * RAD,
+      kind: at.kind,
+      y: at.kind === 'roof' || at.floor ? at.y : undefined,
+      on: at,
+    };
+  };
+}
+/** a scene or a talk is coming: a step of the story or null; asked again every half second */
+function soon(s) {
+  if (!s || W.stage) return;
+  const spec = s.spec ?? s.scene ?? {},
+    shots = [...Object.values(spec.shots ?? {}), ...(s.lines ?? []).map((l) => l[3]?.shot)];
+  // one thing at a time: each is a few milliseconds of clay
+  for (const c of shots) if (c?.[0] === 'insert' && things.ready(c[1])) return;
+  const at = spec.at ? W.at(spec.at) : null,
+    here = (p) => hypot(p.E - me.E, p.N - me.N) < 130 && solid.ready(...toScene(p.E, p.N)) && !p.point && p.deck === undefined;
+  if (s.do === 'meet' && s.at && !actors.has(s.who) && here(W.at(s.at)) && cast(s.who)) {
+    if (!(play.mode === 'fly')) actor(s.who, s.at, { pose: s.pose });
+    return;
+  }
+  if (!at || spec.keep || at.kind === 'water' || play.mode === 'fly' || !here(at)) return;
+  const put = marks(at, spec);
+  for (const id in spec.cast ?? {}) {
+    const c = spec.cast[id];
+    // whoever has a part in what goes on now comes when it is their turn
+    if (!c || id === 'you' || actors.has(id) || movers.has(id)) continue;
+    const q = put(c),
+      a = actor(id, q, { yaw: q.yaw, pose: c[3], kind: at.kind });
+    if (a) a.extra = true;
+    return; // the next one half a second later
+  }
+}
+/** does everybody of the scene that is on stand there with a body of their own? */
+function all() {
+  for (const id of W.stage?.cast ?? []) {
+    const a = actors.get(id);
+    if (!a || a.with || hypot(a.E - me.E, a.N - me.N) > 28) continue;
+    const b = a.api?.beast?.(),
+      p = a.api?.person;
+    if (b && !b.beast?.here) return false;
+    // sent to its place, and still on the old one in this picture
+    if (p?.fresh && !a.on) {
+      const [x, z] = toScene(a.E, a.N);
+      if (hypot(p.x - x, p.z - z) > 0.6) return false;
+    }
+    if (!b && a.api && (!p?.stir || !(p.drawn || !p.fit || p.shown > 0.5))) return false;
+  }
+  return true;
+}
 function scene(spec, run) {
   Object.assign(borrowed, {
     on: spec?.at === 'phatthalung-stage' || !!(spec?.keep && borrowed.on),
@@ -975,18 +1045,7 @@ function scene(spec, run) {
     return;
   }
   const at = spec.at ? W.at(spec.at) : null,
-    yaw = at ? at.yaw + (at.kind === 'side' ? aside(at, spec) : 0) : me.yaw,
-    put = ([right = 0, ahead = 0, to = 0] = []) => {
-      const [e, n] = side(yaw, right, ahead);
-      return {
-        E: at.E + e,
-        N: at.N + n,
-        yaw: yaw + to * RAD,
-        kind: at.kind,
-        y: at.kind === 'roof' || at.floor ? at.y : undefined,
-        on: at,
-      };
-    };
+    put = at && marks(at, spec);
   if (at && spec.you) {
     const q = put(spec.you);
     if (at.kind === 'water') {
