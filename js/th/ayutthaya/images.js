@@ -2,6 +2,7 @@
 // all of it. So it is not put together from parts but drawn as one skin round rounded limbs that run into one another, with bits broken off and robes laid on.
 import { Shape } from '../kit/mesh.js';
 import { head } from '../kit/figures.js';
+import { keep } from '../kit/keep.js';
 import { bump, noise, whole } from './worn.js';
 const { max, min, sqrt, abs, floor, ceil } = Math;
 // ---- limbs of an image 1 m high to the crown, looking towards +z: from x, y, z, radius to x, y, z, radius ----
@@ -103,8 +104,9 @@ export function drape(g, { P, N, Q }, { within, ao } = {}) {
   }
   return g;
 }
-const store = new Map(); // skins already worked out: many images are drawn, few are different
+const skinsOf = keep(() => new Map()); // skins already worked out: many images are drawn, few are different
 function* made(key, f) {
+  const store = skinsOf();
   if (!store.has(key)) {
     if (store.size > 60) store.delete(store.keys().next().value);
     store.set(key, yield* f());

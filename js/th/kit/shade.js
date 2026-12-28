@@ -14,7 +14,6 @@ import { given } from '../../hooks.js';
 export { CHUNKS };
 const v = (value) => ({ value });
 // ---- what all places share ----
-const small = WIN || matchMedia('(pointer:coarse)').matches;
 let shared = null;
 function common() {
   if (shared) return shared;
@@ -26,7 +25,8 @@ function common() {
   const t = new THREE.DataTexture(b, w, h + EDGES.length, THREE.RGBAFormat, THREE.FloatType);
   t.needsUpdate = true;
   // the reliefs start as a flat grey and arrive one after another from the worker
-  const n = small ? 256 : 512;
+  const small = WIN || E.Q.slim,
+    n = small ? 256 : 512;
   let d = new Uint8Array(n * n * 4 * LAYERS.length);
   new Uint32Array(d.buffer).fill(0x00808080);
   const r = new THREE.DataArrayTexture(d, n, n, LAYERS.length);
