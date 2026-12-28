@@ -175,18 +175,14 @@ const pace = () => {
   // --step: with the first picture there somebody taps Walk and keeps the key for walking down. When have they gone a stride?
   if (has('step')) {
     await p.evaluate(() => {
-      const P = () => self.B?.mods?.play?.play;
-      let was = null,
-        gone = 0;
+      let foot = false;
       const look = () => {
-        const q = P();
+        const q = self.B?.mods?.play?.play;
         if (q?.mode === 'foot') {
-          if (!was) fetch('/mark/foot');
-          const d = was ? Math.hypot(q.me.x - was[0], q.me.z - was[1]) : 0;
-          if (d < 1) gone += d; // more than that in one frame is being put down somewhere
-          was = [q.me.x, q.me.z];
+          if (!foot) fetch('/mark/foot');
+          foot = true;
+          if (q.body.speed > 0.7) return fetch('/mark/step'); // (by its own account: on a slow machine it goes a metre and more between two looks)
         }
-        if (gone > 0.7) return fetch('/mark/step');
         setTimeout(look, 30);
       };
       look();
