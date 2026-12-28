@@ -281,7 +281,13 @@ else if (L) {
     await until(far, () => get() && seen(get()), p.id);
     const rough = get();
     // (a street market is made of copies only, and tally.far does not count those; the diving rocks are the ground itself, with boats beside them)
-    assert.ok(rough.rough && (rough.tally.far > 0 || market || p.relief || bare(rough)), p.id + ' shows nothing from afar');
+    // houses along a river may be rows of copies and nothing else: then one of those has to have its simplest model
+    if (!rough.tally.far) for (let i = 0; i < 200 && !rough.sets.some((c) => c.lists[0]); i++) await turn(far, 1);
+    const rows = rough.sets.some((c) => c.lists[0]);
+    assert.ok(
+      rough.rough && (rough.tally.far > 0 || rows || market || p.relief || bare(rough)),
+      p.id + ' shows nothing from afar',
+    );
     const said = p.level,
       drawn = 5 + Math.sin(rough.at[0] * 0.01) * 2;
     assert.ok(Math.abs(rough.y0 - (said === undefined ? drawn : said > 2 ? Math.max(said, drawn) : said)) < 0.1, p.id + ' is not on the land that is drawn'); // prettier-ignore
