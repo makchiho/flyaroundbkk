@@ -394,28 +394,39 @@ export function water({ top, bank }) {
     source(id, s);
   };
   const around = (X, Z) => [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)];
-  top.forEach(({ p, i }, k) =>
-    sheet('water:' + k, p, 32, {
-      list: i,
-      each: 3,
-      mid: (_, v) => {
-        const [a, b, c] = [i[v] * 3, i[v + 1] * 3, i[v + 2] * 3];
-        return around([p[a], p[b], p[c]], [p[a + 2], p[b + 2], p[c + 2]]);
-      },
-      make: (v, put) => {
-        const [a, b, c] = [i[v] * 3, i[v + 1] * 3, i[v + 2] * 3];
-        put(new Water(p[a], p[a + 2], p[b], p[b + 2], p[c], p[c + 2], WL));
-      },
-    }),
-  );
-  bank.forEach(({ p }, k) =>
-    sheet('bank:' + k, p, 16, {
+  // Their arrays go to the graphics card and are gone afterwards. What is needed here is far less: of a bank, which has four corners, where it
+  // begins and ends
+  const ends = (p) => {
+    const q = new Float32Array(p.length / 3);
+    for (let v = 0, n = 0; v < p.length; v += 12)
+      ((q[n++] = p[v]), (q[n++] = p[v + 2]), (q[n++] = p[v + 3]), (q[n++] = p[v + 5]));
+    return q;
+  };
+  top
+    .map(({ p, i }) => ({ p: p.slice(), i: i.slice() }))
+    .forEach(({ p, i }, k) =>
+      sheet('water:' + k, p, 32, {
+        list: i,
+        each: 3,
+        mid: (_, v) => {
+          const [a, b, c] = [i[v] * 3, i[v + 1] * 3, i[v + 2] * 3];
+          return around([p[a], p[b], p[c]], [p[a + 2], p[b + 2], p[c + 2]]);
+        },
+        make: (v, put) => {
+          const [a, b, c] = [i[v] * 3, i[v + 1] * 3, i[v + 2] * 3];
+          put(new Water(p[a], p[a + 2], p[b], p[b + 2], p[c], p[c + 2], WL));
+        },
+      }),
+    );
+  bank.forEach(({ p: all }, k) => {
+    const p = ends(all);
+    sheet('bank:' + k, all, 16, {
       list: p,
-      each: 12,
-      mid: (_, v) => around([p[v], p[v + 3]], [p[v + 2], p[v + 5]]),
-      make: (v, put) => put(new Wall(p[v], p[v + 2], p[v + 3], p[v + 5], BED - 1, -0.05, BED - 1, -0.05, 0.02)),
-    }),
-  );
+      each: 4,
+      mid: (_, v) => around([p[v], p[v + 2]], [p[v + 1], p[v + 3]]),
+      make: (v, put) => put(new Wall(p[v], p[v + 1], p[v + 2], p[v + 3], BED - 1, -0.05, BED - 1, -0.05, 0.02)),
+    });
+  });
 }
 const KINDS = ['concrete', 'wood', 'metal', 'grass', 'sand', 'water'];
 // A place modelled by hand: { x, y, z, yaw: where its 0, 0, 0 lies in the scene, turned like three.js' rotation.y; box: [x0, y0, z0, x1, y1, z1];

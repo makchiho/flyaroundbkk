@@ -265,6 +265,8 @@ Stands every day at the same origin as the Saturday market (`saturday-street`), 
 - From the open map: place, size and direction of the ordination hall (19.7 x 10 m, zero of the place) and of the older hall beside it (16.5 x 8.1 m).
 - From what is written about it: clad in silver, aluminium and tin by the smiths of the quarter, coloured light after dark, only men go inside.
 - Guessed: that the front is the north-eastern end, all heights and patterns, the nagas and lions at the stair, seven boundary stones, the forecourt (two small houses of the map were taken away for it), the look of the older hall, the colours of the light and that each lasts a quarter of a minute.
+- The court near the hall is laid in squares of 0.8 m (4 m far off) whose `glow` fades with the distance to the hall, so the coloured light lies on it; `P.flood(..., { under })` says how much of the light gets in under a roof (0.08 everywhere else, 0.4 here for the porch).
+- The older hall has no `glow`: before, the coloured light turned its gilding green.
 - The light is `uFlood`, written in `P.tick`: the page plays `P.flood()` back only once, a second call does nothing.
 
 ## Bricks
@@ -277,3 +279,7 @@ Stands every day at the same origin as the Saturday market (`saturday-street`), 
 `node tools/dev/worst.mjs --phone PLACE` walks a place with a phone's distances and says how many MB its models take on the card at the dearest spot (images, trees and people not counted).
 Before and after `far()` (`lanna/index.js`), which draws the long distances of halls and walls in on phones: Hariphunchai 30.9 and 25.1 MB, Phra Singh 29.2 and 25.4, Chedi Luang 30.0 and 31.2 (at another spot; the median there fell from 259k to 178k triangles), Doi Suthep 24.6 and 23.8, Lampang Luang 24.1 and 23.7.
 Not measured: the memory of the whole page at these places, and a real phone.
+`tools/dev/memory/phone-places.cjs` puts the visitor at the gate the way a real arrival does, waits for the veil to lift and says how far from the gate they stand.
+Looked at on such a phone at 10 h, at the gate: every place here but the three evening markets. Repaired by it: at Chiang Mai Gate one arrived inside a shop (and was moved aside), at the springs of Pai a tree stood in the camera's way, the lanterns on the Ping hung 42 cm under their cords.
+On weekdays `sunday-street` does not stand, and whoever comes is put on the plot beside the road: its own spot lies in the lane, among the cars.
+In the markets the grills are solid now; tables were already.

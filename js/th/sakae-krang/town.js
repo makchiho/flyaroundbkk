@@ -132,7 +132,7 @@ export const DECK_UP = 3.1; // over the ground at its ends
 export function bridge(P) {
   const { a, b } = BRIDGE, l = hypot(b[0] - a[0], b[1] - a[1]), t = atan2(b[0] - a[0], b[1] - a[1]) * DEG, N = 19, T = 0.3; // prettier-ignore
   const run = N * T, up = (z) => DECK_UP + 1.1 * (1 - (2 * ((z - run) / (l - 2 * run)) - 1) ** 2); // prettier-ignore
-  P.part('footbridge', { near: 170, close: 0 }, (g) =>
+  P.part('footbridge', { near: 170, close: 0, solid: true }, (g) =>
     g.at(a[0], 0, a[1], t, 1, (g) => {
       const wash = () => g.ink('concrete', 0xc4bcac, { age: 0.6 }), rail = () => g.ink('concrete', 0xe0dacb, { age: 0.5 }); // prettier-ignore
       for (const [z0, way, y0] of [
