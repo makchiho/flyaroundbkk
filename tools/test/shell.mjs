@@ -48,6 +48,7 @@ registerHooks({
 globalThis.location = { search: '' };
 globalThis.matchMedia = () => ({ matches: false });
 globalThis.Worker = class {
+  terminate() {}
   constructor(u) {
     if (/smith|th\/karst-worker/.test(u)) throw 1; // the page does that work itself then
   }

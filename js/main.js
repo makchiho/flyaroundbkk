@@ -123,14 +123,18 @@ async function boot() {
     soil = (s, size, from = 'data/') =>
       Promise.all(
         ['g0', 'g1'].map((g) =>
-          E.loadPhoto(`${from}${g}${s}.webp`, null, size).catch((e) => console.warn(g + s, 'left out:', e.message || e)),
+          E.loadPhoto(`${from}${g}${s}.webp`, null, size).catch((e) => {
+            const none = / 404$/.test(e.message || e);
+            if (!none || !from.endsWith('half/')) console.warn(g + s, 'left out:', e.message || e);
+            return none ? undefined : null; // null: it is there, but could not be had
+          }),
         ),
       ),
     // (a phone gets them made at that size where the country's files hold them: tools/half.py)
     sharp = () =>
       half > 1 && CITY.country
         ? soil('', { step: 64, half: 0 }, CITY.country + 'half/').then((g) =>
-            g[0] && g[1] ? g : soil('', { step: 64, half: 1 }),
+            g[0] !== undefined && g[1] !== undefined ? g : soil('', { step: 64, half: 1 }),
           )
         : soil('', { step: 64, half: half - 1 }),
     [g0, g1 = g0] = GROUND;

@@ -162,8 +162,8 @@ export function terminal(airport) {
     [e, n] = s.toCountry(a.x, a.z);
   return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: (here.get(p.id)?.y0 ?? p.level ?? 0) + (a.y ?? 0) };
 }
-/** how high the zero of a place lies in the scene, null while it does not stand */
-export const zero = (id) => here.get(id)?.y0 ?? null;
+/** how high the zero of a place lies in the scene, null while it does not stand; a market is not there on other days, but its street is */
+export const zero = (id) => here.get(id)?.y0 ?? list.find((p) => p.id === id && p.street)?.level ?? null;
 /** Does everything made by hand round x, z (scene metres) stand by now? Else one would be put down inside it.
  *  far: ask for places whose middle is so many metres away; which: only those */
 export const stands = (x, z, far = 0, which = () => true) =>

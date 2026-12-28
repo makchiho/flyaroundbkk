@@ -31,7 +31,7 @@ solid.add('stage', {
     ...block(3, 30, 1, 1, 3),
     ...block(3, 40, 3, 3, 9),
     ...block(2.3, 50, 0.3, 1, 0.45),
-    ...[4, 70, 0, 2, 2, 1.5, 1.8], // boards 1.5 m over the ground
+    ...[4, 70, 0, 2, 2, 1.3, 1.8], // boards 1.3 m over the ground
   ],
 });
 solid.load(X, Z, 90);
