@@ -264,3 +264,8 @@ The satellite saw the shade of cliffs by the sea as ponds, up to 200 m high on a
 js/land/height.js sorts them out while a tile is made: ponds (kinds 3 and 5, up to 400 points of 39 m, near the sea) beside which the ground falls away, or
 in which it stands 8 m above the water at a quarter of the points. Touching the sea they become sea, else dry land (`dried()` sets the metres to the shore
 anew). 194 along all coasts. Larger ones and those far from the sea are left alone. Test: tools/test/edges.mjs.
+- What the land's worker holds is packed: js/land/tight.js (`tight`, `byte`, `sparse`). Read `t.k`, `t.town`, `whole.d` only through `byte()`; the water's level `t.w` is whole numbers, `surface()` makes metres of them.
+  Who holds what: `WHO=1 node --expose-gc tools/dev/ground/worker-memory.mjs LON,LAT`; who makes rubbish: tools/dev/ground/young.cjs; seconds until the land stands: tools/dev/ground/arrive.cjs.
+- js/th/pads.js is asked for every blade and every dot of the windows: nothing in it may make an object or a list. An outline knows distances only up to `soft`.
+- Wide squares: tools/wide.py makes th/land/ms (computers) and th/half/mg (phones) from th/land/mg; index.json says `slim` when they are there (js/land/sources.js, `thrift`). In the workshop the server's own copy of
+  the index counts: .work/th/land/index.json.
