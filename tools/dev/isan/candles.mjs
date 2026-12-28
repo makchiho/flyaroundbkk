@@ -5,6 +5,7 @@ import * as road from '../../../js/th/ubon-candles/road.js';
 import { standing } from '../../../js/th/index.js';
 import { clock } from '../../../js/play/online/clock.js';
 import { play } from '../../../js/play/index.js';
+import { folk } from '../../../js/th/folk/index.js';
 import { body } from '../../../js/play/walk.js';
 export const show = (i, s) => (
   road.set(clock.time(), s + (i * road.L) / 5),
@@ -21,4 +22,19 @@ export function rope(i) {
   const far = Math.hypot(body.x - x, body.z - z);
   if (far > 3) Object.assign(body, { x, z, yaw: Math.atan2(u - x, -(v - z)) });
   return JSON.stringify([far.toFixed(2), body.mode, body.speed.toFixed(2), play.offer?.en ?? play.offer?.say?.en]);
+}
+/** the wagons jump on by m metres, as after a while in another tab; answers where the player is and what is offered */
+export function jump(m) {
+  if (m) road.set(clock.time(), road.head(clock.time())[0] + m);
+  return JSON.stringify([body.x.toFixed(1), body.z.toFixed(1), play.offer?.say?.en ?? play.offer?.en]);
+}
+/** who of the procession is a person now: here at all, with a shape, drawn as the fine figure; and what the sewing of the shapes takes */
+export function folkNow() {
+  const own = [...(folk.minds ?? [])].filter((p) => String(p.id).startsWith('ubon candles'));
+  return JSON.stringify([
+    own.length,
+    own.filter((p) => p.fit).length,
+    own.filter((p) => p.shown > 0.5).length,
+    folk.stats(),
+  ]);
 }
