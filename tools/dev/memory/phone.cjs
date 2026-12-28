@@ -22,7 +22,7 @@ async function again() {
     await p.addInitScript(
       ([light, last]) => {
         if (sessionStorage.getItem("tried")) return;
-        for (const [k, v] of Object.entries({ tried: 1, "city-up": 1, "city-light": light, "city-step": last })) sessionStorage.setItem(k, v);
+        for (const [k, v] of Object.entries({ tried: 1, "city-up": 1, "city-light": light, "city-when": Date.now(), "city-step": last })) sessionStorage.setItem(k, v);
       },
       [light, last],
     );

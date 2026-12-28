@@ -175,10 +175,10 @@ export const WORDS = {
   retake: ['Take another', 'ถ่ายใหม่'],
   zoom: ['Zoom', 'ซูม'],
   // settings
-  graphics: ['Picture', 'ภาพ'],
+  graphics: ['Quality', 'คุณภาพภาพ'],
   auto: ['Automatic', 'อัตโนมัติ'],
   high: ['High', 'สวยสุด'],
-  middle: ['Medium', 'กลาง'],
+  medium: ['Medium', 'กลาง'],
   low: ['Low, runs faster', 'ต่ำ ลื่นกว่า'],
   calm: ['Steady camera', 'กล้องไม่โคลง'],
   invert: ['Swap up and down when looking', 'สลับบนล่างตอนหันมอง'],

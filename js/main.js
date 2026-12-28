@@ -11,6 +11,7 @@ import { ui } from './ui.js';
 import { SPOTS, MORE, spotted } from './spots.js';
 import './page.js';
 import { Governor } from './govern.js';
+import { quality } from './quality.js';
 import { sheets, waiting, queue, hold, hooks, making, apart, places } from './hooks.js';
 import { fell } from './fell.js';
 import { stayAwake } from './doze.js';
@@ -305,35 +306,48 @@ async function boot() {
       out,
       ...o,
     }),
-    ladder = [1.5, 1.25, 1].filter((k) => k <= Math.max(1, max) + 0.01).map((k) => rung(Math.min(k, max)));
-  ladder.push(
-    ...(phone
-      ? // antialiasing and the last step work at the size that is shown, and are half of a phone's looks into textures: it goes down along with
-        // what is drawn, or the lower rungs would save next to nothing
-        [
-          [0.85, 1, 1.75],
-          [0.8, 0.8, 1.6],
-          [0.75, 0.65, 1.5],
-          [0.66, 0.5, 1.33],
-          [0.58, 0.42, 1.16],
-        ].map(([s, far, o]) => rung(s, far, { out: Math.min(out, o) }))
-      : [
-          rung(0.85),
-          rung(0.85, 0.85, { tier: 1 }),
-          rung(0.75, 0.8, { tier: 1 }),
-          rung(0.66, 0.7, { tier: 1 }),
-          rung(0.6, 0.55, { tier: 0, mirror: false }),
-          rung(0.5, 0.42, { tier: 0, mirror: false }),
-        ]),
-  );
+    // Phones have two to three dots of the screen for each of the page's: the best rungs show every one of them, and nobody is sent below what still
+    // looks like a photograph. Who cannot do sixty pictures a second there gets an even thirty, sharp (js/govern.js), not sixty in a fog
+    dots = Math.min(devicePixelRatio || 1, 3),
+    ladder = phone
+      ? [
+          [2, 1, 3],
+          [1.75, 1, 2.75],
+          [1.5, 1, 2.5],
+          [1.25, 1, 2.25],
+          [1, 1, 2],
+          [0.9, 0.8, 1.8],
+          [0.8, 0.65, 1.6],
+          [0.66, 0.5, 1.4],
+        ]
+          .filter(([s]) => (LIGHT ? s <= 1.5 : s <= Math.max(1, dots)))
+          .map(([s, far, o]) => rung(s, far, { out: Math.min(LIGHT ? out : dots, o) }))
+      : [1.5, 1.25, 1].filter((k) => k <= Math.max(1, max) + 0.01).map((k) => rung(Math.min(k, max)));
+  if (!phone)
+    ladder.push(
+      rung(0.85),
+      rung(0.85, 0.85, { tier: 1 }),
+      rung(0.75, 0.8, { tier: 1 }),
+      rung(0.66, 0.7, { tier: 1 }),
+      rung(0.6, 0.55, { tier: 0, mirror: false }),
+      rung(0.5, 0.42, { tier: 0, mirror: false }),
+    );
   const settle = (i) => {
     const was = E.Q.scale + E.Q.out / 100;
     Object.assign(E.Q, ladder[i]);
     if (E.Q.scale + E.Q.out / 100 !== was) size();
   };
   const start = LIGHT ? ladder.length - (phone ? 3 : 1) : ladder.findIndex((r) => r.scale <= (WIN && !phone ? 0.85 : 1)),
-    gov = new Governor({ rungs: ladder.length, start, apply: settle });
-  settle(start);
+    gov = new Governor({ rungs: ladder.length, start, apply: settle, ...(phone && { eager: !LIGHT, hold: ladder.length - 2 }) }),
+    // what the words of js/quality.js mean here
+    upTo = (scale) => Math.max(0, ladder.findIndex((r) => r.scale <= scale)),
+    WORD = { auto: null, high: 0, medium: upTo(phone ? 1.25 : max > 1 ? 1 : 0.85), low: upTo(phone ? 0.8 : 0.66) };
+  // the best picture was too much a moment ago: not again unasked
+  if (LIGHT && quality.now === 'high') quality.pick('auto');
+  gov.fixed = WORD[quality.now];
+  gov.level = Math.max(start, gov.fixed ?? 0); // the best only once the city stands: loading needs the room
+  settle(gov.level);
+  quality.on((v) => gov.fix(WORD[v]));
   gov.kind = (phone ? 'phone' : 'desk') + (LIGHT ? ' light' : ''); // which ladder, for ?bench
   window.B.gov = gov;
   document.addEventListener('visibilitychange', () => gov.pause(1500));
@@ -410,11 +424,15 @@ async function boot() {
   // A tab opened in the background gets no frames, and many come from a link opened that way: until the city stands a timer
   // stands in for them, so that it is ready, or nearly, when somebody looks.
   let turn = 0,
+    long = false, // the last picture took more than 40 ms
     spent = 0; // milliseconds the loading has really been at work, however long the tab was asleep
   const next = () => {
     const mine = ++turn,
       go = (t) => mine === turn && loop(t);
     if (document.hidden && !shown) setTimeout(() => go(performance.now()), 30);
+    // Where one long picture follows upon the other the browser lets everything else wait for them: a timer of 30 ms took four seconds, and with it
+    // the files that had come, the answers of the workers and the whole game. So what stands in line has its turn first, then the next picture
+    else if (long) setTimeout(() => requestAnimationFrame(go));
     else requestAnimationFrame(go);
   };
   document.addEventListener('visibilitychange', () => !shown && next());
@@ -424,10 +442,14 @@ async function boot() {
     const raw = t - last,
       dt = Math.max(0, Math.min(0.1, raw / 1000)); // never backwards, or the flight turns itself inside out
     last = t;
+    long = raw > 40;
     if (shown && E.Q.jobs > pace && (raised() === 1 || performance.now() - t0 > 240000)) E.Q.jobs = pace;
-    if (E.Q.blind)
+    if (E.Q.blind) {
       gov.pause(1500); // these say nothing about the pace of the machine
-    else if (shown && !document.hidden && E.Q.jobs === pace) gov.frame(raw); // before drawing: a new size wipes the canvas
+      // (a phone changes places with small pictures, for both of them have to fit for a moment, and is quickly sharp again)
+      if (phone && gov.level < start) (gov.go(start), (gov.eager = !LIGHT));
+    }
+    if (!E.Q.blind && shown && !document.hidden && E.Q.jobs === pace) gov.frame(raw); // before drawing: a new size wipes the canvas
     if (shown) {
       page.step(dt);
       tick(dt);
@@ -530,6 +552,7 @@ if (!still)
   });
 const note = (k, v) => {
   try {
+    if (k === 'city-light') sessionStorage.setItem('city-when', Date.now()); // forgotten ten minutes later, see LIGHT
     if (v === null) sessionStorage.removeItem(k);
     else sessionStorage.setItem(k, v);
   } catch {} // some browsers inside other apps keep nothing
