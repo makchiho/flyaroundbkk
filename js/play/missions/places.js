@@ -46,6 +46,7 @@ export default {
   'wongwian-yard': [-4406, -2190, 'field', 240],
   'yaowarat-mid': [-2077.4, -591.7, 'side', 303],
   'likay-soi': [-4020, -946, 'road', 134],
+  'likay-kerb': [-4014.8, -940.6, 'side', 224],
   'likay-fair': [-2472.5, 1040, 'field', 270],
   'likay-stage': [-2509.1, 1038, 'roof', 90],
   'saensaep-win': [1928, 442, 'path', 150],

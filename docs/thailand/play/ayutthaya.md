@@ -7,8 +7,12 @@ not been played.
 | Played | On | How far |
 | --- | --- | --- |
 | Win a Rhyming Contest (side/suphanburi) | both | to the card |
-| Deliver a Letter by Rowing Boat (side/uthaithani) | computer; the last scene on both | to the card |
-| Play a Giant Drum (side/angthong) | by the robot, computer | to the card |
+| Deliver a Letter by Rowing Boat (side/uthaithani) | both | to the card |
+| Play a Giant Drum (side/angthong) | computer | to the card |
+| Boat to Where Two Rivers Meet (side/nakhonsawan) | phone to the card, computer as far as the green water | the mended beginning only on the computer |
+| Drive an Actor to His Show (side/likay) | phone, with running out of time and falling into a canal | to the card |
+| small/: sakaeo, prachinburi, kalasin, nongbualamphu, mukdahan, amnatcharoen, sisaket, ranong | phone | to the card |
+| small/pathumthani | phone | as far as the owner's gate |
 
 | Where, what was done | What was wrong | How bad | Mended, or whose |
 | --- | --- | --- | --- |
@@ -21,3 +25,11 @@ not been played.
 | Every small story, "Hand it over" | On the scooter one can circle round the owner for ever, nothing says that one has to get off | 1 | mended, engine.js: "Stop and get off" |
 | Every scene, phone | Half the small map hung out from under the upper black bar | 2 | mended, play.css |
 | A scene on a deck, right after a jump | The curtain rose before the deck was there: everybody under it | 1 | mended, `settled` in world.js |
+| Two rivers, first scene | Both faces behind reeds two metres high | 1 | mended for every story: where its people stand the grass is trodden down (`tread` in pads.js) |
+| Two rivers, the boat | It lay 60 m out: one had to swim to it | 1 | mended: at the bank, the bow outward |
+| The actor, first scene | They stood on the yellow line, cars and a lorry drove between them and the camera | 1 | mended: on the pavement |
+| The actor, on the scooter | Who sits behind stayed bolt upright while the scooter lay in the bend | 2 | mended for all passengers, folk |
+| Every small story, the last line | Said to the player's back after the scene | 2 | mended: it belongs to the scene |
+| Giant drum, small/nakhonpathom | The drive began with "Turn back" | 2 | mended, places.js |
+| Knocking a street kitchen out of the traffic | An error, and the kitchen stood as if of iron | 2 | mended, vehicles.js |
+| Nine stories begin with a talk in the middle of a road: north/shoe, north/mailbag, east/elephants, end/fog, side/bangkachao, side/chiangrai, side/sukhothai, side/khonkaen, side/sakon | found by counting, not looked at | ? | told to missions |
