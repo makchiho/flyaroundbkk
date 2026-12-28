@@ -270,6 +270,16 @@
   font-size: 19px;
   opacity: 0;
 }
+/* the second key is another thing to do, not the next word */
+.h-ask span + kbd {
+  margin-left: 18px;
+}
+/* in a small window the passing word lies over the street's name: that one waits */
+@media (max-width: 1000px) {
+  #hud:not([data-hand='touch']):has(.h-line.on) > .h-road {
+    opacity: 0;
+  }
+}
 .h-line {
   left: 50%;
   bottom: calc(var(--b) + 64px);
