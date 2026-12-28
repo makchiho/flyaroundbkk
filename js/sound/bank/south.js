@@ -26,7 +26,7 @@ const tape = (sr) => {
 };
 export const south = {
   // the oboe is a part of its own: it rests while somebody speaks
-  'shadow.pi': { loop: true, beat: true, level: -27, ref: 6, reach: 170, sr: 16000, make(sr, r) {
+  'shadow.pi': { loop: true, beat: true, level: -26, ref: 6, reach: 170, sr: 16000, make(sr, r) {
     const [d, put] = tape(sr);
     let at = 0,
       was = null;
@@ -38,7 +38,7 @@ export const south = {
     if (at !== BEATS) throw Error(`the tune has ${at} beats, not ${BEATS}`);
     return d;
   } },
-  'shadow.band': { loop: true, beat: true, level: -23, ref: 6, reach: 170, sr: 24000, make(sr, r) {
+  'shadow.band': { loop: true, beat: true, level: -21, ref: 6, reach: 170, sr: 24000, make(sr, r) {
     const [d, put] = tape(sr);
     for (let bar = 0; bar < BEATS / 4; bar++) {
       const b = bar * 4,
@@ -57,10 +57,10 @@ export const south = {
     return d;
   } },
   // the two clowns by turns: even ones squeak through the nose, odd ones have a voice from the belly and take their time
-  'shadow.clown': { ...VOICE, n: 12, level: -23, make: (sr, r, k) =>
+  'shadow.clown': { ...VOICE, n: 12, level: -20, make: (sr, r, k) =>
     talk(sr, r, k % 2 ? { who: 'man', base: 92, sec: 2.95, mood: 0.6, pace: 0.85, soft: 0.25, polite: 0 } : { who: 'man', base: 212, sec: 2.95, mood: 1, pace: 1.2, soft: 0.05, polite: 0.2 }) }, // prettier-ignore
   // the hermit walks across to a verse, half sung
-  'shadow.hermit': { ...VOICE, n: 3, level: -25, make(sr, r, k) {
+  'shadow.hermit': { ...VOICE, n: 3, level: -22, make(sr, r, k) {
     const notes = [];
     let t = 0.05;
     for (const [i, st] of [[0, 2, 0, -3, 0, 2, 4, 2, 0], [4, 2, 0, 2, 0, -3, 0, -3, -5], [0, 0, 2, 4, 2, 0, 2, 0, -3]][k % 3].entries()) {
@@ -70,5 +70,5 @@ export const south = {
     }
     return sing(sr, r, notes, { who: 'man', soft: 0.35, vibrato: 0.5, turn: 0.6 });
   } },
-  'shadow.giant': { ...VOICE, n: 3, level: -22, make: (sr, r) => talk(sr, r, { who: 'man', base: 70, sec: 2.6, mood: 1, pace: 0.75, soft: 0, polite: 0 }) }, // prettier-ignore
+  'shadow.giant': { ...VOICE, n: 3, level: -20, make: (sr, r) => talk(sr, r, { who: 'man', base: 70, sec: 2.6, mood: 1, pace: 0.75, soft: 0, polite: 0 }) }, // prettier-ignore
 }; // prettier-ignore

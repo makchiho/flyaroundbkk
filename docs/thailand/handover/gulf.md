@@ -22,6 +22,8 @@ Fourteen places by hand; two of them for the evening: `hua-hin-night` and `ampha
 
 Numbers of `node tools/test/place.mjs NAME`; draw calls 4 to 32. All say "all well".
 
+All pins of these places as an iPhone, upright, by the jump from the map: `tools/dev/gulf/pins-phone.cjs` (it says in metres of the place where one stands). Seen: songkhla-pier at six (on the pier, the sun behind the hut), samila, damnoen, maeklong, amphawa, ko-samui, province-93 in the evening; the other places with `tools/dev/memory/phone-places.cjs`, which sets one down on the next street and not at the gate.
+
 ### Files
 - `js/th/market/`: shared by all markets: `goods.js`, `stalls.js` (its `parasol` is the canopy alone, 1 m in radius: give it a pole and a height), `boats.js`, `folk.js`, `smoke.js` smoke, steam and incense in one draw call.
 - `js/th/maeklong/`, `floating-market/` (`water.js`: silt, wakes), `pattaya/`, `hua-hin/` as their first lines say.
@@ -143,6 +145,8 @@ Postcards: `gulf-city-pillar.jpg`, `gulf-pier-sunset.jpg` Songkhla; `gulf-nang-t
 ## Phatthalung: the shadow theatre (`nang-talung`) and the lake (`thale-noi`)
 
 - `nang-talung`: a hut on the green by the road to the cave temple; that one stands there is made up. Show from 19 to 23 h: a round of 120 s (LOOP) that follows the common clock: tree, hermit, two clowns with arm and jaw of their own, giant, the rider on the cloud from the story `south/shadow`. Figures in `puppets.js`, all our own. By day the carver's table and finished hides. The story's point `phatthalung-stage` and the pin of the province lie before the cloth now.
+- Its sound (`js/sound/shadow.js`, `bank/south.js`, times in `js/th/nang-talung/play.js`): band (two goblet drums, a barrel drum, gongs, cymbals) and oboe as two loops of 20 s, six to a round; the oboe rests while somebody speaks. Hermit, two clowns, giant: wordless voices at the moment their mouths move; laughter from the mats. `sound.mjs` holds mouths and voices together. Heard in the page (`tools/dev/sound/live.mjs`), judged by levels and spectrogram, not by ear.
+- The story borrows the cloth: `told` in `play.js`; the shot `['screen', what]` (`stage.js`) films it: `pilot`, `blur`, `land`, `counter`, `low`, `fog`, `dark`. Used by south/shadow, seen upright and wide (`tools/dev/missions/live.cjs story south/shadow PRE --from 6 --to 7`; that page wants a link `~/thai/missions` to the repository).
 - Not done: no voice and no drums are heard; the mats and chairs stay out all day; behind the cloth nobody holds the sticks.
 - `thale-noi`: the long pier of the open map with its hut. Eight buffalo (js/th/animals, `put`) swim a round of their own beside it from 6 to 18.4 h; the first follows the common clock gently, so two players may see them some metres apart. Lilies and egrets are those of `lotus-lake` (two functions exported there). No boat can be hired. The road on stilts over the lake is not built.
 - In `js/th/animals/index.js` one line: the box of a large animal is never lower than a step, or a calf climbs its own back into the sky.

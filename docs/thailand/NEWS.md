@@ -186,3 +186,4 @@
 - `play.js --at lon,lat` subtracted the frame twice: whoever tested on foot outside Bangkok before `32b835a` was in Bangkok. `render.js` now shows hand-made places in every view of a job, not only in the first.
 - `play.enter('drive')` works, `play.jump(E, N, how)` exists, `radio.list` holds only the stations the player has.
 - Weather, trains, passers-by and lights are the same for two players (`tools/test/online-same.mjs`).
+- **A shadow play in a story**: the shot `['screen', what]` really films the cloth in Phatthalung now, and `told` in js/th/nang-talung/play.js says what is on it. The temples' yellow flag with the wheel, in folds: `templeFlag(g)` of js/th/samui/flag.js, for whoever still has the flat one.
