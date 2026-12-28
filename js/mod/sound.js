@@ -64,7 +64,7 @@ import { standing } from '../th/index.js';
 import { Radio } from '../play/radio/index.js';
 import { Under } from '../play/radio/under.js';
 import { Rota } from '../sound/rota.js';
-import { Crash, READY } from '../sound/crash.js';
+import { Crash, READY, held } from '../sound/crash.js';
 import { Tongue } from '../sound/tongue.js';
 import { BIN, came, houses, spot, trees, ways } from '../sound/around.js';
 const { sin, cos, exp, max, min, hypot, random, PI, pow, abs, floor } = Math,
@@ -155,7 +155,12 @@ function listen() {
   game.on('splash', body('splash'));
   game.on('bubbles', () => play('breath.under', { gain: 0.9, bus: 'own', vary: 0.15 }));
   for (const event of ['knock', 'clatter', 'crash', 'struck', 'dodge'])
-    game.on(event, (e) => playing && knocks().hear(event, e, performance.now() / 1000));
+    game.on(event, (e) => {
+      if (!playing) return;
+      // the car only knows the id of whom it has hit
+      const p = e.what === 'person' && [...(game.folk?.awake?.() ?? [])].find((q) => q.id === e.who);
+      knocks().hear(event, p ? { ...e, who: p.who } : e, performance.now() / 1000);
+    });
   // whoever was knocked over is up again and says what they think of it: one at a time
   game.on('grumble', ({ x, y, z, who, mood, secs = 1.6 }) => {
     if (!playing || (cross.now && !cross.now.dead)) return;
@@ -862,7 +867,7 @@ export function update(dt, eye) {
   // the blow of a crash must not wait until it is made
   if (game.mode === 'drive' && (ready -= dt) < 0) {
     ready = 8;
-    for (const name of READY) for (const k of name === 'scrape' ? [0] : [0, 1]) desk.hold(name, k);
+    for (const name in READY) for (let k = held(name, desk.limits().hrtf === 0); k--;) desk.hold(name, k);
   }
   tongue.you = game.story?.run && self();
   const { ui, talk } = game.story?.run ?? {},

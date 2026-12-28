@@ -15,5 +15,9 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small. Everything was measured o
 | 24 vehicles through their own gearboxes (`tools/dev/sound/driven.mjs`, calculated, not in the page) | nothing: 10 to 20 dB between standing and pulling, no clicks in the engines; the two pedal ones show a few steps, which may be the chain | | computed live, there is no loop |
 | Scene at Hua Lamphong, between the lines | the people of the story went on babbling like passers-by, with closed lips, only 4 dB below the story's voice | 2 | mended: js/sound/crowd.js |
 | A story left while a train of it arrives | its noise went on for up to 9 s | 3 | mended: js/mod/sound.js, not yet played |
+| Pickup through stalls, carts, bollards and parked scooters in Siam (the game's own events, 45 s, four times) | the thud and the voice of whoever is hit, clay, cloth and leaves came too late and were dropped | 2 | mended: all are held ready |
+| The same, somebody hit in the middle of a falling stall | not heard, seven other sounds were quicker | 2 | mended: a person always gets through |
+| The same, women | cried out with a man's voice | 2 | mended in the code and the test; in the last drive only men were hit |
+| The same, after all this | nothing: people yelp and jump aside, grumble afterwards; peak -3.8 dB, no clipping | | |
 
-Not played yet: people who are knocked over (sounds are there, the events are not), a row of scooters, all vehicles one by one, a phone after a call, another tab, the silent switch.
+Not played yet: engines in the page one by one, tyres on gravel and grass, a story left while a train of it arrives. A call, a locked phone and a first touch that is refused are only in tools/test/soundstart.mjs, where the browser is made to behave like that. No real phone, no silent switch, and nobody has listened.
