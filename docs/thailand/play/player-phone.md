@@ -14,7 +14,7 @@ Played with `tools/dev/eyes/phone.mjs` (iPhone 14, real touches). How bad: 1 sto
 | Horn | Its sign looks like "sound", and while the sound is off it does nothing | 2 | mended: the first press switches the sound on (js/play/hud/touch.js, test in firsttouch.mjs) |
 | Garage | Nothing says that one may also take a car from the street | 3 | hud |
 | Patong | Chosen as "Beach", one arrives with one's back to the sea | 3 | eyes |
-| In the air | White words without a ground (Map, Dive, Boost) over pale houses | 3 | mended: a dark ground (style.css); not yet looked at |
+| In the air | White words without a ground (Map, Dive, Boost) over pale houses | 3 | mended: a dark ground (style.css); seen |
 | In the air | Map left the flight, and with it the running story | 1 | mended: the map lies over the flight, which hangs still and goes on (js/play/hud/panels.js) |
 | In the air | No menu to be reached | 2 | mended (play.css) |
 | Race the Canal Boat | Tapped within seconds of opening: an error, and Jit, who speaks first, was never there | 1 | mended (js/play/missions/world.js, test "race" in firsttouch.mjs) |
@@ -27,7 +27,9 @@ Played with `tools/dev/eyes/phone.mjs` (iPhone 14, real touches). How bad: 1 sto
 | The first story at the hatch, [picture](player-phone/pa-jaem.jpg) | Pa Jaem fills the picture as the coarse figure of the crowd: on a phone `near()` in js/th/folk/drawn.js never fetches the fine one | 1 | people |
 | Sideways, [picture](player-phone/compass.jpg) | A road's name on two lines pushes "Ratchathewi, Bangkok" onto the compass; the goal's name lies under the pink button | 3 | hud |
 | At the wheel | No handbrake for the thumb | 2 | mended by hud; not yet played |
+| Coming back | Someone who had left in Chinatown or anywhere within 30 km of Siam was not asked whether to go on there | 2 | mended: from 1 km on (js/play/hud/start.js); seen: the words fit, and one stands there again |
+| On foot under a street tree, [picture](player-phone/leaves.jpg) | Leaves hang to the height of a head and cover the hero and half the picture | 2 | eyes |
 
 Played: start screen, Drive, Walk, Fly, map, menu, Settings, garage, Patong, landing, the first story up to the hatch (upright); Drive, crashing, taking a bus from the
-queue, the race up to 240 m before its end (sideways).
-Not played yet: the end of the first story and of the race, Quality, sound, leaving and coming back, another town by car, a beach on foot, two and three fingers at once.
+queue, the race up to 240 m before its end (sideways); menu in flight, Quality, sound on, leaving and coming back (upright).
+Not played yet: the end of the first story and of the race, another town by car, a beach on foot, two and three fingers at once.

@@ -316,6 +316,9 @@ function step(dt) {
       (Math.hypot(p.x - eye.x, p.z - eye.z) < lens ||
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
+    // where a scene is made nobody else stands about: gone with the cut, and back when the player is far (whoever keeps a shop stays in it)
+    p.off_stage = !p.with && !/^(story|shop)/.test(p.id) && people.spares(p.x, p.z) && (filmed || !!p.off_stage);
+    if (p.off_stage) p.thin = 1;
   }
   // their buffers are made when somebody is near for the first time: who only flies never needs them. Whoever is painted (drawn.js), or will be
   // as soon as the figure has come, needs none; the few others (monks, dancers, scarves) take fewer places, on a phone 6 MB instead of 12.

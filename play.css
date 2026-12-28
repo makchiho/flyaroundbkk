@@ -3355,6 +3355,39 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
   left: 14px;
   top: 12px;
 }
+/* come by a friend's link: that and the ways of going about, nothing else */
+#go.invited {
+  display: block;
+}
+#go.invited .cards {
+  display: none;
+}
+#go .invite {
+  width: min(560px, 100%);
+  margin-bottom: 22px;
+}
+#go .invite p {
+  margin: 0 0 14px;
+  font-size: clamp(24px, 3.4vw, 34px);
+  line-height: 1.25;
+}
+#go .invite button {
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 6px;
+  font-size: 21px;
+  font-weight: 500;
+  color: #10151c;
+  background: #fff;
+  text-shadow: none;
+}
+#go .invite button::after {
+  display: none;
+}
+#go .invite button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
 @media (max-width: 680px) {
   #go.pictures {
     transform: none; /* it stays where it is: words that sink after some seconds put a card under the finger that meant "Walk" */
