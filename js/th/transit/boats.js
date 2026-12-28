@@ -6,7 +6,9 @@ import { bollard } from './snacks.js';
 import { RAFT } from '../umphang-rafts/raft.js';
 const DARK = 0x23211f,
   WOOD = 0x8c5a30;
-// Hull through frames [x, half beam at the deck, half beam at the water, height of the deck, depth]; colours from the livery: above the rubbing strake and below
+// where a frame stands at height y: a raked stem has its foot farther back than its head
+const along = ([x, , , d, , rake = 0], y) => x - rake * Math.max(0, Math.min(1, (d - y) / d)) ** 1.4;
+// Hull through frames [x, half beam at the deck, half beam at the water, height of the deck, depth, how far the foot stays behind the head (a raked stem)]; colours from the livery: above the rubbing strake and below
 function hull(
   S,
   F,
@@ -18,10 +20,10 @@ function hull(
   } = {},
 ) {
   const P = (f) => {
-    const [x, b, w, d, k] = f,
+    const [, b, w, d, k] = f,
       m = d - strake * Math.min(1, b / 0.4),
       q = [[b, d], [b * 0.995, m], [b + (w - b) * ((m - 0.05) / m), 0.05], [w * 0.92, -0.12], [w * 0.55, k * 0.8], [0, k]]; // prettier-ignore
-    return q.map(([z, y]) => [x, y, z]);
+    return q.map(([z, y]) => [along(f, y), y, z]);
   };
   const R = F.map(P),
     row = (i, ink) => {
@@ -48,7 +50,8 @@ const deck = (S, F, y, ink, inset = 0.05) => {
     const [a, b] = [F[i], F[i + 1]],
       p = Math.max(0.01, beam(a, y) - inset),
       q = Math.max(0.01, beam(b, y) - inset);
-    S.face([[a[0], y, p], [b[0], y, q], [b[0], y, -q], [a[0], y, -p]], [[a[0], p], [b[0], q], [b[0], -q], [a[0], -p]]); // prettier-ignore
+    const [u, v] = [along(a, y), along(b, y)];
+    S.face([[u, y, p], [v, y, q], [v, y, -q], [u, y, -p]], [[u, p], [v, q], [v, -q], [u, -p]]); // prettier-ignore
   }
 };
 // roof on posts: a slightly arched sheet with a hem of cloth
@@ -466,14 +469,14 @@ function motor(S, lod) {
 // A long-tail: a slim wooden hull with a high stem, cloth over the benches, and at the stern the motor of a car on a pole, with its long shaft in the water
 function tail(lod) {
   const S = new Shape(),
-    F = [[-5.6, 0.72, 0.6, 0.72, -0.12], [-4, 0.92, 0.76, 0.64, -0.24], [0, 1, 0.82, 0.62, -0.28], [3, 0.86, 0.66, 0.74, -0.24], [4.9, 0.46, 0.3, 1.1, -0.14], [6.1, 0.1, 0.05, 1.62, -0.04]]; // prettier-ignore
+    F = [[-5.6, 0.72, 0.6, 0.72, -0.12], [-4, 0.92, 0.76, 0.64, -0.24], [0, 1, 0.82, 0.62, -0.28], [3, 0.86, 0.66, 0.74, -0.24], [4.9, 0.46, 0.3, 1.1, -0.14, 0.35], [6.1, 0.1, 0.05, 1.62, -0.04, 1.3]]; // prettier-ignore
   hull(S, F, { strake: 0.14, bottom: [K.wood, 0x5a3a24], side: [K.wood, WOOD], band: [K.paint, 0xffffff, { slot: 1 }] });
   deck(S, F, 0.16, [K.wood, 0x9a7448], 0.08);
   // sides seen from within
   S.ink(K.wood, 0x9a6b3e);
-  for (const s of [1, -1]) for (let i = 0; i + 1 < F.length; i++) { const a = F[i], b = F[i + 1], q = [[a[0], 0.16, s * Math.max(0.01, beam(a, 0.16) - 0.06)], [b[0], 0.16, s * Math.max(0.01, beam(b, 0.16) - 0.06)], [b[0], b[3], s * Math.max(0.01, b[1] - 0.03)], [a[0], a[3], s * (a[1] - 0.03)]]; S.face(s > 0 ? q.reverse() : q); } // prettier-ignore
+  for (const s of [1, -1]) for (let i = 0; i + 1 < F.length; i++) { const a = F[i], b = F[i + 1], q = [[along(a, 0.16), 0.16, s * Math.max(0.01, beam(a, 0.16) - 0.06)], [along(b, 0.16), 0.16, s * Math.max(0.01, beam(b, 0.16) - 0.06)], [b[0], b[3], s * Math.max(0.01, b[1] - 0.03)], [a[0], a[3], s * (a[1] - 0.03)]]; S.face(s > 0 ? q.reverse() : q); } // prettier-ignore
   // the stem goes on upwards, with cloths tied round it for luck
-  S.ink(K.wood, 0x6e4526).pipe([[5.3, 0.1, 0], [5.55, 0.85, 0], [6.1, 1.5, 0], [6.75, 2.1, 0], [7.05, 2.6, 0]], 0.075, lod ? 4 : 7); // prettier-ignore
+  S.ink(K.wood, 0x6e4526).pipe([[4.92, 0.1, 0], [5.3, 0.45, 0], [5.68, 0.9, 0], [6.1, 1.5, 0], [6.75, 2.1, 0], [7.05, 2.6, 0]], 0.075, lod ? 4 : 7); // prettier-ignore
   [0xd8433b, 0xf0c23a, 0x2f8f5b].forEach((c, i) => S.ink(K.curtain, c).rod([6.28 + i * 0.14, 1.66 + i * 0.13, 0], [6.4 + i * 0.14, 1.77 + i * 0.13, 0], 0.13, { n: lod ? 5 : 8 })); // prettier-ignore
   awning(S, -3.5, 2.9, 0.98, 2.12, 0.16, [K.curtain, 0xffffff, { slot: 2 }], { posts: 2.1, floor: 0.6, hem: 0.1, post: [K.wood, 0x7a5030], n: lod ? 4 : 6 }); // prettier-ignore
   // the motor on its pole: shaft and propeller behind, the bar one steers with before it
@@ -496,7 +499,7 @@ function tail(lod) {
     if (!lod) for (const x of [-2.4, -0.4, 1.6]) S.ink(K.curtain, 0xe2711d).box(x, 1.98, -0.5, x + 0.5, 2.06, 0.5); // prettier-ignore
     S.ink(K.gear, 0xb79a5f).wheel(4.1, 0.24, 0, 0.14, 0.24, { n: 9, hub: 0.1 });
   }
-  wake(S, 5.6, 0.9);
+  wake(S, 4.8, 0.9);
   return S;
 }
 // A pontoon with its roof: where the boats lie. z towards the land; the boat lies at z = 0

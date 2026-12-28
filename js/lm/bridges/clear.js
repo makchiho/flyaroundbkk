@@ -1,4 +1,5 @@
 // Outlines (plan metres, east and north) whose generated buildings and trees make way for the models here. Read by the workers: numbers only.
+import bangpu from '../bangpu/clear.js';
 export default [
   // Ananta Samakhom Hall and its park; the trees along the ring road stay
   [
@@ -335,7 +336,8 @@ export function arched(x, y, h, c) {
 export function arch(L, ox = 0, oy = 0) {
   for (let i = 0; i < L.x.length; i++) L.h[i] = arched(L.x[i] + ox, L.y[i] + oy, L.h[i], L.c);
 }
-const Z = Object.entries(decks).map(([name, P]) => {
+// the map has the pier of Bang Pu as a road on tall legs: js/th/bang-pu brings its own
+const Z = [...Object.entries(decks), ['sukta', bangpu[0]]].map(([name, P]) => {
   const X = P.map((p) => p[0]),
     Y = P.map((p) => p[1]);
   return { name, P, x0: Math.min(...X), x1: Math.max(...X), y0: Math.min(...Y), y1: Math.max(...Y) };

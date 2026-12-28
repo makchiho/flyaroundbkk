@@ -1,6 +1,7 @@
 // The carving of a gable, as one composition: a wheel in the middle, and tendrils that grow out of it until they fill the outline.
 // Every tendril is a spiral that starts where it touches the one it springs from. Gilt ribbons with a ridge, laid on a ground of lacquer.
-const { sin, cos, PI, hypot, max, min, atan2 } = Math;
+import { hypot } from './root.js';
+const { sin, cos, PI, max, min, atan2 } = Math;
 const packs = new Map();
 // circles that fill one half of a gable, the largest first: [x, y, r, the one it grows from]. P: the outline from the ridge down, [x, y]
 function pack(P, foot, tall, most) {
@@ -19,14 +20,20 @@ function pack(P, foot, tall, most) {
   if (packs.has(key)) return packs.get(key);
   // the wheel sits a little under the middle, where the gable is still wide
   const y0 = foot + tall * 0.34, C = [[0, y0, min(tall * 0.17, free(0, y0) * 0.6), -1]]; // prettier-ignore
-  const n = 44;
+  // how large a circle has room at each of 44 times 43 spots; every circle that is laid takes some of it
+  const n = 44, room = new Float64Array(n * (n - 1)); // prettier-ignore
+  for (let j = 1, k = 0; j < n; j++)
+    for (let i = 1; i <= n; i++) {
+      const x = (half * i) / n;
+      room[k++] = min(tall * 0.165, free(x, foot + (tall * j) / n) - gap * 2, x - gap);
+    }
   while (C.length <= most) {
+    const [cx, cy, cr] = C[C.length - 1];
     let best = null;
-    for (let j = 1; j < n; j++)
-      for (let i = 1; i <= n; i++) {
-        const x = (half * i) / n, y = foot + (tall * j) / n; // prettier-ignore
-        let r = min(tall * 0.165, free(x, y) - gap * 2, x - gap);
-        for (const c of C) if (r > 0) r = min(r, hypot(x - c[0], y - c[1]) - c[2] - gap);
+    for (let j = 1, k = 0; j < n; j++)
+      for (let i = 1; i <= n; i++, k++) {
+        if (room[k] <= tall * 0.022) continue;
+        const x = (half * i) / n, y = foot + (tall * j) / n, r = (room[k] = min(room[k], hypot(x - cx, y - cy) - cr - gap)); // prettier-ignore
         if (r > tall * 0.022 && (!best || r > best[2] * 1.02)) best = [x, y, r];
       }
     if (!best) break;

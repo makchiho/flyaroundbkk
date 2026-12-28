@@ -34,8 +34,8 @@ export function build(P) {
   // ---- the pit: walls of earth cut straight, the bed of rock, the way round it ----
   P.part('pit', { near: 90, close: 16 }, (g) => {
     const n = g.close ? [84, 44] : g.fine ? [42, 22] : [12, 6];
-    g.ink('sandstone', 0x9c6a4e, { age: 0.55 }).sheet((u, v) => { const x = (u - 0.5) * 2 * RX, z = (0.5 - v) * 2 * RZ; return [x, -1 + bed(x, z), z]; }, ...n, { U: (u, v) => [u * 2 * RX, v * 2 * RZ] }); // prettier-ignore
-    const wall = (a, b) => g.ink('sandstone', 0x8a5236, { age: 0.7 }).quad([a[0], -1.05, a[1]], [b[0], -1.05, b[1]], [b[0], 0.1, b[1]], [a[0], 0.1, a[1]]); // prettier-ignore
+    g.ink('mud', 0x9c6a4e, { age: 0.55 }).sheet((u, v) => { const x = (u - 0.5) * 2 * RX, z = (0.5 - v) * 2 * RZ; return [x, -1 + bed(x, z), z]; }, ...n, { U: (u, v) => [u * 2 * RX, v * 2 * RZ] }); // prettier-ignore
+    const wall = (a, b) => g.ink('mud', 0x8a5236, { age: 0.7 }).quad([a[0], -1.05, a[1]], [b[0], -1.05, b[1]], [b[0], 0.1, b[1]], [a[0], 0.1, a[1]]); // prettier-ignore
     const [X, Z] = [RX - 0.03, RZ - 0.03]; // a finger's breadth before the concrete of the boards
     wall([-X, -Z], [X, -Z]);
     wall([X, Z], [-X, Z]);
@@ -85,7 +85,7 @@ export function build(P) {
   // the piece that was missing lies where it belongs, a little lighter than the rest: it was in a shoe box, not in the rock
   P.part('bone 207', { near: 40, close: 10 }, (g) => {
     const y = -1 + bed(...LAST) + 0.14;
-    g.ink('sandstone', 0xa08c74, { age: 0.2 }).tube([[LAST[0] - 0.11, y, LAST[1] - 0.015, 0.108], [LAST[0], y, LAST[1], 0.17], [LAST[0] + 0.08, y, LAST[1] + 0.01, 0.185], [LAST[0] + 0.15, y, LAST[1] + 0.02, 0.12]], g.sides(12, 5), { caps: true }); // prettier-ignore
+    g.ink('concrete', 0xa08c74, { age: 0.2 }).tube([[LAST[0] - 0.11, y, LAST[1] - 0.015, 0.108], [LAST[0], y, LAST[1], 0.17], [LAST[0] + 0.08, y, LAST[1] + 0.01, 0.185], [LAST[0] + 0.15, y, LAST[1] + 0.02, 0.12]], g.sides(12, 5), { caps: true }); // prettier-ignore
   });
   // ---- tools, numbers, a table ----
   P.part('work', { near: 40, close: 12, solid: false }, (g) => {

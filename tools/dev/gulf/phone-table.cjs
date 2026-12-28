@@ -1,6 +1,6 @@
 // NODE_PATH=$(npm root -g) node tools/dev/gulf/phone-table.cjs URL OUT id[@hour] ... : what places made by hand cost a phone (iPhone 14, emulated).
 // The page opens a kilometre away on foot, then jumps to the place's gate as a visitor does. One line each: seconds until the place stands and until its work is
-// done, triangles and draw calls of a frame at the gate (all passes; the largest of 12), MB on the card (buffers, textures, targets, as handed to WebGL),
+// done, triangles and draw calls of a frame at the gate (all passes; the middle of 40 frames, and the largest), MB on the card (buffers, textures, targets, as handed to WebGL),
 // the page's process. Pictures: OUT-id.png. LOOK=1: also the largest of eight directions. URL best the packed page (node tools/build.mjs --link).
 const { chromium, devices } = require('playwright'),
   fs = require('node:fs'),
@@ -80,14 +80,15 @@ const books = () => {
       }
       const done = s() - 2.5;
       await p.waitForTimeout(6000);
-      const cost = () => p.evaluate(async () => { let a = 0, b = 0; for (let i = 0; i < 12; i++) { await new Promise((r) => requestAnimationFrame(r)); const { stat } = window.B.E; a = Math.max(a, stat.tris); b = Math.max(b, stat.calls); } return [a, b]; }); // prettier-ignore
+      // the middle of forty frames and the dearest: shadow maps and mirrors are not drawn anew in every one
+      const cost = () => p.evaluate(async () => { const A = [], B = []; for (let i = 0; i < 40; i++) { await new Promise((r) => requestAnimationFrame(r)); const { stat } = window.B.E; A.push(stat.tris); B.push(stat.calls); } const f = (l) => (l.sort((a, b) => a - b), [l[20], l[39]]); return [f(A), f(B)]; }); // prettier-ignore
       const [tris, calls] = await cost(),
         card = await p.evaluate(() => window.__card);
       const at = await p.evaluate(() => { const { play, O } = window.B.mods.play; return [play.me.x + O.x, -(play.me.z + O.z)]; }); // prettier-ignore
       await p.screenshot({ path: `${out}-${id}${hour == 10 ? '' : '-' + hour}.png`, timeout: 240e3 });
       const procs = (await cdp.send('SystemInfo.getProcessInfo')).processInfo.filter((r) => r.type === 'renderer').map((r) => +(/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${r.id}/status`, 'utf8'))?.[1] || 0) / 1024); // prettier-ignore
       const mb = (n) => (n / 1048576).toFixed(0);
-      console.log(`| ${q} | ${stands.toFixed(0)} s | ${done.toFixed(0)} s | ${(tris / 1e3).toFixed(0)}k | ${calls} | ${mb(card.buffers + card.textures + card.targets)} = ${mb(card.buffers)} + ${mb(card.textures)} + ${mb(card.targets)} MB | ${Math.max(...procs).toFixed(0)} MB |${Math.hypot(at[0] - E, at[1] - N) > 4 ? ' NOT AT THE GATE' : ''} ${[...wrong].join(' / ')}`); // prettier-ignore
+      console.log(`| ${q} | ${stands.toFixed(0)} s | ${done.toFixed(0)} s | ${(tris[0] / 1e3).toFixed(0)}k, ${(tris[1] / 1e3).toFixed(0)}k | ${calls.join(', ')} | ${mb(card.buffers + card.textures + card.targets)} = ${mb(card.buffers)} + ${mb(card.textures)} + ${mb(card.targets)} MB | ${Math.max(...procs).toFixed(0)} MB |${Math.hypot(at[0] - E, at[1] - N) > 4 ? ' NOT AT THE GATE' : ''} ${[...wrong].join(' / ')}`); // prettier-ignore
     } catch (e) {
       console.log(`| ${q} | FAIL ${e.message.slice(0, 200).replace(/\n/g, ' ')} |`);
     }

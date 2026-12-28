@@ -14,6 +14,7 @@ import STAIRS from './stairs.js';
 import { grab } from '../data.js';
 import * as THREE from 'three';
 import { scrap } from '../row.js';
+import { measure, sparing } from '../stretch.js';
 import earcut from '../../lib/earcut.js';
 import { CITY } from '../city.js';
 import { FIRST, G, mat, here, scene, Q, S as SPAN, GX, GY, frugal, thin } from '../engine.js';
@@ -51,6 +52,12 @@ const open = (a, k = 1 / 20) => {
   for (let i = 0; i < a.length; i += 2) o[i / 2] = [(x += a[i]) * k, (y += a[i + 1]) * k];
   return o;
 };
+// Things of the survey that leave no way through where people walk: kind, where it stands and where it goes, plan metres. tools/dev/hero/pockets.cjs finds them
+const MOVED = [
+  // the signal at the corner of Henri Dunant Road stood between a pillar of the Skytrain and the railing at the kerb. Behind the pillar nobody
+  // walks into it, and its arm still reaches over the road
+  ['signal', 537.65, 71.85, 537.15, 74.4],
+];
 export const ready = (
   CITY.siam
     ? grab(new URL('data/hero-ground.json', document.baseURI)).then((r) => (r.ok ? r.json() : null))
@@ -78,6 +85,10 @@ export const ready = (
         o = (D.props[k] = []);
       for (let i = 0; i < a.length; i += 4)
         o.push({ x: a[i] / 20, y: a[i + 1] / 20, a: (a[i + 2] * Math.PI) / 180, v: a[i + 3] });
+    }
+    for (const [k, x, y, u, v] of MOVED) {
+      const p = D.props[k]?.find((p) => Math.hypot(p.x - x, p.y - y) < 0.3);
+      if (p) ((p.x = u), (p.y = v));
     }
     D.rail = D.rail.flatMap((l) => openRail(l, D.props.shelter || []));
     // parked cars: x, y, heading; one in five is a pickup
@@ -211,6 +222,8 @@ class Sheet {
     g.setIndex(new THREE.BufferAttribute(new Uint32Array(this.i), 1));
     g.boundingSphere = SPHERE;
     const m = new THREE.Mesh(g, mat(vs, COMMON + fs, u, o));
+    measure(g);
+    sparing(m);
     m.matrixAutoUpdate = false;
     m.renderOrder = order;
     scene.add(ashore(here(m))); // flat ground: the river shows the city from below
@@ -431,6 +444,8 @@ class Marks {
         polygonOffsetUnits: -4,
       }),
     );
+    measure(g);
+    sparing(m);
     m.matrixAutoUpdate = false;
     m.renderOrder = -4.4;
     scene.add(ashore(here(m)));
@@ -971,8 +986,11 @@ export async function init({ still }) {
   later(() => {
     const pxl = v(0.001);
     const m = M.mesh({ ...lampUniforms, tMark: v(letters), uPxl: pxl });
-    m.onBeforeRender = (r, sc, cam) =>
-      (pxl.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (r.getRenderTarget()?.height || innerHeight));
+    const cut = m.onBeforeRender;
+    m.onBeforeRender = (r, sc, cam, g, stuff) => {
+      cut.call(m, r, sc, cam, g, stuff);
+      pxl.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (r.getRenderTarget()?.height || innerHeight);
+    };
     meshes.push(m);
     const P = G.uHeroP.value;
     let a = 1e9,
