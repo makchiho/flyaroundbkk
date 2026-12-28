@@ -51,7 +51,7 @@ export function build(P) {
   P.copies('bay', { near: 50, far: 260, solid: true }, bay, BAYS.map(({ z, s }) => [X + s * 2.85, 0, z, s * 90])); // prettier-ignore
   // ---- piers: concrete, pointed against the current ----
   P.copies('pier', { near: 60, far: 2600, solid: true }, pier, SPANS.slice(1).map(({ z }) => [X, -0.75, z, 0])); // prettier-ignore
-  P.part('bridgeheads', { near: 160 }, (g) => {
+  P.part('bridgeheads', { near: 160, close: 0 }, (g) => {
     for (const [z, s] of [
       [TOWN, 1],
       [FAR, -1],

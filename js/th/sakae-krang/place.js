@@ -6,7 +6,7 @@ export const place = {
   lat: 15.383841,
   yaw: 0,
   level: 20.7, // the ground of the temple; the river lies 4.6 m lower
-  arrive: { of: 'sakae-krang', x: 60.4, z: 121, y: -3.9, yaw: -75 }, // where a visitor stands first, and which way they look: on one of the rafts, the river to the left
+  arrive: { of: 'sakae-krang', x: -14.45, z: 89.15, y: 4.2, yaw: 126 }, // where a visitor stands first, and which way they look: on the footbridge, both rows of rafts before them
   reach: 1600,
   // prettier-ignore
   pads: [
