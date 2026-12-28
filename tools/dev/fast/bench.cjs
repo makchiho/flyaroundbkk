@@ -5,7 +5,8 @@
 // for the table.
 // The version that is online (branch main) knows no feet and no car: there --only bangkok,fly. Over Bangkok both fly 110 m high.
 // This machine has no graphics card, so nothing is drawn once the page is open: every order to draw is counted and dropped. What is left is the page's own
-// work, scripts and what they hand to the card. frame: milliseconds of all that runs in a frame's callbacks, middle, slowest hundredth, slowest;
+// work, scripts and what they hand to the card. Triangles, calls and stretches (pieces of one call, WEBGL_multi_draw) are counted at the card's door:
+// E.stat.tris counts whole shapes also where only the stretches in sight are drawn (js/stretch.js). frame: milliseconds of all that runs in a frame's callbacks, middle, slowest hundredth, slowest;
 // Whether water is in sight is asked of the card, which says no here: reflections are not in these numbers (none of the ways runs along water).
 // over 50: tasks longer than that, anywhere on the page's thread, and the longest. Triangles in millions and calls: middle and most of a frame.
 const fs = require('fs'),
@@ -27,29 +28,43 @@ const at = (L, q) => (L.length ? L[Math.min(L.length - 1, Math.floor(L.length * 
 
 // in the page, before anything else
 const before = () => {
-  const R = (window.__fast = { on: false, still: false, frames: [], long: [], steer: null, dropped: 0 });
+  const R = (window.__fast = { on: false, still: false, frames: [], long: [], steer: null, tris: 0, calls: 0, bits: 0 });
+  const count = (n, mode, times = 1) => {
+    R.tris += (mode === 4 ? n / 3 : mode === 5 || mode === 6 ? n - 2 : 0) * times;
+    R.calls++;
+  };
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (f) =>
     raf((t) => {
       const last = R.frames.at(-1);
       if (R.on && last?.t !== t) R.steer?.(t); // whoever holds the wheel is not counted
+      if (R.on && last?.t !== t) R.tris = R.calls = R.bits = 0;
       const a = performance.now();
       f(t);
       if (!R.on) return;
       const ms = performance.now() - a,
-        s = window.B?.stat ?? window.B?.E?.stat ?? {};
-      if (last?.t === t) ((last.ms += ms), (last.tris = s.tris), (last.calls = s.calls));
-      else R.frames.push({ t, at: a, ms, tris: s.tris, calls: s.calls });
+        { tris, calls, bits } = R;
+      if (last?.t === t) Object.assign(last, { ms: last.ms + ms, tris, calls, bits });
+      else R.frames.push({ t, at: a, ms, tris, calls, bits });
     });
   new PerformanceObserver((l) => {
     for (const e of l.getEntries()) if (R.on) R.long.push([e.startTime, e.duration]);
   }).observe({ type: 'longtask', buffered: false });
   const G = WebGL2RenderingContext.prototype;
-  for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) {
-    const was = G[n];
+  // which argument is the number of corners, and which the number of copies
+  const DRAW = {
+    drawElements: [1],
+    drawArrays: [2],
+    drawElementsInstanced: [1, 4],
+    drawArraysInstanced: [2, 3],
+    drawRangeElements: [3],
+  };
+  for (const n in DRAW) {
+    const was = G[n],
+      [c, i] = DRAW[n];
     G[n] = function (...a) {
-      if (R.still) R.dropped++;
-      else was.apply(this, a);
+      count(a[c], a[0], i ? a[i] : 1);
+      if (!R.still) was.apply(this, a);
     };
   }
   const ext = G.getExtension;
@@ -58,16 +73,20 @@ const before = () => {
     if (n === 'WEBGL_multi_draw' && x && !x.__fast) {
       const P = Object.getPrototypeOf(x);
       if (!P.__fast)
-        for (const k of [
-          'multiDrawArraysWEBGL',
-          'multiDrawElementsWEBGL',
-          'multiDrawArraysInstancedWEBGL',
-          'multiDrawElementsInstancedWEBGL',
+        // corners and copies are lists there, each with where it begins; and how many entries
+        for (const [k, c, i, n] of [
+          ['multiDrawArraysWEBGL', 3, 0, 5],
+          ['multiDrawElementsWEBGL', 1, 0, 6],
+          ['multiDrawArraysInstancedWEBGL', 3, 5, 7],
+          ['multiDrawElementsInstancedWEBGL', 1, 6, 8],
         ]) {
           const was = P[k];
           P[k] = function (...a) {
-            if (R.still) R.dropped++;
-            else was.apply(this, a);
+            const one = R.calls + 1;
+            for (let q = 0; q < a[n]; q++) count(a[c][a[c + 1] + q], a[0], i ? a[i][a[i + 1] + q] : 1);
+            R.calls = one;
+            R.bits += a[n];
+            if (!R.still) was.apply(this, a);
           };
         }
       P.__fast = true;
@@ -285,10 +304,11 @@ function told(profile, from, to, most) {
         const ms = up(r.frames.map((f) => f.ms)),
           T = up(r.frames.map((f) => f.tris || 0)),
           K = up(r.frames.map((f) => f.calls || 0)),
+          B = up(r.frames.map((f) => f.bits || 0)),
           L = r.long.filter((q) => q[1] >= 50);
-        Object.assign(row, { frames: ms.length, mid: +at(ms, 0.5).toFixed(1), slow: +at(ms, 0.99).toFixed(1), worst: +at(ms, 1).toFixed(0), long: L.length, longest: Math.round(Math.max(0, ...L.map((q) => q[1]))), tris: [at(T, 0.5), at(T, 1)].map((v) => +(v / 1e6).toFixed(2)), calls: [at(K, 0.5), at(K, 1)], wrong: [...new Set(wrong.splice(0))].slice(0, 5) }); // prettier-ignore
+        Object.assign(row, { frames: ms.length, mid: +at(ms, 0.5).toFixed(1), slow: +at(ms, 0.99).toFixed(1), worst: +at(ms, 1).toFixed(0), long: L.length, longest: Math.round(Math.max(0, ...L.map((q) => q[1]))), tris: [at(T, 0.5), at(T, 1)].map((v) => +(v / 1e6).toFixed(2)), calls: [at(K, 0.5), at(K, 1)], bits: [at(B, 0.5), at(B, 1)], wrong: [...new Set(wrong.splice(0))].slice(0, 5) }); // prettier-ignore
         rows.push(row);
-        console.log(`${kindOf.padEnd(6)}${place.padEnd(11)}${kind.padEnd(6)} frame ${row.mid} / ${row.slow} / ${row.worst} ms, over 50: ${row.long} (longest ${row.longest}), ${row.tris.join(' / ')} M, ${row.calls.join(' / ')} calls; ${row.way} m in ${row.frames} frames, set down again ${row.back}${row.mode === { walk: 'foot', drive: 'drive', fly: 'fly' }[kind] ? '' : ', NOT ' + kind + ' but ' + row.mode}${row.wrong.length ? '\n   ' + row.wrong.join('\n   ') : ''}`); // prettier-ignore
+        console.log(`${kindOf.padEnd(6)}${place.padEnd(11)}${kind.padEnd(6)} frame ${row.mid} / ${row.slow} / ${row.worst} ms, over 50: ${row.long} (longest ${row.longest}), ${row.tris.join(' / ')} M, ${row.calls.join(' / ')} calls, ${row.bits.join(' / ')} stretches; ${row.way} m in ${row.frames} frames, set down again ${row.back}${row.mode === { walk: 'foot', drive: 'drive', fly: 'fly' }[kind] ? '' : ', NOT ' + kind + ' but ' + row.mode}${row.wrong.length ? '\n   ' + row.wrong.join('\n   ') : ''}`); // prettier-ignore
         if (NAMES) {
           const { profile } = await cdp.send('Profiler.stop');
           const mark = profile.nodes.filter((n) => n.callFrame.functionName === '__mark').map((n) => n.id);
