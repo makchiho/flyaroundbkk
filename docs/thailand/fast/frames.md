@@ -59,4 +59,4 @@ loading screen is gone. MB: the most the page's process held in those 30 s; walk
 | flying: M triangles, calls, MB | 2.07, 393, 1061 | 1.95, 320, 1166 | 1.35, 308, 1087 |
 
 The live version has no walking and no driving. No graphics card and an imitated phone: this answers "slower or faster than the live one", not "how many
-frames a second". The driving runs of n were made half an hour after the others, with the bench repaired for it.
+frames a second". The driving and flying runs of n were made half an hour after the others, with the bench repaired for it.
