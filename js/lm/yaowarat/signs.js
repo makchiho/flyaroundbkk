@@ -8,6 +8,7 @@ import { service } from '../../mod/cables.js';
 import { houses, dice, along, facade, KEY, LENGTH } from './road.js';
 import { glyph, letters, MARGIN, uv } from './glyphs.js';
 import { FIRM, TRADE, LUCK } from './words.js';
+import { theirs } from '../../th/roadside/stead.js';
 import { STYLE, SHAPE, panelMat, panelShade, textMat } from './signmat.js';
 
 const PI = Math.PI;
@@ -90,16 +91,29 @@ export function word(F, t, kind, u, v, w, h) {
 // o: { x, y, h (foot), a, w, H, d, style, shape, look: [panel, letters, tube, tube], both, seed, mode, art(F, w, H, r) }
 export function sign(o) {
   const { x, y, h, a, w, H, d = 0.28, style, shape = 'rect', look, seed } = o,
-    [bg, face, c1 = face, c2 = face] = look;
+    [bg, face, c1 = face, c2 = face] = look,
+    from = [panels.length, texts.length];
   if (!o.bare) panel(x, y, h, a, w, H, d, style, shape, bg, c1, c2, seed);
   for (let i = 0; i < (o.both ? 2 : 1); i++)
     o.art({ x, y, h: h + H / 2, a: a + i * PI, off: d / 2 + (style === 'gilt' || style === 'open' ? 0.05 : 0.025), style: STYLE[style], face, line: c1, seed, mode: o.mode }, w, H); // prettier-ignore
+  if (o.of) carried.push({ of: o.of, from, to: [panels.length, texts.length] });
   const A = lin(style === 'box' ? bg : c1),
     B = lin(style === 'box' ? bg : c2),
     C = lin(bg),
     q = Math.min(w * H, 40) * (style === 'box' ? 0.95 : style === 'gilt' ? 0.35 : 0.6) * (o.both ? 1.3 : 1);
   lights.push([x, y, h + H / 2, ...A.map((v, i) => (v * 0.5 + B[i] * 0.3 + C[i] * 0.3) * q)]);
 }
+// The signs that stand on a stall go when a car takes the stall away, and come back with it (js/th/roadside/sets.js)
+const carried = []; // of: [east, north] of the stall; from, to: its panels and its letters
+theirs.with.push((name, x, z, off) => {
+  if (name !== 'yw-ice') return;
+  for (const c of carried)
+    if (Math.abs(c.of[0] - x) + Math.abs(c.of[1] + z) < 0.3)
+      lists.forEach((l, k) => {
+        for (let i = c.from[k]; i < c.to[k]; i += l.stride) l.rows[i + 1] += off ? -1000 : 1000;
+        l.at = null;
+      });
+});
 // arms that carry an upright sign, and a stay to its head
 function arms(x, y, h, a, gap, w, H) {
   const u = [Math.cos(a), Math.sin(a)],

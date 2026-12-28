@@ -3,6 +3,7 @@
 //   pile.js      draws them all                    signs.js   signs with words of their own         signals.js            traffic lights
 //   stalls.js    the stands as places to use       solids.js  what one runs into                    sheet.js, prints.js   all that is printed
 //   fumes.js     smoke and steam,  glow.js light on the ground   stead.js   for the furniture of Bangkok's hand-made districts
+//   loose.js     what a car knocks over    weights.js  what gives way, and its weight    tumble.js  how it tumbles
 //   siam.js      the pavements of Rama I Road, set by hand
 import { cells, S, Q, alt, hour } from '../../engine.js';
 import { hooks, later, sooner, awaited, unseen } from '../../hooks.js';
@@ -27,10 +28,12 @@ import { collect } from './collect.js';
 import { KINDS, PAVE, TOWN } from './catalog.js';
 import { now } from '../../mod/weather.js';
 import { lift } from './solids.js';
+import * as loose from './loose.js';
 const { ROW } = pile,
   gone = [0, 0], // how far the scene has been moved, metres
   REACH = () => (Q.slim ? 420 : 900), // metres from the edge of a cell at which it is furnished
   waiting = new Map(), // key -> [cell, D], cells that have come and are still far away
+  around = new Map(), // key -> { cars }, the streets of Bangkok's cells
   done = new Map(); // key -> { ends: the last poles of its lines }, cells that are furnished or being so
 let ready = false,
   wanted = true, // a cell near the eye still waits
@@ -49,8 +52,12 @@ const weigh = (o) =>
 
 export function init() {
   hooks.roadside = pile.stands; // (x, z) -> is all there that stands along the road at x, z?
-  hooks.cell.push((cell, D) => (cell.wild || D.g) && waiting.set(cell.key, [cell, D]));
+  hooks.cell.push((cell, D) => {
+    if (cell.wild || D.g) waiting.set(cell.key, [cell, D]);
+    if (!cell.wild) around.set(cell.key, { cars: D.cars });
+  });
   hooks.drop.push((cell) => {
+    around.delete(cell.key);
     waiting.delete(cell.key);
     if (done.has(cell.key)) clear(cell.key);
   });
@@ -140,7 +147,7 @@ function room(key, K, rows) {
   if (spots.length) for (const f of hooks.room) f('@road ' + key, Float64Array.from(spots));
 }
 hooks.cut.push((eye) => ready && pile.update(eye, alt()));
-export function update(eye) {
+export function update(eye, dt = 0) {
   if (!ready) return;
   const up = alt();
   // the first drops send people out for their washing, one house after another; it hangs again when the ground is drying
@@ -149,6 +156,7 @@ export function update(eye) {
   hours.update(hour, company.school());
   strings.update(hour);
   pile.update(eye, up);
+  loose.update(dt, eye);
   signs.update(eye, up);
   signals.update(eye);
   stalls.update();
@@ -186,7 +194,7 @@ async function furnish(cell, D) {
     from = performance.now();
     return there(cell);
   };
-  const known = await collect(cell, D, rest);
+  const known = await collect(cell, D, rest, around);
   if (!known) return;
   const { cell: what, move } = known,
     t = performance.now(),
@@ -310,7 +318,7 @@ async function furnish(cell, D) {
     const on = [],
       pools = [];
     lampOf.forEach((s, i) => {
-      if (s >= 0 && !list[s].shown) return;
+      if (s >= 0 && (!list[s].shown || list[s].down)) return;
       const l = lamps.subarray(i * 4, i * 4 + 4);
       if (s < 0 && strings.out(key, l[0], l[2])) return;
       const [x, z] = [l[0] + gone[0] - gx, l[2] + gone[1] - gz];

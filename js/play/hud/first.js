@@ -23,7 +23,7 @@ export const first = {
   placed: false,
 };
 // seconds after the first ride
-const LATER = [['radio', 5], ['view', 10], ['horn', 15], ['photo', 20]]; // prettier-ignore
+const LATER = [['radio', 5], ['view', 10], ['hand', 12], ['horn', 15], ['photo', 20]]; // prettier-ignore
 let H = null, // { me, S, hud }
   tuk = null, // what stands at the kerb: { s, E, N, driver }
   from = null, // where the first step was taken
@@ -31,6 +31,7 @@ let H = null, // { me, S, hud }
   waits = 0, // seconds at a red light
   sat = 0, // seconds at the wheel
   near = false, // it could be got into once
+  been = false, // one has stood beside it
   aim = null,
   said = ''; // the line that stands there because of show()
 // what is worth a first ride and is not in the list of famous places: English, Thai, longitude, latitude
@@ -48,6 +49,8 @@ export function begin(h) {
   H = h;
   if (!first.on) return;
   h.S.root.classList.add('first');
+  // a story teaches by itself, from the moment it is chosen
+  play.on('story', (what) => what === 'start' && over());
   play.on('place', () => {
     if (!first.on || first.placed || (play.mode !== 'foot' && play.mode !== 'drive')) return;
     first.placed = true;
@@ -138,8 +141,15 @@ function driver(s, kx, kz, hx, hz) {
 
 /** Nobody who has just got in is told how to get out */
 export const settling = () => first.on && driven < 30;
-/** Until the first ride is over only the tuk-tuk is offered, not whatever else stands or passes there */
-export const allowed = (o) => !first.on || !!play.ride || (o?.id === 'in' && !!tuk && hypot(tuk.E - H.me.E, tuk.N - H.me.N) < 6);
+/** Until the first ride is over only things to ride are offered: beside the tuk-tuk that one alone, and whoever walks past it to take a car out of the
+ * traffic reads what E does there as well. Not where one begins, 11 m from it: a bus that stops there is not what the line speaks of */
+export const allowed = (o) => {
+  if (!first.on || !!play.ride || ['ride', 'wait'].includes(o?.id)) return true; // (a train, for whoever has gone to a platform instead)
+  const d = tuk ? hypot(tuk.E - H.me.E, tuk.N - H.me.N) : 0;
+  if (d < 6) been = true;
+  if (d < 6) return !!tuk && o?.id === 'in' && (!o.of || o.of.v === tuk.s);
+  return !!tuk && ['in', 'wave'].includes(o?.id) && first.step === 'ride' && d > (been ? 10 : 17);
+};
 
 // ---- which of the three is shown ----
 function show(step) {
@@ -228,7 +238,8 @@ export function tick(dt) {
   // now the button says it
   if (first.step === 'ride' && !near && allowed(play.offer)) ((near = true), S.line('', 0));
   // past it: said again, before one is lost
-  if (first.step === 'ride' && near && hypot(tuk.E - me.E, tuk.N - me.N) > 12) ((near = false), show('ride'));
+  if (first.step === 'ride' && near && hypot(tuk.E - me.E, tuk.N - me.N) > 12 && !allowed(play.offer))
+    ((near = false), show('ride'));
   // the driver looks up when one comes
   if (tuk?.driver && !tuk.seen && hypot(tuk.E - me.E, tuk.N - me.N) < 5) {
     tuk.seen = true;

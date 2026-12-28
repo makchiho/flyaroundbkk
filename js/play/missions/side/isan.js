@@ -118,9 +118,12 @@ export default [
         ['khon', '...ใช่เลย', '...That’s it. That’s the one.', { mood: 'soft', wait: 2 }],
         ['khwan', 'ใส่สิ วันนี้พ่อเดินกับเรา', 'Put it on. Dad walks with us today.', { look: 'khon' }],
       ), // prettier-ignore
-      go('dansai-ring', { feast: 'dan-sai', by: 'foot', r: 5, with: ['khon', 'khwan'], goal: ['เดินกับขบวนผีไปหน้าวัด', 'Walk with the ghosts to the front of the temple'], music: 'ghosts', talk: [
-        [['crowd', '(กระดิ่งควายดังทั้งถนน)', '(cowbells ring the whole length of the lane)', { at: 0.15 }]],
-        [['khwan', 'พ่อเดินเร็วกว่านี้นะ', 'Dad was faster than this.', { at: 0.5 }], ['khon', 'พ่อเดินชนเสานะ', 'Dad walked into a post.']],
+      // up the lane and back again: straight to the ring it is sixteen metres, and nobody has said a word by then
+      go('dansai-ghost-2', { feast: 'dan-sai', by: 'foot', r: 5, with: ['khon', 'khwan'], goal: ['เดินไปกับขบวนผี', 'Walk with the ghosts'], music: 'ghosts', talk: [
+        [['crowd', '(กระดิ่งควายดังทั้งถนน)', '(cowbells ring the whole length of the lane)', { at: 0.05 }]],
+      ] }), // prettier-ignore
+      go('dansai-ring', { feast: 'dan-sai', by: 'foot', r: 5, with: ['khon', 'khwan'], goal: ['เดินกับขบวนผีกลับไปหน้าวัด', 'Walk with the ghosts to the front of the temple'], music: 'ghosts', talk: [
+        [['khwan', 'พ่อเดินเร็วกว่านี้นะ', 'Dad was faster than this.', { at: 0.02 }], ['khon', 'พ่อเดินชนเสานะ', 'Dad walked into a post.']],
       ] }), // prettier-ignore
       scene(
         { at: 'dansai-ring', feast: 'dan-sai', without: ['khon', 'khwan'], cast: { khon: [0.9, 2.6, 190, 'ghost'], khwan: [-1.2, 2.9, 165, 'ghost 2'] }, you: [-0.1, 0, 10], music: 'ghosts', shots: {
@@ -223,7 +226,7 @@ export default [
           'fai',
           'สี่สิบปี จุดให้คนอื่นเบิ่ง ...คืนนี้ได้นั่งเบิ่งเอง',
           'Forty years I’ve lit it for others. Tonight I get to sit and look.',
-          { mood: 'soft' },
+          { mood: 'soft', act: 'sit' },
         ],
         ['fai', 'บ่ต้องเว้าอีหยัง ...เบิ่งซื่อ ๆ', 'No need to say anything. ...Just look.', { wait: 5 }],
       ),
@@ -280,7 +283,7 @@ export default [
     about: ['กระดิ่งช้างหนึ่งใบ เจ้าของสูงสองเมตรครึ่ง ใจดี เดินช้า', 'An elephant’s bell. The owner is eight feet tall, kind, and slow.'],
     at: 'surin-village',
     who: 'bunlai',
-    minutes: 9,
+    minutes: 5,
     items: ['surin'],
     gives: { baht: 600, stamp: 'surin' },
     steps: [
@@ -289,13 +292,16 @@ export default [
         ['bunlai', 'บ้านเราไม่ขี่แล้ว เราเดินข้าง ๆ เขาเลือกทางเอง', 'We don’t ride any more. We walk beside. She picks the way.', { mood: 'soft' }],
         ['bunlai', 'ไปอาบน้ำที่แม่น้ำด้วยกัน อย่าเดินหน้า อย่าชิด อย่ารีบ', 'Come down to the river for her bath. Not in front, not too close, no hurry.'],
       ], { scene: { hour: 15.8 } }), // prettier-ignore
-      follow('elephant', ['surin-village', 'surin-path-1', 'surin-river'], { kind: 'elephant', driver: 'elephant', by: 'foot', pace: 1.6, start: 9, shy: 3.5, lose: 60, goal: ['เดินไปกับพังบุญมี', 'Walk along with Bun Mi'], music: 'quiet', talk: [
-        [['bunlai', 'หยุดดมต้นนั้นทุกวัน เพื่อนเขาเคยอยู่ตรงนั้น', 'She stops at that tree every day. A friend of hers used to stand there.', { at: 0.15 }]],
+      follow('elephant', ['surin-village', 'surin-path-1', 'surin-river'], { kind: 'elephant', driver: 'elephant', with: 'bunlai', by: 'foot', pace: 1.6, start: 9, stops: [[0.3, 7]], shy: 3.5, lose: 60, goal: ['เดินไปกับพังบุญมี', 'Walk along with Bun Mi'], music: 'quiet', talk: [
+        [['bunlai', 'หยุดดมต้นนั้นทุกวัน เพื่อนเขาเคยอยู่ตรงนั้น', 'She stops at that tree every day. A friend of hers used to stand there.', { at: 0.27 }]],
         [['bunlai', 'หูโบกแปลว่าสบายใจ หูกางแปลว่าเราควรสบายใจน้อยลง', 'Ears flapping: she’s content. Ears wide: we should be less so.', { at: 0.45 }]],
         [['bunlai', 'เห็นไหม นำแล้ว ...ได้ยินกระดิ่งไหม', 'There. She’s leading. ...Do you hear the bell?', { at: 0.8 }]],
       ], oops: { seen: ['ชิดไป เขาขอที่หายใจหน่อย', 'Too close. She’d like some room.'] } }), // prettier-ignore
-      say(
-        ['bunlai', '(เสียงน้ำ เสียงดังมาก)', '(a splash, a very large one)', { wait: 2.6, cue: 'splash' }],
+      scene(
+        { at: 'surin-river', hour: 16.4, you: [4.4, 0.6, 62], cast: { bunlai: [4.2, 2.5, 66] }, bath: [13, 5, 205], shots: {
+          0: ['spot', [16.5, -9, -2.5], [10.5, 5, -2.9], 38, 0.1], 1: ['spot', [9.6, -0.6, -1.4], [4.2, 1.8, -1.9], 42, 0.1],
+        } }, // prettier-ignore
+        ['bunlai', '(เสียงน้ำ เสียงดังมาก)', '(a splash, a very large one)', { wait: 5.5, cue: 'splash' }],
         ['bunlai', '...เธอเปียกแล้ว แปลว่าเขาชอบ', '...You’re soaked. That means she likes you.'],
       ),
     ],
@@ -316,19 +322,21 @@ export default [
         ['krajiao', 'ไปอีกแล้ว', 'There it goes.', { act: 'point' }],
       ], { scene: { at: 'wind-gate', cast: { krajiao: [0.8, 1.3, 205] }, you: [-0.4, 0.1, 25], hour: 9.4, sky: 'clear' } }), // prettier-ignore
       ride('motorbike', 'wind-bike', { as: 'hatbike' }),
-      chase('hat', ['wind-bike', 'wind-1'], { kind: 'hat', driver: 'hat', by: 'motorbike', pace: 7.5, start: 16, near: 7, hold: 4, goal: ['ไล่หมวก!', 'After that hat!'], music: 'chase', talk: [
+      chase('hat', ['wind-bike', 'wind-1'], { kind: 'hat', driver: 'hat', by: 'motorbike', pace: 6.5, start: 16, near: 9, hold: 3, goal: ['ไล่หมวก!', 'After that hat!'], music: 'chase', talk: [
         [['krajiao', '(วิทยุ) ลมที่นี่ปั่นไฟฟ้าได้ทั้งจังหวัด หมวกใบเดียวสบายมาก', '(radio) This wind lights half the province. One hat is nothing.', { at: 0.05 }]],
         [['tonkhao', '(วิทยุ) มันเลี้ยวซ้าย หมวกเลี้ยวเป็นด้วยเหรอ', '(radio) It turned left. Can hats TURN?', { at: 0.42 }]],
       ] }), // prettier-ignore
-      go('wind-bike', { by: 'motorbike', r: 12, goal: ['เอาหมวกกลับไป มือหนึ่งจับไว้', 'Back with the hat. Hold it down.'] }),
-      say(
-        ['krajiao', 'คราวนี้มีเชือก', 'This time I’ve got string.'],
-        [
-          'krajiao',
-          'ดอกกระเจียวบานปีละสองเดือน ลมมีทั้งปี มาให้ถูกเดือนนะ',
-          'The tulips bloom two months a year. The wind, twelve. Pick your month.',
-        ],
-      ),
+      go('wind-bike', {
+        by: 'motorbike',
+        r: 14,
+        stop: true,
+        goal: ['เอาหมวกกลับไป มือหนึ่งจับไว้', 'Back with the hat. Hold it down.'],
+      }),
+      scene(
+        { at: 'wind-gate', cast: { krajiao: [0.8, 1.3, 205] }, you: [-0.4, 0.1, 25], shots: { 0: ['two', 'krajiao', 'you'], 1: ['close', 'krajiao'] } }, // prettier-ignore
+        ['krajiao', 'คราวนี้มีเชือก', 'This time I’ve got string.', { act: 'take', wait: 2.4 }],
+        ['krajiao', 'ดอกกระเจียวบานปีละสองเดือน ลมมีทั้งปี มาให้ถูกเดือนนะ', 'The tulips bloom two months a year. The wind, twelve. Pick your month.', { mood: 'soft' }],
+      ), // prettier-ignore
     ],
   }),
   side({

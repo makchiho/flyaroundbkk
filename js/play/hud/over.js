@@ -17,6 +17,7 @@ export class Over {
     this.cam = camera;
     this.from = new Map();
     this.pool = [];
+    this.raised = new Set(); // names standing above another one just now
     this.root = root;
     this.shut = null; // where the words of the task stand: no goal is written across them
     this.look = 0;
@@ -31,7 +32,8 @@ export class Over {
     const half = max(34, min(115, (own(o.words) || '').length * 4.3)),
       sx = max(half, min(size.w - half, o.sx));
     for (const t of this.shut)
-      if (sx > t.left - half && sx < t.right + half && o.sy > t.top && o.sy - tall < t.bottom) o.sy = t.bottom + tall + 4;
+      if (sx > t.left - half && sx < t.right + half && o.sy > t.top && o.sy - tall < t.bottom)
+        o.sy = t.over ? t.top - 6 : t.bottom + tall + 4;
     for (let k = 0; k < 6; k++) {
       const q = put.find((q) => abs(q.sx - o.sx) < 46 && o.sy - q.sy < tall - 8 && q.sy - o.sy < (q.tall ?? 42) - 8);
       if (!q) break;
@@ -100,8 +102,12 @@ export class Over {
           .map((e) => e.getBoundingClientRect())
           .filter((r) => r.top < H * 0.45) // a line at the bottom: no goal is pushed out of the picture by it
           .sort((a, b) => a.top - b.top);
+        // and above the buttons of a phone that say what one can do here
+        for (const e of this.root.querySelectorAll('.pad.use'))
+          if (e.offsetWidth) this.shut.unshift(Object.assign(e.getBoundingClientRect(), { over: true }));
         this.look = 20;
       }
+      const names = []; // where a name stands already in this picture: [x, y, half its width]
       // the nearest in front
       for (const o of L.filter((q) => q.ok).sort((a, b) => a.d - b.d)) {
         if (n >= MOST) break;
@@ -120,6 +126,8 @@ export class Over {
           o.sx = max(e.half, min(size.w - e.half, o.sx));
         }
         const big = o.kind === 'go' ? 1 : min(1, max(0.72, 9 / max(o.d, 1)));
+        // several of us in a row: the name of whoever is further off stands above that of the nearer one
+        if (o.kind?.startsWith('name')) o.sy = this.above(o.sx, o.sy, words, big, names);
         // written only when it has moved
         const X = round(o.sx),
           Y = round(o.sy),
@@ -132,6 +140,21 @@ export class Over {
       }
     }
     for (let i = n; i < this.pool.length; i++) if (this.pool[i].cls) this.pool[i].className = this.pool[i].cls = '';
+  }
+  // -> how high a name can stand without lying on another one. Once raised it stays so a little longer, or it would hop to and fro
+  above(x, y, words, big, names) {
+    const half = words.length * 4 * big,
+      high = 17 * big,
+      kept = this.raised.has(words) ? 8 : 0,
+      y0 = y;
+    for (let k = 0; k < names.length; k++) {
+      const [x1, y1, half1] = names[k];
+      if (abs(x - x1) < half + half1 + kept && abs(y - y1) < high) ((y = y1 - high - 1), (k = -1));
+    }
+    if (y === y0) this.raised.delete(words);
+    else this.raised.add(words);
+    names.push([x, y, half]);
+    return y;
   }
   make() {
     const e = document.createElement('div');

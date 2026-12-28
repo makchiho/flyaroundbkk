@@ -25,6 +25,7 @@ wardrobe, moved by code alone. The game already uses it: `js/play/index.js` impo
 ## How to look at it
 Node, no browser (pictures go to `$HOME/thai/shots`, set THAI for another place):
 - `node tools/test/hero.mjs [-v]` feet that slide, joints past their limits, arms through the trunk, in 47 ways of moving; packing. A minute.
+- `node tools/test/steps.mjs` the same while somebody plays (js/play/walk.js): stops, corners, about turns, taps; `node tools/dev/hero/steps.mjs -v` says when and which foot.
 - `lit.mjs` (portraits in Node) is **out of date**: shade.js has moved on and it was not copied across. Judge light in the browser.
 - `node tools/dev/hero/fits.mjs hero-x 1 all day market` outfits front and back; ids of OUTFITS, a number for random(seed), or `"{...}"`. `head`
   for heads, or a list of views as above (N=2 pictures across).

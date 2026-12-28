@@ -1,6 +1,6 @@
 // Street furniture of the hero district: every lamp, signal, sign, shelter, stall, scooter and flower pot is a copy of a small model.
 // Models stand at the origin with +x along the street (the way its traffic goes) and +z towards the carriageway.
-import { instead } from '../th/roadside/stead.js';
+import { instead, theirs } from '../th/roadside/stead.js';
 import * as siam from '../th/roadside/siam.js';
 import * as THREE from 'three';
 import { S, GX, GY, lamps } from '../engine.js';
@@ -425,6 +425,7 @@ let signalTime = 0;
 export async function init() {
   const D = await ready;
   if (!D) return;
+  theirs.kinds = kinds;
   const less = small(),
     r = rng(5),
     P = D.props,
@@ -484,7 +485,7 @@ export async function init() {
           range: less ? range * 0.5 : range,
           max: less ? max >> 1 : max,
           shadow,
-          stands: !!shadow || ['cabinet', 'totem'].includes(name), // no shadow, and yet nobody walks through
+          stands: !!shadow || ['cabinet', 'totem', 'postbox', 'atm', 'phone'].includes(name), // no shadow, and yet nobody walks through
           pack: range > 100 ? far : near,
           tag: name === 'sign' || name === 'name' ? 1 : 0, // thin: uThin of the shader
         });

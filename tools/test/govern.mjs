@@ -62,7 +62,30 @@ for (const [name, cpu, card, pace, share, soft] of [
   const up = run(8, 2000),
     ok = slow === 0 && back === 0 && down > 1 && quick === 6 && up === 0;
   bad += !ok;
-  console.log(`${ok ? 'ok ' : 'BAD'} picked: ${slow} ${back}, left to itself ${down}; picked low: ${quick}, left to itself ${up}`);
+  console.log(
+    `${ok ? 'ok ' : 'BAD'} picked: ${slow} ${back}, left to itself ${down}; picked low: ${quick}, left to itself ${up}`,
+  );
+}
+// while a scene is on nothing changes but at a cut, and then only downwards; what it wanted meanwhile comes when the scene is over
+{
+  const moved = [],
+    g = new Governor({ rungs: S.length, start: 3, apply: (l) => moved.push(l) }),
+    run = (ms, n, cut) => {
+      while (n--) (g.still(true, cut && !n), g.frame(ms * (1 + 0.1 * Math.random())));
+      return moved.length;
+    };
+  const talk = run(45, 200),
+    cut = run(45, 100, true),
+    at = g.level,
+    calm = run(8, 3000, true),
+    same = g.level;
+  g.still(false);
+  for (let i = 0; i < 2500; i++) g.frame(8);
+  const ok = talk === 0 && cut === 1 && at > 3 && same === at && calm === 1 && g.level < at;
+  bad += !ok;
+  console.log(
+    `${ok ? 'ok ' : 'BAD'} in a scene: ${talk} changes, ${cut} with a cut, to ${at}; quick again ${calm}, after it ${g.level}`,
+  );
 }
 console.log(bad ? 'govern: ' + bad + ' BAD' : 'govern ok');
 process.exit(bad ? 1 : 0);

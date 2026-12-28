@@ -26,8 +26,7 @@ const G = 32, // metres: squares by which the pieces of road of a cell are found
 // from[q + 1] }, from the cell's middle
 const beds = new WeakMap(),
   more = new Map(); // what lay() has been given
-let version = 0, // counts what has changed for the map
-  told = 0; // and cells that came or went
+let version = 0; // counts what has changed for the map
 // Where there is no house and no road for 5 km there is no cell either, but a railway may well go through: in those squares it has cells of ours
 const bare = new Map(), // 'cx_cy', as the others
   cellAt = (key) => cells.get(key) ?? bare.get(key);
@@ -82,11 +81,59 @@ function mark(Q, c) {
       if (into(Q, i, E, M)) m += 1 + Math.abs(Math.sin(Q[i] * 1.7 + Q[i + 1] * 2.3 + Q[i + 2] * 5.1 + Q[i + 3] * 3.7 + Q[i + 4] * 4.9 + Q[i + 5] * 7.3 + Q[i + 6])); // prettier-ignore
   return m;
 }
-hooks.cell.push((cell) => (told++, cell.wild && version++));
-hooks.drop.push((cell) => (told++, cell.wild && version++));
-hooks.shift.push(() => told++);
+// A road belongs to the cell of its middle and may be kilometres long: the cells it runs through ask for it too, or a motorway lies under the grass
+const guests = new WeakMap(), // cell -> what comes in from others, as in beds: apart, for it is little and changes with every cell that arrives
+  strays = new WeakMap(); // cell -> the pieces of its roads that leave its square, as in P, with K as an eighth; box: how far they go
+const pieces = (cell, put) => {
+  for (const L of [...(cell.plan?.cars || []), ...(cell.plan?.lanes || [])]) {
+    if (!L.g || L.f & TUNNEL || L.c > 8.5) continue;
+    if (L.h) {
+      // a low bridge along a hillside: the ground is taken away where it stands above the deck, and never filled up
+      for (let i = 1; i < L.x.length; i++)
+        if (Math.min(L.h[i - 1], L.h[i]) < 4)
+          put(L.x[i - 1], L.y[i - 1], L.g[i - 1] + L.h[i - 1] - 0.4, L.x[i], L.y[i], L.g[i] + L.h[i] - 0.4, L.w / 2 + SHOULDER, -1); // prettier-ignore
+      continue;
+    }
+    if (L.f & (4 | BRIDGE)) continue;
+    for (let i = 1; i < L.x.length; i++)
+      put(L.x[i - 1], L.y[i - 1], L.g[i - 1], L.x[i], L.y[i], L.g[i], L.w / 2 + SHOULDER, L.f & (8 | 128) || L.c > 6.5 ? 0 : 1);
+  }
+};
+function leave(cell) {
+  let o = strays.get(cell);
+  if (!o) {
+    strays.set(cell, (o = { P: [], box: [0, 0, 0, 0] }));
+    const { P, box } = o,
+      e = S / 2;
+    pieces(cell, (...q) => {
+      const [ax, ay, , bx, by] = q;
+      if (Math.max(ax, bx) < e && Math.min(ax, bx) > -e && Math.max(ay, by) < e && Math.min(ay, by) > -e) return;
+      P.push(...q);
+      box[0] = Math.min(box[0], ax, bx);
+      box[1] = Math.min(box[1], ay, by);
+      box[2] = Math.max(box[2], ax, bx);
+      box[3] = Math.max(box[3], ay, by);
+    });
+  }
+  return o;
+}
+const OUT = S / 2 + WIDEST + 10, // with half the width of the widest
+  enters = (c, cell) => {
+    if (c === cell || !c.wild) return false;
+    const { P, box } = leave(c),
+      dx = midE(c) - midE(cell),
+      dy = midN(c) - midN(cell);
+    return P.length > 0 && box[0] + dx < OUT && box[2] + dx > -OUT && box[1] + dy < OUT && box[3] + dy > -OUT;
+  };
+function changed(cell) {
+  if (!cell.wild) return;
+  version++;
+  for (const c of cells.values()) if (c.wild && enters(cell, c)) guests.delete(c); // its own roads stay as they are
+}
+hooks.cell.push(changed);
+hooks.drop.push(changed);
 // Everything in flat arrays: a list for each square, grown one by one, took ten milliseconds in a dense cell
-function sort(cell) {
+function sort(cell, others = false) {
   let n = 0,
     P = new Float64Array(7 * 1024),
     K = new Float32Array(1024);
@@ -106,26 +153,27 @@ function sort(cell) {
     P[i + 6] = half;
     K[n++] = kind;
   };
-  for (const L of [...(cell.plan.cars || []), ...(cell.plan.lanes || [])]) {
-    if (!L.g || L.f & TUNNEL || L.c > 8.5) continue;
-    if (L.h) {
-      // a low bridge along a hillside: the ground is taken away where it stands above the deck, and never filled up
-      for (let i = 1; i < L.x.length; i++)
-        if (Math.min(L.h[i - 1], L.h[i]) < 4)
-          put(L.x[i - 1], L.y[i - 1], L.g[i - 1] + L.h[i - 1] - 0.4, L.x[i], L.y[i], L.g[i] + L.h[i] - 0.4, L.w / 2 + SHOULDER, -1); // prettier-ignore
-      continue;
-    }
-    if (L.f & (4 | BRIDGE)) continue;
-    for (let i = 1; i < L.x.length; i++)
-      put(L.x[i - 1], L.y[i - 1], L.g[i - 1], L.x[i], L.y[i], L.g[i], L.w / 2 + SHOULDER, L.f & (8 | 128) || L.c > 6.5 ? 0 : 1);
-  }
+  if (!others) pieces(cell, put);
   const E = midE(cell),
     M = midN(cell);
-  for (const Q of more.values())
+  for (const Q of others ? [] : more.values())
     for (let i = 0; i < Q.length; i += 7)
       if (into(Q, i, E, M)) put(Q[i] - E, Q[i + 1] - M, Q[i + 2], Q[i + 3] - E, Q[i + 4] - M, Q[i + 5], Q[i + 6], 0);
+  if (others)
+    for (const c of cells.values()) {
+      if (!enters(c, cell)) continue;
+      const Q = leave(c).P,
+        dx = midE(c) - E,
+        dy = midN(c) - M;
+      for (let i = 0; i < Q.length; i += 8) {
+        const [ax, ay, bx, by] = [Q[i] + dx, Q[i + 1] + dy, Q[i + 3] + dx, Q[i + 4] + dy];
+        if (Math.max(ax, bx) < -OUT || Math.min(ax, bx) > OUT || Math.max(ay, by) < -OUT || Math.min(ay, by) > OUT) continue;
+        put(ax, ay, Q[i + 2], bx, by, Q[i + 5], Q[i + 6], Q[i + 7]);
+      }
+    }
   P = P.slice(0, n * 7);
-  for (let i = 0; i < P.length; i += 7) {
+  // (what comes from other cells they have told the land themselves)
+  for (let i = 0; i < P.length && !others; i += 7) {
     const R = P[i + 6] + WIDEST;
     gives(E + Math.min(P[i], P[i + 3]) - R, M + Math.min(P[i + 1], P[i + 4]) - R, E + Math.max(P[i], P[i + 3]) + R, M + Math.max(P[i + 1], P[i + 4]) + R, Math.min(P[i + 2], P[i + 5]), Math.max(P[i + 2], P[i + 5])); // prettier-ignore
   }
@@ -147,29 +195,19 @@ function sort(cell) {
   const next = from.slice(),
     of = new Uint32Array(from[N * N]);
   each((q, k) => (of[next[q]++] = k));
-  // a road stays with the cell it was given to, however far it runs on over the edge: how far its ground reaches
-  let w = 1e9,
-    e = -1e9,
-    b = 1e9,
-    t = -1e9;
-  for (let i = 0; i < P.length; i += 7) {
-    const R = P[i + 6] + WIDEST;
-    w = Math.min(w, P[i] - R, P[i + 3] - R);
-    e = Math.max(e, P[i] + R, P[i + 3] + R);
-    b = Math.min(b, P[i + 1] - R, P[i + 4] - R);
-    t = Math.max(t, P[i + 1] + R, P[i + 4] + R);
-  }
-  const o = { P, K: K.slice(0, n), from, of, w, e, s: b, n: t };
-  beds.set(cell, o);
+  const o = { P, K: K.slice(0, n), from, of };
+  (others ? guests : beds).set(cell, o);
   return o;
 }
 let best = 0,
   bed = 0;
 function look(cell, x, y, raw) {
-  const { P, K, from, of, w: west, e: east, s, n } = beds.get(cell) || sort(cell);
-  if (x < west || x > east || y < s || y > n) return;
-  const place = (v) => Math.max(0, Math.min(N - 1, Math.floor((v + S / 2) / G) + 1)), // what lies outside is kept in the squares at the edge
-    q = place(y) * N + place(x);
+  seek(beds.get(cell) || sort(cell), x, y, raw);
+  const g = guests.get(cell) || sort(cell, true);
+  if (g.K.length) seek(g, x, y, raw);
+}
+function seek({ P, K, from, of }, x, y, raw) {
+  const q = (Math.floor((y + S / 2) / G) + 1) * N + Math.floor((x + S / 2) / G) + 1;
   for (let e = from[q], end = from[q + 1]; e < end; e++) {
     const k = of[e],
       i = k * 7,
@@ -184,29 +222,28 @@ function look(cell, x, y, raw) {
     if (w > best) [best, bed] = [w, h];
   }
 }
-// the cell one asks in and those round it, as long as one stays there: [cell, how many cells east, north]
-const round = { cx: NaN, cy: NaN, version: -1, told: -1, raw: false, list: [] };
-function gather(cx, cy) {
-  const c = cellAt(cx + '_' + cy);
-  Object.assign(round, { cx, cy, version, told, raw: !!c && !c.wild, list: [] });
-  for (let i = -1; i <= 1; i++)
-    for (let j = -1; j <= 1; j++) {
-      const c = i || j ? cellAt(cx + i + '_' + (cy + j)) : cellAt(cx + '_' + cy);
-      if (c?.wild) round.list.push([c, i * S, j * S]);
-    }
-}
 export function cutLand(x, z) {
   const raw = land.at(x, z),
     u = (x - GX) / S,
     v = (-z - GY) / S,
     cx = Math.floor(u),
-    cy = Math.floor(v);
+    cy = Math.floor(v),
+    cell = cellAt(cx + '_' + cy);
   best = 0;
-  if (cx !== round.cx || cy !== round.cy || version !== round.version || told !== round.told) gather(cx, cy);
-  if (round.raw) return raw;
+  if (cell && !cell.wild) return raw;
   const X = (u - cx - 0.5) * S,
-    Y = (v - cy - 0.5) * S;
-  for (const [c, i, j] of round.list) look(c, X - i, Y - j, raw);
+    Y = (v - cy - 0.5) * S,
+    see = (i, j) => {
+      const c = cellAt(cx + i + '_' + (cy + j));
+      if (c?.wild) look(c, X - i * S, Y - j * S, raw);
+    },
+    e = S / 2 - WIDEST - 8, // near the edge the next cell has a say as well
+    i = X > e ? 1 : X < -e ? -1 : 0,
+    j = Y > e ? 1 : Y < -e ? -1 : 0;
+  see(0, 0);
+  if (i) see(i, 0);
+  if (j) see(0, j);
+  if (i && j) see(i, j);
   return raw + (bed - raw) * Math.min(1, best);
 }
 /** how much of what cutLand() has just answered is the road's doing: 1 on the road, falling to 0 down its bank */
@@ -214,7 +251,7 @@ export const cutShare = () => Math.max(0, Math.min(1, best));
 /** the same for what lies flat beside a road: there the ground is drawn a hand lower (js/shade/land.js), and this goes most of the way with it */
 export function lieLand(x, z) {
   const y = cutLand(x, z),
-    w = round.raw ? 0 : Math.max(0, Math.min(1, best));
+    w = Math.max(0, Math.min(1, best)); // (0 in Bangkok's old area)
   return y - 0.07 * w * w;
 }
 
@@ -309,21 +346,25 @@ function forget(cell) {
   for (const o of [m.way, m.glow, ...m.roofs]) o?.material.dispose();
 }
 function model(cell) {
-  const b = beds.get(cell) || sort(cell);
+  const b = beds.get(cell) || sort(cell),
+    v = guests.get(cell) || sort(cell, true);
   let m = made.get(cell);
-  if (m?.b === b) return m;
+  if (m?.b === b && m.v === v) return m;
   m?.way?.geometry.dispose();
   m ??= { roofs: [] };
   m.b = b;
+  m.v = v;
   made.set(cell, m);
-  const n = b.K.length;
+  const n = b.K.length + v.K.length;
   if (n) {
     const A = new Float32Array(n * 4),
       B = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) {
-      A.set([b.P[i * 7], b.P[i * 7 + 1], b.P[i * 7 + 2], b.K[i]], i * 4);
-      B.set(b.P.subarray(i * 7 + 3, i * 7 + 7), i * 4);
-    }
+    let k = 0;
+    for (const { P, K } of [b, v])
+      for (let i = 0; i < K.length; i++, k += 4) {
+        A.set([P[i * 7], P[i * 7 + 1], P[i * 7 + 2], K[i]], k);
+        B.set(P.subarray(i * 7 + 3, i * 7 + 7), k);
+      }
     const g = new THREE.InstancedBufferGeometry();
     quad ??= new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3);
     g.setAttribute('position', quad);
@@ -366,7 +407,7 @@ hooks.under.push((eye) => {
   if (quiet && !landed) version++;
   // after a long journey: begin again with what is here
   if (forgets(40000)) {
-    for (const c of [...cells.values(), ...bare.values()]) beds.delete(c);
+    for (const c of [...cells.values(), ...bare.values()]) (beds.delete(c), guests.delete(c));
     version++;
   }
   landed = quiet;

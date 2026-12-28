@@ -13,6 +13,7 @@ import { len, len3 } from './len.js';
 //   ray(ax, ay, az, bx, by, bz)   free share of the way from a to b, 1 when nothing is met. Things thinner than 0.35 m do not count;
 //                                 give another width as the last number
 //   add(id, {...}), remove(id)    a modelled place, see below
+//   gone(key, [[x, z], ...])      the posts and boxes whose middles are there, in scene metres, have been knocked away; gone(key, null): back again
 //   homes(cell, name, {...})      houses with rooms in place of their plain boxes, see below
 //   near(x, z), ready(x, z)       keeps the squares round a place, and tells whether they are there. index.js calls near() every frame
 //   moving(list)                  boxes that move, given anew each frame: [{ x, z, y0, y1, yaw, hl, hw, id, kind }]
@@ -73,6 +74,25 @@ function hollow(block, houses, open) {
         s.y0 = open ? Math.max(s.low, s.y1 - 0.15) : s.low;
       }
 }
+// ---- what has been knocked away ----
+const holes = new Map(); // key -> [[x, z], ...] in the country
+const AWAY = -1e5;
+function strike(X, Z, off) {
+  for (const s of square(X, Z)?.solid || []) {
+    if (!(s instanceof Box || s instanceof Post) || Math.abs(s.x - X) > 0.03 || Math.abs(s.z - Z) > 0.03) continue;
+    if (off && !s.stood) ((s.stood = [s.y0, s.y1]), (s.y0 = AWAY - 1), (s.y1 = AWAY));
+    else if (!off && s.stood) (([s.y0, s.y1] = s.stood), (s.stood = null));
+  }
+}
+export function gone(key, list) {
+  const was = holes.get(key);
+  if (was) for (const [X, Z] of was) strike(X, Z, false);
+  holes.delete(key);
+  if (!list?.length) return;
+  const at = list.map(([x, z]) => [x + O.x, z + O.z]);
+  holes.set(key, at);
+  for (const [X, Z] of at) strike(X, Z, true);
+}
 function clear(block) {
   for (const k of block.keys) {
     const q = squares.get(k);
@@ -97,6 +117,7 @@ function build(source, i, j) {
     if (shape.deep !== undefined) shape.others = decks;
     put(shape, block, shared ? within : null);
   });
+  if (holes.size && !source.cell) for (const l of holes.values()) for (const [X, Z] of l) strike(X, Z, true);
 }
 // how far a block, or a whole source, is from a place
 const away = (x0, z0, side, x, z) => {

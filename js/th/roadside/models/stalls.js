@@ -853,6 +853,7 @@ export const STALLS = {
   tentOut: (f) => tent(f, 0), // strings.js
   // plain umbrellas, stools and tables for whatever stands by the road
   umbrella: (f) => umbrella(f, 0, 0, 2.4, 1.45, TINT, 0xf4efe0),
+  parasol: (f) => umbrella(f, 0, 0, 2.4, 1.45, TINT, TINT), // of one colour, as in Bangkok's hand-made streets
   stool: (f) => stool(f, 0, 0, TINT),
   tables: (f) => {
     table(f, 0, 0);

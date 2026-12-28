@@ -658,7 +658,7 @@ function around(v) {
       q = lane.q;
     q.splice(q.indexOf(v), 1);
     v.lane = n;
-    at(w, v.p, n.o + v.j, pose);
+    at(w, v.p, n.o + v.j + v.off, pose);
     v.ex = x - pose[0];
     v.ey = y - pose[1];
     v.el = Math.max(4, Math.min(12, b.p0 - v.p)); // across by the time it is there
@@ -693,9 +693,11 @@ function around(v) {
 // pushed by somebody: dx, dy metres it gives way; it stands for a moment and says what it thinks
 export function knock(v, dx, dy, hard) {
   const t = Math.min(1, v.ed / Math.max(v.el || 1, 0.1)),
-    k = 1 - t * t * (3 - 2 * t);
-  v.ex = v.ex * k + dx;
-  v.ey = v.ey * k + dy;
+    k = 1 - t * t * (3 - 2 * t),
+    d = Math.sqrt(dx * dx + dy * dy),
+    most = d > 0.25 ? 0.25 / d : 1; // a long one that is hit deep in its flank does not leap out of the way
+  v.ex = v.ex * k + dx * most;
+  v.ey = v.ey * k + dy * most;
   v.ed = 0;
   v.el = 16;
   // a light shove from behind does not brake it: whoever kept the gas down against the tail of a queue held the car there for ever
@@ -731,7 +733,7 @@ function meets(v, u, soon) {
     comes = 1e3;
   const off = v.off || 0,
     wb = Math.max(v.wb, 0.5),
-    wide = v.W * 0.5 + u.r + 0.1,
+    wide = v.W * 0.5 + u.r + (v.lane.moto ? 0.22 : 0.1), // (a motorbike weaves, see pose)
     pace = Math.max(v.v, 2.5);
   for (let d = 0; d < Math.min(36, far * 1.4 + 3) + v.L; d += 1) {
     while (v.p + d - gone > way.len) {
@@ -895,7 +897,7 @@ function calls(v, w, dt) {
 }
 // Where the player stands by a stop, no more than so many seconds pass without a bus: the next one is on its way, from where nobody looks
 const EVERY = 20; // and a red light or two on its way
-function summon(hidden, spot, first = false) {
+function summon(spot, first = false) {
   const me = middle; // of what is simulated: the eye
   if (!stops.length || !me || (calm.on && driver.at)) return; // nor does a bus pull in right before their first ride
   let w = null,
@@ -919,7 +921,8 @@ function summon(hidden, spot, first = false) {
     for (let p = Math.min(h.p - 45, w.len - 20); p > 8; p -= 4) {
       const q = at(w, p + 5, h.lane.o, near),
         [x, y, z] = q;
-      if (!first && (!spot?.(x, y, z) || !spot(...at(w, Math.max(0, p - 14), h.lane.o, near)))) continue;
+      if (!first && (dist(x - me.x, y - me.y) < 60 || !spot?.(x, y, z) || !spot(...at(w, Math.max(0, p - 14), h.lane.o, near))))
+        continue;
       const v = place(h.lane, first ? Math.min(p, 14) : p, { ...busFit(), sd: rnd() * 0.998 }, 6);
       v.due = h;
       v.v = v.v0 * 0.6;
@@ -938,7 +941,7 @@ function summon(hidden, spot, first = false) {
       k = from.reduce((p, q) => (a(q) < a(p) ? q : p));
       const l = k.lanes.find((q) => !q.moto);
       far += k.len;
-      if (far > 70 && k.len > 16 && hidden(k)) {
+      if (far > 70 && k.len > 16 && unseenAt(k, k.len * 0.5) && unseenAt(k, k.len)) {
         const v = place(l, k.len * 0.5, { ...busFit(), sd: rnd() * 0.998 }, 8);
         v.path = path.slice(0, 3);
         v.due = h;
@@ -953,6 +956,18 @@ const busFit = () => {
   const [col, tone, vr] = pick(BUS.filter((b) => b[2] !== 4));
   return { k: 'bus', col, tone, vr };
 };
+// Nothing comes or goes where somebody would see it, nor so near that they would miss it when they turn round: seen.not(x, y) is set by
+// js/traffic.js for every picture; without it (in the tools, or before the first picture) nobody looks
+// behind(x, y, h): does a house stand between; js/play/around.js knows. It takes longer, and is asked only about who holds up a jam
+export const seen = { not: null, behind: null, NEAR: 170, JAM: 75 };
+const unseen = (v) => !seen.not || seen.not(v.x, v.y),
+  // may it dissolve, for whoever sits at the wheel at x, y?
+  away = (v, g) => {
+    const d = dist(v.x - g.x, v.y - g.y);
+    return d > seen.NEAR || (d > seen.JAM && !!seen.behind?.(v.x, v.y, v.h) && seen.behind(v.rx, v.ry, v.rh));
+  };
+const spot4 = [0, 0, 0, 0],
+  unseenAt = (w, p) => !seen.not || (at(w, p, 0, spot4), seen.not(spot4[0], spot4[1]));
 let beat = 0;
 /** Takes a vehicle out of the traffic */
 export const leave = (v) => {
@@ -982,7 +997,7 @@ world.onJump.push(onTime);
 /** a short run lets queues form and gaps even out, before anybody has seen them */
 export function settle() {
   for (let i = 0; i < 14; i++) step(0.35);
-  summon(() => true, null, true);
+  summon(null, true);
   onTime();
 }
 // Players on a lane ahead of v that begins d metres on: how much room it has (front[0]), and how fast they go (front[1]). Outside of step(), where a
@@ -1123,6 +1138,11 @@ export function step(seconds) {
             lv = 0;
           }
         }
+        // the road ends here
+        if (i === 0 && rest < 45 && !v.path.length && rest < gap && !unseen(v)) {
+          gap = Math.max(rest - 0.5, 0.02) + v.s0 * 0.8;
+          lv = 0;
+        }
         // people on a crossing, or no room yet beyond it
         if (rest < 40 || w.zebra.length) {
           ask[0] = gap;
@@ -1204,12 +1224,21 @@ export function step(seconds) {
       // move the leaders on to their next street
       while (q.length && q[0].p >= w.len) {
         const v = q[0];
-        q.shift();
-        const n = v.path.shift();
+        if (v.path[0]?.way.dead) ((v.path.length = 0), route(v));
+        const n = v.path[0];
         if (!n || n.way.dead || !n.way.on) {
+          // the end of the road as far as the map goes: it stops there until nobody looks
+          if (!unseen(v)) {
+            v.p = w.len - 0.01;
+            v.v = 0;
+            break;
+          }
+          q.shift();
           cars.delete(v);
           continue;
         }
+        q.shift();
+        v.path.shift();
         v.p -= w.len;
         const ox = v.x,
           oy = v.y;
@@ -1217,7 +1246,9 @@ export function step(seconds) {
         if (Math.abs(v.j) > 0.3) v.j = -0.45 * n.way.dir; // one with a sidecar, towards the middle
         v.turned = Math.abs(wrap(n.way.a0 - w.a1));
         if (!(v.m in SLOW)) v.v0 = SPEED(n.way.c) * (0.82 + ((v.sd * 7.7) % 1) * 0.3) * (n.moto ? 1.12 : 1);
-        at(n.way, v.p, n.o + v.j, pose);
+        // the step aside goes on into the next street, whichever way that one is counted
+        if (n.way.dir !== w.dir) ((v.off = -v.off), (v.shy = -v.shy), (v.dodge = -v.dodge));
+        at(n.way, v.p, n.o + v.j + v.off, pose);
         v.ex = ox - pose[0];
         v.ey = oy - pose[1];
         v.el = Math.min(20, Math.max(7, dist(v.ex, v.ey) * 2.6));
@@ -1423,9 +1454,7 @@ function ease(dt) {
     // where the first of the queue wants to go there has to be room by the time it is green
     const far = [queued.lane, ...queued.path, ...(lead ? lead.path : [])]
       .flatMap((l) => [...l.q])
-      .filter(
-        (v) => (v.lane !== queued.lane || v.p > queued.p) && !v.quit && !v.own && v.v < 2 && dist(v.x - g.x, v.y - g.y) > 75,
-      );
+      .filter((v) => (v.lane !== queued.lane || v.p > queued.p) && !v.quit && !v.own && v.v < 2 && away(v, g));
     const v = far[(rnd() * far.length) | 0];
     if (v) ((v.quit = 0.01), quits.add(v));
   }
@@ -1445,7 +1474,7 @@ let pace = 3, // how fast traffic moves on average, m/s
   tick = 0;
 // Hold the numbers near what the hour calls for. Traffic flows in where streets enter the circle; elsewhere it changes only
 // where nobody is looking.
-// hidden(way), spot(x, y, h): does nobody see it
+// spot(x, y, h): is that right behind somebody's back. hidden(way, p), for the tools: nothing changes in the others, whatever `seen` says
 // (a number that a function within regulate() adds to would be a new object at every step)
 const total = new Float64Array(1),
   count = (v) => void (total[0] += v.v);
@@ -1458,7 +1487,7 @@ export function regulate(dens, hidden, hurry, dt = 0, spot = null) {
       let have = 0;
       for (const l of w.lanes) have += l.q.length;
       if (have > W * 1.15 + 1) {
-        for (const l of w.lanes) for (const v of [...l.q]) if (rnd() > (W * 1.05) / have) leave(v);
+        for (const l of w.lanes) for (const v of [...l.q]) if (rnd() > (W * 1.05) / have && unseen(v)) leave(v);
       } else if (have < W * 0.6)
         for (const l of w.lanes) {
           const m = Math.round(((l.moto ? bikes(w) : carLoad(w)) * dens * thick(w) * w.len - l.q.length) * 0.9 + rnd() - 0.5);
@@ -1486,36 +1515,41 @@ export function regulate(dens, hidden, hurry, dt = 0, spot = null) {
       const W = want(w, dens);
       // a vehicle every couple of seconds on each lane of a busy road, and no more than the street is meant to hold
       if (W && load(w) < W * 1.1 + 0.5 && rnd() < Math.min(0.95, tick * dens * w.cars * (w.c < 4.5 ? 0.45 : 0.03)))
-        squeeze(w.lanes[(w.gate = ((w.gate || 0) + 1) % w.lanes.length)], true);
+        squeeze(w.lanes[(w.gate = ((w.gate || 0) + 1) % w.lanes.length)], true, hidden); // a blind alley may begin right here
     }
     tick = 0;
-    summon(hidden, spot);
+    summon(spot);
   }
   for (owed = Math.min(owed + (live.length * dt) / 0.8, 200); owed > 1; owed--) {
     const w = live[turn++ % live.length],
       W = want(w, dens),
       have = load(w);
     // whoever has been stuck for long, and not at a red light, is quietly taken off the road
-    if (hidden(w)) for (const l of w.lanes) if (l.q[0]?.wait > 25) leave(l.q[0]);
+    const may = !hidden || hidden(w, w.len / 2);
+    if (may) for (const l of w.lanes) if (l.q.length && l.q[0].wait > 25 && unseen(l.q[0])) leave(l.q[0]);
+    // the last ones in a street that has been closed
+    if ((w.e.shut || w.e.still) && have) for (const l of w.lanes) if (l.q.length && !l.q[0].own && unseen(l.q[0])) leave(l.q[0]);
     if (less > 0.2 && have > W + 0.5) {
       const { q } = pick(w.lanes),
         v = q[(rnd() * q.length) | 0];
-      if (v && !v.quit && !v.own && dist(v.x - driver.at?.x, v.y - driver.at?.y) > 75) ((v.quit = 0.01), quits.add(v));
+      if (v && !v.quit && !v.own && driver.at && away(v, driver.at)) ((v.quit = 0.01), quits.add(v));
     }
-    if (have < W * 0.8 && w.len > 14 && hidden(w)) squeeze(pick(w.lanes));
-    else if (have > W * 1.3 + 2 && hidden(w)) {
+    if (may && have < W * 0.8 && w.len > 14) squeeze(pick(w.lanes));
+    else if (may && have > W * 1.3 + 2) {
       const l = pick(w.lanes);
-      if (l.q.length) leave(l.q[l.q.length - 1]);
+      if (l.q.length && unseen(l.q[l.q.length - 1])) leave(l.q[l.q.length - 1]);
     }
   }
 }
-function squeeze(lane, start) {
+function squeeze(lane, start, hidden) {
   const p = start ? 1 : 3 + rnd() * Math.max(1, lane.way.len - 6),
     q = lane.q;
+  if (hidden && !hidden(lane.way, p)) return;
   let i = 0;
   while (i < q.length && q[i].p > p) i++;
   if (i > 0 && q[i - 1].p - q[i - 1].L - p < 3) return;
   if (i < q.length && p - 6 - q[i].p < 3) return;
+  if (!unseenAt(lane.way, p)) return;
   const v = add(lane, p, i);
   if (i < q.length - 1 && p - v.L - q[i + 1].p < 1) return leave(v);
   v.v = i > 0 ? Math.min(v.v0 * 0.6, q[i - 1].v) : v.v0 * 0.6;
@@ -1590,7 +1624,7 @@ function still() {
   return now !== was.length || was.some((e) => !e.still);
 }
 /** test(e): is this street closed to traffic now (closed.js)? Who is in it dissolves, who was on the way there takes another.
- * Gives the streets that have changed, or null */
+ * Gives the streets that have changed, or null. Who would be seen dissolving drives on, and is gone when nobody looks */
 export function close(test) {
   const changed = [];
   for (const l of edges.values())
@@ -1602,7 +1636,8 @@ export function close(test) {
   forget();
   for (const v of cars) {
     if (v.lane.way.e.shut || v.lane.way.e.still) {
-      if (!v.quit && !v.own) ((v.quit = 0.01), quits.add(v));
+      if (!v.own && unseen(v)) leave(v);
+      else if (v.lane.way.e.shut) route(v);
       continue;
     }
     const k = v.path.findIndex((l) => l.way.e.shut || l.way.e.still);

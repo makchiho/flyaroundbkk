@@ -1,6 +1,6 @@
 // The door to the world of the other players. The page itself does not come from here, only the connection between players:
-//   wss://.../play?v=2&a=-3,12&r=CODE     a room of one's own
-//   wss://.../play?v=2&a=-3,12            the open world, at that square of the country, if WORLD is 'yes' (wrangler.jsonc); then a room with &o=1
+//   wss://.../play?v=3&a=-3,12&r=CODE     a room of one's own
+//   wss://.../play?v=3&a=-3,12            the open world, at that square of the country, if WORLD is 'yes' (wrangler.jsonc); then a room with &o=1
 //                                         meets in there
 // What it may cost is in limits.js. Nothing is written down about anybody: no addresses, no names, no places.
 import { VERSION, BYE } from '../js/play/online/wire.js';

@@ -16,12 +16,18 @@ import { PROP, toss } from './acts.js';
 import { held } from './hold.js';
 
 const { sin, cos, hypot, floor, PI, min, max } = Math,
-  COME = 42, // metres at which they are there
-  GO = 55,
+  COME = 150, // metres at which they are there: nearer than that nobody appears before one's eyes
+  GO = 165,
+  CLOSE = 42, // whoever stops the traffic
+  MOST = 90, // guests at once; the nearest go first
   SQUARE = 70, // one scene at most in each square of this size,
   LOTS = 3, // and in open country, where nobody else is about, up to so many,
   ALONG = [0, 1.5, -1.5, 3, -3, 4.5, -4.5, 6.5, -6.5, 9, -9], // metres to either side in search of room
   APART = 24; // that far from each other
+/** one of a story's cast (js/play/missions/world.js puts them) */
+export const ofStory = (id) => String(id).startsWith('story');
+/** whether somebody may be left out of the picture where they cover the player: not in a scene of the story they play in, whatever they stand on */
+export const covers = (p, filmed) => !p.with && !(filmed && ofStory(p.id));
 const roller = (...n) => {
   let k = 0;
   return () => dice(n[0] | 0, ...n.slice(1), k++);
@@ -79,6 +85,12 @@ export class Company {
         if (q.p) ((q.p.base = name), self.hold(q.p, name, o));
         return this;
       },
+      /** sit: what one sits on, mud: 0..1. It holds as well for somebody who is not there yet, because they are far away */
+      be(how) {
+        Object.assign(o, how);
+        if (q.p) ((q.p.seat = o.sit ?? 0), (q.p.mud = o.mud ?? 0));
+        return this;
+      },
       face(E, N) {
         q.yaw = Math.atan2(E - q.E, N - q.N);
         if (q.p) q.p.home = q.yaw;
@@ -105,10 +117,19 @@ export class Company {
     this.puts.set(id, q);
     return q.api;
   }
+  // all places are taken: whoever is much farther away than the new one, and nobody would miss there, goes
+  spare(d) {
+    if (d > CLOSE) return false;
+    let far = null;
+    for (const q of this.puts.values())
+      if (q.p && !q.p.fell && !q.p.with && !ofStory(q.id) && q.p.d > (far?.p.d ?? CLOSE + 15)) far = q;
+    if (far) this.leave(far);
+    return !!far;
+  }
   come(q) {
     const p = this.made(q);
     q.p = p;
-    p.told = q.id.startsWith('story'); // one of a story's cast
+    p.told = ofStory(q.id); // stands where the story says, until its floor is known (below)
     this.w.minds.guests.set(q.id, p);
     this.hold(p, q.act, q.o);
   }
@@ -242,8 +263,8 @@ export class Company {
       seen = new Set(),
       day = Math.floor((clock.time() + 7 * 3600) / 86400);
     let done = 0;
-    for (let i = a - 1; i <= a + 1; i++)
-      for (let j = b - 1; j <= b + 1; j++) {
+    for (let i = a - 2; i <= a + 2; i++)
+      for (let j = b - 2; j <= b + 2; j++) {
         const taken = [];
         for (let lot = 0; lot < LOTS; lot++) {
           const key = `@${i},${j}` + (lot ? ';' + lot : ''),
@@ -295,7 +316,7 @@ export class Company {
         }
       }
     for (const [key, q] of this.squares)
-      if (!seen.has(key) && hypot((q.i + 0.5) * SQUARE - E, (q.j + 0.5) * SQUARE - N) > SQUARE * 2.4) {
+      if (!seen.has(key) && hypot((q.i + 0.5) * SQUARE - E, (q.j + 0.5) * SQUARE - N) > SQUARE * 3.7) {
         if (q.name) this.drop(key);
         this.squares.delete(key);
       } // prettier-ignore
@@ -351,16 +372,21 @@ export class Company {
       stop = [];
     for (const g of this.groups.values()) {
       const h = g.s.hold?.(t);
-      if (!h || hypot(g.E - E, g.N - N) > COME) continue;
+      if (!h || hypot(g.E - E, g.N - N) > CLOSE) continue;
       const [x, z] = toScene(...g.at(h.x, h.z));
       stop.push({ x, z, y: g.y ?? this.w.height(x, z), r: h.r });
     }
+    // nobody drives over whoever lies in the road
+    for (const p of minds)
+      if (p.fall?.f.keys && p.fall.phase !== 'brush') stop.push({ x: p.x, z: p.z, y: p.y, r: 1.6, care: true });
     if (stop.length || this.stopped) this.w.hold?.(stop);
     this.stopped = stop.length;
     for (const q of this.puts.values()) {
       const d = hypot(q.E - E, q.N - N);
-      if (!q.p && d < COME * (q.o.far ? 2.2 : 1) && minds.guests.size < 40) this.come(q);
-      else if (q.p && d > GO * (q.o.far ? 2.2 : 1)) this.leave(q);
+      // however full a temple is: whoever has a part in a story finds room
+      if (!q.p && d < COME && (minds.guests.size < (this.w.most ?? MOST) || q.id.startsWith('story') || this.spare(d)))
+        this.come(q);
+      else if (q.p && d > GO) this.leave(q);
       const { p } = q;
       if (q.way) this.walk(q, dt);
       else if (q.o.play !== undefined && p && !p.with) {
@@ -470,9 +496,10 @@ export class Company {
       if (h) for (const [name, where, colour] of h) T.hold(name, p.body, where, colour);
     }
     for (const p of seen) this.fry(T, p);
-    for (const g of this.groups.values()) {
-      const [x, z] = toScene(g.E, g.N);
-      if (hypot(x - e.x, z - e.z) > GO + 15) continue;
+    // there is room for so many things only: those near by first
+    const far = (g) => (([x, z]) => hypot(x - e.x, z - e.z))(toScene(g.E, g.N)),
+      all = [...this.groups.values()].map((g) => [far(g), g]).filter((q) => q[0] < GO);
+    for (const [, g] of all.sort((a, b) => a[0] - b[0])) {
       for (const q of g.s.things) {
         let { x: a, z: b, y = 0 } = q;
         if (q.ball) [a, y, b] = ball(q.ball, t);
