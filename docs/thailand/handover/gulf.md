@@ -173,5 +173,6 @@ Picture: shots/gulf-cave.jpg. Real: the hill (survey), the path from Laem Sala b
   light from the spot on the floor. For an eye down there, what is not seen through a hole is black: cracks between tiles of rock. By night it lets the lanterns be (`LAMPS`; their places stand in the shader too).
 - `close: 62` of the rock keeps the whole chamber in fine tiles: with 34 there was a seam full of daylight beside the beam.
 - `pitch` of `arrive` is in radians.
-- Weak: without the sun the damp air is a flat grey veil (8 h, 13 h); no monkeys, no bats; the hut at the start of the path is a hut of the kit; the crown of the hill between the trees shows moss drawn out long.
+- The air is only thick while the sun falls into the chamber (end of `look()`); at other hours it would be a grey veil. `HOUR` of tools/dev/sukhothai/upright.cjs holds since then: before, the clock took it away.
+- Weak: the way back up has not been walked by keys; no monkeys, no bats; the hut at the start of the path is a hut of the kit; the crown of the hill between the trees shows moss drawn out long.
 - `js/th/trail.js`: `even()` and `lay()`, paths over uneven ground, taken out of ang-thong.

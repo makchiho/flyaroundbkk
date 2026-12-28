@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { hooks } from '../../hooks.js';
+import { dampAt } from '../../sky/damp.js';
 const v = (value) => ({ value }),
   V3 = THREE.Vector3,
   V4 = THREE.Vector4,
@@ -99,7 +100,7 @@ function init() {
 /** once a frame. holes: the opening of the second chamber and that of the first, { x, y, z, a, b: half its width and length } in metres of the place */
 export function look(P, eye, [hole, mouth], floor = 101) {
   if (!E.post) return; // a test without a picture
-  if (Math.hypot(eye.x - hole.x, eye.z - hole.z) > 420) return void (own.P = null);
+  if (Math.hypot(eye.x - hole.x, eye.z - hole.z) > 420) return void (own.P = own.k = null);
   if (!m) init();
   const u = m.uniforms,
     sun = E.G.uSun.value,
@@ -118,4 +119,15 @@ export function look(P, eye, [hole, mouth], floor = 101) {
   const { x, y, z } = eye;
   u.uHow.value.set(night, 0.05, y < 122 && x > -22 && x < 60 && z > -36 && z < 92 ? 1 : 0);
   own.P = P;
+  // the air shows the sun; without it the same air would be a grey veil before the walls
+  const spot = u.uSpot.value,
+    ease = (a, b, x) => ((x = Math.max(0, Math.min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x)),
+    beam = ease(0.4, 0.6, sun.y) * ease(62, 40, Math.hypot(spot.x - 22, spot.z - 50)),
+    k = Math.round((0.06 + 0.2 * beam) * 100) / 100;
+  if (own.k !== k || own.X !== X || own.Z !== Z) {
+    Object.assign(own, { k, X, Z });
+    const [q] = P.damps,
+      [x, z] = P.toScene(q.x, q.z);
+    dampAt(P.id + ':0', { ...q, k, x, z, y: q.y + P.y0 });
+  }
 }
