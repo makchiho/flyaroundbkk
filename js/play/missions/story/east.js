@@ -42,7 +42,7 @@ export default [
         by: 'pickup',
         r: 30,
         goal: ['ขับเข้าเขาใหญ่ ช้า ๆ', 'Drive into Khao Yai, slowly'],
-        hour: 17.7,
+        hour: 17.95,
         music: 'forest',
         talk: [
           [['chanida', 'หรี่ไฟหน่อยค่ะ เขานอนกันตรงนี้', 'Dip the lights. People live here.', { at: 0.1 }]],
@@ -114,9 +114,11 @@ export default [
           you: [-0.4, 0, 10],
           shots: {
             0: ['insert', 'tape'],
-            1: ['close', 'chanida'],
+            1: ['spot', [2.7, 1.7, 1.45], [0.8, 1.25, 1.25], 30, 0.05],
+            2: ['spot', [3.1, 2.7, 1.5], [0.35, 0.65, 1.25], 36, 0.05],
             3: ['toward', 'khaoyai-roost', 5.5, 0.12],
-            5: ['two', 'chanida', 'you'],
+            4: ['spot', [2.6, 1.9, 1.4], [0.8, 1.25, 1.25], 28, 0.05],
+            5: ['spot', [3.1, 2.4, 1.5], [0.35, 0.65, 1.2], 38, 0.08],
           },
         },
         [
@@ -146,25 +148,25 @@ export default [
     after: ['east/elephants'],
     at: 'pattaya-pier',
     who: 'jood',
-    minutes: 5,
+    minutes: 4,
     online: { n: [1, 6], how: 'versus' },
     items: ['chonburi'],
     gives: { baht: 1300, car: 'jetski', stamp: 'pattaya' },
     steps: [
       meet('jood', 'pattaya-pier', ['คืนถ้วยให้ยายจู๊ดที่หาดตาแหวน เกาะล้าน', 'Return the cup to Yai Jood on Tawaen beach, Koh Larn'], [
         ['you', 'ถ้วยนี้ของ "จู๊ด สายฟ้า" รู้จักไหม', 'This belongs to “Lightning Jood”. Do you know them?', { act: 'give' }],
-        ['jood', 'รู้จัก', 'I do.', { wait: 1.8, shot: ['close', 'jood'] }],
-        ['jood', 'หลานฉันไม่เชื่อสักคน ว่ายายเคยเป็นแชมป์อ่าวไทย', 'Not one of my grandchildren believes Granny was champion of the Gulf.'],
-        ['crowd', 'ยาย! อย่าไปอวดพี่เขา! ถือน้ำพริกไปไหน!', 'Gran! Don’t bother them! Where are you going with that chilli paste!'],
-        ['jood', 'ถือไว้', 'Hold this.', { act: 'give', wait: 1.4 }],
-        ['jood', 'เธอ ขึ้นคันนั้น ฉันขึ้นคันนี้ อ้อมอ่าวหนึ่งรอบ', 'You take that one. I’ll take this one. Once round the bay.', { act: 'point' }],
-        ['jood', 'ไม่ต้องออมมือ ฉันก็ไม่ออม', 'Don’t go easy on me. I shan’t on you.', { act: 'wink' }],
-      ], { scene: { hour: 16.6, sky: 'clear' } }), // prettier-ignore
+        ['jood', 'รู้จัก', 'I do.', { wait: 1.8, shot: ['close', 'jood', 'you'] }],
+        ['jood', 'หลานฉันไม่เชื่อสักคน ว่ายายเคยเป็นแชมป์อ่าวไทย', 'Not one of my grandchildren believes Granny was champion of the Gulf.', { look: 'you' }],
+        ['khluen', 'ยาย! อย่าไปอวดพี่เขา! ถือน้ำพริกไปไหน!', 'Gran! Don’t bother them! Where are you going with that chilli paste!', { look: 'jood' }],
+        ['jood', 'ถือไว้', 'Hold this.', { act: 'give', wait: 2, look: 'you' }],
+        ['jood', 'เธอ ขึ้นคันนั้น ฉันขึ้นคันนี้ อ้อมอ่าวหนึ่งรอบ', 'You take that one. I’ll take this one. Once round the bay.', { act: 'point', look: 'you' }],
+        ['jood', 'ไม่ต้องออมมือ ฉันก็ไม่ออม', 'Don’t go easy on me. I shan’t on you.', { act: 'wink', look: 'you' }],
+      ], { beside: { khluen: [1.4, -1, 315, 'stand'] }, scene: { hour: 16.6, sky: 'clear', cast: { jood: null, khluen: null } } }), // prettier-ignore
       ride('jetski', 'pattaya-water', { as: 'ski', goal: ['ขึ้นเจ็ตสกี', 'Get on the jet-ski'] }),
       race('jood', ['pattaya-water', 'larn-w', 'larn-n', 'larn-e', 'pattaya-water-in'], {
         kind: 'jetski',
         by: 'jetski',
-        pace: 17,
+        pace: 23.5, // what the player's own does on a straight: who takes the bends well wins by a length or two
         lost: 'lost',
         goal: ['แข่งกับยายจู๊ดรอบอ่าว', 'Race Yai Jood round the bay'],
         music: 'race',
@@ -186,13 +188,19 @@ export default [
       scene(
         {
           at: 'pattaya-pier',
-          cast: { jood: [0.4, 1.8, 190, 'stand'], ploy: [-1.6, 2.2, 150, 'stand'] },
+          cast: { jood: [0.4, 1.8, 190, 'stand'], khluen: [1.7, 1.2, 250, 'stand'], ploy: [-1.6, 2.2, 150, 'stand'] },
           you: [0, 0, 5],
           hour: 17.55,
-          shots: { 0: ['wide', 'jood'], 2: ['insert', 'cup'], 3: ['toward', 'larn-n', 4.5, 0.05], 5: ['two', 'ploy', 'you'] },
+          shots: {
+            0: ['spot', [2.6, 6.4, 1.6], [0, 0.9, 1.15], 42, 0],
+            1: ['over', 'jood', 'khluen'],
+            2: ['insert', 'cup'],
+            3: ['spot', [-2.4, -3.2, 1.55], [0.7, 3.2, 1.35], 44],
+            5: ['two', 'ploy', 'you'],
+          },
         },
-        ['crowd', 'ยาย...', 'Gran...', { wait: 2 }],
-        ['crowd', 'ยาย สอนหนูได้ไหม', 'Gran, will you teach me?'],
+        ['khluen', 'ยาย...', 'Gran...', { wait: 2 }],
+        ['khluen', 'ยาย สอนผมได้ไหม', 'Gran, will you teach me?'],
         ['jood', '(มองถ้วย) ถ้วยเล็กกว่าที่จำได้นะ', '(looks at the cup) It’s smaller than I remember.', { mood: 'soft' }],
         ['jood', 'ทะเลเท่าเดิม', 'The sea’s the same size.'],
         ['jood', 'ถ้วยเอาไว้ใส่น้ำพริก ...น้ำพริกฉันล่ะ', 'It’ll do for the chilli paste. ...Where IS my chilli paste?', { look: 'you' }],
@@ -237,11 +245,11 @@ export default [
         music: 'market',
         lines: {
           'chan-table-1': [
-            ['crowd', 'ก้อนนี้เหรอ หินรองตู้ปลา ...ให้ห้าร้อย', 'That? Fish-tank gravel. ...I’ll give you five hundred.'],
+            ['dealer', 'ก้อนนี้เหรอ หินรองตู้ปลา ...ให้ห้าร้อย', 'That? Fish-tank gravel. ...I’ll give you five hundred.'],
             ['tonkhao', 'หินรองตู้ปลาราคาห้าร้อย เขากลัวเรารู้', 'Five hundred for gravel. He’s afraid we know.'],
           ],
           'chan-table-2': [
-            ['crowd', 'สองหมื่น สดเดี๋ยวนี้ ไม่ต้องถามใคร', 'Twenty thousand. Cash, now. No need to ask anyone.'],
+            ['dealer', 'สองหมื่น สดเดี๋ยวนี้ ไม่ต้องถามใคร', 'Twenty thousand. Cash, now. No need to ask anyone.'],
             ['tonkhao', '"ไม่ต้องถามใคร" แปลว่าให้ถาม', '“No need to ask anyone” means ask someone.'],
           ],
         },

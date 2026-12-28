@@ -12,12 +12,15 @@ import { hooks } from '../../hooks.js';
 import { land, KIND } from '../../land/index.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { Minds, Person, REACH } from './mind.js';
+import { bodies } from './crash.js';
 import { whoIs, dressFor } from './cast.js';
 import { KNEELS } from './temple.js';
 import { fit } from './fit.js';
 import { Stir } from './stir.js';
+import { AT } from './pose.js';
+import { faceCode, headCode } from '../../traffic/child.js';
 import { lamps } from './lamps.js';
-import { Company } from './company.js';
+import { Company, covers } from './company.js';
 import { Things } from './things.js';
 import { Aboard } from './aboard.js';
 import * as traffic from '../../traffic.js';
@@ -154,6 +157,7 @@ function sense(dt) {
     const s = play.ride.size; // [width, height, length]
     me.size[0] = s ? s[0] / 2 : 0.8;
     me.size[1] = s ? s[2] / 2 : 1.7;
+    me.high = s ? s[1] : 1.6;
     if (play.input.horn) minds.sign !== 'horn' && minds.gesture('horn', true);
     else if (minds.sign === 'horn') minds.gesture('horn', false);
   }
@@ -291,8 +295,7 @@ function step(dt) {
   for (const p of list) {
     const gone =
       shoulder &&
-      !p.with &&
-      !(filmed && p.told) &&
+      covers(p, filmed) &&
       p.far < 6 &&
       (Math.hypot(p.x - eye.x, p.z - eye.z) < lens ||
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
@@ -362,8 +365,21 @@ function step(dt) {
               ? (WORK[p.act ?? p.base] ?? 0)
               : 0,
       p.drawn ? 1 : p.shown || 0, // of the painted ones only the shade on the ground
+      ...living(p),
     );
   }
+}
+const STILL = [0, 0];
+/** head and face of a child near by, for js/traffic/child.js: they look at whoever they talk to, blink and speak as the others do */
+function living(p) {
+  if (p.who.close || !p.stir || p.far > 20 || p.drawn) return STILL;
+  const P = p.stir.P,
+    [shut, open] = p.stir.face,
+    f = AT.face,
+    out = (p.face ??= [0, 0]);
+  out[0] = headCode(P[AT.head + 2], P[AT.head]);
+  out[1] = faceCode(P[f + 4] * 0.45, P[f + 5] * 0.8, shut, open);
+  return out;
 }
 /** those awake whom drawn.js has a figure for */
 function drawAwake(D, dt) {
@@ -472,7 +488,9 @@ let quiet = 0;
 // something has happened that people have a word for; not everybody says it, and never all at once
 function remark(p, topic) {
   if (p.with) return;
-  const often = { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 1, stare: 0.3, gather: 0.35 }[topic] ?? 0.4;
+  const often =
+    { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 1, shock: 1, knocked: 1, stare: 0.3, gather: 0.35 }[topic] ??
+    0.4;
   if ((quiet > 0 && topic !== 'miss' && topic !== 'wai' && topic !== 'bump') || roll(p, 3) > often) return;
   quiet = 2.2;
   const l = talk.say(topic, p.who, now(), {}, roll(p, 4));
@@ -710,6 +728,12 @@ export const folk = {
     return p ? [p.x, (p.stir?.high ?? p.y) + (p.mode > 2.5 && p.mode < 3.5 ? 1.35 : p.who.size * 1.7) + 0.24, p.z] : null;
   },
   gesture: (what, on = true) => minds?.gesture(what, on),
+  /** somebody awake (or their id) is knocked over by what comes with push = [vx, vz], metres a second in the scene. They fly, land, get up, dust
+   * themselves off and go on; p.fall.phase: air, lie, sit, up, brush. how: { kind } as in KINDS of js/play/hero/tumble.js */
+  knock(who, push, how) {
+    const p = typeof who === 'object' ? who : minds?.get(who);
+    return p && !p.ridden ? minds.knock(p, push, how) : null;
+  },
   /** somebody of your own, see SEAMS.md */
   put: (o) => company.put(o),
   /** the same words as for put(): they will be put there soon, so that their bodies are ready by then */
@@ -794,6 +818,8 @@ const word = (p, topic) => {
 export function start() {
   if (minds) return folk;
   minds = new Minds(world, phone() ? 16 : 30);
+  // whoever drives into them: js/play/wheels-thing.js
+  (play.bodies ??= []).push((x, z, r, out) => bodies(minds, x, z, r, out));
   things = new Things(phone() ? 90 : 170);
   company = new Company(Object.assign(outdoors, { minds, now }));
   risen();

@@ -187,6 +187,20 @@ export default `
 เดินดูทางหน่อยสิ{q} | Look where you're going. | cross
 ตกใจหมดเลย | You gave me a fright. | shy
 
+# shock
+โอ๊ย เป็นอะไรไหม{q} | Oh no! Are you all right? | shout
+คุณพระช่วย | Heavens above! | shout
+เฮ้ย ขับรถยังไงเนี่ย | Hey! What sort of driving is that? | shout
+ระวัง! | Look out! | shout
+ลุกไหวไหม{q} | Can you get up? | shout
+
+# knocked
+ไม่เป็นไร ๆ ยังอยู่ครบ | I'm fine, I'm fine. All in one piece. | plain
+โอ๊ย ก้นฉัน | Ow, my backside. | cross
+ขับดี ๆ หน่อยสิ{q} | Do drive properly! | cross
+เสื้อเพิ่งซักนะเนี่ย | I'd only just washed this shirt. | cross
+ถนนอยู่ทางโน้น{k} | The road is over there. | cross
+
 # miss
 เฮ้ย ขับดี ๆ หน่อย | Oi! Watch how you drive! | shout
 โอ๊ย เกือบไปแล้ว | Whoa, that was close! | shout

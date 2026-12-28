@@ -317,6 +317,12 @@ export const GUESTS = {
   }), // red lotus
   chanida: one('หมอชะนี', 'Dr. Gibbon', 'woman', 48, { top: ['field shirt', '56604a'], wear: ['headphones'] }), // gibbons
   jood: one('ยายจู๊ด', 'Yai Jood', 'woman', 79, { top: ['wetsuit', 'd13f7a'], hair: ['short', 'd6d2cc'] }), // jet-ski champion
+  khluen: one('น้องคลื่น', 'Khluen', 'boy', 12, {
+    tall: 1.42,
+    top: ['tee', '2f8fb0'],
+    low: ['shorts', '33486a'],
+    shoes: ['none', '3a2c22'],
+  }), // her grandson
   thien: one('เฮียเทียน', 'Hia Thien', 'man', 62, { top: ['shirt', 'f1ecd9'], wear: ['loupe'] }), // gems
   sri: one('ป้าศรี', 'Pa Sri', 'woman', 57, { top: ['tee', 'df7f34'], wear: ['apron:274f3a'] }), // railway market
   wichai: one('ผู้ใหญ่ชัย', 'Headman Chai', 'man', 68, { top: ['shirt', '33425c'] }), // the drowned village
@@ -325,10 +331,13 @@ export const GUESTS = {
   mim: one('คุณมิม', 'Khun Mim', 'woman', 84, { top: ['lace blouse', 'f3efe8'], low: ['sarong', '8a6a2c'] }), // the key
   // side missions
   phra_ek: one('พระเอกโต', 'Leading Man Toh', 'man', 36, { top: ['sequins', 'c9a23a'], wear: ['likay headdress:e8ae30'] }),
+  dealer: one('แม่ค้าพลอย', 'A dealer', 'woman', 48), // at the other two tables
   thientia: one('เตี่ยของเฮียเทียน', 'Thien’s father', 'man', 96, {
-    top: ['shirt', 'efe6d0'],
-    low: ['fisher trousers', '4a4a52'],
+    // (one figure for all old men: cloth and hat tell him from his son)
+    top: ['mo hom shirt', '2c4468'],
+    low: ['fisher trousers', '8a8068'],
     hair: ['cropped', 'eeeae2'],
+    wear: ['knitted cap:a8483a'],
     tall: 1.56,
   }),
   bandit: one('โจรป่า', 'The bandit', 'man', 44, {
@@ -401,7 +410,12 @@ export const GUESTS = {
   uncle2: one('แบมะ', 'Bae Ma', 'man', 47, { top: ['shirt', '3f7a8c'], wear: ['straw hat'] }),
   uncle3: one('แบซู', 'Bae Su', 'man', 66, { top: ['long shirt', 'e0c070'], hair: ['short', 'c9c5bf'] }),
   uncle4: one('แบยี', 'Bae Yi', 'man', 38, { top: ['polo', '4a6a3a'] }),
-  wauson: one('น้องอาดัม', 'Adam', 'boy', 9, { tall: 1.3, top: ['tee', 'e0ac34'], low: ['shorts', '2c4a6e'], shoes: ['none', '3a2c22'] }), // his grandson
+  wauson: one('น้องอาดัม', 'Adam', 'boy', 9, {
+    tall: 1.3,
+    top: ['tee', 'e0ac34'],
+    low: ['shorts', '2c4a6e'],
+    shoes: ['none', '3a2c22'],
+  }), // his grandson
   wau: one('แบวาว', 'Bae Wau', 'man', 61, { top: ['long shirt', 'dfe6e0'], wear: ['kapiyoh cap:f2efe6'] }),
   nora: one('ครูโนรา', 'Kru Nora', 'woman', 68, { top: ['bead vest', 'c9a23a'] }),
   // small returns

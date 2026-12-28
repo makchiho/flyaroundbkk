@@ -82,8 +82,8 @@ export function build(P) {
       g.pop();
     });
   });
-  P.part('those with a name in their hands', { near: 60, solid: false }, (g) => {
-    for (const { n, x, z } of FETCH) g.at(x, KERB + 1.08, z - 0.4, 180, 1, (g) => F.board(g, P, n));
+  P.part('the names of those expected', { near: 60 }, (g) => {
+    for (const { n, x, z } of FETCH) g.at(x, KERB, z - 0.3, 180, 1, (g) => F.board(g, P, n));
   });
   // ---- green: beds with palms between the road and the car park, and out to the main road ----
   const beds = [-128, -112, -96, -80, -44, -28, -12, 4, 38, 54].map((x) => [x + (x < -60 ? 0 : 1), 46]);
@@ -148,7 +148,7 @@ export function build(P) {
   const poles = [[-90, 74], [-45, 74], [0, 74], [45, 74], [74, 122], [74, 148], [-120, 44], [68, 45]]; // prettier-ignore
   P.copies('lamp posts', { near: 130, close: 0 }, (g) => { g.ink('steel', 0x8a9094).box(0, 0, 0, 0.16, 8.4, 0.16).both((g) => g.beam([0, 8.3, 0], [1.5, 8.6, 0], 0.09).ink('lamp', 0xffe8c4, { glow: 0.7 }).box(1.5, 8.5, 0, 0.6, 0.08, 0.24, { under: true }).ink('steel', 0x8a9094)); }, poles.map(([x, z]) => [x, 0, z, 0])); // prettier-ignore
   for (const [x, z] of poles) P.lamp(x, 8.4, z, 1.1, 0xffdca8);
-  // ---- what the page does: real cars at the rank, somebody behind each board ----
+  // ---- what the page does: real cars at the rank, somebody beside each board ----
   if (P.rough) return;
   P.here((P) => {
     if (typeof document === 'undefined' || !document.baseURI) return;
@@ -159,7 +159,7 @@ export function build(P) {
         await folk.up;
         if (P.state === 'gone') return;
         const [A, B] = [P.site.toCountry(0, 0), P.site.toCountry(0, -1)], yaw = Math.atan2(B[0] - A[0], B[1] - A[1]); // prettier-ignore
-        const there = FETCH.map(({ x, z }, i) => { const [E, N] = P.site.toCountry(x, z); return folk.put({ id: `${P.id} fetch ${i}`, E, N, y: P.y0 + KERB, yaw, role: i % 3 === 2 ? 'staff' : 'office', act: 'bowl' }); }); // prettier-ignore
+        const there = FETCH.map(({ x, z }, i) => { const [E, N] = P.site.toCountry(x + (i % 2 ? 0.72 : -0.72), z); return folk.put({ id: `${P.id} fetch ${i}`, E, N, y: P.y0 + KERB, yaw, role: i % 3 === 2 ? 'staff' : 'office', act: i % 4 === 1 ? 'phone' : null }); }); // prettier-ignore
         const watch = setInterval(() => { if (P.state === 'gone') (clearInterval(watch), there.forEach((p) => p?.remove())); }, 1000); // prettier-ignore
       })
       .catch((e) => console.error('fetch', e.message));
