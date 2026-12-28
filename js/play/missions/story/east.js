@@ -221,6 +221,7 @@ export default [
     steps: [
       {
         hour: 10.2,
+        sky: 'clear', // whatever the story before left up there
         quick: 0,
         ...say(
           [
@@ -326,6 +327,7 @@ export default [
           cast: { thien: [-0.55, 0.95, -90, 'sit'], thientia: [-2.5, 0.8, 90, 'sit'] },
           you: [0.5, -0.3, -50],
           hour: 12.1,
+          sky: 'clear',
           shots: {
             0: ['spot', [-2.1, -4.6, 1.75], [0.3, 6, 2.3], 50, 0.4],
             1: ['close', 'thientia'],
