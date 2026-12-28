@@ -10,12 +10,14 @@ Once a frame, after you have moved: `hero.place(x, y, z, yaw)` (scene metres; y 
 - `crouch` 0..1: up to .5 the stoop of someone who sneaks, 1 a squat, eyes .82 to .95 m, crown at most 1.15 m, creeps at up to .85 m/s
 - `wet` 0..1, `hot` 0..1 (wipes sweat now and then), `water`: height of the water's surface while swimming
 - `act`: a movement by name, see `hero.ACTS` (`time` = seconds it lasts): wai wave phone photo eat drink scratch wipe point pick push open
-  roll land knock up sitfloor stretch. It starts when it first appears, or give `t` in seconds. `roll` covers 2.4 m in 0.75 s.
+  roll land knock sitfloor stretch. It starts when it first appears, or give `t` in seconds. `roll` covers 2.4 m in 0.75 s.
 - `mode: 'climb'` with `ledge: [x, y, z]` and `t`: move `place` by `hero.climb(t, height)` -> `[forward, up]` metres; 1.1 s for up to 2.2 m
 - `look`: `[x, y, z]`, a scene point to look at; without it the body looks where it goes and glances about
 - `umbrella`: without it an umbrella comes out by itself after a second and a half in the rain and goes away for running, a gesture, a
   helmet, a roof or a vehicle; `true` or `false` decides it. What the hands hold (phone, bowl, chopsticks, bottle, umbrella) is in `goods.js`
-- `knock`: `[vx, vz]`, the push when something hits you, together with `act: 'knock'`; afterwards `act: 'up'`
+- `act: 'knock'` with `fall`: what `fall()` of tumble.js has begun (js/play/walk.js does it in `knock(vx, vz, { kind, from })`): flying, lying and
+  getting up are all in it, `t` the seconds since. Without `fall`, of others, it is made from `vx, vz`. `from: 'saddle'`: thrown over a handlebar;
+  the first `pose()` after a `sit()` then goes on from the seat, and the helmet stays on until one stands
 - `ground`: `(x, z, y) -> { y, nx, ny, nz }`, by default the one of js/play/solid.js. 4 to 6 calls a frame. Do not smooth y on stairs: the hips
   are eased here.
 

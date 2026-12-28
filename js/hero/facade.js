@@ -2,6 +2,7 @@
 import { ROOMS } from './rooms.js';
 import { SURFACE } from './surface.js';
 import { WIN } from '../shade/common.js';
+import { RANK } from './flush.js';
 export const WALL_VS = `
 attribute vec3 aU;
 attribute vec4 aG, aS, aT;
@@ -14,10 +15,19 @@ void main() {
   vN = normal;
   vU = aU.xy;
   vK = aU.z;
-  vG = aG;
+  float behind = floor(aG.x / ${RANK}. + .25);  // so many walls in its own plane stand before it (flush.js)
+  vG = aG - vec4(behind * ${RANK}., 0., 0., 0.);
   vS = aS;
   vT = aT;
-  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.);
+  vec4 e = viewMatrix * vec4(position, 1.);
+  gl_Position = projectionMatrix * e;
+  if (behind > 0. && projectionMatrix[3][3] == 0.) {
+    // the depth of the same plane so much farther in, along the ray: the whole wall by one factor
+    float h = max(dot(cameraPosition - position, normalize(normal)), .05);
+    e.xyz *= 1. + behind * (.17 + h * .0008) / h;
+    vec4 q = projectionMatrix * e;
+    gl_Position.z = q.z / q.w * gl_Position.w;
+  }
 }
 `;
 const HEAD = `

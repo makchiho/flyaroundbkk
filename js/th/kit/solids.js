@@ -5,6 +5,8 @@ import { M } from './mats.js';
 import { hypot } from './root.js';
 const SOFT = new Set([M.leaf, M.cloth, M.water, M.lamp, M.neon, M.rope, M.thatch]);
 const kindOf = (m) => (m === M.teak || m === M.bamboo || m === M.carving || m === M.lattice ? 1 : m === M.iron || m === M.steel || m === M.metal ? 2 : m === M.lawn || m === M.mud ? 3 : m === M.sand || m === M.gravel ? 4 : 0); // prettier-ignore
+// gravel as dark and grey as asphalt is asphalt: a car on it raises no sand
+const tar = (C, i) => C[i] < 110 && C[i] - C[i + 2] < 16;
 const LAYER = 0.4,
   CELL = 3,
   TALL = 2.4, // nobody bumps into what hangs higher than this over every floor
@@ -59,7 +61,7 @@ function hard(g, only) {
     H[h + 4] = ny / l;
     H[h + 5] = nz / l;
     H[h + 6] = l / long;
-    H[h + 7] = mat;
+    H[h + 7] = mat === M.gravel && tar(g.C, I[i] * 4) ? -1 : mat;
     h += 8;
   }
   return h;

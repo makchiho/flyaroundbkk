@@ -6,19 +6,21 @@
 //   D.begin(eye); D.crowd(a, i, spot, d) for the crowd, D.person(p, t) for those awake; D.end()
 import * as THREE from 'three';
 import * as E from '../../engine.js';
-import { later, given } from '../../hooks.js';
+import { patient } from '../../data.js';
+import { calm, later, given } from '../../hooks.js';
 import { ashore, moving } from '../../traffic/moving.js';
 import * as H from '../humans/index.js';
 import { COMMON } from '../humans/shade.js';
 import { light, tones, DRESS_GLSL, UNPACK_GLSL } from '../humans/looks.js';
 import { KEY, KEY_GLSL } from '../../play/hero/key.js';
 import { LAMPS } from '../../play/hero/shade.js';
-import { PAINTED } from '../../play/hero/shade-whole.js';
+import { ALIVE, MUD, PAINTED, SAYS } from '../../play/hero/shade-whole.js';
 import { painting } from '../../play/hero/draw.js';
 import { chinned, elbows, smoothed, wrists } from '../../play/hero/mend.js';
 import { BONE } from '../../play/hero/rig.js';
 import { LAMP_GLSL, U as STALL } from './lamps.js';
-import { Bones, CLIPS, MODELS, Table, colours, barefoot, doing, extras, modelOf, shape } from './model.js';
+import { Bones, CLIPS, MODELS, Table, calmed, colours, barefoot, doing, extras, frontOf, modelOf, shape } from './model.js';
+import { along } from './things.js';
 import { Extras, HEADS, PRESS } from './extras.js';
 
 const { abs, floor, max, min, sin, hypot, PI } = Math,
@@ -41,12 +43,22 @@ const { abs, floor, max, min, sin, hypot, PI } = Math,
   SOFT = 0.1, // over the last tenth of a level two are drawn, each with the dots the other lacks
   TALL = 1.72;
 
+// what a face does, in one number: lids, mouth, smile, brows, thirty-two steps each, and whether the left eye winks
+const TOLD = `
+vec4 told(float c) { return vec4(mod(c, 32.) / 31., mod(floor(c / 32.), 32.) / 31., mod(floor(c / 1024.), 32.) / 15. - 1., mod(floor(c / 32768.), 32.) / 15. - 1.); }
+float lids(float c, float side) { return max(told(c).x, step(1048576., c) * step(0., side)); }
+`,
+  step32 = (x) => floor(min(1, max(0, x)) * 31 + 0.5),
+  sided = (x) => floor(min(1, max(-1, x)) * 15 + 15.5);
+export const tell = (shut = 0, open = 0, smile = 0, brows = 0, wink = 0) =>
+  (wink > 0.5 ? 1048576 : 0) + step32(shut) + 32 * step32(open) + 1024 * sided(smile) + 32768 * sided(brows);
 const MOVE = (SHARES, FOOT = '') => `
 attribute vec4 aB, aS, iA, iB, iC, iE, iF; attribute vec2 iD; ${FOOT}
 uniform highp sampler2D tMoves, tLive; uniform vec3 uAway, uCam; uniform vec2 uHeadAt, uBand;
-flat varying vec4 vHair, vSkin, vTop, vLegs, vEye; flat varying vec4 vTrim; varying vec3 vB, vP, vE, vN; varying vec2 vUv; varying float vD; flat varying float vBare;
+flat varying vec4 vHair, vSkin, vTop, vLegs, vEye; flat varying vec4 vTrim; varying vec3 vB, vP, vE, vN; varying vec2 vUv; varying float vD; flat varying float vBare; flat varying float vRides;
 ${UNPACK_GLSL}
 ${PRESS}
+${FOOT && SAYS + TOLD}
 void bones(float at, float much, inout vec4 x, inout vec4 y, inout vec4 z) {
   bool live = at < 0.;
   int r = live ? int(.5 - at) - 1 : int(at); float f = live ? 0. : fract(at);
@@ -78,8 +90,9 @@ void folk(vec3 n, vec3 t) {
   if (iB.z > 0.) bones(iB.y, iB.z / all, x, y, z);
   float c = cos(iA.w), s = sin(iA.w);
   mat3 T = mat3(c, 0., -s, 0., 1., 0., s, 0., c), B = mat3(x.xyz, y.xyz, z.xyz);
-  vec4 p = vec4(shaped(mod(iF.w, 64.) > 31.5 ? pressed(position, uBand) : position), 1.); // hair under a hat lies flat
-  vE = T * vec3(dot(x, p), dot(y, p), dot(z, p)) * iB.w + iA.xyz + uAway;
+  vec3 face = ${FOOT ? 'says(position, told(iE.z).yzw)' : 'position'};
+  vec4 p = vec4(shaped(mod(iF.w, 64.) > 31.5 ? pressed(face, uBand) : face), 1.); // hair under a hat lies flat
+  vE = T * vec3(dot(x, p), dot(y, p), dot(z, p)) * abs(iB.w) + iA.xyz + uAway;
   vP = vE + uCam;
   vN = T * (n * B);
   vB = position; vUv = uv; vD = iD.x; vEye = iE;
@@ -87,10 +100,10 @@ void folk(vec3 n, vec3 t) {
   vTrim = vec4(unpacked(iD.y).rgb, mod(iF.w, 32.));
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vE, 1.);
   ${SHARES > 3 ? 'vT = vec4(T * (t * B), aT.w);' : ''}
-  vBare = step(63.5, iF.w);
+  vBare = step(63.5, iF.w); vRides = step(iB.w, 0.);
   ${FOOT && 'if (aFoot * (vBare - .5) < 0.) gl_Position = vec4(0., 0., -9., 1.); // either the shoes or the feet'}
 }`;
-const VARY = `flat varying float vBare; flat varying vec4 vHair, vSkin, vTop, vLegs, vEye; flat varying vec4 vTrim; varying vec2 vUv; varying float vD;
+const VARY = `flat varying float vBare; flat varying float vRides; flat varying vec4 vHair, vSkin, vTop, vLegs, vEye; flat varying vec4 vTrim; varying vec2 vUv; varying float vD;
 #define uHair vHair
 #define uSkin vSkin
 #define uTop topped()
@@ -125,9 +138,21 @@ const FADE = `
 bool away(float much) { return much != 1. && (much > 0. ? ign() >= much : ign() < -much); }`;
 // the grey of a collar counts as hair on some: below the head nothing does
 const MASK = `
-vec3 masked(vec2 uv) { vec3 m = texture2D(tMask, uv).rgb; if (vB.y < uHeadAt.y) m.r = min(m.r, m.b); return m; }
+uniform float uMend; // 1: the old lady, 2: the older man, whose hair is short: what counts as hair below the neck is his shirt
+vec3 masked(vec2 uv) {
+  vec3 m = texture2D(tMask, uv).rgb;
+  if (vB.y < uHeadAt.y) { if (uMend > 1.5 && vB.y > .8) m.b = max(m.b, m.r * (1. - m.g)), m.r = 0.; else m.r = min(m.r, m.b); }
+  return m;
+}
 // what is worn under an open shirt is painted white: it takes a colour, and with that of the shirt the two become one
 vec3 under(vec3 a, vec3 m) {
+  if (uMend > .5 && uMend < 1.5) {
+    // the mask of this one has holes along the seams of the trousers and the edge of the cardigan, where the paint of before looked through
+    float legs = smoothstep(.13, .15, vB.y) * (1. - smoothstep(.84, .86, vB.y)) * (1. - smoothstep(.28, .3, abs(vB.x))),
+      hole = smoothstep(.9, .92, vB.y) * (1. - smoothstep(1.38, 1.4, vB.y)) * (1. - smoothstep(.3, .6, max(m.r, max(m.g, m.b)))) * smoothstep(2.2, 3., a.r / max(a.b, .004));
+    a = mix(a, uLegs.rgb * .8, legs * (1. - smoothstep(.4, .8, min(m.r, m.b))) * uLegs.a);
+    a = mix(a, topped().rgb * .8, hole * topped().a);
+  }
   if (vTrim.w < 7.5) return a;
   float in_ = smoothstep(.9, .915, vB.y) * (1. - smoothstep(1.44, 1.46, vB.y)) * (1. - smoothstep(.19, .21, abs(vB.x))) * (1. - smoothstep(.05, .3, max(m.r, max(m.g, m.b))));
   in_ *= smoothstep(.12, .3, a.b) * (1. - smoothstep(1.25, 1.6, a.r / max(a.b, .01)));
@@ -136,12 +161,15 @@ vec3 under(vec3 a, vec3 m) {
 `;
 const NEAR = `${COMMON}
 ${VARY.replace('varying vec2 vUv;', 'varying vec2 vUv; varying vec3 vP, vE, vN; varying vec4 vT;')}
-#define uLook vEye.xyz
-#define uSoaked vEye.w
+${TOLD}
+#define uLook vec3(vEye.xy, lids(vEye.z, side))
+#define uSay told(vEye.z).yzw
+#define uSoaked mod(vEye.w, 2.)
+#define uMud (floor(vEye.w * .5) * .1)
 vec4 topped();
 uniform vec2 uHeadAt; varying vec3 vB; uniform sampler2D tMask;
 ${MASK}
-${drop(PAINTED, ['uHair', 'uSkin', 'uTop', 'uLegs', 'uLook', 'uSoaked', 'tMask'])
+${drop(PAINTED, ['uHair', 'uSkin', 'uTop', 'uLegs', 'uLook', 'uSay', 'uSoaked', 'uMud', 'tMask'])
   .replace('varying vec2 vSuit;', 'const vec2 vSuit = vec2(-9., 0.);')
   .replace('varying vec3 vB;', '')
   .replaceAll('texture2D(tMask, uv).rgb', 'masked(uv)')
@@ -156,20 +184,32 @@ void main() {
   c += dressed(s * s, masked(vUv), uHair, uSkin, uTop, uLegs) * stall(vP, N);
   gl_FragColor = vec4(c, 1.);
 }`;
-// the same light without relief and eyes, so that nothing changes when the one takes over from the other
+// the same light without relief, so that nothing changes when the one takes over from the other. The first of these is the finest there is on a
+// phone, and in a scene its face fills the picture: it has living eyes and a mouth too, as far off as one sees them
 const REST = (l) => `${COMMON} ${LAMPS} ${KEY_GLSL}
 ${VARY} vec4 topped();
  varying vec3 vP, vE, vN, vB; ${l > 2 ? 'varying vec3 vK, vM;' : ''}
 uniform sampler2D tColour, tMask; uniform vec2 uHeadAt;
 ${MASK}
 ${DRESS_GLSL}${CLOTH}${LAMP_GLSL}${FADE}
+${
+  l > 1
+    ? ''
+    : `${TOLD}
+#define uLook vec3(vEye.xy, lids(vEye.z, side))
+${ALIVE}`
+}
 void main() {
-  if (away(vD)) discard;
+  if (away(vD)) discard;${l > 1 ? '' : '\n  float px = fwidth(vB.y);'}
   vec3 s = ${l > 2 ? 'vK' : 'texture2D(tColour, vUv).rgb'}, V = -normalize(vE), N = normalize(${l > 1 ? 'vN' : 'gl_FrontFacing ? vN : -vN'}), m = ${l > 2 ? 'vM' : 'masked(vUv)'};
   vec3 alb = dressed(s * s * (s * .305306 + .682171) + s * .012523, m, uHair, uSkin, uTop, uLegs);
   alb = under(alb, m);
+  ${l > 1 ? '' : 'if (vB.y > uHeadAt.x && vB.z > .03 && px < .004) alb = mix(alive(alb, dressed(uLid, vec3(0., 1., 0.), uHair, uSkin, uTop, uLegs), told(vEye.z).y, px), alb, smoothstep(.002, .004, px));'}
   ${l > 1 ? 'if (vBare > .5 && vB.y < .085) alb = vSkin.rgb;' : ''}
-  alb *= mix(1., mix(.55, .86, m.g), vEye.w);
+  alb *= mix(1., mix(.55, .86, m.g), mod(vEye.w, 2.));
+#define uMud (floor(vEye.w * .5) * .1)
+  if (uMud > .01 && vB.y < uHeadAt.y) {
+${MUD}  }
   float sh = uSunCol.r + uSunCol.b > 1e-4 ? shadow(vP, N) * cloudSh(vP.xz) : 0.;
   gVis = 0.; gWet = 0.; gLoc = .16; gGlow = .25;
   vec3 c = lit(alb, N, vP, .85, 0., .02, 1.) + lamplight(alb, N, V, vP, .85, .028, 1., .3, .6), wrap = vec3(.22, .13, .10);
@@ -195,23 +235,27 @@ function face(m) {
     lid = light(m.lid ?? 0xe0a080),
     four = (a, w) => v(new V4(...(a ?? O).slice(0, w === undefined ? 4 : 3), ...(w === undefined ? [] : [w])));
   return {
-    uEyes: four(e), uLid: v(new V3(...lid)), uShoe: v(new V3(...(m.shoe ?? [0, 0]), 0)), uSocks: four(O),
+    uEyes: v(new V4(e[0], e[1], m.brows ?? 0.02, 0)), uLid: v(new V3(...lid)), uShoe: v(new V3(...(m.shoe ?? [0, 0]), 0)), uSocks: four(O),
     uOpen: four(i.open), uRim: four(i.rim, e[5]), uIris: four(i.at, 0), uTone: v(new V3(...light(i.tone))),
     uFore: v(new V3(...(q.fore ? light(q.fore) : lid))), uFleck: four(q.fleck), uBrow: four(q.brow, q.fleck ? 1 : 0),
     uMouth: four(q.mouth), uChin: four(q.chin, q.bare ? 1 : 0), uCollar: four(q.collar ? light(q.collar) : O, q.collar && !q.lapel ? 1 : 0),
     uLapel: four(q.lapel), uSpeck: four(q.speck), uRuff: four(O), uSuit: four(O), uRash: v(new V3()), uShorts: v(new V3()),
   }; // prettier-ignore
 }
+/** a picture for a figure; `come`: when it is there. Drawn before that it would be black */
 const sheet = (name) => {
-  const t = new THREE.TextureLoader().load(H.HERE + name + '.webp', () => {
+  const t = new THREE.Texture();
+  t.anisotropy = 4;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.come = patient(() => new THREE.ImageLoader().loadAsync(H.HERE + name + '.webp')).then((image) => {
+    t.image = image;
+    t.needsUpdate = true;
     // once the card has it the picture itself may go; its size is all that is left
     t.onUpdate = () => {
       t.onUpdate = null;
       t.image = { width: t.image.width, height: t.image.height };
     };
   });
-  t.anisotropy = 4;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 };
 // what only the card reads goes from the page as soon as the card has it
@@ -289,7 +333,7 @@ class Figure {
   }
   async load() {
     // not through H.file(): that keeps the whole file for good
-    const h = await bodyOf(this.m.file + '-far'),
+    const h = await patient(() => bodyOf(this.m.file + '-far')),
       B = (this.bones = new Bones(h)),
       T = (this.table = new Table(B, this.m.fem));
     await new Promise((done, fail) => {
@@ -309,6 +353,7 @@ class Figure {
       ...KEY, ...STALL, uAway, tMoves: v(given(halves(T.data, T.width, T.height))), tLive: v(floats(this.rows, T.width, live())),
       uHeadAt: v(new THREE.Vector2(B.bind[h.bones.indexOf('head')][1], this.m.nape ?? 0)),
     }; // prettier-ignore
+    this.uni.uMend = v({ granny: 1, uncle: 2 }[this.m.name] ?? 0);
     this.uni.uBand = v(new THREE.Vector2(...HEADS[this.m.name]));
     // of the table the page keeps what hats and bags follow: twelve numbers of the head and twelve of the chest
     this.hangs = [h.bones.indexOf('head') * 12, h.bones.indexOf('chest') * 12];
@@ -319,7 +364,8 @@ class Figure {
       );
     T.data = null;
     const c = H.corners(h),
-      A = this.corners(h, c).list;
+      A = this.corners(h, c).list,
+      come = [];
     h.levels.forEach(([[, start, count]], l) => {
       if (l && !DOUBLES.includes(this.m.name)) return;
       const end = ['-512', '-256'][l],
@@ -333,10 +379,12 @@ class Figure {
             ),
         g = this.shell(list, index);
       count = index.length;
-      const own = end ? { tColour: v(sheet(this.m.file + end)), tMask: v(sheet(this.m.file + (l ? '-m-256' : '-m'))) } : {};
-      this.mesh(l + 1, g, { ...this.uni, ...this.tones(h), ...own }, count);
+      const own = end ? { tColour: v(sheet(this.m.file + end)), tMask: v(sheet(this.m.file + (l ? '-m-256' : '-m-512'))) } : {};
+      for (const t of Object.values(own)) come.push(t.value.come);
+      this.mesh(l + 1, g, { ...this.uni, ...this.tones(h), ...(l ? {} : face(this.m)), ...own }, count);
     });
     HUNG.extras.fit(this.m, this.index, c, B, h.bones);
+    await Promise.all(come); // until then the simple figures stand in
     this.ready = true;
   }
   tones(h) {
@@ -349,7 +397,8 @@ class Figure {
       { face, wrist, iris } = this.m,
       shoes = c.index.length - (h.shoe?.[0] ?? 0), // they stay the last of the triangles, unshod() counts on it
       A = { pos: c.position.map((q) => q / k), index: c.index, bind: [], bones: c.bones.map((b) => slot[b]), shares: c.shares.slice(), uv: c.uv, whole: { normal: c.normal.slice(), tangent: c.tangent } }; // prettier-ignore
-    if (whole && iris) {
+    calmed(A.pos, this.m);
+    if (whole && iris && !this.m.raw) {
       A.index = c.index.slice(0, shoes);
       slot.forEach((s, i) => (A.bind[s] = this.bones.bind[i]));
       if (wrist) elbows(A);
@@ -379,7 +428,7 @@ class Figure {
     ['iA', 'iB', 'iC', 'iE', 'iF'].forEach((n, i) => put(n, 4, i * 4));
     put('iD', 2, 20);
     g.instanceCount = 0;
-    const o = new THREE.Mesh(g, moving(E.mat(VS(l), l ? REST(l) : NEAR, uni, { side: THREE.DoubleSide })));
+    const o = new THREE.Mesh(g, along(moving(E.mat(VS(l), l ? REST(l) : NEAR, uni, { side: THREE.DoubleSide }))));
     Object.assign(o, { name: `folk ${this.m.name} ${l}`, frustumCulled: false, matrixAutoUpdate: false, visible: false });
     E.scene.add(ashore(o));
     this.levels[l] = { o, g, b, n: 0, tris: count / 3 };
@@ -498,14 +547,18 @@ export class Drawn {
     }
   }
   /** one figure at a place; shown: 0..1. what: { row, live, w, scale, colours, shape, look } */
-  put(f, x, y, z, turn, row, other, w, scale, looks, build, shown, eyes, wet, on) {
+  put(f, x, y, z, turn, row, other, w, scale, looks, build, shown, eyes, wet, on, rides = false) {
     const e = this.eye,
       dx = x - e.x,
       dy = y - e.y,
       dz = z - e.z,
       d = hypot(dx, dy + 0.9 * scale, dz),
       R = this.R;
-    if (d < R[0] * 1.6) f.near().catch((q) => console.warn('folk:', q.message));
+    // (while a scene is filmed only its own people get finer ones, see closer(): each is fifty milliseconds)
+    if (d < R[0] * 1.6 && !calm.on)
+      f.near().catch(
+        (q) => (console.warn('folk:', q?.message ?? 'a picture did not come'), setTimeout(() => (f.fine = false), 10000)),
+      );
     let l = 0;
     while (l < 4 && d > R[l]) l++;
     if (l > 3 || !(shown > 0)) return;
@@ -528,7 +581,7 @@ export class Drawn {
         A[o + 4] = row;
         A[o + 5] = other;
         A[o + 6] = w;
-        A[o + 7] = scale;
+        A[o + 7] = rides ? -scale : scale;
         for (let k = 0; k < 4; k++) A[o + 8 + k] = looks[k];
         if (capped && d > HATS) A[o + 8] = on[1];
         A[o + 12] = eyes[0];
@@ -545,12 +598,13 @@ export class Drawn {
     // while the finest is on its way the next one stands in, alone
     if (over && (l || f.levels[0])) (write(l, 1 - over), l < 3 && write(l + 1, over - 1));
     else write(l, shown);
-    if (d < HATS && shown > 0.5 && (on[0] || on[2])) this.dress(f, dx, dy, dz, turn, w > 0.5 ? other : row, scale, build, on);
+    if (d < HATS && shown > 0.5 && (on[0] || on[2]))
+      this.dress(f, dx, dy, dz, turn, w > 0.5 ? other : row, scale, build, on, rides);
   }
   double(f) {
     return this.figures[this.doubles[f.m.fem ? 1 : 0]];
   }
-  dress(f, x, y, z, turn, row, scale, build, [hat, capped, bag, stuff]) {
+  dress(f, x, y, z, turn, row, scale, build, [hat, capped, bag, stuff], rides) {
     const live = row < 0,
       rows = live ? f.rows : f.follows,
       wide = live ? f.table.width * 4 : 24,
@@ -560,6 +614,7 @@ export class Drawn {
       next = live ? at : min(r + 1, f.table.height - 1) * wide,
       much = live ? 0 : row - r;
     PLACE.splice(0, 5, x, y, z, turn, scale);
+    this.extras.things.rides = rides;
     if (hat) this.extras.wear(f.index, hat, rows, at + head, next + head, much, PLACE, build, light(capped));
     if (bag) this.extras.wear(f.index, bag, rows, at + chest, next + chest, much, PLACE, build, light(stuff));
   }
@@ -589,9 +644,24 @@ export class Drawn {
       p.model = p.who.close ? this.spare(modelOf(p.look, 0, p.seed, p.a?.roles?.[p.i / W] ?? p.who.role, p.unshod)) : -1;
     return p.model >= 0 && this.call(p.model);
   }
+  /** They will be filmed from near by: their finest body and its pictures, one a call. -> is all of it on the card? */
+  closer(p) {
+    if (!this.takes(p)) return !(p.model >= 0);
+    const f = this.figures[p.model];
+    f.near().catch((q) => console.warn('folk:', q.message));
+    if (!f.fine) return true; // this machine shows nobody finer
+    if (f.fine !== 'here') return false;
+    const sheets = Object.values(f.levels[0].o.material.uniforms).map((u) => u?.value).filter((t) => t?.isTexture && t.image && !E.renderer.properties.get(t).__webglTexture); // prettier-ignore
+    if (sheets[0]) E.renderer.initTexture(sheets[0]);
+    return !sheets.length;
+  }
   /** their skeleton, for Stir */
   rest(p) {
     return this.figures[p.model].bones.rest;
+  }
+  /** how far hands before the body have to keep off it */
+  front(p) {
+    return frontOf(p.model, shape(p.look, 0, p.seed)[0]);
   }
   /** somebody awake. posed: their poser stands as it should this frame */
   person(p, t, dt, posed) {
@@ -609,14 +679,30 @@ export class Drawn {
       g = p.body?.gaze ?? NONE,
       ball = f.m.iris?.ball ?? 0,
       q = p.body;
-    // lids: mostly open, a blink now and then, shut in sleep
-    const beat = (t * 0.27 + p.seed * 13) % 1,
-      shut = max(p.base === 'doze' || p.base === 'pray' ? 1 : 0, 1 - min(1, abs(beat - 0.02) / 0.02));
     EYES[0] = ball * sin(g[0]);
     EYES[1] = ball * sin(g[1]);
-    EYES[2] = shut;
+    const [shut, open, smile, brows, wink] = p.stir?.face ?? AWAKE,
+      [glad, high] = f.m.mien ?? NONE;
+    EYES[2] = tell(shut, open, smile + glad, brows + high, wink);
     const [x, y, z, turn, scale] = q && posed ? [q.x, q.y, q.z, PI - q.yaw, q.scale] : [p.x, p.y, p.z, PI - p.yaw, (p.who.size * 1.7) / TALL]; // prettier-ignore
-    this.put(f, x, y, z, turn, row, -(f.live + 1), w, scale, c, b, 1 - (p.thin ?? 0), EYES, p.soaked ?? 0, on);
+    this.put(
+      f,
+      x,
+      y,
+      z,
+      turn,
+      row,
+      -(f.live + 1),
+      w,
+      scale,
+      c,
+      b,
+      1 - (p.thin ?? 0),
+      EYES,
+      min(p.soaked ?? 0, 1) + 2 * Math.round((p.mud ?? 0) * 10),
+      on,
+      !!p.along,
+    ); // wet and muddy in one number
     if (posed) f.live++;
     p.shown = p.leaving ? p.live : 1; // mind.js lets them go back to their round when nothing of it shows any more
   }
@@ -657,5 +743,7 @@ export class Drawn {
   }
 }
 const PLACE = [0, 0, 0, 0, 1],
-  NONE = [0, 0, 0],
+  AWAKE = [0, 0, 0, 0, 0],
+  CALM = tell(),
+  NONE = [0, 0, CALM],
   EYES = [0, 0, 0];

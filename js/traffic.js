@@ -8,7 +8,7 @@ import { G, alt, mat, cells, Q, scene, S, GX, GY, renderer, hour, camera } from 
 import { COMMON } from './glsl.js';
 import { LM_FS } from './lmshade.js';
 import { Build, M } from './build.js';
-import { hooks, later } from './hooks.js';
+import { calm, hooks, later } from './hooks.js';
 import { MODELS, modelOf } from './traffic/models.js';
 import * as fleet from './traffic/fleet.js';
 import * as net from './traffic/net.js';
@@ -246,6 +246,7 @@ export function init() {
     if (comes === c.key) coming = null;
     sim.exit(c.key);
   });
+  hooks.hour.push(() => (seen = null));
   // the lamps of the district's signals keep time with the cars
   heroReady.then(() => sim.stops.push(...(hero?.data?.props?.shelter || []).map(({ x, y }) => ({ x, y })))).catch(() => {});
   heroReady.then(() => hero && import('./hero/furniture.js').then((m) => m.setClock?.(() => sim.clock))).catch(() => {});
@@ -308,7 +309,8 @@ function stream(eye, dens) {
   // Under way one thing at a time, and each of them bit by bit: a square of streets that comes or goes, the crossings that follow from it, what is
   // closed, its parked cars, who drives where. Together they take as long as three pictures do. After a landing all at once: nobody sees it
   // stand still then
-  const jump = !been || Math.hypot(been.x - eye.x, been.z - eye.z) > 60;
+  // (nor after a cut of a scene, which is seen: there it goes on bit by bit)
+  const jump = !been || (Math.hypot(been.x - eye.x, been.z - eye.z) > 60 && !(calm.on && !calm.dark));
   (been ??= new THREE.Vector3()).copy(eye);
   if (jump) {
     if (coming) for (; !coming.next().done;);
@@ -423,6 +425,14 @@ function around(eye) {
   return about;
 }
 const fwd = new THREE.Vector3();
+// would nobody notice what comes or goes at x, y (north)? Far enough off, or behind the lens and not so near that it was there a moment ago
+const lens = new Float64Array(5), // x, y, where it points, and how far is far enough, squared
+  unseen = (x, y) => {
+    const dx = x - lens[0],
+      dy = y - lens[1],
+      d = dx * dx + dy * dy;
+    return d > lens[4] || (d > sim.seen.NEAR ** 2 && dx * lens[2] + dy * lens[3] < 0);
+  };
 // Whatever is not of the simulation and stands or drives about all the same: vehicles that players left or steer (js/play/vehicles.js).
 // f(show, eye, dt) is asked every frame and calls show(model, d2, x, y, z, heading, colour, variant + 8 * tone, pitch, roll, spin, flags + seed,
 // clear metres ahead + v / 30, bare): bare gives light and shadow only, for what draws itself
@@ -479,32 +489,29 @@ export function update(dt, eye) {
   const L = (lights.uni.uLights.value = Math.max(rise(0.12, 0.6, night), 0.75 * weather.rain));
   lights.uni.uMist.value = 0.012 * night + 0.1 * weather.rain + 0.05 * weather.haze;
   renderer.getDrawingBufferSize(lights.RES.value);
+  lens[0] = eye.x;
+  lens[1] = -eye.z;
+  lens[2] = fwd.x;
+  lens[3] = -fwd.z;
+  lens[4] = Math.max(reach * 0.8, sim.seen.NEAR) ** 2;
+  sim.seen.not = unseen;
   const dens = density(),
     fresh = stream(eye, dens) > sim.alive() * 0.15;
   // on the way new streets begin far off and even out by themselves: a run ahead would take 60 ms and move every car in sight
   if (fresh && leapt) sim.settle();
   hours(dt);
-  // the hour was set by hand: at once so many as there should be then. While the clock merely runs on they come and go by themselves, unseen
-  if (seen !== null && !fresh && Math.abs(dens - seen) > 0.08) sim.regulate(dens, null, true);
+  // set by hand to another hour, all at once; as the hour goes by itself the streets fill and empty where nobody looks
+  if (seen !== null && Math.abs(dens - seen) > 0.08 && !fresh) sim.regulate(dens, null, true);
   seen = dens;
   if (!rolled) roll(dt);
   rolled = false;
-  const far2 = (reach * 0.8) ** 2,
-    at = (X, Y, enters = false) => {
-      const x = X - eye.x,
-        y = -Y - eye.z,
-        d = x * x + y * y;
-      return d > (enters ? Math.min(far2, 40000) : far2) || (d > 8100 && x * fwd.x + y * fwd.z < 0);
-    },
-    hidden = (w) => at(w.e.X[0], w.e.Y[0]);
-  hidden.at = at;
   // right behind the back of somebody on foot, who does not stand there
   const spot = (x, y, h) =>
     sim.guests.length > 0 &&
     Math.abs(h - eye.y) < 9 &&
     (x - eye.x) * fwd.x + (-y - eye.z) * fwd.z < -3 &&
     sim.guests.every((u) => Math.hypot(u.x - x, u.y - y) > 14);
-  if (reach) sim.regulate(dens, hidden, false, Math.min(dt, 1.2), spot);
+  if (reach) sim.regulate(dens, null, false, Math.min(dt, 1.2), spot);
   mouths.tick(Math.min(dt, 0.2));
   express.tick(Math.min(dt, 0.2), eye);
 

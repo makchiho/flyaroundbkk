@@ -65,7 +65,9 @@ export class Mover {
       was = this.W ?? at,
       W = (this.W = { x: at.x, y: at.y, z: at.z, yaw: at.yaw, k: this.k }),
       mode = S.mode ?? 'foot',
-      M = MODES[mode] ?? MODES.foot,
+      // a fall fades in from standing and out to standing again (tumble.js), not from and to lying there
+      falls = mode === 'down' && S.act === 'knock',
+      M = falls ? MODES.foot : (MODES[mode] ?? MODES.foot),
       p = (this.pose = still()),
       far = first || hypot(W.x - was.x, W.z - was.z) > 3 || abs(W.y - was.y) > 3;
     this.S = S;
@@ -127,6 +129,8 @@ export class Mover {
     this.base += (W.y - this.base) * (mode === 'foot' ? ease(sp > 3 ? 16 : 11, dt) : 1);
     if (abs(this.base - W.y) > 0.4) this.base = W.y + Math.sign(this.base - W.y) * 0.4;
 
+    // where they get up the feet stand, not where they were hit
+    if (falls && S.fall?.keys && S.t <= S.fall.stands - 0.47) this.feet.stand(W, ground);
     // ---- the whole body ----
     this.free = false; // legs that hang or swim instead of standing
     this.solid = null; // ankles held by something else: { L: { p, q }, R }
@@ -319,6 +323,10 @@ export class Mover {
         qmul(spin([1, 0, 0], -0.06 * smile - 0.03 * glad), spin([0, 1, 0], (s === 'L' ? 1 : -1) * (0.07 * smile + 0.07 * glad))),
       );
     set(p, 'jaw', spin([1, 0, 0], max(this.jaw ?? 0, 0.075 * ss(0.88, 1, smile)))); // lips stay closed in a smile, however broad; only who laughs shows teeth
+    // the same for a painted face, see SAYS in shade-whole.js: the brows go up a little with a word that is stressed
+    const open = clamp((this.jaw ?? 0) / 0.11);
+    this.lift = mix(this.lift ?? 0, open > 0.55 ? 0.7 : glad * 0.4, ease(open > 0.55 ? 6 : 2, this.dt || 0.016));
+    this.says = [open, clamp(smile * 1.3 - 0.3, -1, 1), this.lift];
     this.jaw = 0;
   }
 

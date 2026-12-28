@@ -68,7 +68,7 @@ for (const w of names) {
     sum.outlines += D.poly ? D.poly.i.length / 3 : 0;
     sum.trees += D.t ? D.t.length / 4 : 0;
     sum.lamps += D.lamps ? D.lamps.length / 5 : 0;
-    for (const L of [...(D.cars || []), ...(D.lanes || [])]) {
+    for (const L of [...(D.cars || []), ...(D.lanes || []), ...(D.decks || [])]) {
       D.cars?.includes(L) ? sum.roads++ : sum.lanes++;
       assert(L.g?.length === L.x.length, 'every road has its height');
       if (L.h) sum.bridges++;
@@ -77,6 +77,22 @@ for (const w of names) {
         if (L.h) sum.deck = Math.max(sum.deck, L.h[i]);
         else off.push(Math.abs(L.g[i] - land.at(ox + L.x[i], oy + L.y[i])));
       }
+    }
+    // a bridge that is drawn is one that bears: js/play/cells.js knows only these lines, and under any other one falls into the canal
+    if (D.d) {
+      const up = [...(D.cars || []), ...(D.lanes || []), ...(D.decks || [])].filter((L) => L.h),
+        over = (x, y) =>
+          up.some((L) =>
+            [...L.x.keys()].slice(1).some((i) => {
+              const [ax, ay] = [L.x[i - 1], L.y[i - 1]],
+                [dx, dy] = [L.x[i] - ax, L.y[i] - ay],
+                t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+              return Math.hypot(x - ax - t * dx, y - ay - t * dy) < L.w / 2 + 12; // (piers stand beside a narrow one)
+            }),
+          );
+      for (let i = 0; i < D.d.p.length; i += 3)
+        if (!D.halls)
+          assert(over(D.d.p[i], -D.d.p[i + 2]), `${id}: a bridge without a floor at ${ox + D.d.p[i]}, ${oy - D.d.p[i + 2]}`);
     }
     for (const q of [D.g, D.d, D.e, D.poly]) if (q) for (const v of q.p) assert(Number.isFinite(v), 'corners are numbers');
     const size = (o) =>

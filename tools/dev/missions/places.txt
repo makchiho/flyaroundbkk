@@ -39,6 +39,7 @@ sathon-pier shore bangkok -1883.6,-2818.3
 wongwian-lane road bangkok -4300,-2150 cls=residential
 yaowarat-mid side bangkok -2080,-590
 likay-soi road bangkok -4450,-900 cls=residential
+likay-kerb side bangkok likay-soi+5,5
 likay-fair road bangkok -2700,930 cls=residential,service,unclassified,tertiary
 saensaep-win road bangkok 1300,900
 saensaep-mid road bangkok 2600,850
@@ -394,7 +395,7 @@ khuntan-far field khuntan -137543,523965 yaw=0
 samet-out water samet 100642,-126995 m=20
 rung-low road phanomrung 259159,92465 cls=any
 drum-school road angthong -11539,84665 cls=any
-samchuk-landing side samchuk -47129,111806
+samchuk-landing path samchuk -47120,111483
 thunghong-school road thunghong -41330,488905 cls=any
 phitlok-greens road phitsanulok -30939,339356 cls=any
 phitlok-kitchen road phitsanulok phitlok-night+0,0 cls=any

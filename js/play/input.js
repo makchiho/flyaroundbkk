@@ -10,9 +10,23 @@ export const hands = {
   held: false, // a panel is open: the hands do nothing in the world
   at: 0, // seconds since anything was asked for
   // written by js/play/hud/touch.js
-  touch: { x: 0, y: 0, on: false, lx: 0, ly: 0, gas: 0, back: 0, run: false, dash: false, brake: false, horn: false },
+  touch: {
+    x: 0,
+    y: 0,
+    on: false,
+    lx: 0,
+    ly: 0,
+    gas: 0,
+    back: 0,
+    pedals: false,
+    run: false,
+    dash: false,
+    brake: false,
+    horn: false,
+  },
   tilt: null, // -1..1 while the phone steers
   locked: false, // the mouse belongs to the picture
+  skip: null, // while a scene is on: ends it (js/play/hud/story.js)
   choose: null, // while somebody waits for an answer: f(1..9 | 'up' | 'down' | 'ok') -> true if it was meant for them (js/play/hud/talk.js)
 };
 const down = new Set(), // keys, by where they are on the keyboard: the letters differ from country to country
@@ -82,8 +96,13 @@ export function init(canvas) {
       if (!e.repeat) (used('keys'), tell(PAGE[c], c === 'KeyQ' ? (e.shiftKey ? -1 : 1) : undefined));
       return;
     }
+    if (c === 'KeyX' && hands.skip) {
+      if (!e.repeat) (used('keys'), hands.skip());
+      return e.preventDefault();
+    }
     const says =
-      hands.choose && (/^Digit[1-9]$/.test(c) ? +c[5] : { ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', KeyE: 'ok' }[c]);
+      hands.choose &&
+      (/^Digit[1-9]$/.test(c) ? +c[5] : { ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok', KeyE: 'ok', Space: 'next' }[c]);
     if (says && !e.repeat && hands.choose(says)) return e.preventDefault();
     if (!/^(Key[WASDERFVHZXC]|Arrow\w+|Space|Shift\w+|Enter)$/.test(c)) return;
     // a button that has the focus keeps its own two keys
@@ -97,6 +116,7 @@ export function init(canvas) {
   });
   addEventListener('keyup', (e) => down.delete(e.code));
   addEventListener('blur', () => (down.clear(), (drag = false)));
+  document.addEventListener('visibilitychange', () => document.hidden && down.clear());
   el.addEventListener('pointerdown', (e) => {
     if (!hands.live || hands.held || e.pointerType !== 'mouse') return;
     used('keys');
@@ -127,6 +147,8 @@ export function init(canvas) {
   document.addEventListener('pointerlockchange', () => {
     const was = hands.locked;
     hands.locked = document.pointerLockElement === el;
+    // caught too late: asked for on foot, and by now one flies, or reads the menu
+    if (hands.locked && (!hands.live || hands.held)) return release();
     // Esc gives the mouse back without telling anybody else: that is a wish for the menu
     if (was && !hands.locked && !freed && hands.live && !hands.held) tell('menu');
     freed = false;
@@ -229,6 +251,7 @@ export function read(dt) {
   if (P && hands.live && !hands.held) {
     P.hits.forEach((h, i) => {
       if (!h) return;
+      if (i === 1 && hands.skip) return hands.skip();
       const says = hands.choose && { 12: 'up', 13: 'down', 0: 'ok', 2: 'ok' }[i];
       if (says && hands.choose(says)) return;
       const n = PADS[i];
@@ -259,6 +282,14 @@ export function read(dt) {
   I.steer = hands.tilt !== null && hands.kind === 'touch' ? hands.tilt : T.on ? T.x : P && P.x ? P.x : kx;
   I.gas = max(ky > 0 ? 1 : 0, P ? P.v(7) : 0, T.gas);
   I.back = max(ky < 0 ? 1 : 0, P ? P.v(6) : 0, T.back);
+  // Until somebody has found the pedals the stick drives as well: who pushes it forward wants to go forward. (Pulled back it only brakes and reverses once it is
+  // pulled far, so that a thumb that steers and slips does nothing.) From the first pedal on it steers and nothing else
+  if (T.gas || T.back) T.pedals = true;
+  const lone = S.pedals !== 'stick' && !T.pedals;
+  if (T.on && lone) {
+    I.gas = max(I.gas, cl((T.y - 0.45) / 0.4, 0, 1));
+    I.back = max(I.back, cl((-T.y - 0.6) / 0.35, 0, 1));
+  }
   if (T.on && S.pedals === 'stick') {
     I.gas = max(I.gas, cl((T.y - 0.12) / 0.75, 0, 1));
     I.back = max(I.back, cl((-T.y - 0.2) / 0.7, 0, 1));

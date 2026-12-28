@@ -69,6 +69,14 @@ export async function init(c) {
   mini = new Mini(S.$('mini').querySelector('canvas'));
   if (matchMedia('(pointer: coarse)').matches) hands.kind = 'touch';
   S.root.dataset.hand = hands.kind;
+  // the connection goes: said again now and then, when nothing else is to be read, and once when it is back
+  let gone = false;
+  setInterval(() => {
+    if (navigator.onLine === false) {
+      if (!S.busy()) S.line(t('offline'), gone ? 6 : 10);
+      gone = true;
+    } else if (gone) ((gone = false), S.line(t('online'), 4));
+  }, 2000);
   onHand('kind', (k) => ((S.root.dataset.hand = k), hint(), hand()));
   play.on('mode', (m, was) => mode(m, was));
   play.on('hint', (w, sec) => S.line(own(w), sec));
@@ -230,7 +238,9 @@ async function look(now) {
   p.road = w.road;
   p.district = w.district;
   p.province = w.province;
-  const area = [own(w.district), own(w.province)].filter(Boolean).join(', '),
+  // the district round the main town bears the name of the province: once is enough
+  const twice = own(w.district)?.endsWith(own(w.province) || '?'),
+    area = twice ? own(w.district) : [own(w.district), own(w.province)].filter(Boolean).join(', '),
     key = own(w.district) + '|' + own(w.province);
   // come into another district: its name, large, as at the beginning of a chapter
   if ((w.district || w.province) && key !== told && me.out && !landing(now)) {
@@ -239,7 +249,11 @@ async function look(now) {
     // an island or a sight goes by its own name, not by that of the district on the mainland which it belongs to
     const s = sightAt(me.E, me.N);
     if (!first.on)
-      S.caption(s ? [s.name, s.th] : w.district || w.province, s ? area : w.district ? own(w.province) : '', begun ? 4 : 5);
+      S.caption(
+        s ? [s.name, s.th] : w.district || w.province,
+        s ? area : w.district && !twice ? own(w.province) : '',
+        begun ? 4 : 5,
+      );
     play.tell('district', p);
   }
   const r = own(w.road);
@@ -396,13 +410,11 @@ function wayOut(now) {
 // whoever sits in a train, a bus or somebody else's tuk-tuk reads where it goes
 function aboard() {
   const T = play.mode === 'aboard' ? play.transit?.riding?.()?.trip : null;
-  return T?.to
-    ? {
-        title: own(T.label),
-        words: T.kind === 'road' && !T.naps ? t('no_stop') : t('bound_for', { name: own(T.to) }),
-        quit: false,
-      }
-    : null;
+  if (!T?.to) return null;
+  // on rails and on the water the next stop is what one wants to know, and the line says where it goes
+  const next = play.transit.nextStop?.();
+  if (next) return { title: own(play.ride.label), words: own(next), quit: false };
+  return { title: own(T.label), words: T.kind === 'road' && !T.naps ? t('no_stop') : t('bound_for', { name: own(T.to) }), quit: false }; // prettier-ignore
 }
 // up a wall, a ladder or a flight of stairs
 let height = [0, 0],

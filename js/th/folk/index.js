@@ -7,17 +7,21 @@ import * as people from '../../mod/people.js';
 import { play } from '../../play/index.js';
 import { clock, dice } from '../../play/online/clock.js';
 import * as solid from '../../play/solid.js';
+import * as walk from '../../play/walk.js';
 import { hides, view } from '../../play/camera.js';
 import { hooks } from '../../hooks.js';
 import { land, KIND } from '../../land/index.js';
 import { toCountry, toScene } from '../../land/frame.js';
 import { Minds, Person, REACH } from './mind.js';
+import { bodies } from './crash.js';
 import { whoIs, dressFor } from './cast.js';
 import { KNEELS } from './temple.js';
 import { fit } from './fit.js';
 import { Stir } from './stir.js';
+import { AT } from './pose.js';
+import { faceCode, headCode } from '../../traffic/child.js';
 import { lamps } from './lamps.js';
-import { Company } from './company.js';
+import { Company, covers } from './company.js';
 import { Things } from './things.js';
 import { Aboard } from './aboard.js';
 import * as traffic from '../../traffic.js';
@@ -132,13 +136,28 @@ const world = {
   push: solid.push,
   height,
   who: (a, i) => whoIs(a, i + 12, a[i + 8], a.roles?.[i / 24] ?? null, spot(me.x, me.z).region),
-  heard: (p, topic) => remark(p, topic),
+  heard: (p, topic) => {
+    remark(p, topic);
+    if (topic === 'bump' && me.on === 'foot') trip();
+  },
+  // somebody jumps out of the way: js/sound/crash.js has a yelp for it
+  dodges: (p) =>
+    play.tell('dodge', { x: p.x, y: p.y + 1.55 * (p.who.size ?? 1), z: p.z, who: p.who.sex === 'f' ? 'woman' : 'man' }),
   // before the camera or behind it
   seen: (x, z) => {
     const e = E.camera.matrixWorld.elements;
     return (x - e[12]) * -e[8] + (z - e[14]) * -e[10] > 0;
   },
 };
+// what was sat on or at when a vehicle threw it over: js/th/roadside/loose.js tells of it
+const SAT = new Set(['stool', 'stools', 'tables', 'tableBare', 'bench', 'umbrella']);
+// the player has run into somebody: half of the speed is gone and the body lurches, but nobody is a wall
+function trip() {
+  const b = walk.body;
+  if (b.mode !== 'foot' || b.speed < 2.4) return;
+  b.speed *= 0.45;
+  if (!b.act) play.act('stumble', 0.65);
+}
 function sense(dt) {
   const m = play.mode,
     p = play.me;
@@ -150,10 +169,13 @@ function sense(dt) {
     return c.y < land.at(c.x, c.z) + 40;
   }
   Object.assign(me, { x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, yaw: p.yaw, on: play.ride ? 'ride' : 'foot' });
+  // whoever sits in a train or a boat threatens nobody on the platform
+  if (m === 'aboard' && play.ride?.kind !== 'road') Object.assign(me, { vx: 0, vz: 0, on: '' });
   if (play.ride) {
     const s = play.ride.size; // [width, height, length]
     me.size[0] = s ? s[0] / 2 : 0.8;
     me.size[1] = s ? s[2] / 2 : 1.7;
+    me.high = s ? s[1] : 1.6;
     if (play.input.horn) minds.sign !== 'horn' && minds.gesture('horn', true);
     else if (minds.sign === 'horn') minds.gesture('horn', false);
   }
@@ -225,7 +247,7 @@ const outdoors = {
   hold: (list) => {
     const { guests } = traffic.sim;
     for (let i = guests.length - 1; i >= 0; i--) if (guests[i].folk) guests.splice(i, 1);
-    for (const q of list) guests.push({ x: q.x, y: -q.z, h: q.y, r: q.r, folk: true });
+    for (const q of list) guests.push({ x: q.x, y: -q.z, h: q.y, r: q.r, care: q.care, folk: true });
   },
   skirt: people.skirt,
   forget: (p) => close?.forget(p),
@@ -268,7 +290,7 @@ function step(dt) {
   for (const p of minds) {
     if (!p.stir || (!p.drawn && painted?.takes(p))) ready(p);
     p.far = hypot(p.x - eye.x, p.y + 1 - eye.y, p.z - eye.z);
-    if (p.far < 30) list.push(p);
+    if (p.far < (p.fell ? 150 : 30)) list.push(p);
   }
   // whoever has the finer body keeps it until somebody is clearly nearer: in a full carriage they would change places with every sway, each
   // time fading through dots (close.js has four of them)
@@ -291,12 +313,14 @@ function step(dt) {
   for (const p of list) {
     const gone =
       shoulder &&
-      !p.with &&
-      !(filmed && p.told) &&
+      covers(p, filmed) &&
       p.far < 6 &&
       (Math.hypot(p.x - eye.x, p.z - eye.z) < lens ||
         hides(p.x, p.z, eye.x, eye.z, me.x, me.z, p.brolly && !p.dry && p.soaked && p.far < 3 ? 0.45 : 0));
     p.thin = min(1, max(0, (p.thin ?? 0) + (gone ? dt : -dt) / 0.22));
+    // where a scene is made nobody else stands about: gone with the cut, and back when the player is far (whoever keeps a shop stays in it)
+    p.off_stage = !p.with && !/^(story|shop)/.test(p.id) && people.spares(p.x, p.z) && (filmed || !!p.off_stage);
+    if (p.off_stage) p.thin = 1;
   }
   // their buffers are made when somebody is near for the first time: who only flies never needs them. Whoever is painted (drawn.js), or will be
   // as soon as the figure has come, needs none; the few others (monks, dancers, scarves) take fewer places, on a phone 6 MB instead of 12.
@@ -315,12 +339,14 @@ function step(dt) {
   things.begin();
   const bodies = list.filter((p) => (p.fit || p.drawn) && p.shown > 0.5 && !(p.thin > 0.5));
   for (const p of bodies) {
-    if (company.held.has(p.id)) continue; // told by whoever put them there
+    if (company.held.has(p.id) || p.fall) continue; // told by whoever put them there
     const wet = minds.wx === 'rain' || minds.wx === 'storm',
       has = PROP[wet && p.brolly && !p.dry ? 'brolly' : (p.act ?? p.base)] ?? PROP[p.base] ?? [];
+    things.rides = !!p.along;
     for (let i = 0; i < has.length; i += 2) things.hold(has[i], p.body, has[i + 1] || 'belly', p.fit?.tone);
   }
   // a boy who plays the khaen stays the simple figure, but one sees what he plays
+  things.rides = false;
   for (const p of list) if (!p.fit && p.base === 'khaen' && p.body) things.hold('khaen', p.body, 'belly');
   outdoors.eye = eye;
   lamps.begin();
@@ -362,13 +388,26 @@ function step(dt) {
               ? (WORK[p.act ?? p.base] ?? 0)
               : 0,
       p.drawn ? 1 : p.shown || 0, // of the painted ones only the shade on the ground
+      ...living(p),
     );
   }
+}
+const STILL = [0, 0];
+/** head and face of a child near by, for js/traffic/child.js: they look at whoever they talk to, blink and speak as the others do */
+function living(p) {
+  if (p.who.close || !p.stir || p.far > 20 || p.drawn) return STILL;
+  const P = p.stir.P,
+    [shut, open] = p.stir.face,
+    f = AT.face,
+    out = (p.face ??= [0, 0]);
+  out[0] = headCode(P[AT.head + 2], P[AT.head]);
+  out[1] = faceCode(P[f + 4] * 0.45, P[f + 5] * 0.8, shut, open);
+  return out;
 }
 /** those awake whom drawn.js has a figure for */
 function drawAwake(D, dt) {
   for (const p of minds) {
-    const posed = p.far < 30 && !p.leaving;
+    const posed = p.far < (p.fell ? 150 : 30) && !p.leaving;
     if (!p.drawn || (!posed && LIES.has(p.base))) continue;
     p.alone = !p.a;
     D.person(p, when % 5000, dt, posed);
@@ -402,6 +441,8 @@ function carry() {
     [p.x, p.z] = [at(0), at(2)];
     p.y = at(1) - 0.445 * p.who.size;
     p.yaw = p.home = Math.atan2(m[0], -m[2]);
+    p.lean = Math.asin(Math.max(-0.7, Math.min(0.7, m[9]))); // on two wheels everybody lies into the bend
+    p.along = true;
     p.place = [p.x, p.y, p.z];
   }
 }
@@ -438,7 +479,13 @@ function ready(p) {
   if (p.a && p.mode > 2.5 && p.mode < 3.5) p.seat = p.high ?? STOOL;
   p.drawn = !!painted?.takes(p);
   if (p.drawn) close?.forget(p);
-  p.stir = new Stir(p, p.fit?.look ?? { sex: p.who.sex }, p.who.size * 1.7, p.drawn ? painted.rest(p) : null);
+  p.stir = new Stir(
+    p,
+    p.fit?.look ?? { sex: p.who.sex },
+    p.who.size * 1.7,
+    p.drawn ? painted.rest(p) : null,
+    p.drawn ? painted.front(p) : 0,
+  );
   p.body = p.stir.poser;
 }
 
@@ -469,11 +516,14 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x),
   nameFor = (p) => ({ th: p.who.name[0], en: p.who.name[1] }),
   roll = (p, ...n) => dice(p.dice, floor(clock.time() / 20), ...n);
 let quiet = 0;
+const LOUD = new Set(['miss', 'wai', 'bump', 'knocked']);
 // something has happened that people have a word for; not everybody says it, and never all at once
 function remark(p, topic) {
   if (p.with) return;
-  const often = { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 1, stare: 0.3, gather: 0.35 }[topic] ?? 0.4;
-  if ((quiet > 0 && topic !== 'miss' && topic !== 'wai' && topic !== 'bump') || roll(p, 3) > often) return;
+  const often =
+    { wai: 0.9, wave: 0.7, horn: 0.6, miss: 1, laugh: 0.7, bump: 1, shock: 1, knocked: 0.85, stare: 0.3, gather: 0.35 }[topic] ??
+    0.4;
+  if ((quiet > 0 && !LOUD.has(topic)) || roll(p, 3) > often) return;
   quiet = 2.2;
   const l = talk.say(topic, p.who, now(), {}, roll(p, 4));
   if (l) lines.push({ at: 0.35, p, l });
@@ -710,11 +760,19 @@ export const folk = {
     return p ? [p.x, (p.stir?.high ?? p.y) + (p.mode > 2.5 && p.mode < 3.5 ? 1.35 : p.who.size * 1.7) + 0.24, p.z] : null;
   },
   gesture: (what, on = true) => minds?.gesture(what, on),
+  /** somebody awake (or their id) is knocked over by what comes with push = [vx, vz], metres a second in the scene. They fly, land, get up, dust
+   * themselves off and go on; p.fall.phase: air, lie, sit, up, brush. how: { kind } as in KINDS of js/play/hero/tumble.js */
+  knock(who, push, how) {
+    const p = typeof who === 'object' ? who : minds?.get(who);
+    return p && !p.ridden ? minds.knock(p, push, how) : null;
+  },
   /** somebody of your own, see SEAMS.md */
   put: (o) => company.put(o),
   /** the same words as for put(): they will be put there soon, so that their bodies are ready by then */
   expect: (all) => (due.splice(0, 99, ...all.map((o) => ({ o }))), due.length),
   scene: (name, o) => company.scene(name, o),
+  /** a camera will come close to this person: asked until it says yes, everything about them is there when it does */
+  closer: (p) => !painted || painted.closer(p),
   /** the keeper of a stall that somebody else has modelled, and a few customers when it is open */
   stall({ id, E, N, yaw = 0, kind = 'grill', goods = null, open = [7, 21] }) {
     const role =
@@ -756,6 +814,7 @@ export const folk = {
     const a = me.yaw + PI / 2;
     Object.assign(p, {
       mute: false,
+      along: false,
       ridden: false,
       inside: null,
       seat: 0,
@@ -794,8 +853,11 @@ const word = (p, topic) => {
 export function start() {
   if (minds) return folk;
   minds = new Minds(world, phone() ? 16 : 30);
+  // whoever drives into them: js/play/wheels-thing.js
+  (play.bodies ??= []).push((x, z, r, out) => bodies(minds, x, z, r, out));
+  play.on('knock', (e) => SAT.has(e.what) && minds.unseat(e.x, e.z, 1.4));
   things = new Things(phone() ? 90 : 170);
-  company = new Company(Object.assign(outdoors, { minds, now }));
+  company = new Company(Object.assign(outdoors, { minds, now, most: phone() ? 40 : 90 }));
   risen();
   aboard = new Aboard(outdoors, traffic.sim.cars, phone() ? 1 : 3);
   import('./close.js').then((m) => (Bodies = m.Close)).catch((e) => console.error('folk, close up:', e.stack || e));
