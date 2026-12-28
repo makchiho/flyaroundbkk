@@ -223,6 +223,7 @@ export default [
     steps: [
       {
         hour: 10.2,
+        sky: 'clear', // whatever the story before left up there
         quick: 0,
         ...say(
           [
@@ -245,11 +246,11 @@ export default [
         music: 'market',
         lines: {
           'chan-table-1': [
-            ['crowd', 'ก้อนนี้เหรอ หินรองตู้ปลา ...ให้ห้าร้อย', 'That? Fish-tank gravel. ...I’ll give you five hundred.'],
+            ['dealer', 'ก้อนนี้เหรอ หินรองตู้ปลา ...ให้ห้าร้อย', 'That? Fish-tank gravel. ...I’ll give you five hundred.'],
             ['tonkhao', 'หินรองตู้ปลาราคาห้าร้อย เขากลัวเรารู้', 'Five hundred for gravel. He’s afraid we know.'],
           ],
           'chan-table-2': [
-            ['crowd', 'สองหมื่น สดเดี๋ยวนี้ ไม่ต้องถามใคร', 'Twenty thousand. Cash, now. No need to ask anyone.'],
+            ['dealer', 'สองหมื่น สดเดี๋ยวนี้ ไม่ต้องถามใคร', 'Twenty thousand. Cash, now. No need to ask anyone.'],
             ['tonkhao', '"ไม่ต้องถามใคร" แปลว่าให้ถาม', '“No need to ask anyone” means ask someone.'],
           ],
         },
@@ -328,6 +329,7 @@ export default [
           cast: { thien: [-0.55, 0.95, -90, 'sit'], thientia: [-2.5, 0.8, 90, 'sit'] },
           you: [0.5, -0.3, -50],
           hour: 12.1,
+          sky: 'clear',
           shots: {
             0: ['spot', [-2.1, -4.6, 1.75], [0.3, 6, 2.3], 50, 0.4],
             1: ['close', 'thientia'],

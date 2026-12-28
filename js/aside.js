@@ -1,6 +1,6 @@
 // Houses that stand on a street with cars. The outlines of houses and the lines of streets come from different surveys, and one house in five hundred
 // reaches more than a metre into the carriageway of a main street. It is set back to the kerb; one that stands right in the road is left out (its length
-// is 0 then); so is a shed on a lane. A large one keeps the part beside the street if that is worth keeping: no passage leads through these. Works on a tile of js/data.js or js/land/mapfiles.js in its place; no three.js.
+// is 0 then); so is a shed on a lane. Lanes keep a strip in the middle that a car gets through: a house of ordinary size that stands on it is set back too. A large one keeps the part beside the street if that is worth keeping: no passage leads through these. Works on a tile of js/data.js or js/land/mapfiles.js in its place; no three.js.
 const S = 1250,
   Q = 40, // side of the squares in which streets are looked up
   WIDE = 16, // half the widest street, and a little
@@ -8,6 +8,9 @@ const S = 1250,
   N = 126 + OUT * 2, // squares along a tile, one more, and those
   DEEP = 0.8, // so far a house may reach over the edge
   MOST = 3.2, // and so far it is moved
+  CAR = 1.35, // half the strip of a lane that stays free
+  LEAN = 0.25, // so far a house may reach over its edge
+  SMALL = 14, // half across: larger ones over a lane may have a passage
   SHED = 30; // square metres: what is smaller and has its middle on a lane is no house but a roof, a stall or a mistake, and bars the way
 const PS = new Map(), // places along a side, no more than 7 m apart: a lane must not slip between them
   P = (half) => {
@@ -24,14 +27,14 @@ export function aside(T, more = []) {
   const seg = [],
     grid = new Array(N * N),
     soi = new Array(N * N), // the same for lanes
-    sq = (m) => Math.floor(m / Q) + OUT,
-    put = (s, to = grid) => {
-      const x1 = Math.min(N - 1, sq(Math.max(s[0], s[2]) + WIDE)),
-        y1 = Math.min(N - 1, sq(Math.max(s[1], s[3]) + WIDE));
-      if (to === grid) seg.push(s);
-      for (let x = Math.max(0, sq(Math.min(s[0], s[2]) - WIDE)); x <= x1; x++)
-        for (let y = Math.max(0, sq(Math.min(s[1], s[3]) - WIDE)); y <= y1; y++) (to[y * N + x] ??= []).push(s);
-    };
+    sq = (m) => Math.floor(m / Q) + OUT;
+  const put = (s, to = grid) => {
+    const x1 = Math.min(N - 1, sq(Math.max(s[0], s[2]) + WIDE)),
+      y1 = Math.min(N - 1, sq(Math.max(s[1], s[3]) + WIDE));
+    if (to === grid) seg.push(s);
+    for (let x = Math.max(0, sq(Math.min(s[0], s[2]) - WIDE)); x <= x1; x++)
+      for (let y = Math.max(0, sq(Math.min(s[1], s[3]) - WIDE)); y <= y1; y++) (to[y * N + x] ??= []).push(s);
+  };
   let r = 0,
     v = 0;
   for (let k = 0; k < 16; k++) {
@@ -43,17 +46,19 @@ export function aside(T, more = []) {
       for (let j = 0; j < n; j++, v++) {
         if (!ok || !j) continue;
         const s = [X + T.rx[v - 1] / 10, Y + T.ry[v - 1] / 10, X + T.rx[v] / 10, Y + T.ry[v] / 10, T.rw[r] / 20];
-        put(s, T.rc[r] < 4.5 ? grid : soi);
+        if (T.rc[r] < 4.5) put(s);
+        else put([s[0], s[1], s[2], s[3], Math.min(CAR, s[4]), s[4]], soi);
       }
     }
   }
   for (const q of more) put([q[0] / 10, q[1] / 10, q[2] / 10, q[3] / 10, q[4] / 20]);
-  const barred = (x, y) =>
+  // does a lane come within `more` of x, y? Without it: is that on the lane?
+  const barred = (x, y, more) =>
     soi[sq(y) * N + sq(x)]?.some((s) => {
       const dx = s[2] - s[0],
         dy = s[3] - s[1],
         t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / (dx * dx + dy * dy || 1)));
-      return Math.hypot(s[0] + dx * t - x, s[1] + dy * t - y) < s[4];
+      return Math.hypot(s[0] + dx * t - x, s[1] + dy * t - y) < (more === undefined ? s[5] : s[4] + more);
     });
   const at = [0, 0, 0]; // how deep in a street, and which way out
   let from = null; // the piece of street it is
@@ -89,6 +94,32 @@ export function aside(T, more = []) {
     const along = P(Math.hypot(ux, uy)),
       across = P(Math.hypot(vx, vy));
     for (const p of along) for (const q of across) probe(x + ux * p + vx * q, y + uy * p + vy * q, x, y);
+    return at[0];
+  };
+  // how deep a house reaches into the strip of a lane, exactly: the strip is so narrow that it would slip between the points of look()
+  const strip = (x, y, ux, uy, vx, vy) => {
+    at[0] = 0;
+    for (const q of soi[sq(y) * N + sq(x)] || []) {
+      const l = Math.hypot(q[2] - q[0], q[3] - q[1]);
+      if (l < 0.5) continue;
+      const dx = (q[2] - q[0]) / l,
+        dy = (q[3] - q[1]) / l,
+        off = (x - q[0]) * -dy + (y - q[1]) * dx,
+        side = off < 0 ? -1 : 1,
+        ext = Math.abs(ux * -dy + uy * dx) + Math.abs(vx * -dy + vy * dx);
+      if (q[4] + ext - Math.abs(off) <= at[0]) continue;
+      // only what lies beside this piece of it
+      let P = [[x + ux + vx, y + uy + vy], [x - ux + vx, y - uy + vy], [x - ux - vx, y - uy - vy], [x + ux - vx, y + uy - vy]]; // prettier-ignore
+      const d0 = q[0] * dx + q[1] * dy;
+      P = clip(clip(P, dx, dy, d0), -dx, -dy, -d0 - l);
+      if (P.length < 3) continue;
+      const deep = q[4] - Math.min(...P.map((p) => ((p[0] - q[0]) * -dy + (p[1] - q[1]) * dx) * side));
+      if (deep > at[0] && P.some((p) => ((p[0] - q[0]) * -dy + (p[1] - q[1]) * dx) * side > -q[4])) {
+        at[0] = deep;
+        at[1] = -dy * side;
+        at[2] = dx * side;
+      }
+    }
     return at[0];
   };
   // the largest part of a big house that one straight cut leaves clear of the streets: [x, y, half length, half width], or null
@@ -140,6 +171,26 @@ export function aside(T, more = []) {
         T.bl[b] = 0;
         gone++;
         continue;
+      }
+      if (l && Math.hypot(l, w) < SMALL && barred(x, y, Math.hypot(l, w) - LEAN)) {
+        const a = (T.ba[b] / 65535) * Math.PI,
+          c = Math.cos(a),
+          s = Math.sin(a);
+        let [u, v] = [x, y],
+          way = 0,
+          deep = strip(u, v, c * l, s * l, -s * w, c * w);
+        for (let n = 0; n < 3 && deep > 0.05 && way + deep <= MOST; n++) {
+          u += at[1] * deep;
+          v += at[2] * deep;
+          way += deep;
+          deep = strip(u, v, c * l, s * l, -s * w, c * w);
+        }
+        if (way > LEAN && deep <= LEAN) {
+          [x, y] = [u, v];
+          T.bx[b] = Math.max(0, Math.min(65535, Math.round(((x - x0) / S) * 65535)));
+          T.by[b] = Math.max(0, Math.min(65535, Math.round(((y - y0) / S) * 65535)));
+          moved++;
+        }
       }
       if (!seg.length) continue;
       const // most houses have no street near them
