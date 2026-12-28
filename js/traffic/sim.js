@@ -4,6 +4,8 @@ import {
   light,
   redFor,
   at,
+  onWay,
+  mould,
   wrap,
   link,
   linking,
@@ -187,7 +189,8 @@ const where = ({ e }) => [e.X[e.X.length >> 1] + O.x, e.Y[e.X.length >> 1] - O.z
   mix = (w) => (w.mix === undefined ? (w.mix = mixOf(...where(w))) : w.mix);
 // what never gets faster than this, on whatever road, in m/s
 const SLOW = { etan: 4.4, peddler: 3.3, farmtruck: 8.4 };
-const pose = [0, 0, 0, 0];
+const pose = new Float64Array(4),
+  TAU = Math.PI * 2;
 function add(lane, p, i, fit = outfit(lane.way.c, lane.moto, false, mix(lane.way))) {
   const w = lane.way,
     side = fit.m === 'cart' || fit.m in SLOW,
@@ -273,6 +276,7 @@ function add(lane, p, i, fit = outfit(lane.way.c, lane.moto, false, mix(lane.way
       ajar: 0,
       v00: 0,
     };
+  mould(v, 'car', 'vr tone ind');
   i === undefined ? lane.q.push(v) : lane.q.splice(i, 0, v);
   route(v);
   at(w, p, lane.o + v.j, pose);
@@ -354,37 +358,54 @@ function route(v) {
   }
 }
 // is there room in the street beyond the junction for one more, after those already on their way there
-const due = new Map(); // metres of road spoken for, by the lane they are heading into
-const beyond = (v) => v.path.find((n) => n.way.len >= 24 && !n.way.inner);
+// (made once for every lane and kept: `at` is the round of mind() it was last written in)
+let minds = 0;
+class Due {
+  constructor() {
+    this.at = -1;
+    this.m = 0.5; // a decimal from the start
+  }
+}
+const due = new WeakMap(); // metres of road spoken for, by the lane they are heading into
+function beyond(v) {
+  const { path } = v;
+  for (let i = 0; i < path.length; i++) if (path[i].way.len >= 24 && !path[i].way.inner) return path[i];
+}
 function clear(v) {
   const n = beyond(v);
   if (!n) return true;
   const u = n.q[n.q.length - 1],
     z = n.way.zebra[0],
-    room = u ? u.p - u.L + (u.v > 1.5 ? 10 : 0) : n.way.len;
+    room = u ? u.p - u.L + (u.v > 1.5 ? 10 : 0) : n.way.len,
+    d = due.get(n);
   // (a crossing at the far end of a short stretch does not count, or there would never be room)
-  return room - (due.get(n) || 0) > v.L + 3 + (z && z.s < Math.min(30, n.way.len / 2) ? z.s + z.half : 0);
+  return room - (d && d.at === minds ? d.m : 0) > v.L + 3 + (z && z.s < Math.min(30, n.way.len / 2) ? z.s + z.half : 0);
 }
 // Metres to the next crossing with people on it, or on which we would come to rest: behind a queue whose tail is `gap` metres off
-function zebra(v, rest, gap, lv) {
+// ask: gap and lv, how fast that tail goes; the answer lies in ask[0]
+const ask = new Float64Array(2);
+function zebra(v) {
+  const gap = ask[0],
+    lv = ask[1];
   let d = -v.p - v.nose;
   for (let i = 0, w = v.lane.way; w; w = v.path[i++]?.way) {
     for (const z of w.zebra) {
       const s = d + z.s - z.half;
       if (s < -0.7) continue;
       if (s > 32) continue;
-      if (busyZebra(z, clock) || (lv < 1.2 && gap < s + z.half * 2 + v.L + 1.5)) return s;
+      if (busyZebra(z, clock) || (lv < 1.2 && gap < s + z.half * 2 + v.L + 1.5)) return void (ask[0] = s);
     }
     d += w.len;
     if (d > 32) break;
   }
-  return 1e3;
+  ask[0] = 1e3;
 }
 // Inside junctions lanes cross, so there drivers look at what is really in front of them
 // (squares of 12 m, 4096 lists: two far apart may share one, which only makes for a look too many)
 const grid = new Array(4096).fill(null),
   slot = (i, j) => (Math.imul(i, 40009) + Math.imul(j, 9973)) & 4095,
   hot = [];
+let hots = 0; // so many of them count
 // metres to the nearest part of u in front of v, or a lot
 function sees(v, u, spare = 0.25) {
   const dx = u.x - v.x,
@@ -402,19 +423,63 @@ function sees(v, u, spare = 0.25) {
   }
   return best - 1;
 }
-// everybody, as a plain list, made anew in every step: going through a set makes a small object for each of them
-const all = [],
-  note = (v) => void all.push(v);
-const joint = new Map(); // those on ground that two roads share before they meet, by where that is
-const bound = new Map(); // those about to turn into a lane, by that lane
+// everybody, as a plain list, written anew in every step: going through a set makes a small object for each of them. Lists written anew are never
+// emptied, only counted: an empty one gives its memory back and has to grow again, from nothing to nine hundred
+const all = [];
+let many = 0;
+const note = (v) => void (all[many++] = v),
+  // nothing behind the last one that counts, or those who are gone would be kept
+  trim = (list, n) => {
+    for (let i = n; i < list.length && list[i]; i++) list[i] = null;
+  };
+// those who meet somewhere, by that place
+class Meeting {
+  constructor() {
+    this.of = new WeakMap(); // place -> { at, n, who }
+    this.lines = []; // of this round
+    this.n = 0;
+  }
+  add(key, v) {
+    let l = this.of.get(key);
+    if (!l) this.of.set(key, (l = { at: -1, n: 0, who: [] }));
+    if (l.at !== minds) {
+      l.at = minds;
+      l.n = 0;
+      this.lines[this.n++] = l;
+    }
+    l.who[l.n++] = v;
+  }
+  done() {
+    for (let i = 0; i < this.n; i++) {
+      trim(this.lines[i].who, 0);
+      this.lines[i] = null;
+    }
+    this.n = 0;
+  }
+}
+const joint = new Meeting(), // those on ground that two roads share before they meet, by where that is
+  bound = new Meeting(); // those about to turn into a lane, by that lane
+// whoever is nearer to the end of their street first; as sort() would, for a handful
+function queue({ who, n }) {
+  for (let i = 1; i < n; i++) {
+    const v = who[i],
+      rest = v.lane.way.len - v.p;
+    let k = i - 1;
+    for (; k >= 0; k--) {
+      const u = who[k],
+        d = u.lane.way.len - u.p - rest;
+      if (!(d > 0 || (d === 0 && u.sd > v.sd))) break;
+      who[k + 1] = u;
+    }
+    who[k + 1] = v;
+  }
+}
 function mind() {
   grid.fill(null);
-  bound.clear();
-  joint.clear();
-  due.clear();
-  hot.length = 0;
+  minds++;
+  hots = 0;
   const rest = beat & 2; // far off they look half as often
-  for (let i = 0; i < all.length; i++) {
+  for (let i = 0; i < many; i++) {
     const v = all[i];
     const w = v.lane.way,
       idle = w.far && rest;
@@ -422,21 +487,21 @@ function mind() {
     const inside = w.inner || (w.sig && w.len - v.p < w.stop);
     if (inside) {
       const n = beyond(v);
-      if (n) due.set(n, (due.get(n) || 0) + v.L + 2);
+      if (n) {
+        let d = due.get(n);
+        if (!d) due.set(n, (d = new Due()));
+        d.m = (d.at === minds ? d.m : 0) + v.L + 2;
+        d.at = minds;
+      }
     }
-    if (w.len - v.p < 22 && v.path[0] && !(w.sig && w.len - v.p > w.stop - v.nose - 1 && light(w, clock) < 2)) {
-      const l = bound.get(v.path[0]);
-      l ? l.push(v) : bound.set(v.path[0], [v]);
-    }
+    if (w.len - v.p < 22 && v.path[0] && !(w.sig && w.len - v.p > w.stop - v.nose - 1 && light(w, clock) < 2))
+      bound.add(v.path[0], v);
     const near = tight(w);
-    if (near[1] > 6 && w.len - v.p < near[1] + 30) {
-      const l = joint.get(w.to);
-      l ? l.push(v) : joint.set(w.to, [v]);
-    }
+    if (near[1] > 6 && w.len - v.p < near[1] + 30) joint.add(w.to, v);
     const alone = v.ed > v.el + 5 && !inside && v.p - v.L > near[0] && w.len - v.p > near[1] + 8,
       // whoever stands at a red light is seen by others, but has nothing to look out for
       looks = !idle && !alone && !(v.v < 0.05 && w.sig && !inside && light(w, clock) === 0);
-    if (looks) hot.push(v);
+    if (looks) hot[hots++] = v;
     else if (!idle) v.block = v.ahead = 1e3;
     if (alone) continue;
     v.fx = Math.cos(v.an);
@@ -445,16 +510,18 @@ function mind() {
     v.more = grid[k]; // vehicles of one square hang together in a chain
     grid[k] = v;
   }
+  trim(hot, hots);
   // where two roads lie on one another before they meet, their cars drive one behind the other as well, not side by side
-  for (const l of joint.values()) {
-    if (l.length < 2) continue;
-    l.sort((a, b) => a.lane.way.len - a.p - (b.lane.way.len - b.p) || a.sd - b.sd);
-    for (let i = 1; i < l.length; i++) {
-      const v = l[i],
+  for (let m = 0; m < joint.n; m++) {
+    const l = joint.lines[m];
+    if (l.n < 2) continue;
+    queue(l);
+    for (let i = 1; i < l.n; i++) {
+      const v = l.who[i],
         c = Math.cos(v.an),
         q = Math.sin(v.an);
       for (let k = i - 1; k >= 0 && k > i - 9; k--) {
-        const u = l[k];
+        const u = l.who[k];
         if (u.lane.way === v.lane.way) continue;
         const dx = u.x - v.x,
           dy = u.y - v.y;
@@ -468,14 +535,15 @@ function mind() {
     }
   }
   // two from different lanes into the same one go in one after the other, whoever is nearer first
-  for (const l of bound.values()) {
-    if (l.length < 2) continue;
-    l.sort((a, b) => a.lane.way.len - a.p - (b.lane.way.len - b.p) || a.sd - b.sd);
-    for (let i = 1; i < l.length; i++) {
-      const v = l[i],
+  for (let m = 0; m < bound.n; m++) {
+    const l = bound.lines[m];
+    if (l.n < 2) continue;
+    queue(l);
+    for (let i = 1; i < l.n; i++) {
+      const v = l.who[i],
         rest = v.lane.way.len - v.p;
       for (let k = i - 1; k >= 0; k--) {
-        const u = l[k];
+        const u = l.who[k];
         if (u.lane === v.lane) break; // it follows that one anyway
         if (Math.abs((u.h || 0) - (v.h || 0)) > 2.5) continue;
         const g = rest - (u.lane.way.len - u.p) - (u.L - u.nose) - v.nose;
@@ -484,10 +552,12 @@ function mind() {
       }
     }
   }
+  joint.done();
+  bound.done();
 }
 // The other half of it, most of it in the step after: mind() says who has to look about, here they do. All in one step made every second one twice as long
 function look(from, to) {
-  for (let n = Math.floor(hot.length * from), end = Math.floor(hot.length * to); n < end; n++) {
+  for (let n = Math.floor(hots * from), end = Math.floor(hots * to); n < end; n++) {
     const v = hot[n];
     if (!cars.has(v)) continue;
     v.block = v.ahead = 1e3;
@@ -640,11 +710,13 @@ export function knock(v, dx, dy, hard) {
 // who is about to step off the kerb is seen before. care: somebody new here, for whom they stand on the brakes as hard as it takes.
 export const guests = [];
 export const told = { hoot: null };
-const near = [0, 0, 0, 0];
+const near = new Float64Array(4),
+  walks = new Float64Array(1); // how far off u is for meets(), and its answer
 // How far along its own path v comes upon u, metres, or a lot; and whether a small step aside (v.shy) does it. The driver rolls on in thought: the
 // front along the lane, the tail drawn after it, as they will really go. Straight ahead of a bend may lie the other kerb, and a bus cuts the corner
 // soon: u walks (vx, vy), and is where its legs will have taken it by the time v is there
-function meets(v, u, far, soon = false) {
+function meets(v, u, soon) {
+  const far = walks[0];
   let way = v.lane.way,
     o = v.lane.o + v.j,
     gone = 0,
@@ -669,10 +741,12 @@ function meets(v, u, far, soon = false) {
       way = n.way;
       o = n.o + (Math.abs(v.j) > 0.3 ? -0.45 * way.dir : v.j);
     }
-    at(way, v.p + d - gone, o + off, near);
+    near[0] = v.p + d - gone;
+    near[1] = o + off;
+    onWay(way, near);
     const x = near[0] - rx,
       y = near[1] - ry,
-      l = dist(x, y) || 1,
+      l = Math.sqrt(x * x + y * y) || 1,
       c = x / l,
       s = y / l;
     rx = near[0] - c * wb;
@@ -695,7 +769,8 @@ function meets(v, u, far, soon = false) {
     }
     if (short > 0 && comes > 99) comes = Math.max(d + v.nose - 0.4, 0.05);
   }
-  if (soon) return comes;
+  walks[0] = comes;
+  if (soon) return;
   // whoever stands at the edge is passed a little further out
   if (most > -0.25) {
     const step = -side * (most + 0.25),
@@ -707,7 +782,6 @@ function meets(v, u, far, soon = false) {
     else if (slow && fits(v, where, spot, mid + far, true)) v.shy = off + far;
     else if (off && slow) v.shy = off;
   } else if (most > -0.7 && off) v.shy = off;
-  return comes;
 }
 // is there room for v so far from the middle of its street? free: and does nobody come the other way, if it needs their half
 function fits(v, w, p, o, free = false) {
@@ -722,14 +796,14 @@ function fits(v, w, p, o, free = false) {
   return !other.lanes.some((l) => l.q.some((u) => u.p < from + 12 && u.p > from - 45));
 }
 function giveWay() {
-  for (let i = 0; i < all.length; i++) {
+  for (let i = 0; i < many; i++) {
     const v = all[i];
     v.give = 1e3;
     v.shy = 0;
     for (const u of guests) {
       const x = u.x - v.x,
         y = u.y - v.y,
-        far = dist(x, y);
+        far = Math.sqrt(x * x + y * y);
       if (v.rx === undefined || far > 36 || Math.abs((v.h || 0) - u.h) > 2.5) continue;
       const a = x * v.fx + y * v.fy - u.r;
       if (a < -0.5) {
@@ -739,9 +813,15 @@ function giveWay() {
       // still on its way over from another lane or street: straight ahead
       if ((v.ed < v.el || v.past) && a < 34 && Math.abs(x * v.fy - y * v.fx) < v.W * 0.5 + u.r + 0.25)
         v.give = Math.min(v.give, Math.max(a, 0.05));
-      let comes = meets(v, u, far);
+      walks[0] = far;
+      meets(v, u, false);
+      let comes = walks[0];
       // where they will be by the time it gets there, for whoever is about to step off the kerb
-      if (u.vx * u.vx + u.vy * u.vy > 0.16) comes = Math.min(comes, meets(v, u, far, true));
+      if (u.vx * u.vx + u.vy * u.vy > 0.16) {
+        walks[0] = far;
+        meets(v, u, true);
+        comes = Math.min(comes, walks[0]);
+      }
       v.give = Math.min(v.give, comes);
       // in somebody's first minutes even the hardest braking is right
       if (u.care) v.v = Math.min(v.v, Math.sqrt(22 * Math.max(0, comes - v.nose - 0.1)));
@@ -905,10 +985,10 @@ export function settle() {
   summon(() => true, null, true);
   onTime();
 }
-// Players on a lane ahead of v that begins d metres on: how much room it has (room), and how fast they go (theirs). Outside of step(), where a
+// Players on a lane ahead of v that begins d metres on: how much room it has (front[0]), and how fast they go (front[1]). Outside of step(), where a
 // function within the loop would make every number of every vehicle anew
-let room = 0,
-  theirs = 0;
+// (numbers of the file itself would be objects as well)
+const front = new Float64Array(2);
 // Somebody comes the other way and cuts the bend, half in our lane: whoever sees that drives slowly along the edge and past, instead of
 // stopping nose to nose. Never over the middle; where there is too little room it goes as far as it can and stops there
 function gives(v, b, g) {
@@ -940,24 +1020,31 @@ function barred(v, wall, d) {
       Math.abs(b.o - b.mid - v.j) > b.w + v.W / 2 + 0.2 ||
       d + b.p1 < v.p - 1 ||
       g < -v.L * 0.5 ||
-      g > room ||
+      g > front[0] ||
       (v.past && !v.past.given && Math.abs(b.o - v.past.o) < 1.5 && Math.abs(b.v) < 1)
     )
       continue;
     // behind one who stands, room enough to swing out, and for whoever looks over its shoulder. The tail of a bus comes
     // across later than its front, so it starts from further back
-    room = Math.max(Math.abs(b.v) < 1 ? Math.min(g, Math.max(g - 4.5 - Math.max(0, v.wb - 3), 0.6)) : g, 0.05);
-    theirs = Math.max(0, b.v);
+    front[0] = Math.max(Math.abs(b.v) < 1 ? Math.min(g, Math.max(g - 4.5 - Math.max(0, v.wb - 3), 0.6)) : g, 0.05);
+    front[1] = Math.max(0, b.v);
     v.wall = d ? null : b;
   }
 }
-export function step(dt) {
+// are all of them behind its tail? (out here: a function inside the loop would make an object for every vehicle)
+function behind(v, wall) {
+  for (let i = 0; i < wall.length; i++) if (!(wall[i].p1 < v.p - v.L)) return false;
+  return true;
+}
+export function step(seconds) {
+  // (numbers of its own: written over what was handed in, it would be an object, a new one for every vehicle)
+  const whole = +seconds;
+  let dt = whole;
   clock += dt;
   // follows the world's clock without a leap that anybody would see
   const late = world.time() - clock;
   clock += Math.abs(late) > 30 ? late : Math.max(-0.3 * dt, Math.min(0.3 * dt, late));
   if (foreign.length || walls.size) obstruct();
-  const whole = dt;
   for (const w of live) {
     // far streets take every second step, twice as long: the picture carries their cars on in between (js/traffic.js)
     w.owe = (w.owe || 0) + whole;
@@ -979,7 +1066,8 @@ export function step(dt) {
           lv = u.v;
         } else {
           let d = rest;
-          for (const n of v.path) {
+          for (let k = 0; k < v.path.length; k++) {
+            const n = v.path[k];
             if (n.way.dead) {
               v.path.length = 0;
               break;
@@ -997,19 +1085,19 @@ export function step(dt) {
         // a player ahead, on this street or the next
         v.wall = null;
         if (walls.size) {
-          room = gap;
-          theirs = lv;
+          front[0] = gap;
+          front[1] = lv;
           if (lane.wall) barred(v, lane.wall, 0);
           if (v.past?.given) v0 = Math.min(v0, 4.5);
           for (let k = 0, d = rest; k < v.path.length && d < 60; d += v.path[k++].way.len)
             if (v.path[k].wall) barred(v, v.path[k].wall, d);
-          gap = room;
-          lv = theirs;
+          gap = front[0];
+          lv = front[1];
         }
         v.mad = v.wall && v.v < 1.5 && gap < 9 ? (v.mad || 0) + dt : 0;
         if (v.mad > 2.2 + v.sd * 2.5) impatient.push(v);
         if (v.mad > 2.2 + v.sd * 3 && clock - (v.said || -99) > 3.5 + v.sd * 4) ((v.said = clock), told.hoot?.(v));
-        if (v.past && (!lane.wall || lane.wall.every((b) => b.p1 < v.p - v.L))) v.past = null;
+        if (v.past && (!lane.wall || behind(v, lane.wall))) v.past = null;
         v.clear = gap - v.nose;
         // signals: this way's own, then the next one's if it is close
         if (v === lead && l < 2) held = 0;
@@ -1037,7 +1125,10 @@ export function step(dt) {
         }
         // people on a crossing, or no room yet beyond it
         if (rest < 40 || w.zebra.length) {
-          const s = zebra(v, rest, gap, lv);
+          ask[0] = gap;
+          ask[1] = lv;
+          zebra(v);
+          const s = ask[0];
           if (s < 30 && s + 0.4 < gap && (s > 0.3 || v.v < 1) && s > (v.v * v.v) / 12) {
             gap = Math.max(s, 0.02) + v.s0 * 0.7;
             lv = 0;
@@ -1076,7 +1167,9 @@ export function step(dt) {
         // coming up to the next street, take whichever of its suitable lanes is emptiest
         if (i === 0 && rest < 14 && v.picked !== v.path[0] && v.path[0] && !v.due) v.picked = v.path[0] = pickLane(v);
         // slow for the corner
-        const t = v.path[0] ? Math.abs(wrap(v.path[0].way.a0 - w.a1)) : 0;
+        let bend = v.path[0] ? v.path[0].way.a0 - w.a1 : 0;
+        bend -= TAU * Math.round(bend / TAU); // wrap()
+        const t = Math.abs(bend);
         if (t > 0.35 && rest < 30) v0 = Math.min(v0, Math.sqrt((t > 1 ? 16 : 40) + 3.4 * Math.max(rest, 0)));
         if (v.ed < 9 && v.turned > 0.8) v0 = Math.min(v0, 4.6);
         const s0 = v.s0,
@@ -1106,7 +1199,7 @@ export function step(dt) {
         if (v.push > 0) v.push -= d;
         if (v.shove > 0) v.shove -= d;
         // indicators
-        v.ind = rest < 45 && t > 0.5 ? (wrap(v.path[0].way.a0 - w.a1) > 0 ? 1 : 2) : v.ed < 12 && v.turned > 0.5 ? v.ind : 0;
+        v.ind = rest < 45 && t > 0.5 ? (bend > 0 ? 1 : 2) : v.ed < 12 && v.turned > 0.5 ? v.ind : 0;
       }
       // move the leaders on to their next street
       while (q.length && q[0].p >= w.len) {
@@ -1139,10 +1232,11 @@ export function step(dt) {
   }
   for (const v of impatient) if (v.wall && cars.has(v)) around(v);
   impatient.length = 0;
-  all.length = 0;
+  many = 0;
   cars.forEach(note);
+  trim(all, many);
   // bodies: the front axle follows the lane, the rear axle is towed behind it
-  for (let i = 0; i < all.length; i++) {
+  for (let i = 0; i < many; i++) {
     const v = all[i];
     const { way } = v.lane;
     if (way.owe) continue; // not its turn
@@ -1153,7 +1247,9 @@ export function step(dt) {
         ((v.past ? v.dodge : v.shy || 0) - (v.off || 0)) *
           Math.min(1, (v.go || 0) * (v.past || v.shy ? 0.45 : 0.22) + (v.past ? dt * 0.5 : 0));
     if (Math.abs(v.off) < 0.01) v.off = 0;
-    at(v.lane.way, v.p, v.lane.o + v.j + (v.off || 0) + (v.lane.moto ? Math.sin(v.p * 0.11 + v.sd * 60) * 0.12 : 0), pose);
+    pose[0] = v.p;
+    pose[1] = v.lane.o + v.j + (v.off || 0) + (v.lane.moto ? Math.sin(v.p * 0.11 + v.sd * 60) * 0.12 : 0);
+    onWay(v.lane.way, pose);
     let x = pose[0],
       y = pose[1];
     if (v.ed < v.el) {
@@ -1168,7 +1264,7 @@ export function step(dt) {
     v.h = pose[2];
     let dx = x - v.rx,
       dy = y - v.ry,
-      d = dist(dx, dy);
+      d = Math.sqrt(dx * dx + dy * dy);
     if (d < 0.01 || d > v.wb + 9) {
       dx = Math.cos(pose[3]) * v.wb;
       dy = Math.sin(pose[3]) * v.wb;
@@ -1177,7 +1273,8 @@ export function step(dt) {
     }
     const an = Math.atan2(dy, dx);
     if (v.lane.moto && dt > 0) {
-      const turn = wrap(an - (v.an ?? an)) / dt;
+      let turn = an - (v.an ?? an);
+      turn = (turn - TAU * Math.round(turn / TAU)) / dt;
       v.roll += (Math.max(-0.5, Math.min(0.5, (turn * v.v) / 9.8)) - v.roll) * Math.min(1, dt * 5);
     }
     v.an = an;
@@ -1185,10 +1282,10 @@ export function step(dt) {
     v.ry = y - (dy / d) * v.wb;
     v.rh += (v.h - v.rh) * Math.min(1, (v.go || 0) / v.wb + (v.h ? 0 : 1));
   }
-  if (++beat & 1) {
-    mind();
-    look(0, 0.25); // so that both steps weigh the same
-  } else look(0.25, 1);
+  // (one call for both halves: a branch not taken yet when the browser compiles this throws it all away once it is)
+  const odd = (++beat & 1) === 1;
+  if (odd) mind();
+  look(odd ? 0 : 0.25, odd ? 0.25 : 1); // so that both steps weigh the same
   giveWay();
 }
 // streets fuller than others of their kind: f(east, north) gives how many times as full, for the middle of a street
@@ -1298,21 +1395,25 @@ const quits = new Set();
 let opens = 0,
   lead = null, // the first of the queue that the player stands in, at a light
   held = 0; // seconds of green it has let go by for want of room beyond
+// the first of all that stand in a row before whoever sits at the wheel. forEach: for..of over a Set makes an object for every one of them
+const wheel = new Float64Array(4); // x, y, cosine and sine
+let queued = null;
+const before = (u) => {
+  if (queued) return;
+  const dx = u.x - wheel[0],
+    dy = u.y - wheel[1],
+    a = dx * wheel[2] + dy * wheel[3];
+  if (a > 0 && a < 16 && Math.abs(dy * wheel[2] - dx * wheel[3]) < 3 && u.v < 1.5) queued = u;
+};
 function ease(dt) {
   const { at: g } = driver;
-  let queued = null;
+  queued = null;
   if (g && Math.abs(g.v) < 1.5) {
-    const c = Math.cos(g.an),
-      s = Math.sin(g.an);
-    for (const u of cars) {
-      const dx = u.x - g.x,
-        dy = u.y - g.y,
-        a = dx * c + dy * s;
-      if (a > 0 && a < 16 && Math.abs(dy * c - dx * s) < 3 && u.v < 1.5) {
-        queued = u;
-        break;
-      }
-    }
+    wheel[0] = g.x;
+    wheel[1] = g.y;
+    wheel[2] = Math.cos(g.an);
+    wheel[3] = Math.sin(g.an);
+    cars.forEach(before);
   }
   // what holds the player up is the queue in front: it goes first, one by one, from where nobody makes out a single car any more
   const head = queued?.lane.q[0];
