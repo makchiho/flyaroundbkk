@@ -2,15 +2,17 @@
 // one, at a junction only that one knows. Both lay their roads for themselves (js/roadbed.js), so both must hold such a place at the same height, or
 // there is a step across the road, up to six metres of it. Everything here is told from the two maps as they are, so that both find the same.
 //   meets(T, tx, ty, around)   T: the table of tile tx, ty; around: [[u, v, table], ...] of those next door, -1..1
-//   -> { knots: [[east, north, bridge, rise, touch]], guests: [line, ...] }
+//   -> { knots: [[east, north, bridge, rise, touch, ramps]], guests: [line, ...] }
 //      knots   bridge: 1 if one of them is a bridge that ends there, then the place lies as high as that; rise: what the bridge has of its own there
 //              touch: 1 if a road ends there beside another one, not at one of its ends
+//              ramps: [[east, north, metres], ...] ends of bridges from which a road leads down to there, and how far that is
 //      guests  bridges next door that go on from one of this tile, as far as they go: a bridge is one straight line from bank to bank
 import { BRIDGE, TUNNEL } from './roadbed.js';
 import { CITY } from './city.js';
 const S = 1250,
   Q = 8, // metres, of the squares in which ends are looked up
   SAME = 0.4, // ends this close are one junction, as in js/roadbed.js
+  RAMP = 30, // metres in which a road comes down from a bridge
   BESIDE = 3; // and this close to another road they belong to it
 const { x: GX, y: GY } = CITY.grid;
 const known = new WeakMap(); // table -> its lines: { x0, .. y1, rows: [first number in rx, how many, cell, class, flags, first in rh or -1] }
@@ -87,6 +89,7 @@ export function meets(T, tx, ty, around) {
         over.length ? 1 : 0,
         over.reduce((h, e) => Math.max(h, rise(e)), 0),
         touch,
+        [],
       ]);
     };
   const whole = all.map(() => null), // all ends of a tile, only made for a bridge that goes on
@@ -99,8 +102,8 @@ export function meets(T, tx, ty, around) {
       c = Math.min(own.x1, t.x1 + t.dx) + BESIDE,
       d = Math.min(own.y1, t.y1 + t.dy) + BESIDE;
     if (a > c || b > d) continue;
-    const mine = ends(own, a, b, c, d),
-      theirs = ends(t, a, b, c, d);
+    const mine = ends(own, a - RAMP, b - RAMP, c + RAMP, d + RAMP),
+      theirs = ends(t, a - RAMP, b - RAMP, c + RAMP, d + RAMP);
     for (const L of mine.values())
       for (const e of L) {
         const to = at(theirs, e[0], e[1], SAME);
@@ -134,6 +137,28 @@ export function meets(T, tx, ty, around) {
             }
         }
       }
+    // down from the bridges
+    for (const E of [mine, theirs])
+      for (const L of E.values())
+        for (const [x, y, r, s, j] of L) {
+          if (r[4] & (BRIDGE | 4) || r[3] >= 6) continue;
+          if (![mine, theirs].some((M) => at(M, x, y, SAME).some((e) => e[2][4] & BRIDGE && e[2][5] < 0))) continue;
+          const step = j === r[0] ? 1 : -1;
+          for (let q = j, way = 0; way < RAMP && q + step >= r[0] && q + step < r[0] + r[1]; q += step) {
+            const x0 = X(s, r, q),
+              y0 = Y(s, r, q),
+              dx = X(s, r, q + step) - x0,
+              dy = Y(s, r, q + step) - y0,
+              l = Math.hypot(dx, dy);
+            for (const o of knots.values()) {
+              const ex = o[0] - GX - tx * 5000 - x0,
+                ey = o[1] - GY - ty * 5000 - y0,
+                w = Math.max(0, Math.min(1, (ex * dx + ey * dy) / (l * l || 1)));
+              if (Math.hypot(dx * w - ex, dy * w - ey) < BESIDE) o[5].push([GX + tx * 5000 + x, GY + ty * 5000 + y, way + l * w]);
+            }
+            way += l;
+          }
+        }
   }
   // from piece to piece, as long as nothing but the bridge goes on
   const taken = new Set();

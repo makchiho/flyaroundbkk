@@ -41,6 +41,14 @@ beds(P, { at: vale, water: (E) => (Math.abs(E - 1100) < 60 ? 0 : null) });
 for (const L of [P[1], P[2]]) L.g.forEach((g, i) => assert(g + L.h[i] > 2.9, 'above the water'));
 const top = (L, i) => L.g.at(i) + (L.h ? L.h.at(i) : 0);
 assert(Math.abs(top(P[1], 0) - top(P[0], -1)) < 1e-4 && Math.abs(top(P[2], -1) - top(P[3], 0)) < 1e-4, 'it meets the banks');
+// a lane that the map leads through a pond without a bridge
+const D = line([[0, 0], [300, 0]]); // prettier-ignore
+beds([D], { at: (E) => (Math.abs(E - 1150) < 40 ? 0 : 3), water: (E) => (Math.abs(E - 1150) < 40 ? 2 : null) });
+D.g.forEach((g, i) => assert(Math.abs(D.x[i] - 150) > 40 || g > 2.1, `a lane keeps out of the pond: ${g.toFixed(2)} over a water at 2`));
+// and one that runs 5 m beside a pond and lower than it: half of it would be wet
+const B2 = line([[0, 0], [300, 0]]); // prettier-ignore
+beds([B2], { at: () => 1, water: (E, N) => (N > 2005 - 0.01 ? 2 : null) });
+B2.g.forEach((g) => assert(g > 2.1, `a lane beside a pond lies higher than it: ${g.toFixed(2)}`));
 // a flyover that rises above the line between its ends
 const F = line([[0, 0], [100, 0], [200, 0]], { f: BRIDGE | 4, h: Float32Array.of(0, 6, 0) }); // prettier-ignore
 beds([F], { at: (E) => (Math.abs(E - 1100) < 60 ? -4 : 2 + (E - 1000) / 100), box: [-1e6, -1e6, 1e6, 1e6] });

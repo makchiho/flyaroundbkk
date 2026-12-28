@@ -61,14 +61,15 @@ const buffer = (s) => {
 };
 const PLAIN = { longdrum: [0.45, 0.05, 0.02] }; // what has no colour of its own is lacquered red
 export class Things {
-  /** own: shapes of somebody else's, by name, for a draw of their own */
-  constructor(most = 160, own = null, called = 'folk things') {
+  /** own: shapes of somebody else's, by name, for a draw of their own; worn: hats and bags, which come and go with whoever wears them: left out
+   *  by themselves before the player they would leave a flattened head */
+  constructor(most = 160, own = null, called = 'folk things', worn = false) {
     const names = own ? Object.keys(own) : all,
       parts = names.map((k) => buffer((own ?? SHAPES)[k]())),
       sum = (f) => parts.reduce((n, g) => n + f(g), 0);
     this.most = most;
     this.own = !!own;
-    this.mesh = new THREE.BatchedMesh(most, sum((g) => g.attributes.position.count), sum((g) => g.index.count), along(moving(E.mat(VS, FS, LAMPS, { side: THREE.DoubleSide })))); // prettier-ignore
+    this.mesh = new THREE.BatchedMesh(most, sum((g) => g.attributes.position.count), sum((g) => g.index.count), along(moving(E.mat(VS, worn ? FS.replace('if (veiled(vP)) discard;', '') : FS, LAMPS, { side: THREE.DoubleSide })))); // prettier-ignore
     Object.assign(this.mesh, { frustumCulled: false, perObjectFrustumCulled: false, sortObjects: false, matrixAutoUpdate: false, name: called }); // prettier-ignore
     this.kind = new Map(names.map((k, i) => [k, this.mesh.addGeometry(parts[i])]));
     const first = this.kind.get(names[0]);

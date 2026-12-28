@@ -77,8 +77,16 @@ function curve(a, b, c, d) {
     turn: (s) => ((p, q) => (atan2(q[0] - p[0], q[1] - p[1]) * 180) / PI)(spot(max(0, s - 0.5)), spot(min(L[60], s + 0.5))),
   };
 }
+/** How somebody leaves a long-tail that lies on the sand, in the boat's own metres (x aside, z to the bow): along the middle to where the side is
+ *  low, over it into the water, and beside the hull past the bow. aboard: metres up to the side */
+export function overboard([x, z], side) {
+  const pts = [[x, z], [0.1 * side, 2.1], [1.3 * side, 2.6], [1.25 * side, 6]], // prettier-ignore
+    aboard = hypot(pts[1][0] - x, pts[1][1] - z),
+    down = (s) => smooth(aboard + 0.95, aboard + 1.35, s);
+  return { pts, aboard, step: (s) => smooth(aboard + 0.05, aboard + 0.4, s) * (1 - down(s)), down };
+}
 // a way on foot
-function line(pts) {
+export function line(pts) {
   const L = [0];
   pts.forEach((p, i) => i && L.push(L[i - 1] + hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1])));
   return {
@@ -174,16 +182,19 @@ export function taxi(P, name, { at, turn, sea, up, land, colour, off = 0, seed =
       return [X + f[0] * z + f[1] * x, Z + f[1] * z - f[0] * x];
     };
   const plan = seat.map((s, i) => {
-    const side = i % 2 ? 1 : -1,
-      down = [bow[0] + o[0] * side * 1.1 + u[0] * 0.6, bow[1] + o[1] * side * 1.1 + u[1] * 0.6],
+    const on = up.map(([x, z]) => (model ? [x + 0.2 * (i - 2), z + 0.3 * (i % 3)] : [x + 0.5 * (i - 2), z + 0.4 * (i % 3)])),
+      at = here(s, L, turn);
+    if (model) return { s, w: line([at, bow, ...on]), aboard: hypot(bow[0] - at[0], bow[1] - at[1]) };
+    const off = overboard(s, i % 2 ? 1 : -1),
       sand = [bow[0] + u[0] * (9 + i) + o[0] * (i - 2) * 1.2, bow[1] + u[1] * (9 + i) + o[1] * (i - 2) * 1.2];
-    return { s, sand, w: line([here(s, L, turn), bow, ...(model ? [] : [down, sand]), ...up.map(([x, z]) => (model ? [x + 0.2 * (i - 2), z + 0.3 * (i % 3)] : [x + 0.5 * (i - 2), z + 0.4 * (i % 3)]))]), aboard: hypot(bow[0] - here(s, L, turn)[0], bow[1] - here(s, L, turn)[1]) };
-  }); // prettier-ignore
+    return { s, off, aboard: off.aboard, w: line([...off.pts.map((p) => here(p, L, turn)), sand, ...on]) };
+  });
   const PACE = 1.15;
-  // over the bow into the water, and on over the sand
+  // over the bow onto the pier, or over the low side into the water and on over the sand
   const foot = (q, s) => {
-    const [x, z, a] = q.w.at(s),
-      deck = mix(HIGH || 0.1, HIGH ? 1.05 : 0.55, smooth(q.aboard - 1.6, q.aboard - 0.2, s));
+    const [x, z, a] = q.w.at(s);
+    if (q.off) return [x, mix(0.1 + 0.42 * q.off.step(s), max(land(x, z), -1), q.off.down(s)), z, a];
+    const deck = mix(HIGH || 0.1, HIGH ? 1.05 : 0.55, smooth(q.aboard - 1.6, q.aboard - 0.2, s));
     return [x, mix(deck, max(land(x, z), -1), smooth(q.aboard, q.aboard + 0.9, s)), z, a];
   };
   P.tick?.((dt, eye, time, hour) => {
@@ -211,7 +222,7 @@ export function taxi(P, name, { at, turn, sea, up, land, colour, off = 0, seed =
     });
     plan.slice(0, 4).forEach((p, i) => {
       const n = (seed * 0.211 + i * 0.0917 + 0.4) % 1,
-        rest = p.aboard + 12 + i, // they wait so far along the way
+        rest = p.aboard + (model ? 12 : 14.5) + i, // they wait so far along the way
         go = t1 + 40 + 6 * i,
         come = go - 60 - 9 * i - (p.w.long - rest) / PACE,
         out = p.w.long - (t - come) * PACE;
