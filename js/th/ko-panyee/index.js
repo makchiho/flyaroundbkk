@@ -242,9 +242,21 @@ export function* build(P) {
   const rock = yield* karst(P, 'rock', { plan: ROCK, h: 96, seed: 81, lean: 0.05, shoulder: 0.6, round: 0.42, notch: 3, crags: 0.5, hollow: 1.2, foot: -5, tile: 112, cells: [14, 3.5, 1.75], near: 380, close: 40, trees: 8.5, tall: [6, 12], peaks: [[20, -290, 96, 110], [-82, -165, 84, 90], [68, -375, 72, 80], [-20, -215, 88, 80]] }); // prettier-ignore
   foam(P, 'surf', (x, z) => rock.f(x, 0, z), [-150, -445, 140, -95], { cell: 3, wide: 1.1 });
   // ---- lanes, piers ----
-  P.part('lanes', { near: 220 }, (g) => {
-    for (const [i, L] of LANES.entries()) walkway(g, L.map(([x, z]) => [x, DECK - (i % 5) * 0.011, z]), { w: i ? 1.9 : 2.5, rail: i > 18 ? 'steel' : 0, down: () => -2.8, piles: 3.6, thick: 0.18, age: 0.75, colour: 0xa7a194 }); // prettier-ignore
-  });
+  // in squares of 90 m, so that only the one at hand is drawn fine; a long lane is cut where it leaves one, and both ends share the last point
+  const quarters = new Map();
+  for (const [i, L] of LANES.entries()) {
+    const of = (k) => { const [a, b] = [L[k], L[k + 1]]; return floor((a[0] + b[0]) / 180) + ' ' + floor((a[1] + b[1]) / 180); }; // prettier-ignore
+    for (let k = 0, from = 0; k + 1 < L.length; k++)
+      if (k + 2 === L.length || of(k + 1) !== of(k)) {
+        if (!quarters.has(of(k))) quarters.set(of(k), []);
+        quarters.get(of(k)).push([i, L.slice(from, k + 2)]);
+        from = k + 1;
+      }
+  }
+  for (const [name, some] of quarters)
+    P.part(`lanes ${name}`, { near: 220 }, (g) => {
+      for (const [i, L] of some) walkway(g, L.map(([x, z]) => [x, DECK - (i % 5) * 0.011, z]), { w: i ? 1.9 : 2.5, rail: i > 18 ? 'steel' : 0, down: () => -2.8, piles: 3.6, thick: 0.18, age: 0.75, colour: 0xa7a194 }); // prettier-ignore
+    });
   P.part('piers', { near: 240 }, (g) => {
     walkway(g, [[77, DECK, -76.5], [142, DECK, -94]], { w: 5, down: () => -3.5, piles: 5, pile: 0.4 });
     walkway(g, [[141, DECK, -94], [146, 1.05, -95]], { w: 2.4, down: () => -3.5 });
@@ -295,7 +307,7 @@ export function* build(P) {
   P.part('school', { near: 260 }, (g) => {
     // the school of the mosque: three floors, galleries towards the lane
     g.at(-120.5, 0, -81.6, 20, 1, (g) => {
-      g.ink('concrete', 0xa8a294).box(0, DECK - 0.4, 0, 18, 0.4, 39, { under: true });
+      g.ink('concrete', 0xa8a294).box(0, DECK - 0.41, 0, 18, 0.4, 39, { under: true });
       if (g.fine) for (let i = -3; i <= 3; i++) for (const x of [-7.6, -2.6, 2.6, 7.6]) g.box(x, -2.8, i * 6, 0.45, 5.2, 0.45, { no: 'Y' });
       g.ink('wash', 0xe8f0e2).box(-1.4, DECK, 0, 13, 10.2, 36);
       for (let f = 0; f < 3; f++) {
@@ -311,7 +323,7 @@ export function* build(P) {
       g.pop();
     });
     // the yard of the village school, on piles as everything
-    g.ink('concrete', 0xb0ab9e).flat([[-56, 30], [18, 41], [16, 61], [-26, 63], [-61, 57]], DECK - 0.02);
+    g.ink('concrete', 0xb0ab9e).flat([[-56, 30], [18, 41], [16, 61], [-26, 63], [-61, 57]], DECK - 0.06);
     walkway(g, [[-61, DECK - 0.04, 57], [-26, DECK - 0.04, 62.5], [16, DECK - 0.04, 60.5]], { w: 1, down: () => -2.8, sides: [1] });
     if (g.fine) for (let x = -56; x < 18; x += 5) for (const z of [36, 46, 56]) g.box(x + (z - 36) * 0.02, -2.8, z, 0.3, 5.4, 0.3, { no: 'Y' });
     g.at(-10, DECK, 34, 8, 1, (g) => flag(g, 8, 1.8, [[0xb8202e, 1], [0xf4f4f0, 1], [0x2a2f6a, 2], [0xf4f4f0, 1], [0xb8202e, 1]]));

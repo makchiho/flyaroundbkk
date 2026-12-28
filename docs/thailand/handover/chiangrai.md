@@ -230,9 +230,9 @@ Five runs each, before and after the two changes (banks, map of light), everythi
 1081 to 1079, at the end 840 to 793; START 760 to 747, 720 to 746, 657 to 631. So 26 to 47 MB less at rest, and the highest moment after standing is the same within the scatter.
 
 ## Arrivals upright on a phone, looked at one by one
-Twelve of the thirteen places were seen as a journey ends (the picture of Phu Chi Fa was never taken). The Golden Triangle was thought the weakest, wrongly: the tool had put the visitor on the
+All thirteen places were seen as a journey ends. The Golden Triangle was thought the weakest, wrongly: the tool had put the visitor on the
 road. Its arrival is as it was. What was mended there all the same: three broad steps over the ragged slope between road and terrace (`FRONT` in place.js, measured), a name on the gate that
-can be read, blue rivers in the triangle. A stepped, too green strip on the river bank at about (55, 2) shows only from high above, and is still there. The shed on the corner of the terrace too.
+can be read, blue rivers in the triangle. A stepped, too green strip on the river bank at about (55, 2) shows only from high above, and is still there. The shed on the corner of the terrace is cleared.
 The weakest was the summit of Inthanon: a brown board before a bare yard. One now comes up the steps out of the wood, with the chedi, marigolds, red rhododendrons and the sign ahead
 (postcard 29). New: old trees with ferns, tree ferns, moss, slabs in place of gravel; the path no longer sinks into the slope; the puddles of the bog are round, they were stars.
 Which plants stand round the sign itself, and the pots, are guessed.
@@ -240,3 +240,14 @@ Which plants stand round the sign itself, and the pots, are guessed.
 Two traps with pictures:
 - `play.js --at` puts the walker on the nearest road: 52 m off at the summit. `tools/dev/chiangrai/where.mjs` puts one exactly on x, z of a place and tells how far off it came out.
 - A page opened again counts the direction the other way than a compass: `peak.cjs` did it wrong until now, so its older pictures look the wrong way. Its figures are right.
+
+## Something to do within twenty steps
+Tried in the game with the key of the player, step by step (`use()` in `tools/dev/chiangrai/where.mjs`); the sound of the bell was not listened to, nor any of it done with a finger on a real phone.
+- Phu Chi Fa: "Buy hot tea, 20 baht" at the stall (moved from (-122, 8) to (-130, 27.5), so `chiangrai-22.jpg` shows its old spot), then "Sit down" on a bench by the rope, "Drink the tea" four times. Sold 4:30 to 18:30.
+  One arrives at the rope now, 2.5 m from the edge, or the lawn hides the valley: the rope runs 1.1 m from the edge there and 3.4 m elsewhere. `chiangrai-30.jpg`, 6:54, the game's own weather.
+- Mae Salong: "Buy oolong tea, 60 baht" from the host on the terrace, three stools over the fields. 6:00 to 18:30.
+- Summit of Inthanon: "Ring the bell", three bells on the slabs (`bell.js`), the middle one swings. That bells hang there is guessed.
+- `js/th/mae-salong/tea.js` is for any place, slopes too: `tea(P, { at, hours, dish, ask, answer, by, seats, top, reach, cup })`. Whoever has paid and walks off gets the cup at the next seat of that place.
+  Benches and stools can be used without tea. All prices are guessed.
+- In the packed page tea could not be bought at first: the packer follows only `import('...')` with the name written out. Try what is new on the packed page too. On 28 December the offer was seen there at Mae Salong; not bought, and Phu Chi Fa was not tried.
+- Speed on a phone, place by place: `docs/thailand/fast/chiangrai.md`.

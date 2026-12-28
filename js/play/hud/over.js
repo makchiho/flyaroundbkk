@@ -4,6 +4,7 @@
 import { O } from '../../land/frame.js';
 import { land } from '../../land/index.js';
 import { own, tongueOf, metres } from './say.js';
+import { size } from './size.js';
 const { hypot, max, min, abs, round } = Math,
   MOST = 14;
 export class Over {
@@ -25,8 +26,11 @@ export class Over {
   // moves a goal down until it stands neither in the words of the task, the small map or the next turning, nor in another goal
   apart(o, put) {
     const tall = own(o.words) ? 62 : 42; // with a name over the metres
+    // half as wide as its name, and never beyond the edge
+    const half = max(34, min(115, (own(o.words) || '').length * 4.3)),
+      sx = max(half, min(size.w - half, o.sx));
     for (const t of this.shut)
-      if (o.sx > t.left - 34 && o.sx < t.right + 34 && o.sy > t.top && o.sy - tall < t.bottom) o.sy = t.bottom + tall + 4;
+      if (sx > t.left - half && sx < t.right + half && o.sy > t.top && o.sy - tall < t.bottom) o.sy = t.bottom + tall + 4;
     for (let k = 0; k < 6; k++) {
       const q = put.find((q) => abs(q.sx - o.sx) < 46 && o.sy - q.sy < tall - 8 && q.sy - o.sy < (q.tall ?? 42) - 8);
       if (!q) break;
@@ -37,21 +41,13 @@ export class Over {
   }
   draw(me) {
     let n = 0;
-    // a look at the page costs, and the words seldom change
-    if (this.look-- <= 0) {
-      this.shut = [...this.root.querySelectorAll('.h-task, .h-mini, .h-turn.on')]
-        .filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
-        .map((e) => e.getBoundingClientRect())
-        .sort((a, b) => a.top - b.top);
-      this.look = 20;
-    }
     const put = [];
     const c = this.cam;
     if (c?.matrixWorldInverse) {
       const v = c.matrixWorldInverse.elements,
         p = c.projectionMatrix.elements,
-        W = innerWidth,
-        H = innerHeight,
+        W = size.w,
+        H = size.h,
         L = [];
       for (const [name, f] of this.from)
         try {
@@ -85,6 +81,14 @@ export class Over {
         o.sy = (0.5 - w * 0.5) * H;
         o.ok = true;
       }
+      // a look at the page costs, and the words seldom change
+      if (this.look-- <= 0 && L.some((o) => o.ok && o.kind === 'go')) {
+        this.shut = [...this.root.querySelectorAll('.h-task, .h-mini, .h-road, .h-turn.on')]
+          .filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+          .map((e) => e.getBoundingClientRect())
+          .sort((a, b) => a.top - b.top);
+        this.look = 20;
+      }
       // the nearest in front
       for (const o of L.filter((q) => q.ok).sort((a, b) => a.d - b.d)) {
         if (n >= MOST) break;
@@ -99,11 +103,17 @@ export class Over {
         // a goal at the edge keeps its name inside the picture; it is measured only when its words are new
         if (o.kind === 'go') {
           if (e.sized !== words + note.length) ((e.sized = words + note.length), (e.half = e.offsetWidth / 2 + 6));
-          o.sx = max(e.half, min(innerWidth - e.half, o.sx));
+          o.sx = max(e.half, min(size.w - e.half, o.sx));
         }
-        const size = o.kind === 'go' ? 1 : min(1, max(0.72, 9 / max(o.d, 1)));
-        e.style.transform = `translate(${round(o.sx)}px,${round(o.sy)}px) translate(-50%,-100%) scale(${size.toFixed(2)})`;
-        e.style.zIndex = MOST - n;
+        const big = o.kind === 'go' ? 1 : min(1, max(0.72, 9 / max(o.d, 1)));
+        // written only when it has moved
+        const X = round(o.sx),
+          Y = round(o.sy),
+          Z = round(big * 100);
+        if (e.X !== X || e.Y !== Y || e.Z !== Z) {
+          e.style.transform = `translate(${X}px,${Y}px) translate(-50%,-100%) scale(${Z / 100})`;
+          ((e.X = X), (e.Y = Y), (e.Z = Z));
+        }
         n++;
       }
     }
@@ -114,6 +124,7 @@ export class Over {
     e.b = document.createElement('b');
     e.i = document.createElement('small');
     e.append(e.b, e.i);
+    e.style.zIndex = MOST - this.pool.length; // the nearest in front
     this.box.append(e);
     return e;
   }

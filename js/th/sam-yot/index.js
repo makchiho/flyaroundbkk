@@ -120,7 +120,7 @@ export function* build(P) {
     yield* worn(g, O, [...lotus(F, 0.2).map(([d, y, s]) => [d - 0.2, y, s]), [-0.6, F + 0.005]], { seed: 3, wear: 0.09, cell: 0.9, lid: false }); // prettier-ignore
     g.ink('laterite', 0x7d5340, { age: 0.9 });
     // the floor, in rectangles so that it bends nowhere
-    for (const [x, z, w, l] of [[-0.35, 0.25, 7.5, 15.7], [12.6, 0.25, 7, 14.1], [-13.2, 0.25, 7, 14.1], [6.25, 0.25, 5.8, 9.1], [-6.9, 0.25, 5.7, 9.1], [17.3, 0.25, 2.5, 6.3], [-17.9, 0.25, 2.5, 6.3]]) g.push().move(x, 0, z).flat(square(w, l), F).pop(); // prettier-ignore
+    for (const [x, z, w, l] of [[-0.35, 0.25, 7.5, 15.7], [12.6, 0.25, 7, 14.1], [-13.2, 0.25, 7, 14.1], [6.25, 0.25, 5.8, 9.1], [-6.9, 0.25, 5.7, 9.1], [17.3, 0.25, 2.5, 6.3], [-17.9, 0.25, 2.5, 6.3]]) g.push().move(x, 0, z).flat(square(w, l), F + 0.012).pop(); // prettier-ignore
     for (const [x, z, a, w] of [[12.6, 7.4, 0, 2.2], [-13.2, 7.4, 0, 2.2], [12.6, -6.9, 180, 2.2], [-13.2, -6.9, 180, 2.2], [-0.35, -7.7, 180, 2.4], [18.5, 0.25, 90, 2.2], [-19.1, 0.25, 270, 2.2]]) g.at(x, 0, z, a, 1, (g) => (old(g, ...LAT), wornStair(g, w, F - 0.02, 1.7, { seed: x + z, rise: 0.22, cheeks: 0.42 }))); // prettier-ignore
   });
   // ---- the three towers and the corridors between them ----
@@ -264,7 +264,14 @@ export function* build(P) {
   for (const [k, x, z, h] of [['tamarind', -33, -27, 10], ['rain', 32, -27, 12], ['tamarind', -32, 39, 11], ['flame', 38, 18, 8], ['flame', -34, 18, 8], ['tamarind', 8, 32, 9]]) P.tree(k, x, z, h, { wide: 4 }); // prettier-ignore
   for (const [x, z] of [[-27, 31], [22, 24], [34, -5], [-20, -27], [16, -27]]) P.tree('frangipani', x, z, 4.2); // prettier-ignore
 
-  swifts(P, [[-0.35, 0.25, 9, 12, 24], [0, 0, 19, 8, 19]], 28);
+  swifts(
+    P,
+    [
+      [-0.35, 0.25, 9, 12, 24],
+      [0, 0, 19, 8, 19],
+    ],
+    28,
+  );
 
   // ---- fruit for the macaques, on a plinth with a red cloth; the front stays free for those who sit on it ----
   P.part('feast', { near: 60, close: 10 }, (g) => g.at(FEAST[0], 0, FEAST[1], FEAST[2], 1, (g) => {

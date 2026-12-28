@@ -32,6 +32,9 @@ Read js/th/README.md first: it is the contract with everybody who models a place
 - `node tools/test/kit.mjs` (vocabulary at all levels), `node tools/test/place.mjs [NAME]` (a place stands, moves, goes, and what it costs; without a name also the loader, after `node tools/places.mjs`; then `git checkout js/th/list.js`).
 - `node tools/dev/kit/glsl.mjs [--win] [--skin]`: compiles the shaders with glslangValidator. Run it after every change to shade.js.
 - `tools/dev/kit/bench.mjs` keeps a viewer page open, so that a picture takes seconds; `light.mjs` lays out the materials of `js/th/stuff` by distance and light.
+- For speed: docs/thailand/fast/kit.md. `tools/dev/kit/census.mjs [--phone]` (triangles by shape), `same.mjs --was=OTHER/` (is every model the same as before, and both times), `coplanar.mjs` (two floors at one height), `who.mjs PLACE PART` (which lines draw a part).
+- Floors at one height that are left (coplanar.mjs): small ones only; at Mae Klong the gravel rises over the sleepers on purpose, worn ways of js/th/lanna/wear.js cross one another.
+- Copies outside the picture are not drawn: `see()` in place.js, `insight.cjs` proves it in the game. Whoever moves a copy by other ways than `set(i, row)` must set `c.seen = null`.
 - `tools/dev/kit/`: also `reliefs.mjs` (reliefs as lit tiles), `cover.mjs`, `smith.mjs` (cost in the worker), `winding.mjs`, `flesh.mjs`.
 
 ## What has really been seen, and what never
@@ -93,6 +96,7 @@ The 45 places of the eight builders (as their branches were that evening) were s
 - `granite` on a level face is sawn slabs of 60 cm with fine joints, drawn in shade.js by the place's own metres; upright faces stay plain. Before, a court of it was one bare sheet (That Phanom).
 - `urn(g, r)` in halls.js: the bronze urn with sand and incense that stands before a temple (Nakhon Pathom). `incense(g, r)` stays the small bowl on a table; both share `sticks`.
 - Walk every bridge to its end when a place has one: at Plai Laem two stopped short of their isles and one fell into the lake; floors.mjs does not see such a gap.
+- Gables on phones (`g.thrift`): one hidden behind a lower roof keeps the small foliage of its ground and loses the carving; the one in front is carved with a third fewer triangles. The bold repeated pattern instead looked blotchy in the narrow bands (Chalong). `node tools/dev/kit/gables.mjs [--root=OTHER/] PLACE` counts. There is no third model beyond 25 m: it would be one more model of each hall to load.
 - Still like a computer model there: the edges of rain stains on grey concrete are blue and orange in the shade (Phumin); the frangipani's crown lies flat on bare stumps (js/tree/special.js, not the kit's). Chalong has not been looked at up close.
 - Edges of layers (`layer`, `steep` in shade.js): seen at arm's length on the elephants of Si Satchanalai, and Mahathat Ayutthaya beside the old state. Their ears and lower lips are still cut in straight edges; that is their shape (guard.js), not the skin.
 - Lawn by lamps: share 1.5 (`byLamps`), chosen by eye at Phu Chi Fa (tea stall, car park), seen once in the lowlands (Nakhon Pathom). The lamp map needs some dozens of drawn frames; until then the grass beside a lit floor is black, for how long on a real machine was not measured.

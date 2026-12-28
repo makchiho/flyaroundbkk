@@ -1,0 +1,68 @@
+# Fast: the places round the Gulf
+
+What each costs an emulated iPhone 14 on the packed page, 28 December, one run each: `tools/dev/gulf/phone-table.cjs`. The page opens 1.5 km away, then
+jumps to the gate. Triangles and calls are the largest of twelve frames, shadow maps and mirrors counted in. The seconds are those of a machine without a
+graphics card. Card: as the page hands it to WebGL. Limits: 700k triangles, 200 calls, 250 MB on the card, 8 s until all stands.
+
+## Before
+
+| place (@hour) | stands after | all done | triangles | calls | card: buffers + textures + targets | page |
+| --- | --- | --- | --- | --- | --- | --- |
+| maeklong | 6 s | 27 s | 1448k | 214 | 421 = 126 + 287 + 8 MB | 958 MB |
+| hua-hin-night@20 | 11 s | 30 s | 1290k | 214 | 366 = 82 + 276 + 8 MB | 993 MB |
+| mahathat-nakhon | 10 s | 35 s | 1068k | 210 | 372 = 90 + 274 + 8 MB | 935 MB |
+| sanctuary | 23 s | 26 s | 883k | 132 | 371 = 91 + 272 + 8 MB | 870 MB |
+| hua-hin | 9 s | 30 s | 864k | 172 | 365 = 73 + 284 + 8 MB | 883 MB |
+| songkhla-old-town | 6 s | 27 s | 798k | 117 | 379 = 85 + 287 + 8 MB | 838 MB |
+| samui | 18 s | 27 s | 785k | 104 | 349 = 68 + 273 + 8 MB | 798 MB |
+| amphawa@19 | 22 s | 29 s | 782k | 130 | 420 = 135 + 277 + 8 MB | 957 MB |
+| floating-market | 27 s | 35 s | 725k | 117 | 418 = 129 + 281 + 8 MB | 964 MB |
+| pattaya@20 | 19 s | 25 s | 651k | 109 | 380 = 88 + 283 + 8 MB | 951 MB |
+| phraya-nakhon | 22 s | 35 s | 622k | 67 | 344 = 54 + 279 + 11 MB | 755 MB |
+| nang-yuan | 2 s | 25 s | 577k | 61 | 341 = 52 + 278 + 11 MB | 767 MB |
+| nang-talung | 7 s | 29 s | 565k | 141 | 353 = 70 + 276 + 8 MB | 869 MB |
+| thale-noi | 26 s | 29 s | 529k | 59 | 349 = 63 + 278 + 8 MB | 864 MB |
+| plai-laem | 6 s | 19 s | 511k | 89 | 355 = 71 + 277 + 8 MB | 768 MB |
+| ang-thong | 1 s | 29 s | 511k | 45 | 311 = 44 + 259 + 8 MB | 741 MB |
+| samila-mermaid | 8 s | 11 s | 504k | 74 | 328 = 53 + 264 + 11 MB | 1003 MB |
+| hin-ta | 13 s | 15 s | 486k | 58 | 320 = 52 + 260 + 8 MB | 813 MB |
+
+Every place is over the limit for the card, and 259 to 287 MB of that are textures, also where a place has hardly any of its own: that is the page, not the place.
+
+(These are the largest of twelve frames, which wavers by a third from run to run. `phone-table.cjs` now gives the middle of forty frames and the largest.)
+
+## Where the triangles go
+
+- `tools/dev/gulf/frame-split.cjs`: one frame by pass and by thing. Land and sea alone take 150k to 300k wherever these places are.
+- `tools/dev/gulf/copies.cjs`: what the place itself draws. A row of copies is drawn whole as soon as any of it is in view. Drawn / of that in view:
+  Maeklong 183k / 46k, night market of Hua Hin 142k / 46k, Amphawa 38k / 8k, floating market 13k / 3k.
+
+## Done
+
+One change at a time in the models, none to what is seen. Triangles of all parts of a place together are the same before and after, at both levels
+(checked for the eight places), and so are floors and walls.
+
+- `js/th/groups.js`: things far from each other that were one part (stalls along 395 m of beach, carts over 225 m, tables over 119 m, houses in rows of 60 to
+  120 m) are a part for each group of neighbours. Beside one of them the others no longer stand at their finest, and only those in view are drawn.
+- Maeklong: the counters of the hall in stretches, those under the roof without a shadow, which nobody could see. Own triangles in the picture at the gate
+  355k -> 281k, in the shadow maps 112k -> under 18k.
+- Nakhon Si Thammarat: eight figures 27 m up on the neck of the chedi took 41k of its 79k triangles from any distance; as copies they are simple from afar. The two
+  small halls no longer come at their finest with the shops.
+
+`node tools/dev/worst.mjs --phone`, the dearest spot of the whole grounds / the median of all spots / MB of models on the card there:
+
+| place | before | after |
+| --- | --- | --- |
+| pattaya | 370k / 31k / 29.5 | 270k / 17k / 20.9 |
+| maeklong | 333k / 168k / 21.3 | 317k / 71k / 18.7 |
+| mahathat-nakhon | 320k / 229k / 13.7 | 317k / 193k / 10.8 |
+| plai-laem | 314k / 153k / 18.0 | 278k / 125k / 14.7 |
+| floating-market | 217k / 74k / 12.1 | 200k / 65k / 10.4 |
+| hua-hin | 166k / 18k / 15.9 | 122k / 15k / 11.3 |
+| songkhla-old-town | 152k / 28k / 10.8 | 118k / 25k / 7.9 |
+| hin-ta | 48k / 5k / 2.9 | 33k / 5k / 1.7 |
+
+`node tools/dev/gulf/weigh.mjs PLACE PART` says which lines of a place's own files the triangles of a part come from.
+
+Pairs on the phone at the arrival (Maeklong, Nakhon Si Thammarat, Pattaya at 20:00, Hua Hin, Plai Laem, Hin Ta, Songkhla, floating market): alike but for who and what
+happens to pass. Still to come: the same on a computer and at the other time of day, and the whole frame in three runs each.

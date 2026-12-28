@@ -73,6 +73,12 @@ const loaded = p
   .then(() => console.log(sec(), 'on show'));
 const touch = (type) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(fingers).map(([id, [X, Y]]) => ({ x: X, y: Y, id: +id })) }), // prettier-ignore
+  // the browser lifts the finger that is named; one that is merely missing from the list stays down until the last one goes
+  lift = (id) => {
+    const at = fingers[id];
+    delete fingers[id];
+    return cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: Object.keys(fingers).length ? [{ x: at[0], y: at[1], id: +id }] : [] }); // prettier-ignore
+  },
   go = async (s, draw = 0) => {
     const n = Math.max(1, Math.round(s * 30));
     await p.evaluate(([n, d]) => ((window.BLIND = !d), go(n)), [n, draw]);
@@ -135,8 +141,7 @@ async function one(cmd) {
     fingers[9] = at;
     await touch('touchStart');
     await go(0.1);
-    delete fingers[9];
-    await touch(Object.keys(fingers).length ? 'touchMove' : 'touchEnd');
+    await lift(9);
     await go(0.1);
     return `at ${at.map(Math.round)} -> ${hit}`;
   }
@@ -236,7 +241,7 @@ async function one(cmd) {
       if (go_ && held !== 'gas') ((fingers[2] = gas), await touch('touchStart'), (held = 'gas'));
       else if (stop && held !== 'back')
         ((fingers[2] = await pad('back')), await touch(held ? 'touchMove' : 'touchStart'), (held = 'back'));
-      else if (!go_ && !stop && held) (delete fingers[2], await touch('touchMove'), (held = false));
+      else if (!go_ && !stop && held) (await lift(2), await touch('touchMove'), (held = false));
       else await touch('touchMove');
       await go(0.2);
       if (least < 12) break;
@@ -245,8 +250,7 @@ async function one(cmd) {
     await one('up 1');
     return `${least.toFixed(0)} m from the end of the way, ` + (await state());
   }
-  if (what === 'up')
-    return (delete fingers[rest], await touch(Object.keys(fingers).length ? 'touchMove' : 'touchEnd'), await go(0.05), 'up');
+  if (what === 'up') return (fingers[rest] && (await lift(rest)), await go(0.05), 'up');
   if (what === 'small')
     return p.evaluate(() => {
       const L = [...document.querySelectorAll('button,a,input,select,[role=button],[role=option]')]

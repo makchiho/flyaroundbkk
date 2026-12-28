@@ -4,6 +4,7 @@ import * as solid from './solid.js';
 import { O, home } from '../land/frame.js';
 import { kept, start } from '../th/pads.js';
 import { among } from './lanes.js';
+import { len } from './len.js';
 const R = 0.28, // half as wide as the shoulders
   TALL = 1.72,
   STEP = 0.46, // the highest step one takes without thinking
@@ -56,7 +57,7 @@ export function duck(on = !body.duck) {
 const room = () => {
   const b = body,
     o = solid.push(b.x, b.z, R - 0.06, b.y + SHORT - 0.1, TALL - SHORT + 0.1);
-  return Math.hypot(o[0], o[1]) < 0.02 && solid.ray(b.x, b.y + 0.7, b.z, b.x, b.y + TALL, b.z) >= 1;
+  return len(o[0], o[1]) < 0.02 && solid.ray(b.x, b.y + 0.7, b.z, b.x, b.y + TALL, b.z) >= 1;
 };
 let spare = 0, // seconds for which a jump is still allowed after the edge, and is remembered before landing
   want = 0,
@@ -121,7 +122,7 @@ export function pavement(x, z, reach = 60, sky = true) {
           const top = solid.ground(X, Z, q.y + up).y;
           if (top > y + 0.1 && top < q.y + TALL + 0.3) return free(px, pz, top, false);
         }
-      return Math.hypot(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6 && !(sky && covered(X, Z, q.y))
+      return len(o[0], o[1]) < 0.5 && q.water === null && q.y > y - 0.6 && q.y < y + 0.6 && !(sky && covered(X, Z, q.y))
         ? [X, Z, q.y]
         : null;
     },
@@ -184,7 +185,7 @@ export function pavement(x, z, reach = 60, sky = true) {
 export function knock(vx, vz) {
   const b = body;
   if (b.mode === 'down' && b.time < 2) return;
-  const v = Math.hypot(vx, vz) || 1,
+  const v = len(vx, vz) || 1,
     k = Math.min(v, 9) / v;
   b.vx = vx * k * 0.8;
   b.vz = vz * k * 0.8;
@@ -209,7 +210,7 @@ export function ledge(reach = 0.95, most = 2.25) {
     if (high < STEP || high > most || q.water !== null || q.ny < 0.7) continue;
     // room to stand there, and nothing in the way of getting up
     const o = solid.push(x + fx * 0.25, z + fz * 0.25, 0.22, q.y + 0.1, TALL - 0.3);
-    if (Math.hypot(o[0], o[1]) > 0.3) continue;
+    if (len(o[0], o[1]) > 0.3) continue;
     if (solid.ray(b.x, b.y + 1, b.z, b.x, q.y + 1.2, b.z) < 1) continue;
     return { x: x + fx * 0.22 + o[0], y: q.y, z: z + fz * 0.22 + o[1], high };
   }
@@ -231,14 +232,14 @@ export function bench(reach = 0.9) {
     if (high < 0.3 || high > 0.62) continue;
     // square to its edge, as far as that can be told
     const o = solid.push(x, z, 0.3, b.y + 0.12, 0.12),
-      l = Math.hypot(o[0], o[1]),
+      l = len(o[0], o[1]),
       [nx, nz] = l > 0.02 ? [o[0] / l, o[1] / l] : [-fx, -fz],
       [u, v] = [x - nx * 0.2, z - nz * 0.2];
     if (nx * fx + nz * fz > -0.3) return null; // it is the wrong side of it
     // wide enough, and nothing where the back and the head go
     for (const k of [-0.24, 0, 0.24]) if (Math.abs(top(u - nz * k, v + nx * k) - high) > 0.06) return null;
     const p = solid.push(u, v, 0.2, b.y + high + 0.15, 0.75);
-    if (Math.hypot(p[0], p[1]) > 0.12) return null;
+    if (len(p[0], p[1]) > 0.12) return null;
     return { x: u, z: v, y: b.y, yaw: Math.atan2(nx, -nz), high };
   }
   return null;
@@ -274,7 +275,7 @@ export function brink(reach = 0.9) {
   if (Math.abs(down(x, z)) > 0.1) return null;
   const p = solid.push(x, z, 0.2, b.y + 0.15, 0.75),
     q = solid.push(ex + nx * 0.3, ez + nz * 0.3, 0.14, b.y - 0.45, 0.9);
-  if (Math.hypot(p[0], p[1]) > 0.12 || Math.hypot(q[0], q[1]) > 0.12) return null;
+  if (len(p[0], p[1]) > 0.12 || len(q[0], q[1]) > 0.12) return null;
   return { x, z, y: b.y - 0.45, yaw, high: 0.45, brink: true };
 }
 export function sit(seat) {
@@ -289,7 +290,9 @@ export const stand = () => {
   body.seat = null;
   // from an edge one gets up backwards
   const far = s?.brink ? -0.25 : 0.55;
-  if (s) put(s.x + Math.sin(s.yaw) * far, s.z - Math.cos(s.yaw) * far, s.yaw, body.y + (s.brink ? s.high : 0));
+  if (s?.out)
+    put(...s.out); // a seat that moves says itself where one gets off: [x, z, yaw, y]
+  else if (s) put(s.x + Math.sin(s.yaw) * far, s.z - Math.cos(s.yaw) * far, s.yaw, body.y + (s.brink ? s.high : 0));
   else to('foot');
 };
 // One step. i: { move: [right, forward], run, jump }, yaw and pitch: where the camera looks. Tells what happened as a list of names.
@@ -306,7 +309,7 @@ export function step(dt, i, yaw, pitch = 0) {
   b.low += cl((b.duck ? 1 : 0) - b.low, -4.5 * dt, 4.5 * dt);
   const tall = !b.duck ? TALL : b.low === 1 ? SHORT : BENT;
   want = i.jump && !b.duck ? 0.16 : Math.max(0, want - dt);
-  const push = Math.min(1, Math.hypot(i.move[0], i.move[1])),
+  const push = Math.min(1, len(i.move[0], i.move[1])),
     way = push > 0.08 ? yaw + Math.atan2(i.move[0], i.move[1]) : null;
   if (b.mode === 'sit') {
     b.x = b.seat.x;
@@ -358,10 +361,10 @@ export function step(dt, i, yaw, pitch = 0) {
     // a little say in the air
     const ax = Math.sin(way) * 5 * dt,
       az = -Math.cos(way) * 5 * dt,
-      v = Math.hypot(b.vx, b.vz);
+      v = len(b.vx, b.vz);
     b.vx += ax;
     b.vz += az;
-    const n = Math.hypot(b.vx, b.vz),
+    const n = len(b.vx, b.vz),
       top = Math.max(v, 2.2);
     if (n > top) ((b.vx *= top / n), (b.vz *= top / n));
     b.yaw = wrap(b.yaw + cl(wrap(way - b.yaw), -3 * dt, 3 * dt));
@@ -395,7 +398,7 @@ export function step(dt, i, yaw, pitch = 0) {
   }
   // ---- move, never further at a time than half of the body's width ----
   const flying = b.mode === 'air' || b.mode === 'down',
-    n = Math.max(1, Math.ceil((Math.hypot(b.vx, b.vz) * dt) / 0.14), Math.ceil((Math.abs(b.vy) * dt) / 0.4)),
+    n = Math.max(1, Math.ceil((len(b.vx, b.vz) * dt) / 0.14), Math.ceil((Math.abs(b.vy) * dt) / 0.4)),
     h = dt / n,
     bx = b.x,
     bz = b.z;
@@ -404,7 +407,7 @@ export function step(dt, i, yaw, pitch = 0) {
       z = b.z + b.vz * h;
     const lift = b.mode === 'air' ? 0.25 : STEP;
     solid.push(x, z, R, b.y + lift, tall - lift, p);
-    if (Math.hypot(p[0], p[1]) > R + 0.2) {
+    if (len(p[0], p[1]) > R + 0.2) {
       // something has come over us, or a corner too narrow: stay
       stuck += h;
       if (stuck < 0.5) continue;
@@ -413,7 +416,7 @@ export function step(dt, i, yaw, pitch = 0) {
     z += p[1];
     if (p[2] && flying) {
       // glances off in the air
-      const l = Math.hypot(p[0], p[1]) || 1,
+      const l = len(p[0], p[1]) || 1,
         d = (b.vx * p[0] + b.vz * p[1]) / l;
       if (d < 0) ((b.vx -= (d * p[0]) / l), (b.vz -= (d * p[1]) / l));
     }
@@ -458,7 +461,7 @@ export function step(dt, i, yaw, pitch = 0) {
         b.water = g.water;
         b.y = y;
         fallen = -b.vy;
-        b.speed = Math.hypot(b.vx, b.vz) * 0.4;
+        b.speed = len(b.vx, b.vz) * 0.4;
         b.vy *= 0.35;
         news.push('splash');
         to(b.vy < -1.5 ? 'dive' : 'swim');
@@ -492,13 +495,13 @@ export function step(dt, i, yaw, pitch = 0) {
   b.water = g.water !== null && g.water > b.y ? g.water : null;
   if (b.mode === 'foot' && dt > 0) {
     // the legs do what was really covered: nobody runs on the spot against a wall
-    const real = Math.hypot(b.x - bx, b.z - bz) / dt;
+    const real = len(b.x - bx, b.z - bz) / dt;
     if (real < b.speed * 0.6) b.speed += (real - b.speed) * Math.min(1, dt * 12);
     b.vx = (b.x - bx) / dt;
     b.vz = (b.z - bz) / dt;
   }
   if (b.mode === 'down' && b.y <= g.y + 0.02) {
-    if (b.act !== 'up' && b.time > 1.6 && Math.hypot(b.vx, b.vz) < 0.5) act('up');
+    if (b.act !== 'up' && b.time > 1.6 && len(b.vx, b.vz) < 0.5) act('up');
     if (b.act === 'up' && b.actTime > 1.5) {
       b.knock = null;
       b.speed = 0;
@@ -599,7 +602,7 @@ function swimming(dt, i, way, push, pitch, news) {
     if (under) ((b.vy = 0), to('swim'), news.push('breath'));
   } else if (!under && y < float - 0.25) (to('dive'), news.push('dive'));
   // out on to a bank or a pontoon: jump, or keep swimming against it
-  stuck = way !== null && p[2] && Math.hypot(b.vx, b.vz) < 0.4 ? stuck + dt : 0;
+  stuck = way !== null && p[2] && len(b.vx, b.vz) < 0.4 ? stuck + dt : 0;
   if (b.mode === 'swim' && (want || stuck > 0.5)) {
     const l = ledge(1.1, 3.4);
     if (l && l.y - surface < 2) {

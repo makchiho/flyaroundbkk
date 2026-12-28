@@ -92,6 +92,8 @@ const WAY = {
   },
 };
 export const ways = WAY;
+// how far from the middle of the flock they come, with something to spare
+const AIRY = { chase: 130, hawk: 45, race: 115, soar: 170, flutter: 40, dart: 34 };
 const heading = (a, b, d, dt) => {
   d[0] = (b[0] - a[0]) / dt;
   d[1] = (b[1] - a[1]) / dt;
@@ -153,6 +155,9 @@ export function fly(h, c, put, glow) {
     }
     return;
   }
+  // the whole flock behind one's back, or each one that is: no wing beats for nobody
+  const near = AIRY[K.air];
+  if (near && c.seen && !h.wires?.length && !c.seen(h.x, h.y + (K.up ? (K.up[0] + K.up[1]) / 2 : 1), h.z, near)) return;
   const looks = K.looks,
     sit = h.id === 'swallow' && h.wires?.length && c.cool && !h.throng ? perched(c.hour) : 0;
   for (let m = 0; m < h.n; m++) {
@@ -164,7 +169,10 @@ export function fly(h, c, put, glow) {
       perch(w, floor(dice(s, 21) * seats(w)), s, h.x, h.z, t, put, size);
       continue;
     }
+    A.rest = false;
     way(s, t, h, A);
+    if (near && c.seen && !c.seen(h.x + A[0], h.y + A[1], h.z + A[2], 1.5 + (K.air === 'flutter' || K.air === 'dart' ? 6 : 0)))
+      continue;
     const rest = A.rest;
     way(s, t + 0.06, h, B);
     heading(A, B, D, 0.06);
@@ -334,6 +342,32 @@ export function exodus(site, c, most) {
     site.crowd = { L, birds: Array.from({ length: most }, (_, m) => Object.assign(hung(9000001 + m * 7919, L[m % L.length], m % L.length), { lap: LAP * dice(m, 21) })) }; // prettier-ignore
   return { birds: site.crowd.birds, show, k: c.hour > 12 ? 1 : -1 };
 }
+// Birds of prey on their way south past Khao Dinso, by day. They climb in circles in a column of warm air, glide to the foot of the next and climb again
+// (Passage in swarm.js moves them): STOPS places, the first where they come from and the last where they are lost to sight
+export const STOPS = 7,
+  RISING = 84, // seconds in a column
+  GLIDE = 62, // and between two
+  LONG = (STOPS - 2) * (RISING + GLIDE) + GLIDE;
+export const passing = (hour) => hour > 7.5 && hour < 17.2;
+let raptors = null;
+export const passage = () =>
+  (raptors ??= Array.from({ length: 4312 }, (_, m) => {
+    const s = 300007 + m * 7919,
+      ring = 16 + 74 * dice(s, 1) ** 0.8;
+    return {
+      lap: LONG * dice(s, 2),
+      ring,
+      turn: (dice(s, 3) < 0.9 ? 9.5 : -9.5) / ring,
+      first: dice(s, 4) * TAU,
+      low: -22 + 44 * dice(s, 5),
+      rise: 125 + 55 * dice(s, 6),
+      size: 0.62 + 0.55 * dice(s, 7) ** 2,
+      seed: dice(s, 8),
+      beat: dice(s, 9),
+      rate: 2.4 + dice(s, 10),
+      off: [70 * (dice(s, 11) - 0.5), 18 * (dice(s, 12) - 0.5), 70 * (dice(s, 13) - 0.5)], // each on a line of its own
+    };
+  }));
 // one of them: its place in tree number i, in bunches on the outer branches, and how it will leave
 function hung(s, [x0, y0, z0, tall, wide, kind, turned = 0, full = 1], i) {
   const own = TWIGS[kind],

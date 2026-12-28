@@ -1,6 +1,7 @@
 // The smith off to the side, for all places: { n, id, what, a } -> { n, o } or { n, fault }. One job after another
 import { forget } from './mesh.js';
 import { Smith, buffers } from './smith.js';
+import { forget as clear } from './solids.js';
 import { rest } from './keep.js';
 const open = new Map();
 let line = Promise.resolve(),
@@ -31,6 +32,6 @@ onmessage = ({ data }) => {
       postMessage({ n: data.n, fault: e.stack || String(e) });
     }
     clearTimeout(idle);
-    idle = setTimeout(() => (rest(), forget()), REST.ms);
+    idle = setTimeout(() => (rest(), forget(), clear()), REST.ms);
   });
 };

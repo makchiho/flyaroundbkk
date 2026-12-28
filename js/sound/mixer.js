@@ -36,7 +36,7 @@ let small = false,
   walls = null, // whether solid.js knows anything yet
   worklet = false;
 export const ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0, fx: 0, fy: 0, fz: -1, me: null };
-export const count = { shots: 0, loops: 0, engines: 0, beds: 0, dropped: 0, bytes: 0, room: null }; // and tell(name, loud), if a test puts it there
+export const count = { shots: 0, loops: 0, engines: 0, beds: 0, dropped: 0, bytes: 0, room: null }; // and tell(name, loud, its description), if a test puts it there
 // p glides to x, nearly there after 3 k seconds. Told the same again it does nothing: every order costs the sound's own thread more than the
 // sound itself, and most things stay as they are from one frame to the next. Whoever sets p by hand forgets p.goal.
 const to = (p, x, k = 0.1) => {
@@ -133,11 +133,13 @@ export function close() {
   store.clear();
   asked.clear();
   for (const b in ducked) delete ducked[b];
-  rooms = [null, null];
+  for (const e of echoes.values()) clearTimeout(e.clock);
+  echoes.clear();
+  here = null;
   hrtf = 0;
   Object.assign(used, { back: USUAL, gain: 0, at: 0 });
   Object.assign(count, { shots: 0, loops: 0, engines: 0, beds: 0, bytes: 0, room: null });
-  queue.length = 0;
+  queue.length = orders.length = 0;
   making = null;
   for (const who in staff) dismiss(who);
   ctx.close().catch(() => {});
@@ -361,8 +363,12 @@ function clear(left, sec) {
 }
 /** is a worker there at the moment? */
 export const busy = () => !!(staff.maker || staff.radio);
-/** what lies ready, the greatest first: [[name, MB], ...] */
-export const stock = () => [...store].filter(([, s]) => s.buffer).map(([k, s]) => [k, +(s.bytes / 1e6).toFixed(2)]).sort((a, b) => b[1] - a[1]); // prettier-ignore
+/** what lies ready, the greatest first: [[name, MB, seconds since it was last heard; 0: it sounds], ...] */
+export const stock = () =>
+  [...store]
+    .filter(([, s]) => s.buffer)
+    .map(([k, s]) => [k, +(s.bytes / 1e6).toFixed(2), s.busy ? 0 : Math.ceil(ctx.currentTime - s.used)])
+    .sort((a, b) => b[1] - a[1]);
 export function need(key, message, then, soon = false) {
   let s = store.get(key);
   if (!s) {
@@ -482,7 +488,12 @@ const describe = (name, how, m = meta[name] || {}) => ({
 });
 // what the player does or sits in has no wall before it, not even on a river that lies lower than the land the map knows there
 const blocked = (v) =>
-  v.bus === 'own' || v.d < 1.5 || v.d > 260 || ray(ear.x, ear.y, ear.z, v.x, v.y + 0.3, v.z, 0.35, true) >= 0.97 ? 0 : 1;
+  v.bus === 'own' ||
+  v.d < 1.5 ||
+  v.d > 260 ||
+  ray(ear.x, ear.y, ear.z, v.x, v.y + 0.3, v.z, 0.35, true) >= 0.97
+    ? 0
+    : 1;
 
 // ---- once ----
 const shots = [];
@@ -538,7 +549,7 @@ export function shot(name, how = {}) {
         s.e.gain.linearRampToValueAtTime(0, at + last + 0.03);
         src.connect(s.e);
       } else src.connect(s.line.g);
-      count.tell?.(name, v.loud);
+      count.tell?.(name, v.loud, v);
       src.start(at);
       if (m.loop) src.stop(at + last + 0.05);
       src.onended = () => drop(s, 0);
@@ -706,6 +717,13 @@ const BASE = {
     etan: 1100,
   },
   KINDS_DRY = new Set(['electric', 'bicycle', 'samlor', 'rowboat']);
+// what the engines are told goes over in one letter a frame: the envelope costs more than what is in it
+let orders = [];
+function send() {
+  if (!orders.length) return;
+  yard?.port.postMessage({ orders });
+  orders = [];
+}
 export class Motor {
   constructor(kind, how = {}) {
     this.kind = kind;
@@ -733,7 +751,7 @@ export class Motor {
   stop(sec = 0.5) {
     this.gone = true;
     engines.delete(this);
-    if (this.real && !this.real.src) this.tell(0, 0);
+    if (this.real && !this.real.src) (this.tell(0, 0), send());
     this.rest(sec);
   }
   // the vehicle the player sits in is not behind the windscreen
@@ -742,7 +760,8 @@ export class Motor {
       this.how.own ?? (this.x === undefined || (ear.me && hypot(this.x - ear.me.x, this.z - ear.me.z) < 2.6 && ear.me.riding))
     );
   }
-  weigh() {
+  // between: only the place is asked for. How fast it comes nearer shows from one mix to the next: the traffic moves ten times a second, not every frame
+  weigh(between = false) {
     const v = (this.v ??= {
       ...describe('', this.how, { level: this.mine() ? -9.5 : -2, ref: 3.2, reach: 420 }),
       bus: this.how.bus || (this.mine() ? 'own' : 'vehicles'),
@@ -751,10 +770,12 @@ export class Motor {
     v.y = this.y ?? ear.y;
     v.z = this.z;
     v.gain = this.gain * (this.mine() ? 1 + (KNEES[this.kind] ?? 0) * (1 - cl(max(this.p.load, (this.p.rpm - 1500) / 8000))) : 1);
-    v.shut += (this.shut - v.shut) * 0.25;
+    if (!between) v.shut += (this.shut - v.shut) * 0.25;
     if (v.x === undefined) return (v.loud = v.gain * v.base);
-    const was = v.d;
     hear(v);
+    if (between) return v.loud;
+    const was = this.far ?? v.d;
+    this.far = v.d;
     if (this.stamp && ctx.currentTime > this.stamp) {
       const rate = (v.d - was) / (ctx.currentTime - this.stamp);
       this.shift = abs(rate) < 70 ? (this.shift ?? 1) * 0.5 + 0.5 * (343 / (343 + rate)) : 1;
@@ -771,7 +792,7 @@ export class Motor {
     yard.port.postMessage({ at, kind: this.kind, seed: this.seed });
     yard.connect(line.g, at);
     this.real = { line, at, from: ctx.currentTime };
-    this.told = '';
+    this.told = null;
     count.tell?.('engine ' + this.kind, this.v.loud);
     line.set(0);
     line.g.gain.cancelScheduledValues(ctx.currentTime);
@@ -822,10 +843,11 @@ export class Motor {
   }
   tell(rpm, speed) {
     const { load, slip, inside, surface } = this.p,
-      now = [rpm / 4, load * 60, speed * 5, slip * 40, inside * 40].map(Math.round).join() + surface;
-    if (now === this.told) return;
-    this.told = now;
-    yard.port.postMessage({ at: this.real.at, to: { rpm, load, speed, slip, inside, surface } });
+      { at } = this.real,
+      was = this.told;
+    // what nobody would hear is not said
+    if (was && abs(was.rpm - rpm) < 4 && abs(was.load - load) < 0.016 && abs(was.speed - speed) < 0.2 && abs(was.slip - slip) < 0.025 && abs(was.inside - inside) < 0.025 && was.surface === surface) return; // prettier-ignore
+    orders.push({ at, to: (this.told = { rpm, load, speed, slip, inside, surface }) });
   }
   rest(sec = 0.9) {
     const r = this.real;
@@ -878,30 +900,47 @@ export class Place {
 
 // ---- the echo ----
 const GLIDE = 0.65; // three of these make two seconds, and 95 of a hundred
-let rooms = [null, null],
-  now = 0;
+// To set one up costs the page up to 14 ms, so those of the last places stay: who goes in and out of a door hears two in turn. One that gets
+// nothing any more and has died away costs nothing
+const echoes = new Map(); // name -> { c, g, on: something goes in, clock }
+let here = null; // the one that is heard
+const unfeed = (e) => {
+  if (e.on) wet.disconnect(e.c);
+  e.on = false;
+};
 export function room(name) {
   if (count.room === name) return;
   count.room = name;
   const enter = (b) => {
     if (count.room !== name) return;
-    const old = rooms[now];
-    now = 1 - now;
+    const old = here;
+    here = null;
     if (old) {
       to(old.g.gain, 0, GLIDE);
-      const from = wet;
-      setTimeout(() => (from.disconnect(old.c), setTimeout(() => (old.c.disconnect(), old.g.disconnect()), 4000)), 6000 * GLIDE);
+      old.clock = setTimeout(() => unfeed(old), 6000 * GLIDE);
     }
-    rooms[now] = null;
     if (!b) return;
-    const c = ctx.createConvolver();
-    c.normalize = false;
-    c.buffer = b.buffer;
-    const g = G(0, wide);
-    c.connect(g);
-    wet.connect(c);
-    to(g.gain, wets[name] * 0.5, GLIDE);
-    rooms[now] = { c, g };
+    here = echoes.get(name);
+    echoes.delete(name);
+    if (!here) {
+      const c = ctx.createConvolver();
+      c.normalize = false;
+      c.buffer = b.buffer;
+      here = { c, g: G(0, wide) };
+      c.connect(here.g);
+    }
+    clearTimeout(here.clock);
+    echoes.set(name, here); // the last is the latest
+    for (const [k, e] of echoes) {
+      if (echoes.size <= (small ? 3 : 5)) break;
+      clearTimeout(e.clock);
+      e.g.disconnect();
+      unfeed(e);
+      echoes.delete(k);
+    }
+    if (!here.on) wet.connect(here.c);
+    here.on = true;
+    to(here.g.gain, wets[name] * 0.5, GLIDE);
   };
   if (name) need('room ' + name, { room: name, small, sr: ctx.sampleRate }, enter);
   else enter(null);
@@ -1004,10 +1043,12 @@ export function mix(engineFrames) {
       s.line.set(0.05);
     }
   for (const p of placed) p.set({});
+  send();
 }
 // between two mixes: what moves fast
 export function quick() {
-  for (const e of engines) if (e.real) (e.weigh(), e.follow(0.03));
+  for (const e of engines) if (e.real) (e.weigh(true), e.follow(0.03));
+  send();
 }
 export function shift(dx, dz) {
   for (const s of [...loops, ...engines, ...shots.map((s) => s.v), ...[...placed].map((p) => p.v)])
