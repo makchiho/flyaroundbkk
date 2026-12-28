@@ -103,7 +103,7 @@ export function build(P) {
   for (const [i, j] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) { const [x, z] = c(i * (EDGE - 0.6), j * (EDGE - 0.6)); corners.push([x, y(...CHEDI) + BASE, z, TURN, 5.4]); } // prettier-ignore
   // every storey a part of its own, for one stands before one of them at a time
   for (let side = 0; side < 4; side++)
-    P.part(`chedi storey 1, ${side + 1}`, { near: 260, close: 5 }, (g) => at(g, CHEDI, (g) => shell(g, 0, side)));
+    P.part(`chedi storey 1, ${side + 1}`, { near: 260, close: P.small ? 1.6 : 5 }, (g) => at(g, CHEDI, (g) => shell(g, 0, side)));
   for (const only of [1, 2])
     P.part(`chedi storey ${only + 1}`, { near: 260, close: 1.6 }, (g) => at(g, CHEDI, (g) => shell(g, only)));
   P.copies('small spire', { near: 16, close: 3, far: 400 }, corner, corners);

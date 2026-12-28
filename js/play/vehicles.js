@@ -41,6 +41,7 @@ const NAMES = { taxi: 'taxi', sedan: 'sedan', hatch: 'hatch', suv: 'suv', pickup
     etan: 'farmtruck',
   }, // the rest are called the same
   SIX = { bus: 2, lorry: 1, soundtruck: 1, songthaew: 2, taxi: 1 }; // the variant that a new one has
+export { paintOf };
 export const modelFor = (id) => MODEL[id] || id;
 export const nameOf = (m, variant) =>
   m === 'pickup' && variant === 2 ? 'songthaew' : NAMES[m] || (SPECS[m] && m !== 'etan' ? m : null);

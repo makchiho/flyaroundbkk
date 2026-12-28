@@ -1,6 +1,7 @@
 /** Gives the memory of a list of numbers back at once. Left to the browser it stays until the next big cleaning, and by then a hundred megabytes
- *  have come together that nobody uses. Only for what nobody will read again: it is empty afterwards */
-export const scrap = (a) => a?.buffer.byteLength && a.buffer.transfer?.(0);
+ *  have come together that nobody uses. Only for what nobody will read again: it is empty afterwards. Pieces of a larger list stay, for
+ *  the rest of it may still be in use */
+export const scrap = (a) => a?.byteLength && a.byteLength === a.buffer.byteLength && a.buffer.transfer?.(0);
 /** A list of numbers that is only ever added to, one to four at a time, and used again after `length = 0`. A plain list of a hundred thousand
  *  numbers leaves three times its size behind while it grows, and the start of a visit makes thousands of them */
 export class Row {
@@ -29,3 +30,13 @@ export class Row {
     return this.a.slice(0, this.length);
   }
 }
+// The numbers are in `a`. Whoever takes a Row for a plain list and asks for row[5] hears of it, instead of getting nothing without a word
+Object.setPrototypeOf(
+  Row.prototype,
+  new Proxy(Object.prototype, {
+    get(t, k, me) {
+      if (typeof k === 'string' && k >= '0' && k < ':') throw new TypeError(`a Row has no [${k}]: its numbers are in .a`);
+      return Reflect.get(t, k, me);
+    },
+  }),
+);

@@ -155,6 +155,8 @@ export const TOURS = [
   offer('#1c7a3a', '#fff', 'COLD', 'มะพร้าว', 'COCONUT 50.-'),
   offer('#1a1030', '#ff8fd0', 'LIVE MUSIC', 'BAR', 'เปิด 18.00', '#fff'),
   offer('#06283a', '#7fe6ff', 'COCKTAILS', '2 for 1', 'ดนตรีสด', '#fff'),
+  offer('#fff', '#c4161c', 'ที่ดิน', 'ขาย', 'ติดต่อเจ้าของ', '#c4161c'), // 13: land for sale
+  offer('#ffe14d', '#111', 'ที่ดิน', 'ให้เช่า', 'ติดต่อเจ้าของ', '#c4161c'), // to let
 ]; // prettier-ignore
 // ---- big advert boards, 512 x 256 ----
 export const BILLS = [

@@ -4,7 +4,7 @@ const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], 
 export default [
   side({
     id: 'side/chiangrai',
-    name: ['ชาบนโค้ง', 'Tea on the Bends'],
+    name: ['ขับรถไม่ให้ชาหก', 'Drive Without Spilling the Tea'],
     about: [
       'กระติกน้ำชาหนึ่งใบ ใครขับรถแล้วชาไม่กระเพื่อม ถือว่าผ่าน',
       'One tea flask. Drive so that the tea lies still and you have passed.',
@@ -37,7 +37,7 @@ export default [
   }),
   side({
     id: 'side/phayao',
-    name: ['เทียนรอบวัดใต้น้ำ', 'Candles Round a Drowned Temple'],
+    name: ['พายเรือเวียนเทียนกลางกว๊านพะเยา', 'Row a Candle Boat at Phayao'],
     about: [
       'กลางกว๊านพะเยามีวัดอยู่ใต้น้ำ ปีละสามคืน คนพายเรือเวียนเทียน',
       'A temple lies under Phayao’s lake. Three nights a year they circle it by boat.',
@@ -89,7 +89,7 @@ export default [
   }),
   side({
     id: 'side/phrae',
-    name: ['มือสีน้ำเงิน', 'Blue Hands'],
+    name: ['ย้อมเสื้อหม้อห้อม', 'Dye a Shirt Blue'],
     about: ['เสื้อหม้อห้อมตัวหนึ่ง ซักมาสามสิบปี ยังตกสีอยู่เลย', 'An indigo shirt, washed for thirty years and still bleeding blue.'],
     at: 'thunghong-yard',
     who: 'mo',
@@ -143,7 +143,7 @@ export default [
   }),
   side({
     id: 'side/uttaradit',
-    name: ['เมืองห้ามโกหก', 'The Town Where You Must Not Lie'],
+    name: ['คืนหวีโดยไม่พูดโกหก', 'Return a Comb Without Lying'],
     about: ['ลับแล ใครพูดโกหกต้องออกจากเมือง เขาว่ากันอย่างนั้น', 'In Laplae whoever tells a lie has to leave. So they say.'],
     at: 'laplae-gate',
     who: 'laplae',
@@ -197,7 +197,7 @@ export default [
   }),
   side({
     id: 'side/tak',
-    name: ['กะลาใบที่พัน', 'The Thousandth Shell'],
+    name: ['ลอยกระทงสาย', 'Float a Line of Lights'],
     about: ['กระทงสายเมืองตาก ใช้กะลาพันใบ ขาดอยู่หนึ่ง', 'Tak floats a thousand coconut shells in one long line. It is one short.'],
     at: 'tak-bank',
     who: 'yim',
@@ -236,7 +236,7 @@ export default [
   }),
   side({
     id: 'side/phitsanulok',
-    name: ['ผักบุ้งเหินฟ้า', 'Flying Supper'],
+    name: ['รับผักบุ้งลอยฟ้า', 'Catch Flying Vegetables'],
     about: [
       'ผักบุ้งไฟแดงที่ข้ามถนนได้ คนรับหายไปเมื่อแปดปีก่อน',
       'Fried greens that cross the street through the air. The catcher quit years ago.',
@@ -281,7 +281,7 @@ export default [
   }),
   side({
     id: 'side/sukhothai',
-    name: ['ชามครึ่งใบ', 'Half a Bowl'],
+    name: ['ถ่ายรูปวัดเก่าที่สุโขทัย', 'Photograph a Temple in Sukhothai'],
     about: ['ชามสังคโลกครึ่งใบ อายุเจ็ดร้อยปี อีกครึ่งอยู่ที่ไหนสักแห่ง', 'Half a bowl, seven hundred years old. The other half is somewhere.'],
     at: 'sukho-gate',
     who: 'din',

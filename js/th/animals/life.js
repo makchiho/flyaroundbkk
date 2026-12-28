@@ -98,7 +98,7 @@ export class Beast {
     // herds of cattle look alike, dogs do not
     if (['buffalo', 'elephant', 'gibbon', 'deer'].includes(h.id)) this.set = d(62) < 0.8 ? 0 : this.set;
     this.seed = d(63);
-    this.girth = (d(64) - 0.5) * (h.id === 'dog' ? 0.24 : 0.12);
+    this.girth = (d(64) - 0.5) * (h.id === 'dog' ? 0.24 : 0.12) - (young < 1 && this.B.calf ? 0.2 : 0); // calves are narrow
     this.marks =
       this.kind === 'dog'
         ? [0, 0, 0, 0, 1, 2][this.set]
@@ -261,7 +261,7 @@ export class Beast {
       }
     }
     // ---- what happens? ----
-    const car = this.danger(c.cars);
+    const car = this.danger(c.fast ?? c.cars);
     if (car) {
       if (!K.big) ((this.mode = 'dodge'), (this.till = now + 0.7), (this.goal = car));
       else if (this.mode === 'calm') ((this.mode = 'alarm'), (this.till = now + 1.5));
@@ -598,7 +598,9 @@ export class Beast {
       y =
         // away from its place it has the ground under it
         (high || this.mode === 'calm') && I.top !== undefined && (I.v || hypot(gx - this.x, gz - this.z) < 1.2)
-          ? I.top
+          ? this.h.jumps && hypot(gx - this.x, gz - this.z) + I.v > 0.08
+            ? max(I.top, w.ground(this.x, this.z, I.top + 0.35)) // between two steps of a stair, and not in them
+            : I.top
           : this.h.jumps && this.mode === 'calm'
             ? this.level(this.x, this.z, I, w)
             : w.ground(this.x, this.z, this.y) + high;

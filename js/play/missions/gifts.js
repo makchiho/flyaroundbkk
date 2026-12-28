@@ -69,13 +69,13 @@ export const STAMPS = {
   yasothon: ['ยโสธร', 'Yasothon'],
 };
 export const STATIONS = {
-  77.7: ['คลื่น 77.7', '77.7'],
-  '77.7-live': ['77.7 ออกอากาศสด', '77.7, live'],
-  baba: ['คลื่นบาบ๋า', 'Baba Radio'],
-  forest: ['เสียงจากป่า', 'Forest Radio'],
-  'i-saew': ['ขบวนอีแซว', 'I-saew songs'],
-  khaen: ['คลื่นเสียงแคน', 'Khaen Radio'],
-  morlam: ['คลื่นหมอลำ', 'Mor Lam Radio'],
+  77.7: ['วิทยุ 77.7', 'Radio 77.7'],
+  '77.7-live': ['วิทยุ 77.7 ออกอากาศสด', 'Radio 77.7, live'],
+  baba: ['วิทยุภูเก็ต', 'Phuket Radio'],
+  forest: ['เสียงจากป่า', 'Forest Sounds'],
+  'i-saew': ['เพลงอีแซว', 'Folk Songs'],
+  khaen: ['เพลงแคน', 'Bamboo Pipe Music'],
+  morlam: ['เพลงหมอลำ', 'Isan Dance Music'],
 };
 // Whole outfits, in the words of js/play/hero/wardrobe.js; who wears them keeps their own face and hair
 const O = (th, en, look) => ({ th, en, look });

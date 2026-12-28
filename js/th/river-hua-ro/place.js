@@ -7,7 +7,7 @@ export const place = {
   lat: 14.366436,
   yaw: 0,
   arrive: BANKS['hua-ro'].arrive, // on a landing, the look along the water
-  reach: 2200,
+  reach: 1300,
   beside: true, // surroundings: it never takes the stand of a temple (js/th/index.js)
   level: BANKS['hua-ro'].level, // the water
   clear: BANKS['hua-ro'].clear, // the strips of the wooden houses

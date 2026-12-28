@@ -31,3 +31,20 @@ What keeps it small:
 - A painted canvas: `spent(t)` in js/hooks.js. One that is only shown far away waits until then.
 - A function that is kept holds everything beside it: let go of big things by hand (`done()` in js/play/soup.js).
 - Back in Bangkok after a journey some 80 MB wait for a minute until the card has taken them; that is no leak.
+
+## The start on a phone, 28 December
+
+Highest moment of the page's process, three runs each: 1384 to 1490 MB before, 1028 to 1061 after (limit in `phone.cjs`: 1110); on foot 717 to 790 (limit 850).
+What helped, and what to keep in mind when adding something:
+
+- What a typed array holds lies outside the heap. Setting `array = null` leaves it there until the next big cleaning: `scrap()` in js/row.js gives it back
+  at once. Only for an array nobody else holds. Whether somebody does can be measured: keep a `WeakRef`, let the browser clean up, and see what is left.
+- Two things break without a word when an array is emptied too early: one that is still in line for the worker (the job is lost and the start never ends),
+  and the arrays of the cells, which are read again for walls, houses near by and the far blocks. So `letGo` in js/engine.js must not call `scrap`.
+- Less garbage alone does not lower the highest moment: the browser then cleans up less often.
+- `Row` instead of a plain list for numbers that are only added to. Its numbers are in `.a`; `row[5]` throws.
+- Without `th/half` (tools/half.py) a phone opens the whole photographs: HALF in `start.cjs` lays a folder of them over it.
+
+What a block of the district from Siam to Ploenchit costs on a phone's page (28 December, collected after every 25 ms of building): alive at most 11 to 21 MB, Erawan 27;
+thrown away on the way 33 to 68 MB, Erawan 100 (it was 145; measured before `Row`, js/row.js). The styles, small
+models and signs they share take 2 MB. A difference between two pages taken at their highest moment is mostly what has not been collected yet: collect first.

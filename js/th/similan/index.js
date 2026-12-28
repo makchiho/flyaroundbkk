@@ -3,6 +3,7 @@ import { granite, block, boulder, over, strewn, dice } from '../granite.js';
 import { within } from '../karst-field.js';
 import { fleet, buoys, walkway } from '../andaman.js';
 import { bench } from '../kit/parts.js';
+import { overgrow } from '../animals/stones.js';
 import { place, NORTH, HEAD, EAST, WAY, SAIL } from './place.js';
 export { place };
 const { max, min, hypot } = Math;
@@ -47,6 +48,7 @@ export function build(P) {
     [-166, 45, 2.6, 1.7, 2, 0], [-186, 36, 4, 2, 2.6, 160], [-179, 31, 2.4, 1.2, 1.9, 50], [-163, 34, 1.9, 0.9, 1.5, 20],
   ]; // prettier-ignore
   for (const [i, [x, z, a, b, c, t]] of SUNK.entries()) loose[i % SHAPES.length].push([x, P.ground(x, z) + b * 0.62, z, t, [a, b, c]]);
+  overgrow(P, SUNK.map(([x, z, a, b, c, t], i) => [x, P.ground(x, z) + b * 0.62, z, t, [a, b, c], SHAPES[i % SHAPES.length]]), { free: [[-101.6, -52, 1.7], [-101.6, -50, 1.7], [-101.6, -48, 1.7]] }); // prettier-ignore
   SHAPES.forEach((s, k) => {
     const rows = [...slabs[k], ...loose[k], ...more.flatMap((l) => l[k])];
     P.copies(`granite ${k}`, { near: 24, close: 4, far: 700, solid: true }, boulder(s), rows);

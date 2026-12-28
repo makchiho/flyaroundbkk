@@ -1,6 +1,7 @@
 // Worker: grows one model of every kind of tree. Limbs reach for pads of foliage, twigs carry sprays of leaves (js/tree/leaves.webp), and every spray
 // remembers how much light reaches it from each side. Each kind comes in two weights: near (about 4,000 triangles) and mid (about 1,200).
 import { SPECIES } from './species.js';
+import { blob, again } from './data.js';
 import { KINDS } from './tree/kinds.js';
 import { COLS, ROWS, lighten, wanted } from './tree/mesh.js';
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
@@ -987,7 +988,7 @@ if (typeof self !== 'undefined' && self.name === 'grow')
     if (e.data.bark) {
       // the sheets of bark, unpacked here because it takes a while
       try {
-        const b = await createImageBitmap(await (await fetch(e.data.bark)).blob(), { colorSpaceConversion: 'none' }),
+        const b = await again(async () => createImageBitmap(await blob(e.data.bark), { colorSpaceConversion: 'none' })),
           // phones: half the size, a quarter of the memory
           k = e.data.small ? 2 : 1,
           [w, h] = [b.width / k, b.height / k],

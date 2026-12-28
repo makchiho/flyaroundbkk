@@ -24,6 +24,7 @@ const { min, max, floor, cos, PI, abs } = Math,
   service = sum(about(5.6, 1.6), about(17.7, 1.9)),
   late = (h) => (h > 12 ? cl((h - 18.5) / 2) : cl((3.4 - h) / 1.2)),
   ghosts = (h) => ((h > 9.5 && h < 11) || (h > 15.4 && h < 17.6) ? 1 : 0), // SHOW of js/th/dan-sai
+  dinner = (h) => cl((h - 16.3) / 0.8) * cl((22.7 - h) / 0.7),
   go = (name, when = always, gain = 1) => ({ name, when, gain, every: 0 }),
   now = (name, every, when = always, gain = 1) => ({ name, when, gain, every });
 /* prettier-ignore */
@@ -49,6 +50,8 @@ export const KINDS = {
   // a street where people go out at night, until three in the morning
   'party street': () => [go('crowd.night', late, 1.8), now('laugh.woman', 9, late, 1.3), now('laugh.man', 11, late, 1.3), now('shout.man', 40, late, 0.5), now('shout.woman', 60, late, 0.4), now('crowd.cheer', 50, late, 0.35)],
   kitchen: () => [go('fry', sum(open, evening)), now('wok.clank', 8, sum(open, evening)), now('mortar', 14, open), now('knife', 9, open)],
+  // a kitchen on a raft with tables under bulbs: quiet by day, full from the late afternoon on (the guests of js/th/ayutthaya/banks.js)
+  'river kitchen': () => [go('water.lap', always, 0.6), go('crowd.night', dinner, 0.45), go('fry', dinner, 0.5), now('plates', 5, dinner), now('talk.woman', 9, dinner), now('talk.man', 11, dinner), now('wok.clank', 13, dinner, 0.8), now('laugh.woman', 37, dinner, 0.6), now('laugh.man', 53, dinner, 0.6)],
   // salo, sueng and drums on a mat in the street, at a dinner, at a fair
   'northern band': () => [go('band.north', sum(open, evening))],
   // Phi Ta Khon at Dan Sai, when they dance there: the drummers, and the bells at the hips of the ghosts
@@ -56,6 +59,8 @@ export const KINDS = {
   'ghost bells': () => [go('dance.bells', ghosts)],
   // the two giants of bamboo that lead them: a stick with bells and a string of tins
   'giant bells': () => [go('dance.giants', ghosts)],
+  // the candles of Ubon on their evenings: three long drums and small cymbals before every wagon; the place says on which days
+  'candle drums': () => [go('dance.candles', (h) => (h > 17.6 && h < 22.2 ? 1 : 0))],
   school: () => [go('crowd.school', sum(about(7.8, 0.6), about(12.2, 1), about(15.6, 0.8)))],
   station: () => [now('station.speaker', 50, sum(open, evening)), now('station.chime', 100, sum(open, evening))],
   // water

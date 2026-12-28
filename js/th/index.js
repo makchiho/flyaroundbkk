@@ -3,6 +3,7 @@
 import { SIGHTS } from './sights.js';
 import * as closed from '../traffic/closed.js';
 import { O } from '../land/frame.js';
+import { Q } from '../engine.js';
 import { hooks, later } from '../hooks.js';
 import { C, land, levels } from '../land/index.js';
 import { need } from '../clouds.js';
@@ -17,8 +18,7 @@ const here = new Map(), // id -> Place, while it stands
   next = new Map(), // id -> the one that will take its stand
   coming = new Set(),
   failed = new Set(),
-  sites = new Map(list.map((p) => [p.id, site(p)])),
-  phone = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches;
+  sites = new Map(list.map((p) => [p.id, site(p)]));
 let since = 9;
 /** the places that stand now, by id: their points of interest are in rows.points, their sounds in rows.sounds */
 export const standing = here;
@@ -112,7 +112,7 @@ export function update(dt, eye) {
     since = 0;
     // where a jump ends the temple on the next hill waits until the street stands
     const free = list.filter((p) => open(p) && !(hooks.landing && !here.has(p.id) && away(p, eye) > 700)),
-      rows = stay(free, (p) => away(p, eye), (p) => here.has(p.id), phone, (p) => gate(p, eye)),
+      rows = stay(free, (p) => away(p, eye), (p) => here.has(p.id), Q.slim, (p) => gate(p, eye)),
       keep = new Set(rows.map((p) => p.id));
     for (const id of [...here.keys(), ...coming]) if (!keep.has(id)) take(id);
     for (const p of rows) {
@@ -161,8 +161,8 @@ export function terminal(airport) {
     [e, n] = s.toCountry(a.x, a.z);
   return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: (here.get(p.id)?.y0 ?? p.level ?? 0) + (a.y ?? 0) };
 }
-/** how high the zero of a place lies in the scene, null while it does not stand */
-export const zero = (id) => here.get(id)?.y0 ?? null;
+/** how high the zero of a place lies in the scene, null while it does not stand; a market is not there on other days, but its street is */
+export const zero = (id) => here.get(id)?.y0 ?? list.find((p) => p.id === id && p.street)?.level ?? null;
 /** Does everything made by hand round x, z (scene metres) stand by now? Else one would be put down inside it.
  *  far: ask for places whose middle is so many metres away; which: only those */
 export const stands = (x, z, far = 0, which = () => true) =>

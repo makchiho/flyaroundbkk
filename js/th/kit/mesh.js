@@ -46,6 +46,10 @@ function knots(pts, r, scale) {
   });
   return Q;
 }
+// the buffers of a finished model, for the next one: growing from small ones each time left twice as much behind as the model itself holds
+let spare = null;
+/** nobody makes anything for a while */
+export const forget = () => void (spare = null);
 export class Shape {
   // level 0 far, 1 near, 2 very near; small: the size in metres below which detail may be left out at this level
   constructor(level = 1, small = [0.35, 0.035, 0][level], cap = 3000) {
@@ -59,8 +63,13 @@ export class Shape {
     this.edge = 0;
     this.n = this.i = 0;
     this.cap = 0;
-    this.I = new Uint32Array(cap * 3);
-    this.room(cap);
+    if (spare?.cap >= cap) {
+      Object.assign(this, spare);
+      spare = null;
+    } else {
+      this.I = new Uint32Array(cap * 3);
+      this.room(cap);
+    }
     this.m = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]; // images of the three axes, then the origin
     this.st = [];
     this.bare = []; // stretches of the index that give no shelter: see figure()
@@ -79,9 +88,12 @@ export class Shape {
     if (this.level !== 1) return this;
     const p = points.map((q) => this.to(...q));
     for (let i = 1; i < p.length; i++) {
-      const [a, b] = [p[i - 1], p[i]], n = max(1, round(abs(b[1] - a[1]) / 0.4)), on = (t) => a.map((v, k) => v + (b[k] - v) * t); // on a stair in short pieces // prettier-ignore
+      const [a, b] = [p[i - 1], p[i]],
+        n = max(1, round(abs(b[1] - a[1]) / 0.4)),
+        on = (t) => a.map((v, k) => v + (b[k] - v) * t); // on a stair in short pieces // prettier-ignore
       for (let j = 0; j < n; j++) {
-        const c = on(j / n), d = on((j + 1) / n);
+        const c = on(j / n),
+          d = on((j + 1) / n);
         this.bars.push(c[0], c[2], d[0], d[2], min(c[1], d[1]), max(c[1], d[1]) + h);
       }
     }
@@ -127,6 +139,21 @@ export class Shape {
       this[k] = a;
     }
     this.cap = cap;
+  }
+  /** the model has been copied out with arrays() and nobody looks at it any more: its buffers, empty again, go to the next */
+  done() {
+    const { cap, I } = this,
+      kept = { cap, I };
+    for (const [k, , w] of COLS) {
+      if (this[k]?.length !== cap * w) return;
+      kept[k] = this[k];
+      this[k] = null;
+    }
+    this.I = null;
+    this.cap = 0;
+    if (spare?.cap >= cap) return;
+    for (const [k] of COLS) kept[k].fill(0);
+    spare = kept;
   }
   /** f draws a figure or another solid thing: what lies beneath its shoulders is not indoors, as it would be under a roof (cover.js) */
   figure(f) {

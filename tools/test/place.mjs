@@ -78,6 +78,48 @@ for (const name of only ? [] : names.length ? names : all) {
   P.end();
   assert.equal(P.meshes.size + P.pool.pages.length, 0);
 }
+// on phones the finest models come only within twelve metres, and what is finer than the look from afar goes when the eye does
+{
+  settings.slim = true;
+  for (const [name, x, z] of [
+    ['kad-kong-ta', -70, 1.4],
+    ['trang-breakfast', 5.6, 1.9],
+    ['white-temple', -22, 64.5],
+  ]) {
+    const { place, build } = await import(root + `js/th/${name}/index.js`),
+      P = new Place(place, { flat: false }),
+      go = async (x, z) => {
+        const [X, Z] = P.toScene(x, z), eye = { x: X, y: P.y0 + 2, z: Z }, t = performance.now(); // prettier-ignore
+        for (let i = 0; (i < 400 || !P.idle || jobs.length) && performance.now() - t < 100000 && !faults.length; i++) {
+          P.update(0.016, eye, i / 60);
+          runJobs(3, eye);
+          await new Promise((r) => setTimeout(r));
+        }
+        assert.ok(P.idle, name + ' never came to rest on a phone');
+      },
+      fine = () => P.sets.reduce((n, c) => n + c.lists.filter((l, i) => l && i).length, 0);
+    P.begin(build);
+    await go(x, z);
+    const c = P.sets.find((c) => c.close && !c.rock),
+      k = c.first * 12,
+      a = P.sheets.copy.a,
+      here = [a[k], a[k + 2]];
+    assert.ok(c.close === 0 || c.r[2] * Math.max(...a.subarray(k + 4, k + 7)) < 30, name + ': the finest copies from too far');
+    await go(here[0] + 1, here[1] + 1);
+    assert.equal(c.got[2], 2, `${name}: ${c.name} has no finest model before one's eyes`);
+    assert.ok(c.count[2] > 0 || !c.lists[2]);
+    for (const p of P.parts) if (p.m[2]) assert.ok(P.finest(p) <= 12, [name, p.name, P.small, p.close, P.finest(p)].join(' '));
+    await go(4000, 4000);
+    assert.equal(fine(), 0, name + ': finer copies stay when nobody is there');
+    assert.ok(
+      P.parts.every((p) => !p.m[1] && !p.m[2]),
+      name + ': finer parts stay when nobody is there',
+    );
+    console.log(`${name} on a phone: ${P.pool.pages.length} pages from afar`);
+    P.end();
+  }
+  settings.slim = false;
+}
 // people with hours of their own come and go, those without stay, and what a crowd is told is handed on
 {
   const P = new Place({ id: 'hours', name: '', lon: 100, lat: 14, reach: 100 }, { flat: true }),
@@ -170,7 +212,7 @@ for (const name of only ? [] : names.length ? names : all) {
   Object.assign(O, was);
 }
 // the loader: comes, survives a shift of the frame, goes, and comes back at once
-const L = names.length ? null : await import(root + 'js/th/index.js');
+const L = names.length && !only ? null : await import(root + 'js/th/index.js');
 if (L && !L.places.length) console.log('list.js is empty, so the loader was not tried: node tools/places.mjs');
 else if (L) {
   const { O } = await import(root + 'js/land/frame.js'),
@@ -210,7 +252,7 @@ else if (L) {
     bare = (o) => ['khao-chong-phran'].includes(o.spec.id), // a hill of pads: the ground is the sight, nothing is built there
     seen = (o) => o.state === 'on' && ([...o.meshes].some((m) => m.visible) || bare(o));
   let slow = 0;
-  for (const p of only && process.argv.includes('--few') ? L.places.slice(0, 6) : L.places) {
+  for (const p of only && process.argv.includes('--few') ? L.places.slice(0, 6) : L.places.filter((p) => !names.length || names.includes(p.id))) {
     const { E, N } = site(p),
       [x, z] = toScene(E, N),
       far = { x: x + p.reach * 0.8, y: 60, z },
@@ -238,8 +280,11 @@ else if (L) {
     world.known = true;
     await until(far, () => get() && seen(get()), p.id);
     const rough = get();
-    // (a street market is made of copies only, so are the houses along a river, and tally.far does not count those; the diving rocks are the ground itself, with boats beside them)
-    assert.ok(rough.rough && (rough.tally.far > 0 || market || p.beside || p.relief || bare(rough)), p.id + ' shows nothing from afar');
+    // (tally.far does not count copies, and the houses along a river are nothing else: there one has to be drawn from here. The stalls of a street
+    // market end nearer than this; the diving rocks are the ground itself, with boats beside them)
+    const copies = () => rough.sets.some((c) => c.count?.[0] > 0);
+    if (!(rough.tally.far > 0 || market || p.relief || bare(rough))) await until(far, () => get() !== rough || copies(), p.id + ' (its copies)');
+    assert.ok(rough.rough && (rough.tally.far > 0 || copies() || market || p.relief || bare(rough)), p.id + ' shows nothing from afar');
     const said = p.level,
       drawn = 5 + Math.sin(rough.at[0] * 0.01) * 2;
     assert.ok(Math.abs(rough.y0 - (said === undefined ? drawn : said > 2 ? Math.max(said, drawn) : said)) < 0.1, p.id + ' is not on the land that is drawn'); // prettier-ignore

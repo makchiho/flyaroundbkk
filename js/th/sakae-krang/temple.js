@@ -20,7 +20,7 @@ export function temple(P) {
     P.paving(g, [[-22, -30], [-14, -36], [36, -38], [42, -28], [42, 6], [20, 12], [-6, 6], [-19, -6]], { mat: 'slabs', ink: { age: 0.5 }, lift: 0.06 }); // prettier-ignore
   });
   HALLS.forEach(([x, z], i) =>
-    P.part(i ? 'viharn' : 'ubosot', { near: 90, close: 9 }, (g) =>
+    P.part(i ? 'viharn' : 'ubosot', { near: P.small ? 55 : 90, close: 9 }, (g) =>
       g.at(
         x,
         0.02,
@@ -36,7 +36,7 @@ export function temple(P) {
   const [ux, uz] = HALLS[0], s = sin((FRONT * PI) / 180), c = cos((FRONT * PI) / 180); // prettier-ignore
   P.copies('sema', { near: 40, close: 8, solid: true }, (g) => sema(g, 1.15, { mat: 'sandstone', colour: 0xa0563e, o: { age: 0.6 } }), [[0, 9.6], [0, -9], [5.6, 0], [-5.6, 0], [5.6, 9.2], [-5.6, 9.2], [5.6, -8.6], [-5.6, -8.6]].map(([a, b]) => [ux + a * c + b * s, 0.06, uz - a * s + b * c, FRONT])); // prettier-ignore
   // ---- three chedis ----
-  P.part('chedis', { near: 90, close: 10 }, (g) => {
+  P.part('chedis', { near: P.small ? 55 : 90, close: 10 }, (g) => {
     const O = { skin: 'wash', o: { age: 0.6 } };
     g.at(...at(STUPAS[0]), 30, 1, (g) => six(g, 9.2));
     g.at(...at(STUPAS[1]), 30, 1, (g) => chedi(g, 9.6, { ...O, terraces: 2, base: 'indented', foot: 0.5, ringCount: 14 }));
@@ -44,7 +44,7 @@ export function temple(P) {
       chedi(g, 9, { ...O, terraces: 2, base: 'round', foot: 0.54, bell: 1.25, ringCount: 12 }),
     );
   });
-  P.part('mondop', { near: 110, close: 12 }, (g) => g.at(MONDOP[0], 0, MONDOP[1], 45, 1, (g) => mondop(g)));
+  P.part('mondop', { near: P.small ? 60 : 110, close: 12 }, (g) => g.at(MONDOP[0], 0, MONDOP[1], 45, 1, (g) => mondop(g)));
   P.part('small things', { near: 70, close: 10 }, (g) => {
     g.at(33, 0, 4, -60, 1, (g) => belfry(g, 2.6, 7.4));
     g.at(-14.6, 0.05, -21.6, 100, 1, (g) => sala(g, { w: 4.4, l: 6.4, roof: { ...TILE } }));
@@ -57,7 +57,7 @@ export function temple(P) {
     near = T.reduce((a, b) => (hypot(b.x - TEMPLE.x, b.z - TEMPLE.z) < hypot(a.x - TEMPLE.x, a.z - TEMPLE.z) ? b : a)); // prettier-ignore
   const turn = (atan2(near.nx, near.nz) * 180) / PI, // the way out to the water
     put = (a, b) => [near.x + near.nx * b + near.nz * a, near.z + near.nz * b - near.nx * a]; // a along the bank, b out from it
-  P.part('hall afloat', { near: 110, close: 12 }, (g) => {
+  P.part('hall afloat', { near: P.small ? 60 : 110, close: 12 }, (g) => {
     const [x, z] = put(0, 9.6);
     // steps of the temple down the bank, and a gangway
     const [sx, sz] = put(0, -7.6);
