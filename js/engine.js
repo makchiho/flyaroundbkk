@@ -1246,14 +1246,19 @@ export function fetchAhead(x, z, look = null, much = 6) {
   }
 }
 // among: how many come at the same time at the start, for js/static.js
+let lastNo = 0;
 function unpack(w, k, raw, among) {
+  // A number, and not the square's name: one that is let go of while it is on its way may be asked for again, and of the same worker. The late half
+  // was then taken for the whole, and the answer to the second question found nobody
+  const no = ++lastNo;
   w.k = k;
+  w.no = no;
   w.did = (w.did || 0) + 1;
   busy++;
   const f = {};
   files.set(k, f);
-  (w.tiles ??= new Map()).set(k, f); // what it has begun and not finished
-  w.postMessage({ id: k, url: tileURL(k), raw, soon: soon(k), among }, raw ? [raw] : []);
+  (w.tiles ??= new Map()).set(no, f); // what it has begun and not finished
+  w.postMessage({ id: k, no, url: tileURL(k), raw, soon: soon(k), among }, raw ? [raw] : []);
 }
 // Which of the sixteen cells of a square the first picture needs: those in sight and those near by, which throw shadows into it. The others
 // come while it is being drawn, for they are half of the work and more; what stands further off than DEEP is a skyline over the roofs, as it is
@@ -1528,8 +1533,8 @@ function dismiss() {
 }
 function onTile(e) {
   const w = e.target,
-    k = e.data.id;
-  const f = (e.data.cells || e.data.err) && w.tiles?.get(k);
+    { id: k, no } = e.data;
+  const f = no && w.tiles.get(no);
   if (!f) {
     const f = w.got.shift();
     if (!w.got.length) w.k = null;
@@ -1539,8 +1544,8 @@ function onTile(e) {
   }
   // after the first part of a square the worker is free for another one: two workers would wait for ever with two squares half done
   const { which, more } = e.data;
-  if (w.k === k) w.k = null;
-  if (!more) (w.tiles.delete(k), busy--);
+  if (w.no === no) w.k = w.no = null;
+  if (!more) (w.tiles.delete(no), busy--);
   else if (!opening) w.postMessage({ rest: true });
   if (e.data.err) {
     console.error('tile', k, e.data.err);
