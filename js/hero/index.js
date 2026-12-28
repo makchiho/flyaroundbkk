@@ -102,12 +102,12 @@ hero.first = (n) => {
 // card and their arrays are let go of. Should they not be taken for some reason, it is not waited for longer than this, ms
 const PATIENCE = 4000;
 let again = false, // they are being built once more. The first time nothing is drawn meanwhile that would take the shapes: there it only cost time
-  last = null, // the kit that was finished last
+  sent = null, // the kit that was finished last
   since = 0;
 apart.wait = () => {
   // (behind the loading screen nothing is drawn, so nothing would ever be taken: there only the few blocks in the first picture are built)
-  if (last && (Q.early || last.gone || last.sent() || performance.now() - since > PATIENCE)) last = null;
-  return last && last.place;
+  if (sent && (Q.early || sent.gone || sent.sent() || performance.now() - since > PATIENCE)) sent = null;
+  return sent && sent.place;
 };
 // Builds one block with its kit in small bites: f(k) or function*(k)
 export function raise(k, f, done) {
@@ -120,14 +120,18 @@ export function raise(k, f, done) {
     }
   });
   // everything a block queued runs before this comes round again
+  let last = null,
+    spent = 0;
   const end = () =>
     later(() => {
       if (k.gone) return;
       if (k.pending) return end();
-      const t = performance.now();
-      k.finish();
-      k.stat.finish = Math.round(performance.now() - t);
-      if (again) [last, since] = [k, performance.now()];
+      const t = performance.now(),
+        { done: up } = (last ??= k.finish()).next();
+      spent += performance.now() - t;
+      if (!up) return end();
+      k.stat.finish = Math.round(spent);
+      if (again) [sent, since] = [k, performance.now()];
       shadowsDirty();
       done?.();
     });

@@ -26,6 +26,16 @@ export class Row {
     this.a[n + 3] = w;
     return (this.length = n + 4);
   }
+  /** room for n more: `a` can be written from `length` on, by whoever then moves `length` along. For the innermost loops */
+  room(n) {
+    const was = this.a;
+    if (this.length + n > was.length) {
+      this.a = new was.constructor(Math.max(was.length * 2, this.length + n));
+      this.a.set(was);
+      scrap(was);
+    }
+    return this.a;
+  }
   copy() {
     return this.a.slice(0, this.length);
   }
