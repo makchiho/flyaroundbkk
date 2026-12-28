@@ -249,3 +249,5 @@ Tried in the game with the key of the player, step by step (`use()` in `tools/de
 - Summit of Inthanon: "Ring the bell", three bells on the slabs (`bell.js`), the middle one swings. That bells hang there is guessed.
 - `js/th/mae-salong/tea.js` is for any place, slopes too: `tea(P, { at, hours, dish, ask, answer, by, seats, top, reach, cup })`. Whoever has paid and walks off gets the cup at the next seat of that place.
   Benches and stools can be used without tea. All prices are guessed.
+- In the packed page tea could not be bought at first: the packer follows only `import('...')` with the name written out. Try what is new on the packed page too. On 28 December the offer was seen there at Mae Salong; not bought, and Phu Chi Fa was not tried.
+- Speed on a phone, place by place: `docs/thailand/fast/chiangrai.md`.
