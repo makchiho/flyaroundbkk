@@ -65,7 +65,16 @@ Main picture, triangles: Silom 1.90 M and Oldtown 1.16 M, of which trees 51 k an
   none before the programs that photograph them are there. Arm and near models exist only for kinds within 25 m and go 12 s after the last such
   tree was left; until they are there the middling models stand in. Pictures are 96 x 80 a view, bark is half size. `held()` says what is on the card:
   some 48 MB (was 92; 29 of them the two sheets of pictures, 11 the leaves). The worker takes 25 MB at most (was 102).
-- `tools/dev/trees/see.sh` keeps its page: after a change of a shader call it with `-r`, or the old one is what you see.
+- Until a kind has its pictures on a phone its trees borrow those of one that has (`lend()` in `js/trees.js`, `uPic` in `TREE_VS`): palms from palms, slender from
+  slender, bananas from pandans, the rest from the crown most like it in width, in the tree's own colours. One of each form is photographed first, then what
+  stands nearest. So no wood is bare from the moment the loading screen goes; crowns change their outline once when their own picture comes.
+- `guests: { nests, ferns }` in `js/tree/kinds.js`: bird's nest ferns on limbs and small ferns along them (`guests()` in `js/tree/broadleaf.js`), on rain trees,
+  banyans, angsanas and `jungle1`. Their luck is their own: taking them away leaves the tree as it was. They are marked as kind 10, because all other leaves give way
+  round an eye inside a crown (`vOpen` in `NEAR_VS`) and these must not. The far pictures are taken of the near model, so the nests are in them too.
+- The stem hands its width on to its strongest limb from the ground up, and the bend between them is spread over both (`skeleton()`); before, limbs that left below
+  the top took the width with them and the trunk ended in a shoulder. `tube()` keeps every ring above the one before it.
+- `tools/dev/trees/see.sh` keeps its page: after a change of a shader call it with `-r`, or the old one is what you see. It gives up after 110 s without a word
+  and leaves the old picture: `M=500` for more than three views.
 - A tree is at most 47 m high: the height has eight bits, sevenths of a metre up to 32 m, half metres beyond. Read it with `heightOf()`.
 - Beach palms in lamplight 1 of 7 lean and bend up again (`LEAN`); sugar palms have round fans, their dead ones are grey.
 - The sheet of tree pictures: `SHEET` in `js/shade/tree.js`, rows and columns, read by both sides. When only one side knew of two new rows, every distant tree lost its head and all tests passed; `tools/test/pictures.mjs` now compares the two.

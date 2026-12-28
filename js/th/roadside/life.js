@@ -3,7 +3,7 @@
 import { FRUIT } from './towns.js';
 import { dice, from, hash, LINK, UNPAVED, TRACK } from './lines.js';
 import { CLOTH, PAINT, BLOOM } from './colours.js';
-import { PAVE } from './catalog.js';
+import { paved } from './plots.js';
 // is the land beside the road as high as the road? What is built there would stand in a pit or on a bank
 const level = (l, side, s) => !l.left || Math.abs(l.value(side > 0 ? l.left : l.right, s) - l.value(l.g, s)) < 0.7;
 const CROP = 4,
@@ -136,7 +136,7 @@ function household(C, l, at, side) {
   const size = { bougain: 0.62, jars: 0.72, corner: 0.85, planter: 0.75, laundry: 0.9 }[kind] || 0.85,
     half = (WIDTH[kind] || { scooter: 0.95, bougain: 1.1 }[kind] || 0.45) * size,
     // where there is a pavement, on its far side: nobody hangs washing on a kerb
-    walk = C.old || l.f & 460 || !(C.town || l.c < 3.5) ? 0 : PAVE[Math.round(l.c)] || 0,
+    walk = paved(C, l),
     [px, py, a] = l.beside(at + half, side, l.half + (walk ? walk + 0.75 : 0.52));
   // the metre is narrower than the squares of the plan, so only its middle is asked, from end to end
   if (at + half * 2 > l.len - 4 || g.trunk(px, py) || g.shut?.(px, py)) return at;

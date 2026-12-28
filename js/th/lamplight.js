@@ -4,7 +4,7 @@
 // surface reads anyway: neither a texture nor a line of a shader more. In Bangkok that map is Yaowarat's, so there it is handed back.
 //   shine(id, [{ E, N, y, r, s, c: [r, g, b] }, ...])   the lamps of one place: country metres, y the floor below, r how far, s how strong
 //   shine(id, null)   it has gone
-import { G } from '../engine.js';
+import { G, Q } from '../engine.js';
 import { hooks } from '../hooks.js';
 import { CITY } from '../city.js';
 import { own } from '../border.js';
@@ -12,14 +12,13 @@ import { toCountry } from '../land/frame.js';
 import { avenuesUnder, places, steps } from '../lightmap.js';
 import { toHalf } from './kit/cover.js';
 const { min, max, ceil, floor, sqrt, abs, round, hypot } = Math;
-const FULL = 512,
-  CELL = 0.75, // metres to a dot: 384 m a side, and what lies within sight of a face is in it
-  HALF = (FULL * CELL) / 2,
+const WIDE = 384, // metres a side: what lies within sight of a face is in it
+  HALF = WIDE / 2,
   RIM = 40, // towards its edge the lamps give way to what the avenues shed
   MOVE = 48, // so far may the eye go before it is made again
   HANG = 3, // a lamp hangs so high over its floor; what is far above it gets little
-  FIRST = 160, // whoever has just come gets 120 m round the feet at once, in a fifth of the steps, and the rest after it
-  COARSE = 8; // dots of ours to one of the avenues'
+  FIRST = 120, // whoever has just come gets so many metres round the feet at once, in a fifth of the steps, and the rest after it
+  AVENUE = 6; // metres to a dot of the avenues'
 const sets = new Map(),
   mid = { x: 0, y: 0 };
 let a = null, // colour, how high the floor is times how strong, how strong; kept, since it is made again at every fifty metres
@@ -63,8 +62,11 @@ export function amid(x, z) {
     }
   return min(1, sum / 1.5);
 }
-function* build(X, Y, N) {
-  const half = (N * CELL) / 2,
+function* build(X, Y, side, CELL) {
+  const N = side / CELL,
+    FULL = WIDE / CELL,
+    COARSE = AVENUE / CELL,
+    half = side / 2,
     rim = min(RIM, half / 3),
     pause = floor((16 * 512) / N), // rows in one step
     x0 = X - half,
@@ -149,14 +151,16 @@ hooks.under.push((eye) => {
   if (!here) {
     if (on) run(places(null));
     on = false;
+    if (Q.slim) a = out = null;
     mid.x = E;
     mid.y = M;
     return;
   }
   const first = !on || far > HALF;
   on = true;
-  mid.x = round(E / CELL) * CELL;
-  mid.y = round(M / CELL) * CELL;
-  run(build(mid.x, mid.y, first ? FIRST : FULL));
+  const cell = Q.slim ? 1.5 : 0.75; // metres to a dot: on phones a quarter as many
+  mid.x = round(E / cell) * cell;
+  mid.y = round(M / cell) * cell;
+  run(build(mid.x, mid.y, first ? FIRST : WIDE, cell));
   if (first) ((news = true), (when = -1e9)); // the whole of it as soon as this is done
 });

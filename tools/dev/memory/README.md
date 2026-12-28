@@ -46,7 +46,6 @@ here, 12 the second time), and all within 2.5 km stands when the map goes down.
 
 - What a block gives to something all share has to go through its kit (`k.site()`, signs, `k.prop()`), or it is there twice. Counters of a file start anew with the block: `twice.cjs` finds them.
 - Still there: Lumphini (some 14 MB), Wat Pho's distant shape (4), the ground of the district (some 6), Yaowarat, the river and the old town if one has been there.
-
 ## The start on a phone, 28 December
 
 Highest moment of the page's process, three runs each: 1384 to 1490 MB before, 1028 to 1061 after (limit in `phone.cjs`: 1110); on foot 717 to 790 (limit 850).
@@ -59,3 +58,8 @@ What helped, and what to keep in mind when adding something:
 - Less garbage alone does not lower the highest moment: the browser then cleans up less often.
 - `Row` instead of a plain list for numbers that are only added to. Its numbers are in `.a`; `row[5]` throws.
 - Without `th/half` (tools/half.py) a phone opens the whole photographs: HALF in `start.cjs` lays a folder of them over it.
+
+
+What a block of the district from Siam to Ploenchit costs on a phone's page (28 December, collected after every 25 ms of building): alive at most 11 to 21 MB, Erawan 27;
+thrown away on the way 33 to 68 MB, Erawan 100 (it was 145; measured before `Row`, js/row.js). The styles, small
+models and signs they share take 2 MB. A difference between two pages taken at their highest moment is mostly what has not been collected yet: collect first.
