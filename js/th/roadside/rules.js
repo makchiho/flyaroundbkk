@@ -19,6 +19,7 @@
 //      stalls: [{ row, kind, x, y, a, seed }],  signs: [{ row, block, x, y, say }]     words to be painted when somebody comes near
 import { carless, without } from './carless.js';
 import { yards } from './yards.js';
+import { plots } from './plots.js';
 import { country } from './country.js';
 import { stations } from './fuel.js';
 import { fishing } from './fishing.js';
@@ -200,7 +201,7 @@ export function furnish({
     }
     if (l.c < 0.5) continue;
     stops(C, l);
-    if (l.lit) (cooks(C, l), deliveries(C, l), street(C, l), l.c < 6 && morning(C, l));
+    if (l.lit) (cooks(C, l), deliveries(C, l), street(C, l), l.c < 6 && morning(C, l), plots(C, l));
     else highway(C, l);
   }
   corners(C);

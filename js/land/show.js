@@ -80,7 +80,16 @@ const send = (g, n) => {
 };
 // The photographed grounds come with the first of the land: Bangkok's own ground does without them, so the city does not wait
 let asked = null;
-const soiled = () => (asked ??= loadSoil(E.renderer, phone).catch((e) => (console.error('soil', e), (soil.none = true))));
+// (without them the land is drawn plain, and they are asked for once more every half minute)
+const soiled = () =>
+  (asked ??= loadSoil(E.renderer, phone).then(
+    () => (soil.none = false),
+    (e) => {
+      console.error('soil', e);
+      soil.none = true;
+      if (!/ 404$/.test(e?.message)) setTimeout(() => ((asked = null), soiled()), 30000);
+    },
+  ));
 /** Can the land be seen as it is meant? */
 export const dressed = () => !!soil.tSoil.value || !!soil.none;
 export async function init(ctx) {

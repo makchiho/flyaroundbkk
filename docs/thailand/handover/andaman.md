@@ -18,6 +18,8 @@ and the Tiger Cave stair also in the running game. Everything seen so far came f
 | `js/th/phi-phi/` | isthmus with two beaches, lanes, pier with ferries, great walls on both bays, two viewpoints with their stairs. Other houses are the map's. `coast.js`: the sheer outer coast of the western half, a band whose rim takes its heights from the survey (`relief`) |
 | `js/th/similan/` | Donald Duck Bay on Ko Similan: headland of granite blocks, the Sail Rock on its deck, steps up to it, islets, blocks along both shores, boats. Outlines, path and steps are the map's, heights the survey's; the single blocks are strewn, the wall below the deck is placed by hand. The timetabled boat from Thap Lamu (Khao Lak) ends at Ko Miang, ten kilometres south; a stop here would be one more entry in `similan` of `pipeline/country/transit_water.py`, which is `transit`'s |
 | `js/th/ko-lipe/` | Walking Street from beach to beach with shops, cooks, catch on ice, guests and bulbs; gate, floating pier, long-tails before both beaches, Ko Kra and Ko Usen in granite. The beaches are the land's, the houses behind the shops the map's; the single shops and their names are made up |
+| `js/th/morakot/` | Tham Morakot, the Emerald Cave on Ko Muk: pontoon before the cliff, 80 m of tunnel to swim through, a beach in a shaft open to the sky. **Where on the coast the mouth lies, the bends of the tunnel and the shape of the shaft are made up**; coast and heights are the map's and the survey's. The land has no tunnels: a pad lowers it below the sea under one `karst()` body, tunnel and shaft are its `cuts` |
+| `js/th/morakot/dark.js` | the dark of a tunnel, `look(P, eye, line, lamp)` with eight points [x, y, z, r]: one pass over the picture takes the day away from everything inside, by how deep it lies, and lets the water glow. For an eye inside it also shuts out what shines through hair cracks between coarse and fine tiles. It reaches 6 m from the line and 2 m over the roof: niches (`eaten()` in index.js) must stay within. For other caves too; one tunnel at a time, the colours of the two ends are written into the shader |
 | `js/th/granite.js` | granite for any coast: `granite({ dark, light, own })` for `P.skin`, `block(seed)` and `boulder()` = rounded blocks as copies, `strewn()` lays them over an outline, `over()` = their height at a point. Hin Ta wears the same stone |
 | `js/th/tiger-cave/` | cliff and peak, a stair of exactly 1,237 steps with a number at every hundredth, terrace with the golden image, chedi and footprint, cave behind a hall, pagoda, stair and path to the valley |
 | `tools/dev/andaman/` | helpers, below |
@@ -48,6 +50,8 @@ Rain at Ko Tapu was seen at 15:30; a long-tail driven against the nail stops the
 Never seen: the middle of the night, anything on a real card or on Windows.
 
 ## Known faults, worst first
+- Emerald Cave: in December the sun reaches only a part of the sand; at night the pontoon has no lamp; the player swims in street clothes, as everywhere.
+- Memory on a phone (an iPhone 15's page, software renderer, half a minute after arriving, 28 December; scripts + arrays / process of the page, MB): Phi Phi 354 / 990, Railay 353 / 870 to 960, Maya Bay 375 / 980, Lipe 385 / 980 to 1110, Emerald Cave 401 / 970; Siam before the journey 378 / 670, after it 448 / 920 to 1000.
 1. Time to build: `place.mjs`, which makes every part of a place, takes 4.6 s for railay, 6.0 tiger-cave, 7.6 maya-bay, 5.9 ko-tapu here, above the
    3 s that were asked for. In a browser railay stands after 4.0 s (6.4 before), all near parts after 7.5 (13.6 before). The worker needs about 1 s of
    that; the rest is the page's own pass over `build()` in small steps, before the smith is asked at all. Asking it at once would save 2 to 3 s:
@@ -176,6 +180,7 @@ Postcards still to aim for:
 - Ko Tapu: before each beach lies a sandbank pad (y -0.8, soft 20), or the sand ends in a step of six metres; a third pad buries the toe of the eastern hill. In the first seconds, while finer rock is still arriving, thin gaps with sky in them were seen once at the southern cleft; gone when all had loaded, not looked into.
 
 ## The pictures (docs/thailand/shots, all from the game with the software renderer)
+- `andaman-morakot-mouth`, `-dark`, `-green` (12:30, swum there), `-night` (19:36): the Emerald Cave.
 Start: lon, lat where the page was opened; the eye is within about 100 m of it. Metres of a place: x east, z south of its middle, before any turn.
 
 | picture | where and which way | hour |

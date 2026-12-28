@@ -157,7 +157,7 @@ export function build(P) {
 
   // ---- the statue ----
   let top = 12.1;
-  P.part('lotus base', { near: 700, close: 20 }, (g) => g.at(CX, 0, CZ, EAST, 1, (g) => (top = base(g))));
+  P.part('lotus base', { near: 700, close: P.small ? 7 : 20 }, (g) => g.at(CX, 0, CZ, EAST, 1, (g) => (top = base(g))));
   P.part('shrine within', { near: 50, close: 9 }, (g) => {
     g.at(CX, 0, CZ, EAST, 1, (g) => {
       g.ink('lacquer', 0x7a1f18).round([[2.6, 0.6], [2.6, 0.95], [2.2, 0.95], [2.2, 1.3], [0, 1.3]], 16); // prettier-ignore
@@ -188,7 +188,7 @@ export function build(P) {
 
   // ---- the round terrace with its balustrade, on a wall over the slope ----
   // left open: the stair to the east, the way south (57 to 70 degrees), the way to the gate (222 to 236)
-  P.part('terrace', { near: 220, close: 26 }, (g) => {
+  P.part('terrace', { near: 220, close: P.small ? 9 : 26 }, (g) => {
     g.ink('marble', 0xdedad0, { age: 0.25 }).flat([...around(R, 48)], 0.06);
     g.ink('granite', 0x8a8478).solid(false);
     for (const r of [12.9, 16.9]) g.sweep([[0.18, 0.075], [-0.18, 0.075]], around(r, 48).map(([x, z]) => [x, 0, z]), { closed: true }); // prettier-ignore
@@ -210,7 +210,7 @@ export function build(P) {
   });
 
   // ---- the great stair to the east ----
-  P.part('stair', { near: 260, close: 26 }, (g) => {
+  P.part('stair', { near: 260, close: P.small ? 12 : 26 }, (g) => {
     const o = { rise: 0.165, tread: 0.32, landings: 10, skin: 'scales', colour: 0xe8e4d8, mat: 'granite', body: 'wash', r: 0.34, head: 3.1, heads: 5 }; // prettier-ignore
     // the stair is told from its foot: eighty steps, seven landings
     const l = 80 * 0.32 + 7 * 2.2, h = 80 * 0.165; // prettier-ignore
@@ -272,7 +272,7 @@ export function build(P) {
   });
   const pav = [[14.8, -26.5, 62.5, 11.5, 17], [-1.0, -30.8, 62.5, 10.5, 17], [-14.6, -30.2, 62.5, 10, 15]]; // prettier-ignore
   for (const [x, z, a, w, l] of pav) P.roof(x, z, a - 90, w, l, y(x, z) + 3.8, 'tile');
-  P.part('pavilions', { near: 200, close: 12 }, (g) => {
+  P.part('pavilions', { near: 200, close: P.small ? 4 : 12 }, (g) => {
     pav.forEach(([x, z, a, w, l], i) =>
       g.at(x, y(x, z) + 0.2, z, a - 90, 1, (g) => {
         shed(g, w, l, {

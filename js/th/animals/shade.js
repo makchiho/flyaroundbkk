@@ -52,10 +52,19 @@ varying float vWay;
 ${THROUGH}
 void main() {
   mat4 m = skin();
-#ifdef AFLOAT
-  vec3 p = iA.xyz + (m * vec4(position, 1.)).xyz * iA.w;
+  vec3 q = position;
+${
+  K.calf // the horns of a young one are stubs: drawn in towards their seats (x, y, z of the right one), whatever of matter 2 lies above y
+    ? `  if (iA.w < .88 && position.y > ${f(K.calf[3])} && abs(col.w * 255. - 2.) < .5) {
+    vec3 o = vec3(${f(K.calf[0])}, ${f(K.calf[1])}, position.z < 0. ? ${f(-K.calf[2])} : ${f(K.calf[2])});
+    q = o + (q - o) * mix(.28, 1., smoothstep(.68, .88, iA.w));
+  }
+`
+    : ''
+}#ifdef AFLOAT
+  vec3 p = iA.xyz + (m * vec4(q, 1.)).xyz * iA.w;
 #else
-  vec3 p = iA.xyz + (m * vec4(position.xy, position.z * (1. + iD.w), 1.)).xyz * iA.w; // some are stouter than others
+  vec3 p = iA.xyz + (m * vec4(q.xy, q.z * (1. + iD.w), 1.)).xyz * iA.w; // some are stouter than others
 #endif
   vP = vec4(p, nor.w);
   vB = vec4(position, col.w * 255.);

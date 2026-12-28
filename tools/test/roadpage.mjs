@@ -69,6 +69,7 @@ self.onmessage = null;
 await import('../../js/th/roadside/worker.js');
 const layout = self.onmessage;
 globalThis.Worker = class {
+  terminate() {}
   constructor() {
     desk = this;
   }

@@ -1,6 +1,7 @@
 // What belongs to the road itself: poles, lamps, rails, signs of its bends and slopes, kilometre stones, stops and walks over it.
 import { measure } from './towns.js';
 import { dice, from, hash, LINK, BRIDGE, TRACK } from './lines.js';
+import { paved } from './plots.js';
 function lampOf(C, l) {
   if (C.old || !C.town) return C.old ? 'lamp' : 'lampOpen';
   if (l.c < 1.5 || C.seat > 0.6) return 'lamp';
@@ -100,6 +101,7 @@ export function bends(C, l) {
     run.k = Math.max(run.k, Math.abs(k));
   }
   end();
+  const walk = paved(C, l);
   for (const { a, b, sign, turn, k } of runs) {
     const mid = (a + b) / 2;
     if (!l.clear(mid, 14)) continue;
@@ -113,10 +115,11 @@ export function bends(C, l) {
       C.plate(l, b + before, -1, 'signWarn', sign_(-sign));
       if (sharp && l.c < 4.5) C.plate(l, a - before - 45, 1, 'signBig', 58, 1.8);
     }
-    const rail = drop < -1.2 || (k > 1 / 60 && l.c < 4.5 && drop < 0.8); // none before a bank that rises
+    // none before a bank that rises, nor where people walk, unless it goes down behind them
+    const rail = drop < -1.2 || (!walk && k > 1 / 60 && l.c < 4.5 && drop < 0.8);
     if (rail) rails(C, l, a - 14, b + 14, out);
     for (let s = a; s <= b; s += Math.max(8, Math.min(20, 0.2 / k))) {
-      const [x, y, t] = l.at(s, out * (l.half + (rail ? 1.5 : 1.1)));
+      const [x, y, t] = l.at(s, out * (l.half + (walk ? walk + 0.6 : rail ? 1.5 : 1.1)));
       if ((out < 0 && l.gapAt(s)) || !C.ground.claim(x, y, 0.3, 0.4)) continue;
       // back to back, for both ways
       C.put(sign > 0 ? 'chevronL' : 'chevron', x, y, t - Math.PI / 2 - out * 0.15);
@@ -137,10 +140,12 @@ export function edges(C, l) {
 function rails(C, l, a, b, side) {
   a = Math.max(3, a);
   b = Math.min(l.len - 3, b);
-  const n = Math.floor((b - a) / 4);
+  // behind the pavement, if there is one
+  const n = Math.floor((b - a) / 4),
+    off = l.half + (paved(C, l) ? paved(C, l) + 0.2 : 0.75);
   for (let i = 0; i < n; i++) {
     const s = a + 2 + i * 4,
-      [x, y, t, long] = l.piece(s - 2, s + 2, side, l.half + 0.75);
+      [x, y, t, long] = l.piece(s - 2, s + 2, side, off);
     if (C.ground.look(x, y) !== 0 || !l.clear(s, 8) || (side < 0 && l.gapAt(s))) continue;
     // open where the way of a place made by hand comes down to the road
     if ([-1.6, 0, 1.6].some((u) => C.ground.shut?.(...from(x, y, t, u, 0)))) continue;
@@ -156,6 +161,7 @@ function rails(C, l, a, b, side) {
 }
 function post(C, l, s, side) {
   if (s < 1 || s > l.len - 1 || !l.clear(s, 7) || (side < 0 && l.gapAt(s))) return;
+  if (paved(C, l)) return; // the kerb says as much
   const [x, y, t] = l.beside(s, side, l.half + 0.8);
   if (C.ground.claim(x, y, 0.2)) C.put('guide', x, y, t);
 }

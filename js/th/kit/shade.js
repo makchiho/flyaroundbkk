@@ -66,6 +66,7 @@ const parting = () => {
     shared.end();
     shared = null;
   }, E.Q.slim ? 20e3 : 120e3); // prettier-ignore
+  bye.unref?.(); // in Node: no test has to wait for it
 };
 export const LIST = 1024,
   COPY = 512; // how many go in a row of tList and of tCopy
@@ -148,7 +149,7 @@ uniform sampler2D tMat, tSign, tPool, tCap;
 uniform mat4 modelMatrix, uHome;  // uHome: from the scene to the metres of the place, for what moves is drawn round a zero of its own (vL). All 0: there is no place, vL it is
 uniform float uTurned;  // 1 in the picture that lies in water
 uniform vec4 uFlood;   // colour of the floodlights of this place, and how high they reach in metres
-uniform vec2 uAloft;  // more of them on the roofs, for what rises above: from what height on, how strong
+uniform vec3 uAloft;  // more of them on the roofs, for what rises above: from what height on, how strong; how much of the light gets in under a roof
 uniform float uHall;    // how strongly the lamps deep in a hall burn by day: 0 not at all
 uniform vec4 uCap;     // the map of what covers it (cover.js), laid out like the next
 uniform float uDim;     // how much of their light the lamps give at the moment: Place.dim()
@@ -434,7 +435,8 @@ void main() {
   }
   if (id == ${M.wash} || id == ${M.paint} || id == ${M.concrete}) {
     // coats of lime laid on year after year come off in flakes; hair cracks run through what is left
-    float t = n4.r * .45 + n2.b * .55 + n1.r * .12, k = .30 + .28 * age, w = max(fwidth(t), .004), off = clamp((k - t) / w + .5, 0., 1.) * step(.2, age);
+    // (their outline from the noise without its finest grain, or they are crumbs of single dots)
+    float t = textureLod(tNoise, q * 2.1, 2.5).r * .45 + n2.b * .55 + n1.r * .12, k = .30 + .28 * age, w = max(fwidth(t), .004), off = clamp((k - t) / w + .5, 0., 1.) * step(.2, age);
     alb = mix(alb, alb * vec3(.80, .74, .64) * (.85 + .3 * n4.b), off * .75);
     layer = k - t;
     float e = max(.012, 2.5 * w), u = clamp(layer / e + .5, 0., 1.);
@@ -445,7 +447,9 @@ void main() {
   // ---- relief to light ----
   // the edges of layers catch the light like the relief does
   vec2 dr = steep * vec2(dFdx(layer), dFdy(layer)) * (1. - smoothstep(.006, .03, px));
-  vec3 n = normalize(N - T * inversesqrt(max(dot(T, T), 1e-20)) * crease - (T * slope.x + K * slope.y) * im - (qx * dr.x + qy * dr.y) / max(dot(dx, qx), 1e-12) * .7);
+  vec3 edge = (qx * dr.x + qy * dr.y) / max(dot(dx, qx), 1e-12) * .7;
+  edge *= inversesqrt(1. + 2. * dot(edge, edge)); // a chip is never steeper than this: upright its rim is a row of black dots
+  vec3 n = normalize(N - T * inversesqrt(max(dot(T, T), 1e-20)) * crease - (T * slope.x + K * slope.y) * im - edge);
   mat3 turn = mat3(modelMatrix);
   vec3 Nw = normalize(turn * n);
   ao *= 1. - .35 * gap - .45 * pit * pit;
@@ -567,7 +571,7 @@ void main() {
     vec2 nl = max(vec2(dot(Nw, L1), dot(Nw, L2)), 0.), rl = max(vec2(dot(Ra, L1), dot(Ra, L2)), 0.);
     vec3 dif = alb * (1. - me * .82) * (nl.x * 1.05 + nl.y * .16 + .03 + .12 * max(Nw.y, 0.)), // what the air and the walls scatter falls on steps from above
          spe = mix(vec3(f0), alb, me) * (dot(pow(rl, vec2(e)), vec2(.016, .006)) * (e + 8.) + dot(pow(rl, vec2(4.)), vec2(.42, .14)) * me);
-    c += (dif + spe) * flood * uDim * 1.35 * dusk * vX.z * beam * (1. - .92 * deep) * mix(1., ao, .7);
+    c += (dif + spe) * flood * uDim * 1.35 * dusk * vX.z * beam * mix(1., uAloft.z, deep) * mix(1., ao, .7);
     // the lamps of the place, each a pool of light on what lies round it
     vec3 np = home * Nw;
     vec4 pool = textureLod(tPool, (spot.xz + np.xz * .6 - uPool.xy) * uPool.zw, 0.);
@@ -670,7 +674,7 @@ export function materials(name = '') {
     uEyeL: v(new THREE.Vector3(0, 1e6, 0)),
     uFlood: v(new THREE.Vector4(1.0, 0.72, 0.4, 14)),
     uHall: v(0),
-    uAloft: v(new THREE.Vector2(0, 0)),
+    uAloft: v(new THREE.Vector3(0, 0, 0.08)),
     tSign: v(blank.sign),
     tPool: v(blank.pool),
     tCap: v(blank.pool),

@@ -52,6 +52,7 @@ function shoal(P, T) {
     if (tick) return tick(dt, eye, time);
     if (asked || hypot(eye.x - to[0], eye.z - to[1]) > 120) return;
     asked = true;
+    if (typeof document === 'undefined' || !document.baseURI) return; // a test without a page
     import('./feed.js')
       .then((m) => (tick = m.begin(P, { fish: [fish, N], drops: [drops, 40], food: [food, 24], stand, face, to, y: WATER })))
       .catch((e) => console.warn('fish of the Sakae Krang', e));
