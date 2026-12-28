@@ -102,3 +102,29 @@ Own triangles in the main picture, one run each, pairs looked at on a phone.
 - Not looked at: the small towers on a computer, by night from near by; a real phone.
 - Unnamed part, main picture at Doi Suthep, now by its place in the packed file: `main:6950` 54k, `main:15493` 24k. Not followed up yet.
 - Tools: `tools/dev/chiangmai/lines.mjs` (which lines lay the triangles of a part), `tools/dev/worst.mjs --arrive`.
+
+## Third round
+Own triangles in the main picture, emulated phone, one run each, the packed page before (1939fc5e5) and after.
+
+| spot | before | after |
+| --- | --- | --- |
+| kad-kong-ta, arrival | 198k | 184k |
+| kad-kong-ta, up the street (0, 0) | 194k | 181k |
+| doi-suthep, arrival | 134k | 108k |
+| doi-suthep, towards the gallery (8.5, 11) | 72k | 57k |
+| doi-suthep, bell frames (25.4, -6) | 76k | 61k |
+| doi-suthep, lions of the west hall (4.5, -7) | 123k | 112k |
+| phra-singh, arrival | 127k | 63k |
+| phra-singh, towards the gate (1.7, 50) | 86k | 31k |
+| phra-singh, pavilion (14, 42) | 140k | 67k |
+| lampang-luang, arrival | 126k | 100k |
+| lampang-luang, stalls (2, 63) | 64k | 57k |
+
+- What cost most: things that stand far apart were one part, so all of it was at its finest for who stood near one of them. Now for themselves: street wall, gate posts and pavilions of Phra Singh, stalls of Lampang Luang, shrines, lions and bell frames of Doi Suthep (as copies).
+- Kad Kong Ta: no slats on shutters at the back and on the hidden side on phones, simpler jars at the back of the shops, no hidden faces on the shelves.
+- Taken back: fine houses at Kad Kong Ta only from 8 m instead of 10 on phones. It would have been 173k at arrival, but a balcony by the arrival showed a few wide bars instead of many thin ones.
+- Whole frame, 16 pairs at Doi Suthep, Phra Singh and Lampang Luang: lighter in every one, 0.66 M before and 0.57 M after on average. Phra Singh 0.74 to 0.97 M before, 0.58 to 0.79 M after; its arrival is still over 0.7 M. At Kad Kong Ta (2 pairs) once lighter, once heavier (0.72 and 1.00 M at arrival): traffic and what is loaded around it weigh more there than this saves.
+- Memory: highest moment 1162 MB before, 1122 MB after on average of 18 pairs, 970 to 1286 MB after. Single runs differ by more than that, so no gain is claimed; still over the limit.
+- Pair: `chiangmai-4.jpg`, old on the left of each. Phone: 21 views, 5 of them by night. Computer: one view each of Kad Kong Ta and Doi Suthep, by day; Phra Singh and Lampang Luang not compared there.
+- The small towers of the second round on a computer, day and night, from some 11 m: no difference seen.
+- Not looked at: a real phone; the backs of the houses of Kad Kong Ta from close by.

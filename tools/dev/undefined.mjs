@@ -23,7 +23,9 @@ const lint = new ESLint({
 });
 const files = await lint.lintFiles(['js/**/*.js']),
   bad = files.flatMap((f) =>
-    f.messages.filter((m) => !/^Definition for rule/.test(m.message)).map((m) => `${f.filePath.slice(root.length)}:${m.line} ${m.message}`),
+    f.messages
+      .filter((m) => !/^Definition for rule/.test(m.message))
+      .map((m) => `${f.filePath.slice(root.length)}:${m.line} ${m.message}`),
   );
 console.log(bad.join('\n') || `undefined ok: ${files.length} files`);
 process.exitCode = bad.length ? 1 : 0;
