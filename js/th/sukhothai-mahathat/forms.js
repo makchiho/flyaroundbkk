@@ -211,17 +211,19 @@ export function pond(P, g, plan, y = -0.55, { colour = 0x1c2a1e, bank = 0.8 } = 
   return g.pop();
 }
 const LEAVES = [0x4d7236, 0x5a7d3c, 0x3f6a34, 0x6d8a44];
-/** a patch of lotus, about 2 m across, on water at y = 0: leaves that lie and leaves that stand, a flower or a bud. pink: colour of the flowers */
-export function lotusPatch(g, seed = 1, pink = 0xe58aa8) {
+/** a patch of lotus, about 2 m across, on water at y = 0: leaves that lie and leaves that stand, a flower or a bud. pink: colour of the flowers;
+ *  leaves: from afar too every leaf and flower in its place, 30 triangles instead of the 5 of one green disc */
+export function lotusPatch(g, seed = 1, pink = 0xe58aa8, leaves = false) {
   const d = dice(seed);
   g.solid(false);
-  if (!g.fine) return g.ink('leaf', LEAVES[0]).round([[1, 0.04], [0, 0.06]], 7); // prettier-ignore
+  if (!g.fine && !leaves) return g.ink('leaf', LEAVES[0]).round([[1, 0.04], [0, 0.06]], 7); // prettier-ignore
   for (let i = 0; i < 13; i++) {
     const a = d() * 2 * PI, R = 1.15 * d() ** 0.6, r = 0.2 + 0.17 * d(), up = i % 3 ? 0.02 + 0.01 * i * 0.3 : 0.25 + 0.4 * d(); // prettier-ignore
     g.at(cos(a) * R, up, sin(a) * R, d() * 360, 1, (g) => {
       g.tilt((d() - 0.5) * (up > 0.2 ? 26 : 4)).ink('plain', LEAVES[(d() * 4) | 0], { age: 0.3 });
       // a round leaf, sunk in the middle when it stands
       const n = 9, c = up > 0.2 ? -0.06 : 0; // prettier-ignore
+      if (!g.fine) { const s = r * 0.9; return void g.tri([-s, 0, 0], [0, 0, s], [s, 0, 0], { E: false }).tri([-s, 0, 0], [s, 0, 0], [0, 0, -s], { E: false }); } // prettier-ignore
       for (let k = 0; k < n; k++) { const p = (k / n) * 6.1, q = ((k + 1) / n) * 6.1; g.tri([0, c, 0], [sin(q) * r, 0, cos(q) * r], [sin(p) * r, 0, cos(p) * r], { E: false }); } // prettier-ignore
       if (up > 0.2) g.ink('plain', 0x51683a).tube([[0, c, 0, 0.012], [0, -up - 0.1, 0, 0.012]], 3); // prettier-ignore
     });
@@ -229,6 +231,7 @@ export function lotusPatch(g, seed = 1, pink = 0xe58aa8) {
   for (let i = 0; i < 2; i++) {
     const a = d() * 2 * PI, R = 0.8 * d(), y = 0.35 + 0.35 * d(), open = d(); // prettier-ignore
     g.at(cos(a) * R, 0, sin(a) * R, d() * 360, 1, (g) => {
+      if (!g.fine) { const w = open < 0.45 ? 0.05 : 0.13; g.ink('plain', pink, { age: 0 }); for (const [x, z] of [[w, 0], [0, w]]) g.tri([0, y, 0], [x, y + 0.14, z], [-x, y + 0.14, -z], { E: false }).tri([0, y, 0], [-x, y + 0.14, -z], [x, y + 0.14, z], { E: false }); return; } // prettier-ignore
       g.ink('plain', 0x51683a).tube([[0, -0.1, 0, 0.013], [0.02, y, 0, 0.011]], 3); // prettier-ignore
       g.ink('plain', pink, { age: 0 });
       if (open < 0.45) g.round([[0.015, y], [0.05, y + 0.04], [0.055, y + 0.08], [0.02, y + 0.15], [0, y + 0.17]], 7); // prettier-ignore
