@@ -28,6 +28,7 @@ import { O, home, leaving, toCountry } from './land/frame.js';
 import { away } from './shade/low.js';
 import { BLEND, GRID, OLD, flat, within } from './border.js';
 import { HALF, around, begin, country, own, past, wanted } from './country.js';
+import { turns } from './turns.js';
 import { follow as horizon, leave, off as frameOff, KEEP as FARKEEP } from './horizon.js';
 import { cut as cuttings } from './shade/cut.js';
 const { Vector2: V2, Vector3: V3, Vector4: V4, Matrix4: M4 } = THREE;
@@ -1261,6 +1262,7 @@ let opening = null;
 const facing = new V3();
 // Where a jump ends it is those within CLOSE of the feet: there everything else follows at once
 const CLOSE = 600;
+let landedAt = -1e9;
 let landing = null; // the place in the scene, as long as the screen of a jump stands
 function soon(k) {
   if (landing) {
@@ -1337,6 +1339,7 @@ export function stream(eye, focus) {
   want.sort((a, b) => a[0] - b[0]);
   landing = Q.landing ? { x: px, z: pz } : null;
   hooks.landing = !!landing;
+  if (landing) landedAt = performance.now();
   stat.want = want.length;
   stat.first = Math.max(stat.first, want.length + files.size); // some may be under way since before the first turn (fetchAhead)
   if (landing) {
@@ -1487,7 +1490,10 @@ function hand() {
   return w || workers.length >= crew() ? w : another();
 }
 function another() {
-  const w = new Worker(new URL('js/worker.js', document.baseURI), { type: 'module' });
+  const w = new Worker(new URL('js/worker.js', document.baseURI), {
+    type: 'module',
+    name: Q.slim ? 'squares, phone' : 'squares',
+  });
   w.onmessage = onTile;
   w.onerror = (e) => console.error('worker', e.message);
   workers.push(w);
@@ -2101,6 +2107,9 @@ export async function init(canvas, small, listed) {
       await new Promise((r) => setTimeout(r, 1500));
     }
   unbind(renderer.getContext());
+  turns.on = Q.slim;
+  // for a while after a jump the squares and the land round the feet come before the rails, the roadside and the people's clothes
+  turns.first = () => performance.now() - landedAt < 15000 && (workers.some((w) => w.k || w.tiles?.size) || !!land.busy?.());
   renderer.autoClear = false;
   renderer.info.autoReset = false;
   renderer.sortObjects = true;

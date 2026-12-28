@@ -10,6 +10,7 @@
 // The surveyed heights stand 20 m apart. Between them they are joined by a smooth curve, and what a grid cannot know is added by
 // rule: banks along the outline of every river, level paddies with bunds, gullies in the hills, and cliffs made upright again.
 import * as files from './sources.js';
+import { scrap } from '../row.js';
 import { hash, noise, clamp, smooth, mix } from './noise.js';
 import { field, bund } from './fields.js';
 import { level, dry, touched, soil, covers, reliefs, flow } from '../th/pads.js';
@@ -130,6 +131,7 @@ function make(A, B, raw) {
   const p = new Float32Array(P * P),
     h = raw.nh === Q ? raw.h : finer(raw.h);
   for (let j = 0; j <= T; j++) p.set(h.subarray(j * Q, j * Q + Q), (j + 1) * P + 1);
+  if (raw.fresh || h !== raw.h) scrap(h);
   if (raw.s && raw.t && raw.w) shades(p, raw);
   if (raw.s) lowland(p, raw);
   if (raw.k) tidal(p, raw, A, B);
@@ -164,6 +166,7 @@ function make(A, B, raw) {
   t.rock = t.round ? null : cliffs(t);
   if (raw.s && raw.k) behind(t);
   if (raw.s) t.s = squared(raw.s, raw.ns, t.sUnit);
+  if (raw.fresh) scrap(raw.s);
   return t;
 }
 // Seen from space a pale slope behind a beach is sand as well, and bare sand climbed the hill, fifteen metres high. The sea throws it no higher than
@@ -317,7 +320,7 @@ function tidal(p, { k, nk }, A, B) {
         v = Math.min(nk - 1, Math.floor((j / T) * nk));
       if (k[v * nk + u] === 11) any = share[j * n + i] = 1;
     }
-  if (!any) return;
+  if (!any) return scrap(share);
   // evened out over some sixty metres, along and across
   const row = new Float32Array(n);
   for (const [a, b] of [
@@ -343,6 +346,7 @@ function tidal(p, { k, nk }, A, B) {
         mud = 0.35 + 0.3 * noise(E / 70, N / 70, 45) + 0.03 * h;
       p[c] = mix(h, Math.min(h, mud), smooth(0.15, 0.6, m) * smooth(24, 15, h));
     }
+  scrap(share);
 }
 // Ten metres to a dot are too coarse for a beach: a strip of sand counts as grass or as water there. Along the open sea, where the land comes down
 // gently and nothing else is known to stand (mangrove, rock, woods), the last steps to the water are sand
@@ -425,6 +429,7 @@ function shares(t) {
           (255 * (sum[(v + x) * 4 + b] + sum[(v + y) * 4 + b] + sum[(w + x) * 4 + b] + sum[(w + y) * 4 + b])) / (4 * most);
     }
   }
+  scrap(sum);
   return o;
 }
 // whatever the cover says: ground that rises more than a metre in a metre is a wall of rock, and so is what lies right beside it
@@ -896,7 +901,7 @@ function towns({ h, k, nk, s, ns, w, sUnit }) {
           if (m === 6 || m === 25 || m === 26) a[c] += 1 / (q * q);
         }
     }
-  if (!sea || !land) return null;
+  if (!sea || !land) return (scrap(a), null);
   // three times a mean of five along the rows and along the columns: a hill of weights that begins at nothing, 470 m from its top
   let from = a;
   for (const step of [1, 1, 1, WIDE, WIDE, WIDE]) {
@@ -912,6 +917,7 @@ function towns({ h, k, nk, s, ns, w, sUnit }) {
       if (c + 2 * o < n) sum = f(sum + from[c + 2 * o] / 5);
       to[c] = sum;
     }
+    scrap(from);
     from = to;
   }
   return from;

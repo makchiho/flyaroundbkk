@@ -2,6 +2,7 @@
 // no three.js, no page, so the page, its workers and Node read them alike. Nothing is kept here; whoever asks keeps what it gets.
 // All grids run from the south-west corner eastwards, row after row to the north. Pictures are the exception: north is up.
 import { grab, table, again } from '../data.js';
+import { scrap } from '../row.js';
 
 export const TILE = 20000, // metres: a land tile A, B
   WIDE = 80000, // a wide square a, b = floor(A / 4), floor(B / 4)
@@ -75,6 +76,7 @@ export function heights(T, n = 513) {
       }
     };
   for (let r = 0; r < m; r++) for (let c = 0; c < m; c++) o[2 * r * n + 2 * c] = h[r * m + c];
+  scrap(h);
   for (let c = 0; c < n; c += 2) curve(c, n);
   for (let r = 0; r < n; r++) curve(r * n, 1);
   if (T.e) for (let i = 0; i < o.length; i++) if (T.e[i]) o[i] += 8 * (T.e[i] & 1 ? -((T.e[i] + 1) >> 1) : T.e[i] >> 1);
@@ -207,6 +209,7 @@ export function shore(T, { n = 2048, x = 0, y = 0, size = TILE, nodes = false } 
       out[q] = (wet ? s : -s) * 10;
     }
   }
+  [near, inside, px, py, d].forEach(scrap);
   return out;
 }
 

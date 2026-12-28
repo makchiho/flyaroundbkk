@@ -4,6 +4,7 @@ import * as made from './made.js';
 import * as files from './files.js';
 import { raise, raiseWide } from './hills.js';
 import { again } from '../data.js';
+import { scrap } from '../row.js';
 const SIDE = 20000,
   WEST = -25500,
   SOUTH = -30000;
@@ -25,6 +26,13 @@ export const index = () =>
 const metres = (h) => {
   const o = new Float32Array(h.length);
   for (let i = 0; i < h.length; i++) o[i] = files.BASE + files.UNIT * h[i];
+  scrap(h);
+  return o;
+};
+// What has been taken from a file is worked out into arrays of its own, and the file's go at once. Left to the browser, a tile's leftovers were a
+// hundred megabytes in every worker that asks for the land
+const used = (T, o) => {
+  for (const k in T) if (ArrayBuffer.isView(T[k])) scrap(T[k]);
   return o;
 };
 // The same for the wide sheets, which stay as whole numbers, half the memory: metres are made where they are read, wrap() in height.js
@@ -40,10 +48,11 @@ export async function land(A, B) {
   const w = files.water(T),
     k = files.cover(T),
     ns = 2049;
-  return {
+  return used(T, {
     ...{ h: await raise(metres(files.heights(T, 1025)), 1025, A, B), nh: 1025, w: metres(w.level), t: w.kind },
     ...{ k, nk: Math.sqrt(k.length), s: files.shore(T, { n: ns, nodes: true }), ns, sUnit: 0.1 },
-  };
+    fresh: true, // nobody else has these arrays
+  });
 }
 /** only the heights, 513 x 513, as whole numbers like the wide sheets: { h, base, unit } */
 export async function heights(A, B) {
@@ -51,7 +60,7 @@ export async function heights(A, B) {
   if (!i) return Promise.resolve(made.heights(A, B)).then((h) => h && { h, base: 0, unit: 1 });
   if (!i.has.has(key(A, B))) return null;
   const T = await files.tile(A, B);
-  return T && coarse(await raise(files.heights(T, 513), 513, A, B, 1 / files.UNIT));
+  return T && used(T, coarse(await raise(files.heights(T, 513), 513, A, B, 1 / files.UNIT)));
 }
 // Whole country and squares of 80 km: { e, n, step, w (posts in a row), h }
 let whole = null;
@@ -66,6 +75,7 @@ export async function far() {
     h = files.heights(T),
     k = T.k ? files.cover(T) : null;
   // asked for once (js/land/height.js keeps it): only T.c is wanted again, for the picture
+  used(T);
   T.h = T.k = T.d = T.s = null;
   return {
     ...shores,
@@ -88,12 +98,12 @@ export async function mid(a, b) {
   const T = await files.wide(a, b);
   if (!T) return null;
   const k = T.k ? files.cover(T) : null;
-  return {
+  return used(T, {
     ...{ e: WEST + a * 80000, n: SOUTH + b * 80000, step: 156.25, w: 513 },
     ...coarse(await raiseWide(files.heights(T, 513), 513, a, b, 1 / files.UNIT)),
     k,
     nk: k ? Math.sqrt(k.length) : 0,
-  };
+  });
 }
 export const picture = async (A, B) => {
   const i = await index();
