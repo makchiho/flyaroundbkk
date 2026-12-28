@@ -846,7 +846,9 @@ export class Signs {
   upload() {
     if (!this.stale) return;
     this.stale = false;
+    // (dispose: else the card keeps the lists of before as well)
     const inst = (g, rows, names, step) => {
+      g.dispose();
       const a = new Float32Array(rows.flat()),
         b = new THREE.InstancedInterleavedBuffer(a, step);
       names.forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(b, 4, i * 4)));
@@ -859,6 +861,7 @@ export class Signs {
     if (this.points.length) {
       const a = new Float32Array(this.points.flat()),
         b = new THREE.InterleavedBuffer(a, 10);
+      this.pg.dispose();
       this.pg = new THREE.BufferGeometry();
       this.pg.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0));
       this.pg.setAttribute('aL', new THREE.InterleavedBufferAttribute(b, 3, 3));
