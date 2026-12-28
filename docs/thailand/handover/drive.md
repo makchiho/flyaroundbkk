@@ -300,6 +300,10 @@ js/engine.js: `early` of a cell, five lines (pose(), the shadow of a deck, where
 - Models: those for afar are there with the first picture, the better ones and the ten rare kinds after it (`unseen()` in js/traffic/fleet.js), so are the figures
   of the crowd (js/mod/people.js)
 
+- 28 December, by `walk` while `drive` rests: the garbage of js/traffic.js, sim.js, net.js, fleet.js, river.js and about.js (docs/thailand/fast/walk.md, "The traffic's garbage"). For whoever changes them: a new field of a
+  car, way or lane belongs into its constructor (`mould()` then sees to it), lists like `all`, `hot`, `near` are counted and not emptied, `meets` and `zebra` take and give their decimals in `walks` and `ask`.
+  `tools/dev/drive/same-pictures.mjs` says whether what is drawn is still the same, `ms-sim.mjs` whether the drive is.
+
 ## The next steps
 1. Somebody holds the keys on a real computer with sound: weight, camera, engines, frame time
 2. Wheel arches from near
