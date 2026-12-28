@@ -19,7 +19,7 @@ export const place = {
   pads: [
     // the land has no tunnels: under the rock of index.js it goes down below the sea, and a strip before it as well, for the map's own cliff stands
     // further out. (That also takes away a pond on the hill, for which the picture from space held the shade of the cliff)
-    { poly: FOOT, y: -5.4, soft: 9, cap: true, soil: 8 },
+    { poly: FOOT, y: -4.4, soft: 9, cap: true, soil: 8 },
     { poly: BEACH, y: 1.3, soft: 9, soil: 8 },
   ], // prettier-ignore
   clear: [{ poly: [[-130, 20], [-100, -50], [-40, -120], [40, -100], [90, 0], [60, 70], [-60, 70]] }], // prettier-ignore

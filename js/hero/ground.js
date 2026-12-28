@@ -9,6 +9,7 @@
 //   sides                     the side streets: { w, pts }
 //   signalPhase(i, t)         { state: 0 red 1 amber 2 green, left: seconds } for approach group i (junction * 2 + axis)
 //   lampUniforms              { tLamp, uLampAt } for the LAMPLIGHT snippet of shade/ground.js
+import { openRail } from './open-rail.js';
 import STAIRS from './stairs.js';
 import { grab } from '../data.js';
 import * as THREE from 'three';
@@ -78,6 +79,7 @@ export const ready = (
       for (let i = 0; i < a.length; i += 4)
         o.push({ x: a[i] / 20, y: a[i + 1] / 20, a: (a[i + 2] * Math.PI) / 180, v: a[i + 3] });
     }
+    D.rail = D.rail.flatMap((l) => openRail(l, D.props.shelter || []));
     // parked cars: x, y, heading; one in five is a pickup
     for (let i = 0; i < (D.bays || []).length; i += 3) {
       const k = (Math.imul(D.bays[i] ^ (D.bays[i + 1] << 9), 2654435761) >>> 16) % 64;

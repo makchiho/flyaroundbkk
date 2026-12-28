@@ -290,7 +290,9 @@ export const stand = () => {
   body.seat = null;
   // from an edge one gets up backwards
   const far = s?.brink ? -0.25 : 0.55;
-  if (s) put(s.x + Math.sin(s.yaw) * far, s.z - Math.cos(s.yaw) * far, s.yaw, body.y + (s.brink ? s.high : 0));
+  if (s?.out)
+    put(...s.out); // a seat that moves says itself where one gets off: [x, z, yaw, y]
+  else if (s) put(s.x + Math.sin(s.yaw) * far, s.z - Math.cos(s.yaw) * far, s.yaw, body.y + (s.brink ? s.high : 0));
   else to('foot');
 };
 // One step. i: { move: [right, forward], run, jump }, yaw and pitch: where the camera looks. Tells what happened as a list of names.

@@ -75,7 +75,7 @@ export const W = {
     if (s.point) point(s, p);
     // while its place is still being built, what lies on top there is a roof at best
     if (s.kind === 'roof' && !s.floor) s.y = s.point ? undefined : above(s);
-    if (s.deck !== undefined && hypot(s.E - me.E, s.N - me.N) < 25) deck(s);
+    if (s.deck !== undefined && hypot(s.E - me.E, s.N - me.N) < 90) deck(s);
     return s;
   },
   path(names, ride, f) {
@@ -160,6 +160,8 @@ function point(s, p) {
   const [place, id] = s.point.split('/'),
     o = standing.get(place),
     q = o?.rows.points.find((q) => q.id === id);
+  // 'place/@4.5': here, on whatever floor lies 4.5 m over the zero of that place
+  if (o && !o.rough && id[0] === '@') return void ((s.deck = o.y0 + +id.slice(1)), (s.point = null));
   // from afar it stands as a rough one, on coarser land: a height taken from that is metres out
   if (!q || o.rough) return;
   const [E, N] = toCountry(...o.toScene(q.x, q.z));
@@ -177,6 +179,7 @@ function deck(s) {
   if (!solid.ready(x, z)) return;
   const y = solid.ground(x, z, s.deck + 2, G).y;
   if (y > bare(s.E, s.N) + 0.5) ((s.y = y), (s.floor = true), (s.deck = undefined));
+  else if (abs(y - s.deck) < 1) s.deck = undefined; // the land itself bears it
 }
 let pin = null,
   sun = null,
@@ -214,6 +217,8 @@ function sense(dt) {
   if (mode === 'fly') {
     const S = bird.state;
     [me.E, me.N] = toCountry(S.p.x, S.p.z);
+    me.y = S.p.y;
+    me.floor = undefined;
     me.up = S.p.y - solid.bare(S.p.x, S.p.z);
     me.yaw = -S.yaw;
     me.v = S.mode === 'perch' ? 0 : S.v;
@@ -223,6 +228,8 @@ function sense(dt) {
   } else {
     const p = play.me;
     [me.E, me.N] = toCountry(p.x, p.z);
+    me.y = p.y;
+    me.floor = mode === 'foot' && p.y > bare(me.E, me.N) + 2 ? p.y : undefined; // on a floor over the land: to it one comes back
     me.up = p.y - high(me.E, me.N, p.y + 0.5);
     me.yaw = p.yaw;
     me.v = hypot(p.vx, p.vz);
@@ -318,7 +325,9 @@ function move(to, o = {}) {
   };
   // the game looks for the nearest pavement; in a scene one stands just where one should, as soon as there is ground
   pin = id ? null : { E: p.E, N: p.N, yaw, t: 0, kind: p.kind, y: p.y, of: p.on ?? p };
-  if (pin && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))
+  // where a floor is still to be found one waits for it (see below), or one would stand under it
+  const open = pin && (pin.of.point || pin.of.deck !== undefined);
+  if (pin && !open && solid.ready(x, z) && (p.y === undefined ? p.kind !== 'roof' : stands(x, z)))
     ((how.y = p.y ?? high(p.E, p.N)), (pin = null));
   // across the country the frames have to come along first
   if (far > 2500 && play.jump) {
@@ -759,13 +768,15 @@ const LOOSE = {
     m.stand = { y };
     const t = (m.t = (m.t ?? 0) + m.v * 0.011),
       hop = abs(sin(t * 1.7)) * (m.led ? 1.1 + 1.6 * sin(t * 0.6) ** 2 : 0.4),
-      [x, z] = toScene(m.E, m.N);
+      // from one side of the lane to the other, or whoever rides behind it hides it from the eye
+      aside = m.led ? 2.1 * sin(t * 0.75) : 0,
+      [x, z] = toScene(m.E + aside * cos(m.yaw), m.N - aside * sin(m.yaw));
     things.wear('hat', {
       x,
       y: y + 0.22 + hop + (m.lift ?? 0),
       z,
       turn: [t * 3.1, PI - m.yaw, 0.5 + 0.7 * sin(t * 0.9)],
-      size: m.led ? 2 : 1.25,
+      size: m.led ? 3 : 1.25, // it has to be seen from a motorbike behind it
     });
   },
 };
@@ -900,7 +911,7 @@ const eyeOf = {
     if (!P[name]) return null;
     const p = W.at(name),
       [x, z] = toScene(p.E, p.N);
-    return { ...p, y: p.kind !== 'roof' ? dry(p.E, p.N) : p.floor ? p.y : solid.ground(x, z, 400, G).y };
+    return { ...p, y: p.floor ? p.y : p.kind !== 'roof' ? dry(p.E, p.N) : solid.ground(x, z, 400, G).y };
   },
   /** the middle of the cloth of the shadow theatre, and which way it faces */
   cloth() {
@@ -1118,7 +1129,7 @@ function spoken(line, how, n) {
       a = actors.get(who);
     // who sits down in the middle of a talk stays down
     if (seat && a) ((a.sits = p.seat = seat), (a.pose = o.act), a.api.act(act));
-    if (o.act === 'stand' && a?.sits) ((a.sits = p.seat = 0), (a.pose = 'stand'), a.api.act('stand'));
+    if (o.act === 'stand' && a?.pose) ((a.sits = p.seat = 0), (a.pose = 'stand'), a.api.act('stand'));
   }
   if (o.walk && how === 'scene') sends(o.walk);
   // who is looked at: the one named, else whoever spoke before, else the player
@@ -1254,6 +1265,7 @@ export function read(dt) {
   }
   if (pin) {
     // its place may only now have got its floor
+    if (pin.of.deck !== undefined) deck(pin.of);
     if (pin.of.floor) pin.y = pin.of.y;
     const [x, z] = toScene(pin.E, pin.N);
     // from the map one is on foot only a moment later; and in a scene nobody walks off, so that it waits for slow ground longer
@@ -1261,7 +1273,7 @@ export function read(dt) {
     else if (play.mode !== 'foot');
     else if (
       solid.ready(x, z) &&
-      !(pin.of.point && pin.t < 20) &&
+      !((pin.of.point || pin.of.deck !== undefined) && pin.t < 20) &&
       (pin.y === undefined ? pin.kind !== 'roof' || above(pin) !== undefined : stands(x, z))
     ) {
       const { E, N, yaw } = pin,
@@ -1451,6 +1463,9 @@ export function clear() {
   named = null;
   if (W.stage) scene(null);
 }
+/** The day of a feast, on any day (js/th/lanna/evening.js): it stays until one leaves the town, sleeps or begins another story */
+W.feast = (id) =>
+  import('../../th/lanna/evening.js').then((e) => e.go(id, { quiet: true })).catch((e) => console.error('feast', id, e.message));
 /** Steps that change how one gets about: down from the saddle, up into the air */
 export function ease(run, dt) {
   const s = run.step_;
@@ -1467,7 +1482,7 @@ export function ease(run, dt) {
   if (load) lug(load);
   else lug(...(s.lies ?? s.spec?.lies ?? [null]));
   raise(s.you === 'lamp' || s.spec?.you?.[3] === 'lamp');
-  walk.manner.down = (W.stage && play.mode === 'foot' && DOWN[s.spec?.you?.[3]]) || null;
+  walk.manner.down = (W.stage && play.mode === 'foot' && DOWN[(s.spec ?? s.scene)?.you?.[3]]) || null;
   // nobody leans over the pan while something is cooked
   if ((s.do === 'cook') !== cooking && !W.stage) {
     cooking = s.do === 'cook';

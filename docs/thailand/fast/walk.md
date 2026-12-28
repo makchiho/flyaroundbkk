@@ -18,7 +18,7 @@ The milliseconds of this machine waver by a third from one hour to the next: com
 
 By part, Siam / Yaowarat / market / village: animals 2.5 / 2.2 / 1.9 / 1.4 (flocks.js `race` and `chase` alone 0.6), traffic 1.9 / 2.4 / 2.1 / - (`update` in js/traffic.js leaves
 1.3 MB a picture behind), E.stream 0.9 / 1.1 / 1.1 / 0.5 (`warm` 0.4), everything of play/ 0.8 / 0.9 / 0.8 / 0.5, of which the player's figure 0.5; people 0.5 / 1.0, folk 0.4 / 0.8,
-transit 0.35, rail 0.34. Walker and camera together are 0.02 ms.
+transit 0.35, rail 0.34. Walker and camera together are 0.02 ms in the test course of feel.mjs.
 
 ## Done
 
