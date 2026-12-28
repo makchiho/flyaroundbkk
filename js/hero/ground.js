@@ -51,6 +51,12 @@ const open = (a, k = 1 / 20) => {
   for (let i = 0; i < a.length; i += 2) o[i / 2] = [(x += a[i]) * k, (y += a[i + 1]) * k];
   return o;
 };
+// Things of the survey that leave no way through where people walk: kind, where it stands and where it goes, plan metres. tools/dev/hero/pockets.cjs finds them
+const MOVED = [
+  // the signal at the corner of Henri Dunant Road stood between a pillar of the Skytrain and the railing at the kerb. Behind the pillar nobody
+  // walks into it, and its arm still reaches over the road
+  ['signal', 537.65, 71.85, 537.15, 74.4],
+];
 export const ready = (
   CITY.siam
     ? grab(new URL('data/hero-ground.json', document.baseURI)).then((r) => (r.ok ? r.json() : null))
@@ -78,6 +84,10 @@ export const ready = (
         o = (D.props[k] = []);
       for (let i = 0; i < a.length; i += 4)
         o.push({ x: a[i] / 20, y: a[i + 1] / 20, a: (a[i + 2] * Math.PI) / 180, v: a[i + 3] });
+    }
+    for (const [k, x, y, u, v] of MOVED) {
+      const p = D.props[k]?.find((p) => Math.hypot(p.x - x, p.y - y) < 0.3);
+      if (p) ((p.x = u), (p.y = v));
     }
     D.rail = D.rail.flatMap((l) => openRail(l, D.props.shelter || []));
     // parked cars: x, y, heading; one in five is a pickup

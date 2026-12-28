@@ -41,8 +41,8 @@ models and signs they share take 2 MB. A difference between two pages taken at t
 
 As the scene leaves Bangkok's frame, before the new land is fetched, `Kit.fall()` takes down the nine blocks, Silom, Asok and the Elephant Building; the Skytrain of the district and
 the landmarks go with them (js/hero/index.js, js/hero/rail.js, js/lm/index.js, js/main.js). On return the same work builds them, nearest first, under the map. Siam to Mae Hong
-Son and back, 28 December, buffers on the card: 263 -> 132 MB away; page 345 -> 299. Five journeys: 113, 127, 126, 127 MB away, no growth. The way back takes as long as before (18 s
-here, 12 the second time), and all within 2.5 km stands when the map goes down.
+Son and back, 28 December, buffers on the card: 263 -> 132 MB away; page 345 -> 299. Five journeys: 113, 127, 126, 127 MB away, no growth. The map goes down
+when the blocks within 520 m stand, the others follow (numbers of the way back: docs/thailand/fast/hero.md, tool: `back.cjs`).
 
 - What a block gives to something all share has to go through its kit (`k.site()`, signs, `k.prop()`), or it is there twice. Counters of a file start anew with the block: `twice.cjs` finds them.
 - Still there: Lumphini (some 14 MB), Wat Pho's distant shape (4), the ground of the district (some 6), Yaowarat, the river and the old town if one has been there.
