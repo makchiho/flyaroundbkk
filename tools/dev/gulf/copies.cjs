@@ -33,7 +33,8 @@ const [, , url, ...ids] = process.argv;
       for (const g of P.pool.pages) {
         for (const e of [...g.near, ...g.far.map((f) => Object.assign(Object.create(f), { isFar: 1 }))]) {
           if (e.set) {
-            const c = e.set, k = c.count?.[e.level] || 0; if (!k || !F.intersectsBox(c.box)) continue;
+            const c = e.set, k = (c.seen ?? c.count)?.[e.level] || 0; // seen: only those in the picture, see pool.js
+             if (!k || !F.intersectsBox(c.box)) continue;
             let seen = 0;
             for (let i = 0; i < k; i++) { const q = L[c.first * 3 + e.level * c.n + i] * N; sp.center.set(W[q], W[q + 1], W[q + 2]); sp.radius = c.span * Math.max(W[q + 4], W[q + 5], W[q + 6]); if (F.intersectsSphere(sp)) seen++; }
             rows.push([c.name + ' L' + e.level, (e.count / 3) * k, (e.count / 3) * seen]);

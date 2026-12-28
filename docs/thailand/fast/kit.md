@@ -68,7 +68,15 @@ Tiger Cave (1,440 m2), most of Phimai and Phanom Rung; by hand in the files of N
 | Sukhothai, Mahathat | 788,000 | 282,000 | 124,000 | 24,000 | 27,000 |
 | Mae Klong | 1,480,000 | 274,000 | 333,000 | 118,000 | 105,000 |
 
-## Dearest at the arrivals, all round, on a phone (`census.mjs --phone --arrival`), 160 places, 13.5 M
-Shapes of the kit: images of the Buddha 1,217,000 (30 places), halls 697,000 (23), stalls 573,000 (32), roofs 357,000 (22), houses on stilts 253,000 (10), singhas 194,000 (8), pots 183,000 (38), boats 163,000 (34).
-Shapes of the regions: ayutthaya/worn.js 707,000 (7), karst.js 619,000 (13), erawan-falls/rock.js 373,000 (9), phanom-rung/khmer.js 349,000 (2), andaman.js 315,000 (20), market/goods.js 279,000 (13),
-market/stalls.js 201,000 (21), phu-kradueng/low.js 199,000 (5), pha-sorn-kaew 187,000 (1), hin-sam-wan 186,000 (1), bo-sang/umbrella.js 167,000 (1), sakae-krang/raft.js 166,000 (7).
+## Dearest at the arrivals, all round, on a phone (`census.mjs --phone --arrival`), 160 places, 13.3 M
+Shapes of the kit: images of the Buddha 1,182,000 (30 places), halls 697,000 (23), stalls 540,000 (32), roofs 357,000 (22), houses on stilts 253,000 (10), singhas 194,000 (8), pots 177,000 (38), boats 164,000 (34).
+Shapes of the regions: ayutthaya/worn.js 707,000 (7), karst.js 619,000 (13), erawan-falls/rock.js 373,000 (9), phanom-rung/khmer.js 349,000 (2), andaman.js 314,000 (20), market/goods.js 261,000 (13),
+phu-kradueng/low.js 199,000 (5), pha-sorn-kaew 187,000 (1), hin-sam-wan 186,000 (1).
+
+Limestone (karst.js) looks dear in this list only because it is in 13 places: about 4,000 triangles for 48 m of cliff, 48,000 on average all round a place. Looked at, left alone.
+
+### Heaviest single parts there (finer level, phone), for whoever owns them
+Tiger Cave pagoda 81,000 (17 chedis, seen so up to 231 m) - Phanom Rung first bridge 73,000 - Phu Kradueng pine 72,000 -
+Ko Panyee lanes 69,000 (55,000 of them round posts, andaman.js:231) - Golden Triangle kiosks 67,000 - Phuket Old Town north 7 59,000 - Cabbage Hill cut 57,000 - Hin Sam Wan rock 1.3 and 1.4 57,000 each -
+Phumin hall 55,000 - Phanan Choeng gates 54,000 - Phra Singh library 54,000 - Chiang Mai Gate market 53,000.
+`node tools/dev/kit/who.mjs PLACE 'PART' [LEVEL]` says which lines draw them.

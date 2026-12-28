@@ -32,7 +32,7 @@ Read js/th/README.md first: it is the contract with everybody who models a place
 - `node tools/test/kit.mjs` (vocabulary at all levels), `node tools/test/place.mjs [NAME]` (a place stands, moves, goes, and what it costs; without a name also the loader, after `node tools/places.mjs`; then `git checkout js/th/list.js`).
 - `node tools/dev/kit/glsl.mjs [--win] [--skin]`: compiles the shaders with glslangValidator. Run it after every change to shade.js.
 - `tools/dev/kit/bench.mjs` keeps a viewer page open, so that a picture takes seconds; `light.mjs` lays out the materials of `js/th/stuff` by distance and light.
-- For speed: docs/thailand/fast/kit.md. `tools/dev/kit/census.mjs [--phone]` (triangles by shape), `same.mjs --was=OTHER/` (is every model the same as before, and both times), `coplanar.mjs` (two floors at one height).
+- For speed: docs/thailand/fast/kit.md. `tools/dev/kit/census.mjs [--phone]` (triangles by shape), `same.mjs --was=OTHER/` (is every model the same as before, and both times), `coplanar.mjs` (two floors at one height), `who.mjs PLACE PART` (which lines draw a part).
 - Floors at one height that are left (coplanar.mjs): small ones only; at Mae Klong the gravel rises over the sleepers on purpose, worn ways of js/th/lanna/wear.js cross one another.
 - Copies outside the picture are not drawn: `see()` in place.js, `insight.cjs` proves it in the game. Whoever moves a copy by other ways than `set(i, row)` must set `c.seen = null`.
 - `tools/dev/kit/`: also `reliefs.mjs` (reliefs as lit tiles), `cover.mjs`, `smith.mjs` (cost in the worker), `winding.mjs`, `flesh.mjs`.
