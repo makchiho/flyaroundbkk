@@ -7,6 +7,7 @@ export const FIRST = {
   10: 'yaowarat',
   14: 'wat-mahathat',
   16: 'lopburi',
+  21: 'ko-samet',
   30: 'phimai',
   31: 'phanom-rung',
   41: 'red-lotus',
