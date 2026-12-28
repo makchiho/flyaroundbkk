@@ -255,6 +255,8 @@ export const KINDS = [
   K('lotBoard', 260, 50),
   // the cabinet of the telephone on a pavement (walks.js)
   K('telBox', 300, 70),
+  K('festoonOut', 300, 0, { wide: 3 }),
+  K('tentOut', 560, 120),
 ];
 // Things with `hours` (hours.js): each comes and goes some minutes earlier or later than its like
 export const LATE = 0.6; // hours between the first and the last

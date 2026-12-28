@@ -211,7 +211,7 @@ function details(k, p, body, bar) {
           for (let j0 = 0; j0 < n; j0 += 12) {
             const j1 = Math.min(n, j0 + 12),
               [x, y] = bays[bays.length >> 1];
-            k.sys.field.site({
+            k.site({
               x,
               y,
               h: y0 + ((j0 + j1) / 2) * f,
@@ -236,7 +236,7 @@ function details(k, p, body, bar) {
       n = 48,
       f = 163 / n;
     for (let j = 0; j < n; j += 12)
-      k.sys.field.site({
+      k.site({
         x,
         y,
         h: 50 + (j + 6) * f,

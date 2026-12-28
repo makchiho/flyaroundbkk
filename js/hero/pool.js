@@ -102,7 +102,14 @@ export class Field {
   // counter-clockwise from east; its z axis then points to the right of that, which is out of a wall drawn counter-clockwise.
   // n: [east, north] of a wall's face, so walls that look away are skipped; slack: how far the eye may be behind that face
   site({ x, y, h, r, n = null, slack = 1, make, range = 0 }) {
-    this.sites.push({ x, y: h, z: -y, r, n, slack, make, rows: null, range });
+    const s = { x, y: h, z: -y, r, n, slack, make, rows: null, range };
+    this.sites.push(s);
+    this.at = null;
+    return s;
+  }
+  // those in the set go
+  clear(set) {
+    this.sites = this.sites.filter((s) => !set.has(s));
     this.at = null;
   }
   fill(s) {

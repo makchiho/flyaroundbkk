@@ -2,7 +2,7 @@
 // the others have a platform on either side of the tracks.
 // Local frame: u along the line from the middle, v to the left, h above the street.
 import { Vector4 } from 'three';
-import { Shape, show, uniforms, slot, time } from './shape.js';
+import { Shape, show, uniforms, slot, still, time } from './shape.js';
 import { K } from './shade.js';
 import { UV } from './sheet.js';
 import { stops, footings, shaft, DEEP, CONCRETE, PALE, STEEL } from './viaduct.js';
@@ -1431,7 +1431,7 @@ export function build(street) {
         fine = show(B.fine, { shadow: false });
       tris.big += big.tris;
       tris.fine += fine.tris;
-      parts.push({ S, fine });
+      parts.push({ S, fine, big });
     });
   }
   return jobs;
@@ -1447,6 +1447,11 @@ export const glow = () =>
       }
     return L;
   });
+export function fall() {
+  for (const { fine, big } of parts.splice(0)) (fine.fall(), big.fall());
+  edges.length = tris.big = tris.fine = 0;
+  still();
+}
 export function update(eye, range) {
   for (const { S, fine } of parts) fine.visible = Math.hypot(S.x - eye.x, eye.y - 15, S.y + eye.z) < S.half + range;
 }

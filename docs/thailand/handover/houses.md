@@ -105,6 +105,9 @@ Tests: `tools/test/houses.mjs` (types of a real tile), `near.mjs` (geometry, cos
 - The map calls every large plain outline a shed (kind 5). `typify()` in rules.js decides by size, street and neighbours: under 400 m2 a row, a house or a garage; to 1500 m2 (and most larger ones right by a street) `S5.FRONT`: rendered front, sign band, glass, roller doors with a canopy, iron only at the sides; the rest halls, lower than the map says. `o.H` may be lowered (`o.low`), which is written back into the cell. Homes over 21 m long become rows or flats.
 - Out in the country a wall over 12 m within 9 m of a lane sells too. Any other wall over `REAR` (15 m) is a back with windows and doors; signs.js uses the same rule.
 - The front that counts as the main one, with real rooms behind it, is the longest by the street. Shops on both sides of a deep row share its depth.
+- `m.roll()` notes every roller door of a full square; roll.js lets the nearest three within 24 m go up or down for two seconds when a square is built
+  anew at another hour. If one closes, the new square waits until it is down (`held` in near.js). Squares go stale each at its own threshold, so
+  that a street does not shut at one stroke: about 76 builds from 18:00 to 23:00 in a small town on a phone, 5 to 8 ms each, 36 ms at most.
 - `m.keeper(x, z)` marks where somebody minds a shop; near.js puts the nearest three there through js/th/folk.
 - Never give `M.plain` a third and fourth number: they are the hub of a fan, and the thing starts to turn (that was the window frames hanging in the air).
 - At night halls are dark but for a lamp over the door. Measured: stretches of 100 m of street with two or more blank walls: Nan 0.4 -> 0.1 %, Korat 2.3 -> 0.3 %. "Blank" there means sheds of iron and sides without windows; it does not see a gable of iron beside a painted front.
