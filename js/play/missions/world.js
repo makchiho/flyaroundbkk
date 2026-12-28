@@ -1418,11 +1418,19 @@ export function painted(share) {
 }
 /** What a step has the player carry in both arms (`load`), or what lies there to be picked up (`lies`: [what, where]) */
 let burden = null;
+// at: a place, or [right, ahead, up, turned] of the place of the scene, for what is set into a wall there
 function lug(what, at) {
   walk.manner.lug = !!what && !at && play.mode === 'foot';
   if (burden && burden !== what) things.wear(burden, null);
   burden = what;
   if (!what) return;
+  if (Array.isArray(at)) {
+    const p = W.stage?.spec.at && W.at(W.stage.spec.at);
+    if (!p) return things.wear(what, null);
+    const [e, n] = side(p.yaw, at[0], at[1]),
+      [x, z] = toScene(p.E + e, p.N + n);
+    return things.wear(what, { x, y: high(p.E, p.N, p.y) + at[2], z, turn: [0, PI - p.yaw + (at[3] ?? 0) * RAD, 0], size: 1 });
+  }
   if (at) {
     const p = W.at(at),
       [x, z] = toScene(p.E, p.N);

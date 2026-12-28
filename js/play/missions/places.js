@@ -120,7 +120,7 @@ export default {
   'ayu-wall-mahathat': [3607.6, 67750.9, 'path', 84],
   'ayu-wall-rat': [3462.3, 67985.3, 'path', 83],
   'ayu-wall-thammikarat': [2914.7, 68026.8, 'path', 352],
-  'ayu-pier-water': [1633.9, 66262.7, 'water'],
+  'ayu-pier-water': [1300, 65868, 'water', 283],
   'ayu-chai-water': [953.4, 66162.2, 'water'],
   'ayu-chai-bank': [898, 66192, 'field', 268],
   'ayu-chai-wall': [777.5, 66238, 'path', 340],

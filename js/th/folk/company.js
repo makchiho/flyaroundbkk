@@ -359,7 +359,8 @@ export class Company {
     this.stopped = stop.length;
     for (const q of this.puts.values()) {
       const d = hypot(q.E - E, q.N - N);
-      if (!q.p && d < COME * (q.o.far ? 2.2 : 1) && minds.guests.size < 40) this.come(q);
+      // however full a temple is: whoever has a part in a story finds room
+      if (!q.p && d < COME * (q.o.far ? 2.2 : 1) && (minds.guests.size < 40 || q.id.startsWith('story'))) this.come(q);
       else if (q.p && d > GO * (q.o.far ? 2.2 : 1)) this.leave(q);
       const { p } = q;
       if (q.way) this.walk(q, dt);
