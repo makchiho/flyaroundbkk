@@ -42,6 +42,30 @@ export const LOADS = {
       for (let u = 0; u < M; u++) for (let v = 0; v < N; v++) g.quad(at(u, v), at(u, v + 1), at(u + 1, v + 1), at(u + 1, v), { two: true }); // prettier-ignore
     }
   },
+  /** not in a pickup: the paper lantern on the bow of a rowing boat, on a pole and to the left, or whoever sits before it would hide it. The light is drawn last */
+  candle(g) {
+    g.ink('teak', 0x4a3020).tube([[2.02, 0.2, 0, 0.02], [2.02, 1.4, 0, 0.016], [2.1, 1.52, -0.34, 0.012]], 6); // prettier-ignore
+    g.push().move(2.1, 1.1, -0.34);
+    g.ink('rope', 0x8a6a42).tube(
+      [
+        [0, 0.26, 0, 0.004],
+        [0, 0.42, 0, 0.004],
+      ],
+      4,
+    );
+    g.ink('teak', 0x5a3d26).round([[0.075, -0.02], [0.08, 0.01], [0, 0.01]], 12).round([[0.08, 0.25], [0.075, 0.28], [0, 0.29]], 12); // prettier-ignore
+    g.ink('lamp', 0xffb04c, { p: 1 }).round(
+      [
+        [0.075, 0.01],
+        [0.115, 0.08],
+        [0.12, 0.14],
+        [0.108, 0.2],
+        [0.075, 0.25],
+      ],
+      14,
+    );
+    g.pop();
+  },
   bowwave, // the last line on the last boat of Sai Buri
   cabbage(g) {
     heap(0.135, 5, (x, y, z, i) => {

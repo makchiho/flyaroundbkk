@@ -166,7 +166,7 @@ export default {
   'salong-yard': [-96354, 709341, 'road', 116], // js/th/mae-salong: before the tea house
   'salong-terrace': [-96313.6, 709341, 'field', 82],
   'kwan-pier': [-71285.3, 599437, 'shore', 270],
-  'kwan-water': [-71900, 599850, 'water'],
+  'kwan-water': [-71978, 599908, 'water'],
   'kwan-1': [-72060, 599970, 'water'],
   'kwan-2': [-72112, 600072, 'water'],
   'kwan-3': [-71988, 600052, 'water'],

@@ -134,7 +134,9 @@ export function build(P) {
   P.part('moored', { near: 120, far: 700 }, (g) => {
     for (const [x, z, t, c] of [[-4, -12.9, 86, 0x7a5030], [3.5, 13.1, 94, 0x6a4a34]]) g.at(x, 0, z, t, 1, (g) => boat(g, 5.6, { kind: 'paddle', wood: c })); // prettier-ignore
   });
-  P.crowd(1.6, 0, 7, 2.4, { y: TOP, turn: 270, hours: [6, 21] });
+  // on either side: the steps of the altar begin at x 0.5, and nobody stands on those
+  P.crowd(3, -4.3, 4, 1.4, { y: TOP, turn: 270, hours: [6, 21] });
+  P.crowd(3, 4.5, 3, 1.4, { y: TOP, turn: 270, hours: [6, 21] });
   P.point({
     id: 'image', name: 'Luang Pho Sila', local: 'หลวงพ่อศิลา', x: 0.6, z: 0, r: 4, kind: 'shrine',
     about: {

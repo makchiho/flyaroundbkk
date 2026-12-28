@@ -101,7 +101,7 @@ export const W = {
   // what is carried is seen where there is room for it
   cargo(what, harm) {
     const r = play.ride;
-    if (play.mode !== 'drive' || r?.id !== 'pickup' || !things.loads(what)) return;
+    if (play.mode !== 'drive' || r?.id !== (what === 'candle' ? 'rowboat' : 'pickup') || !things.loads(what)) return;
     things.load(what, r.matrix, harm);
     hauled = 3;
   },

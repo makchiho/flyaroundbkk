@@ -19,7 +19,7 @@ export default [
         ['ami', 'กระติกพ่อ! พ่อสอนฉันขับรถด้วยใบนี้', 'Dad’s flask! He taught me to drive with it.', { act: 'take' }],
         ['ami', 'รินชาจนเต็ม วางบนคอนโซล ขับไปโรงชาของพ่อ หกเมื่อไหร่ เริ่มใหม่', 'Fill a cup, stand it on the dash, drive to Dad’s tea house. Spill, start over.'],
         ['ami', 'ฉันสอบตกสี่สิบรอบ ตอนนี้ขนชาส่งทั้งดอย เธอลองไหม', 'I failed forty times. Now I haul for the whole mountain. Want a go?', { look: 'you' }],
-      ], { scene: { hour: 6.75, sky: 'haze' } }), // prettier-ignore
+      ], { scene: { hour: 7, sky: 'haze' } }), // prettier-ignore
       ride('pickup', 'salong-truck', { as: 'tea', with: 'ami' }),
       go('salong-yard', { by: 'pickup', carry: 'tea', r: 16, goal: ['ขับไปโรงชา อย่าให้ชาหก', 'To the tea house. Don’t spill the tea.'], music: 'mountain', talk: [
         [['ami', 'มองไกล ๆ มือเบา ๆ รถมันไปตามตา', 'Look far, hold light. The car goes where you look.', { at: 0.1 }]],
@@ -30,8 +30,8 @@ export default [
         [['ami', 'โค้งสุดท้าย พ่อเรียกว่าโค้งขอโทษ', 'Last bend. Dad called this one the Apology.', { at: 0.8 }]],
       ], oops: { spill: ['ชาอู่หลงบนคอนโซล รอบที่หนึ่งในสี่สิบ', 'Oolong on the dashboard. One down, thirty-nine to go.'] } }), // prettier-ignore
       scene(
-        { at: 'salong-terrace', cast: { ami: [0.9, 1.5, 200, 'lean'] }, you: [-0.5, 0.9, 20], hour: 7.1, quick: 8, music: 'wonder', shots: {
-          0: ['spot', [-5.5, -5.5, 2.3], [3, 12, 0.2], 46, 0.7], 1: ['two', 'ami', 'you'], 2: ['spot', [-1.9, -2.7, 2], [1.4, 9, -0.6], 50, 0.5],
+        { at: 'salong-terrace', cast: { ami: [0.9, 1.5, 200, 'lean'] }, you: [-0.5, 0.9, 20], hour: 7.2, quick: 8, music: 'wonder', shots: {
+          0: ['spot', [-5.5, -5.5, 2.3], [3, 12, 0.2], 46, 0.7], 1: ['two', 'ami', 'you'], 2: ['spot', [-0.6, 1.9, 2.1], [14, 12, -0.6], 38, 0.5],
         } },
         ['ami', '(ดื่มรวดเดียว) ...ไม่หกสักหยด', '(drinks it in one) ...Not a drop.'],
         ['ami', 'พ่อว่าถ้าเจอคนขับแบบนี้ ให้เขายืมรถได้', 'Dad said: if you meet someone who drives like that, lend them the car.'],
@@ -48,7 +48,7 @@ export default [
     ],
     at: 'kwan-pier',
     who: 'pon',
-    minutes: 5,
+    minutes: 6,
     items: ['phayao'],
     gives: { baht: 600, stamp: 'kwan-phayao' },
     steps: [
@@ -57,19 +57,23 @@ export default [
         ['pon', 'ใต้น้ำนั่นมีวัด ห้าร้อยปีแล้ว น้ำท่วมปี 2484', 'There’s a temple under there, five hundred years old. Flooded in 1941.'],
         ['pon', 'พระท่านกลับขึ้นมาแล้ว เราก็พายเรือเวียนเทียนให้ท่าน', 'The Buddha came up again. So we circle him by boat, with candles.', { mood: 'soft' }],
         ['pon', 'พายช้า ๆ เทียนดับง่ายกว่าคนน้อยใจ', 'Row slowly. A candle goes out faster than a proud man.'],
-      ], { scene: { hour: 18.6, sky: 'clear' } }), // prettier-ignore
-      leap('kwan-water', { by: 'rowboat', title: ['กลางกว๊านพะเยา', 'Out on Kwan Phayao', 'วัดติโลกอาราม / Wat Tilok Aram'] }),
-      go('kwan-1', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['พายตามขบวนเรือเทียน', 'Follow the candle boats'], music: 'quiet', talk: [['pon', '(เบา ๆ) สามรอบนะ รอบหนึ่งให้พระ รอบหนึ่งให้คนที่ไป', '(softly) Three times round. One for the Buddha, one for those who’ve gone.']] }), // prettier-ignore
-      go('kwan-2', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['เวียนขวารอบวัดกลางน้ำ', 'Clockwise, round the island'], talk: [['pon', 'รอบที่สาม ให้ใครก็ได้ ไม่ต้องบอก', 'The third is for whoever you like. You needn’t say.']] }), // prettier-ignore
+      ], { scene: { hour: 18.4, sky: 'clear' } }), // prettier-ignore
+      leap('kwan-water', {
+        by: 'rowboat',
+        with: 'pon',
+        hour: 18.6,
+        title: ['กลางกว๊านพะเยา', 'Out on Kwan Phayao', 'วัดติโลกอาราม / Wat Tilok Aram'],
+      }),
+      go('kwan-1', { by: 'rowboat', r: 16, carry: 'candle', goal: ['พายไปหาแสงเทียนรอบวัด', 'Row to the candles round the island'], music: 'quiet', talk: [['pon', '(เบา ๆ) สามรอบนะ รอบหนึ่งให้พระ รอบหนึ่งให้คนที่ไป', '(softly) Three times round. One for the Buddha, one for those who’ve gone.']] }), // prettier-ignore
+      go('kwan-2', { by: 'rowboat', r: 16, carry: 'candle', goal: ['เวียนขวารอบวัดกลางน้ำ', 'Clockwise, round the island'], talk: [['pon', 'รอบที่สาม ให้ใครก็ได้ ไม่ต้องบอก', 'The third is for whoever you like. You needn’t say.']] }), // prettier-ignore
       go('kwan-3', {
         by: 'rowboat',
-        hush: 2.6,
         r: 16,
         carry: 'candle',
         goal: ['รอบแรก ชิดขวาไว้', 'The first time round. Keep the altar on your right.'],
       }),
-      go('kwan-1', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['รอบที่สอง', 'The second time round'], talk: [['pon', '(เบา ๆ) ตอนฉันเด็ก หน้าน้ำแล้งยังเห็นยอดเจดีย์', '(softly) When I was a boy, in dry years you could see the tip of the spire.']] }), // prettier-ignore
-      go('kwan-2', { by: 'rowboat', hush: 2.6, r: 16, carry: 'candle', goal: ['รอบที่สาม อีกนิดเดียว', 'The third. Nearly there.'] }),
+      go('kwan-1', { by: 'rowboat', r: 16, carry: 'candle', goal: ['รอบที่สอง', 'The second time round'], talk: [['pon', '(เบา ๆ) ตอนฉันเด็ก หน้าน้ำแล้งยังเห็นยอดเจดีย์', '(softly) When I was a boy, in dry years you could see the tip of the spire.']] }), // prettier-ignore
+      go('kwan-2', { by: 'rowboat', r: 16, carry: 'candle', goal: ['รอบที่สาม อีกนิดเดียว', 'The third. Nearly there.'] }),
       leap('kwan-altar', { by: 'foot', title: ['ขึ้นเกาะ', 'Ashore on the island', 'หลวงพ่อศิลา / Luang Pho Sila'] }),
       scene(
         {
