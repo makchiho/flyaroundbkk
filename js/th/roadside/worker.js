@@ -23,6 +23,8 @@ const soon = () => {
 self.onmessage = async ({ data }) => {
   if (data.model !== undefined) {
     const at = wanted.indexOf(data.model);
+    // every message has its answer, or js/turns.js waits for it: a second question for the same model has none of its own
+    if (at >= 0 || data.again) self.postMessage({ id: 0 });
     if (at >= 0) wanted.splice(at, 1);
     else if (data.again) return; // built already, it is on its way
     data.first ? wanted.unshift(data.model) : wanted.push(data.model);
@@ -31,6 +33,8 @@ self.onmessage = async ({ data }) => {
   asked++;
   try {
     await reply(data);
+  } catch (e) {
+    self.postMessage({ id: data.id ?? 0, err: String(e.stack || e) });
   } finally {
     asked--;
     soon();
