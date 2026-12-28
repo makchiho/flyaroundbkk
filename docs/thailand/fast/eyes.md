@@ -153,6 +153,17 @@ Siam's blocks were painted one by one as well; alone that was no proven gain, an
 Not paid for with a street that is finished later: laptop on foot 44 31 45 s before, 40 44 45 s after. Tasks over 50 ms are about as many as before (89 and 83 on average), only shorter.
 What did not help: the 6 ms for good instead of for 20 s. The slow phone then had its last streets later (68 s and more than 70, against 63 and 48).
 
+Once more with everybody's work merged, js/engine.js and js/hooks.js alone exchanged, laptop on foot, three runs each. **It has a price:** the work is put off, not
+saved, and the third ten seconds have fewer pictures than before.
+
+| | before | after |
+| --- | --- | --- |
+| pictures, 0 to 10 s | 97 110 66 | **151 109 163** |
+| 10 to 20 s | 154 157 110 | 168 178 167 |
+| 20 to 30 s | **415 434 163** | 227 165 230 |
+| tasks over 100 ms, 0 to 10 s | 28 24 45 | **14 26 9** |
+| streets and Siam's blocks finished after, s | 29 28 41 | 27 30 39 |
+
 **Corrected:** I wrote that a laptop does not hear the tap on Walk for 6 to 9 seconds. That was the tool: Playwright's click() waits for the page before it presses. Pressed as a
 finger does it, the page hears it within 0.01 to 0.24 s. The wait itself is real, it only lies after the tap. When Walk or Drive is tapped as soon as the first
 picture is there, seconds from the tap to the first step: laptop on foot 12.5 to 16.3, by car 20 to 24, phone on foot 3.6 to 4.5. This change does not alter that.
