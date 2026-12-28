@@ -1144,7 +1144,7 @@ function marks(at, spec) {
   };
 }
 /** a scene or a talk is coming: a step of the story or null; asked again every half second */
-function soon(s) {
+function soon(s, talks) {
   // whoever was not ready in time gets their fine face now
   for (const id of W.stage?.cast ?? []) {
     const p = actors.get(id)?.api?.person;
@@ -1165,7 +1165,8 @@ function soon(s) {
     if (!(play.mode === 'fly')) actor(s.who, s.at, { pose: s.pose });
     return;
   }
-  if (!at || spec.keep || at.kind === 'water' || play.mode === 'fly' || !here(at)) return;
+  // (before a talk nobody of the scene after it is there: they would stand in its picture)
+  if (talks || !at || spec.keep || at.kind === 'water' || play.mode === 'fly' || !here(at)) return;
   const put = marks(at, spec);
   for (const id in spec.cast ?? {}) {
     const c = spec.cast[id];
@@ -1257,6 +1258,7 @@ function scene(spec, run) {
   }
   if (!at && play.mode === 'foot') {
     apart(Object.keys(spec.cast ?? {}));
+    besides(spec);
     // who stands turns all of themselves to whoever has come, not only the head: the camera counts on their face
     for (const id in spec.cast ?? {}) {
       const a = actors.get(id);
@@ -1393,6 +1395,31 @@ function apart(cast) {
   for (const o of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.1]) {
     const q = free(o);
     if (q) return move(q, { ride: null, yaw: q.yaw });
+  }
+}
+/** A talk without a place of its own: whoever joins in stands beside the two, [right, ahead, turn] of whoever is talked to, ahead being the way
+ *  the player looks. Where there is a wall on that side, on the other one */
+function besides({ who, cast: them = {} }) {
+  const a = actors.get(who);
+  if (!a) return;
+  const yaw = atan2(a.E - me.E, a.N - me.N);
+  for (const [id, c] of Object.entries(them)) {
+    const old = actors.get(id);
+    if (!c || id === who || (old && !old.gone && hypot(old.E - a.E, old.N - a.N) < (old.with ? 5 : 3))) continue;
+    for (const s of [1, -1]) {
+      const [e, n] = side(yaw, s * c[0], c[1]),
+        [E, N] = [a.E + e, a.N + n],
+        y = high(E, N, (a.y ?? high(a.E, a.N)) + 0.6),
+        foot = a.y ?? high(a.E, a.N);
+      if (abs(y - foot) > 0.5 || eyeOf.clear([a.E, a.N, foot + 1.1], [E + e * 0.25, N + n * 0.25, foot + 1.1]) < 0.98) continue;
+      const b = actor(
+        id,
+        { E, N, y: a.y == null ? undefined : y },
+        { yaw: atan2((a.E + me.E) / 2 - E, (a.N + me.N) / 2 - N), pose: c[3] },
+      );
+      if (b) b.extra = true;
+      break;
+    }
   }
 }
 // how high over their place somebody's eyes are, also of who sits

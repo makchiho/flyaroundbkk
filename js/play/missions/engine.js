@@ -377,7 +377,7 @@ export class Run {
     )
       this.back = this.first = { ...this.back, E: W.me.E, N: W.me.N, y: W.me.floor, up: W.me.up, yaw: W.me.yaw };
     // whoever plays in the next scene stands there before one comes, and what is held up in it is made
-    if ((this.ahead = (this.ahead ?? 0) - dt) < 0) ((this.ahead = 0.4), W.soon?.(this.coming()));
+    if ((this.ahead = (this.ahead ?? 0) - dt) < 0) ((this.ahead = 0.4), W.soon?.(this.coming(), s.do === 'meet'));
     ui.marks.length = ui.meters.length = 0;
     ui.goal = s.goal ?? null;
     ui.more = ui.press = null;
