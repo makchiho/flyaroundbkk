@@ -909,7 +909,8 @@ export const DO = {
           d = gap(W.me, p);
         m.p = 1 - d / (farther(m, d) || 1);
         run.mark(p, 'who', 2.4, s.at, undefined, s.who);
-        run.ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
+        if (s.way && !m.way) W.path([s.way, s.at], null, (way) => (m.way = way)); // as in go
+        run.ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water, line: m.way };
         // on foot and beside them; from the saddle a little further off, if the step allows it
         if (W.me.ride ? !(s.sit && d < 9 && W.me.v < 1.5) : !(d < (W.use ? 3.6 : 2.1) && (W.me.v < 2.6 || W.use))) return;
         m.met = true;

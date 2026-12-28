@@ -25,6 +25,7 @@ export const water = {
   uRich: v(0), // and how much grows in them, 0: none here
   uBody: v([new V3(), new V3(), new V3()]),
   uRidge: v(new THREE.Vector4()),
+  uTwin: v(new THREE.Vector2()), // where the Ping and the Nan meet (js/shade/land-water.js)
   uSwell: v(1), // how open the sea is here: 1 on a coast, .12 in a bay that is closed on nearly every side
   uLotus: v(new THREE.Vector4()),
   uLotusBoat: v(BOATS),
@@ -109,6 +110,7 @@ function swell() {
 export function place() {
   swell();
   water.uRidge.value.set(w0 - O.x, -s0 - O.z, (s1 - s0) / long, (w1 - w0) / long);
+  water.uTwin.value.set(-43075 - O.x, -216190 - O.z);
   water.uLotus.value.set(PIER.E - O.x, -PIER.N - O.z, 0, Math.hypot(C.E - PIER.E, C.N - PIER.N) < 30000 ? 1 : 0);
 }
 water.uMurk.value[0].set(0.5, 0.17, 0.2);

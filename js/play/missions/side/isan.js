@@ -19,19 +19,16 @@ export default [
         ['dino', 'กระดูกผม! ไม่มีใครเชื่อเลย เขาว่าเป็นกระดูกควาย', 'My bone! Nobody believed me. They said it was a buffalo.', { act: 'take' }],
         ['dino', 'ไดโนเสาร์ตัวแรกของไทยเจอที่นี่ ผมก็อยู่ที่นี่ เพราะงั้น', 'The first dinosaur in Thailand was found here. I also live here. So.'],
         ['dino', 'ต้องเทียบกับหลุมจริง มีสามหลุม พี่ขับ ผมเป็นหัวหน้า', 'We’ll try it against the real pits. There are three. You drive. I’m the boss.'],
-      ]), // prettier-ignore
+      ], { scene: { hour: 7.4, quick: 6, sky: 'clear' } }), // prettier-ignore
       ride('pickup', 'phuwiang-gate', { as: 'dig', with: 'dino' }),
       find(['phuwiang-pit-1', 'phuwiang-pit-2', 'phuwiang-pit-3'], { by: 'pickup', r: 16, is: 'phuwiang-pit-3', goal: ['ไปดูหลุมขุดทีละหลุม', 'Try the pits, one by one'], music: 'wonder', lines: {
         'phuwiang-pit-1': [['dino', 'อันนี้คอยาว สิบห้าเมตร กระดูกเราเล็กไป ลูกมันมั้ง', 'Long neck, fifteen metres. Ours is too small. Maybe its baby.']],
         'phuwiang-pit-2': [['dino', 'อันนี้กินเนื้อ ...พี่อย่าดับเครื่องนะ', 'This one ate meat. ...Don’t switch the engine off.']],
       } }), // prettier-ignore
-      say(
+      scene(
+        { at: 'phuwiang-pit', you: [-0.7, 0.1, -20], cast: { dino: [-1.75, 0.25, 0], digger: [0.5, 0.2, -60] }, hour: 7.9, quick: 6, shots: { 0: ['spot', [-0.4, 0.5, 1.35], [-2.1, 2.5, -0.75], 44, 0.25], 1: ['spot', [-2.9, 2.6, 1.0], [-0.3, 0, 1.1], 50, 0.15], 2: ['close', 'dino'] } }, // prettier-ignore
         ['dino', '...พอดี! ดูร่องสิ! มันหักจากตรงนี้!', '...It FITS! Look at the groove! It broke off right here!'],
-        [
-          'local3',
-          '(นักขุด) ...เด็กพูดถูก ชิ้นที่สองร้อยเจ็ด หายมาสี่ปี',
-          '(a digger) ...The boy’s right. Bone 207. We’ve looked for four years.',
-        ],
+        ['digger', '...เด็กพูดถูก ชิ้นที่สองร้อยเจ็ด หายมาสี่ปี', '...The boy’s right. Bone 207. We’ve looked for four years.'],
         ['dino', 'ควายอะไรล่ะ', 'Buffalo. HA.', { wait: 1.8 }],
       ),
     ],

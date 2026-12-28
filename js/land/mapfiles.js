@@ -2,7 +2,7 @@
 // each as the very table js/data.js gives for a tile of Bangkok (c, bx, by ... th), with `names` (of roads: [English, Thai, number]), uses (bu, pu)
 // and points beside the road (sx, sy, sk, sq)
 // and `bytes`, what came over the line for it: 0 when a neighbour brought it along.
-import { bytes } from './unpack.js';
+import { bytes } from '../data.js';
 import { plain } from './brands.js';
 
 let base = 'th/map/';

@@ -32,6 +32,7 @@ export class Field {
   piece = new Int32Array(16384); // ... and whose they are
   entries = 0;
   tracks = new Map(); // elevated rails, seen from further off
+  shut = null; // (x, y) => true where no pier may stand, whatever runs there
   add(M, x = 0, y = 0) {
     if ((M.c > 6.5 && M.c < 8) || !(M.w > 0)) return this;
     const w = M.c >= 8 ? Math.max(M.w / 2, 1.9) : M.w / 2,
@@ -160,6 +161,7 @@ export function piers(L, all, X = 0, Y = 0) {
     },
     free = (x, y, up, gap) => {
       ((x += X), (y += Y));
+      if (field.shut?.(x, y)) return false;
       return !field.some(x, y, (ax, ay, dx, dy, w, h0, h1) => {
         const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
         return Math.hypot(ax + dx * t - x, ay + dy * t - y) < w + gap && h0 + (h1 - h0) * t < up - ROOM;
