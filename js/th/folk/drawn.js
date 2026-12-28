@@ -6,6 +6,7 @@
 //   D.begin(eye); D.crowd(a, i, spot, d) for the crowd, D.person(p, t) for those awake; D.end()
 import * as THREE from 'three';
 import * as E from '../../engine.js';
+import { patient } from '../../data.js';
 import { later, given } from '../../hooks.js';
 import { ashore, moving } from '../../traffic/moving.js';
 import * as H from '../humans/index.js';
@@ -240,16 +241,20 @@ function face(m) {
     uLapel: four(q.lapel), uSpeck: four(q.speck), uRuff: four(O), uSuit: four(O), uRash: v(new V3()), uShorts: v(new V3()),
   }; // prettier-ignore
 }
+/** a picture for a figure; `come`: when it is there. Drawn before that it would be black */
 const sheet = (name) => {
-  const t = new THREE.TextureLoader().load(H.HERE + name + '.webp', () => {
+  const t = new THREE.Texture();
+  t.anisotropy = 4;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.come = patient(() => new THREE.ImageLoader().loadAsync(H.HERE + name + '.webp')).then((image) => {
+    t.image = image;
+    t.needsUpdate = true;
     // once the card has it the picture itself may go; its size is all that is left
     t.onUpdate = () => {
       t.onUpdate = null;
       t.image = { width: t.image.width, height: t.image.height };
     };
   });
-  t.anisotropy = 4;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 };
 // what only the card reads goes from the page as soon as the card has it
@@ -327,7 +332,7 @@ class Figure {
   }
   async load() {
     // not through H.file(): that keeps the whole file for good
-    const h = await bodyOf(this.m.file + '-far'),
+    const h = await patient(() => bodyOf(this.m.file + '-far')),
       B = (this.bones = new Bones(h)),
       T = (this.table = new Table(B, this.m.fem));
     await new Promise((done, fail) => {
@@ -358,7 +363,8 @@ class Figure {
       );
     T.data = null;
     const c = H.corners(h),
-      A = this.corners(h, c).list;
+      A = this.corners(h, c).list,
+      come = [];
     h.levels.forEach(([[, start, count]], l) => {
       if (l && !DOUBLES.includes(this.m.name)) return;
       const end = ['-512', '-256'][l],
@@ -373,9 +379,11 @@ class Figure {
         g = this.shell(list, index);
       count = index.length;
       const own = end ? { tColour: v(sheet(this.m.file + end)), tMask: v(sheet(this.m.file + (l ? '-m-256' : '-m-512'))) } : {};
+      for (const t of Object.values(own)) come.push(t.value.come);
       this.mesh(l + 1, g, { ...this.uni, ...this.tones(h), ...(l ? {} : face(this.m)), ...own }, count);
     });
     HUNG.extras.fit(this.m, this.index, c, B, h.bones);
+    await Promise.all(come); // until then the simple figures stand in
     this.ready = true;
   }
   tones(h) {
@@ -545,7 +553,10 @@ export class Drawn {
       dz = z - e.z,
       d = hypot(dx, dy + 0.9 * scale, dz),
       R = this.R;
-    if (d < R[0] * 1.6) f.near().catch((q) => console.warn('folk:', q.message));
+    if (d < R[0] * 1.6)
+      f.near().catch(
+        (q) => (console.warn('folk:', q?.message ?? 'a picture did not come'), setTimeout(() => (f.fine = false), 10000)),
+      );
     let l = 0;
     while (l < 4 && d > R[l]) l++;
     if (l > 3 || !(shown > 0)) return;

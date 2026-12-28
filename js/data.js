@@ -47,6 +47,17 @@ export const again = (get, n = 0) =>
       if (n >= pause.length || / 404$/.test(e?.message)) throw e;
       return new Promise((ok) => setTimeout(ok, pause[n])).then(() => again(get, n + 1));
     });
+/** For what is loaded once for the whole visit: when again() gives up it waits until the line is back, or a while, and asks anew. What a server
+ *  says is not there is not asked for again */
+export const patient = (get, rest = 10000) =>
+  again(get).catch((e) => {
+    if (/ 404$/.test(e?.message)) throw e;
+    return new Promise((ok) => {
+      const go = () => (clearTimeout(late), globalThis.removeEventListener?.('online', go), ok()),
+        late = setTimeout(go, rest);
+      globalThis.addEventListener?.('online', go);
+    }).then(() => patient(get, Math.min(rest * 2, 60000)));
+  });
 /** a file as a blob. The page a server sends for a file it lacks is no picture, and must not be unpacked as one */
 export async function blob(url, how) {
   const r = await grab(url, how);
