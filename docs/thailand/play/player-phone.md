@@ -29,7 +29,10 @@ Played with `tools/dev/eyes/phone.mjs` (iPhone 14, real touches). How bad: 1 sto
 | At the wheel | No handbrake for the thumb | 2 | mended by hud; not yet played |
 | Coming back | Someone who had left in Chinatown or anywhere within 30 km of Siam was not asked whether to go on there | 2 | mended: from 1 km on (js/play/hud/start.js); seen: the words fit, and one stands there again |
 | On foot under a street tree, [picture](player-phone/leaves.jpg) | Leaves hang to the height of a head and cover the hero and half the picture | 2 | eyes |
+| Start screen, "Anywhere" | "Loading the map" ran off the right edge | 2 | mended (play.css); not yet looked at |
+| End of a story | The pink button shone through from under the card | 3 | mended (play.css); not yet looked at |
+| Second story at the hatch, [picture](player-phone/stool.jpg) | Upright: the red stool stands before Pa Jaem's face while she speaks | 2 | missions |
 
-Played: start screen, Drive, Walk, Fly, map, menu, Settings, garage, Patong, landing, the first story up to the hatch (upright); Drive, crashing, taking a bus from the
+Played: start screen, Drive, Walk, Fly, map, menu, Settings, garage, Patong, landing, the first story to its end, Railay: beach and swimming (upright); Drive, crashing, taking a bus from the
 queue, the race up to 240 m before its end (sideways); menu in flight, Quality, sound on, leaving and coming back (upright).
-Not played yet: the end of the first story and of the race, another town by car, a beach on foot, two and three fingers at once.
+Not played yet: the end of the race, another town by car, two and three fingers at once.

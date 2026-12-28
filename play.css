@@ -2592,6 +2592,10 @@ body:has(#go) #fly {
 #hud:has(.h-card.on) > :is(.h-caption, .h-turn, .h-line, .h-ask) {
   opacity: 0;
 }
+/* what is at hand waits until the card has been read: its button would shine through from underneath */
+#hud:has(.h-card.on) .pad.use {
+  visibility: hidden;
+}
 
 /* ---- the radio: the glass of an old tuner ---- */
 .glass {
@@ -3072,6 +3076,11 @@ body:has(#go):not(.play, .fly) #hint {
 }
 /* on a phone that room is taken from the foot, or the topmost word would be pushed onto the tuk-tuk */
 @media (max-width: 680px) {
+  /* the last word ends at the edge of the glass, and what stands under it would run over that */
+  #go .ways button[data-go='anywhere'][data-says]::before {
+    left: auto;
+    right: 1px;
+  }
   body:has(#go .chosen) #go:has([data-says]) {
     transform: translateY(calc(max(26px, env(safe-area-inset-bottom) + 14px) - env(safe-area-inset-bottom) - 6px));
     transition-duration: 0.5s, 0.4s, 0.4s;
