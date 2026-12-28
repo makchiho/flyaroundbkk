@@ -11,8 +11,24 @@ export class Lettering {
     this.gone = true;
     if (this.canvas) this.canvas.width = this.canvas.height = 0;
   }
+  // The boards count in a sheet of 1024 x 2048, but most places have a handful: the canvas is only as tall as they need, and grows when more come
+  // (the shader asks the picture for its height). All of it would be 19 MB for each place that stands
+  room(boards) {
+    const need = Math.max(...boards.map((s) => s.y + s.H + 2)),
+      was = this.canvas;
+    let h = was?.height ?? 128;
+    while (h < need && h < 2048) h *= 2;
+    if (was?.height === h) return;
+    this.canvas = Object.assign(document.createElement('canvas'), { width: 1024, height: h });
+    if (!was) return;
+    this.canvas.getContext('2d').drawImage(was, 0, 0);
+    was.width = was.height = 0;
+    if (!this.map) return;
+    this.map.dispose(); // three.js cannot change the size of a picture that is on the card
+    this.map.image = this.canvas;
+  }
   draw(boards) {
-    this.canvas ??= Object.assign(document.createElement('canvas'), { width: 1024, height: 2048 });
+    this.room(boards);
     const x = this.canvas.getContext('2d'),
       css = (n) => '#' + n.toString(16).padStart(6, '0');
     for (const s of boards) {

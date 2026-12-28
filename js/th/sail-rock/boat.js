@@ -204,7 +204,9 @@ export function moor(P, rows) {
   P.bump({
     boxes: rows.flatMap((r) => {
       const a = (r[2] * PI) / 180, b = (u, v, w, l, top) => [...aboard(r, u, v), a, w, l, -1, top]; // prettier-ignore
-      return [b(0, -0.5, 2, 8, DECK), b(0, 3.1, 1.3, 1.4, 3.4), b(1.75, -3.2, 0.42, 3.6, 2.1), b(-1.75, -3.2, 0.42, 3.6, 2.1), b(0, -3.35, 0.35, 0.75, 1.9), b(0, -5.4, 0.35, 0.5, 1.5)]; // prettier-ignore
+      return [b(0, -0.5, 2, 8, DECK), b(0, 3.1, 1.3, 1.4, 3.4), b(1.75, -3.2, 0.42, 3.6, 2.1), b(-1.75, -3.2, 0.42, 3.6, 2.1), b(0, -3.35, 0.35, 0.75, 1.9), b(0, -5.4, 0.35, 0.5, 1.5),
+        [...aboard(r, 0, -1.6), a, 2, 6.45, 3.31, 3.45]]; // prettier-ignore
+        // (the last: the roof, or the camera would rise into it)
     }),
   });
 }

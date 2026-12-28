@@ -29,6 +29,7 @@ import { ahead, region } from './towns.js';
 import { STANDS, boardFor } from './stands.js';
 import { CLOTH, PAINT, BLOOM } from './colours.js';
 import { Ground } from './ground.js';
+import { S2, isPublic, Streets } from '../houses/rules.js';
 import { Line, dice, from, hash, LINK, ONEWAY, BRIDGE, TUNNEL } from './lines.js';
 import { poles, bends, edges, grades, stones, stops, bridge } from './along.js';
 import { cooks, deliveries, highway, morning, street } from './life.js';
@@ -36,6 +37,7 @@ import { corners, entrances } from './corners.js';
 import { shapes } from './solids.js';
 const BAR_ROOM = 3.6; // metres round a beach bar: its steps go down about two, and one wants to get to them
 const NAMES = KINDS.map((k) => k.name),
+  FACE = [0, 3, 1, 2], // the order of the walls in the map
   LASTING = KINDS.map((k) => (k.hours ? '' : k.name)),
   NO = Object.fromEntries(NAMES.map((k, i) => [k, i]));
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
@@ -104,6 +106,20 @@ export function furnish({
   C.bars = bars.map((i) => [...boxes.subarray(i * 7, i * 7 + 5)]);
   for (const b of C.bars) g.apart(...b, BAR_ROOM);
   for (let k = 0; k < walls.length; k += 4) g.wall(walls[k], walls[k + 1], walls[k + 2], walls[k + 3]);
+  if (!old) {
+    const streets = new Streets([...roads, ...next]);
+    for (let b = 0; b < boxes.length; b += 7) {
+      const f = fronts[b / 7],
+        [x, y, L, W, t, , kind] = boxes.subarray(b, b + 7);
+      if (kind !== 2 || !(f >= 0) || !isPublic(f >> 4)) continue;
+      for (let i = 0; i < 4; i++) {
+        const a = t + (i * Math.PI) / 2,
+          out = (i % 2 ? W : L) / 2 + 0.5;
+        if ((f >> FACE[i]) & 1 || f >> 4 === S2.SCHOOL)
+          g.yard(x + Math.cos(a) * out, y + Math.sin(a) * out, a, (i % 2 ? L : W) / 2, f >> 4 === S2.SCHOOL, streets);
+      }
+    }
+  }
   for (let k = 0; k < trees.length; k += 2) g.tree(trees[k], trees[k + 1]);
   C.houses = homes;
   C.town = old || C.houses >= TOWN; // or a village

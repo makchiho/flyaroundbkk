@@ -1,7 +1,8 @@
 // What is brought in the morning: ice in sacks, vegetables on a pickup hung all over with bags, gas, the papers; and low seats in the sand
 // before a bar. Vehicles: nose to +x, the kerb with the shops is -z. The seats: +z is the sea.
 import { M, TINT, rnd, heap, crate, gas, bottle, STEEL } from './parts.js';
-import { THINGS, pickup } from './things.js';
+import { THINGS } from './things.js';
+import { pickup } from './auto.js';
 const { sin, PI } = Math;
 // a woven sack, full of crushed ice and tied: lies along x and sags over what is below it, or stands
 function sack(f, x, y, z, turn, col, up = false) {

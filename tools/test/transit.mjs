@@ -1,6 +1,8 @@
 // The timetable of the railways, without pictures: node tools/test/transit.mjs
 import { readFile } from 'node:fs/promises';
 import { readLines } from '../../js/th/transit/lines.js';
+import { railTop } from '../../js/th/transit/grade.js';
+import { slabbed } from '../../js/th/transit/way.js';
 const base = new URL('../../js/th/transit/data/', import.meta.url),
   read = async (f) => {
     const b = await readFile(new URL(f, base));
@@ -87,9 +89,15 @@ console.log('all lines, 6 km each:', ((performance.now() - t1) / 1000).toFixed(4
 const hall = await import('../../js/lm/aphiwat/plan.js');
 let there = 0;
 for (const L of lines) {
-  if (!L.hand.rail) continue;
+  if (!L.hand.slab) continue;
   there++;
-  ok(Math.abs(L.hand.rail[0] - hall.LOW - 0.15) < 0.02, L.id, 'height of the rails', L.hand.rail[0]);
+  const top = (s) => railTop(L, s, () => 0);
+  ok(Math.abs(top(100) - hall.LOW - 0.15) < 0.02, L.id, 'height of the rails', top(100));
+  // no steeper than a goods train can climb, and carried all the way
+  for (let s = 0; s < L.hand.slab.at(-1)[0] + 200; s += 10) {
+    ok(Math.abs(top(s + 100) - top(s)) < 2.5, L.id, 'too steep at', s, top(s + 100) - top(s));
+    ok(top(s) < 2 || slabbed(L, s), L.id, 'nothing under the rails at', s, top(s));
+  }
   ok(!L.tunnel?.some(([a]) => a < 600), L.id, 'goes through a tunnel in the hall');
   for (let s = 0; s < 270; s += 10) {
     const P = L.course.at(s, [0, 0, 0, 0, 0]),
@@ -106,5 +114,21 @@ for (const L of lines) {
   }
 }
 ok(there >= 4, 'lines from Krung Thep Aphiwat:', there);
+// and no column of the upper deck stands in the way of a train
+{
+  const src = await readFile(new URL('../../js/lm/aphiwat/decks.js', import.meta.url), 'utf8'),
+    frames = Function('return ' + src.match(/FRAMES = (\[[\s\S]*?\n\]);/)[1])(),
+    P = [0, 0, 0, 0, 0];
+  for (const L of lines.filter((l) => ['north', 'south'].includes(l.id)))
+    for (let s = 270; s < 1300; s += 2) {
+      L.course.at(s, P);
+      for (const k of [1, -1]) {
+        const d = L.apart(s) * k,
+          [x, t] = hall.local(P[0] - P[3] * d, P[1] + P[2] * d);
+        for (const [y, , , ...C] of frames)
+          for (const c of C) ok(Math.hypot(x - y, t - c) > 2.6, L.id, 'a column on the track at', y, c);
+      }
+    }
+}
 console.log(bad ? `${bad} faults` : 'all well');
 process.exit(bad ? 1 : 0);

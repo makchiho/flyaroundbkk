@@ -109,6 +109,8 @@ export function update(dt, eye) {
       if (!open(p)) continue;
       const d = away(p, eye),
         r = p.reach * (phone ? 0.6 : 1);
+      // where a jump ends the temple on the next hill waits until the street stands
+      if (hooks.landing && d > 700 && !here.has(p.id)) continue;
       if (d < r * (here.has(p.id) ? 1.25 : 1) + 150) near.push([d - r, p]);
     }
     near.sort((a, b) => a[0] - b[0]).length = Math.min(near.length, MOST);
@@ -129,6 +131,10 @@ export function update(dt, eye) {
     if (o.idle) swap(id, o);
   }
 }
+const stand = (p, s, a) => {
+  const [e, n] = s.toCountry(a.x, a.z);
+  return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: a.y ?? 0, pitch: a.pitch };
+};
 /** Whoever goes to a place itself arrives where its place.js says, not on the nearest pavement: E, N is near its own point or near one of `spots`,
  *  [[id, E, N], ...], that it answers to. -> { id, E, N, yaw, y } or null; y over the zero of the place;
  *  pitch: how the first look tilts, up is plus, for what is too tall for the picture (left out: a little down) */
@@ -138,9 +144,11 @@ export function arrival(E, N, spots = []) {
     const a = p.arrive,
       s = sites.get(p.id);
     if (!a || !(near(s.E, s.N) || spots.some(([id, e, n]) => id === a.of && near(e, n)))) continue;
-    const [e, n] = s.toCountry(a.x, a.z);
-    return { id: p.id, E: e, N: n, yaw: (a.yaw * Math.PI) / 180 - s.turn, y: a.y ?? 0, pitch: a.pitch };
+    return stand(p, s, a);
   }
+  // a place may be famous for a second spot: `views` in place.js, each as `arrive`, found by its `of` alone
+  for (const p of list)
+    for (const a of p.views ?? []) if (spots.some(([id, e, n]) => id === a.of && near(e, n))) return stand(p, sites.get(p.id), a);
   for (const [id, e, n] of spots)
     if (SIGHTS[id] && near(e, n)) return { ...SIGHTS[id], id, yaw: (SIGHTS[id].yaw * Math.PI) / 180, y: 0 };
   return null;

@@ -18,8 +18,8 @@ import { AIRCRAFT } from './planes.js';
 import * as aloft from './aloft.js';
 import { world } from './axes.js';
 import { haze } from './haze.js';
-import { carried, theirs } from './way.js';
-import { LOW, HIGH } from './places.js';
+import { carried, theirs, slabbed, slabEnd } from './way.js';
+import { LOW, HIGH, behind } from './places.js';
 import * as bed from './bed.js';
 import * as grade from './grade.js';
 import * as crossing from './crossing.js';
@@ -33,9 +33,9 @@ import { bedOf } from './iron.js';
 import { hallOf, busy } from './passengers.js';
 import * as noise from './noise.js';
 import { guard } from './aside.js';
-import { Still } from './still.js';
-import { many, emit, begin, flush, tally } from './many.js';
-import { board, table } from './text.js';
+import { Still, rest, says } from './still.js';
+import { many, emit, begin, flush, tally, says as written } from './many.js';
+import { board, table, needed } from './text.js';
 import { shared } from './skin.js';
 // the lines of the city that run
 const RUNS = ['sukhumvit', 'silom', 'blue', 'purple', 'airlink', 'pink', 'yellow'],
@@ -102,8 +102,6 @@ export function railTop(line, s) {
         x = s >= b ? b : a;
       if (near > 0 && x > 0) y += (railTop(of, x + d) - top_(line, x)) * near * near * (3 - 2 * near);
     }
-  const R = line.hand?.rail;
-  if (R && s < R[2]) y += (R[0] - y) * Math.min(1, (R[2] - s) / (R[2] - R[1]));
   return y;
 }
 const top_ = (line, s) => {
@@ -253,11 +251,23 @@ function lay(E0, N0, high = 0) {
         l.course.at(s, Q);
         const d = Math.hypot(Q[0] - E0, Q[1] - N0);
         if (d > r * 1.2) continue;
-        const key = l.id + ' ' + i;
-        keep.add(key);
-        if (d > r || wanted.has(key) || !owns(l, s) || !graded(l, s - 80, s + 80)) continue;
-        // the viaducts of Bangkok are part of the city already
-        if (old(Q[0], Q[1]) && carried(l, s) === 'deck') continue;
+        const key = l.id + ' ' + i,
+          a = i * PIECE,
+          b = a + PIECE,
+          // on a viaduct of Bangkok only the rails are ours; where it ends a stretch is two pieces, they and the usual way
+          slab = old(Q[0], Q[1]) && slabbed(l, a),
+          whole = slab && slabbed(l, b),
+          bare = !slab && old(Q[0], Q[1]) && carried(l, s) === 'deck';
+        if (slab) keep.add(key + ' slab');
+        if (!whole) keep.add(key);
+        if (d > r || bare || !owns(l, s) || !graded(l, s - 80, s + 80)) continue;
+        if (slab && !wanted.has(key + ' slab')) {
+          const lie = (x, way) => [way * l.apart(x), slabbed(l, x) ? railTop(l, x) : -1],
+            q = bedOf(l, a, Math.min(b, slabEnd(l)), 10, lie, (x) => x < l.hand.roof);
+          if (q)
+            list.push([d, key + ' slab', () => stand(key + ' slab', 'iron', { ...q.how, narrow: true }, q.E, q.N, 0, 0, way)]);
+        }
+        if (whole || wanted.has(key)) continue;
         list.push([d, key, () => lay1(key, l, i)]);
       }
     for (const q of l.stations) {
@@ -271,7 +281,7 @@ function lay(E0, N0, high = 0) {
         !wanted.has(key) &&
         owns(l, q.s) &&
         graded(l, q.s - 150, q.s + 150) &&
-        !(old(q.E, q.N) && carried(l, q.s) === 'deck')
+        !(old(q.E, q.N) && carried(l, q.s) === 'deck' && !l.hand.slab)
       )
         list.push([d - 100, key, () => put(key, l, q)]);
     }
@@ -460,6 +470,8 @@ async function put(key, l, q) {
       apart: l.apart(l.hand.hall?.to && l.hand.hall.at === q.en ? l.hand.hall.to + 60 : q.s),
       cuts: carried(l, q.s) === 'deck' ? [] : cuts(q),
       high: carried(l, q.s) === 'deck',
+      lifts: l.hand.lifts?.[q.en],
+      tall: h0,
       half: long(q),
       plain: l.hand.plain?.includes(q.en),
       seed: q.i + l.id.length,
@@ -467,6 +479,36 @@ async function put(key, l, q) {
     },
     d = await stand(key, 'station', how, e0, n0, h0, Math.atan2(uy, ux));
   return d;
+}
+/** the lifts up to the stations on the viaducts of the main lines, as those of data/halls.json have them (elevator.js) */
+const ups = []; // as they become known, line by line
+function shaftsUp() {
+  const Q = [0, 0, 0, 0, 0];
+  for (const [i, l] of transit.lines.entries()) {
+    if (!l.hand?.lifts || !l.course || l.ups) continue;
+    l.ups = true;
+    let no = 1000 + i * 40; // the same for every player, for it says where the cabin is just now
+    for (const [en, list] of Object.entries(l.hand.lifts)) {
+      const q = l.stations.find((a) => a.en === en);
+      if (!q || q.E === undefined || !owns(l, q.s)) continue;
+      for (const [k, x, back] of list) {
+        const w = behind(q.rank, l.apart(q.s), k === (-q.side > 0 ? 1 : -1)),
+          s = q.s + x;
+        l.course.at(s, Q);
+        // one inside the platform: the way out begins at its own front
+        ups.push({
+          no: no++,
+          E: Q[0],
+          N: Q[1],
+          a: Math.atan2(Q[3], Q[2]),
+          w: w + Math.min(0, back),
+          rise: grade.usual(l, s, () => 0) + HIGH,
+          lf: [[-k, 0, Math.max(0, back)]],
+        });
+      }
+    }
+  }
+  return ups;
 }
 /** builds a model of the worker's PLACES at country metres E, N and height h, its x axis in direction a (radians, east to north) */
 export async function stand(key, name, how, e, n, h, a, into = houses) {
@@ -514,13 +556,25 @@ export function pool(name, lod) {
         later(() =>
           pools.set(
             k,
-            Object.assign(many(d, name === 'rope' ? 60 : MOST[lod], { name: 'transit ' + k }), { seats: d.seats, beds: d.beds }),
+            Object.assign(many(d, name === 'rope' ? 60 : MOST[lod], { name: 'transit ' + k }), {
+              seats: d.seats,
+              beds: d.beds,
+              far: lod === 2,
+            }),
           ),
         ),
       )
       .catch(tell);
   }
+  if (p) p.used = performance.now();
   return p;
+}
+// models nobody has asked for in a while go, and the empty buffers of what stands; told every few seconds
+function tidy() {
+  const ms = E.Q.slim ? 12000 : 60000,
+    now = performance.now();
+  for (const [k, p] of pools) if (p && now - p.used > ms) (p.drop(), pools.delete(k));
+  rest(ms);
 }
 /** how high the platforms of a station are above the rails */
 /** metres up the line from the station to the middle of its house, or to where its platform is, if a road runs across it */
@@ -676,11 +730,13 @@ export async function init() {
   way = new Still(150000, 110000, { name: 'transit way' });
   houses = new Still(110000, 60000, { name: 'transit places' });
   halls = new Still(150000, 80000, { name: 'transit halls' });
-  farHalls = new Still(270000, 135000, { name: 'transit far halls' });
+  farHalls = new Still(270000, 135000, { shade: false, name: 'transit far halls' });
   noise.init({ near, railTop });
   crossing.init({ near, owns, graded, railTop, stand, poolFor, lines: () => transit.lines });
   signal.init({ near, owns, graded, railTop, poolFor, small });
   afloat.init({ mine: () => transit.mine, ask, stand, poolFor, share: small() ? 0.5 : 1 }).then((L) => (transit.boats = L), tell);
+  // the sheet of letters is there only while something with writing on it can be read
+  needed((eye) => written(!E.Q.slim) || says(eye.x, eye.z, E.Q.slim ? 260 : 900));
   const json = (name) => fetch(new URL('./data/' + name, import.meta.url)).then((r) => r.json());
   aloft.init({ ask, json, poolFor, wanted, tell, share: small() ? 0.5 : 1 }).then((F) => (transit.fields = F), tell);
   ask('tie').then((d) => (tiePool = many(d, 700, { name: 'transit tie', shade: false }))).catch(tell); // prettier-ignore
@@ -707,6 +763,7 @@ export async function init() {
         play,
         solid,
         transit,
+        more: () => (home() ? shaftsUp() : null),
         list: () => (home() ? city.list() : null), // away from Bangkok there are none: null, for false?.flatMap is an error
         O,
         emit,
@@ -761,6 +818,7 @@ export function update(dt, eye) {
     E0 = eye.x + O.x,
     N0 = -(eye.z + O.z);
   if (Math.hypot(E0 - near.E, N0 - near.N) > 120) survey(E0, N0);
+  if (turnOf % 200 === 0) tidy();
   if (turnOf++ % 6 === 0) {
     lay(E0, N0, eye.y);
     bed.update(!flying);

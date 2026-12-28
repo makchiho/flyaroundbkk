@@ -171,7 +171,7 @@ void main() {
   vSm = SM[k];
   vec3 s = SZ[k];
   float hl = s.x * .5, go = on(8.) ? uLights : 0.;
-  vQ = vec2(position.x < 0. ? -hl - 3.4 : hl + (vSm > .5 ? 24. : 40.), position.y * 6.5);
+  vQ = vec2(position.x < 0. ? -hl - 3.4 : hl + (vSm > .5 ? 26. : 46.), position.y * 6.5);
   vP = put(vec3(vQ.x, .012, vQ.y));
   float d = length(uCam - vP);
   vP.y += .0013 * d;
@@ -190,17 +190,19 @@ varying vec3 vP;
 varying vec2 vQ;
 flat varying vec4 vZ;
 flat varying float vL2, vClear, vSm;
-float lobe(float f, float z) { float w = mix(.75 + f * .155, .5 + f * .11, vSm); return exp(-z * z / (w * w)); }
+float lobe(float f, float z) { float w = mix(.55 + f * .098, .45 + f * .10, vSm); return exp(-z * z / (w * w)); }
 void main() {
   float f = vQ.x - vL2, r = -vL2 - vQ.x;
   vec3 e = vec3(0.);
+  float form = 1.;
   vec4 n = ns(vP.xz * .31);
   if (f > -.2) {
-    // two cones, brightest a few steps ahead and fainter with every metre; on the kerb side (left) the beam reaches further
-    float z = vQ.y + .012 * f, k = smoothstep(.12, -.12, z / (f + 4.)), far_ = mix(9., 13., k) * mix(1., .8, vSm);
-    float i = lobe(f, z - vZ.x) + lobe(f, z + vZ.x);
-    i *= smoothstep(.2, 5., f) / (1. + f * f / (far_ * far_)) * smoothstep(mix(38., 23., vSm), 6., f);  // thinner with every metre, and no edge
-    i *= 1. - smoothstep(vClear * .6, vClear + 1., f);  // the car in front stands in the light
+    // two cones that drift apart and overlap, brightest from 8 to 20 metres ahead and gone at 45; on the kerb side (left) the beam reaches further
+    float z = vQ.y + .012 * f, k = smoothstep(.12, -.12, z / (f + 4.)), far_ = mix(12., 16., k) * mix(1., .55, vSm), gap = vZ.x + .035 * f * (1. - vSm);
+    float a = lobe(f, z - gap), b = lobe(f, z + gap), past = max(f - mix(15., 7., vSm), 0.) / far_;
+    form = (a + b - .55 * a * b) * mix(.16, 1., smoothstep(.8, mix(8.5, 5., vSm), f)) * smoothstep(-.1, 1.2, f) * exp(-past * past * 1.1) * smoothstep(mix(45., 25., vSm), mix(28., 14., vSm), f);
+    float i = 1.;
+    form *= 1. - smoothstep(vClear * .6, vClear + 1., f);  // the car in front stands in the light
     e = mix(vZ.y < .62 ? vec3(1., .91, .76) : vec3(1., .80, .53), vec3(1., .90, .74), vSm) * i * mix(1.5, .8, vSm);
   }
   // a breath of red behind the wheels; only the brakes throw more
@@ -213,7 +215,8 @@ void main() {
   // Under street lamps it only lifts what they show, joints and paint: the pools of several cars multiply there, and would wash it out
   float lit = smoothstep(.02, .22, dot(there, vec3(.3, .5, .2))), most = mix(mix(9., 4., vSm), .55, lit);
   vec3 k = e * mix(.8, .5, lit) / (there + dot(there, vec3(.3, .5, .2)) * mix(.5, .2, vSm) + .02);
-  gl_FragColor = vec4(k * most / (most + max(k.r, max(k.g, k.b))), 0.);
+  // the form comes last, or on a black road all of it would be as bright as the eye bears, from kerb to kerb
+  gl_FragColor = vec4(k * most / (most + max(k.r, max(k.g, k.b))) * form, 0.);
 }`;
 
 // ---- light smeared across wet asphalt: each lamp mirrored towards the eye and drawn out along the view ----

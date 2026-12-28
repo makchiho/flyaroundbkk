@@ -3,6 +3,7 @@
 // saloons are not looked into, a pane is dark glass that mirrors the sky and the fronts. Rules here: derivatives once at the top of main,
 // every lookup by textureLod, light, shade, lettering and the outline of a lamp worked out once each, after the branches have chosen.
 // shadow() of shade/common.js with one lookup in place of five, softened by the hardware alone
+import { WIPE } from './shade-car.js';
 export const SHADE1 = `
 float shade1(vec3 P, vec3 N) {
   float o = 2.8 - 1.9 * max(dot(N, uSun), 0.);
@@ -112,6 +113,10 @@ const CAR = `
     see = (uSkyCol * .012 + uSunCol * max(uSun.y, 0.) * .002) * film + horizon * film * film * .22 * smoothstep(.35, .6, vW.y);
     if (id < .5) {
       see *= 1. - .75 * smoothstep(.86, .93, vW.y);
+      if (uWet > .01) {
+        vec2 wp = wipe(vW, w, hh, sd, fw);
+        see = mix(mix(see, uSkyCol * .30, uWet * .22 * (1. - wp.x)), vec3(.004), wp.y);
+      }
       if (cab) {   // the red lamp that says the cab is free
         ip = vec2((L.z + .30) / .26, (L.y - uT[14].z - .115) / .085);
         ic = vec4(0., 3., 3., 1.);
@@ -491,7 +496,7 @@ void main() {
 `;
 export const SLIM = (o) =>
   HEAD +
-  (o.cars ? SIX : '') +
+  (o.cars ? WIPE + SIX : '') +
   MAIN.replace('CAR_\n', () => (o.cars ? CAR : '') + '\n')
     .replace('BIG_\n', () => (o.bigs ? BIG : '') + '\n')
     .replace('BIKE_\n', () => (o.bikes ? BIKE : '') + '\n')

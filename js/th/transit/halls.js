@@ -680,7 +680,7 @@ function flight(S, { k, x0, dir, z }, { C, w, L, band, fine, uv }) {
   }
 }
 // a lift in a shaft of glass, with a bridge to the concourse
-function lift(S, { k, x, z, C, w, L, fine }) {
+export function lift(S, { k, x, z, C, w, L, fine }) {
   const h = 1.1,
     zm = k * (z + h),
     top = C + 3.2;

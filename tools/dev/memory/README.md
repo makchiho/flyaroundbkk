@@ -11,6 +11,7 @@ A phone closes a page that takes too much, without a word. Measured on 27 Decemb
 (MB; no graphics card here, so the last column contains the card's own memory.)
 
 - `heap.cjs URL NAME`: this table, four times 12 s apart.
+- `start.cjs DIST OUT.json`: a phone's start, second by second: the process, the page and every worker.
 - `holders.cjs URL NAME [walk]`: a snapshot of the heap; for every array over 200 KB the way that leads to it, summed by way. On the unpacked page the names can be read.
 - `travel.cjs URL NAME [rounds] [seconds] [map|fly|foot] [round of the loss]`: ten places one after the other on the unpacked page, again and again: where the page says it is, what it holds there, lost shapes, errors; stops if it has not arrived. Can take the graphics card away in the middle.
 - `who.cjs URL`: what every worker holds, and which canvases are still kept, by the line that made them.

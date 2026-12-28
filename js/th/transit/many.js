@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { material, caster, pane } from './skin.js';
 import { K } from './kinds.js';
+import { wordy } from './still.js';
 export const anchor = new THREE.Vector3();
 const sets = [];
 // the arrays of a Shape as a geometry (from Shape.arrays() or the worker); panes of glass apart, for they are laid over the finished picture
@@ -35,7 +36,7 @@ export function many(arrays, max, { shade = true, name = 'transit' } = {}) {
     data = [4, 4, 4].map((n) =>
       new THREE.InstancedBufferAttribute(new Float32Array(max * n), n).setUsage(THREE.DynamicDrawUsage),
     );
-  const S = { n: 0, max, tris, data, meshes: [], sent: 0 };
+  const S = { n: 0, max, tris, data, meshes: [], sent: 0, words: wordy(arrays), used: performance.now() };
   const mesh = (g, m, scene, order) => {
     ['iA', 'iB', 'iC'].forEach((k, i) => g.setAttribute(k, data[i]));
     const o = new THREE.Mesh(g, m);
@@ -99,4 +100,6 @@ export function flush() {
     }
   }
 }
+/** is one with writing on it drawn just now? far: also those far away */
+export const says = (far) => sets.some((S) => S.n && S.words && (far || !S.far));
 export const tally = () => sets.reduce((t, S) => [t[0] + S.n * S.tris, t[1] + (S.n ? S.meshes.length : 0)], [0, 0]);

@@ -1,7 +1,7 @@
 # Handover: `sukhothai`
 
 Nine places made by hand. All nine have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
-`docs/thailand/shots/sukhothai-1..24.jpg` are pictures of the real thing.
+`docs/thailand/shots/sukhothai-1..25.jpg` are pictures of the real thing.
 
 ## What stands, and where
 Each place is a folder `js/th/ID/` with `place.js` (pure data: spot, yaw, pads, clear) and `index.js` (`build(P)`). Read `js/th/README.md` first.
@@ -182,7 +182,9 @@ Needs land squares `-3_22`, `-4_22` and map block `-2_11` in the samples.
 - **Threads of the fall strike two ledges** (water.js, `led`, `hits`): some burst, jump aside and fall on. They fade in between 5 and 9 m of fall; on the low second level they looked like knotted hair.
 - **Nothing grows within 16 m of the arrival at Erawan** (index.js), and the land's shrubs are cleared there (erawan-place.mjs): boughs and big leaves hung before the first look.
 
-- **Damp air at Erawan (`P.damp`) gives no shafts yet**: at 8:20, towards the sun, levels 3 and 4 show only a warm haze, for the crowns are closed. It is set thin (k .35). Whoever wants shafts has to open the trees on the sunny side.
+- **Damp air at Erawan (`P.damp`) gives no shafts**: tried towards the sun at 8:20 to 8:40, once also with a gap cut in the crowns of level 4. The hill in the south-east stands before the sun as well. It stays a thin haze (k .35).
+- **Nakhon Pathom in the evening** (round.js, hands.js, bulbs.js, candle.js): from 17:48 to 21:12 two companies of monks and visitors walk round the chedi with candles, the right shoulder towards it; where they are follows from the shared clock. Candles on four trays of sand, twelve lines of bulbs from under the spire. Walking with candles belongs to holy days and the bulbs to the fair in November: here it is every evening, and number, place and hang of the lines are made up. By day the crowd of the kit walks the same ring, until 17:42.
+- **Phones**: `node tools/dev/sukhothai/phone.cjs URL id ...` says what a place holds on a phone's page and which parts have the most triangles there. On 27 December: 1 to 3 MB of arrays a place, 8 to 19 MB of shapes on the card (heaviest: Sakae Krang, Kamphaeng Phet), 41 MB of pictures of the kit's look.
 - **The note of pads.mjs about Sa Si is no fault**: "pad 2" is the lake, and the fifth of it that is lifted out is the island of the temple.
 
 ## Needed from others

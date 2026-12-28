@@ -33,7 +33,8 @@ const KNOWN = [
 const district = (x, z) => home() && x + O.x > -264 && x + O.x < 1896 && -(z + O.z) > -496 && -(z + O.z) < 592;
 export const blind = (x, z) => !hooks.groundY && district(x, z);
 // What stands along the roads (poles, stands, signs: js/th/roadside/) comes a second or two after the houses. Is it there, round x, z?
-const lined = new Set();
+// (this file comes after the first picture: what stood by then is not announced again, and nobody waits for it)
+const lined = new Set(cells.keys());
 hooks.stuff.push((key) => lined.add(key));
 hooks.drop.push((cell) => lined.delete(cell.key));
 export function furnished(x, z, reach = 20) {

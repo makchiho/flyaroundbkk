@@ -129,6 +129,22 @@ export async function page({ T0, cells, skew, at, from, frame, fps, back, map },
     },
     lines = await readLines(read);
   for (const l of lines) await l.load(read);
+  // what goes by the clock alone, on the water, in the air and on four legs
+  const boats = await (await js('th/transit/water.js')).readWater(read),
+    fields = (await js('th/transit/air.js')).readAir(JSON.parse(await readFile(new URL('air.json', files)))),
+    balloons = await js('th/transit/balloons.js'),
+    habitat = await js('th/animals/habitat.js'),
+    SORTS = ['town', 'paddy', 'grass', 'forest', 'orchard', 'sand', 'marsh', 'mangrove', 'crop', 'coconut', 'rock'],
+    // open country, a stripe of each sort
+    ground = { kind: (E) => SORTS[((Math.floor(E / 512) % 11) + 11) % 11], at: () => 3, water: () => null, town: (E) => +(((Math.floor(E / 512) % 11) + 11) % 11 === 0) * 0.6, region: () => 'south', sea: () => false, ok: () => true, free: () => true, shore: () => true, wall: () => null, month: 8, sites: [] }, // prettier-ignore
+    herds = [];
+  {
+    const squares = [];
+    for (let i = 0; i < 44; i++) for (let j = 0; j < 5; j++) squares.push([i, j]);
+    // whoever comes from the other side meets them in another order
+    for (const [i, j] of back ? squares.reverse() : squares)
+      for (const h of habitat.settle(i, j, ground)) if (h.K.day && habitat.plan(h, ground) && h.way.length > 1) herds.push(h);
+  }
 
   (await js('land/files.js')).setRoot(new URL('th/land/', root).href);
   await (await js('land/height.js')).need(at[0] - 2000, at[1] - 2000, at[0] + 2000, at[1] + 2000);
@@ -208,6 +224,8 @@ export async function page({ T0, cells, skew, at, from, frame, fps, back, map },
   for (const after of [3, 30, 240]) {
     until(MEET + after);
     const t = clock.time(),
+      hour = (t / 3600 + 7) % 24,
+      run = { boats: [], planes: [], balloons: [], animals: [] },
       trains = [],
       folk = [];
     for (const l of lines) l.each(t, 0, l.len, (no, way, kind, s) => trains.push([`${l.id} ${no} ${way}`, s]));
@@ -216,9 +234,16 @@ export async function page({ T0, cells, skew, at, from, frame, fps, back, map },
       // a person is what they wear and the round they are on
       folk.push([`${a.key} ${a[i + 8].toFixed(5)} ${[...a.slice(i + 12, i + 24)].map((x) => x.toFixed(2)).join()}`, ...q]);
     });
+    boats.forEach((v, i) => { for (let no = 0; no < v.boats; no++) { const q = v.where(no, t), o = v.place(q[0], q[1], {}); run.boats.push([`${i} ${no}`, o.E, o.N]); } }); // prettier-ignore
+    fields.forEach((f, i) => f.each(t, (no, q) => run.planes.push([`${i} ${no}`, q.E, q.N, q.h])));
+    const dawn = t - (hour - 7) * 3600;
+    balloons.FIELDS.forEach((f, k) => { for (let i = 0; i < f.n; i++) for (const later of [0, 800]) { const o = {}; if (balloons.where(f, i, dawn + later, o)) run.balloons.push([`${k} ${i} ${later}`, o.E, o.N, o.up]); } }); // prettier-ignore
+    for (const h of herds) habitat.wash(h.host ?? h, hour);
+    for (const h of herds) for (let m = 0; m < h.n; m++) { const o = habitat.where(h, m, t, hour, { rain: 0, wet: 0, hot: 0 }, {}); if (o) run.animals.push([`${h.key} ${m} ${o.act ?? o.do ?? ''}`, o.E, o.N]); } // prettier-ignore
     const w = weather.now;
     out.push({
       after,
+      run,
       trains: trains.sort((a, b) => (a[0] < b[0] ? -1 : 1)),
       air: Object.fromEntries(['rain', 'wet', 'cover', 'haze', 'mist', 'smoke', 'gust', 'heat', 'cu', 'high', 'sheet', 'steam'].map((k) => [k, w[k]])),
       folk,

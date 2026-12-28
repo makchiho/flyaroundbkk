@@ -227,8 +227,9 @@ export function ready(x, z, r = 12) {
   const X = x + O.x,
     Z = z + O.z;
   if (!land.ready(x, z)) return false;
+  // the cell of this very spot: a neighbour's roads run on over the edge and are there first, but the road here is not among them
   let any = false;
-  for (const s of sources.values()) if (s.cell && !away(s.x0, s.z0, s.side * s.n, X, Z)) any = true;
+  for (const s of sources.values()) if (s.cell && s.own(X, Z)) any = true;
   // at sea no cell ever comes
   return (any || !!hooks.bare?.(X, -Z)) && !next(X, Z, r, true);
 }

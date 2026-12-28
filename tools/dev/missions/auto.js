@@ -46,7 +46,10 @@ export function auto(id, o = {}) {
       } else if (s.do === 'wait' && play.mode === 'fly' && still > 3) B.mods.bird.steer();
       else if (!r.ui.wide && !r.down) {
         const m = r.ui.marks[0],
-          K = r.ui.marks.find((q) => q.kind === 'gate' || q.kind === 'ride') ?? along(r, me) ?? m;
+          K =
+            s.do === 'tune'
+              ? { ...r.W.at(s.at), r: 8 }
+              : (r.ui.marks.find((q) => q.kind === 'gate' || q.kind === 'ride') ?? along(r, me) ?? m);
         if (K) {
           const dE = K.E - me.E,
             dN = K.N - me.N,
