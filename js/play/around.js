@@ -64,6 +64,7 @@ export function update(next = play.mode) {
     boarding.tick(Tr.sim, play.folk, { E, N }, Q.slim, O);
   }
   Tr.sim.calm.on = !!play.newcomer?.() && (!began || performance.now() - began < 150e3);
+  Tr.sim.calm.r = next === 'drive' ? 450 : 160;
   const { guests } = Tr.sim,
     i = guests.indexOf(me),
     here = next === 'foot' && play.body.mode !== 'swim' && play.body.mode !== 'dive';

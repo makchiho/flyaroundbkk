@@ -227,8 +227,18 @@ function add(lane, p, i, fit = outfit(lane.way.c, lane.moto, false, mix(lane.way
   cars.add(v);
   return v;
 }
+// Straight on from as many lanes into as many over a short piece, as where a soi joins: everybody stays in lane. Looking for the emptier one, as below,
+// both lanes would choose the same: on five metres one car is a full street
+function keep(from, to, turn) {
+  if (to.len > 40 || Math.abs(turn) > 0.6) return null;
+  const a = from.way.lanes.filter((l) => l.moto === from.moto),
+    b = to.lanes.filter((l) => l.moto === from.moto);
+  return a.length === b.length ? b[a.indexOf(from)] : null;
+}
 // keep the next few ways decided, so drivers can look past a junction
 function pickLane(v) {
+  const same = keep(v.lane, v.path[0].way, v.path[0].turn);
+  if (same) return ((same.turn = v.path[0].turn), same);
   const n = v.path[0],
     w = n.way,
     L = w.lanes.filter((l) => l.moto === n.moto);
@@ -270,6 +280,7 @@ function route(v) {
     const L = c.w.lanes.filter((l) => l.moto === !!v.lane.moto);
     let l;
     if (!L.length) l = c.w.lanes[0];
+    else if ((l = keep(last, c.w, c.turn))) void 0;
     else if (c.turn * KEEP > 0.6)
       l = L[0]; // turns to the near side hug the kerb, the others take the inside
     else if (c.turn * KEEP < -0.6) l = L[L.length - 1];
@@ -1049,8 +1060,9 @@ export const crawl = [];
 // out in the country roads are far emptier than between houses (128: no lamps, 8: not even asphalt)
 const EMPTY = (e) => (e.f & 8 ? 0.06 : e.f & 128 ? (e.c < 1.5 ? 0.45 : e.c < 2.5 ? 0.3 : 0.15) : 1);
 // For somebody new here (on, set by js/play/around.js) the queues at the lights round about stay short: one red light at most before the first corner
-export const calm = { on: false };
-const short = (w) => (calm.on && w.sig && middle && Math.hypot(w.sig.x - middle.x, w.sig.y - middle.y) < 160 ? 0.07 : 1);
+// r: how far off such a light may be, further for whoever drives up to it than for whoever is on foot beside it
+export const calm = { on: false, r: 160 };
+const short = (w) => (calm.on && w.sig && middle && Math.hypot(w.sig.x - middle.x, w.sig.y - middle.y) < calm.r ? 0.07 : 1);
 const thick = (w) =>
   short(w) *
   (w.thick ??=
