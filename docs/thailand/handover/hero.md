@@ -190,6 +190,7 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
 - Nothing of that is fetched before somebody lands or gets on something: `dress` in js/play/index.js. `init({ later: true })` puts nothing on by itself.
 - Through one's own eyes (`uBare`): the neck is drawn together at its root (`uNeck`, a lid on the hollow clothes), hair goes by its mask, and `ready()` in
   draw.js moves the body back until its eyes are where the camera is (aboard a train that looks from the middle of the body), except in a vehicle of one's own.
+  Who looks back over a shoulder would see the closed collar from above: there the body gives way forwards (`back`). At about 95 degrees a fold still shows.
 - hero-six.jpg: the four at 1.5 m in Railay, Doi Suthep, Patong, Bangkok by lamplight, there in the rain, and Chiang Mai in the rain.
 - At night `settled()` in shade-whole.js takes a part of the lamps' tint off skin (most) and cloth, or skin beside strong lamps is flat orange.
   The hall's own light (`uRoom`) gives way as far as `shines()` in js/th/lamplight.js says that lamps light one: by distance and by brightness (hero-hall.jpg).
@@ -235,3 +236,8 @@ The people are to be stylized figures made as files by `heads`; faces, hair and 
   radius of that sleeve and not the bones: both tried.
 - Missing: the businessman's socks in temples have the shape of a shoe; the pair at the edge of the floor (`pair` in FIGURES: its colours, read off their pictures; `sill()` in index.js: where) is a pair of trainers of ours, also for the businessman.
 - The movements are recordings under the MIT licence: js/city.js names them in the credits, and LICENSE.txt stays beside the files.
+
+## Going down low
+`crouch` up to .5 is the stoop of someone who sneaks; from there to 1 `recorded.js` goes down into a squat: hips lower and farther back (`squat`),
+knees up in front between the arms, forearms over them. Creeping, the hips stay behind the feet, or the hind knee would have no room, and the feet are
+hardly lifted. Knees touch the front of the shirt a little when standing still in it.

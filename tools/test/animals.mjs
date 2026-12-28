@@ -286,6 +286,43 @@ for (const kind of ['dog', 'cat', 'hen']) {
   const far = hypot(L[0].x - L[1].x, L[0].z - L[1].z);
   ok(L.every((b) => b.den?.[3]) && far < 3, `hens wait at one wall in the rain, ${far.toFixed(1)} m apart`);
 }
+// what grows on blocks in the sea: on the stone, most of it in the shade, little on the tops, only crusts in a cleft that is kept free
+{
+  const { overgrow, grown, settled } = await import('../../js/th/animals/stones.js');
+  const site = { toCountry: (x, z) => [x + 1000, 2000 - z] }, said = [], P = { ground: () => -6, point: (o) => said.push(o) }; // prettier-ignore
+  const L = overgrow(P, [[0, -4.6, 0, 20, [4, 2, 3], () => 1], [9, -5, 2, 70, [3, 1.6, 2.4], () => 1]], { free: [[5, 1, 1.6]] }); // prettier-ignore
+  const away = L.map(([x, y, z], i) => Math.min(...[[0, -4.6, 0, 20, 4, 2, 3], [9, -5, 2, 70, 3, 1.6, 2.4]].map(([X, Y, Z, t, a, b, c]) => { const q = (t * PI) / 180, u = (x - X) * cos(q) - (z - Z) * sin(q), w = (x - X) * sin(q) + (z - Z) * cos(q); return abs(hypot(u / a, (y - Y) / b, w / c) - 1) * b; }))); // prettier-ignore
+  ok(L.length > 60 && L.length < 700, `${L.length} corals on two blocks`);
+  ok(
+    away.every((d) => d < 0.6),
+    `they sit on the stone, ${Math.max(...away).toFixed(2)} m off at most`,
+  );
+  ok(L.filter((c) => c[1] > -3.2).length < L.length * 0.12, 'the tops are half bare');
+  ok(
+    L.filter((c) => hypot(c[0] - 5, c[2] - 1) < 1.3).every((c) => c[4] < 0.13),
+    'the cleft is free',
+  );
+  ok(said.length === 1 && said[0].kind === 'growth', 'the page is told once');
+  grown('x', L, site, 0);
+  let n = 0;
+  for (let i = 58; i < 68; i++) for (let j = 120; j < 130; j++) n += settled(i, j, 16, { waterAt: () => 0 }).length;
+  ok(n === L.length, `all of them are planted, ${n}`);
+}
+// for a phone every body is a small one: three levels, none of them heavy, and all of its bones still there
+{
+  const { KINDS: Ks } = await import('../../js/th/animals/kinds/index.js');
+  let sum = 0, worst = [0]; // prettier-ignore
+  for (const [id, K] of Object.entries(Ks)) {
+    const A = grow(K, undefined, true), kb = A.levels.flatMap((l) => Object.values(l)).reduce((n, a) => n + (a.byteLength || 0), 0) / 1024; // prettier-ignore
+    ok(A.levels.length === 3 && A.levels.every((l) => l.ind.length > 300 && l.ind.reduce((m, i) => Math.max(m, i), 0) < l.pos.length / 3), `${id} for a phone has three whole bodies`); // prettier-ignore
+    sum += kb;
+    if (kb > worst[0]) worst = [kb, id];
+  }
+  ok(
+    worst[0] < 320 && sum < 6000,
+    `for a phone: the heaviest ${worst[1]} ${worst[0].toFixed(0)} kB, all kinds together ${(sum / 1000).toFixed(1)} MB`,
+  );
+}
 // every animal with legs on a steep meadow, near by and far off, at each level of detail: fore and hind end both touch the ground, whatever it
 // does and also while it lies down and gets up, and no part of it sticks out
 {
@@ -842,6 +879,80 @@ for (const kind of ['dog', 'cat', 'hen']) {
   ok(most <= 3 && walked > 100, `${most} on the way at once`);
   ok(jump < 0.3, 'a macaque on the way jumps by ' + jump.toFixed(2));
   ok(sunk < 0.6, 'a macaque sits in the air or in the ground: ' + sunk.toFixed(2));
+}
+// the evening bath of elephants in people's care: a river north of the meadow, two metres deep in its middle
+{
+  const { ford, bathing, bathe, throwing, isCalf, round, ROUND } = await import('../../js/th/animals/bath.js');
+  const at = (E, N) => (N < 40 ? 1.5 : N < 48 ? 1.5 - (N - 40) * 0.45 : -2.1),
+    w = { at, water: (E, N) => (N > 43.4 && N < 90 ? 0 : null), waterAt: (E, N) => (N > 43.4 && N < 90 ? 0 : null), free: () => true, kind: () => 'grass' }, // prettier-ignore
+    herd = (i, wild) => ({ id: 'elephant', n: 4, i, seed: 77 + i, site: { E: 300, N: 0, wild } });
+  const H = [herd(2), herd(3)]; // 300 lies in square 2: one group to either side
+  for (const h of H) h.ford = ford(h, w);
+  ok(
+    H.every((h) => h.ford?.at.length === 4),
+    'elephants find no place in the river',
+  );
+  ok(!isCalf(herd(2, true), 3) && isCalf(H[0], 3), 'which is the calf');
+  const all = H.flatMap((h) => h.ford.at.map((q, m) => [...q, m]));
+  ok(
+    all.every(([E, N, , m]) => at(E, N) < (m === 3 ? -0.1 : -0.6) && at(E, N) > -1.5),
+    'an elephant bathes on land or out of its depth',
+  );
+  let near = 99;
+  all.forEach((a, i) => all.forEach((b, j) => i < j && a[3] !== 3 && b[3] !== 3 && (near = Math.min(near, hypot(a[0] - b[0], a[1] - b[1]))))); // prettier-ignore
+  ok(near > 3.4, 'two elephants bathe in one place: ' + near.toFixed(1));
+  for (const h of H) {
+    const [a, , , c] = h.ford.at, far = hypot(a[0] - c[0], a[1] - c[1]); // prettier-ignore
+    ok(far > 0.9 && far < 1.6 && c[1] < a[1], 'the calf is not between its mother and the bank');
+    ok(!bathing(h, 12, 0) && bathing(h, 17, 0) && !bathing(h, 19, 0), 'the hours of the bath');
+    ok(!bathing({ ...h, ford: null }, 17, 0), 'a bath without a river');
+  }
+  const seen = new Set(), o = {}; // prettier-ignore
+  let turned = 0;
+  for (let T = 0; T < 4000; T += 7) for (let m = 0; m < 4; m++) (bathe(H[0], m, T, o), seen.add(o.act), (turned += !m && o.act === 'soak')); // prettier-ignore
+  ok(
+    ['douse', 'soak', 'stand'].every((a) => seen.has(a)),
+    'what they do in the river: ' + [...seen],
+  );
+  ok(!turned, 'she who has the calf at her side lies down');
+  ok(abs(throwing(5, 100) - throwing(5, 100 + ROUND)) < 1e-9 && throwing(5, -3) >= 0, 'the round of a throw');
+  // people: keepers at the edge, visitors well back, all of them dry and with their eyes on the river
+  const P = round(H[0].ford, w, 5);
+  ok(P.filter((p) => p[3] === 'keeper').length === 2 && P.length === 8, P.length + ' people by the river');
+  ok(
+    P.every(([, N]) => N < 43.4),
+    'somebody stands in the river',
+  );
+  ok(
+    P.every(([, N, , a]) => a === 'keeper' || N < 35),
+    'visitors at the edge of the water',
+  );
+  ok(
+    P.every(([, , yaw]) => Math.cos(yaw) > -0.2),
+    'somebody turns his back on the elephants',
+  );
+}
+// buffalo in their mud hole through the hot hours, side by side, and on the grass round it at other times; with them their egrets
+{
+  const M = { ...w, at: () => 2, water: () => null, waterAt: () => null, free: () => true, sea: () => false, kind: () => 'paddy', cover: () => 'paddy', sites: [{ kind: 'buffalo', E: 700, N: 700, r: 20, n: 6, one: true, mire: 3.4 }] }; // prettier-ignore
+  const L = [];
+  for (let i = 3; i < 9; i++) for (let j = 3; j < 9; j++) L.push(...settle(i, j, M).filter((h) => h.site?.mire));
+  const [h] = L.filter((h) => h.id === 'buffalo'), e = L.find((h) => h.id === 'egret'); // prettier-ignore
+  ok(L.length === 2 && h?.n === 6 && e?.host === h && e.n === 5, L.length + ' herds at the mud hole');
+  ok(plan(h, M) && plan(e, M), 'no way round the mud hole');
+  const o = {}, at = (g, hour) => { wash(h, hour); g === h || (g.wash = 0); return Array.from({ length: g.n }, (_, m) => ({ ...where(g, m, 5000 + hour * 900, hour, { rain: 0, wet: 0 }, o) })); }; // prettier-ignore
+  const noon = at(h, 12.5), eve = at(h, 17.5); // prettier-ignore
+  let near = 99;
+  noon.forEach((a, i) => noon.forEach((b, j) => i < j && (near = Math.min(near, hypot(a.E - b.E, a.N - b.N)))));
+  ok(noon.every((q) => q.act === 'soak' && hypot(q.E - 700, q.N - 700) < 3.5) && near > 1.9, 'in the mud at noon, ' + near.toFixed(1) + ' m apart'); // prettier-ignore
+  ok(
+    eve.every((q) => q.act !== 'soak' && hypot(q.E - 700, q.N - 700) > 7),
+    'nobody lies in the mud in the evening',
+  );
+  ok(
+    at(e, 12.5).every((q) => q.act !== 'soak' && hypot(q.E - 700, q.N - 700) > 6),
+    'an egret bathes in the mud',
+  );
 }
 console.log(bad ? `${bad} of ${sums} wrong` : `animals ok (${sums})`);
 process.exit(bad ? 1 : 0);

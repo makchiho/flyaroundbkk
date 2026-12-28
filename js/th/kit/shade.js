@@ -14,7 +14,6 @@ import { given } from '../../hooks.js';
 export { CHUNKS };
 const v = (value) => ({ value });
 // ---- what all places share ----
-const small = WIN || matchMedia('(pointer:coarse)').matches;
 let shared = null;
 function common() {
   if (shared) return shared;
@@ -26,7 +25,8 @@ function common() {
   const t = new THREE.DataTexture(b, w, h + EDGES.length, THREE.RGBAFormat, THREE.FloatType);
   t.needsUpdate = true;
   // the reliefs start as a flat grey and arrive one after another from the worker
-  const n = small ? 256 : 512;
+  const small = WIN || E.Q.slim,
+    n = small ? 256 : 512;
   let d = new Uint8Array(n * n * 4 * LAYERS.length);
   new Uint32Array(d.buffer).fill(0x00808080);
   const r = new THREE.DataArrayTexture(d, n, n, LAYERS.length);
@@ -39,6 +39,7 @@ function common() {
   shared = { tMat: v(t), tRelief: v(r), ready: false };
   shared.done = new Promise((ok) => {
     const W = new Worker(new URL('./reliefs-worker.js', import.meta.url), { type: 'module' });
+    shared.end = () => (W.terminate(), r.dispose(), t.dispose(), ok(false));
     let left = LAYERS.length;
     W.onmessage = ({ data: { i, a } }) => {
       d.set(a, i * n * n * 4);
@@ -55,6 +56,18 @@ function common() {
   return shared;
 }
 export const patterns = () => common().done;
+// Once no place has stood for a while they go too: 11 MB on the card of a phone, 46 on others. The next place has them made anew
+let bye = 0;
+const parting = () => {
+  clearTimeout(bye);
+  if (looks.size || !shared) return;
+  bye = setTimeout(() => {
+    if (looks.size) return;
+    shared.end();
+    shared = null;
+  }, E.Q.slim ? 20e3 : 120e3); // prettier-ignore
+  bye.unref?.(); // in Node: no test has to wait for it
+};
 export const LIST = 1024,
   COPY = 512; // how many go in a row of tList and of tCopy
 const VS = `
@@ -136,7 +149,7 @@ uniform sampler2D tMat, tSign, tPool, tCap;
 uniform mat4 modelMatrix, uHome;  // uHome: from the scene to the metres of the place, for what moves is drawn round a zero of its own (vL). All 0: there is no place, vL it is
 uniform float uTurned;  // 1 in the picture that lies in water
 uniform vec4 uFlood;   // colour of the floodlights of this place, and how high they reach in metres
-uniform vec2 uAloft;  // more of them on the roofs, for what rises above: from what height on, how strong
+uniform vec3 uAloft;  // more of them on the roofs, for what rises above: from what height on, how strong; how much of the light gets in under a roof
 uniform float uHall;    // how strongly the lamps deep in a hall burn by day: 0 not at all
 uniform vec4 uCap;     // the map of what covers it (cover.js), laid out like the next
 uniform float uDim;     // how much of their light the lamps give at the moment: Place.dim()
@@ -228,7 +241,9 @@ void main() {
   down = vec2(n4.g * .010, vL.y * .045 + n2.b * .02) + seed * 5.;
   vec4 n5 = mix(ns(vec2(vL.x * .83, 0.) + down), ns(vec2(vL.z * .83 + .5, 0.) + down), k3);  // thin runs of water
   float grit = (ns(q * 7.3).a - .5) * (1. - smoothstep(.001, .006, px)); // grains, for whoever stands before it
-  float rise = 0.;  // metres that a layer lies higher than what is round it: plaster on brick, flakes of lime
+  // a layer that lies on another, plaster on brick or flakes of lime: past its edge or not (in noise), and there how many metres it rises per unit.
+  // The edge is often thinner than a pixel, so its slope comes from the smooth noise: the step itself, taken by dFdx, is a row of dots
+  float layer = 0., steep = 0.;
   // ---- the stuff itself ----
   vec3 alb = vC.rgb, glow = vec3(0.), joint = J.rgb;
   float ro = B.x, me = B.y, f0 = B.z, ao = vX.w, dusk = max(smoothstep(0., .5, uNight), smoothstep(.12, 0., uSun.y) * step(.5, uLitP));
@@ -380,10 +395,14 @@ void main() {
     float pl = clamp((k - t) / w + .5, 0., 1.), rim = clamp((k + .02 - t) / w + .5, 0., 1.) - pl;
     vec3 old = mix(vec3(.56, .51, .42), vec3(.24, .22, .19), clamp((n2.r - .35) * 1.6 + n3.g * .5, 0., 1.));
     // no two bricks alike: some burnt nearly black, some pale and soft
-    alb *= mix(vec3(1.), mix(vec3(.62, .52, .56), vec3(1.16, 1.10, .92), smoothstep(.25, .75, R.b)), .8);
+    // (by its place in the wall: the tile holds four to a course, and their row again and again drew waves over a long wall)
+    float row = floor(uv.y * 16.), one = mix(h21(mod(vec2(floor(at.x * 4. + .5 * mod(row, 2.)), row), 509.)), .5, smoothstep(.03, .10, px));
+    alb *= mix(vec3(1.), mix(vec3(.62, .52, .56), vec3(1.16, 1.10, .92), smoothstep(.2, .8, one)), .8);
     alb = mix(alb, old * (1. + (n4.b - .5) * .3), pl);
     alb *= 1. - .35 * rim;
-    rise = .016 * smoothstep(-.004, .010, k - t);
+    layer = k - t;
+    float e = max(.014, 2.5 * w), u = clamp((layer + .004) / e, 0., 1.);
+    steep = .016 * 6. * u * (1. - u) / e;
     slope = mix(slope, (n4.rg - .5) * .16, pl);
     ro = mix(ro, .88, pl);
     gap *= 1. - pl;
@@ -418,13 +437,15 @@ void main() {
     // coats of lime laid on year after year come off in flakes; hair cracks run through what is left
     float t = n4.r * .45 + n2.b * .55 + n1.r * .12, k = .30 + .28 * age, w = max(fwidth(t), .004), off = clamp((k - t) / w + .5, 0., 1.) * step(.2, age);
     alb = mix(alb, alb * vec3(.80, .74, .64) * (.85 + .3 * n4.b), off * .75);
-    rise = -.004 * smoothstep(-.006, .006, k - t) * step(.2, age);
+    layer = k - t;
+    float e = max(.012, 2.5 * w), u = clamp(layer / e + .5, 0., 1.);
+    steep = -.004 * step(.2, age) * 6. * u * (1. - u) / e;
   }
   alb *= 1. + rub * .22; // and hands and feet keep it clean
   alb *= 1. + grit * .5 * step(me, .5) * step(.5, ro);
   // ---- relief to light ----
   // the edges of layers catch the light like the relief does
-  vec2 dr = vec2(dFdx(rise), dFdy(rise)) * (1. - smoothstep(.006, .03, px));
+  vec2 dr = steep * vec2(dFdx(layer), dFdy(layer)) * (1. - smoothstep(.006, .03, px));
   vec3 n = normalize(N - T * inversesqrt(max(dot(T, T), 1e-20)) * crease - (T * slope.x + K * slope.y) * im - (qx * dr.x + qy * dr.y) / max(dot(dx, qx), 1e-12) * .7);
   mat3 turn = mat3(modelMatrix);
   vec3 Nw = normalize(turn * n);
@@ -461,7 +482,7 @@ void main() {
 #ifndef WET
   if (holes < 1. && holes <= g0) discard;
   if (IS(${KIND.sign}.)) {
-    vec4 s = texture2D(tSign, vW);
+    vec4 s = texture2D(tSign, vec2(vW.x, 1. - (1. - vW.y) * 2048. / float(textureSize(tSign, 0).y))); // the sheet is only as tall as its boards need: lettering.js
     alb = s.rgb * s.rgb * (s.rgb * .3 + .7) * vC.rgb;
     glow = alb * vX.x * dusk * 1.6;
     ro = .45;
@@ -547,7 +568,7 @@ void main() {
     vec2 nl = max(vec2(dot(Nw, L1), dot(Nw, L2)), 0.), rl = max(vec2(dot(Ra, L1), dot(Ra, L2)), 0.);
     vec3 dif = alb * (1. - me * .82) * (nl.x * 1.05 + nl.y * .16 + .03 + .12 * max(Nw.y, 0.)), // what the air and the walls scatter falls on steps from above
          spe = mix(vec3(f0), alb, me) * (dot(pow(rl, vec2(e)), vec2(.016, .006)) * (e + 8.) + dot(pow(rl, vec2(4.)), vec2(.42, .14)) * me);
-    c += (dif + spe) * flood * uDim * 1.35 * dusk * vX.z * beam * (1. - .92 * deep) * mix(1., ao, .7);
+    c += (dif + spe) * flood * uDim * 1.35 * dusk * vX.z * beam * mix(1., uAloft.z, deep) * mix(1., ao, .7);
     // the lamps of the place, each a pool of light on what lies round it
     vec3 np = home * Nw;
     vec4 pool = textureLod(tPool, (spot.xz + np.xz * .6 - uPool.xy) * uPool.zw, 0.);
@@ -650,7 +671,7 @@ export function materials(name = '') {
     uEyeL: v(new THREE.Vector3(0, 1e6, 0)),
     uFlood: v(new THREE.Vector4(1.0, 0.72, 0.4, 14)),
     uHall: v(0),
-    uAloft: v(new THREE.Vector2(0, 0)),
+    uAloft: v(new THREE.Vector3(0, 0, 0.08)),
     tSign: v(blank.sign),
     tPool: v(blank.pool),
     tCap: v(blank.pool),
@@ -689,6 +710,7 @@ export function materials(name = '') {
     },
     dispose() {
       looks.delete(have);
+      parting();
       for (const m of have.values()) m.dispose();
       for (const [k, d] of [['tSign', 'sign'], ['tPool', 'pool'], ['tCap', 'pool'], ['tHead', 'head'], ['tList', 'head'], ['tCopy', 'head']]) if (u[k].value !== blank[d]) u[k].value.dispose(); // prettier-ignore
     },

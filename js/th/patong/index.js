@@ -64,13 +64,30 @@ export function build(P) {
   const y = P.ground, H = venues(); // prettier-ignore
   P.flood(0xff9ad0, 0.45, 12);
 
+  // ---- the boards ----
+  // They share one sheet and get their room on it in the order they are asked for; parts are made in the order one comes to them. So the
+  // large ones ask here, before anything is built: the name over the arch is sharp, and the sheet never runs full
+  const ARCH = [['BANGLA ROAD', 'ถนนบางลา · ป่าตอง ภูเก็ต'], 7, 1.45, { back: 0x141020, ink: 0xffe9a8, night: 1, thick: 0.1 }],
+    lit = (h) => ({ back: 0x17131f, ink: h.glow, night: 1, thick: 0.08 }), // the name of a house, over its open front or in a frame on the roof
+    over = (h) => (h.top === 'frame' ? [[h.name[0], h.name[1]], min(h.w * 0.78, 5.8), 1.35, lit(h)] : [[h.name[0]], min(h.w * 0.78, 4.6), 0.62, lit(h)]);
+  {
+    const nobody = { age: 0 };
+    for (const f of ['push', 'ink', 'quad', 'box', 'pop']) nobody[f] = () => nobody;
+    const all = H.map(over).sort((a, b) => b[1] - a[1]), high = all.filter((b) => b[2] > 1), low = all.filter((b) => b[2] < 1); // prettier-ignore
+    P.sign(nobody, ...ARCH);
+    // a high one and a low one fill a row of the sheet between them
+    for (const b of high) for (const q of [b, low.shift()]) if (q) P.sign(nobody, ...q);
+    for (const b of low) P.sign(nobody, ...b);
+  }
+
   // ---- the houses of Bangla Road ----
-  // both sides of the street together, three at a time
+  // both sides of the street together, three at a time; on a phone each for itself (but for two pairs, a place has 64 parts at most), so that only the one at hand is drawn fine
   {
     const L = [...H].sort((a, b) => a.s - b.s);
-    for (let i = 0; i < L.length; i += 3) {
-      const some = L.slice(i, i + 3);
-      P.part(`bangla ${i / 3 + 1}`, { near: 75, close: 5 }, function* (g) {
+    for (let i = 0, k = 1, n; i < L.length; i += n, k++) {
+      n = P.small ? (i < 38 || i > 41 ? 1 : 2) : 3;
+      const some = L.slice(i, i + n);
+      P.part(`bangla ${k}`, { near: 75, close: P.small ? 1.5 : 5 }, function* (g) {
         for (const h of some) {
           g.push().move(h.x, y(h.x, h.z) + 0.05, h.z).turn(h.turn); // prettier-ignore
           // white chalk on a dark board
@@ -80,10 +97,9 @@ export function build(P) {
           });
           for (const e of [0, 1]) flank(g, h, e ? 1 : -1, h.low[e], h.low[e] < 1 && (h.s < 40 || h.k % 2 === e));
           // the name: a lit board over the open front, another upright at the pillar for those who come along
-          const w = min(h.w * 0.78, 4.6), at = h.top === 'frame' ? h.h1 + h.floors * 3.3 + 0.75 : h.h1 - 0.62; // prettier-ignore
-          const ink = { back: 0x17131f, ink: h.glow, night: 1, thick: 0.08 };
-          if (h.top === 'frame') g.at(0, at, -0.1, 0, 1, (g) => P.sign(g, [h.name[0], h.name[1]], min(h.w * 0.78, 6), 1.5, ink));
-          else g.at(0, at, 0.98, 0, 1, (g) => P.sign(g, [h.name[0]], w, 0.62, ink));
+          const at = h.top === 'frame' ? h.h1 + h.floors * 3.3 + 0.75 : h.h1 - 0.62; // prettier-ignore
+          if (h.top === 'frame') g.at(0, at, -0.1, 0, 1, (g) => P.sign(g, ...over(h)));
+          else g.at(0, at, 0.98, 0, 1, (g) => P.sign(g, ...over(h)));
           if (g.fine && h.k % 3 === 0 && h.neon)
             g.at((h.k % 2 ? -1 : 1) * (h.w / 2 - 0.3), h.h1 + 0.5, 1.3, 90, 1, (g) => {
               g.ink('plain', 0x17131f).box(0, 0, 0, 1.5, 1.5, 0.16, { under: true }).ink('neon', h.glow).solid(false);
@@ -109,7 +125,7 @@ export function build(P) {
     [[[53, -60.5], [18.4, -76.4], [12.8, -64.4], [47.3, -48.4]], [62, -58], 0],
   ].map(([c, to, floors, wall, trim, name], i) => ({ ...frame4(c, to), floors, wall, trim, name, seed: i * 3 + 1, y: max(...c.map((q) => y(...q)), y(c.reduce((s, q) => s + q[0], 0) / 4, c.reduce((s, q) => s + q[1], 0) / 4)) })); // prettier-ignore
   for (const [i, some] of [BESIDE.slice(0, 3), BESIDE.slice(3, 5), BESIDE.slice(5)].entries())
-    P.part(`beside the road ${i + 1}`, { near: 170, close: 16 }, function* (g) {
+    P.part(`beside the road ${i + 1}`, { near: P.small ? 140 : 170, close: P.small ? 7 : 16 }, function* (g) {
       for (const h of some) {
         g.at(h.x, h.floors ? y(h.x, h.z) : h.y, h.z, h.turn, 1, (g) =>
           h.floors ? hotel(g, { ...h, sign: (g, w, t) => P.sign(g, h.name, w, t, { back: 0x1c2a34, ink: 0xffe8b8, night: 1, thick: 0.12 }) }) : shack(g, h),
@@ -185,7 +201,7 @@ export function build(P) {
       g.ink('steel', 0x3a4048).solid(false);
       for (const [r, o] of [[-0.75, 0], [0.75, 0]]) g.tube(bow(r, o).map((p) => [...p, 0.09]), 6); // prettier-ignore
       for (const [c, r] of [[0xff3f8f, 0.95], [0x35c8ff, -0.95]]) for (const o of [-0.22, 0.22]) g.ink('neon', c, { q: 0.2 }).tube(bow(r, o).map((p) => [...p, 0.05]), 5, { caps: false }); // prettier-ignore
-      for (const a of [0, 180]) g.at(0, h + 1.62, 0, a, 1, (g) => g.at(0, 0, 0.12, 0, 2, (g) => P.sign(g, ['BANGLA ROAD', 'ถนนบางลา · ป่าตอง ภูเก็ต'], 3.5, 0.725, { back: 0x141020, ink: 0xffe9a8, night: 1, thick: 0.05 }))); // prettier-ignore
+      for (const a of [0, 180]) g.at(0, h + 1.62, 0, a, 1, (g) => g.at(0, 0, 0.12, 0, 1, (g) => P.sign(g, ...ARCH))); // prettier-ignore
       g.both((g) => g.at(5.1, h + 1.6, 0.1, 0, 1, (g) => neon(g, 'palm', 1.5, 0.3)));
     });
     });
@@ -198,8 +214,8 @@ export function build(P) {
     for (let k = 1; k < n; k++) { const t = k / n; bulbs.push([a[0] + (b[0] - a[0]) * t, Y - 0.12 - 2.6 * t * (1 - t), a[1] + (b[1] - a[1]) * t, 0, 1, [0xffd890, 0xff80b0, 0x90e0ff, 0xffd890][(i + (k >> 2)) % 4]]); } // prettier-ignore
   }
   P.part('strings of light', { near: 70, close: 0, solid: false, cast: false }, (g) => {
-    for (const [x, Y, z, , , c] of bulbs) g.ink('lamp', c, { glow: 0.5 }).ball(x, Y, z, 0.085, 0.11, 0.085, g.fine ? 6 : 3); // prettier-ignore
-    if (g.fine) for (const [a, b, Y] of wires) g.ink('metal', 0x222224).tube(Array.from({ length: 8 }, (_, i) => ((t) => [a[0] + (b[0] - a[0]) * t, Y - 2.6 * t * (1 - t), a[1] + (b[1] - a[1]) * t, 0.012])(i / 7)), 3, { caps: false }); // prettier-ignore
+    for (const [x, Y, z, , , c] of bulbs) g.ink('lamp', c, { glow: 0.5 }).ball(x, Y, z, 0.085, 0.11, 0.085, g.fine && !P.small ? 6 : 3); // prettier-ignore
+    if (g.fine) for (const [a, b, Y] of wires) g.ink('metal', 0x222224).tube(Array.from({ length: P.small ? 5 : 8 }, (_, i, n = P.small ? 4 : 7) => ((t) => [a[0] + (b[0] - a[0]) * t, Y - 2.6 * t * (1 - t), a[1] + (b[1] - a[1]) * t, 0.012])(i / n)), 3, { caps: false }); // prettier-ignore
   });
 
   yard(P, W, TURN);
@@ -244,7 +260,7 @@ export function build(P) {
     [160, 215],
     [215, 330],
   ].forEach(([from, to], n) =>
-    P.part('stalls ' + (n + 1), { near: 110, close: 12 }, (g) => {
+    P.part('stalls ' + (n + 1), { near: 110, close: P.small ? 6 : 12 }, (g) => {
       const here = ([s]) => s >= from && s < to;
       if (g.fine) for (const [s, t, a, k] of CRATES.filter(here)) { const [x, z] = W(s, t); g.at(x, y(x, z) + 0.05, z, a + TURN, 1, (g) => crates(g, k)); } // prettier-ignore
       STALLS.forEach(([s, t, a, goods], i) => {
@@ -274,18 +290,21 @@ export function build(P) {
   const PAINT = [0xc8261e, 0x2a5aa8, 0xe8e8e4, 0x1e1e22, 0xe04a8a, 0x3a9a8a, 0xf0b020], bikes = []; // prettier-ignore
   for (const [x, z, a, n] of [[36, -46, 32, 11], [5, 24, 212, 8], [-7, 45, 208, 12], [-24, 80, 208, 10], [-46, 124, 207, 9]]) for (let i = 0; i < n; i++) { if (any(x + i, z) < 0.14) continue; const t = (a * PI) / 180, X = x + sin(t) * i * 0.74, Z = z + cos(t) * i * 0.74; bikes.push([X, Z, a - 90 + 8 * (any(i, x) - 0.5), PAINT[floor(any(i, z) * 7)]]); } // prettier-ignore
   const POLES = [[60, -84], [48.5, -47.1], [31, -21.9], [9, 17], [-8, 50], [-24, 82], [-41, 115], [-58, 148]]; // prettier-ignore
-  P.part('beach road', { near: 110, close: 14 }, function* (g) {
-    for (const [x, b, z, a, , c] of tuks) (g.at(x, b, z, a, 1, (g) => tuktuk(g, c)), yield); // prettier-ignore
-    for (const [x, z, a, c] of bikes)
+  // in three pieces along the shore: only the one a visitor stands in is there in its finest shape
+  for (const [part, from, to] of [['north', -1e3, -35], ['middle', -35, 40], ['south', 40, 1e3]]) P.part('beach road ' + part, { near: 110, close: P.small ? 7 : 14 }, function* (g) {
+    const here = (z) => z >= from && z < to;
+    for (const [x, b, z, a, , c] of tuks) if (here(z)) (g.at(x, b, z, a, 1, (g) => tuktuk(g, c)), yield); // prettier-ignore
+    for (const [x, z, a, c] of bikes) if (here(z))
       g.at(x, y(x, z) + 0.02, z, a, 1, (g) =>
         g.fine ? scooter(g, c) : g.ink('plain', c).box(0, 0.25, -0.15, 0.24, 0.6, 1.4, { no: 'x' }),
       );
     yield;
-    for (const [x, z] of POLES) g.at(x, y(x, z) - 0.2, z, TURN + 90, 1, (g) => pole(g, 9.4));
-    if (g.fine) POLES.slice(1).forEach((q, i) => { const p = POLES[i]; cables(g, [p[0], y(...p) + 9.2, p[1]], [q[0], y(...q) + 9.2, q[1]], g.close ? 9 : 6); }); // prettier-ignore
-    for (const [x, z] of front) g.at(x, y(x, z), z, 0, 1, (g) => lampPost(g, 4.2, { colour: 0x2a4a5a }));
-    for (const z of [-120, -98, -76, -54, 37, 59, 81, 103, 125, 147, 169]) { const x = between(LAND, z) + 6.4; g.at(x, y(x, z), z, 270 + slant, 1, (g) => bench(g, 2)); } // prettier-ignore
-    for (const [z, goods, c] of [[-90, 'fruit', 1], [-60, 'food', 2], [50, 'food', 0], [86, 'fruit', 4], [120, 'cloth', 5]]) { const x = between(LAND, z) + 9; g.at(x, y(x, z), z, 270 + slant, 1, (g) => stall(g, 2.4, { goods, cover: 'parasol', colour: COATS[c], seed: z })); } // prettier-ignore
+    for (const [x, z] of POLES) if (here(z)) g.at(x, y(x, z) - 0.2, z, TURN + 90, 1, (g) => pole(g, 9.4));
+    if (g.fine) POLES.slice(1).forEach((q, i) => { const p = POLES[i]; if (here(p[1])) cables(g, [p[0], y(...p) + 9.2, p[1]], [q[0], y(...q) + 9.2, q[1]], g.close ? 9 : 6); }); // prettier-ignore
+    for (const [x, z] of front) if (here(z)) g.at(x, y(x, z), z, 0, 1, (g) => lampPost(g, 4.2, { colour: 0x2a4a5a }));
+    for (const z of [-120, -98, -76, -54, 37, 59, 81, 103, 125, 147, 169]) if (here(z)) { const x = between(LAND, z) + 6.4; g.at(x, y(x, z), z, 270 + slant, 1, (g) => bench(g, 2)); } // prettier-ignore
+    for (const [z, goods, c] of [[-90, 'fruit', 1], [-60, 'food', 2], [50, 'food', 0], [86, 'fruit', 4], [120, 'cloth', 5]]) if (here(z)) { const x = between(LAND, z) + 9; g.at(x, y(x, z), z, 270 + slant, 1, (g) => stall(g, 2.4, { goods, cover: 'parasol', colour: COATS[c], seed: z })); } // prettier-ignore
+    if (part !== 'middle') return;
     const x = -14, z = -4; // prettier-ignore
     g.at(x, y(x, z), z, 74, 1, (g) => {
       g.ink('granite', 0x8a8680, { age: 0.3 }).box(0, -0.4, 0, 20.5, 0.75, 1.5);
@@ -331,13 +350,14 @@ export function build(P) {
         mats.push([X - 0.5 + e * 0.34, y(X, Z) + 0.02, Z + e, 270 + slant, 1, [0xf0e8d4, 0x5aa0c0, 0xe8d090, 0xe0e8e0][c]]);
     }
   }
-  P.part('sand', { near: 130, close: 15 }, function* (g) {
-    for (const [x, b, z, a, , c] of shades) g.at(x, b, z, a, 1, (g) => umbrella(g, 2.5, [c, c, 0xf0ece0, 0xf0ece0]));
+  for (const [half, from, to] of [['north', -1e3, 24], ['south', 24, 1e3]]) P.part('sand ' + half, { near: 130, close: P.small ? 7 : 15 }, function* (g) {
+    const here = (z) => z >= from && z < to;
+    for (const [x, b, z, a, , c] of shades) if (here(z)) g.at(x, b, z, a, 1, (g) => umbrella(g, 2.5, [c, c, 0xf0ece0, 0xf0ece0]));
     yield;
-    for (const [x, b, z, a, , c] of mats)
+    for (const [x, b, z, a, , c] of mats) if (here(z))
       g.at(x, b, z, a, 1, (g) => (g.fine ? mat(g, c) : g.ink('cloth', c).box(0, 0.05, 0, 0.62, 0.12, 1.7, { no: 'xXzZ' })));
     yield;
-    for (const z of [-2, 83]) {
+    for (const z of [-2, 83]) if (here(z)) {
       const x = beach(z, 0.62);
       g.at(x, y(x, z) - 0.1, z, 270 + slant, 1, guard);
       // flags of red over yellow: swim between them
@@ -345,10 +365,10 @@ export function build(P) {
     }
     // a net for volleyball
     const x = beach(-48, 0.4), z = -48; // prettier-ignore
-    g.at(x, y(x, z), z, slant, 1, (g) => { g.ink('teak', 0x8a6a48).both((g) => g.tube([[3.6, -0.2, 0, 0.06], [3.6, 2.5, 0, 0.05]], 6)).ink('cloth', 0xe8e8e0).quad([-3.6, 1.5, 0], [3.6, 1.5, 0], [3.6, 1.56, 0], [-3.6, 1.56, 0]).quad([-3.6, 2.36, 0], [3.6, 2.36, 0], [3.6, 2.44, 0], [-3.6, 2.44, 0]).solid(false).ink('metal', 0xd8d8d0); if (g.fine) for (let i = 0; i <= 24; i++) g.box(-3.6 + i * 0.3, 1.5, 0, 0.012, 0.9, 0.012); }); // prettier-ignore
+    if (here(z)) g.at(x, y(x, z), z, slant, 1, (g) => { g.ink('teak', 0x8a6a48).both((g) => g.tube([[3.6, -0.2, 0, 0.06], [3.6, 2.5, 0, 0.05]], 6)).ink('cloth', 0xe8e8e0).quad([-3.6, 1.5, 0], [3.6, 1.5, 0], [3.6, 1.56, 0], [-3.6, 1.56, 0]).quad([-3.6, 2.36, 0], [3.6, 2.36, 0], [3.6, 2.44, 0], [-3.6, 2.44, 0]).solid(false).ink('metal', 0xd8d8d0); if (g.fine) for (let i = 0; i <= 24; i++) g.box(-3.6 + i * 0.3, 1.5, 0, 0.012, 0.9, 0.012); }); // prettier-ignore
     // long-tails drawn up on the sand, their sterns in the water
     const BOATS = [[-92, 0x2a7ab0, 10], [-85, 0xc8402c, 9], [-78, 0x3a9a5a, 11], [30, 0xe0a030, 10], [37.5, 0x2a7ab0, 11], [45, 0xc8402c, 9.5], [52, 0x7a3a8a, 10], [132, 0x3a9a5a, 11], [140, 0x2a7ab0, 9.5]]; // prettier-ignore
-    for (const [z, colour, l] of BOATS) {
+    for (const [z, colour, l] of BOATS) if (here(z)) {
       const x = beach(z, 0.0);
       g.push().move(x, max(-2.95, y(x, z)) + l * 0.02, z).turn(90 + slant + (any(z, 1) - 0.5) * 14).tilt(-2.4); // prettier-ignore
       boat(g, l, { colour });

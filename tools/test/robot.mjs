@@ -140,7 +140,7 @@ export function play(mission, o = {}) {
           Object.assign(me, { E: q[0], N: q[1], yaw: q[2], v: s.do === 'race' ? pace : v });
       } else {
         const K = { gate: 0, ride: 1 },
-          mark = [...ui.marks].sort((a, b) => (K[a.kind] ?? 2) - (K[b.kind] ?? 2))[0] ?? (s.at && !ui.wide ? W.at(s.at) : null) ?? (s.do === 'find' ? W.at(run.m.left[0]) : null) ?? (s.do === 'tune' ? W.at(s.at) : null); // prettier-ignore
+          mark = s.do === 'tune' ? W.at(s.at) : ([...ui.marks].sort((a, b) => (K[a.kind] ?? 2) - (K[b.kind] ?? 2))[0] ?? (s.at && !ui.wide ? W.at(s.at) : null) ?? (s.do === 'find' ? W.at(run.m.left[0]) : null) ?? (s.do === 'tune' ? W.at(s.at) : null)); // prettier-ignore
         // on a narrow way from one bend to the next, not across
         if (s.lane && run.m.lane && me.ride) {
           const w = run.m.lane,

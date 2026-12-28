@@ -20,11 +20,15 @@ import { site as siteOf } from '../site.js';
 import * as show from './show.js';
 import * as swarm from './swarm.js';
 import * as reef from './reef.js';
+import { grown } from './stones.js';
 import * as deep from './deep.js';
 import * as smoke from './smoke.js';
 import { trees } from './woods.js';
 import { guest, puppet as led } from './guests.js';
 import * as pieces from './pieces.js';
+import * as spray from './spray.js';
+import { attend } from './keepers.js';
+import { FROM, TO } from './bath.js';
 import * as flocks from './flocks.js';
 import { dive } from './swimmers.js';
 import { SIDE, KIND, settle, plan, holds, wash } from './habitat.js';
@@ -35,7 +39,7 @@ import { PETS } from './sites.js';
 import { geo } from '../../land/frame.js';
 import { w, country, wires, lamps, solid, land, toCountry, flat, known } from './world.js';
 const { hypot, floor, max, min, abs, sin, cos, PI, tan, atan2 } = Math,
-  phone = () => E.Q.near < 2000;
+  phone = () => E.Q.slim;
 export const stat = { squares: 0, herds: 0, live: 0, bodies: 0, small: 0, tris: 0, calls: 0, ms: 0, most: 0 };
 export const hold = { t: null, still: false }; // for pictures: the clock stands still at this second; still: nobody moves either
 const squares = new Map(); // 'i,j' -> { i, j, herds, firm }
@@ -194,10 +198,12 @@ function sites(eye) {
     show.uGlow.value.copy(f);
     show.uGlowAt.value.set(p.at[0], p.y0, p.at[1], min(p.spec.r ?? 40, 45));
   }
-  // places built by hand say where a macaque may sit
+  // places built by hand say where a macaque may sit, and what grows on their blocks in the sea
   for (const p of standing.values()) {
     if (p.perched === p.rows.points.length) continue;
     p.perched = p.rows.points.length;
+    const growth = p.rows.points.find((q) => q.kind === 'growth');
+    if (growth) grown(p.spec.id, growth.corals, siteOf(p.spec), p.y0);
     const L = p.rows.points.filter((q) => q.kind === 'perch');
     if (!L.length) continue;
     const at = siteOf(p.spec),
@@ -276,6 +282,7 @@ function meet(dt, eye) {
     // and nobody is run over by somebody on foot
     if (play.mode === 'foot' && me.v > 2)
       cars.push({ x: me.x, z: me.z, y0: me.y, y1: me.y + 1.7, yaw: PI / 2 - Math.atan2(play.me.vx, -play.me.vz), hl: 0.3, hw: 0.3, v: me.v, runner: true }); // prettier-ignore
+    c.fast = cars.filter((q) => !q.beast && abs(q.v || 0) >= 1.2);
   }
 }
 
@@ -335,8 +342,30 @@ function body(b, px, dt) {
   A.low = b.up > 0.5 ? 0.55 : 1;
   show.add(cast, A, r[2], px, feet && !air ? F : null);
   if (b.fruit && b.kind === 'macaque' && abs(px) > 14 && (b.loot > c.T || b.found > c.T || b.grab > 0.62)) inHand(b, rig, s);
+  if (b.kind === 'elephant' && b.in > 0.2) splash(b, rig, s);
   stat.bodies++;
   return true;
+}
+function splash(b, rig, s) {
+  const y = w.water(b.x, b.z),
+    e = E.camera.position;
+  if (y === null || hypot(b.x - e.x, b.z - e.z) > 140) return;
+  spray.rings(b.x, y, b.z, 4.6 * s ** 0.5, b.seed);
+  if (!(b.jet > 0)) return;
+  const { X, no } = rig,
+    i = no.trunk6 * 3,
+    j = no.trunk5 * 3,
+    end = (k) => X[i + k] + (X[i + k] - X[j + k]) * 0.6;
+  spray.jet(b.x + end(0) * s, b.y + end(1) * s, b.z + end(2) * s, b.yaw, s, b.jet, y - e.y);
+}
+// the people who belong to a herd in the river, once for both its groups
+function bathers() {
+  const L = [];
+  if (c.hour > FROM - 0.3 && c.hour < TO)
+    for (const q of squares.values())
+      for (const h of q.herds)
+        if (h.ford && h.d < 260 && floor(h.site.E / 128) === h.i) L.push({ key: h.key, seed: h.seed, ford: h.ford });
+  attend(L, w, c.x.rain);
 }
 // the piece it has: in the hand that took it, in both hands while it sits and eats, in the mouth on the way
 function inHand(b, rig, s) {
@@ -583,9 +612,11 @@ function runners(h, dt) {
 // ---- a frame ----
 const cand = [];
 function live(h, dt) {
-  const slow = h.d > 60 + 30 * h.K.r ? 3 : 1;
+  const slow = h.d > 60 + 30 * h.K.r ? 3 : 1,
+    thrifty = phone();
   for (const b of h.beasts) {
-    if ((tick + b.m) % slow === 0 || !b.here) {
+    // on a phone those that are small on the screen, or out of it, think every other time
+    if ((tick + b.m) % (slow < 2 && thrifty && b.near < 90 ? 2 : slow) === 0 || !b.here) {
       c.dt = min(0.1, b.owed || dt);
       b.owed = 0;
       b.step(c, h.d > 25 + 14 * KINDS[b.kind].size);
@@ -664,7 +695,7 @@ function herd(h, eye, dt) {
   }
   wash(h.host ?? h, c.hour);
   if (h.host) h.wash = 0;
-  h.beasts ??= Array.from({ length: phone() ? Math.ceil(h.n * 0.6) : h.n }, (_, m) => new Beast(h, m));
+  h.beasts ??= Array.from({ length: phone() ? Math.ceil(h.n * 0.5) : h.n }, (_, m) => new Beast(h, m));
   live(h, dt);
 }
 let plans = 0;
@@ -706,6 +737,7 @@ export function init(ctx) {
   ({ Tr } = ctx);
   show.init();
   pieces.init();
+  spray.init();
   swarm.init();
   on = true;
   // large animals are in the way of people and vehicles
@@ -777,6 +809,7 @@ export function update(dt, eye) {
   meet(dt, eye);
   show.begin(E.camera);
   pieces.begin(E.camera);
+  spray.begin(E.camera);
   swarm.begin(E.camera);
   cand.length = 0;
   for (const q of squares.values()) for (const h of q.herds) herd(h, eye, min(dt, 0.1));
@@ -814,6 +847,8 @@ export function update(dt, eye) {
   deep.look(eye, c.T, w);
   show.end();
   pieces.end();
+  spray.end(c.T);
+  if (tick % 30 === 7) bathers();
   swarm.end();
   // whom the traffic has to wait for
   large.length = 0;
@@ -828,8 +863,8 @@ export function update(dt, eye) {
   }
   stat.squares = squares.size;
   stat.small = swarm.stat.flying + swarm.stat.swimming;
-  stat.tris = pieces.stat.tris + show.stat.tris + swarm.stat.tris + reef.stat.tris;
-  stat.calls = pieces.stat.calls + show.stat.calls + swarm.stat.calls + reef.stat.calls;
+  stat.tris = spray.stat.tris + pieces.stat.tris + show.stat.tris + swarm.stat.tris + reef.stat.tris;
+  stat.calls = spray.stat.calls + pieces.stat.calls + show.stat.calls + swarm.stat.calls + reef.stat.calls;
   smoke.end(stat);
   const ms = performance.now() - t0;
   stat.ms += (ms - stat.ms) * 0.05;

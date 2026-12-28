@@ -8,6 +8,9 @@ import { hud } from '../hud/index.js';
 import * as world from './world.js';
 import { Lanterns } from './lanterns.js';
 import { Parade } from './parade.js';
+import { Fleet } from './fleet.js';
+import { Pupils } from './pupils.js';
+import { light } from '../../th/bang-bao-light/light.js';
 import { Rocket } from './rocket.js';
 import { Guest, word } from './guest.js';
 import { W, me } from './world.js';
@@ -27,6 +30,8 @@ let ctx = null,
   panel = null, // what the interface draws
   lanterns = null, // the way through the air
   parade = null, // stars along a lane, and whoever drives behind
+  fleet = null, // squid boats in a storm
+  pupils = null, // twenty boats that come when a bell rings
   rocket = null, // the one of the rain festival
   fault = 0;
 const book = new Book(load(), keep);
@@ -136,6 +141,9 @@ function end() {
   world.clear();
   lanterns?.clear();
   parade = void parade?.clear();
+  fleet = void fleet?.clear();
+  pupils = void pupils?.clear();
+  light.out = false;
   rocket = void rocket?.clear();
   W.soars = null;
   if (play.hero?.soil) play.hero.soil.mud = 0;
@@ -149,7 +157,7 @@ function show() {
   const r = run;
   panel = {
     ui: r.ui,
-    who: (id) => (id === 'radio' ? words(book.flags.mek ? ['เมฆ', 'Mek'] : ['คลื่น 77.7', '77.7']) : id === 'you' ? { th: 'คุณ', en: 'You' } : words(who(id)?.name ?? ['', ''])), // prettier-ignore
+    who: (id) => (id === 'radio' ? words(book.flags.mek ? ['เมฆ', 'Mek'] : ['วิทยุ 77.7', 'Radio 77.7']) : id === 'you' ? { th: 'คุณ', en: 'You' } : words(who(id)?.name ?? ['', ''])), // prettier-ignore
     say: () => r.say(),
     skip: () => r.skip(),
     choose: (i) => r.choose(i),
@@ -292,6 +300,13 @@ function shown(dt) {
   const P = run.mission.parade;
   if (P && !parade && ctx.E.scene) W.path(P.way, null, (line) => (parade = new Parade(ctx.E, W, P, line)));
   parade?.draw(me, dt, world.high, run.i > 2 ? W.vehicle.where(P.car) : null);
+  const F = run.mission.fleet;
+  if (F && !fleet && ctx.E.scene) fleet = new Fleet(ctx.E, F);
+  light.out = !!F && run.i < F.lit;
+  fleet?.draw(me, dt, !light.out);
+  const C = run.mission.pupils;
+  if (C && !pupils && ctx.E.scene && run.i >= C.step - 1) pupils = new Pupils(ctx.E, C, world.people);
+  pupils?.draw(me, dt, run.i, run.talk?.n ?? run.ui.line?.n ?? 0);
   if (run.mission.deck) world.onDeck(run.mission.deck, run.i);
   const R = run.mission.rocket;
   if (R && !rocket && ctx.E.scene) ((rocket = new Rocket(ctx.E, W, R)), (W.soars = () => rocket.up));
@@ -307,8 +322,19 @@ function shown(dt) {
   document.body.classList.add('story');
   document.body.classList.toggle('telling', air && !me.auto ? true : !!(ui.line || ui.ask || ui.wide || ui.card));
 }
+// the blue wave of Sai Buri grows with the beat, and once painted it stays
+const WAVE = 'south/paint';
+function wave() {
+  const on = run?.mission.id === WAVE,
+    k = on ? run.steps.findIndex((s) => s.paints) : -1,
+    N = run?.m?.notes;
+  if (!on) return world.painted(book.done[WAVE] ? 1 : 0);
+  if (run.i !== k || !N) return world.painted(run.i > k || run.over === 'done' ? 1 : 0);
+  world.painted(Math.max(0, Math.min(1, (run.t - N[0].at) / (N.at(-1).at - N[0].at))));
+}
 function step(dt) {
   world.read(dt);
+  wave();
   const bird = play.mode === 'fly';
   if (!run) {
     board(dt);

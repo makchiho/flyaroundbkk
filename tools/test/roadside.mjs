@@ -13,6 +13,7 @@ import { MODELS } from '../../js/th/roadside/models/index.js';
 import { STANDS, EARLY } from '../../js/th/roadside/stands.js';
 import { GOODS } from '../../js/th/roadside/goods.js';
 import { shapes } from '../../js/th/roadside/solids.js';
+import { Streets } from '../../js/th/houses/rules.js';
 import { Ground } from '../../js/th/roadside/ground.js';
 
 const NAMES = KINDS.map((k) => k.name),
@@ -25,8 +26,9 @@ for (const [k, s] of Object.entries(STANDS)) {
   // whoever minds it: with their feet on the ground, or on a seat that does not push them off (0.3: half a person, js/th/folk/mind.js)
   const { boxes } = shapes(NAMES, [NAMES.indexOf(k)], Float32Array.from([0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), ROW);
   for (let i = 0; i < boxes.length; i += 7) {
-    const [x, z, , l, w] = boxes.slice(i, i + 5),
+    const [x, z, , l, w, low] = boxes.slice(i, i + 6),
       room = s.sit ? 0.3 : 0;
+    if (low > 1.9) continue; // a roof
     assert(Math.abs(s.keeper[0] - x) > l + room || Math.abs(s.keeper[1] - z) > w + room, 'the keeper is in the way of: ' + k);
   }
 }
@@ -40,6 +42,13 @@ for (const [day, early] of Object.entries(EARLY)) {
 {
   const g = new Ground(40, null, (x) => x > 5);
   assert(!g.free(4.6, 0, 0.6) && g.free(4.2, 0, 0.6), 'over the edge of a plot');
+}
+// the yard of a school ends two metres from the street, but before its gate
+{
+  const g = new Ground(40, null, null);
+  g.road(-39, 15, 39, 15, 3);
+  g.yard(0, 0, Math.PI / 2, 15, true, new Streets([{ x: [-39, 39], y: [15, 15], w: 6, c: 4 }]));
+  assert(!g.free(8, 5, 0.4) && g.free(8, 10.4, 0.2) && !g.free(0, 10.4, 0.2) && g.free(18, 5, 0.4), 'the yard of a school');
 }
 // hours: from five to eight, and from the evening to the next morning
 assert(present([5, 8], 0.5, 6) && !present([5, 8], 0.5, 4.9) && !present([5, 8], 0.5, 8.1));

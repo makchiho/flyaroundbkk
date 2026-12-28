@@ -5,6 +5,7 @@ import { toCountry } from './frame.js';
 import { levels, cover as kinds, C, N, uniforms, place } from './index.js';
 import * as cover from './cover.js';
 import * as height from './height.js';
+import { greenness } from './rains.js';
 import { clock } from '../play/online/clock.js';
 let gl,
   renderer,
@@ -76,7 +77,7 @@ export function open(r, phone, lite) {
   make(tCover);
   uniforms.tLand.value = tLand;
   cover.uniforms.tCover_.value = tCover;
-  hands = [hand('land heights'), phone ? null : hand('land colours')];
+  hands = [hand(phone ? 'land, all in one' : 'land heights'), phone ? null : hand('land colours')];
   hands[1] ??= hands[0];
 }
 // writes part of a piece, `wide` x `high` places in all, into a table on the card
@@ -201,7 +202,13 @@ const lights = new Set();
 // the surveyed heights of the tiles within twenty kilometres
 function further(E, N_) {
   const [a, b] = height.tileOf(E - 19000, N_ - 19000),
-    [c, d] = height.tileOf(E + 19000, N_ + 19000);
+    [c, d] = height.tileOf(E + 19000, N_ + 19000),
+    [m, n] = height.tileOf(E, N_);
+  // (the worker lets go of those a little further off: loadLight() in height.js)
+  for (const k of lights) {
+    const [A, B] = k.split('_');
+    if (Math.max(Math.abs(A - m), Math.abs(B - n)) > 3) lights.delete(k);
+  }
   for (let B = b; B <= d; B++)
     for (let A = a; A <= c; A++) {
       const k = A + '_' + B;
@@ -235,7 +242,9 @@ export function stream(eye, up, dt, now) {
   for (const w of levels) w.look(E, N_);
   for (const w of cover.layers) w.look(E, N_);
   // another month: the rice nearby is worked out anew
-  const month = clock.date().month;
+  const date = clock.date(),
+    { month } = date;
+  cover.uniforms.uGreen.value = greenness(E, N_, date);
   if (month !== uniforms.uMonth.value) {
     uniforms.uMonth.value = month;
     cover.layers[0].spoil(E - 1e3, N_ - 1e3, E + 1e3, N_ + 1e3);

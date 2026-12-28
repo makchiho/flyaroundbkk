@@ -4,6 +4,7 @@ import { K } from '../../traffic/kinds.js';
 import { mix, ss, curve } from '../../traffic/mesh.js';
 import { Parts, PART } from './parts.js';
 import { dials, helm, M } from './cars.js';
+import { kolae as paint } from './kolae.js';
 export const PLANK = 23,
   CANVAS = 24;
 const s2 = [1, -1],
@@ -14,6 +15,38 @@ const s2 = [1, -1],
   WHITE = [0.72, 0.72, 0.7];
 // rope from one point to another, sagging
 const rope = (b, p, q, sag, r = 0.012) => b.tube(Array.from({ length: 7 }, (_, i) => { const k = i / 6; return [mix(p[0], q[0], k), mix(p[1], q[1], k) - 4 * sag * k * (1 - k), mix(p[2], q[2], k)]; }), r, 5); // prettier-ignore
+// a lorry's engine on its pivot at the stern, for whatever is ten metres long: the block, the shaft, the screw, and the arm to steer by
+export function motor(b) {
+  b.of(PART.fork, () => {
+    // the block with its head, manifold, fan and belt, sitting before the pivot; behind it the shaft
+    b.ink([0.12, 0.125, 0.13], K.dark).soft(-4.45, 0.86, 0, 0.62, 0.3, 0.32, 0.03);
+    b.soft(-4.45, 0.68, 0, 0.55, 0.12, 0.26, 0.05);
+    b.ink([0.26, 0.05, 0.02], K.flat).soft(-4.45, 1.05, 0, 0.56, 0.09, 0.2, 0.03);
+    b.ink([0.45, 0.45, 0.46], K.chrome).lathe([-4.42, 1.1, 0], 1, [[0.05, 0], [0.06, 0.04], [0.15, 0.05], [0.155, 0.13], [0.14, 0.145], [0, 0.15]], 18); // prettier-ignore
+    b.ink([0.25, 0.2, 0.17], K.dark);
+    for (let i = 0; i < 4; i++) b.tube([[-4.24 - i * 0.14, 1.0, 0.13], [-4.24 - i * 0.14, 0.98, 0.23], [-4.3 - i * 0.1, 0.9, 0.27]], 0.021, 7); // prettier-ignore
+    b.tube([[-4.2, 0.9, 0.27], [-4.65, 0.88, 0.28], [-4.95, 0.95, 0.31], [-5.35, 1.12, 0.36]], [0.03, 0.034, 0.045, 0.045], 9); // prettier-ignore
+    b.ink([0.55, 0.42, 0.03], K.flat);
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * 2 * Math.PI; b.quad([-4.1, 0.9, 0], [-4.1, 0.9 + Math.cos(a) * 0.17, Math.sin(a) * 0.17], [-4.08, 0.9 + Math.cos(a + 0.5) * 0.17, Math.sin(a + 0.5) * 0.17], [-4.08, 0.9, 0.01]); } // prettier-ignore
+    b.ink(BLACK, K.dark).lathe([-4.12, 0.74, 0], 0, [[0.02, 0], [0.08, 0], [0.085, 0.02], [0.08, 0.04], [0.02, 0.04]], 16); // prettier-ignore
+    for (const q of s2) b.tube([[-4.1, 0.74, q * 0.083], [-4.1, 0.9, q * 0.05]], 0.007, 4); // prettier-ignore
+    b.ink([0.02, 0.1, 0.24], K.flat).soft(-4.2, 0.95, -0.2, 0.1, 0.16, 0.09, 0.02); // oil filter, coil
+    b.ink([0.35, 0.02, 0.015], K.dark);
+    rope(b, [-4.3, 1.06, -0.1], [-4.62, 0.78, -0.17], 0.05, 0.007);
+    b.ink([0.3, 0.3, 0.31], K.chrome);
+    b.tube([[-4.75, 0.78, 0], [-5.0, 0.72, 0]], [0.09, 0.05], 10); // prettier-ignore
+    b.tube([[-4.9, 0.74, 0], [-6.9, 0.27, 0], [-8.9, -0.32, 0]], 0.027, 8); // prettier-ignore
+    b.tube([[-4.85, 0.83, 0], [-6.9, 0.42, 0], [-8.7, -0.2, 0]], 0.011, 5); // prettier-ignore
+    for (const x of [-5.6, -6.8, -8.0]) { const y = mix(0.74, -0.32, (-4.9 - x) / 4); b.tube([[x, y, 0], [x, y + 0.13, 0]], 0.008, 4); } // prettier-ignore
+    // screw with two blades, a guard over it
+    b.ink([0.45, 0.3, 0.07], K.chrome);
+    for (const s of s2) b.sheet([[0, 0.02], [0.08, 0.055], [0.16, 0.05], [0.2, 0.01]].map(([r, w]) => [[-8.93 - w, -0.33 + s * r, s * w], [-8.93 + w, -0.33 + s * r, -s * w]]), {}); // prettier-ignore
+    b.ink([0.1, 0.1, 0.105], K.dark).tube([[-8.6, -0.2, 0], [-8.95, -0.08, 0], [-9.05, -0.2, 0]], 0.012, 5); // prettier-ignore
+    // the arm the helmsman pushes about, with throttle and a rag on the grip
+    b.ink([0.35, 0.35, 0.36], K.chrome).tube([[-4.25, 1.0, 0.1], [-3.85, 1.16, 0.1], [-3.5, 1.2, 0.1]], 0.017, 7); // prettier-ignore
+    b.ink([0.5, 0.05, 0.03], K.rough).tube([[-3.62, 1.19, 0.1], [-3.48, 1.2, 0.1]], 0.026, 8, { cap: true }); // prettier-ignore
+  });
+}
 // ---- the long-tail boat of the canals: varnished planks, a striped awning, a lorry's engine on a pivot ----
 function longtail() {
   const b = new Parts(26000),
@@ -92,35 +125,7 @@ function longtail() {
   b.ink([0.25, 0.12, 0.05], PLANK).box(-3.9, 0.06, 0, 1.1, 0.03, 1.25);
   b.box(-4.72, 0.3, 0, 0.12, 0.2, 1.2);
   b.ink([0.1, 0.1, 0.105], K.dark).tube([[-4.7, 0.3, 0], [-4.7, 0.62, 0]], 0.05, 9); // prettier-ignore
-  b.of(PART.fork, () => {
-    // the block with its head, manifold, fan and belt, sitting before the pivot; behind it the shaft
-    b.ink([0.12, 0.125, 0.13], K.dark).soft(-4.45, 0.86, 0, 0.62, 0.3, 0.32, 0.03);
-    b.soft(-4.45, 0.68, 0, 0.55, 0.12, 0.26, 0.05);
-    b.ink([0.26, 0.05, 0.02], K.flat).soft(-4.45, 1.05, 0, 0.56, 0.09, 0.2, 0.03);
-    b.ink([0.45, 0.45, 0.46], K.chrome).lathe([-4.42, 1.1, 0], 1, [[0.05, 0], [0.06, 0.04], [0.15, 0.05], [0.155, 0.13], [0.14, 0.145], [0, 0.15]], 18); // prettier-ignore
-    b.ink([0.25, 0.2, 0.17], K.dark);
-    for (let i = 0; i < 4; i++) b.tube([[-4.24 - i * 0.14, 1.0, 0.13], [-4.24 - i * 0.14, 0.98, 0.23], [-4.3 - i * 0.1, 0.9, 0.27]], 0.021, 7); // prettier-ignore
-    b.tube([[-4.2, 0.9, 0.27], [-4.65, 0.88, 0.28], [-4.95, 0.95, 0.31], [-5.35, 1.12, 0.36]], [0.03, 0.034, 0.045, 0.045], 9); // prettier-ignore
-    b.ink([0.55, 0.42, 0.03], K.flat);
-    for (let i = 0; i < 5; i++) { const a = (i / 5) * 2 * Math.PI; b.quad([-4.1, 0.9, 0], [-4.1, 0.9 + Math.cos(a) * 0.17, Math.sin(a) * 0.17], [-4.08, 0.9 + Math.cos(a + 0.5) * 0.17, Math.sin(a + 0.5) * 0.17], [-4.08, 0.9, 0.01]); } // prettier-ignore
-    b.ink(BLACK, K.dark).lathe([-4.12, 0.74, 0], 0, [[0.02, 0], [0.08, 0], [0.085, 0.02], [0.08, 0.04], [0.02, 0.04]], 16); // prettier-ignore
-    for (const q of s2) b.tube([[-4.1, 0.74, q * 0.083], [-4.1, 0.9, q * 0.05]], 0.007, 4); // prettier-ignore
-    b.ink([0.02, 0.1, 0.24], K.flat).soft(-4.2, 0.95, -0.2, 0.1, 0.16, 0.09, 0.02); // oil filter, coil
-    b.ink([0.35, 0.02, 0.015], K.dark);
-    rope(b, [-4.3, 1.06, -0.1], [-4.62, 0.78, -0.17], 0.05, 0.007);
-    b.ink([0.3, 0.3, 0.31], K.chrome);
-    b.tube([[-4.75, 0.78, 0], [-5.0, 0.72, 0]], [0.09, 0.05], 10); // prettier-ignore
-    b.tube([[-4.9, 0.74, 0], [-6.9, 0.27, 0], [-8.9, -0.32, 0]], 0.027, 8); // prettier-ignore
-    b.tube([[-4.85, 0.83, 0], [-6.9, 0.42, 0], [-8.7, -0.2, 0]], 0.011, 5); // prettier-ignore
-    for (const x of [-5.6, -6.8, -8.0]) { const y = mix(0.74, -0.32, (-4.9 - x) / 4); b.tube([[x, y, 0], [x, y + 0.13, 0]], 0.008, 4); } // prettier-ignore
-    // screw with two blades, a guard over it
-    b.ink([0.45, 0.3, 0.07], K.chrome);
-    for (const s of s2) b.sheet([[0, 0.02], [0.08, 0.055], [0.16, 0.05], [0.2, 0.01]].map(([r, w]) => [[-8.93 - w, -0.33 + s * r, s * w], [-8.93 + w, -0.33 + s * r, -s * w]]), {}); // prettier-ignore
-    b.ink([0.1, 0.1, 0.105], K.dark).tube([[-8.6, -0.2, 0], [-8.95, -0.08, 0], [-9.05, -0.2, 0]], 0.012, 5); // prettier-ignore
-    // the arm the helmsman pushes about, with throttle and a rag on the grip
-    b.ink([0.35, 0.35, 0.36], K.chrome).tube([[-4.25, 1.0, 0.1], [-3.85, 1.16, 0.1], [-3.5, 1.2, 0.1]], 0.017, 7); // prettier-ignore
-    b.ink([0.5, 0.05, 0.03], K.rough).tube([[-3.62, 1.19, 0.1], [-3.48, 1.2, 0.1]], 0.026, 8, { cap: true }); // prettier-ignore
-  });
+  motor(b);
   b.ink([1, 1, 1], K.head).quad([5.52, 1.2, 0.05], [5.52, 1.2, -0.05], [5.52, 1.29, -0.05], [5.52, 1.29, 0.05], [[-1, -1], [1, -1], [1, 1], [-1, 1]], [1, 0, 0]); // prettier-ignore
   return { body: b, fork: { at: [-4.7, 0.62, 0], axis: [0, 1, 0] }, roof: [2.9, -2.6, 0.86, 1.72] };
 }
@@ -162,8 +167,8 @@ function speedboat() {
   for (const z of [0.45, -0.45]) {
     b.ink(STEEL, K.chrome).tube([[-0.6, 0.3, z], [-0.6, 0.84, z]], 0.045, 10); // prettier-ignore
     b.ink([0.62, 0.58, 0.5], K.vinyl).soft(-0.6, 0.91, z, 0.48, 0.13, 0.5, 0.045);
-    b.put([-0.85, 1.2, z], [0, 0.14, 0], null, (m) => m.soft(0, 0, 0, 0.11, 0.52, 0.48, 0.045));
-    b.ink(BODY, K.vinyl).put([-0.842, 1.2, z], [0, 0.14, 0], null, (m) => m.soft(0, 0, 0, 0.115, 0.4, 0.2, 0.03));
+    b.put([-0.845, 1.13, z], [0, 0.14, 0], null, (m) => m.soft(0, 0, 0, 0.1, 0.36, 0.48, 0.045));
+    b.ink(BODY, K.vinyl).put([-0.837, 1.13, z], [0, 0.14, 0], null, (m) => m.soft(0, 0, 0, 0.105, 0.26, 0.2, 0.03));
   }
   // console across the bows' end of the cockpit
   b.ink(WHITE, K.flat);
@@ -244,11 +249,18 @@ function jetski() {
   for (const s of s2) b.ink(BLACK, K.dark).tube([[0.72, 0.72, s * 0.25], [0.68, 0.84, s * 0.34]], 0.014, 5).ball(0.67, 0.87, s * 0.37, 0.035, 0.05, 0.08, 10, 6); // prettier-ignore
   return { body: b, fork: { at: [0.33, 0.9, 0], axis: [-0.38, 0.925, 0] } };
 }
-export const BOATS = { longtail, speedboat, jetski };
+// ---- the painted fishing boat of the far south, with the engine of the long-tail boat ----
+function kolae() {
+  const b = paint(new Parts(60000));
+  motor(b);
+  return { body: b, fork: { at: [-4.7, 0.62, 0], axis: [0, 1, 0] } };
+}
+export const BOATS = { longtail, speedboat, jetski, kolae };
 // for boats that others steer or that lie at a pier: the full thing close by, its hull and roof further off
 export function afloat(b, id, lod) {
-  const all = BOATS[id]().body;
-  if (lod === 2) {
+  const far = id === 'kolae' && lod < 2 && paint(new Parts(6000), { rough: true }),
+    all = far || BOATS[id]().body;
+  if (lod === 2 || far) {
     const map = new Map(),
       copy = (i) => {
         const o = i * 12,

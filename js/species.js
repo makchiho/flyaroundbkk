@@ -141,7 +141,7 @@ const W = (h, room) => {
     mid = Math.max(0, 1 - big - small),
     tall = Math.max(0, Math.min(1, (h - 17) / 6)),
     open = Math.max(0, Math.min(1, (room - 2.5) / 5));
-  return [
+  const all = [
     big * 26 * open,
     big * 17 * open + mid * 3 * open,
     (big * 12 + mid * 3) * (0.3 + open),
@@ -167,7 +167,9 @@ const W = (h, room) => {
     tall * 14,
     big * 8 + mid * 5,
     small * 5,
-  ].map((w, k) => (SPECIES[k].wide * h * 0.6 > room + 3.5 ? w * 0.02 : w)); // no crown that would fill the house beside it
+  ];
+  for (let k = 0; k < all.length; k++) if (SPECIES[k].wide * h * 0.6 > room + 3.5) all[k] *= 0.02; // no crown that would fill the house beside it
+  return all;
 };
 const fr = (x) => x - Math.floor(x),
   hash = (a, b, c) => fr(Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453);

@@ -178,7 +178,8 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
    heights where land rises and heights above the ground on the plain.
 3. Before detached houses `household()` in `life.js` sets things on the metre beside the lane, each house with its own habits. The plan of `ground.js`
    knows whole metres only: ask the middle of a narrow strip, not `free()`, or hardly anything finds room.
-4. The table of models is a texture of 1024 rows, about 930 used (`HIGH` in `pile.js`; `no room for` in the console when it is full).
+4. The table of models is a texture that grows by 128 rows of 32 KB (`grow()` in `pile.js`, copied by the card itself). One place needs 200 to 650 rows, all
+   223 kinds 1439, the limit is `HIGH` = 2048; until 27 December it was fixed at 1152 and the last kinds of a long journey were missing.
 5. `rules.js` takes 0.1 to 0.2 s a cell in the worker; things may pop in when driving fast. The nearest cell goes first; the nearest squares of a
    cell could too.
 6. The materials in `shade.js` are four chains of `if`, not one: the parser of Windows runs out of memory at a long `else if`.
@@ -187,7 +188,29 @@ All of it in the real page through `live.sh`, on a software card at 800 x 450 wi
 `tools/test/page.mjs` starts the whole page at the street in Chiang Mai without an error of the roadside. It ends with FAULTS all the same: 15 shapes
 stay behind when the scene moves to another frame. By their attributes they belong to cars, people and boats, not to this folder.
 
+## Phones
+`node tools/dev/roadside/phone.cjs URL 60` opens the page as a phone (`Q.slim`), walks for a minute at the usual start and tells what the roadside holds and
+which of its functions took the main thread. On a computer without a graphics card; a real phone has not been seen. Before and after 27 December:
+
+| | before | after |
+|---|---|---|
+| main thread in the first minute | 610 ms | 136 ms (two earlier runs of nearly the same code: 468 and 248) |
+| of it `apart()` in js/traffic.js | 270 ms at once | 24 ms, with laying out its squares |
+| models on the card | 37.7 MB | 8.4 MB |
+| second printed sheet on the card, reckoned | 26 MB | 6.5 MB |
+| canvas of the first sheet while loading, reckoned | 19.5 MB | 5 MB |
+
+- The data of cells that wait to be furnished (38 MB before the walk, 16 after) are not freed by forgetting them here: js/mod/signs.js and js/th/houses/near.js hold
+  the same object as long as the cell lives. A copy of what `collect.js` needs was tried and made it worse (24 MB instead of 16): dead end.
+- `copyTextureToTexture()` of three.js asks the card for its state, and each answer waits for all that was sent before: `pile.js` writes by hand.
+
 ## Decisions and dead ends
+- **Yards of schools, hospitals and offices**: `yard()` in `ground.js` reckons them from the same streets as `court()` of `houses`, since `hooks.room` names a yard
+  only when somebody stands near it, long after the stalls were set. `look()` calls them a house, so every rule keeps out. In Phrae 254 things stood in 48 of 90
+  yards, now 5 (of 31,000). Not covered: public buildings drawn as outlines, whose fronts `collect.js` does not know.
+- **The pickup** (`models/auto.js`) is the body of js/traffic/cars.js, its wheel openings cut out, with lamps, grille and doors laid on. 11,900 triangles within 13 m,
+  5,700 to 40 m, 2,000 to 115 m, then 280. For this the kit of the traffic's models lies in js/traffic/kit.js, without three.js; mesh.js only adds the geometry.
+
 - Everything is a function of place and clock, so all players see the same. Never `Math.random()`, never "since the page opened".
 - One texture holds all models as packed vertices; a copy is 16 numbers. Instanced meshes for each kind were given up: over 100 draw calls.
 - `js/shade/road.js` DECK_VS packs the flags of a road with its side as `side * 1000 + flags` (was 100: flags go beyond 100).
@@ -217,7 +240,7 @@ stay behind when the scene moves to another frame. By their attributes they belo
 - `hooks.room` (js/hooks.js) tells the country's trees where halls and school gates stand; `js/land/forest.js` has to listen, `trees` has been asked.
 - `js/cut.js`: the road table of a cell is built in flat arrays, 0.65 ms instead of 1.2 in Node on average, about 4 for the first; same answers as
   before at 640,000 places. It is still made in one go: whoever asks for a height needs all of it.
-- Lines changed in files of others: `js/mod/cables.js` (kinds of wires, leaning poles; three parts, see there), `js/shade/road.js` (laterite, slabs, frayed edges,
+- Lines changed in files of others: `js/traffic.js` (`apart()` looks up squares of 16 m), `js/traffic/mesh.js` (its kit moved to `kit.js`), `js/mod/cables.js` (kinds of wires, leaning poles; three parts, see there), `js/shade/road.js` (laterite, slabs, frayed edges,
   patches, no kerb without lamps), `js/hero/furniture.js` (`instead()`), `js/worker.js` (points), `js/shade/land-plants.js`
   (one line: nothing grows where the ground is paved, also at a frayed edge).
 

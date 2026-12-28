@@ -5,12 +5,14 @@ import { where, KIND, wash, child } from './habitat.js';
 import { posture, newPose, blend, P, LEAN, foot } from './rig.js';
 import { Feet } from './gait.js';
 import { KINDS, COATS } from './kinds/index.js';
+import { cared, isCalf, throwing, ROUND } from './bath.js';
 import { setOut, onTheWay, stop, shift } from './trips.js';
 import { dish, course, fruit, FAR } from './meal.js';
 import { dice } from '../../play/online/clock.js';
 const { sin, cos, atan2, hypot, abs, min, max, PI, floor, exp } = Math,
   TAU = 2 * PI,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
+  ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x)),
   turnTo = (a) => a - TAU * Math.round(a / TAU);
 // shy: metres at which it moves off when somebody walks up, and when somebody runs or drives; run: metres a second; can: what a player may do;
 // voice: [sound, times an hour while awake]; coats; big: goes on its way and is waited for; leap: jumps instead of walking
@@ -83,13 +85,20 @@ export class Beast {
     this.kind = bodyOf(h, m);
     this.B = KINDS[this.kind];
     const d = (k) => dice(s, k),
-      young = this.B.id !== 'chick' && h.n > 3 && h.K.big && d(61) < 0.2 ? 0.62 : child(h, m) ? 0.6 : 1;
+      young =
+        this.B.id !== 'chick' && h.n > 3 && h.K.big && !cared(h) && d(61) < 0.2
+          ? 0.62
+          : child(h, m)
+            ? 0.6
+            : isCalf(h, m)
+              ? 0.5
+              : 1;
     this.scale = (t.size[0] + d(60) * (t.size[1] - t.size[0])) * young;
     this.set = floor(d(62) * COATS[this.kind].length);
     // herds of cattle look alike, dogs do not
     if (['buffalo', 'elephant', 'gibbon', 'deer'].includes(h.id)) this.set = d(62) < 0.8 ? 0 : this.set;
     this.seed = d(63);
-    this.girth = (d(64) - 0.5) * (h.id === 'dog' ? 0.24 : 0.12);
+    this.girth = (d(64) - 0.5) * (h.id === 'dog' ? 0.24 : 0.12) - (young < 1 && this.B.calf ? 0.2 : 0); // calves are narrow
     this.marks =
       this.kind === 'dog'
         ? [0, 0, 0, 0, 1, 2][this.set]
@@ -103,7 +112,8 @@ export class Beast {
       this.kind === 'dog'
         ? [d(66), d(67)].map((q, i) => (((i ? d(68) < 0.25 : false) ? q : d(66)) < 0.5 ? 0 : 0.9 + 0.6 * q))
         : null;
-    this.mud = h.id === 'buffalo' ? 0.25 + 0.6 * d(69) : h.id === 'elephant' ? 0.3 * d(69) : 0;
+    this.mud =
+      h.id === 'buffalo' ? (h.site?.mire ? 0.7 + 0.3 * d(69) : 0.25 + 0.6 * d(69)) : h.id === 'elephant' ? 0.3 * d(69) : 0;
     this.wet = 0;
     this.x = this.y = this.z = this.yaw = this.v = this.w = 0;
     this.here = false;
@@ -251,7 +261,7 @@ export class Beast {
       }
     }
     // ---- what happens? ----
-    const car = this.danger(c.cars);
+    const car = this.danger(c.fast ?? c.cars);
     if (car) {
       if (!K.big) ((this.mode = 'dodge'), (this.till = now + 0.7), (this.goal = car));
       else if (this.mode === 'calm') ((this.mode = 'alarm'), (this.till = now + 1.5));
@@ -588,12 +598,16 @@ export class Beast {
       y =
         // away from its place it has the ground under it
         (high || this.mode === 'calm') && I.top !== undefined && (I.v || hypot(gx - this.x, gz - this.z) < 1.2)
-          ? I.top
+          ? this.h.jumps && hypot(gx - this.x, gz - this.z) + I.v > 0.08
+            ? max(I.top, w.ground(this.x, this.z, I.top + 0.35)) // between two steps of a stair, and not in them
+            : I.top
           : this.h.jumps && this.mode === 'calm'
             ? this.level(this.x, this.z, I, w)
             : w.ground(this.x, this.z, this.y) + high;
-    const wet = w.water(this.x, this.z);
-    let on = y;
+    const mud = I?.act === 'soak' && this.h.site?.mire && this.mode === 'calm',
+      wet = w.water(this.x, this.z) ?? (mud ? y + 0.2 : null); // as deep as js/th/buffalo-wallow draws it
+    // a calf lies where it is shallow, or nothing of it would show
+    let on = mud && this.scale < 0.9 ? y + (1 - this.scale) * 0.55 : y;
     this.swims = 0;
     if (wet !== null && !high) {
       const deep = wet - y,
@@ -739,7 +753,24 @@ export class Beast {
       q[P.ear] += 0.2 + 0.22 * sin(now * 1.5 + this.s);
       q[P.side] += 0.3 * sin(now * 1.1 + this.s);
       q[P.trunk] += 0.07 * sin(now * 0.8 + this.s);
-      if (act === 'eat' || act === 'eats' || act === 'pick') {
+      this.jet = 0;
+      if (act === 'douse') {
+        // draws water, waits a moment, and throws it over its back
+        const u = throwing(this.s, now),
+          a = ss(0, 0.09, u) * (1 - ss(0.4, 0.47, u)),
+          b = ss(0.42, 0.5, u) * (1 - ss(0.66, 0.76, u));
+        blend(q, q, poseOf(B, 'pick'), a);
+        blend(q, q, poseOf(B, 'fling'), b);
+        q[P.trunk] += 0.12 * sin(now * 3.1) * a;
+        q[P.ear] += 0.35 * b;
+        // the last drops fall while the trunk is down again
+        this.jet = this.mode === 'calm' && this.v < 0.1 && u > 0.5 && u < 0.76 ? (u - 0.5) * ROUND : 0;
+      } else if (act === 'soak') {
+        // rolls a little, the trunk above the water
+        q[P.bend] += 0.12 * sin(now * 0.7 + this.s);
+        q[P.trunk] += 0.25 * sin(now * 0.45 + this.s);
+        q[P.ear] += 0.2 * max(0, sin(now * 2.3 + this.s));
+      } else if (act === 'eat' || act === 'eats' || act === 'pick') {
         // trunk down to the grass, and up to the mouth
         const u = (now * 0.16 + this.seed) % 1,
           m = u < 0.45 ? 0 : cl((u - 0.45) * 6) * cl((1 - u) * 7);
@@ -860,17 +891,18 @@ export class Beast {
   // bathes. No other place is needed for it: once it lets go it belongs beside the same buffalo
   ride(c) {
     const { h, I } = this,
-      o = h.host.beasts?.[0],
+      mire = h.host.site?.mire, // in a mud hole their backs stay dry, and there is one for every bird
+      o = h.host.beasts?.[this.m],
       { dt } = c,
       on =
         o?.here &&
         !o.gone &&
         o.B.back &&
-        !o.swims &&
+        (mire || !o.swims) &&
         (o.v || 0) < 1.8 &&
-        I.act !== 'soak' &&
+        (mire || I.act !== 'soak') &&
         !(I.air >= 0) &&
-        dice(h.seed, 44, floor(I.turn / 2)) < 0.6;
+        dice(h.seed, 44 + this.m * 100, floor(I.turn / 2)) < (mire ? 0.72 : 0.6);
     if (!on) {
       if (this.aboard || this.hops) ((this.aboard = this.hops = false), (this.lit = true), (this.act = 'fly'));
       return false;
@@ -933,7 +965,7 @@ export class Beast {
       } else if ((S.x || S.z) && d > 55 && hypot(tx - me.x, tz - me.z) > 40)
         ((S.ox = S.x), (S.oz = S.z), (S.x = S.z = 0), (S.t = now));
     }
-    if (h.host && this.m === 0 && !S.x && !S.z && this.ride(c)) return;
+    if (h.host && (this.m === 0 || h.host.site?.mire) && !S.x && !S.z && this.ride(c)) return;
     const u = cl((now - S.t - this.seed * 0.7) / (3.2 + this.seed * 1.2)),
       e = u * u * (3 - 2 * u),
       sx = S.ox + (S.x - S.ox) * e,

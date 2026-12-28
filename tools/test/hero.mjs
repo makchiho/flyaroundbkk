@@ -172,6 +172,8 @@ const states = {
   dive: () => ({ mode: 'dive', v: [1, 0], vy: -0.4, water: 5, y: 0 }),
   sit: () => ({ mode: 'sit' }),
   crouch: () => ({ v: [1.2, 0], crouch: 1 }),
+  squat: () => ({ v: [0, 0], crouch: 1 }),
+  creep: () => ({ v: [0.8, 0], crouch: 1 }),
   knock: (t) => ({ act: t < 1.4 ? 'knock' : 'up', knock: [2, 1] }),
 };
 for (const n of Object.keys(ACTS)) states['act ' + n] ??= (t) => ({ act: t % 5 > 0.4 ? n : undefined });

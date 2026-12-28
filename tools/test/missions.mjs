@@ -127,7 +127,7 @@ for (const m of ALL) {
       if (S.at) place(where, S.at, 'the scene');
       for (const k in S.cast ?? {}) if (!KNOWN.has(k)) bad(where, 'nobody called', k);
       const count = (s.lines ?? []).length;
-      for (const k in S.shots ?? {}) if (+k >= count) bad(where, `shot ${k} of ${count} lines`);
+      for (const k in S.shots ?? {}) if (+k >= (count || 1)) bad(where, `shot ${k} of ${count} lines`);
     }
   });
 }

@@ -37,7 +37,7 @@ import * as desk from '../sound/mixer.js';
 import { kept } from '../th/pads.js';
 import { CALLS, HOUSES, Lasting, ambience, due, region, surroundings } from '../sound/place.js';
 import { Underway } from '../sound/underway.js';
-import { ghostly } from '../sound/bank/pace.js';
+import { FEET } from '../sound/bank/pace.js';
 import { Waking } from '../sound/waking.js';
 import { Lake } from '../sound/lake.js';
 import { Hall } from '../sound/hall.js';
@@ -270,7 +270,7 @@ export const play = (name, how) => (playing && !(name === 'bump' && again(how)) 
 // Who leans on a wall or on another car touches it twenty times a second. Only a harder knock than the last is news; the rest is worn down.
 let knock = { t: -9, gain: 0 };
 function again(how) {
-  const t = desk.ctx?.currentTime ?? 0,
+  const t = performance.now() / 1000,
     gain = how?.gain ?? 1,
     left = knock.gain * exp((knock.t - t) / 1.1);
   if (gain < left * 1.25) return true;
@@ -532,7 +532,8 @@ function pulls(v, m) {
     m.rolls = false;
     desk.shot('bus.sigh', at);
   }
-  if (!!v.doors !== !!m.doors) desk.shot('bus.doors', { ...at, delay: v.doors ? 0.5 : 0 });
+  // (the old bus, 1, drives with its door open)
+  if (!!v.doors !== !!m.doors && v.vr !== 1) desk.shot('bus.doors', at);
   m.doors = v.doors;
 }
 function traffic(e, up, dt) {
@@ -654,7 +655,7 @@ function others(ear) {
   );
   masts.look(ear, ...toCountry(ear.x, ear.z), clock.time(), E.hour, roadside?.masts, softly);
   if (waiting && transit?.transit) platform.look(ear, ...toCountry(ear.x, ear.z), clock.time(), transit, waiting);
-  stands.look(ear, hooks.stalls);
+  stands.look(ear, hooks.stalls, game.mode === 'foot');
   crowd.look(ear, mods?.people?.nearby, E.hour, world?.under ? 0 : railmarket.level * hush, game.folk?.awake?.());
 }
 // metres a second the player walks, between two looks
@@ -1052,9 +1053,9 @@ function famous(ear, now) {
           (s.name.startsWith('bird') || s.name.startsWith('cicada')
             ? (1 - 0.5 * (now.mist ?? 0)) * (1 - ss(0.08, 0.55, now.rain))
             : 1),
-        ghost = q.kind.startsWith('ghost'),
+        feet = FEET[q.kind],
         // (the people begin to count anew every 5000 seconds)
-        key = `${id},${i},${j}${ghost ? ',' + floor(clock.time() / 5000) : ''}`,
+        key = `${id},${i},${j}${feet ? ',' + floor(clock.time() / 5000) : ''}`,
         at = { x, y, z, reach: r * 2.5, gain, ...(s.ref && { ref: s.ref }) };
       if (s.every) {
         if (gain > 0.02) given.push({ name: s.name, every: s.every, key, ...at });
@@ -1070,7 +1071,7 @@ function famous(ear, now) {
               ...at,
               k: i,
               rise: 1.5,
-              time: s.name.startsWith('band') ? clock.time : ghost ? () => ghostly(clock.time()) : undefined,
+              time: s.name.startsWith('band') ? clock.time : feet ? () => feet(clock.time()) : undefined,
             }),
           );
       }

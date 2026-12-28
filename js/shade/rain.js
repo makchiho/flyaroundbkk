@@ -178,6 +178,7 @@ float grass(vec3 c) {
 // people carry marks for the antialiasing: .95, .975, or 2 and more; vehicles .96 (the player's) and .98. Their roofs are no road either: with its
 // puddles on it a red car went grey and looked like an open one
 bool someone(float a) { return abs(a - .955) < .009 || abs(a - .9775) < .0055 || a > 1.5; }
+#ifndef CHEAP
 // grass does not mirror, nor do the bare patches in it: ask what grows within a stride or two as well
 float lawn(vec2 u, vec3 c, vec3 p, vec3 V) {
   float g = grass(c);
@@ -212,10 +213,41 @@ bool water(vec2 u, out vec3 p, out vec3 n, out vec3 V, out float ro, out float p
   w *= wetGround(P, V, d, pud, n, ro);
   return w > .004;
 }
+#else
+// phones: found out once for each dot (SKIN_FS), for the sheen and for every lamp that is mirrored there
+uniform sampler2D tSkin;
+bool water(vec2 u, out vec3 p, out vec3 n, out vec3 V, out float ro, out float pud, out float w, out float d) {
+  vec4 q = textureLod(tSkin, u, 0.);
+  w = q.w;
+  if (w < .004) return false;
+  p = ray(u) * Z(u);
+  d = length(p);
+  V = -p / d;
+  n = vec3(q.x, sqrt(max(1. - dot(q.xy, q.xy), 0.)), q.y);
+  ro = fract(q.z);
+  pud = floor(q.z) / 7.;
+  return true;
+}
+float lawn(vec2 u, vec3 c, vec3 p, vec3 V) { return 0.; }  // it is in w already
+#endif
 // Fresnel as lit() has it, and the version used for lamps and lit windows after dark, a little stronger so that wet streets sing
 vec3 fres(float nv, float ro) { return vec3(.03 + (1. - ro - .03) * pow(1. - nv, 5.)) * (1. - ro * .5); }
 uniform float uHigh;  // 0 in the street .. 1 above the roofs, where a wet city is seen too steeply to shine as film-makers want it
 float gleam(float nv, float ro) { return mix(.035, .080 + .20 * uHigh, uNight) + (1. - ro) * mix(.93, 1.25, uNight) * pow(1. - nv, 4.6); }
+`;
+// How wet each dot is, and which way its water leans: slope, roughness and puddle in one number, wetness
+const SKIN_FS = `
+varying vec2 vUv;
+${VIEW}
+${WETPIX}
+void main() {
+  vec3 p, n, V;
+  float ro, pud, w, d;
+  gl_FragColor = vec4(0.);
+  if (!water(vUv, p, n, V, ro, pud, w, d)) return;
+  w *= 1. - .92 * lawn(vUv, textureLod(tC, vUv, 0.).rgb, p, V);
+  gl_FragColor = vec4(n.xz, floor(clamp(pud, 0., 1.) * 7. + .5) + clamp(ro, 0., .99), w);
+}
 `;
 const SHEEN_FS = `
 varying vec2 vUv;
@@ -388,10 +420,11 @@ void main() {
       float a = (1. - exp(-dep * .050 * smoothstep(.25, 1., uRain) * mix(.4, 1.7, smoothstep(.35, .65, puff)))) * uAlt;
       c = mix(c, uAmb * .9 + min(textureLod(tG, vUv, 0.).rgb * .55, vec3(2.)) + FLASH * uFlash * .5, min(a, .7));
     }
-    float a = curtain(D, 220., 42., .0) * .07 * smoothstep(180., 420., z);
-    a += (1. - a) * curtain(D, 620., 90., .31) * .17 * smoothstep(420., 1100., z);
-    a += (1. - a) * curtain(D, 1700., 210., .57) * .30 * smoothstep(1000., 2600., z);
-    a += (1. - a) * curtain(D, 4600., 520., .83) * .55 * smoothstep(2600., 6500., z);
+    float a = 0.;  // only the curtains that hang before what is seen here
+    if (z > 180.) a = curtain(D, 220., 42., .0) * .07 * smoothstep(180., 420., z);
+    if (z > 420.) a += (1. - a) * curtain(D, 620., 90., .31) * .17 * smoothstep(420., 1100., z);
+    if (z > 1000.) a += (1. - a) * curtain(D, 1700., 210., .57) * .30 * smoothstep(1000., 2600., z);
+    if (z > 2600.) a += (1. - a) * curtain(D, 4600., 520., .83) * .55 * smoothstep(2600., 6500., z);
     c = mix(c, air, clamp(a * k, 0., .92));
   }
   if (uFlash * uGlowSky > .001 && sky && D.y > -.02) {
@@ -726,8 +759,8 @@ const quad = (rows, names, n) => {
   g.instanceCount = n;
   return g;
 };
-const over = (vs, fs, dst) => ({
-  mat: mat(vs, COMMON + fs, U, {
+const over = (vs, fs, dst, u) => ({
+  mat: mat(vs, COMMON + fs, u ? { ...U, ...u } : U, {
     depthTest: false,
     depthWrite: false,
     transparent: true,
@@ -750,6 +783,7 @@ const cam = new THREE.Camera();
 cam.name = 'screen';
 function make() {
   const rnd = (n) => new Float32Array(n * 4).map(() => Math.random());
+  const tSkin = v(null);
   const levels = Object.fromEntries(Array.from({ length: LEVELS + 1 }, (_, i) => ['tR' + i, v(null)]));
   const drops = small ? 6000 : 18000,
     crowns = small ? 700 : 3000;
@@ -757,7 +791,8 @@ function make() {
     trace: full(TRACE_FS, {}, { STEPS: small ? 14 : 30 }),
     smear: mat(FVS, SMEAR_FS, { tC: v(null), uWide: v(0) }, { depthTest: false, depthWrite: false }),
     glow: mat(FVS, GLOW_FS, { tC: v(null), uStep: v(new V2()), uCut: v(0) }, { depthTest: false, depthWrite: false }),
-    sheen: full(SHEEN_FS, { ...levels, tTrail: v(null), uTrail: v(0) }, small && { CHEAP: 1 }),
+    ...(small && { skin: full(SKIN_FS, {}, { RINGS: 1 }) }),
+    sheen: full(SHEEN_FS, { ...levels, tTrail: v(null), uTrail: v(0), tSkin }, small && { CHEAP: 1 }),
     trail: full(TRAIL_FS, { tC: v(null), uStep: v(new V3()) }),
     veil: full(VEIL_FS),
     glass: full(GLASS_FS),
@@ -772,7 +807,7 @@ function make() {
     ),
     glints: stage(
       quad([new Float32Array(GLINTS * 4), new Float32Array(GLINTS * 4)], ['iL', 'iC'], 0),
-      over(GLINT_VS, GLINT_FS, THREE.OneFactor).mat,
+      over(GLINT_VS, (small ? '#define CHEAP 1\n' : '') + GLINT_FS, THREE.OneFactor, { tSkin }).mat,
     ),
     bolt: stage(
       quad([new Float32Array(BOLTS * 4), new Float32Array(BOLTS * 4)], ['iA', 'iB'], 0),
@@ -991,6 +1026,10 @@ export const wetPass = {
         from = to;
       }
       sheen.tTrail.value = from.texture;
+    }
+    if (M.skin) {
+      pass(M.skin, target('skin', W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
+      M.sheen.uniforms.tSkin.value = own.skin.texture;
     }
     const out = target('wet', W, H);
     pass(M.sheen, out);

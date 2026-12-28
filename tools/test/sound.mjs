@@ -23,7 +23,7 @@ import { hoots, talk, warned } from '../../js/sound/railmarket.js';
 import { Waking } from '../../js/sound/waking.js';
 import { engineOf } from '../../js/sound/underway.js';
 import { starts } from '../../js/sound/hall.js';
-import { BUSK, GHOSTS, TIME, busked, ghostly } from '../../js/sound/bank/pace.js';
+import { BUSK, CANDLES, FEET, GHOSTS, TIME, busked, ghostly } from '../../js/sound/bank/pace.js';
 import { Metro, sings } from '../../js/sound/metro.js';
 import { cocks, Fields, ride, swell } from '../../js/sound/fields.js';
 import { Bats } from '../../js/sound/bats.js';
@@ -342,6 +342,9 @@ assert(whole.length > 18 && whole.length < 26);
     assert(Math.abs((beat * beats) / step - 16) < 1e-9);
     const foot = ((t % 5000) + 15.036) / step - land;
     assert(Math.abs(((((ghostly(t) / step - foot) % 1) + 1.5) % 1) - 0.5) < 1e-6);
+    // and so for those before the candles of Ubon
+    const left = ((t % 5000) + 15.036) / CANDLES.step - CANDLES.land;
+    assert(Math.abs(((((FEET['candle drums'](t) / CANDLES.step - left) % 1) + 1.5) % 1) - 0.5) < 1e-6);
   }
   // quiet on purpose: no birds of the plain and no cicadas on the high mountains, few calls in the mist; a street is no quiet place
   const summit = { hour: 7, near: { forest: 0.5, grass: 0.5 }, trees: 0.6, high: 2140, region: 'north' },

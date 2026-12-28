@@ -221,14 +221,19 @@ export function thumbs(canvas, root) {
     e.type = 'button';
     e.hidden = true;
     e.append(el('span', ''));
-    buttons.push({ e, word: 'use', held: 0, wish: 'use' });
+    // and a second one above it, for a seat that has an offer of its own
+    const e2 = el('button', 'pad use also');
+    e2.type = 'button';
+    e2.hidden = true;
+    e2.append(el('span', ''));
+    buttons.push({ e: e2, word: 'also', held: 0, wish: null }, { e, word: 'use', held: 0, wish: 'use' });
     box.replaceChildren(...buttons.map((b) => b.e));
     box.className = 'pads for-' + name;
     words();
   };
   const words = () => {
     for (const b of buttons)
-      if (b.word !== 'use') {
+      if (b.word !== 'use' && b.word !== 'also') {
         b.e.setAttribute('aria-label', t(b.word));
       }
   };
@@ -240,13 +245,17 @@ export function thumbs(canvas, root) {
       for (const [id, b] of on) press(b, false, id);
       free();
     },
-    /** mode: which set of buttons; offer: what "use" would do, as words, or '' */
-    show(mode, offer) {
+    /** mode: which set of buttons; offer: what "use" would do, as words, or ''; also: { words, wish } what else one can do there */
+    show(mode, offer, also) {
       const name = play.ride?.guest ? 'guest' : SETS[mode] ? mode : mode === 'boat' ? 'boat' : play.ride ? 'drive' : 'foot';
       if (name !== set) (build(name), (offered = ''));
       stick.classList.toggle('rest', name !== 'guest' && !(hands.tilt !== null && play.ride));
       const can = play.ride?.can;
-      for (const b of buttons) if (b.word !== 'use') b.e.hidden = can?.[b.word] === false || (kept.set.pedals === 'stick' && /gas|back/.test(b.word)); // prettier-ignore
+      for (const b of buttons) if (b.word !== 'use' && b.word !== 'also') b.e.hidden = can?.[b.word] === false || (kept.set.pedals === 'stick' && /gas|back/.test(b.word)); // prettier-ignore
+      const two = buttons[buttons.length - 2];
+      two.wish = also?.wish || null;
+      two.e.hidden = !also;
+      if (also && two.said !== also.words) two.e.firstChild.textContent = two.said = also.words;
       const words = offer || '';
       if (words !== offered) {
         offered = words;

@@ -48,13 +48,15 @@ export const SITES = [
   S('park', 99.6, 6.95, 15000, { wild: true }), // Thale Ban, Khao Banthat
   S('park', 101.5, 5.8, 20000, { wild: true, big: true }), // Hala-Bala
   // elephants that roam by a river in the hills, in the care of people who do not ride them
-  S('elephant', 98.8605, 19.2155, 700, { n: 5 }), // Mae Taeng
+  S('elephant', 98.86214, 19.21382, 700, { n: 7 }), // Mae Taeng, the meadow by the river: they bathe there in the evening (bath.js)
   S('elephant', 98.6286, 18.6246, 600, { n: 4 }), // Mae Wang
   S('elephant', 99.2465, 18.3583, 600, { n: 5 }), // Hang Chat
   S('elephant', 99.1467, 14.1119, 600, { n: 4 }), // on the Khwae Noi
   // wild ones on the grassland and the road
   S('elephant', 101.371, 14.4205, 900, { n: 4, wild: true }),
   S('elephant', 101.3597, 14.454, 700, { n: 3, wild: true }), // the salt lick at Nong Phak Chi
+  // a mud hole by a country road (js/th/buffalo-wallow); mire: how far from its middle they lie, metres
+  S('buffalo', 99.123408, 18.798855, 20, { n: 6, one: true, mire: 3.4 }),
   S('deer', 101.362, 14.452, 700, { n: 6 }),
   S('elephant', 99.62, 12.06, 1200, { n: 7, wild: true }),
   S('deer', 101.373, 14.4385, 900, { n: 7 }), // Khao Yai, by the visitors' centre
@@ -155,6 +157,9 @@ export const SITES = [
   S('turtle', 97.65, 8.57, 2500),
   S('turtle', 99.835, 10.09, 1500),
   S('turtle', 97.88, 9.42, 3000),
+  // on the sand of Ko Lipe two dogs near the fire bowl; ghost crabs of Maya Bay between the rope and the wood
+  S('dog', 99.304143, 6.486432, 4, { one: true, n: 2, spot: ['sand'] }),
+  S('crab', 98.766001, 7.676646, 9, { one: true, n: 12, spot: ['sand'] }),
   // every temple built by hand has its four dogs
   ...list
     .filter((p) => /^Wat |That Phanom|Pathom Chedi/.test(p.name))

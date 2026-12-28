@@ -241,6 +241,7 @@ export class Run {
     this.over = 'done';
     for (const w of this.along) this.W.company(w, false);
     for (const k in this.movers) this.W.mover(k, null);
+    for (const b of this.mates ?? []) this.W.mover(b.key, null);
     this.unstage();
     Object.assign(this.ui, blank(), { mission: this.ui.mission });
     const { gives = {}, name, items } = this.mission;
@@ -252,6 +253,7 @@ export class Run {
     this.over = 'left';
     for (const w of this.along) this.W.company(w, false);
     for (const k in this.movers) this.W.mover(k, null);
+    for (const b of this.mates ?? []) this.W.mover(b.key, null);
     this.unstage();
     Object.assign(this.ui, blank());
   }
@@ -789,6 +791,16 @@ export const DO = {
       m.p = 1 - d / (far || 1);
       if (!run.aboard(s)) return;
       // the aerial points where the bonnet points: turn, and the needle moves
+      if (s.peaks) {
+        // two summits that stand in line from one place only: they are marked, and slide together or apart as one goes
+        const [a, b] = s.peaks.map(([E, N]) => Math.atan2(E - W.me.E, N - W.me.N)),
+          off = Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+        for (const [E, N, y, th, en] of s.peaks) ui.marks.push({ E, N, y, h: 4, r: 1, kind: 'peak', at: null, name: [th, en] });
+        ui.meters.push({ id: 'peaks', th: 'ซ้อนกัน', en: 'In line', v: cl(0.8 * exp(-off / 0.05) + 0.2 * m.p) });
+        if (run.t > (s.patience ?? 150))
+          ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
+        return d < reach(s, W.me);
+      }
       const to = Math.atan2(p.E - W.me.E, p.N - W.me.N) - W.me.yaw,
         face = (1 + Math.cos(to)) / 2;
       ui.meters.push({ id: 'signal', th: 'สัญญาณ', en: 'Signal', v: cl((0.25 + 0.75 * m.p) * (0.35 + 0.65 * face)) });
@@ -996,6 +1008,58 @@ function moved(run, s, m, dt) {
   const l = s.left ?? 0;
   M.out[0] -= cos(M.out[2]) * l;
   M.out[1] += sin(M.out[2]) * l;
-  W.pose(m.key, M.out[0], M.out[1], M.out[2], M.v);
+  if (s.mates) fleet(run, s, m, dt);
+  else W.pose(m.key, M.out[0], M.out[1], M.out[2], M.v);
   return M;
+}
+/** A whole fleet instead of one rival. mates: [[who, metres before or behind the one in front, to the left], ...]. They weave a little, and give way
+ *  to whoever comes too near, for a boat has no brakes */
+function fleet(run, s, m, dt) {
+  const { W } = run,
+    M = m.M,
+    out = [0, 0, 0];
+  if (!m.mates) {
+    m.mates = [[s.driver, 0, s.left ?? 0], ...s.mates].map(([who, on, left], i) => ({
+      key: i ? m.key + ' ' + i : m.key,
+      who,
+      on,
+      left,
+      push: 0,
+      i,
+      v: 0,
+    }));
+    for (const b of m.mates) if (b.i) W.mover(b.key, { kind: s.kind, who: b.who, n: b.i });
+    run.mates = m.mates;
+  }
+  for (const b of m.mates) {
+    const t = run.t + b.i * 9,
+      at = max(0, min(M.path.long, M.s + b.on * (0.75 + 0.35 * sin(t * 0.11)))),
+      off = cl(at / 110); // out of the mooring in a string, abreast where there is room
+    M.path.pose(at, out);
+    const [E, N, a] = out,
+      side = b.left * off - 5 * (1 - off) + 1.6 * sin(t * 0.23),
+      dE = W.me.E - E,
+      dN = W.me.N - N,
+      ahead = dE * sin(a) + dN * cos(a),
+      left = dN * sin(a) - dE * cos(a) - side,
+      near = (1 - cl((abs(ahead) - 9) / 14)) * max(0, 5.5 - abs(left - b.push));
+    b.push += near * (left > b.push ? -1 : 1) * min(1, dt * 1.6) - b.push * min(1, dt * 0.08);
+    const l = side + b.push,
+      e = E - cos(a) * l,
+      n = N + sin(a) * l;
+    b.yaw = a + (b.E === undefined ? 0 : max(-0.22, min(0.22, -(l - b.l) / max(dt, 0.004) / 14)));
+    b.v += (M.v - b.v) * min(1, dt * 2);
+    Object.assign(b, { E: e, N: n, l });
+    W.pose(b.key, e, n, b.yaw, b.v);
+  }
+}
+/** the race is over: they shut the engines off and run on a little */
+function coast(run, dt) {
+  for (const b of run.mates) {
+    if (b.E === undefined || b.v < 0.05) continue;
+    b.v *= Math.exp(-dt * 0.45);
+    b.E += sin(b.yaw) * b.v * dt;
+    b.N += cos(b.yaw) * b.v * dt;
+    run.W.pose(b.key, b.E, b.N, b.yaw, b.v);
+  }
 }

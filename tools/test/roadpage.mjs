@@ -11,7 +11,7 @@ const root = new URL('../../', import.meta.url).href,
 const STUBS = {
   'js/engine.js': `import * as THREE from 'three'; export * from '${root}js/engine.js?real';
     export const scene = new THREE.Scene(), shadowScene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(),
-      renderer = { capabilities: { getMaxAnisotropy: () => 8 }, copyTextureToTexture() {}, properties: new Map(), getDrawingBufferSize: (v) => v },
+      renderer = { capabilities: { getMaxAnisotropy: () => 8 }, copyTextureToTexture() {}, initTexture() {}, getContext: () => new Proxy({}, { get: () => () => 0 }), state: { bindTexture() {}, bindFramebuffer() {} }, properties: { get: () => ({}) }, getDrawingBufferSize: (v) => v },
       mat = (vertexShader, fragmentShader, uniforms = {}, o = {}) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, ...o }),
       alt = () => 3, shadowsDirty = () => {};
     export let GX = -25500, GY = -30000; // here, as they move with the frame
@@ -69,6 +69,7 @@ self.onmessage = null;
 await import('../../js/th/roadside/worker.js');
 const layout = self.onmessage;
 globalThis.Worker = class {
+  terminate() {}
   constructor() {
     desk = this;
   }

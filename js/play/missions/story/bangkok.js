@@ -142,7 +142,7 @@ export default [
   {
     id: 'bkk/stool',
     line: 'bkk',
-    name: ['เก้าอี้แดง', 'The Red Stool'],
+    name: ['ทำอาหารที่เยาวราช', 'Cook in Chinatown'],
     about: ['เก้าอี้พลาสติกหนึ่งตัว นั่งรถไฟมาเมื่อยี่สิบเจ็ดปีก่อน', 'One plastic stool. It came in by train, 27 years ago.'],
     after: ['bkk/sit'],
     at: 'hlp-counter',
@@ -279,7 +279,7 @@ export default [
   {
     id: 'bkk/camera',
     line: 'bkk',
-    name: ['ภาพสุดท้ายในม้วน', 'One Frame Left'],
+    name: ['ขี่สกู๊ตเตอร์ไล่กระบะในกรุงเทพฯ', 'Scooter Chase in Bangkok'],
     about: ['กล้องฟิล์มหนึ่งตัว เหลืออีกหนึ่งภาพ', 'An old film camera with a single picture left in it.'],
     after: ['bkk/stool'],
     at: 'hlp-counter',
@@ -387,7 +387,7 @@ export default [
   {
     id: 'bkk/wan',
     line: 'bkk',
-    name: ['เครื่องนี้ไม่ได้เสีย', 'Nothing Wrong With It'],
+    name: ['ขับเรือหางยาวไล่เรือเศษเหล็ก', 'Long-Tail Boat Chase'],
     about: ['เจ็ตดังเหมือนคนแก่ลุกจากเก้าอี้ ต้องไปหาช่างหวาน', 'The jets sound like an old man leaving a chair. See Chang Wan.'],
     after: ['bkk/stool'],
     at: 'wan-garage',
@@ -470,7 +470,7 @@ export default [
   {
     id: 'bkk/board',
     line: 'bkk',
-    name: ['กระดานสี่สาย', 'Four Lines on the Board'],
+    name: ['เลือกทริปต่อไป', 'Pick Your Next Trip'],
     about: ['ประเทศทั้งประเทศ เริ่มจากชานชาลาเดียว', 'A whole country, starting from one platform.'],
     after: ['bkk/camera', 'bkk/wan'],
     at: 'hlp-counter',

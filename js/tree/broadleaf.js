@@ -1,7 +1,7 @@
 // A broad-leaved tree out of a short description (js/tree/kinds.js): trunk with its roots, limbs, twigs, and leaves for each of the three weights.
 import { add, mul, dot, cross, len, unit, mix, lerp, clamp, smooth, Luck, UP, TAU } from './maths.js';
 import { colonise, thicken, calm, limbsOf } from './skeleton.js';
-import { Mesh, way, lightField } from './mesh.js';
+import { Mesh, way, lightField, wanted, tile, GREEN } from './mesh.js';
 
 // how wide the crown is at share q of its height, from points [q, r]
 const curve = (L, q) => {
@@ -132,13 +132,30 @@ export function skeleton(o, seed) {
   // the trunk gathers its limbs: it widens toward the fork instead of ending in a waist
   for (let i = 1; i <= n; i++) N[i].r *= 1 + 0.3 * smooth(0.45, 1, i / n) * (o.fork < 0.3 ? 1 : 0.35);
   calm(N, 9, n + 1);
-  // and hands its width on little by little, or there is a ledge above the fork that hides the foot of the next limb
-  for (let i = n, r = N[n].r; N[i].kids.length;) {
-    const k = N[i].kids.reduce((a, c) => (N[c].r > N[a].r ? c : a));
-    r *= Math.exp(-0.62 * len(add(N[k].p, N[i].p, -1)));
-    if (N[k].r >= r) break;
+  // and hands its width on little by little, or there is a ledge at the fork that hides the foot of the next limb. From the ground on: the first limbs leave
+  // below the top of the stem. Gently at first, where it is widest it would have a corner
+  for (let i = 1, r = N[1].r, far = 0; N[i].kids.length;) {
+    const k = N[i].kids.reduce((a, c) => (N[c].r > N[a].r ? c : a)),
+      l = len(add(N[k].p, N[i].p, -1));
+    far += l;
+    r *= Math.exp(-0.62 * l * smooth(0, 1.1, far));
+    if (N[k].r >= r) {
+      if (k > n) break;
+      r = N[k].r;
+      far = 0;
+    }
     N[k].r = r;
     i = k;
+  }
+  // the bend from the stem into its strongest limb is spread over both: thick as it is there, a corner would fold the bark over itself
+  const run = [1];
+  while (N[run[run.length - 1]].kids.length && run.length < n + 6)
+    run.push(N[run[run.length - 1]].kids.reduce((a, c) => (N[c].r > N[a].r ? c : a)));
+  for (let t = 0; t < 8; t++) {
+    const Q = run.map((i, j) =>
+      j < n - 3 || j < 1 || j > run.length - 2 ? N[i].p : mix(N[i].p, mix(N[run[j - 1]].p, N[run[j + 1]].p, 0.5), 0.6),
+    );
+    run.forEach((i, j) => (N[i].p = Q[j]));
   }
   // long limbs give way under their weight and rise again at their ends
   if (o.sag)
@@ -388,6 +405,115 @@ function cards(o, N, T, stem, w) {
   for (let i = 0; out.length < count; i++) put(at[Math.floor(T.r() * at.length)]);
   return out;
 }
+/**
+ * What lives on old trees: bird's nest ferns in the forks, small ferns in rows along the back of the limbs. o.guests: { nests, ferns } how many of each.
+ * -> strips of leaf for each weight, as Mesh.quad() takes them. They have luck of their own, the tree stays the same with and without them
+ */
+function guests(o, N, stem, limbs, seed) {
+  const out = [[], [], []],
+    f = o.guests;
+  if (!f) return out;
+  const T = new Luck(seed * 7 + 3),
+    // a blade: from its foot out and up at angle e, then over in an arch. uv(s, t): along and across
+    blade = (w, P, a, e, L, W, droop, parts, look, uv) => {
+      const side = [-Math.sin(a), 0, Math.cos(a)],
+        tilt = (n, k) => unit(add(n, side, 0.45 * k)),
+        at = [];
+      let p = P;
+      for (let i = 0; i <= parts; i++) {
+        const s = i / parts,
+          el = e - droop * s * s,
+          d = [Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)],
+          half = W * look.wide(s);
+        at.push({ l: add(p, side, -half), r: add(p, side, half), n: unit(add(cross(side, d), UP, 0.25)), s });
+        if (at[i].n[1] < 0) at[i].n = mul(at[i].n, -1);
+        p = add(p, d, L / parts);
+      }
+      for (let i = 0; i < parts; i++) {
+        const A = at[i],
+          B = at[i + 1];
+        out[w].push({
+          p: [A.l, A.r, B.r, B.l],
+          uv: [uv(A.s, 0), uv(A.s, 1), uv(B.s, 1), uv(B.s, 0)],
+          // hollow along the middle, as far as the light can tell
+          Ns: [tilt(A.n, 1), tilt(A.n, -1), tilt(B.n, -1), tilt(B.n, 1)],
+          N: A.n,
+          tone: look.tone,
+          flex: 0.12 + 0.3 * A.s,
+          dry: look.dry || 0,
+          kind: 10, // a leaf that stays when the crown opens round the eye (js/shade/tree.js)
+          rank: 1,
+        });
+      }
+    },
+    strap = { wide: (s) => 0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, 0.12 + s * 0.88) ** 0.8) };
+  // on limbs that can carry one, low enough to be looked at and out where nothing hides it; one below the first fork's height at most, none beside another
+  const homes = [],
+    far = ({ p }) => Math.hypot(p[0] - N[stem].p[0], p[2] - N[stem].p[2]),
+    good = N.map((n, i) => ({ n, i, v: n.p[1] + Math.abs(far(n) - 1.6) * 0.8 + T.r() * 1.5 }))
+      .filter(({ n, i }) => i > stem && n.r > 0.085 && far(n) > 0.7)
+      .sort((a, b) => a.v - b.v);
+  for (const { n } of good) {
+    if (homes.length >= f.nests) break;
+    if (homes.every((h) => len(add(h.p, n.p, -1)) > 2)) homes.push(n);
+  }
+  for (const [j, n] of homes.entries()) {
+    const big = T.u(0.95, 1.3) * (j ? 0.9 : 1),
+      // it sits on the side that looks away from the trunk's axis, and its roots hold on to the bark
+      out_ = unit([n.p[0] - N[stem].p[0], 0.9, n.p[2] - N[stem].p[2]]),
+      foot = add(n.p, out_, n.r * 0.9),
+      many = 34;
+    for (let i = 0; i < many; i++) {
+      const q = i / many, // the outer ones first: they lie low, the young ones in the middle stand
+        a = i * 2.39996 + T.u(-0.2, 0.2),
+        old = i < 3,
+        e = old ? T.u(-0.5, -0.1) : lerp(0.35, 1.3, q) + T.u(-0.1, 0.1),
+        L = big * lerp(1.05, 0.6, q) * T.u(0.85, 1.1),
+        look = { ...strap, tone: old ? 0.1 : lerp(0.45, 1, q), dry: old ? 0.55 : 0 },
+        from = add(foot, [Math.cos(a), 0, Math.sin(a)], 0.05 + 0.08 * (1 - q)),
+        leaf = (s, t) => GREEN(t, lerp(-0.17, 0.25, s)); // between two slits of the banana leaf
+      blade(0, from, a, e, L, 0.075 * big, T.u(1, 1.6), 5, look, leaf);
+      // further off without the dead ones: a few yellow strips are all one would see of it
+      if (old) continue;
+      if (i % 2) blade(1, from, a, e, L, 0.1 * big, 1.3, 2, look, leaf);
+      if (i % 6 === 0) blade(2, from, a, e, L, 0.17 * big, 1.1, 1, look, leaf);
+    }
+  }
+  // the small ones: a feather of the sheet each (it is two tiles wide), on the upper side of what lies more level than steep
+  const [u0, v0] = tile(26),
+    [, , u1, v1] = tile(27),
+    feather = (s, t) => [lerp(u0, u1, 0.12 + 0.88 * s), lerp(v0, v1, 0.14 + 0.72 * t)],
+    seats = [];
+  for (const l of limbs) {
+    for (let k = 1; k < l.at.length; k++) {
+      const A = N[l.at[k - 1]],
+        B = N[l.at[k]],
+        d = add(B.p, A.p, -1),
+        L = len(d);
+      if (l.at[k] <= stem || B.r < 0.09 || Math.abs(d[1]) / L > 0.96) continue;
+      for (let i = 0; i < L / 0.05; i++) seats.push({ A, B, d: mul(d, 1 / L), t: T.r() });
+    }
+  }
+  // in colonies, not evenly
+  const lot = seats.filter(({ A }) => Math.sin(A.p[0] * 1.7 + A.p[2] * 1.3 + seed) > -0.35 && A.p[1] < N[stem].p[1] + 5),
+    skip = Math.max(1, lot.length / f.ferns);
+  for (let i = 0, c = 0; i < lot.length; i += skip, c++) {
+    const { A, B, d, t } = lot[Math.floor(i)],
+      r = lerp(A.r, B.r, t),
+      across = unit(cross(d, UP)),
+      up = unit(cross(across, d)),
+      q = T.u(-1.25, 1.25),
+      n = unit(add(mul(up, Math.cos(q)), across, Math.sin(q))),
+      p = add(mix(A.p, B.p, t), n, r * 0.92),
+      a = Math.atan2(n[2], n[0]) + T.u(-1.3, 1.3),
+      L = T.u(0.3, 0.55),
+      look = { wide: () => 1, tone: T.u(0.3, 0.9), dry: T.r() < 0.08 ? 1 : 0 };
+    blade(0, p, a, T.u(0.5, 1.2), L, L * 0.24, T.u(0.9, 1.7), 3, look, feather);
+    blade(0, p, a + T.u(1.4, 2.6), T.u(0.4, 1.1), L * 0.8, L * 0.2, 1.2, 2, look, feather);
+    if (c % 3 === 0) blade(1, p, a, 0.8, L * 1.35, L * 0.3, 0.8, 1, look, feather);
+  }
+  return out;
+}
 export function broadleaf(o, seed) {
   const { N, T, stem } = skeleton(o, seed),
     limbs = limbsOf(N),
@@ -395,6 +521,7 @@ export function broadleaf(o, seed) {
     roots = surfaceRoots(T, o, swell),
     hang = hangingRoots(T, o, N, stem),
     legs = stilts(T, o),
+    others = guests(o, N, stem, limbs, seed),
     sets = [0, 1, 2].map((w) => cards(o, N, T, stem, w)),
     B = { r: 0, y: 0 };
   for (const c of sets[1])
@@ -415,6 +542,7 @@ export function broadleaf(o, seed) {
       o.thick,
     );
   const weights = [0, 1, 2].map((w) => {
+    if (!wanted.weights.includes(w)) return null;
     const M = new Mesh(light, w, o.H);
     for (const l of limbs) {
       const P = way(N, l),
@@ -463,6 +591,8 @@ export function broadleaf(o, seed) {
     if (o.root?.high > 0.15 && w < 2) litter(T, o, swell, sets[w][0].tile).forEach((c, i) => (w ? i % 3 : 1) && M.card(c));
     // on phones one leaf in five stays away
     sets[w].forEach((c, i) => (w || !M.w.slim || i % 5) && M.card(c));
+    // phones do without the second frond of each
+    others[w].forEach((q, i) => (w || !M.w.slim || i % 2) && M.quad(q));
     return M.done();
   });
   return { r: B.r, y: B.y, arm: weights[0], near: weights[1], mid: weights[2], N, sets };

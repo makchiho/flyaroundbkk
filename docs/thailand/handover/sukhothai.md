@@ -1,7 +1,7 @@
 # Handover: `sukhothai`
 
 Nine places made by hand. All nine have been seen with real materials and light and on their real land, by day; what has not been looked at is said below.
-`docs/thailand/shots/sukhothai-1..24.jpg` are pictures of the real thing.
+`docs/thailand/shots/sukhothai-1..26.jpg` are pictures of the real thing.
 
 ## What stands, and where
 Each place is a folder `js/th/ID/` with `place.js` (pure data: spot, yaw, pads, clear) and `index.js` (`build(P)`). Read `js/th/README.md` first.
@@ -69,7 +69,7 @@ hill shows a white void, not a fault.
 - Never: frame rate on a real graphics card.
 
 - The brook of Erawan was waded upstream in the game with `follow.mjs`, some 700 m of it, level by level, and nothing stops one: the footbridge above level 4 goes up and over the water in steps (`bridge.js`; `sukhothai-16.jpg`). All three footbridges stand on trestles that reach the ground; no post of a rail may stand on the edge of a step, or `kit/solids.js` makes a wall of both. The banks (`banks 1..8`) are solid, the falls are not. The whole trail (1,668 m) was walked afterwards too, nowhere stuck. After a far jump the place stands after 11 s here (4 cores, no graphics card), against 5 s on the drawn land: `whole` has the land's worker give it the true heights.
-- Where a stranger arrives (`arrive` in place.js) was looked at in the game at all eight places, by day and at 6:36 with the mist on the water.
+- Where a stranger arrives (`arrive` in place.js) was looked at in the game at all eight places, by day and at 6:36 with the mist on the water.  Since then Sakae Krang's arrival has moved from a raft to the footbridge (both rows of rafts before one), the Kwai's looks 13 degrees further to the bridge.
 
 ## The kilns of Sangkhalok: what is known, what is guessed
 **From the open map**: the outline of the shelter over kilns 42 and 123 (a hall at each end, a passage between), the road, the bank of the Yom.
@@ -182,7 +182,13 @@ Needs land squares `-3_22`, `-4_22` and map block `-2_11` in the samples.
 - **Threads of the fall strike two ledges** (water.js, `led`, `hits`): some burst, jump aside and fall on. They fade in between 5 and 9 m of fall; on the low second level they looked like knotted hair.
 - **Nothing grows within 16 m of the arrival at Erawan** (index.js), and the land's shrubs are cleared there (erawan-place.mjs): boughs and big leaves hung before the first look.
 
-- **Damp air at Erawan (`P.damp`) gives no shafts yet**: at 8:20, towards the sun, levels 3 and 4 show only a warm haze, for the crowns are closed. It is set thin (k .35). Whoever wants shafts has to open the trees on the sunny side.
+- **Damp air at Erawan (`P.damp`) gives no shafts**: tried towards the sun at 8:20 to 8:40, once also with a gap cut in the crowns of level 4. The hill in the south-east stands before the sun as well. It stays a thin haze (k .35).
+- **Nakhon Pathom in the evening** (round.js, hands.js, bulbs.js, candle.js): from 17:48 to 21:12 two companies of monks and visitors walk round the chedi with candles, the right shoulder towards it; where they are follows from the shared clock. Candles on four trays of sand, twelve lines of bulbs from under the spire. Walking with candles belongs to holy days and the bulbs to the fair in November: here it is every evening, and number, place and hang of the lines are made up. By day the crowd of the kit walks the same ring, until 17:42.
+- **Phones**: `node tools/dev/sukhothai/phone.cjs URL id ...` says what a place holds on a phone's page and which parts have the most triangles there. On 27 December: 1 to 3 MB of arrays a place, 8 to 19 MB of shapes on the card (heaviest: Sakae Krang, Kamphaeng Phet), 41 MB of pictures of the kit's look.
+- **The page's process while one arrives on a phone** (packed page, 28 December, graphics side not counted): `node tools/dev/sukhothai/arriving.cjs URL OUT id|lon,lat ...`, with `WHO=1` also which worker holds it. Highest moment, some 25 s after leaving: Nakhon Pathom 1435 to 1630 MB in three runs, the Kwai 1410, Erawan 1202 to 1214, Sakae Krang 1154, Kamphaeng Phet 1108; before leaving some 700 to 770. The town of Nakhon Pathom 1.6 km from the chedi takes 1529 without the place: it is the town with its railway, not the chedi. The place's own worker holds 20 to 70 MB of it; page 400 to 450, land 120 to 210, roadside up to 180, rails up to 170, map tiles up to 270, all at once. `tools/dev/sukhothai/tiles-rest.patch` (not applied) lets the rails' worker go down from 104 to 20 MB when it rests; the highest moment did not change by it.
+- **The first look on a phone held upright**: `node tools/dev/sukhothai/upright.cjs URL OUT id ...` goes there as the map does. The picture is only some 27 degrees wide: what one comes for has to stand within 12 degrees of `arrive.yaw`. Nobody may arrive nearer than 40 cm to a railing: the game then takes another spot, at Sakae Krang once down in the river.
+- **`close: 0`** for a part whose finest model is not finer: else it is held twice. `node tools/dev/sukhothai/twice.mjs id ...` finds them (parts that follow the ground may differ in the game).
+- `tools/dev/sukhothai/copies-late.patch` is a proposal for js/th/kit/place.js, not applied: on phones the finest model of a row of copies comes only when somebody is near.
 - **The note of pads.mjs about Sa Si is no fault**: "pad 2" is the lake, and the fifth of it that is lifted out is the island of the temple.
 
 ## Needed from others
