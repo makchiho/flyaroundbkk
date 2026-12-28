@@ -136,29 +136,59 @@ export const W = {
   },
   train: () => null, // until js/th/transit has seats: the journey is a cut
   settled: () => {
-    const [x, z] = toScene(me.E, me.N);
-    if (!since) began = Date.now();
-    since += 1;
-    if (travels()) return false;
-    // up on a terrace one waits until the terrace is there
-    if (goal?.point) point(goal, [goal.E, goal.N]);
-    if (goal?.kind === 'roof' && !goal.floor && (goal.point || above(goal) === undefined) && Date.now() - began < 25e3)
-      return false;
-    // and until it bears
-    if (goal?.floor && high(goal.E, goal.N, goal.y) < goal.y - 0.3 && Date.now() - began < 25e3) return false;
-    // work comes in waves with nothing to do in between: it has to be quiet for a while
-    quiet =
-      (all() || Date.now() - began > 6e3) && solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z)
-        ? quiet + 1
-        : 0;
-    // what does not come at all keeps nobody waiting for ever; but many quick pictures are no proof of that
-    return (since > 900 && Date.now() - began > 25e3) || quiet > 20;
+    // The curtain is down: nothing is drawn behind it but what has just come, a little at a time (Q.blind in engine.js), and when all is there
+    // two whole pictures. So the first one that is seen is one like the others
+    asked = performance.now();
+    if (veil === 2) {
+      if ((E.stat.drawn ?? 0) < shownAt + 2 && asked - sureAt < 1500) return false;
+      veil = 3;
+    }
+    if (veil === 3 && since) return true; // asked once more before the curtain goes up
+    if (veil === 3) veil = 0; // meanwhile one has been taken somewhere else
+    if (!veil && !E.Q.blind) ((veil = 1), (E.Q.blind = true));
+    if (!there() || (E.unready() && Date.now() - began < 8e3)) return false;
+    if (veil !== 1) return true;
+    E.Q.blind = false;
+    ((veil = 2), (sureAt = asked), (shownAt = E.stat.drawn ?? 0));
+    return false;
   },
   where: (id) => actors.get(id) ?? null,
   soon,
   ready: () => all(),
   done: () => W.saved?.(),
 };
+// 1: drawing waits for what is being made, 2: the two pictures after it, 3: all there; when settled() was asked last
+let veil = 0,
+  asked = 0,
+  sureAt = 0,
+  shownAt = 0;
+/** whoever waited has gone (a press on Esc, a story left): drawing goes on */
+const unveil = () => {
+  if (!veil || performance.now() - asked < 400) return;
+  if (veil === 1) E.Q.blind = false;
+  veil = 0;
+};
+hooks.draw.push(unveil);
+/** does the place one is being taken to stand? */
+function there() {
+  const [x, z] = toScene(me.E, me.N);
+  if (!since) began = Date.now();
+  since += 1;
+  if (travels()) return false;
+  // up on a terrace one waits until the terrace is there
+  if (goal?.point) point(goal, [goal.E, goal.N]);
+  if (goal?.kind === 'roof' && !goal.floor && (goal.point || above(goal) === undefined) && Date.now() - began < 25e3)
+    return false;
+  // and until it bears
+  if (goal?.floor && high(goal.E, goal.N, goal.y) < goal.y - 0.3 && Date.now() - began < 25e3) return false;
+  // work comes in waves with nothing to do in between: it has to be quiet for a while
+  quiet =
+    (all() || Date.now() - began > 6e3) && solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z)
+      ? quiet + 1
+      : 0;
+  // what does not come at all keeps nobody waiting for ever; but many quick pictures are no proof of that
+  return (since > 900 && Date.now() - began > 25e3) || quiet > 20;
+}
 const spots = {};
 /** where the builder of a famous place has put it, as soon as that place stands */
 function point(s, p) {

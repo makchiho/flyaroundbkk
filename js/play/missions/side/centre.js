@@ -246,7 +246,7 @@ export default [
           hour: 17.4,
           shots: {
             0: ['close', 'nuan'],
-            2: ['two', 'nok', 'nuan'],
+            2: ['two', 'nuan', 'nok'],
             4: ['close', 'nok'],
             6: ['spot', [3.4, -3.2, 1.6], [-0.8, 4, 1.3], 50, 0.4],
           },
