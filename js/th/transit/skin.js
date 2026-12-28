@@ -16,6 +16,7 @@ export const shared = {
   uDot: v(0.0015), // how large, seen from the eye, a lamp far away is drawn at least
   uLamp: v(Array.from({ length: 12 }, () => new THREE.Vector4())), // see lamps.js
   uLamps: v(0),
+  uUnder: v(0), // 1: in a tunnel under the city (under.js), no sky in the windows
   tText: v(null), // names, numbers and boards (text.js)
   tSoil: soil.tSoil, // the photographed grounds, and the colour of the earth hereabouts
   uEarth: soil.uEarth,
@@ -160,6 +161,7 @@ vec4 ground(float l, vec2 q, float m, float rise, float which, inout vec3 N) {
 // the light of the nearest lamps of stations and piers (lamps.js): xyz where, w how strong, white ones negative
 uniform vec4 uLamp[LAMPS];
 uniform int uLamps;
+uniform float uUnder;
 vec3 lamplight(vec3 p, vec3 n) {
   vec3 s = vec3(0.);
   for (int i = 0; i < LAMPS; i++) {
@@ -511,7 +513,7 @@ void main() {
   V /= d;
   if (dot(N, V) < 0.) N = -N;
   float f = .05 + .95 * pow(1. - max(dot(N, V), 0.), 5.);
-  vec3 c = envMap(reflect(-V, N), .05) * f * mix(1., .25, vC.a);
+  vec3 c = envMap(reflect(-V, N), .05) * f * mix(1., .25, vC.a) * (1. - uUnder);
   vec3 H = normalize(V + uSun);
   c += uSunCol * pow(max(dot(N, H), 0.), 900.) * 30. * f * (1. - vC.a);
   float dirt = smoothstep(.5, .8, texture2D(tNoise, vS * .4 + vK.y * .2).g) * .10 + .02;

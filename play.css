@@ -294,7 +294,7 @@
   opacity: 0;
 }
 /* a passing word may stand before a lit sign or a white wall: a soft dark lies behind it, without an edge, and behind the names of places too */
-:is(.h-line, .h-ask, .h-caption, #hud.air > .h-task)::before {
+:is(.h-line, .h-ask, .h-caption, .h-task.on, #hud.air > .h-task)::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -312,7 +312,7 @@
 .h-line:empty::before {
   content: none;
 }
-:is(.h-line, .h-ask, .h-caption, #hud.air > .h-task) {
+:is(.h-line, .h-ask, .h-caption, .h-task.on, #hud.air > .h-task) {
   isolation: isolate;
 }
 .h-keys {
@@ -3574,7 +3574,7 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
 }
 
 /* the dark between two places (js/play/missions/world.js): after two seconds it says that it is not the end */
-#curtain p {
+:is(#curtain, .cloth) p {
   position: absolute;
   inset: auto 0 14%;
   margin: 0;
@@ -3583,7 +3583,37 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
   font-size: 17px;
   opacity: 0;
 }
-#curtain.long p {
+:is(#curtain, .cloth).long p {
   opacity: 0.86;
   transition: opacity 0.5s 2s;
+}
+
+/* what went wrong is said alone: the task and the goals come back with the next try. In a scene there is no dial and no small map either */
+#hud:has(.h-again.on) > :is(.h-task, .h-over, .h-ask, .h-stamp) {
+  opacity: 0;
+}
+#hud.wide > :is(.h-dial, .h-mini, .h-road, .h-over) {
+  opacity: 0 !important;
+}
+/* upright the figure's head stands where these words did */
+@media (orientation: portrait) {
+  .h-again {
+    top: 23%;
+  }
+}
+.h-again button {
+  min-height: 44px;
+  font-size: 17px;
+}
+/* a phone on its side: a long name stays on its line, clear of the compass */
+@media (max-height: 480px) {
+  #hud[data-hand='touch'] .h-road {
+    max-width: 44vw;
+  }
+  #hud[data-hand='touch'] .h-road b {
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }

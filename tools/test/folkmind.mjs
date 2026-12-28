@@ -274,4 +274,16 @@ test('those awake go round a spot that is to be left alone', () => {
   assert.ok(would > 200, 'their rounds lead through it: ' + would);
   assert.ok(inside < would * 0.12, `${inside} of ${would} went through`);
 });
+test('whoever plays a part is not frightened by the player who comes to meet them: who sits stays in the seat, who stands steps aside', () => {
+  const w = town(1, 1, 1),
+    M = new Minds(w),
+    me = { x: 0, z: 0, vx: 0, vz: 4, on: 'ride', size: [0.9, 2.2] },
+    who = (o) => ({ x: 0.4, z: 4, yaw: 0, off: [0, 0], calm: 0, held: 0, who: { role: 'walker' }, did: [], do(a) { this.did.push(a); }, see() {}, ...o }), // prettier-ignore
+    way = (p) => (M.aside(p, me, 0.03), M.aside(p, me, 0.03));
+  const street = who({}), lek = who({ told: true, seat: 0.36 }), stands = who({ told: true }); // prettier-ignore
+  assert.ok(way(street)[2] > 0 && street.did[0] === 'startle');
+  assert.deepEqual([...way(lek)], [0, 0, 0]);
+  assert.ok(way(stands)[2] > 0);
+  assert.deepEqual([lek.did, stands.did], [[], []]);
+});
 console.log(n, 'groups of checks passed');

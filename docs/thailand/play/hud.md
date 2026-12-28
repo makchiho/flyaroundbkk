@@ -54,6 +54,13 @@ Played and good: steering, landing, walking, menu and back.
 | Network gone, then to another town | One stood in brown emptiness, without a word, also after the network was back | 1 | Mended: says so and does not go; what was being loaded waits and comes when the network is back. Seen |
 | The same | People who were just being made stay black afterwards | 2 | Open, `people`: pictures/hud-black-people.jpg |
 | A scene | No way to skip it; "Go on" named no key and Space did nothing | 1 | Mended: "Skip" in the lower bar (X, B on a gamepad, a thumb), Space goes on. Seen on both. Test: `missions.mjs` skips every scene |
+| A story, wanting to stop | No way out of it; the page Stories offered "Begin" for the one that was running | 1 | Mended: what is to be done and "Leave this story" at the top, later "Go on". Seen |
+| After a scene | The player stood with their back to the goal, face to the camera | 3 | Mended. Seen |
+| Coach to Ayutthaya from the menu | Black for ten seconds and more without a word | 2 | Mended: "Loading" after two seconds. Seen |
+| Something goes wrong in a story (too late, seen, lost, over the edge) | Nothing was said at all, one was simply put back; only what was spilled, and steps with words of their own, had any | 1 | Mended (js/play/missions/engine.js). Seen, "too late" only. Test: `oops.mjs` |
+| The same, the words | Lay over the task and the goal's mark | 3 | Mended: they stand alone. Seen |
+| Marks of goals | Lay over the task, the small map, the round buttons and the pink one (three players) | 2 | Mended: a mark moves to the nearest free place. Seen on foot, both ways round; test `labels.mjs`. Not seen at the wheel |
+| Another tab for a minute, in a story | - | - | Good |
 | After a scene | The stamp held one picture up for 162 ms (measured by `frames`) | 3 | Changed, not measured again |
 | Reload in the first minute | Leads to the start screen, all works | - | Good |
 | 844x390, 320x568, 568x320, 390x330, 1024x500 | Nothing cut off, nothing on top of something else | - | Good |
@@ -61,4 +68,4 @@ Played and good: steering, landing, walking, menu and back.
 
 ## Not played yet
 
-Leaving a story in the middle, trains and boats, tilt, one thumb, driving with a gamepad, another tab for a minute, a slow network.
+A train and a boat (the coach was), tilt, one thumb, driving with a gamepad, a slow network.
