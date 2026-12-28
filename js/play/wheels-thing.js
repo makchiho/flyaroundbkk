@@ -56,6 +56,7 @@ export class Thing {
   }
   place(x, y, z, heading, up) {
     this.body.place(x, y, z, heading, up);
+    this.fresh = true;
     this.body.save(this.was);
     this.body.save(this.now);
     this.free = null;

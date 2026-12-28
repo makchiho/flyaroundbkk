@@ -377,6 +377,27 @@ for (const id of LIST) {
       check(id, `stays on a slope of ${gx}, ${gz}`, d < 0.15, `${d.toFixed(2)} m in two minutes`);
     }
 }
+// set down before the fine ground was there it drops the last metres: on a slope as well it stays where it comes to rest until somebody drives
+for (const id of LIST) {
+  if (SPECS[id].water || (only && only !== id)) continue;
+  for (const [gx, gz] of [
+    [-0.15, 0],
+    [0.15, 0],
+    [-0.1, 0.1],
+  ]) {
+    const l = 1 / Math.hypot(gx, 1, gz),
+      world = { ...flat(), ground: (x, z) => ({ y: x * gx + z * gz, nx: -gx * l, ny: l, nz: -gz * l, kind: 'earth' }) },
+      r = start(id);
+    r.place(0, 1.5, 0, 0);
+    run(r, world, 40, { steer: 0, gas: 0, back: 0 });
+    const d = Math.hypot(r.body.p[0], r.body.p[2]);
+    check(id, `dropped on a slope of ${gx}, ${gz}`, d < 3, `${d.toFixed(1)} m off`);
+    if (gx === -0.15) {
+      run(r, world, 6, { steer: 0, gas: 1, back: 0 });
+      check(id, 'drives off from there', Math.hypot(r.body.p[0], r.body.p[2]) > d + 3, `${r.body.p[0].toFixed(1)} m`);
+    }
+  }
+}
 // a car of the traffic that runs into somebody who stands does not move them, from no side; and to nudge one that drives on is no crash
 if (!only || only === 'tuktuk')
   for (const [name, a, x, z] of [

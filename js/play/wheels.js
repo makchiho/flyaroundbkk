@@ -127,10 +127,11 @@ export class Rig extends Thing {
     this.walk = !reverses && v < 0.3 && back > 0.05 && gas < 0.05 ? back : 0; // a bike is pushed back with the feet
     if (this.walk) brake = 0;
     const idle = gas < 0.02 && back < 0.02;
+    if (!idle) this.fresh = false; // set down somewhere it stays braked until somebody drives: dropped on a slope it rolled off by itself
     if (idle && fast < 1) brake = max(brake, two ? 0.35 : 1); // it does not creep away
     this.gas += (push - this.gas) * min(1, h * (push > this.gas ? 7 : 14));
     this.brakes += (brake - this.brakes) * min(1, h * 16);
-    this.hand = I.brake && !this.down ? 1 : 0;
+    this.hand = (I.brake || this.fresh) && !this.down ? 1 : 0;
     this.loose = this.hand && fast > 4 ? 1 : max(0, this.loose - h * 0.8);
     const quick = I.kind === 'pad' ? 1.6 : 1;
     if (two) this.balance(h, v, quick);
