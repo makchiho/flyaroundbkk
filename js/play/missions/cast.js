@@ -344,7 +344,11 @@ export const GUESTS = {
   malai: one('ป้ามาลัย', 'Pa Malai', 'woman', 61, { top: ['blouse', '8db3ad'] }), // flower market
   ami: one('อาหมี่', 'A-Mi', 'woman', 28, { top: ['Akha jacket', '1f2430'], wear: ['silver headdress'] }),
   pon: one('ลุงปอน', 'Uncle Pon', 'man', 65, { top: ['fisher shirt', '33425c'] }),
-  mo: one('ป้าหม้อ', 'Pa Mo', 'woman', 60, { top: ['mo hom shirt', '1f3a63'] }),
+  hom1: one('น้องคราม', 'Khram', 'girl', 9, { tall: 1.3, top: ['mo hom shirt', '2f5288'], low: ['skirt', '24324e'] }),
+  hom2: one('น้องห้อม', 'Hom', 'boy', 8, { tall: 1.24, top: ['mo hom shirt', '1f3a63'], low: ['shorts', '24324e'] }),
+  hom3: one('น้องฟ้า', 'Fa', 'girl', 10, { tall: 1.36, top: ['mo hom shirt', '263f72'], low: ['skirt', '24324e'] }),
+  hom4: one('น้องหมึก', 'Muek', 'boy', 9, { tall: 1.29, top: ['mo hom shirt', '3a6aa0'], low: ['shorts', '24324e'] }),
+  mo: one('ป้าหม้อ', 'Pa Mo', 'woman', 60, { top: ['mo hom shirt', '1f3a63'], low: ['sarong', '24324e'] }),
   laplae: one('แม่เฒ่าลับแล', 'The Old Lady of Laplae', 'woman', 88, { top: ['blouse', 'e9c9c4'] }),
   yim: one('ตายิ้ม', 'Ta Yim', 'man', 71, { top: ['shirt', '4e7a5a'] }),
   gob: one('พ่อครัวกบ', 'Chef Gob', 'man', 42, { top: ['chef’s jacket', 'f5f4f1'] }),
