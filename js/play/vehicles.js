@@ -16,6 +16,7 @@ import { paintOf } from './garage/index.js';
 import { play } from './index.js';
 import * as solid from './solid.js';
 import { among } from './lanes.js';
+import { each } from '../traffic/about.js';
 import { land } from '../land/index.js';
 import { hooks } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
@@ -109,10 +110,10 @@ export function solids(x, z, r, out = []) {
     if (abs(v.x - x) > r + 6 || abs(v.z - z) > r + 6 || v.taken) continue;
     out.push(box(v, modelIn(v), v.x, v.y || 0, v.z, v.a, 0, { from: 'parked', v, list, id: nameOf(modelIn(v), v.vr) }));
   }
-  for (const v of Tr.sim.cars) {
-    if (v.rx === undefined || v.an === undefined || v.fade > 0.5 || abs(v.x - x) > r + 8 || abs(-v.y - z) > r + 8) continue;
+  each(x, z, r + 8, (v) => {
+    if (v.rx === undefined || v.an === undefined || v.fade > 0.5) return;
     out.push(box(v, modelIn(v), (v.x + v.rx) / 2, (v.h + v.rh) / 2, -(v.y + v.ry) / 2, v.an, v.v, { from: 'traffic', v, id: nameOf(modelIn(v), v.vr) })); // prettier-ignore
-  }
+  });
   for (const s of stands)
     if (!s.driven && abs(s.x - x) < r + 8 && abs(s.z - z) < r + 8)
       out.push(box(s, s.k, s.x, s.y, s.z, s.a, s.vx * cos(s.a) - s.vz * sin(s.a), { from: 'stand', v: s, id: s.id }));
