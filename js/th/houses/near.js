@@ -196,7 +196,14 @@ function mesh(v, r) {
     place(o);
   }
   b.box = new THREE.Box3(lo, hi).translate(b.position);
-  b.cast = (texel) => texel < 3;
+  // the wide maps get no cups, chairs and rails: a point of theirs is larger than those are thick
+  const bulk = new THREE.BufferGeometry();
+  for (const k in g.attributes) bulk.setAttribute(k, g.attributes[k]);
+  bulk.setIndex(g.index);
+  bulk.boundingSphere = g.boundingSphere;
+  bulk.setDrawRange(0, r.bulk);
+  g.addEventListener('dispose', () => bulk.dispose());
+  b.cast = (texel) => ((b.geometry = texel > 0.2 ? bulk : g), texel < 3);
   scene.add(a);
   shadowScene.add(b);
   return { a, b, g, tris: r.i.length / 3 };
