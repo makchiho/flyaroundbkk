@@ -6,6 +6,7 @@ import earcut from '../../lib/earcut.js';
 import { Build } from '../build.js';
 import { stay as add, mat, G, frugal, thin } from '../engine.js';
 import { fell } from '../fell.js';
+import { fronts } from '../behind.js';
 import { COMMON } from '../glsl.js';
 import { model } from '../props.js';
 import { WALL_VS, WALL_FS } from './facade.js';
@@ -768,7 +769,11 @@ export class Kit {
       g.computeBoundingSphere();
       yield;
     }
-    if (walls) this.wallMesh = add(frugal(walls, true), wallM, wallD, 0, 'hero walls');
+    if (walls) {
+      const o = (this.wallMesh = add(walls, wallM, wallD, 0, 'hero walls'));
+      fronts(walls, o.a);
+      thin(((o.g = frugal(walls)), o), []); // no lighter ones: a wall is two triangles already. But put in order
+    }
     if (g) this.solidMesh = thin(add(frugal(g), solidM, solidD, 0, 'hero solids'));
     if (this.screens) this.screenMesh = this.screenGeo();
     if (this.washes) this.washMesh = washMesh(this.washes);
