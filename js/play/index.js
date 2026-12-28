@@ -21,6 +21,7 @@ import * as camera from './camera.js';
 import * as descent from './descent.js';
 import * as spot from './spot.js';
 import * as brink from './brink.js';
+import * as pocket from './pocket.js';
 import * as below from './below.js';
 import * as lanes from './lanes.js';
 import * as whistle from './whistle.js';
@@ -225,6 +226,7 @@ play.mode_('foot', {
     }
     const { x = play.me.x, z = play.me.z } = how;
     brink.forget();
+    pocket.forget();
     going = null;
     wanted = aloft = false;
     if (how.off && how.off !== 'water' && ctx && !ctx.still) {
@@ -256,6 +258,7 @@ play.mode_('foot', {
     waiting = going = struck = awaited.at = null;
     hush();
     brink.forget();
+    pocket.forget();
     descent.end();
     hero?.hide?.();
   },
@@ -363,7 +366,8 @@ play.mode_('foot', {
       if (n === 'fall') play.tell('bump', 0.6);
     }
     // over the edge of a cliff: up there again, in a blink of dark
-    const up = brink.step(dt, body);
+    // and out of a hollow without a way out
+    const up = brink.step(dt, body) || pocket.step(dt, body, going ? 0 : len(input.move[0], input.move[1]));
     if (up) {
       arrive({ x: up.x, z: up.z, how: up });
       play.tell('back', body);
@@ -1035,7 +1039,7 @@ function pilot(dt) {
     c = E.camera;
   const down = descent.active() && !ctx.still ? descent.land(drawn(dt), v) : null;
   if (ctx.still) descent.end();
-  blink(descent.dark() || brink.dark() || !!struck?.dark);
+  blink(descent.dark() || brink.dark() || pocket.dark() || !!struck?.dark);
   c.position.set(v.x, v.y, v.z);
   submerge(v, dt);
   // what stands loose between the eye and the player is left out, not when one sees with their eyes
