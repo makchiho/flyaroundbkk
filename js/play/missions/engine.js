@@ -251,6 +251,10 @@ export class Run {
     this.staged = true;
     // what is moored or parked there: [name, ride, place]
     for (const [name, ride, at] of spec.stands ?? []) (this.W.mover(name, null), this.W.vehicle(name, ride, at));
+    // what they get into after these words stands there while they are spoken, and does not come out of nowhere at the end of them
+    const then = this.steps[this.i + 1];
+    if (then?.do === 'ride' && then.at && !then.if && !spec.stands && !this.W.me.ride && gap(this.W.me, this.W.at(then.at)) < 200)
+      this.W.vehicle(then.as ?? then.kind, then.kind, then.at, !!then.way);
     this.W.scene(spec, this);
   }
   unstage() {

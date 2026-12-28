@@ -2687,7 +2687,7 @@ body:has(#go) #fly {
   padding-top: 10px;
   text-align: left;
 }
-#hud[data-hand='touch'] .h-radio.rest {
+#hud[data-hand='touch']:not(.wide) .h-radio.rest {
   visibility: visible;
   opacity: 0.85;
 }

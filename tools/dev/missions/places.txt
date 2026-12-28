@@ -184,7 +184,8 @@ lotus-lek water lotus 262990,385180 m=40
 lotus-bua water lotus 263010,385430 m=40
 lotus-middle water lotus 263060,385310 m=40
 phonphisai-pier shore phonphisai @103.0780,18.0290
-phonphisai-water water phonphisai @103.0775,18.0320 m=60
+phonphisai-water water phonphisai 266435,478155 m=8
+phonphisai-out water phonphisai 266480,478285 m=20
 mekong-1 water phonphisai 266500,479300 m=60
 mekong-2 water phonphisai 266450,480200 m=60
 mekong-3 water phonphisai 266300,480900 m=60

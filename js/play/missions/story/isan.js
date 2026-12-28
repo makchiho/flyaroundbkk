@@ -570,10 +570,12 @@ export default [
     after: ['isan/ring'],
     at: 'phonphisai-pier',
     who: 'son',
-    minutes: 9,
+    minutes: 7,
     online: { n: [1, 4], how: 'together' },
     items: ['nongkhai'],
     gives: { baht: 1800, stamp: 'mekong', outfit: 'river-cloth', clue: 'river' },
+    trodden: [['phonphisai-pier', 6]],
+    lights: { at: 'mekong-deep', step: 4, line: 6, sinks: ['scale', 4, [1.7, -3.4]] },
     steps: [
       meet('son', 'phonphisai-pier', ['ถามพ่อใหญ่สอนริมโขง', 'Ask Pho Yai Son by the Mekong'], [
         ['son', 'พญานาคบ่มีดอก เรื่องหลอกเด็กน้อย', 'There’s no Naga. It’s a story for children.', { act: 'nets' }],
@@ -585,11 +587,12 @@ export default [
         ['son', 'บ่มี แต่ข้อยจ่ายค่าเช่าให้ทุกปี กันไว้', 'There isn’t. I pay it rent every year. To be safe.'],
       ], { scene: { hour: 17.7, sky: 'clear' } }), // prettier-ignore
       ride('longtail', 'phonphisai-water', { as: 'sonboat', with: 'son' }),
-      race('ploy', ['phonphisai-water', 'mekong-1', 'mekong-2', 'mekong-3', 'mekong-deep'], {
+      race('ploy', ['phonphisai-water', 'phonphisai-out', 'mekong-1', 'mekong-2', 'mekong-3', 'mekong-deep'], {
         kind: 'speedboat',
         by: 'longtail',
         pace: 11,
-        start: -30,
+        start: -20,
+        left: 8,
         goal: ['ไปถึงวังน้ำลึกก่อนพลอย', 'Reach the deep water before Ploy'],
         music: 'river-race',
         hour: 18.2,
@@ -610,14 +613,15 @@ export default [
         {
           at: 'mekong-deep',
           cast: { son: [-0.9, 1.4, 90, 'sit'], ploy: [2.4, 1.8, 250, 'sit'] },
-          you: [0, 0, 60, 'sit'],
+          you: [0, 0, 0, 'sit'],
           shots: {
             0: ['wide', 'son'],
             1: ['two', 'ploy', 'you'],
-            4: ['insert', 'scale'],
-            5: ['wide', 'you'],
-            6: ['crane', 'you', 'mekong-deep', 2, 26],
+            4: ['spot', [3.7, -5.1, 1.25], [1.55, -3.2, 0.12], 34, 0.03],
+            5: ['close', 'son'],
+            6: ['spot', [4.5, -12, 2.6], [-0.5, 8, 4.6], 50, 0.05],
             9: ['close', 'ploy'],
+            10: ['spot', [-5, -13, 3], [0.5, 8, 5], 50, 0.04],
           },
           music: 'naga',
         },
@@ -631,7 +635,7 @@ export default [
           'crowd',
           '(ลูกไฟสีชมพูลอยขึ้นจากน้ำ เงียบสนิท หนึ่ง สอง เจ็ด สิบ...)',
           '(pink lights rise out of the river without a sound: one, two, seven, ten...)',
-          { wait: 5, cue: 'fireballs' },
+          { wait: 7.5, cue: 'fireballs' },
         ],
         ['ploy', 'สิบเอ็ด สิบสอง... ฉันเลิกนับได้ไหม', 'Eleven, twelve... Do I have to keep counting?', { mood: 'soft' }],
         ['son', 'เห็นบ่ บ่มีดอกพญานาค', 'You see? No such thing as a Naga.', { look: 'ploy' }],

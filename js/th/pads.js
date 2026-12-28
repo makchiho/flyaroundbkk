@@ -348,8 +348,11 @@ export function start(E, N, reach = 60) {
 /** Does the map's box of a house `high` metres high stay in the far view? Not where a place builds something of its own, unless it is so
  *  high that one would miss it from beyond the reach of the place, as the great chedi of Nakhon Pathom */
 export const looms = (E, N, high) => kept(E, N, 'house') || !!near(E, N)?.some((q) => q.clear.length && high > q.reach / 60);
+/** Where people of a story stand and talk the high grass is trodden flat while it runs: [{ E, N, r }]. Told by js/play/missions/index.js */
+export const trodden = [];
 /** Does something of the map stay at this point? what: 'house', 'tree', 'blade' or 'road' */
 export function kept(E, N, what) {
+  if (what === 'blade') for (const q of trodden) if (Math.hypot(E - q.E, N - q.N) < q.r) return false;
   const L = near(E, N);
   if (!L) return true;
   for (const q of L) {

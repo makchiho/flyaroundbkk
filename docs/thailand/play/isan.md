@@ -11,7 +11,8 @@ eastern Northeast. "Keys" means: a robot decides where to go, but its hands pres
 | isan/rocket, isan/morlam | computer, keys | from the first word to the card; every scene looked at |
 | the others | computer | not yet |
 | isan/ring | iPhone, thumbs | from the first word to the card; every scene looked at |
-| the other seven | iPhone | not yet |
+| isan/naga | iPhone, thumbs | from the first word to the card (before the mending); the scenes looked at again after it |
+| the other six | iPhone | not yet |
 
 | where | what was wrong | kind | |
 | --- | --- | --- | --- |
@@ -29,3 +30,9 @@ eastern Northeast. "Keys" means: a robot decides where to go, but its hands pres
 | morlam | Aeow says the best line of the story with her back to the camera | 2 | mended |
 | ring | "His hat is on backwards", four times, and he had no hat | 1 | mended: the painted figures wear caps back to front and the round cap of the south (`extras.js`) |
 | ring | the old man jumps up in his boat as one rows towards him, and stands there while he is spoken to | 2 | mended for every story: whoever plays a part is not frightened by who comes to meet them (`aside` in mind.js) |
+| naga | "pink lights rise out of the river": they were never drawn, only heard. The end of the whole line of the Northeast was a dark river | 1 | mended: `fireballs.js`, one draw call, with their light on the water; seen on computer and phone |
+| naga | "Get into the boat": it lay 350 m out in the river, three minutes of swimming | 1 | mended: at the bank, one steps into it |
+| naga | the old man sits in grass higher than he is, blades before his face in every picture | 2 | mended: a story may have the grass trodden flat where it is told (`trodden`) |
+| naga | the scale is held before the old man's face while the words say that it sinks | 2 | mended: one sees it sink beside the boat |
+| every story | the boat or car one is told to get into appears only when the talk is over | 2 | mended in engine.js: it stands there from the first word |
+| every scene that begins in a vehicle, phone | the dial of the radio stays in the middle of the picture | 2 | mended in play.css |

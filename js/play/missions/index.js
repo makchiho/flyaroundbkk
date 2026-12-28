@@ -13,6 +13,7 @@ import { Kite } from './kite.js';
 import { Pupils } from './pupils.js';
 import { light } from '../../th/bang-bao-light/light.js';
 import { Rocket } from './rocket.js';
+import { Fireballs } from './fireballs.js';
 import { Guest, word } from './guest.js';
 import { W, me } from './world.js';
 import { Run, sofar } from './engine.js';
@@ -24,6 +25,7 @@ import { named, hang } from './gifts.js';
 import { changes } from '../hud/who.js';
 import { RIDES } from './rides.js';
 import { clock } from '../online/clock.js';
+import { trodden } from '../../th/pads.js';
 import ITEMS, { thing, from } from './items.js';
 const words = (a) => (Array.isArray(a) ? { th: a[0], en: a[1] } : a);
 let ctx = null,
@@ -34,6 +36,7 @@ let ctx = null,
   fleet = null, // squid boats in a storm
   pupils = null, // twenty boats that come when a bell rings
   rocket = null, // the one of the rain festival
+  lights = null, // of the Naga, out of the Mekong
   kite = null, // of the beach of Narathiwat, on its string
   fault = 0;
 const book = new Book(load(), keep);
@@ -61,6 +64,7 @@ export const story = {
     for (const q of next) (play.spot('story/' + q.id), drop(q));
     ((next = []), (story.giver = null));
     const left = !again && book.s.at?.id === id ? book.s.at : null;
+    for (const [name, r] of m.trodden ?? []) trodden.push({ E: W.at(name).E, N: W.at(name).N, r });
     // to its beginning, unless one is there already or it begins in the air
     const p = W.at(m.at);
     if (!m.self && !left && Math.hypot(p.E - me.E, p.N - me.N) > 90) {
@@ -161,6 +165,8 @@ function end() {
   pupils = void pupils?.clear();
   light.out = false;
   rocket = void rocket?.clear();
+  lights = void lights?.clear();
+  trodden.length = 0;
   kite = void kite?.clear();
   if (flute?.told) lull(false, false);
   W.soars = null;
@@ -347,6 +353,9 @@ function shown(dt) {
     run.i >= R.from,
     run.i >= R.back,
   );
+  const L = run.mission.lights;
+  if (L && !lights && ctx.E.scene && run.i >= L.step - 1) lights = new Fireballs(ctx.E, W, L);
+  lights?.draw(dt, run.i, run.talk?.n ?? run.ui.line?.n ?? 0, W.wet);
   const Z = run.mission.nap;
   if (Z) lull(run.i === Z.play, run.i >= Z.sleep);
   const K = run.mission.kite;
