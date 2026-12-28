@@ -236,7 +236,8 @@ export function screen() {
       const busy = S.hush || root.querySelector(BUSY) || (!markEnd && lineEnd);
       if (busy && markEnd) {
         // words that come while it lies there go first; if it was only just put down, it comes again
-        if (markEnd - t0 > 1800) waiting.unshift(last);
+        // (once: on a slope one climbs and does not climb in turns)
+        if (markEnd - t0 > 1800 && !last.again) ((last.again = true), waiting.unshift(last));
         ((markEnd = 0), show(mark, false));
       } else if (!busy && !markEnd) press(...(last = waiting.shift()));
     }
