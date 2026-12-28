@@ -1330,6 +1330,9 @@ let pace = 3, // how fast traffic moves on average, m/s
 // Hold the numbers near what the hour calls for. Traffic flows in where streets enter the circle; elsewhere it changes only
 // where nobody is looking.
 // hidden(way), spot(x, y, h): does nobody see it
+// (a number that a function within regulate() adds to would be a new object at every step)
+const total = new Float64Array(1),
+  count = (v) => void (total[0] += v.v);
 export function regulate(dens, hidden, hurry, dt = 0, spot = null) {
   if (!live.length) return;
   if (hurry) {
@@ -1349,8 +1352,9 @@ export function regulate(dens, hidden, hurry, dt = 0, spot = null) {
     return;
   }
   // when hardly anybody moves, let fewer in and thin out where nobody looks, or the whole circle would lock up
-  let sum = 0;
-  for (const v of cars) sum += v.v;
+  total[0] = 0;
+  cars.forEach(count);
+  const sum = total[0];
   pace += (sum / Math.max(1, cars.size) - pace) * Math.min(1, dt / 12);
   dens *= 0.35 + 0.65 * Math.max(0, Math.min(1, (pace - 0.7) / 1.5));
   const less = ease(dt);
