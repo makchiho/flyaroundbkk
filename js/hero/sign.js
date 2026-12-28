@@ -1,7 +1,7 @@
 // Signs, rooftop letters, giant screens, points of light and the pools of light they throw on the ground.
 import * as THREE from 'three';
 import { G, Q, mat, here, scene, renderer } from '../engine.js';
-import { hooks } from '../hooks.js';
+import { hooks, later, owned } from '../hooks.js';
 import { home } from '../land/frame.js';
 import { COMMON } from '../glsl.js';
 import { WIN } from '../shade/common.js';
@@ -114,7 +114,7 @@ class Atlas {
     this.piece = new THREE.CanvasTexture(this.c.canvas);
     // Bangkok's alone and 28 MB at half size: away from there the card lets go of it, and on return it is drawn again, a little in every frame
     this.prints = []; // every drawing so far, in order; each must come out the same whenever it is drawn
-    this.done = 0; // so many of them are on the card
+    this.done = this.back = 0; // so many of the first `back` are on the card again after a return
     this.there = false;
     const rt = (this.rt = new THREE.WebGLRenderTarget(AW * this.k, AH * this.k, {
       depthBuffer: false,
@@ -138,6 +138,7 @@ class Atlas {
   fetch() {
     if (this.there) return;
     this.there = true;
+    this.back = this.prints.length;
     this.tex.generateMipmaps = true; // room for the small versions
     renderer.initRenderTarget(this.rt);
     this.tex.generateMipmaps = false; // made once for all the signs of a frame, in settle()
@@ -148,18 +149,32 @@ class Atlas {
     if (!this.there) return;
     this.there = false;
     this.done = 0;
+    for (const p of this.prints) p.on = false;
     this.uT.value = null;
     this.rt.dispose();
   }
   // f draws in sheet coordinates within the rectangle
-  print(...what) {
+  // A sign of a block is a job of its own behind the step that asks for it: lettering takes several times as long as the walls it hangs on, and
+  // all of a step's signs together held up the picture for up to a quarter of a second. The block is shown when its jobs are done, so never without them
+  print(x, y, w, h, f) {
+    const what = { a: [x, y, w, h, f], on: false };
     this.prints.push(what);
-    if (this.there && this.done === this.prints.length - 1) this.draw(...this.prints[this.done++]);
+    this.soon(what);
+    return what;
+  }
+  soon(what) {
+    if (!this.there || what.on) return;
+    if (owned()) later(() => this.there && this.put(what));
+    else this.put(what);
+  }
+  put(what) {
+    if (what.on) return;
+    what.on = true;
+    this.draw(...what.a);
   }
   // what is still missing after a return, for so many milliseconds
   work(ms) {
-    for (const t = performance.now(); this.done < this.prints.length && performance.now() - t < ms;)
-      this.draw(...this.prints[this.done++]);
+    for (const t = performance.now(); this.done < this.back && performance.now() - t < ms;) this.put(this.prints[this.done++]);
   }
   draw(x, y, w, h, f) {
     const c = this.c,
@@ -309,7 +324,11 @@ class Atlas {
         upright,
         draw ? seed : 0,
       ]);
-    if (this.seen.has(key)) return this.seen.get(key);
+    if (this.seen.has(key)) {
+      const { uv, what } = this.seen.get(key);
+      this.soon(what); // asked for by another block, and perhaps not drawn yet
+      return uv;
+    }
     const dens = px || Math.min(56, 400 / Math.max(w, h), 170 / Math.sqrt(w * h));
     let W = Math.max(28, w * dens),
       H = Math.max(24, h * dens);
@@ -325,7 +344,7 @@ class Atlas {
     }
     const [x, y, a, b] = r,
       mask = style === 'letters' || style === 'neon' || style === 'ticker';
-    this.print(x, y, a, b, (c) => {
+    const what = this.print(x, y, a, b, (c) => {
       if (draw) draw(c, x, y, a, b);
       else if (shop) this.shop(x, y, a, b, shop, rnd(seed), false);
       else {
@@ -365,7 +384,7 @@ class Atlas {
     });
     const e = 0.5,
       uv = [(x + e) / AW, (y + e) / AH, (a - 2 * e) / AW, (b - 2 * e) / AH];
-    this.seen.set(key, uv);
+    this.seen.set(key, { uv, what });
     return uv;
   }
 }
