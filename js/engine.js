@@ -1,6 +1,6 @@
 // Renderer: tile streaming, cached sun shadows, sky, river mirror and the post chain.
 import * as ME from './engine.js'; // this file as others see it
-import { grab } from './data.js';
+import { grab, blob, again as retry } from './data.js';
 import * as THREE from 'three';
 import { CITY } from './city.js';
 import { COMMON, BOX_VS, POLY_VS, FACADE, FAR_HOUSE } from './glsl.js';
@@ -1615,10 +1615,9 @@ export const loadPhoto = (u, crop, size, w = hand()) =>
         ];
         w.postMessage({ photo: true, id: u, url: new URL(u, document.baseURI).href, crop, size, format: packs });
       });
-const loadTex = async (u, crop, size) => {
-  const r = await grab(u);
-  if (!r.ok) throw new Error(u + ' ' + r.status);
-  const b = await r.blob();
+const loadTex = (u, crop, size) => retry(() => openTex(u, crop, size));
+async function openTex(u, crop, size) {
+  const b = await blob(u);
   stat.bytes += b.size;
   const io = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
   if (size && !Array.isArray(size)) {
@@ -1641,7 +1640,7 @@ const loadTex = async (u, crop, size) => {
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   t.needsUpdate = true;
   return t;
-};
+}
 export { loadTex };
 // some tiles are packed four to an image: q{column pair}_{row pair}, north at the top
 const quad = new Set(),
@@ -1692,7 +1691,7 @@ function photoStream(px, pz, eye) {
     const size = Q.photo < 2048 ? [Q.photo, Q.photo] : null;
     loadPhoto(url, crop, size, w)
       .catch((e) => {
-        if (!url.includes('half/')) throw e;
+        if (!url.includes('half/') || !/ 404$/.test(e?.message || e)) throw e;
         return loadPhoto(`data/${k}.webp`, null, size); // whoever has not made the small ones
       })
       .then((t) => new Promise((ok) => later(() => ok((renderer.initTexture(t), t))))) // one a frame or so
@@ -1723,7 +1722,10 @@ function photoStream(px, pz, eye) {
         scene.add(m);
         bind();
       })
-      .catch((e) => console.error('photo', k, e))
+      .catch((e) => {
+        console.error('photo', k, e);
+        if (!/ 404$/.test(e?.message || e)) setTimeout(() => ptex.get(k) === h && ptex.delete(k), 20000); // asked for once more
+      })
       .finally(() => pbusy--);
   }
 }
@@ -2444,6 +2446,7 @@ export function reground(list) {
       old = u.value;
     renderer.initTexture(t);
     u.value = t;
+    soils[i].lacks = false;
     old?.dispose();
   });
 }
@@ -2455,7 +2458,6 @@ const earth = () => {
 };
 export function ground(list) {
   for (const [picture, x, z, w, h, ro] of list) {
-    if (!picture && ro) continue;
     const t = picture || earth();
     // cut into squares: a single 100 km triangle underfoot loses its depth at some camera angles and hides everything below the horizon
     const g = new THREE.PlaneGeometry(w + (ro ? 0 : 120000), h + (ro ? 0 : 120000), 40, 40).rotateX(-Math.PI / 2);
@@ -2477,6 +2479,8 @@ export function ground(list) {
     m.frustumCulled = false;
     m.matrixAutoUpdate = false;
     m.renderOrder = -10 + ro;
+    m.lacks = !picture && !!ro; // the sharp one may still come: reground()
+    m.visible = !m.lacks;
     settled(m);
     m.material.uniforms.uGr.value.x -= O.x;
     m.material.uniforms.uGr.value.y -= O.z;
@@ -2600,7 +2604,7 @@ export function frame(dt, focus, dist) {
     flatly.uPull.value = out ? PULL : 0;
     for (const m of [...streetM, laneM]) if (m) m.depthTest = out;
     // the plain round the city stands in for land that is not there. Where there is some it is not missed, and one sees further
-    for (const m of soils) m.visible = !land.on || off < 60000;
+    for (const m of soils) m.visible = !m.lacks && (!land.on || off < 60000);
     const k = land.on ? Math.min(1, off / 12000) : 0;
     AIR.uEdge?.value.set(7000 + 38000 * k, 15000 + 20000 * k);
   }

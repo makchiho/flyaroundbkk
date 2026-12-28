@@ -23,6 +23,7 @@ import {
   placesOf,
 } from './shade/tree.js';
 import { COMMON } from './shade/common.js';
+import { blob, again } from './data.js';
 import { given, hooks, later } from './hooks.js';
 import { doze, awake } from './doze.js';
 import { O } from './land/frame.js';
@@ -238,10 +239,8 @@ function closeBy(L) {
 // Phones and small pages keep the half size that the first picture was made with.
 let sharp = 0; // 1: behind the loading screen, 2: asked for
 async function sharpen() {
-  const r = await fetch('js/tree/leaves.webp');
-  if (!r.ok) return console.warn('leaves', r.status);
   const io = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' },
-    whole = await createImageBitmap(await r.blob(), io),
+    whole = await again(async () => createImageBitmap(await blob('js/tree/leaves.webp'), io)),
     [w, h] = [whole.width, whole.height / 8],
     old = U.tLeaf.value,
     t = new THREE.DataTexture(null, w, h * 8);

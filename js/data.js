@@ -22,6 +22,22 @@ export async function grab(url, how) {
   }
   return fetch(url, how);
 }
+// What does not come, or cannot be unpacked because memory is short for a moment (a telephone), is asked for again, twice.
+// What is not there at all (an error that ends in 404) is not.
+const pause = [400, 1600];
+export const again = (get, n = 0) =>
+  Promise.resolve()
+    .then(get)
+    .catch((e) => {
+      if (n >= pause.length || / 404$/.test(e?.message)) throw e;
+      return new Promise((ok) => setTimeout(ok, pause[n])).then(() => again(get, n + 1));
+    });
+/** a file as a blob. The page a server sends for a file it lacks is no picture, and must not be unpacked as one */
+export async function blob(url, how) {
+  const r = await grab(url, how);
+  if (!r.ok) throw new Error(url + ' ' + r.status);
+  return r.blob();
+}
 // Data tiles are 8-bit greyscale PNGs used as compressed byte containers (like terrain tiles): decode without a canvas so every byte is exact.
 // from: an address, or the answer to a request already made
 export async function bytes(from, how) {
