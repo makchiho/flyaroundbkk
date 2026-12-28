@@ -4,8 +4,11 @@ import { dice } from '../kit/ruins.js';
 const { sin, cos, PI, max, min, sqrt, round } = Math;
 const LEAF = [0x33571f, 0x416a29, 0x294a1b, 0x54762f, 0x3a602b];
 /** a bush a metre across that hangs over an edge a little: leaves on the shell of a ball, so many that one does not look through */
-export function bush(g) {
-  const n = g.close ? 230 : g.fine ? 110 : 34, s = g.close ? 0.105 : g.fine ? 0.15 : 0.27; // prettier-ignore
+export const bush = (g) => leaves(g, 34, 0.27);
+/** the same out of reach, where nobody gets nearer than 45 metres: fewer and larger leaves for the look from afar */
+export const highBush = (g) => leaves(g, 19, 0.355);
+function leaves(g, few, large) {
+  const n = g.close ? 230 : g.fine ? 110 : few, s = g.close ? 0.105 : g.fine ? 0.15 : large; // prettier-ignore
   g.solid(false);
   for (let i = 0; i < n; i++) {
     const y = 1 - (1.75 * (i + 0.5)) / n, a = i * 2.39996, r = sqrt(max(0, 1 - y * y)), k = 0.4 + 0.1 * sin(a * 3 + 1) + 0.07 * sin(y * 9 + a) + 0.05 * sin(i * 5.3); // prettier-ignore

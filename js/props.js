@@ -11,7 +11,7 @@ import { G, mat, scene, shadowScene, S, GX, GY, alt } from './engine.js';
 import { COMMON } from './glsl.js';
 import { LM_FS } from './lmshade.js';
 import { Build } from './build.js';
-import { ahead, stale, version, waits } from './sector.js';
+import { ahead, stale, version, waits, within } from './sector.js';
 import { hooks } from './hooks.js';
 import { O, frameFor } from './land/frame.js';
 import { read } from './th/houses/rules.js';
@@ -144,6 +144,7 @@ export class Props {
     let n = 0,
       m = 0;
     const near = [],
+      slack = this.range * 0.1 + this.mesh.across * 1.5 + 2, // the way until the next filling, and the largest of them
       low = alt() < R + 400;
     if (low)
       for (const [k, a] of this.cells) {
@@ -166,7 +167,7 @@ export class Props {
           q[at] += dx;
           q[at + 2] += dz;
         }
-        if (!ahead(x, z)) continue;
+        if (!(slack < 60 ? within(x, z, slack) : ahead(x, z))) continue;
         const at = n++ * 12;
         for (let j = 0; j < 12; j++) o[at + j] = a[i + j];
         o[at] += dx;

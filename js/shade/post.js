@@ -266,6 +266,16 @@ void main() {
 }
 `;
 export const TAA2_FS = '#define TWICE 1\n' + TAA_FS;
+// What has been gathered, laid over into a picture of another size. It counts for a few frames only, so the new sharpness comes in softly
+export const KEEP_FS =
+  Q +
+  `
+uniform sampler2D tH;
+void main() {
+  float n = texelFetch(tH, ivec2(vUv * vec2(textureSize(tH, 0))), 0).a;
+  gl_FragColor = vec4(textureLod(tH, vUv, 0.).rgb, n > 32. ? 64. + min(n - 64., 6.) : min(n, 6.));
+}
+`;
 
 // ---- the camera ----
 

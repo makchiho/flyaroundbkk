@@ -167,7 +167,7 @@ export function build(P) {
   });
   P.copies('offering', { near: 26, far: 120, solid: true }, G.offering, before);
   P.copies('lamp post', { near: 26, far: 160, solid: true }, G.post, posts);
-  P.copies('alcove', { near: 34, far: 700, close: 9, solid: true }, G.alcove, G.niches());
+  P.copies('alcove', { ground: 0, near: 34, far: 700, close: 9, solid: true }, G.alcove, G.niches());
   // of the twenty images twelve are left
   P.copies('image', { near: 26, far: 260, close: 9, solid: true }, (g) => S.image(g, 1.42, { pose: 'earth', age: 0.5, colour: 0xa99d88 }), G.niches(0.72).filter((_, i) => ![1, 6, 8, 11, 13, 16, 18, 19].includes(i)).map(([x, y, z, a]) => [x, y + 0.6, z, a])); // prettier-ignore
   const rows = { tall: [], mid: [], low: [] };

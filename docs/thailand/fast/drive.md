@@ -1,7 +1,7 @@
 # Fast: the traffic
 
 Before = 8be54fad2, after = this branch. Milliseconds of JavaScript a picture, in this machine's Chromium, no other program running. The page is the
-unpacked one (`tools/dev/drive/ms.cjs`); the packed page has not been measured, nor has a real phone.
+unpacked one (`tools/dev/drive/ms.cjs`); the packed one is further down. No real phone has been measured.
 
 | traffic alone | before: middle / hundredth / worst | after |
 |---|---|---|
@@ -16,22 +16,43 @@ The two "before" runs at 80 km/h lie far apart: the machine wavers. Between runs
 Everything the page does itself, Siam on foot: 11.6 -> 7.7-8.0 in the middle, still above the 4 ms of FAST.md. On the slowed phone settings 31 -> 26:
 the traffic is a sixth of that, the rest is not the traffic's.
 
+## The whole page, packed (`tools/dev/fast/bench.cjs`, `--secs 20 --only bangkok,drive`)
+
+Milliseconds a frame, middle / hundredth / worst; before = 8be54fad2, after = 868325b14, between them only this work. Three runs, turn about.
+
+| | before | after |
+|---|---|---|
+| phone | 16.7 / 39.5 / 48, 15.9 / 38.8 / 47, 14.4 / 29.1 / 86 | 13.2 / 27.4 / 38, 13.8 / 32.3 / 71, 12.8 / 26.1 / 39 |
+| computer | 26.4 / 44.3 / 129, 25.8 / 52.9 / 64, 23.2 / 38.7 / 65 | 20.1 / 38.6 / 57, 21.4 / 53.5 / 93, 19.1 / 57.5 / 88 |
+
+The middle is lower in every run, by some 2.5 ms on the phone and 5 on the computer. The slowest hundredth on the computer and the tasks over 50 ms are not
+proven better: they waver more than they differ (over 50 on the computer: 6, 17, 4 before; 3, 19, 14 after). No two drives are the same length.
+
 One step of the traffic in Node (`tools/dev/drive/ms-sim.mjs`): 2.4-2.7 -> 0.6 in the middle; along Rama I 3.4 -> 0.9.
 
 ## What did it
 
 - Every vehicle has all its fields from birth. Fields added later made the browser keep vehicles as slow tables, with garbage for every number written.
+- The same for ways, lanes and streets (second step, after the table above and the packed runs): there were 13 shapes of ways, now one of each kind. One object
+  of another shape made the browser throw away the compiled step and run it slowly for some 15 steps. Node: 0.59 -> 0.46 middle, hundredth 2.2 -> 1.2, same sums.
+  Browser, two runs each: on foot 1.8-2.0 -> 1.5-1.6 middle, hundredth unchanged (3.9, 4.1); at 80 km/h 1.3-1.4 -> 1.0-1.1, over 8 ms 11 and 12 -> 7 and 9,
+  hundredth and worst unchanged (5.6, 5.7; 18, 19).
 - No closures, `Math.hypot`, or walks over a Set in the loops that run for every vehicle.
 - Parked cars are looked through again after 12 m, not all 2282 in every picture; what may be hit is gathered once a step.
 - Streets come in bit by bit, 2 ms a picture: ways, then crossings, then closings, then parked cars. The crossings are tied once for all squares that came
   together. After a jump all at once, as before.
 - What stands along the expressways (up to 20 ms a square) is laid out 2 ms at a time.
+- Whether a point lies in Bangkok's measured district (js/hero/ground.js, asked for every vehicle in sight and every wheel) is remembered by squares of
+  16 m: 266 -> 56 ns a question, the same answer for two million points by chance.
+- With `--names` the bench gives the traffic 1.5 ms a frame on the computer; `frames` had measured 3.4 to 3.7.
 
 ## Does it look the same
 
 - The drive: `ms-sim.mjs` prints a sum of where everybody stands at the end. It is the same number before and after, three seeds, on foot and along Rama I.
 - Pictures (`tools/dev/compare.cjs`, phone): Siam street day and night differ by 0.03 and 0.05 of 255. From the air at the expressway other cars stand there,
-  drawn by chance. These views hold few cars; the pairs with a full street at the wheel, and on a computer, are still to be taken.
+  drawn by chance. These views hold few cars.
+- At the wheel on Rama I, computer, 13:00 and 20:00: `docs/thailand/shots/drive-fast-pair.jpg`, left before, right after. Chance puts other vehicles there;
+  models, lamps, shadows and reach are the same to the eye. (The right side also holds what others changed that day.)
 
 ## Triangles and calls (`tools/dev/drive/tris.cjs`, Siam 18:00, one view)
 
@@ -41,4 +62,6 @@ count. The models were left as they are: the picture is over its limits by other
 ## Did not help, or not done
 
 - Positions of the parked cars in a flat list: no more than the wavering.
-- Tying crossings together takes 3-5 ms, once 13, and cannot be cut in pieces yet. A step now and then takes 5-10 ms, once 22; the cause is not found.
+- Tying crossings together takes 3-5 ms, once 13, and cannot be cut in pieces yet.
+- Slow steps that are left, in Node: every 45 m of way who drives where is settled anew (3-4 ms, all streets are walked through), and the browser's sweeper
+  comes about every 40 steps (1.5-2 ms). Both are known and not yet cured.

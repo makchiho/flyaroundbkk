@@ -1,6 +1,6 @@
 // The hero district, Siam to Ploenchit. Every block is a file with `export default function (k)` (or function*, which is run in steps);
 // k is its Kit. Blocks are built nearest first, in small jobs between frames.
-import { G, Q, dbg, shadowsDirty } from '../engine.js';
+import { G, Q, camera, dbg, shadowsDirty } from '../engine.js';
 import { apart, hooks, later, from, making, owned, places } from '../hooks.js';
 import { home } from '../land/frame.js';
 import { heroData } from './list.js';
@@ -25,7 +25,7 @@ const LOAD = {
 };
 const BLOCKS = Object.keys(LOAD);
 export const hero = { kits: {}, ready: false };
-let sys, still;
+let sys, still, houses; // houses: block -> its list of buildings
 export async function init(ctx) {
   still = ctx.still;
   const P = new URLSearchParams(location.search);
@@ -33,6 +33,7 @@ export async function init(ctx) {
   const small = Q.near < 2000 && !P.has('lite'),
     data = await heroData(),
     only = P.get('blocks')?.split(',');
+  houses = data;
   sys = { styles: new Styles(), field: new Field(small ? 0.5 : 1), signs: new Signs(), later, small };
   presets(sys.styles);
   relief(sys.field);
@@ -63,17 +64,41 @@ export async function init(ctx) {
   todo.forEach(build);
   // Phones have no room for the blocks while one is elsewhere in the country: they go as the scene leaves Bangkok, before the new land is
   // fetched, and wait to be built once more, by the same work as the first time. One that was never begun is still waiting anyway.
+  if (Q.slim && !still) apart.first = (of) => (of.startsWith('siam ') ? hero.first(of.slice(5)) : undefined);
   if (Q.slim)
     hooks.shift.push(() => {
       if (home()) return;
+      again = true;
       todo.forEach((n, i) => hero.kits[n].begun && (hero.kits[n].fall(), build(n, i)));
       hero.ready = todo.every((n) => hero.kits[n].stat);
     });
 }
-// On phones the next block is begun when the shapes of the last one have gone to the graphics card and their arrays are let go of. Should they not
-// be taken for some reason, it is not waited for longer than this, ms
+// Is a block wanted for the first picture on a phone? One stands in it, or sees one of its houses. Those behind the camera wait until the city is
+// on show, or everybody would wait for what nobody sees; one in the middle of the picture may not come up before their eyes.
+const BESIDE = 120, // metres from its middle
+  SEEN = 800, // metres to a house
+  SPARE = 0.1; // radians beyond the edge of the picture
+hero.first = (n) => {
+  const m = camera.matrixWorld.elements,
+    way = Math.atan2(-m[8], m[10]),
+    half = Math.atan(1 / camera.projectionMatrix.elements[0]) + SPARE,
+    at = hero.kits[n]?.at;
+  if (!at) return; // the railway: no block
+  return (
+    Math.hypot(at[0] - m[12], at[1] + m[14]) < BESIDE ||
+    houses[n].some(({ c: [x, y] }) => {
+      const dx = x - m[12],
+        dz = -y - m[14],
+        off = Math.atan2(dx, -dz) - way;
+      return Math.hypot(dx, dz) < SEEN && Math.cos(off) > Math.cos(half);
+    })
+  );
+};
+// On phones, once the blocks have been taken down for a journey, the next one is begun when the shapes of the last one have gone to the graphics
+// card and their arrays are let go of. Should they not be taken for some reason, it is not waited for longer than this, ms
 const PATIENCE = 4000;
-let last = null, // the kit that was finished last
+let again = false, // they are being built once more. The first time nothing is drawn meanwhile that would take the shapes: there it only cost time
+  last = null, // the kit that was finished last
   since = 0;
 apart.wait = () => {
   if (last && (last.gone || last.sent() || performance.now() - since > PATIENCE)) last = null;
@@ -97,7 +122,7 @@ export function raise(k, f, done) {
       const t = performance.now();
       k.finish();
       k.stat.finish = Math.round(performance.now() - t);
-      if (Q.slim) [last, since] = [k, performance.now()];
+      if (again) [last, since] = [k, performance.now()];
       shadowsDirty();
       done?.();
     });
