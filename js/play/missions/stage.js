@@ -63,6 +63,13 @@ export class Stage {
     this.n = n;
     this.from = null;
   }
+  /** Before the curtain goes up: a shot that was set while the land was still coming in stood where there was room then, thirty metres up
+   *  over a hill that was not there yet. It is set once more, now that everything stands */
+  anew() {
+    this.side = this.t = 0;
+    this.sided = false;
+    this.room = this.beside = this.kept = this.shut = this.from = null;
+  }
   // the head of somebody, or a place as if somebody stood there
   head(id, up = 0.93) {
     const p = this.w.who(id);
