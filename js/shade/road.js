@@ -34,7 +34,8 @@ void main() {
   vM = floor(aR.w / 8192.);
   vK = vec2(mod(aR.w, 16.), floor((aR.w - vM * 8192.) / 16.));
   vec4 p = viewMatrix * vec4(vP + vec3(0., .04, 0.), 1.);
-  p.xyz *= 1. - uPull;
+  // and a third of a dot higher in the picture, for the ground has fewer corners far away (LIFT in js/land/coarse.js)
+  p.xyz = p.xyz * (1. - uPull) + mat3(viewMatrix) * vec3(0., 1., 0.) * uPull * .08 * length(p.xyz);
   gl_Position = projectionMatrix * p;
 }
 `;

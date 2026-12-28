@@ -1944,7 +1944,6 @@ const dry = () => probes.length > 0 && round - wetAt > 12;
 let mirror,
   fresh = false, // it shows this place
   afloat = false, // the eye is lower than the street
-  turned = [],
   mcam = new THREE.PerspectiveCamera();
 export const swims = { on: false }; // the player is in the water: js/play/index.js
 const shores = [], // the outline of all water, by square
@@ -2061,6 +2060,9 @@ function drawMirror(focus, cut) {
   mcam.matrixWorldInverse.copy(mcam.matrixWorld).invert();
   RV.uRVP.value.multiplyMatrices(mcam.projectionMatrix, mcam.matrixWorldInverse);
   if (pond) clipBelow(mcam, pond.y);
+  // Seen in a mirror every face would turn its back. The picture is drawn with left and right exchanged as well, so that all stays as it is;
+  // materials set to the other side instead had a second program each, made in the middle of play. The shaders of the water know
+  for (const i of [0, 4, 8, 12]) mcam.projectionMatrix.elements[i] *= -1;
   const hid = [];
   for (const o of scene.children)
     if (o.visible && (o.renderOrder < 0 || o.name === 'sea' || lost(o, e, RV.uLevel.value, pond))) {
@@ -2069,26 +2071,16 @@ function drawMirror(focus, cut) {
     }
   posed(mcam, pond || true);
   mirrorTrees(true);
-  // seen from below everything is turned inside out
-  for (const { material: m, visible, renderOrder } of scene.children)
-    if (visible && m && renderOrder >= 0 && m.side === 0) {
-      m.side = 1;
-      turned.push(m);
-    }
   RV.tRefl.value = null; // nothing may look at the picture while it is being drawn,
   RV.uRefl.value = -1; // and the water itself stays out of it
-  RV.uTurned.value = 1;
   renderer.setRenderTarget(mirror);
   renderer.setClearColor(0, 0);
   renderer.clear();
   renderer.render(scene, mcam);
-  for (const m of turned) m.side = 0;
-  turned.length = 0;
   mirrorTrees(false);
   hid.forEach((o) => (o.visible = true));
   RV.tRefl.value = mirror.texture;
   RV.uRefl.value = 1;
-  RV.uTurned.value = 0;
 }
 function posed(cam, mirror) {
   cone.setFromProjectionMatrix(conePV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
@@ -2254,6 +2246,7 @@ export async function init(canvas, small, listed) {
     uN: v(0),
     uStill: v(0),
   });
+  P.keep = post(X.KEEP_FS, { tH: v(0) });
   P.plain = post(X.PLAIN_FS, { tC: v(0), uEx: v(1) });
   for (const k in P) P[k].name = k;
   P.plain.last = true;
@@ -2741,7 +2734,12 @@ export function water({ top, bank, quay }) {
   big.frustumCulled = false;
   initRiver(tops, quay);
 }
+let shape = 0; // of the page, as it was measured last
+/** w, h: of the page. If only the sharpness changes (js/govern.js), the picture gathered so far goes over into the new size: nobody sees the change,
+ *  and shadows, mirrors and haze need not begin anew */
 export function resize(w, h) {
+  const old = !first && P.keep && Q.taa && Math.abs(w / h - shape) < 1e-4 ? T[hist ? 'a' : 'b'] : null;
+  shape = w / h;
   const W = Math.max(2, Math.round(w * Q.scale)),
     H = Math.max(2, Math.round(h * Q.scale)),
     up = Q.out > Q.scale * 1.05,
@@ -2750,7 +2748,7 @@ export function resize(w, h) {
   renderer.setPixelRatio(1);
   renderer.setSize(OW, OH, false);
   camera.aspect = w / h;
-  for (const k in T) T[k].dispose?.();
+  for (const k in T) if (T[k] !== old) T[k].dispose?.();
   T.w = W;
   T.h = H;
   T.ow = OW;
@@ -2764,6 +2762,11 @@ export function resize(w, h) {
   if (PHONE) T.around = rt(W, H, { count: 3, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   T.a = rt(OW, OH);
   T.b = rt(OW, OH);
+  if (old) {
+    P.keep.uniforms.tH.value = old.texture;
+    pass(P.keep, T[hist ? 'a' : 'b']);
+    old.dispose();
+  }
   const w2 = Math.ceil(W / 2),
     h2 = Math.ceil(H / 2);
   const near = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
@@ -2773,7 +2776,7 @@ export function resize(w, h) {
   mirror?.dispose();
   fresh = false;
   mirror = rt(w2, h2, { depthBuffer: true });
-  first = true;
+  first ||= !old;
 }
 const HAL = (i, b) => {
   let f = 1,
