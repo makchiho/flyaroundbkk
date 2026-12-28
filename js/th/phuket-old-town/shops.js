@@ -118,7 +118,8 @@ export function inside(g, H, { w, d, h, pick }) {
         for (let i = 0; i < n; i++) {
           const k = i + round(y * 9) + (m > 0 ? 4 : 0), z = -d * 0.1 - ((i + 0.5) * d * 0.76) / n, q = (d * 0.76) / n, t = 0.2 + 0.05 * (k % 4); // prettier-ignore
           if (jars && g.close) g.ink('glass', [0xb87a3a, 0x8a5a2a, 0xc8a860, 0x6a7a3a][k % 4], { p: 0.4, seed: 0.1 }).at(a - 0.2, y + 0.035, z, 0, 1, (g) => g.round([[0.1, 0], [0.12, 0.04], [0.12, t], [0.07, t + 0.05]], 8).ink('metal', 0xa83a2a).round([[0.08, t + 0.04], [0.08, t + 0.08], [0, t + 0.08]], 8)); // prettier-ignore
-          else if (!g.close || T === 'books') {
+          else if (!g.close && T !== 'books') g.ink('cloth', WARE[(k * 5) % WARE.length], { age: 0.4, glow: 0.4 }).box(a - 0.2, y + 0.035, z, 0.24, t * (0.4 + 0.2 * (k % 4)), q * (0.5 + 0.12 * (k % 3)), { no: 'x' }); // prettier-ignore
+          else if (T === 'books') {
             // books by the spine, or from the street a dull stack
             const e = T === 'books' && g.close ? 5 : 1;
             for (let b = 0; b < e; b++) g.ink('cloth', WARE[(k * 5 + b * 3) % WARE.length], { age: 0.4, glow: 0.4 }).box(a - 0.2, y + 0.035, z + ((b + 0.5) / e - 0.5) * q * 0.9, 0.24, t * (0.82 + 0.05 * ((k + b * 2) % 4)), (q * 0.8) / e, { no: 'x' }); // prettier-ignore
@@ -141,14 +142,14 @@ export function plant(g, h = 1, colour = 0x2f5a6a, flowers = 0) {
   const r = 0.2 + h * 0.05;
   g.ink('glaze', colour, { age: 0.25 }).round([[r * 0.7, 0], [r * 0.95, r * 0.5], [r, r * 1.3], [r * 1.12, r * 1.4], [r * 1.05, r * 1.55], [r * 0.9, r * 1.45]], 11); // prettier-ignore
   g.solid(false).ink('leaf', flowers ? 0x4a6a30 : 0x35602c, { q: flowers });
-  if (!g.close) return g.ball(0, h * 0.68, 0, h * 0.3, h * 0.36, h * 0.3, 7).solid(true);
-  const n = 17, w0 = 0.028 + h * 0.034, T = [0, 0.35, 0.65, 0.88, 1], W = [0.25, 0.8, 1, 0.6, 0.04]; // prettier-ignore
+  if (!g.fine) return g.ball(0, h * 0.68, 0, h * 0.3, h * 0.36, h * 0.3, 7).solid(true);
+  const [n, w0, T, W] = g.close ? [17, 0.028 + h * 0.034, [0, 0.35, 0.65, 0.88, 1], [0.25, 0.8, 1, 0.6, 0.04]] : [12, 0.034 + h * 0.041, [0, 0.55, 1], [0.4, 1, 0.04]]; // prettier-ignore
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + h, u = ((i * 7) % 11) / 11, out = h * (0.16 + 0.3 * u), top = h * (1.12 - 0.42 * u), y0 = r * 1.45; // prettier-ignore
     if (!flowers) g.ink('leaf', [0x35602c, 0x47763a, 0x2c5230][i % 3], { q: 0 });
     // a leaf rises, bends over and hangs; its two halves are folded along the middle
     const P = T.map((t, k) => { const x = out * (t + 0.35 * t * t), y = y0 + (top - y0) * sin(t * (1.75 + 0.5 * u)), b = w0 * W[k]; return [-1, 0, 1].map((m) => [cos(a) * x - sin(a) * b * m, y + (m ? 0.35 * b : 0), sin(a) * x + cos(a) * b * m]); }); // prettier-ignore
-    for (let k = 0; k < 4; k++) for (const m of [0, 1]) { const Q = [P[k][m], P[k][m + 1], P[k + 1][m + 1], P[k + 1][m]]; g.quad(...Q, { E: false }).quad(...Q.reverse(), { E: false }); } // prettier-ignore
+    for (let k = 0; k < T.length - 1; k++) for (const m of [0, 1]) { const Q = [P[k][m], P[k][m + 1], P[k + 1][m + 1], P[k + 1][m]]; g.quad(...Q, { E: false }).quad(...Q.reverse(), { E: false }); } // prettier-ignore
   }
   return g.solid(true);
 }
