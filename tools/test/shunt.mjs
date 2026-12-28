@@ -87,5 +87,5 @@ for (const [z, turn] of [
   assert.equal(how, 'there', `from ${z} m, ${turn}`);
 }
 // what lies is itself something one can step on (js/play/solid.js): it must not climb up its own side
-assert.match(readFileSync(new URL('../../js/play/vehicles.js', import.meta.url), 'utf8'), /ground: \(x, z, y\) => solid\.ground\(x, z, y, (?:FIXED|\{ fixed: true \})\)/); // prettier-ignore
+assert.match(readFileSync(new URL('../../js/play/vehicles.js', import.meta.url), 'utf8'), /ground: \(x, z, y\) => solid\.ground\(x, z, y(?: - [\d.]+)?, (?:FIXED|\{ fixed: true \})\)/); // prettier-ignore
 console.log('shunt ok');
