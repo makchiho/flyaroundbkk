@@ -12,7 +12,7 @@ import { here as sky } from '../../sky/index.js';
 import { sunTimes } from '../../sky/almanac.js';
 import { geo, toCountry, toScene } from '../../land/frame.js';
 import { place as YARD, STOCKS } from '../../th/kolae-yard/place.js';
-import { hooks, waiting } from '../../hooks.js';
+import { buildLater, calm, hooks, waiting } from '../../hooks.js';
 import { purse, kept, keep } from '../hud/save.js';
 import { SPECS } from '../vehicles-specs.js';
 import P from './places.js';
@@ -107,6 +107,7 @@ export const W = {
     mods.sound?.cue?.(name, where);
   },
   fade(k, sec = 0.8) {
+    calm.dark = k > 0; // what is still to be built is built now
     dark.style.transition = `opacity ${sec}s ease`;
     dark.style.opacity = k;
   },
@@ -1031,7 +1032,7 @@ function scene(spec, run) {
   });
   if (!spec) {
     W.stage = framed = null;
-    globalThis.B?.gov?.still(false);
+    buildLater(false);
     KEY.uKeyCol.value.set(0, 0, 0);
     home = [me.E, me.N];
     things.show(null);
@@ -1600,8 +1601,15 @@ W.feast = (id) => {
 };
 W.turning = () => dusk > 0 && Date.now() - dusk < 20e3;
 /** Steps that change how one gets about: down from the saddle, up into the air */
+let staged = null; // the stage nothing is built behind
 export function ease(run, dt) {
-  const s = run.step_;
+  const s = run.step_,
+    up = calm.dark ? null : W.stage;
+  if (up !== staged) {
+    staged = up;
+    buildLater(false);
+    buildLater(!!up);
+  }
   if (!s || run.over) return raise(false);
   walk.manner.soft = s.do === 'sneak' && run.m.ear > 0.02 && !W.stage; // out of earshot one walks as always
   // they lie there before anybody creeps past them
@@ -1661,7 +1669,7 @@ export async function init(c) {
   dark.id = 'curtain';
   dark.style.cssText = 'position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:4';
   document.body.append(dark);
-  import('../../th/folk/index.js').then((m) => (folk = m.folk), () => {}); // prettier-ignore
+  import('../../th/folk/index.js').then((m) => m.folk.up.then(() => (folk = m.folk)), () => {}); // prettier-ignore
   import('../vehicles.js').then((m) => (veh = m), () => {}); // prettier-ignore
   play.on('bump', (p) => (shook = max(shook, p)));
   play.on('photo', () => (shot = true));
