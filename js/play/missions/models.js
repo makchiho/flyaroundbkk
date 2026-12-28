@@ -692,6 +692,41 @@ const phone = {
   },
 };
 
+// what they are caught on: a wide enamel plate, white with a blue rim, on both forearms
+const plate = {
+  r: 3,
+  mid: 1.3,
+  draw(g) {
+    g.old(0.3).ink('glaze', 0xf1eee4).push().move(0, 1.15, 0);
+    g.round([[0, 0], [1.9, 0.02], [2.75, 0.3], [2.9, 0.36], [2.75, 0.38], [1.9, 0.12], [0, 0.1]], 40); // prettier-ignore
+    g.ink('glaze', 0x27508c).round([[2.7, 0.34], [2.93, 0.34], [2.93, 0.4], [2.7, 0.4]], 40); // prettier-ignore
+    g.pop();
+  },
+};
+// a pan of morning glory on its way across the street: hollow stems and long leaves in a loose knot, garlic and red chillies along with it
+const flyinggreens = {
+  r: 3.4,
+  mid: 0,
+  draw(g) {
+    g.size(1.5);
+    for (let i = 0; i < 34; i++) {
+      const a = dice(i) * 2 * PI,
+        up = (dice(i + 40) - 0.5) * 1.5,
+        l = 0.9 + 1.3 * dice(i + 80),
+        r = 0.7 * dice(i + 120),
+        bend = 0.7 * (dice(i + 160) - 0.5);
+      g.push().move(r * cos(a), up, r * sin(a)).turn(dice(i + 200) * 360).tilt((dice(i + 240) - 0.5) * 110); // prettier-ignore
+      if (i % 5 < 2) g.ink('plain', i % 2 ? 0x8fb04a : 0x6f9a3c).tube([[-l / 2, 0, 0, 0.06], [0, bend, 0.1, 0.07], [l / 2, 0, 0.2, 0.05]], 6); // prettier-ignore
+      else g.ink('plain', [0x2f6a26, 0x3f7f2c, 0x24551f][i % 3]).ball(0, 0, 0, l / 2, 0.03, 0.16 + 0.08 * dice(i + 280), 9);
+      g.pop();
+    }
+    for (let i = 0; i < 7; i++) {
+      const at = [(dice(i + 300) - 0.5) * 2.2, (dice(i + 320) - 0.5) * 1.6, (dice(i + 340) - 0.5) * 2.2];
+      if (i < 4) g.ink('plain', 0xc3221a).tube([[at[0] - 0.22, at[1], at[2], 0.02], [at[0], at[1] + 0.06, at[2], 0.065], [at[0] + 0.24, at[1], at[2], 0.015]], 6); // prettier-ignore
+      else g.ink('plain', 0xeee2bc).ball(...at, 0.09, 0.07, 0.06, 7);
+    }
+  },
+};
 const football = {
   r: 1.1,
   mid: 1.1,
@@ -1023,7 +1058,7 @@ const survivor = {
     g.pop();
   },
 };
-export const MODELS = { homebrick, survivor, dragonjar, garland, leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
+export const MODELS = { homebrick, flyinggreens, plate, survivor, dragonjar, garland, leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
 
 /** the tag from the hatch: string round something at 0, 0, 0 and a slip of buff paper with a brass eye; lies in front, to the right */
 export function tag(g, board, no, town) {

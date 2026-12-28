@@ -265,41 +265,36 @@ export default [
       go('phitlok-greens', { by: 'scooter', r: 11, stop: true, goal: ['ไปเอาผักบุ้งที่ตลาด', 'Fetch the morning glory'], music: 'errand', talk: [['tonkhao', '(วิทยุ) เอากำที่ก้านกลวง มันบินดีกว่า หนูคำนวณแล้ว', '(radio) Hollow stems. They fly better. I’ve done the sums.', { at: 0.3 }]] }), // prettier-ignore
       go('phitlok-kitchen', { by: 'scooter', r: 11, time: 100, carry: 'greens', stop: true, goal: ['เอากลับไปก่อนกระทะไหม้', 'Back before the pan burns'], talk: [['gob', '(โทรศัพท์) ได้ยินเสียงฉ่าไหม นั่นคือเวลา', '(on the phone) Hear that sizzle? That’s the time.', { at: 0.2 }]] }), // prettier-ignore
       off(),
-      say(
-        [
-          'gob',
-          'คนโยนมี คนรับไม่มี ข้ามถนนไป ยืนตรงนั้น ถือจาน',
-          'I can throw. Nobody can catch. Go over there, stand still, hold a plate.',
-          { act: 'point' },
-        ],
+      scene(
+        { at: 'phitlok-night', cast: { gob: [0.6, 1.1, 205, 'stand'] }, you: [-0.4, -0.5, 25], shots: { 0: ['two', 'gob', 'you'], 1: ['close', 'gob'] } },
+        ['gob', 'คนโยนมี คนรับไม่มี ข้ามถนนไป ยืนตรงนั้น ถือจาน', 'I can throw. Nobody can catch. Go over there, stand still, hold a plate.', { act: 'point' }],
         ['gob', 'กฎข้อเดียว อย่าหลับตา', 'One rule. Don’t close your eyes.'],
-      ),
-      go('phitlok-catch', { by: 'foot', r: 4, goal: ['ข้ามไปยืนอีกฝั่ง', 'Cross over and take your place'] }),
+      ), // prettier-ignore
+      go('phitlok-catch', { by: 'foot', r: 4, load: 'plate', goal: ['ข้ามไปยืนอีกฝั่ง', 'Cross over and take your place'] }),
       cook('catch', [
         [0, 'left', 'ซ้าย', 'Left'], [3, 'right', 'ขวา', 'Right'], [6, 'left', 'ซ้าย', 'Left'], [8, 'up', 'สูง!', 'High!'], [10, 'right', 'ขวา', 'Right'], [11, 'left', 'ซ้าย', 'Left'], [12, 'right', 'ขวา', 'Right'], [13, 'up', 'สูง!', 'High!'], [15, 'use', 'รับ!!', 'CATCH!!'],
-      ], { rounds: 3, bpm: 100, pass: 0.5, goal: ['รับผักบุ้งกลางอากาศ', 'Catch the greens in mid-air'], oops: { missed: ['อยู่บนหัว ...อร่อยไหม', 'It’s on your head. ...Any good?'] } }), // prettier-ignore
-      say(
+      ], { rounds: 3, bpm: 100, pass: 0.5, load: 'plate', throws: ['flyinggreens', 'gob'],
+        scene: { at: 'phitlok-catch', cast: { gob: [-3.5, -8.9, 22, 'cook'] }, you: [0, 0, 202], hour: 19.6, ready: 'flyinggreens' },
+        shots: { 0: ['over', 'you', 'gob'], 5: ['wide', 'gob'], 9: ['over', 'gob', 'you'], 14: ['over', 'you', 'gob'], 18: ['wide', 'you'], 23: ['over', 'you', 'gob'] }, goal: ['รับผักบุ้งกลางอากาศ', 'Catch the greens in mid-air'], oops: { missed: ['อยู่บนหัว ...อร่อยไหม', 'It’s on your head. ...Any good?'] } }), // prettier-ignore
+      scene(
+        { at: 'phitlok-catch', cast: { gob: [-0.9, -1.5, 32, 'stand'] }, you: [0, 0, 212], shots: { 0: ['two', 'gob', 'you'], 1: ['over', 'you', 'gob'], 2: ['close', 'gob'] } },
         ['crowd', 'รับได้! ...ไม่หกสักใบ!', 'CAUGHT! ...Not a leaf lost!'],
-        [
-          'gob',
-          'คนรับคนเก่าคือเมียฉัน เขาย้ายไปเปิดร้านฝั่งตรงข้าม',
-          'My last catcher was my wife. She opened her own place across the road.',
-        ],
+        ['gob', 'คนรับคนเก่าคือเมียฉัน เขาย้ายไปเปิดร้านฝั่งตรงข้าม', 'My last catcher was my wife. She opened her own place across the road.'],
         ['gob', '...จานเมื่อกี้ลงโต๊ะเขาพอดี', '...That plate just landed on her table.', { mood: 'soft' }],
-      ),
+      ), // prettier-ignore
     ],
   }),
   side({
     id: 'side/sukhothai',
     name: ['ถ่ายรูปวัดเก่าที่สุโขทัย', 'Photograph a Temple in Sukhothai'],
     about: ['ชามสังคโลกครึ่งใบ อายุเจ็ดร้อยปี อีกครึ่งอยู่ที่ไหนสักแห่ง', 'Half a bowl, seven hundred years old. The other half is somewhere.'],
-    at: 'sukho-gate',
+    at: 'sukho-walk',
     who: 'din',
     minutes: 9,
     items: ['sukhothai'],
     gives: { baht: 600, stamp: 'sukhothai' },
     steps: [
-      meet('din', 'sukho-gate', ['พบครูดินหน้าเมืองเก่า', 'Meet Kru Din by the old city'], [
+      meet('din', 'sukho-walk', ['พบครูดินหน้าเมืองเก่า', 'Meet Kru Din by the old city'], [
         ['din', 'ลายปลา ...ฉันมีหางมันอยู่ที่บ้าน ยี่สิบปีแล้ว', 'A fish. ...I’ve had its tail at home for twenty years.', { act: 'take' }],
         ['din', 'ขอเวลาไปเอา ระหว่างนั้นปั่นดูเมืองสักรอบ', 'Let me fetch it. Take a turn round the ruins meanwhile.'],
         ['din', 'ดูตอนเงาลงน้ำ อย่าดูแต่ข้างบน', 'Look at them in the water, not only above it.'],
@@ -308,7 +303,7 @@ export default [
       go('sukho-bridge', { by: 'bicycle', r: 9, stop: true, goal: ['ปั่นไปสะพานไม้วัดสระศรี', 'Cycle to the footbridge of Wat Sa Si'], music: 'dusk', talk: [['din', '(วิทยุ) ปั่นรอบนอกนะ ทางเดินข้างในให้เดิน', '(radio) Cycle round the outside. Inside, we walk.']] }), // prettier-ignore
       off({ goal: ['จอดจักรยาน ข้างในเดินเอา', 'Leave the bicycle here. Inside, we walk.'] }),
       photo('sukho-chedi', { from: 'sukho-span', r: 9, hour: 17.6, goal: ['ถ่ายเงาเจดีย์ในน้ำจากกลางสะพาน', 'From the bridge: photograph the stupa in the water'], music: 'dusk' }), // prettier-ignore
-      go('sukho-kiln', { by: 'bicycle', r: 10, goal: ['ไปเตาเผาของครูดิน', 'On to Kru Din’s kiln'], talk: [['din', '(วิทยุ) เจอหางปลาแล้ว อยู่ใต้กองใบเสร็จ', '(radio) Found the tail. It was under the receipts.']] }), // prettier-ignore
+      go('sukho-kiln', { by: 'bicycle', r: 13, goal: ['ไปเตาเผาของครูดิน', 'On to Kru Din’s kiln'], talk: [['din', '(วิทยุ) เจอหางปลาแล้ว อยู่ใต้กองใบเสร็จ', '(radio) Found the tail. It was under the receipts.']] }), // prettier-ignore
       scene(
         {
           at: 'sukho-kiln',

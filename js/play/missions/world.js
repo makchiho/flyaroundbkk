@@ -1114,6 +1114,7 @@ function scene(spec, run) {
   if (spec.pass) railway();
   for (const c of Object.values(spec.shots ?? {})) if (c[0] === 'insert') things.ready(c[1]);
   for (const l of lines) if (l[3]?.shot?.[0] === 'insert') things.ready(l[3].shot[1]);
+  if (spec.ready) things.ready(spec.ready);
   s.line(0, lines[0]);
   if (play.mode !== 'map' || at) {
     if (ctx.C.pilot !== shoot) before_ = ctx.C.pilot;
@@ -1121,14 +1122,28 @@ function scene(spec, run) {
   }
 }
 /** A song or a match on the beat: note k has begun (now: just this moment) and the next one is u away, 0..1.
- *  s.scene as a scene; s.shots { note: shot }, s.acts { note: [who, what] }, s.ball: who has the ball at each note, or [right, ahead, up] */
-function beat(s, k, u, now) {
+ *  s.scene as a scene; s.shots { note: shot }, s.acts { note: [who, what] }, s.ball: who has the ball at each note, or [right, ahead, up];
+ *  s.throws [thing, who]: at every note it lands with the player, flung by that one just before: left, right or high, as the note says */
+function beat(s, k, u, now, t, notes) {
   const st = W.stage;
   if (!st) return;
   if (now) {
     if (s.shots?.[k]) st.cut(s.shots[k], k);
     const [who, what] = s.acts?.[k] ?? [];
     if (who) person(who)?.do(does(what));
+  }
+  if (s.throws) {
+    const n = notes.find((q) => q.at > t),
+      p = eyeOf.who(s.throws[1]),
+      q = eyeOf.who('you'),
+      f = n && 1 - (n.at - t) / min(1.2, n.at - (notes[notes.indexOf(n) - 1]?.at ?? 0));
+    if (!p || !q || !(f > 0)) return void (st.thing = null);
+    const [e, r] = side(q.yaw, n.key === 'left' ? -0.45 : n.key === 'right' ? 0.45 : 0, 0.4),
+      from = [p.E + sin(p.yaw) * 0.6, p.N + cos(p.yaw) * 0.6, p.y + 1.2],
+      to = [q.E + e, q.N + r, q.y + (n.key === 'up' ? 1.75 : 1.25)],
+      up = (n.key === 'up' ? 3.4 : 2) * 4 * f * (1 - f);
+    st.thing = { id: s.throws[0], E: from[0] + (to[0] - from[0]) * f, N: from[1] + (to[1] - from[1]) * f, y: from[2] + (to[2] - from[2]) * f + up, yaw: t * 5, lies: true }; // prettier-ignore
+    return;
   }
   if (!s.ball) return;
   const at = W.at(s.scene.at),
