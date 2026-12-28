@@ -6,6 +6,7 @@ const R = 48, // metres that are served from the list; who wants more goes throu
   NEXT = 0.12; // seconds of the traffic's own clock
 const list = [];
 let since = -1e9,
+  n = -1, // how many there were: a new one counts at once
   X = 1e9,
   Z = 1e9;
 /** f(car) for every car within r metres of x, z in both directions, scene metres (a car's own y is north) */
@@ -13,8 +14,9 @@ export function each(x, z, r, f) {
   let from = cars;
   if (r <= R) {
     const now = clock;
-    if (Math.abs(now - since) > NEXT || Math.abs(x - X) > 4 || Math.abs(z - Z) > 4) {
+    if (n !== cars.size || Math.abs(now - since) > NEXT || Math.abs(x - X) > 4 || Math.abs(z - Z) > 4) {
       since = now;
+      n = cars.size;
       X = x;
       Z = z;
       list.length = 0;
