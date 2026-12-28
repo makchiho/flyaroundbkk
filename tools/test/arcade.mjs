@@ -156,6 +156,24 @@ for (const id of LIST) {
     run(r, w, legs ? 6 : 3, { gas: 0.6 });
     check(id, 'post at the corner', r.body.p[0] > 20 && pace(r) > v0 * 0.5 && !r.down, `${r.body.p[0].toFixed(0)} m on, ${pace(r).toFixed(0)} km/h`); // prettier-ignore
   }
+  // a tub, a column dead ahead, the pedal kept down and the hands off: it finds its way round
+  for (const [q, thick] of [
+    [0, 0.45],
+    [0.15, 0.45],
+    [0, 1],
+  ]) {
+    r = at(id, 0);
+    let out = 99;
+    run(r, flat(walls([], [[S.size[0] / 2 + 1 + thick, q, thick]])), 6, { gas: 1 }, (t, r) => {
+      if (out > 90 && Math.hypot(r.body.p[0], r.body.p[2]) > 4 + thick) out = t;
+    });
+    check(
+      id,
+      'round a column',
+      out < (legs || id === 'etan' ? 6 : 4.5),
+      `${thick} m thick, ${q} m off the middle: ${out.toFixed(1)} s`,
+    );
+  }
   // a thin pole anywhere before the bumper stops it: none slips in between the feelers
   if (!S.two)
     for (let q = 0; q < S.size[1] / 2 - 0.05; q += 0.1) {

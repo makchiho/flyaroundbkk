@@ -3,7 +3,6 @@
 // name: { r: how far it reaches from its middle, mid: height of the middle, item: its line in the ledger, for the tag, draw(g, board) }
 // See them all on a shelf: node tools/sketch.mjs ../../tools/dev/missions/shelf out.png --level 2 "look(0,1,0,9,10,12,40)"
 import { dragonJar } from '../../th/jar-landing/jar.js';
-import { cabbage } from '../../th/kit/cabbage.js';
 const { sin, cos, PI, abs, min, max, hypot, exp } = Math,
   ss = (a, b, x) => ((x = min(1, max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x)),
   circle = (r, n = 28, sx = 1, x = 0, y = 0) =>
@@ -692,6 +691,100 @@ const phone = {
   },
 };
 
+// what they are caught on: a wide enamel plate, white with a blue rim, on both forearms
+const plate = {
+  r: 3,
+  mid: 1.3,
+  draw(g) {
+    g.old(0.3).ink('glaze', 0xf1eee4).push().move(0, 1.15, 0);
+    g.round([[0, 0], [1.9, 0.02], [2.75, 0.3], [2.9, 0.36], [2.75, 0.38], [1.9, 0.12], [0, 0.1]], 40); // prettier-ignore
+    g.ink('glaze', 0x27508c).round([[2.7, 0.34], [2.93, 0.34], [2.93, 0.4], [2.7, 0.4]], 40); // prettier-ignore
+    g.pop();
+  },
+};
+// a bowl of seven hundred years in two halves that meet again: grey-green glaze, bare clay at the foot, a fish drawn on the bottom whose tail is
+// on the other half, and in the middle of the seam a small chip that nobody has found
+const bowl = {
+  r: 1.5,
+  mid: 0.75,
+  draw(g) {
+    const inside = [[0, 0.17], [0.55, 0.18], [0.85, 0.27], [1.1, 0.5], [1.27, 0.86], [1.34, 1.02]],
+      outside = [[1.38, 1.0], [1.32, 0.84], [1.16, 0.46], [0.92, 0.2], [0.62, 0.08]]; // prettier-ignore
+    g.push().move(0, 0.42, 0).tilt(38).turn(62);
+    for (const s of [0, 1]) {
+      const arc = s ? [181, 359] : [1, 179],
+        cut = s ? 0 : 0.17; // the chip
+      g.push()
+        .move(0, 0, s ? 0.012 : -0.012)
+        .turn(s ? 1.2 : 0);
+      g.old(0.35).ink('glaze', s ? 0x93a78a : 0x9cae92);
+      g.round([[cut, 0.17], ...inside.slice(1), [1.37, 1.03], ...outside], 40, { arc }); // prettier-ignore
+      g.ink('mud', 0x9a6a4a).round([[0.62, 0.08], [0.6, 0], [0.5, 0], [0.48, 0.05], [cut, 0.05]], 40, { arc }); // prettier-ignore
+      g.pop();
+    }
+    // the drawing, in iron brown under the glaze: rings, the fish on this side and its tail beyond the seam
+    const lie = (x, z) => { const r = hypot(x, z), i = max(1, inside.findIndex((q) => q[0] > r)), [a, b] = [inside[i - 1], inside[i]]; return a[1] + ((b[1] - a[1]) * (r - a[0])) / (b[0] - a[0]); }, // prettier-ignore
+      line = (P, r = 0.014, k = 1.45) => g.ink('plain', 0x3b2f22).tube(P.map(([x, z]) => [x * k, lie(x * k, z * k) + 0.006, z * k, r * k]), 5); // prettier-ignore
+    for (const R of [0.95, 1.02]) for (const s of [0, 1]) line(Array.from({ length: 17 }, (_, i) => { const a = (s ? PI : 0) + 0.04 + (i / 16) * (PI - 0.08); return [R * cos(a), R * sin(a)]; }), 0.012, 1); // prettier-ignore
+    const body = (z, k) => 0.004 + 0.19 * k * Math.sin(PI * min(1, max(0, (0.47 - z) / 0.6))) ** 0.8;
+    for (const s of [-1, 1]) line(Array.from({ length: 12 }, (_, i) => { const z = 0.46 - (i / 11) * 0.43; return [s * body(z, 1), z]; }), 0.016); // prettier-ignore
+    for (const z of [0.3, 0.22, 0.14])
+      line(
+        [
+          [-body(z, 0.8), z],
+          [0, z - 0.035],
+          [body(z, 0.8), z],
+        ],
+        0.008,
+      );
+    line(
+      [
+        [-0.12, 0.37],
+        [0, 0.33],
+        [0.12, 0.37],
+      ],
+      0.01,
+    );
+    g.ink('plain', 0x3b2f22).ball(0.05, 0.2, 0.6, 0.03, 0.014, 0.03, 8);
+    for (const s of [-1, 1])
+      line(
+        [
+          [s * 0.05, -0.05],
+          [s * 0.05, -0.16],
+          [s * 0.2, -0.38],
+          [s * 0.02, -0.3],
+        ],
+        0.016,
+      );
+    g.pop();
+  },
+};
+// a pan of morning glory on its way across the street: hollow stems and long leaves in a loose knot, garlic and red chillies along with it
+const flyinggreens = {
+  r: 3.4,
+  mid: 0,
+  draw(g) {
+    g.size(1.5);
+    for (let i = 0; i < 34; i++) {
+      const a = dice(i) * 2 * PI,
+        up = (dice(i + 40) - 0.5) * 1.5,
+        l = 0.9 + 1.3 * dice(i + 80),
+        r = 0.7 * dice(i + 120),
+        bend = 0.7 * (dice(i + 160) - 0.5);
+      g.push().move(r * cos(a), up, r * sin(a)).turn(dice(i + 200) * 360).tilt((dice(i + 240) - 0.5) * 110); // prettier-ignore
+      if (i % 5 < 2)
+        g.ink('plain', i % 2 ? 0x8fb04a : 0x6f9a3c).tube([[-l / 2, 0, 0, 0.06], [0, bend, 0.1, 0.07], [l / 2, 0, 0.2, 0.05]], 6); // prettier-ignore
+      else g.ink('plain', [0x2f6a26, 0x3f7f2c, 0x24551f][i % 3]).ball(0, 0, 0, l / 2, 0.03, 0.16 + 0.08 * dice(i + 280), 9);
+      g.pop();
+    }
+    for (let i = 0; i < 7; i++) {
+      const at = [(dice(i + 300) - 0.5) * 2.2, (dice(i + 320) - 0.5) * 1.6, (dice(i + 340) - 0.5) * 2.2];
+      if (i < 4)
+        g.ink('plain', 0xc3221a).tube([[at[0] - 0.22, at[1], at[2], 0.02], [at[0], at[1] + 0.06, at[2], 0.065], [at[0] + 0.24, at[1], at[2], 0.015]], 6); // prettier-ignore
+      else g.ink('plain', 0xeee2bc).ball(...at, 0.09, 0.07, 0.06, 7);
+    }
+  },
+};
 const football = {
   r: 1.1,
   mid: 1.1,
@@ -1013,12 +1106,35 @@ const survivor = {
   r: 1.5,
   mid: 1.25,
   draw(g, board) {
-    // the fifth cabbage: a dent, a torn leaf, and a name on a strip of tape
+    // the fifth cabbage: leaf over leaf with pale ribs, the outermost ones stand off a little, one is torn; and a name on a strip of tape
+    const R = 1.16,
+      leaf = (turn, wide, from, to, off, hue, k) => {
+        const on = (u, v, out = 0) => {
+          const w = wide * sin(PI * min(1, 0.22 + 0.74 * v)) ** 0.8,
+            a = turn + u * w,
+            e = from + (to - from) * v,
+            r =
+              R *
+              (1 + off + out + (0.05 + off) * abs(u) ** 3 + 1.6 * off * v ** 5 + 0.018 * sin(13 * v + 5 * u + k) * abs(u) ** 2);
+          return [r * cos(e) * sin(a), 0.93 * r * sin(e), r * cos(e) * cos(a)];
+        };
+        const N = 10, K = 14; // prettier-ignore
+        g.ink('plain', hue);
+        for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) { const u = (q) => (q / N) * 2 - 1, v = (q) => q / K; g.quad(on(u(i), v(j)), on(u(i + 1), v(j)), on(u(i + 1), v(j + 1)), on(u(i), v(j + 1)), { two: true }); } // prettier-ignore
+        g.ink('plain', 0xdfe8c0);
+        g.tube(
+          Array.from({ length: 9 }, (_, i) => [...on(0, i / 9, 0.004), 0.055 * (1 - i / 9) + 0.008]),
+          6,
+        );
+        for (const s of [-1, 1]) for (let q = 1; q < 6; q++) g.tube(Array.from({ length: 5 }, (_, i) => [...on(s * i * 0.2, q * 0.13 + i * 0.045, 0.002), 0.016 - 0.003 * i]), 4); // prettier-ignore
+      };
     g.push().move(0, 1.18, 0).turn(20);
-    cabbage(g, 1.3, 2, 0xb4d088, 0x86ac5c);
-    g.ink('leaf', 0x6f9450).quad([-0.5, 0.9, 0.62], [0.35, 1.05, 0.6], [0.75, 0.62, 1.12], [-0.2, 0.5, 1.2], { two: true }); // prettier-ignore
+    g.ink('plain', 0xc3d99a).ball(0, 0, 0, R * 0.99, R * 0.92, R * 0.99, 24);
+    for (let i = 0; i < 5; i++)
+      leaf(i * 1.26 + 0.5, 0.95, -1.15, 1.45, 0.012 + 0.006 * i, [0xb4d088, 0xa9c97a, 0xbdd694][i % 3], i);
+    for (let i = 0; i < 4; i++) leaf(i * 1.65 + 1.1, 0.9, -1.3, i === 1 ? 0.35 : 0.8, 0.06 + 0.012 * i, [0x86ac5c, 0x7a9f50, 0x92b566][i % 3], i + 7); // prettier-ignore
     g.pop();
-    g.push().move(0.05, 0.86, 1.36).tilt(-6);
+    g.push().move(0.05, 0.86, 1.5).tilt(-6);
     board(g, ['บุญรอด', 'Survivor'], 1.15, 0.5, { back: 0xf0e6c8, ink: 0x24406a, thick: 0.01, frame: false });
     g.pop();
   },
@@ -1052,7 +1168,7 @@ const shoes = {
     }
   },
 };
-export const MODELS = { shoes, homebrick, survivor, dragonjar, garland, leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
+export const MODELS = { bowl, shoes, homebrick, flyinggreens, plate, survivor, dragonjar, garland, leaner, upright, stool, ledger, tape, scarf, scale, key, camera, brick, bell, watch, shoe, satchel, crate, ring, puppet, prow, postbox, phone, football, pebble, mic, letter, glasses, hat, cup, bottle }; // prettier-ignore
 
 /** the tag from the hatch: string round something at 0, 0, 0 and a slip of buff paper with a brass eye; lies in front, to the right */
 export function tag(g, board, no, town) {

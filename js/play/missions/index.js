@@ -15,7 +15,7 @@ import { light } from '../../th/bang-bao-light/light.js';
 import { Rocket } from './rocket.js';
 import { Guest, word } from './guest.js';
 import { W, me } from './world.js';
-import { Run, sofar } from './engine.js';
+import { Run, sofar, whence } from './engine.js';
 import { flatten } from './steps.js';
 import { Book, MISSIONS, mission, LINES } from './book.js';
 import { load, keep } from './save.js';
@@ -44,7 +44,7 @@ let calm = 0, // even pictures in a row, and how long they have been waited for
 // what a step wants "use" for stands where the word for a door stands, with its key, and on a phone as a button. The step hears the key itself
 play.use('story', () => {
   const p = run && !run.over && run.ui.press;
-  return p ? { id: 'story', th: p[0], en: p[1], d: -3, go() {} } : null;
+  return p ? { id: 'story use', th: p[0], en: p[1], d: -3, go() {} } : null;
 });
 let arrive = 0; // seconds of dark left at the least before a story begins that was called up from far away
 export const story = {
@@ -60,7 +60,8 @@ export const story = {
     // nothing else is offered while one runs: the word "Begin" goes where it stood
     for (const q of next) (play.spot('story/' + q.id), drop(q));
     ((next = []), (story.giver = null));
-    const left = !again && book.s.at?.id === id ? book.s.at : null;
+    const at = book.s.at,
+      left = !again && at?.id === id ? { ...at, i: whence(flatten(m.steps).steps, at.i) } : null;
     // to its beginning, unless one is there already or it begins in the air
     const p = W.at(m.at);
     if (!m.self && !left && Math.hypot(p.E - me.E, p.N - me.N) > 90) {
@@ -180,6 +181,7 @@ function show() {
     skip: () => r.skip(),
     choose: (i) => r.choose(i),
     pass: () => r.pass(),
+    press: (k) => W.press?.(k),
     quit: () => story.quit(),
     done: () => read(r),
   };
@@ -242,6 +244,8 @@ export async function init(c) {
   await world.init(c);
   play.missions = { list, start: (id, o) => story.start(id, o) };
   play.story = story;
+  // the interface's own camera counts as well for a picture that somebody asks for
+  play.on('snapped', () => run?.snapped());
   play.hands = (input) => {
     const s = run?.step_;
     world.hands(input, !!run && !run.over && (run.ui.wide || W.turning() || s?.do === 'cook' || !!run.ui.card));

@@ -1,7 +1,7 @@
 // node tools/test/again.mjs : a picture that cannot be unpacked for a moment (a telephone short of memory) is asked for again; the page a server
 // sends for a file it lacks is not unpacked as a picture, and not asked for again.
 import assert from 'node:assert/strict';
-import { again, blob, grab } from '../../js/data.js';
+import { again, blob, grab, patient } from '../../js/data.js';
 let answers = [],
   asked = 0;
 globalThis.fetch = async (url) => (
@@ -45,5 +45,28 @@ asked = 0;
 globalThis.fetch = async () => (asked++, Promise.reject(new TypeError('no line')));
 await assert.rejects(grab('e.png'), /no line/);
 assert.equal(asked, 1, 'a line that is down is told at once');
+globalThis.setTimeout = real;
+// what is wanted for the whole visit goes on being asked for: as soon as the line is back, or after a while
+const heard = {};
+globalThis.addEventListener = (n, f) => (heard[n] = f);
+globalThis.removeEventListener = (n) => delete heard[n];
+globalThis.setTimeout = (f, ms) => (ms < 9000 ? real(f, 1) : 0);
+let down = true;
+asked = 0;
+const skin = patient(async () => {
+  asked++;
+  if (down) throw new TypeError('no line');
+  return 'skin';
+});
+await new Promise((ok) => real(ok, 50));
+assert.equal(asked, 3, 'then it waits');
+down = false;
+heard.online();
+assert.equal(await skin, 'skin');
+assert.equal(heard.online, undefined, 'nothing is left listening');
+await assert.rejects(
+  patient(async () => Promise.reject(new Error('f 404'))),
+  / 404$/,
+);
 globalThis.setTimeout = real;
 console.log('again ok');

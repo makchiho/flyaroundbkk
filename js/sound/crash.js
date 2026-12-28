@@ -42,7 +42,7 @@ export function voices(event, e) {
   if (event === 'struck')
     return [
       { name: 'body.fall', gain: 1 + min(1, speed / 12), pitch: 0.9 },
-      { name: 'oh.' + who, gain: 1, pitch: 1, delay: 0.06 },
+      { name: 'oh.' + who, gain: 2, pitch: 1, delay: 0.06 },
     ];
   const v = voice(event, e);
   return v ? [v] : [];
@@ -50,7 +50,7 @@ export function voices(event, e) {
 export class Crash {
   // play(name, how): js/mod/sound.js; small: a phone, which gets half as many at once
   constructor(play, small = false) {
-    Object.assign(this, { play, most: small ? 4 : MOST, kinds: small ? 2 : 1e9, begun: [], last: new Map(), turn: new Map() });
+    Object.assign(this, { play, small, most: small ? 4 : MOST, begun: [], last: new Map(), turn: new Map() });
   }
   /** t: seconds. -> whether it was played */
   hear(event, e, t) {
@@ -68,7 +68,9 @@ export class Crash {
   }
   one(v, e, t) {
     this.begun = this.begun.filter((q) => t - q < WINDOW);
-    if (this.begun.length >= this.most) return false;
+    // somebody who is hit in the middle of a falling stall is heard all the same
+    const body = /^(body|oh|yelp)/.test(v.name);
+    if (this.begun.length >= this.most && !body) return false;
     // ten cones in one frame are one blow: the second of a kind has to be nearly as hard as what still rings of the first
     const was = this.last.get(v.name),
       rings = was ? was.gain * exp((was.t - t) / 0.09) : 0;
@@ -76,7 +78,7 @@ export class Crash {
     this.last.set(v.name, { t, gain: v.gain });
     this.begun.push(t);
     // one after the other, so that the same is never heard twice in a row
-    const k = ((this.turn.get(v.name) ?? -1) + 1) % this.kinds;
+    const k = ((this.turn.get(v.name) ?? -1) + 1) % held(v.name, this.small);
     this.turn.set(v.name, k);
     this.play(v.name, {
       x: e.x,
@@ -92,15 +94,23 @@ export class Crash {
     return true;
   }
 }
-/** what a driver may need the next moment, so that the first blow does not come late; two of each, a phone has no others */
-export const READY = [
-  'hit.plastic',
-  'hit.metal',
-  'hit.wood',
-  'fall.plastic',
-  'fall.metal',
-  'bump',
-  'bump.big',
-  'glass',
-  'scrape',
-];
+/** what a driver may need the next moment, so that the first blow does not come late: how many of each a phone holds. A computer holds twice as many */
+export const READY = {
+  'hit.plastic': 2,
+  'hit.metal': 2,
+  'hit.wood': 2,
+  'hit.clay': 1,
+  'hit.cloth': 1,
+  'hit.leaves': 1,
+  'fall.plastic': 2,
+  'fall.metal': 2,
+  'fall.wood': 1,
+  bump: 2,
+  'bump.big': 2,
+  glass: 2,
+  scrape: 0.5, // it is long, and one is enough
+  'body.fall': 1,
+  'oh.man': 2,
+  'oh.woman': 2,
+};
+export const held = (name, small) => (READY[name] ? Math.ceil(READY[name] * (small ? 1 : 2)) : 99);

@@ -36,7 +36,7 @@ const TURN = {
   hydrant: (put) => put('hydrant', 0, 0, 0),
 };
 /** js/hero/furniture.js tells what it draws itself: kinds: name -> Props (js/props.js), for sets.js */
-export const theirs = { kinds: null };
+export const theirs = { kinds: null, field: null, with: [] };
 const paint = new Color();
 export function instead(name) {
   if (!(name in TURN)) return null;

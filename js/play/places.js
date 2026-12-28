@@ -135,6 +135,7 @@ for (const p of list) {
 }
 // Copies of one model in a place made by hand: columns, statues, stalls, small chedis
 let sets = 0;
+const named = new Map(); // of the copies that have a name: their blocks
 hooks.copies.push((g, rows, name) => {
   if (name === 'temple')
     for (let k = 0; k < rows.length; k += 12) solid.holy.push([rows[k] - 22, rows[k + 2] - 22, rows[k] + 22, rows[k + 2] + 22]);
@@ -147,6 +148,7 @@ hooks.copies.push((g, rows, name) => {
     m = aM?.itemSize === 1 ? aM.array.slice() : null;
   soon(blocksSoon(P, I, m, READ.aM.soft), (b) => {
     stat.list.push(['copies', p.count, b.length, rows.length / 12]);
+    if (name) named.set(name, b);
     solid.many(id, rows, b, [0, 0]);
   });
 });
@@ -174,8 +176,8 @@ hooks.props.push((props, key, rows, frame) => {
   } else if (n.blocks) solid.many(n.id + key, rows, n.blocks, frame);
   else n.laid.set(key, [rows, frame]);
 });
-/** the boxes that one meets of a kind of street furniture, in its own metres (soup.js) */
-export const blocksOf = (props) => known.get(props)?.blocks;
+/** the boxes that one meets of a kind of street furniture, or of copies with a name, in its own metres (soup.js) */
+export const blocksOf = (props) => (typeof props === 'string' ? named.get(props) : known.get(props)?.blocks);
 /** Is the ground round Siam there, if x, z lies on it? It answers before its kerbs are drawn, and calls everything asphalt until then */
 export const measured = (x, z) => hero.built || !home() || !hero.inArea(x, -z);
 // the measured ground of the district round Siam: kerbs, squares, the humps of its canal bridges

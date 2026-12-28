@@ -182,3 +182,8 @@ the soft edge of the shadow on the back of the plain shirt changes its shape a l
     node tools/dev/heads/steps.cjs OUT CHECKOUT
     node tools/dev/heads/drawback.cjs OUT CHECKOUT [figure ...]
     python3 tools/people/middle.py shirt blossom office blouse [--want 6500]
+
+## Faces that move, December 28
+
+Lids, mouth, smile, brows and a wink travel in one number that was sent before (`iE.z`), those of a child in what two numbers of the crowd leave over: no attribute, no draw, no triangle more. The figures for
+phones have 2,976 to 3,000 triangles as before (`tools/people/phone.py`). All seven with picture and mask: 1.68 MB before, 1.58 MB after. Page milliseconds not measured yet.
