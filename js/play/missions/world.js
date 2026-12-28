@@ -818,7 +818,7 @@ function mover(key, o) {
   }
   // the one that took it is the one that runs
   if (LOOSE[o.kind] && actors.has(key)) actor(key, null);
-  if (!m && LOOSE[o.kind]) return void movers.set(key, { kind: o.kind, stand: null, loose: LOOSE[o.kind], away: () => (things.wear(o.kind, null), things.wear('glasses', null), m_(key).bath ? bathers.push(m_(key).g) : off(m_(key))) }); // prettier-ignore
+  if (!m && LOOSE[o.kind]) return void movers.set(key, { kind: o.kind, stand: null, loose: LOOSE[o.kind], away: () => (things.wear(o.kind, null), things.wear('glasses', null), stays(m_(key)) || off(m_(key))) }); // prettier-ignore
   if (!m) movers.set(key, { id: RIDES[o.kind].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]), kind: o.kind, who: o.who, n: o.n, stand: null }); // prettier-ignore
 }
 function pose(key, e, n, yaw, v) {
@@ -839,7 +839,16 @@ function pose(key, e, n, yaw, v) {
   helm(m, key);
 }
 // the elephant one walks beside: her own pace and her own feet, the bell at her throat; at the end of the way she goes on into the water and bathes
-const bathers = []; // still in the water when the story is over, until nobody is near
+const bathers = []; // still there when the story is over or given up, in the water or grazing, until nobody is near
+function stays(m) {
+  if (m?.kind !== 'elephant' || !m.g) return false;
+  if (!m.bath) {
+    m.g.gone();
+    m.g = play.animals.put({ kind: 'elephant', id: 'story/elephant', scale: 0.98, seed: 5212, E: m.at_.E, N: m.at_.N, y: m.y, yaw: PI / 2 - m.at_.yaw, pose: 'eat' }); // prettier-ignore
+    m.g.gone = m.g.remove;
+  }
+  return bathers.push(m.g);
+}
 function amble(dt) {
   for (let i = bathers.length - 1; i >= 0; i--)
     if (hypot(bathers[i].E - me.E, bathers[i].N - me.N) > 300) bathers.splice(i, 1)[0].gone();
