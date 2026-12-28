@@ -105,7 +105,7 @@ export class Feet {
         u += dt / (0.3 * sqrt(h / 0.45));
       } else u = f >= duty ? max(u, (f - duty) / (1 - duty)) : 1;
       // finer ground may have come under a foot that stands
-      if (u < 0) at[o + 1] = ground(at[o], at[o + 2]);
+      if (u < 0 && (!ground.dear || (this.n = (this.n | 0) + 1) % 21 === 0)) at[o + 1] = ground(at[o], at[o + 2]);
       if (u >= 0) {
         // where it will come down
         const rest = (1 - min(u, 1)) * (moving ? T * (1 - duty) : 0);

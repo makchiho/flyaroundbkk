@@ -121,8 +121,7 @@ export function init() {
   waves.renderOrder = 3;
   drops.renderOrder = 4;
   for (const o of [drops, waves]) {
-    o.frustumCulled = o.visible = false;
-    scene.add(o);
+    o.frustumCulled = o.visible = false; // each joins the scene when it is first needed: until then nobody makes its program
   }
 }
 export function begin(camera) {
@@ -142,6 +141,8 @@ export function rings(x, y, z, r, seed) {
 }
 export function end(T) {
   uT.value = T % 1000;
+  if (n && !drops.parent) scene.add(drops);
+  if (k && !waves.parent) scene.add(waves);
   drops.visible = n > 0;
   drops.geometry.instanceCount = n * DROPS;
   waves.visible = k > 0;
