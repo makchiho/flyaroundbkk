@@ -2,6 +2,7 @@
 // worker that draws (ink-worker.js) and the one that finds ways (desk-worker.js); each keeps what it has read for a while.
 import { table, grab, bytes } from '../../data.js';
 import { CITY } from '../../city.js';
+import { shores as waterside } from '../../shore.js';
 import { own } from '../../border.js';
 import { INK, shown } from './ink.js';
 import { linesOf, mainLines, TILE, WEST, SOUTH } from './roads.js';
@@ -102,7 +103,7 @@ const box = (l) => {
 };
 export const touches = (b, E0, N0, E1, N1) => b[0] < E1 && b[2] > E0 && b[1] < N1 && b[3] > N0;
 /** The outlines of the water: [{ x, y, rings, box }] */
-const waters = brief(() => table(base + 'data/water.png'));
+const waters = brief(() => waterside(base + 'data/'));
 /** key 'i_j': what touches that square of 10 km; 'all': only what is wide enough to be seen from far */
 const waterOf = recall(SMALL ? 4 : 12, async (key) => {
   const T = await waters(),

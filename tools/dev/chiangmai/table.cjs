@@ -43,7 +43,7 @@ const fs = require('fs'),
       }
       // the way visitors of a place arrive
       await p.evaluate(([E, N, yaw, id, y]) => { const { play, toScene } = window.B.mods.play, [x, z] = toScene(E, N); play.enter('foot', { x, z, yaw, spot: { id, y } }); }, [E, N, yaw, id, (go.y || 0) + 0.1]); // prettier-ignore
-      await p.waitForTimeout(25000);
+      await p.waitForTimeout(process.env.DESK ? 90000 : 25000); // the camera glides down to who arrives, slowly without a graphics card
       const r = await p.evaluate(async (top) => {
         window.B.E.stats?.report(true);
         await new Promise((r) => setTimeout(r, 12000));
@@ -51,7 +51,7 @@ const fs = require('fs'),
         return { frames: R.frames, R, calls: S.calls, tris: S.tris };
       }, +(process.env.TOP || 14));
       const now = await rss();
-      await p.screenshot({ path: `${out.replace(/\.json$/, '')}-${name.replace(/[#,]/g, '_')}.png`, timeout: 200e3 });
+      await p.screenshot({ path: `${out.replace(/\.json$/, '')}-${q.replace(/[#,@/]/g, '_')}.png`, timeout: 200e3 });
       all[q] = { up, stood, peak: Math.round(peak), now: Math.round(now), calls: r.calls, tris: r.tris, report: r.R, wrong: [...wrong] };
       fs.writeFileSync(out, JSON.stringify(all));
       console.log(q, `up ${up} s, stands ${stood || '?'} s, ${r.calls} calls, ${(r.tris / 1e6).toFixed(2)} M, ${Math.round(peak)} MB at most, ${Math.round(now)} now`, [...wrong].join(' | ')); // prettier-ignore

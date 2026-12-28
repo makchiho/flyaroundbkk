@@ -215,6 +215,11 @@ async function look(name) {
     who = [];
   count(B[1], B[2] + 1.7, B[3], who);
   who.sort((a, b) => b[0] - a[0]);
+  // --arrive: what is near where a visitor stands first, all round, not only what is in view
+  if (process.argv.includes('--arrive') && place.arrive?.x !== undefined) {
+    const { x, z, y = 0 } = place.arrive, w = []; // prettier-ignore
+    console.log(`${name} where one arrives: ${k(count(x, y + 1.7, z, w))}; ${w.sort((a, b) => b[0] - a[0]).slice(0, 16).map(([q, t]) => `${t} ${k(q)}`).join(', ')}`); // prettier-ignore
+  }
   // what lies on the card there: every level up to the one that is shown; of what is copied each model once
   const held = (x, y, z) => {
     let n = 0;
