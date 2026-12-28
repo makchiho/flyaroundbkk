@@ -76,6 +76,7 @@ const ALIKE = {
 };
 const LOW = new Set(['sleep', 'lie', 'sit', 'hold', 'loaf', 'scratch', 'soak', 'bask', 'roost']);
 
+const TURNS = 6.5; // metres a second squared: how sharply a car can still be steered after somebody
 export class Beast {
   constructor(h, m) {
     const s = (this.s = h.seed + m * 7919),
@@ -573,7 +574,9 @@ export class Beast {
         reach = q.hl + q.hw + 0.5 + long;
       // most are far away
       if (abs(rx) + abs(rz) > 1.5 * (reach + v * (early + (2 * reach) / run))) continue;
-      if (q.y0 - this.y > 2.5 || this.y > q.y1 + 0.2) continue;
+      // under a bridge or over it is not on its way; the player drives up and down banks as well
+      const steep = q.id === 'mine' ? 0.6 * max(0, hypot(rx, rz) - q.hl) : 0;
+      if (q.y0 - this.y > 2.5 + steep || this.y > q.y1 + 0.2 + steep) continue;
       const a = q.course ?? (q.v < 0 ? q.yaw + PI : q.yaw),
         fx = cos(a),
         fz = -sin(a),
@@ -583,7 +586,7 @@ export class Beast {
         hl = q.hl * u + q.hw * o,
         bend = abs(q.turn || 0) > 0.002 ? q.turn : 0,
         hw = q.hw * u + q.hl * o + (hl * hl * abs(bend)) / (2 * v), // in a bend its corners reach further out
-        r = hw + (q.runner ? 0.35 : 0.45) + long;
+        side = hw + (q.runner ? 0.35 : 0.45) + long;
       // where it would go straight on: how far, and how far to its right; which way right is, here
       let on = rx * fx + rz * fz,
         b = rz * fx - rx * fz,
@@ -601,9 +604,19 @@ export class Beast {
         // whoever steers may let go again: a little apart, both ways have to be clear
         if (abs(other - b) > 1) other = b;
       }
-      if (on < -hl - long * 0.5 || (abs(b) > r && abs(other) > r)) continue;
       const left = max(0, on - hl - long) / v,
-        right = r - min(b, other), // so far to its right, so far to its left
+        // whoever steers may steer after it: once it runs it runs on until the wheel can no longer bring the car round to it
+        hunted = this.mode === 'dodge' && this.threat?.id === q.id && q.id === 'mine',
+        // and at a walk a long one swings its corners out
+        r =
+          side +
+          (hunted
+            ? 0.5 * TURNS * min(left, 1.1) ** 2 + min(2.5, (hl * hl * TURNS) / (2 * v * v))
+            : q.id === 'mine' // and whoever stands close beside its way reckons with the wheel as well
+              ? 0.5 * TURNS * min(left, this.penned(c, other, side, nx, nz) ? 1.1 : 0.6) ** 2
+              : 0);
+      if (on < -hl - long * 0.5 || (abs(b) > r && abs(other) > r)) continue;
+      const right = r - min(b, other), // so far to its right, so far to its left
         wrong = r + max(b, other);
       if (left > first || left > early + (max(right, wrong) / run) * 1.25) continue;
       // in good time, and earlier where a wall leaves it only the long way round
@@ -618,10 +631,20 @@ export class Beast {
         if (!T.is) continue;
       }
       first = left;
-      by = { q, nx, nz, right, wrong, left, run };
+      by = { q, nx, nz, fx, fz, right, wrong, left, run, quick: hunted ? Math.sqrt(2 * TURNS * side) * 1.15 : 0 };
     }
     if (!by) return void (this.mode !== 'dodge' && (this.threat = null));
     return this.aside(by, c);
+  }
+  // a wall close behind it, on the side away from the vehicle: then it goes in good time
+  penned(c, b, side, nx, nz) {
+    if (abs(b) > side + 4) return false;
+    if (!(c.T < this.asksWall)) {
+      const s = b < 0 ? -1 : 1;
+      this.asksWall = c.T + 1;
+      this.isPenned = this.free(c.w, nx * s, nz * s, 4) < 3.8;
+    }
+    return this.isPenned;
   }
   // how much of that way is free, for its whole length
   free(w, ex, ez, far) {
@@ -629,25 +652,54 @@ export class Beast {
       long = far + own,
       k = w.way(this.x, this.y, this.z, this.x + ex * long, this.z + ez * long);
     if (k < 0.97) return max(0, k * long - own);
+    // water stops nobody who stands in it already, nor whoever bathes every day
+    if (this.in > 0 || this.kind === 'elephant' || this.kind === 'buffalo') return far;
     return w.dry(this.x + ex * far, this.z + ez * far, this.h.K) ? far : far * 0.5;
   }
   // to which side: the nearer one, unless a wall or water is there
   aside(o, c) {
+    // before a slow one that steers after it: aside and on ahead, or the wheel brings the car round to it in the end
     const { q, nx, nz, left, run } = o,
-      free = (s, far) => this.free(c.w, nx * s, nz * s, far);
+      on = o.quick ? min(0.8, max(0, (1.4 * o.quick) / abs(q.v) - 0.5)) : 0,
+      out = Math.sqrt(1 - on * on),
+      ex = (s) => nx * s * out + o.fx * on,
+      ez = (s) => nz * s * out + o.fz * on,
+      free = (s, far) => this.free(c.w, ex(s), ez(s), far);
     if (this.threat?.id !== q.id || !this.threat || this.mode !== 'dodge') {
       const s = o.wrong < o.right ? -1 : 1,
         near = min(o.right, o.wrong) + 0.25,
         a = free(s, near);
       this.side = s;
       this.room = a;
-      if (a < near * 0.95) {
+      // before somebody who can steer after it, it runs to where it can run on
+      const open = q.id === 'mine' && a >= near * 0.95 && free(s, near + 6) < near + 5;
+      if (open) {
+        const other = max(o.right, o.wrong) + 0.25;
+        // a heavy one needs longer to get going
+        if (other / (run * 1.6) + (this.h.K.big ? 0.75 : 0.35) < left && free(-s, other + 4) > other + 3)
+          ((this.side = -s), (this.room = other));
+      } else if (a < near * 0.95) {
         const other = max(o.right, o.wrong) + 0.25,
           e = free(-s, other);
         // over to the other side only when there is time for it
         if (e > other * 0.95 && other / (run * 1.6) + 0.3 < left) ((this.side = -s), (this.room = e));
       }
       this.from = [this.x, this.z];
+    } else if (o.quick) {
+      // still followed: is the way free further on as well?
+      const need = (this.side > 0 ? o.right : o.wrong) + 0.25,
+        gone = hypot(this.x - this.from[0], this.z - this.from[1]);
+      if (need > this.room - gone && !(c.T < this.looks)) {
+        this.looks = c.T + 0.1;
+        this.from = [this.x, this.z];
+        this.room = free(this.side, need);
+        // a wall there, and somebody steering on at it: along the wall, ahead of the vehicle
+        if (this.room < need * 0.7 && abs(q.v) < (this.h.K.big ? 8.5 : 14)) this.slips = c.T + 0.4;
+      }
+    }
+    if (o.quick && this.slips > c.T) {
+      this.haste = max(o.quick, run * 1.7, min(9.5, abs(q.v) * 1.1));
+      return [this.x + o.fx * 3, this.z + o.fz * 3];
     }
     ((this.threat ??= {}), (this.threat.id = q.id), (this.threat.x = q.x), (this.threat.z = q.z));
     const far = min(
@@ -655,8 +707,12 @@ export class Beast {
       max(0, this.room - hypot(this.x - this.from[0], this.z - this.from[1])),
     );
     // no faster than it must, but fast enough
-    this.haste = max(run * 0.8, min(run * 1.7, ((far + 0.2) / max(0.12, left - 0.25)) * 1.15));
-    return [this.x + nx * this.side * far, this.z + nz * this.side * far];
+    this.haste = max(
+      run * 0.8,
+      o.quick && far > 0.3 ? o.quick : 0,
+      min(run * 1.7, ((far + 0.2) / max(0.12, left - 0.25)) * 1.15),
+    );
+    return [this.x + ex(this.side) * far, this.z + ez(this.side) * far];
   }
   // a vehicle stands in its way or in its place: it waits beside it
   beside(c) {

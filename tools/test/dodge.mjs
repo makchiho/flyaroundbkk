@@ -3,7 +3,7 @@
 // How it looks is counted too: how fast they run, whether they come back, whether anybody goes through a wall.
 import { Beast } from '../../js/th/animals/life.js';
 import { KIND } from '../../js/th/animals/habitat.js';
-const { cos, sin, abs, hypot, max, min, PI } = Math,
+const { cos, sin, abs, hypot, atan2, max, min, PI } = Math,
   args = process.argv.slice(2),
   N = args.includes('--n') ? +args[args.indexOf('--n') + 1] : 1000,
   say = args.includes('--say'),
@@ -46,6 +46,7 @@ const w = {
 };
 const rows = [];
 for (const id of KINDS) {
+  seed = 7; // the same passes whichever kinds are asked for
   const K = KIND[id],
     sum = { hit: 0, close: 9, fast: 0, home: 0, wall: 0, jump: 0, moved: 0 };
   for (let k = 0; k < N; k++) {
@@ -60,14 +61,18 @@ for (const id of KINDS) {
       name = names[floor(r() * names.length)],
       [hl, hw, high] = CARS[name],
       a = r() * 2 * PI,
-      miss = (2 * r() - 1) * (hw + 0.4), // at which part of the vehicle
-      bend = k % 3 ? 0 : ((r() - 0.5) * 2 * min(5.5, v * 1.2)) / v, // turning, radians a second
+      chase = k % 7 === 3, // the player, who steers after it
+      late = chase && k % 2 === 0, // and swerves only at the last moment, from a way that would have passed it by
+      miss = late ? (r() < 0.5 ? -1 : 1) * (hw + 0.6 + 2.5 * r()) : (2 * r() - 1) * (hw + 0.4), // at which part of the vehicle
+      bend = k % 3 || chase ? 0 : ((r() - 0.5) * 2 * min(5.5, v * 1.2)) / v, // turning, radians a second
       time = 2.2 + 3 * r(), // so long before it would be there it comes into sight
-      back = k % 17 === 0; // in reverse
+      back = k % 17 === 0 && !chase, // in reverse
+      most = min(5.5 / v, v / (name === 'bus' ? 9 : 5)); // no tighter than its wheel turns
     // its way is played backwards from the place where the animal stands
     let q = { x: b.x + sin(a) * miss, z: b.z + cos(a) * miss, yaw: a };
     for (let t = 0; t < time; t += c.dt) ((q.x -= cos(q.yaw) * v * c.dt), (q.z += sin(q.yaw) * v * c.dt), (q.yaw -= bend * c.dt));
     const car = { x: q.x, z: q.z, y0: 0, y1: high, yaw: back ? q.yaw + PI : q.yaw, hl, hw, v: back ? -v : v, turn: bend };
+    if (chase) car.id = 'mine';
     let dir = q.yaw,
       near = 9,
       ex = b.x, ez = b.z; // prettier-ignore
@@ -83,14 +88,27 @@ for (const id of KINDS) {
     if (name === 'scooter' && r() < 0.5) c.drives = false;
     for (let t = 0; t < time + 4; t += c.dt) {
       c.T += c.dt;
+      // every seventh driver steers after it, as far as the wheel turns at that speed, until it is too late to turn
+      if (chase) {
+        const to = atan2(-(b.z - car.z), b.x - car.x) - dir,
+          off = atan2(sin(to), cos(to)),
+          on = (b.x - car.x) * cos(dir) - (b.z - car.z) * sin(dir);
+        car.turn = on > 0 && !(late && on > v * 0.9 + 2) ? max(-most, min(most, off * 4)) : 0;
+        dir += car.turn * c.dt;
+      }
       ((dir += bend * c.dt), (car.x += cos(dir) * v * c.dt), (car.z -= sin(dir) * v * c.dt));
       car.yaw = back ? dir + PI : dir;
-      if (k % 2) ((c.me.x = car.x), (c.me.z = car.z), (c.me.v = v), (c.me.drive = true)); // every other one is driven by the player
+      // whoever steers after it into the wall stops there
+      if (chase && wall.on) {
+        const deep = abs(cos(dir) * wall.nx - sin(dir) * wall.nz) * hl + abs(sin(dir) * wall.nx + cos(dir) * wall.nz) * hw;
+        if ((car.x - wall.x) * wall.nx + (car.z - wall.z) * wall.nz < deep) break;
+      }
+      if (k % 2 || chase) ((c.me.x = car.x), (c.me.z = car.z), (c.me.v = v), (c.me.drive = true)); // every other one is driven by the player
       b.step(c, false);
       const s = hypot(b.x - ex, b.z - ez) / c.dt;
       if (s > sum.fast) sum.fast = s;
       ((ex = b.x), (ez = b.z));
-      if (wall.on && way(b.x, 0, b.z, b.x, b.z) === 0) sum.wall++;
+      if (wall.on && (b.x - wall.x) * wall.nx + (b.z - wall.z) * wall.nz < -0.03) sum.wall++;
       // its body, a line from nose to tail with a breadth, against the box of the vehicle
       if (b.y > high) continue;
       const L = b.B.size * 0.45, W = b.B.trunk?.[1] ?? b.B.size * 0.1; // prettier-ignore

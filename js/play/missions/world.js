@@ -465,7 +465,12 @@ const person = (id) => actors.get(id)?.api?.person ?? null;
 function company(id, on) {
   const a = actors.get(id);
   if (!on) {
-    if (a?.with) actor(id, null);
+    if (!a?.with) return;
+    if (a.inside || !a.api) return void actor(id, null);
+    // on foot nobody goes up in smoke beside the player: they stay where they are until the player has gone
+    a.with = false;
+    a.api.act?.('stand');
+    leaving.push([id, 5]);
     return;
   }
   const [e, n] = side(me.yaw, 1.1, -1.2),
