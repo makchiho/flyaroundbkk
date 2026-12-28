@@ -82,8 +82,8 @@ const REED = [1, 0.9, 0.85, 0.7, 0.6, 0.55, 0.4, 0.35, 0.25, 0.2, 0.16, 0.12, 0.
 /* prettier-ignore */
 export const town = {
   // ---- traffic from afar ----
-  'city.wash': { loop: true, level: -37, sr: 32000, make: (sr, r) => {
-    const sec = 19, o = both(() => noiseLoop(sr, r, sec, pink, ['low', 850, 0.5], ['high', 60], ['peak', 190, 0.7, 3]));
+  'city.wash': { loop: true, whole: true, level: -37, sr: 32000, make: (sr, r) => {
+    const sec = 17, o = both(() => noiseLoop(sr, r, sec, pink, ['low', 850, 0.5], ['high', 60], ['peak', 190, 0.7, 3]));
     o.forEach((d) => gain(d, 0.55));
     // one after another somebody goes by, two streets away
     for (let k = 0; k < 26; k++) {
