@@ -172,6 +172,9 @@ Picture: shots/gulf-cave.jpg. Real: the hill (survey), the path from Laem Sala b
 - `dark.js` runs before the haze (`hooks.pass.lit`), or the beam would go dark with the walls. It asks the shadow maps what the sun strikes; everything else gets what sky it sees through the two holes, and
   light from the spot on the floor. For an eye down there, what is not seen through a hole is black: cracks between tiles of rock. By night it lets the lanterns be (`LAMPS`; their places stand in the shader too).
 - `close: 62` of the rock keeps the whole chamber in fine tiles: with 34 there was a seam full of daylight beside the beam.
+- `seal` (js/th/karst.js): the rims of the tiles go on into the rock. Tiles of 0.4 and of 0.8 m grain meet at x = 0, and through the gap a blue line of sky stood in the roof.
+- The beam's left edge shows a woven grain: 16 steps through the damp air (SHAFT_FS in js/shade/sky.js). The start already shifts per dot and per picture (`j`), so that alone does not cure it;
+  64 steps do (so was the clip of 28 December drawn), 24 to 32 on computers only would be the next thing to try. Put off: it costs time.
 - `pitch` of `arrive` is in radians.
 - The air is only thick while the sun falls into the chamber (end of `look()`); at other hours it would be a grey veil. `HOUR` of tools/dev/sukhothai/upright.cjs holds since then: before, the clock took it away.
 - Weak: the way back up has not been walked by keys; no monkeys, no bats; the hut at the start of the path is a hut of the kit; the crown of the hill between the trees shows moss drawn out long.

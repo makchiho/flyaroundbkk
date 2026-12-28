@@ -132,7 +132,8 @@ export function auto(id, o = {}) {
           }
           // walls: the robot is not clever; after a while it is lifted on
           const q = [me.E, me.N];
-          if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.3 * dt && (d > 3 || (m?.y > me.y + 3 && d < 3))) stuck += r.t > 1 ? dt : 0;
+          if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.3 * dt && (d > 3 || (m?.y > me.y + 3 && d < 3)))
+            stuck += r.t > 1 ? dt : 0;
           else stuck = Math.max(0, stuck - dt);
           if (play.mode === 'drive' && clear(me) < 5)
             stuck = (queue += dt) < 20 ? Math.min(stuck, 3) : stuck; // in a queue one waits

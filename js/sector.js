@@ -54,4 +54,11 @@ export const waits = (number) => rushing() && (tick + number) % TURNS !== 0;
 export const stale = (v, number) => v !== ver && (ver - v > 1 || (tick + number) % 5 === 0);
 export const version = () => ver;
 // offset from the eye, metres; what is nearer than about 60 m counts always
+// slack: how far the eye may move before the list is made anew, and how far a thing reaches from its middle: enough for whoever knows both
+export const within = (dx, dz, slack) => {
+  if (cos === -2) return true;
+  if (rush) slack += 30; // the lists take turns then
+  const d = dx * dx + dz * dz;
+  return d < slack * slack || dx * x + dz * z + slack > cos * Math.sqrt(d);
+};
 export const ahead = (dx, dz, r = 0) => cos === -2 || dx * x + dz * z + r + 60 > cos * Math.hypot(dx, dz);

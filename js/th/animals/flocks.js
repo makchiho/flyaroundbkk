@@ -92,6 +92,8 @@ const WAY = {
   },
 };
 export const ways = WAY;
+// how far from the middle of the flock they come, with something to spare
+const AIRY = { chase: 130, hawk: 45, race: 115, soar: 170, flutter: 40, dart: 34 };
 const heading = (a, b, d, dt) => {
   d[0] = (b[0] - a[0]) / dt;
   d[1] = (b[1] - a[1]) / dt;
@@ -153,6 +155,9 @@ export function fly(h, c, put, glow) {
     }
     return;
   }
+  // the whole flock behind one's back, or each one that is: no wing beats for nobody
+  const near = AIRY[K.air];
+  if (near && c.seen && !h.wires?.length && !c.seen(h.x, h.y + (K.up ? (K.up[0] + K.up[1]) / 2 : 1), h.z, near)) return;
   const looks = K.looks,
     sit = h.id === 'swallow' && h.wires?.length && c.cool && !h.throng ? perched(c.hour) : 0;
   for (let m = 0; m < h.n; m++) {
@@ -164,7 +169,10 @@ export function fly(h, c, put, glow) {
       perch(w, floor(dice(s, 21) * seats(w)), s, h.x, h.z, t, put, size);
       continue;
     }
+    A.rest = false;
     way(s, t, h, A);
+    if (near && c.seen && !c.seen(h.x + A[0], h.y + A[1], h.z + A[2], 1.5 + (K.air === 'flutter' || K.air === 'dart' ? 6 : 0)))
+      continue;
     const rest = A.rest;
     way(s, t + 0.06, h, B);
     heading(A, B, D, 0.06);
@@ -448,6 +456,7 @@ export function stream(site, c, put, most) {
       d = (dice(s, 1) * FIRST + t * V) % FIRST,
       r = 2 + 5 * ss(0, 900, d);
     line(d, A);
+    if (c.seen && !c.seen(site.x + A[0], site.y + A[1], site.z + A[2], r + 2)) continue;
     line(d + 3, B);
     const a = dice(s, 2) * TAU + t * (0.6 + dice(s, 3)),
       q = r * Math.sqrt(dice(s, 4));

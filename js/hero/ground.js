@@ -105,7 +105,28 @@ export const ready = (
   })
   .catch((e) => (console.warn('hero ground', e.message), null));
 
+// asked hundreds of times in every picture: a square of 16 m that no side of the outline comes near is all in or all out, and remembered
+const whole = new Map(); // square -> 1 in, 0 out, 2 look closely
 export function inArea(x, y) {
+  const i = Math.floor(x / 16),
+    j = Math.floor(y / 16);
+  if (!(Math.abs(i) < 4096 && Math.abs(j) < 4096)) return within(x, y);
+  const k = (i + 4096) * 8192 + j + 4096;
+  let w = whole.get(k);
+  if (w === undefined) {
+    if (whole.size > 2e4) whole.clear();
+    const [l, b] = [i * 16, j * 16];
+    w = area.some(([u, v], n) => {
+      const [p, q] = area[(n || area.length) - 1];
+      return Math.max(u, p) >= l && Math.min(u, p) <= l + 16 && Math.max(v, q) >= b && Math.min(v, q) <= b + 16;
+    })
+      ? 2
+      : +within(l + 8, b + 8);
+    if (area.length) whole.set(k, w);
+  }
+  return w === 2 ? within(x, y) : w === 1;
+}
+function within(x, y) {
   let c = false;
   for (let i = 0, j = area.length - 1; i < area.length; j = i++) {
     const [a, b] = area[i],

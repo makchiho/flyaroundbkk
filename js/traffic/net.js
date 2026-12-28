@@ -66,6 +66,15 @@ export class Way {
     this.to.in.push(this);
     this.next = null;
     this.t = 0;
+    // Everything a way ever gets stands here (js/traffic/sim.js fills it in). A field that only some of them have gives them another shape, and
+    // the browser throws away what it has compiled of the whole step: a tenth of a second at a crawl. One half first: a number with a fraction
+    this.owe = this.had = 0.5;
+    this.owe = this.had = 0;
+    this.grp = this.far = this.gate = 0;
+    this.on = this.dead = this.slim = this.inner = false;
+    this.mix = this.thick = undefined;
+    this.tight = this.halt = null;
+    this.halts = -1;
   }
   // ways that can follow this one, with the turn each asks for
   options() {
@@ -90,6 +99,9 @@ class Lane {
     this.o = o; // metres to the left of the centre line, along the street's own direction
     this.moto = moto;
     this.q = []; // vehicles, the leader first
+    this.turn = 0.5; // by how much the last one turned to come into it
+    this.turn = 0;
+    this.wall = null; // who stands on it that is not of the traffic
   }
 }
 // h: metres above the ground, if it is a bridge; g: the height of the ground under it, where that is not level
@@ -111,7 +123,23 @@ function edge(x, y, h, w, c, f, cell, g, room) {
   if (len < 0.8) return null;
   const over = h ? [h[0], h[h.length - 1]] : null; // how far above the ground its ends are
   if (g) h = Float32Array.from(g, (v, i) => v + (h ? h[i] : 0));
-  const e = { X: x, Y: y, h, over, D, len, w, c, f, cell, ways: [], free: room && !real ? eased(room, len) : null };
+  const e = {
+    X: x,
+    Y: y,
+    h,
+    over,
+    D,
+    len,
+    w,
+    c,
+    f,
+    cell,
+    on: false,
+    shut: false,
+    still: false,
+    ways: [],
+    free: room && !real ? eased(room, len) : null,
+  };
   e.a = nodeAt(...A);
   e.b = nodeAt(...B);
   const one = (f & 2) > 0,
@@ -260,10 +288,17 @@ export function minor(D) {
 }
 export const centre = (cell) => [GX + (cell.cx + 0.5) * S, GY + (cell.cy + 0.5) * S];
 export function addCell(cell, small) {
-  const [ox, oy] = centre(cell),
-    list = [];
+  for (const _ of adding(cell, small));
+}
+/** the same a few streets at a time: a full square takes as long as a whole picture may */
+export function* adding(cell, small) {
+  const list = [];
+  edges.set(cell.key, list); // from the start, so that they move along when the frame does
+  let ox, oy;
   for (const L of cell.cars) {
     if (L.c > 4.5 || L.f & 64) continue;
+    yield;
+    [ox, oy] = centre(cell);
     const X = Float32Array.from(L.x, (v) => v + ox),
       Y = Float32Array.from(L.y, (v) => v + oy);
     if (divided(X, Y, L)) {
@@ -280,6 +315,8 @@ export function addCell(cell, small) {
   }
   for (const L of small) {
     if (L.c > 5.5) continue;
+    yield;
+    [ox, oy] = centre(cell);
     const e = edge(
       Float32Array.from(L.x, (v) => v + ox),
       Float32Array.from(L.y, (v) => v + oy),
@@ -293,7 +330,6 @@ export function addCell(cell, small) {
     );
     if (e) list.push(e);
   }
-  edges.set(cell.key, list);
   dirty();
 }
 export function dropCell(k) {

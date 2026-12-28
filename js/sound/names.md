@@ -408,9 +408,9 @@ Say `canal` for still water, `stream`, `fountain` or `waterfall` for water that 
 - `awning.open` n 6, -30 at 2.5 m, to 60 m
 
 ## shutter
-- `shutter.down` n 3, -31 at 3 m, to 42 m
-- `shutter.up` n 3, -32 at 3 m, to 42 m
-- `shutter.boards` n 3, -33 at 3 m, to 38 m
+- `shutter.down` n 3, -20 at 3 m, to 100 m
+- `shutter.up` n 3, -23 at 3 m, to 90 m
+- `shutter.boards` n 3, -27 at 2.5 m, to 60 m
 
 ## sticks
 - `sticks.shake` n 3, -33 at 3 m, to 45 m

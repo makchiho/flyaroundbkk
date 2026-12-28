@@ -247,16 +247,20 @@ function gable(g, x, z, d, h, up, s, colour) {
 export function ladder(g) {
   const H = 4.3, N = 19, L = 5.4; // prettier-ignore
   g.ink('teak', 0x8a7458, { age: 0.8 });
-  for (let i = 0; i < N; i++) g.box(0, -((i + 1) * H) / N + 0.02, ((i + 0.5) * L) / N, 1.05, 0.06, L / N + 0.05, { under: true });
+  // from afar, and there it stands eighty times in a view: no ends, no backs, and of the two beams only their sides
+  const far = g.level ? {} : { no: 'zxX' };
+  for (let i = 0; i < N; i++)
+    g.box(0, -((i + 1) * H) / N + 0.02, ((i + 0.5) * L) / N, 1.05, 0.06, L / N + 0.05, { under: true, ...far });
   g.both((g) => {
+    if (!g.fine)
+      return void g.quad([0.53, -0.22, -0.2], [0.53, -H - 0.15, L], [0.53, -H + 0.05, L], [0.53, -0.02, -0.2], { two: true });
     g.beam([0.5, -0.12, -0.2], [0.5, -H - 0.05, L], 0.07, 0.2);
-    if (!g.fine) return;
     g.beam([0.55, 0.9, 0], [0.55, -H + 0.92, L], 0.055, 0.055);
     for (const t of [0.02, 0.35, 0.68, 0.98]) g.box(0.55, -H * t - 0.6, L * t, 0.09, 1.52, 0.09);
     g.box(0.5, -H - 2.6, L, 0.12, 2.7, 0.12);
   });
   // two boards from the last step to the raft, one always lifted a little
-  g.ink('teak', 0x9a866a, { age: 0.7 }).box(0, -H - 0.02, L + 1.5, 0.95, 0.06, 3.1, { under: true });
+  g.ink('teak', 0x9a866a, { age: 0.7 }).box(0, -H - 0.02, L + 1.5, 0.95, 0.06, 3.1, { under: true, ...far });
 }
 /** a bed of fragrant pandanus on bamboo, 5 by 2: it goes to the flower market */
 export function pandan(g) {

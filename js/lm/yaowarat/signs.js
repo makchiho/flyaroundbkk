@@ -2,6 +2,7 @@
 // They are two instanced meshes. Every sign also reports the light it throws, which glow.js paints on the houses, roofs and wet asphalt.
 import * as THREE from 'three';
 import { here, scene, shadowScene, Q } from '../../engine.js';
+import { Afield } from '../../afield.js';
 import { service } from '../../mod/cables.js';
 import { houses, dice, along, facade, KEY, LENGTH } from './road.js';
 import { glyph, letters, MARGIN, uv } from './glyphs.js';
@@ -355,28 +356,34 @@ export function plan() {
 }
 // ---- the two meshes ----
 export let meshes = [];
+let lists = [];
 export function build() {
   const g = new THREE.InstancedBufferGeometry(),
     box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   g.index = box.index;
   for (const n of ['position', 'normal']) g.setAttribute(n, box.attributes[n]);
-  const split = (geo, a, size, names) => {
-    const buf = new THREE.InstancedInterleavedBuffer(new Float32Array(a), size);
-    names.forEach((n, i) => geo.setAttribute(n, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
-    geo.instanceCount = a.length / size;
-    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(-2250, 0, 480), 560);
-  };
-  split(g, panels, 12, ['iA', 'iB', 'iC']);
+  const all = new THREE.InstancedBufferGeometry(), // for the shadows
+    round = new THREE.Sphere(new THREE.Vector3(-2250, 0, 480), 560),
+    P12 = new Float32Array(panels),
+    buf = new THREE.InstancedInterleavedBuffer(P12, 12);
+  all.index = box.index;
+  for (const n of ['position', 'normal']) all.setAttribute(n, box.attributes[n]);
+  ['iA', 'iB', 'iC'].forEach((n, i) => all.setAttribute(n, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
+  all.instanceCount = panels.length / 12;
   const q = new THREE.InstancedBufferGeometry();
   q.setAttribute(
     'position',
     new THREE.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3),
   );
   q.setIndex([0, 1, 2, 0, 2, 3]);
-  split(q, texts, 16, ['iA', 'iB', 'iU', 'iC']);
+  lists = [
+    new Afield(g, P12, 12, ['iA', 'iB', 'iC'], (a, i) => Math.max(a[i + 4], a[i + 5])),
+    new Afield(q, new Float32Array(texts), 16, ['iA', 'iB', 'iU', 'iC'], (a, i) => Math.max(a[i + 4], a[i + 5]), true),
+  ];
+  for (const o of [g, q, all]) o.boundingSphere = round;
   const P = new THREE.Mesh(g, panelMat()),
     T = new THREE.Mesh(q, textMat()),
-    H = new THREE.Mesh(g, panelShade());
+    H = new THREE.Mesh(all, panelShade());
   T.renderOrder = 5;
   for (const m of [P, T, H]) m.matrixAutoUpdate = false;
   scene.add(here(P), here(T));
@@ -384,6 +391,7 @@ export function build() {
   meshes = [P, T, H];
   return { panels: panels.length / 12, letters: texts.length / 16, lights: lights.length };
 }
+export const update = (eye) => lists.forEach((l) => l.update(eye));
 export function show(on) {
   for (const m of meshes) m.visible = on;
 }

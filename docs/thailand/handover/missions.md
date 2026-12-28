@@ -181,3 +181,23 @@ Three postcards: (1) late afternoon in the station, low sun through the great wi
 - A scene on a floor (`points.js`, `@`) that follows a drive waits for that floor before it sets the player down (`open` in `move()`, world.js).
 - **Five more sides now show what they tell.** `js/th/mon-bridge` (Sangkhla: the timber bridge at first light, on foot, with way and floor of its own), `js/th/phu-wiang` (the roofed quarry with bone 207 in its gap, a long neck and a hunter of concrete by the road), `js/th/khaen-stage` (Maha Sarakham: boards, curtain, chairs, an audience; the act and the thing `khaen` are in `js/th/folk`), `js/th/bang-pu` (the Sukta pier with its rail and hall) with `js/th/animals/gulls.js` (over a thousand gulls by the clock of all, fewer in the hot months), and the two colours of the river at Pak Nam Pho (`uTwin`, `SEAM`, `twins()` in `js/shade/land-water.js`).
 - **Taught by these**: a map's road over the water draws street houses beside itself: `clear` must reach 30 m to each side. South of Bangkok as far as Bang Pu the map is the old one of the city: `js/lm/clear.js` clears there, `js/lm/bridges/clear.js` for what stands on legs, and the sea lies at -1.6 m. A pad lower than the floor over it: the player is put on the pad unless the floor is known, so `point()` in `world.js` looks at that. `meet` and `photo` take `way:` as `go` does. A foot is one point: no gap in a floor, however small. Nobody of the story calls out phrases of the street any more.
+
+## Lately: the pier of Prachuap, palm sugar, the dye yard
+
+- Built and watched from the start to the card: `side/prachuap` (places `prachuap-pier`, squid boats), `side/phetchaburi` (`palm-grove`, `sugar-hut`), `side/phrae` (`dye-yard`, which also has the flagpole of the school 420 m away).
+- `js/th/kit/pier-plan.js` and `pier.js`: a long pier from a list of floors (deck, edges, rails, legs). `bang-pu` and `prachuap-pier` use it. Bang Pu has not been looked at in the page since it was moved over; its floors and edges are the same numbers.
+- `fleet: { calm: true, boats, crew, blink }` lights every boat, puts two people on those near by and lets one blink. Whoever stands on such a boat is known to the scene's camera through `aboard` in `world.js`.
+- `ride` takes a `way` like `go` and `meet`: then the vehicle stands exactly at its place, without looking for a berth.
+- Somebody high up in a scene: a floor in `points.js` (`'tan-top': 'palm-grove/@10.4'`) and a `scene` there without `you`; the player stays below.
+- `stir` is a pose for a pan or a vat (`js/th/folk/acts.js`), about a metre before the feet and half a metre high.
+- `W.people(steps)` has the bodies of everybody in the story sewn when it begins (`folk.expect`). Before, the first of them stood there as the crowd's plain figure for some seconds, with empty hands. On a phone it still waits until the place around has been made.
+- On narrow lanes the robot gets stuck behind oncoming and parked cars and is lifted on (three times to the sugar hut). A person can drive round them; nobody has tried yet whether 260 s are fair.
+
+## Lately: a kite, a flute, a stone
+
+- `side/narathiwat`: `kite.js` flies a moon kite behind, over and then ahead of whoever runs (`kite: { step, end, from, look, ahead }` on the mission). The two models are `moonkite` and `kitepole` in `loads.js`. In fast motion its paper shows streaks, for the antialiasing does not know that it moves.
+- `side/rayong`: starts on the new place `banphe-pier`, goes round the north cape of Samet by three points at sea (a straight line runs over land), and ends at the statues of `ko-samet`. `nap: { play, sleep }` lets the player play and the beach fall asleep: `told` in `js/th/ko-samet/flute.js`.
+- `side/satun`: could not be finished before, the "beach" of Hin Ngam was a cliff. Now `hin-ngam` has one of stones.
+- `js/th/kit/pier.js` has `ramp` and `landing` (the stage for boats with its stairs) besides `deck` and `legs`; `prachuap-pier` and `banphe-pier` use them.
+- New hat `kapiyoh` in `js/traffic/figure.js` and `js/th/folk/worn.js`. With it all seven numbers for hats are taken.
+- `side/suphanburi` can be finished, but its old wooden market is a lawn, and the straight way to the landing leads through the river. It needs a place.

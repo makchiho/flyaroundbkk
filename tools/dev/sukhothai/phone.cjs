@@ -65,7 +65,7 @@ const [url, ...ids] = process.argv.slice(2);
       await wait(22000);
       return [took, on()];
     };
-    window.__holds = (id) => {
+    window.__holds = async (id) => {
       const P = T.standing.get(id), seen = new Set([P?.site, P?.spec]), by = {}, mb = (n) => +(n / 1e6).toFixed(2); // prettier-ignore
       if (P) for (const k of Object.keys(P)) { const n = mb(weigh(P[k], seen)); if (n >= 0.1) by[k] = n; } // prettier-ignore
       // what the card holds for this place alone: shapes, and the pictures of its look
@@ -93,6 +93,14 @@ const [url, ...ids] = process.argv.slice(2);
       by.triangles = Math.round(sum / 1000) + 'k';
       by.full = +(used / room).toFixed(2);
       by.top = Object.entries(T3).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, n]) => `${k}: ${(n / 1000).toFixed(1)}k`).join(', '); // prettier-ignore
+      // a whole frame, everything in it: the most out of forty
+      const E = window.B.E, frame = [0, 0]; // prettier-ignore
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => setTimeout(r, 250));
+        frame[0] = Math.max(frame[0], E.stat.calls);
+        frame[1] = Math.max(frame[1], E.stat.tris);
+      }
+      by.frame = `${frame[0]} calls ${(frame[1] / 1e6).toFixed(2)}M`;
       return {
         card: mb(window.__card()),
         slim: window.B.E.Q.slim,

@@ -114,15 +114,16 @@ const away = (name, eye) => {
 // Work for a place made by hand in Bangkok rests while the scene is measured from another frame. Those of the country begin with 'th:'
 // On phones work for a place further off than apart.reach waits as well, until somebody comes nearer: it may never be needed, and its shapes
 // would take the room of what is in sight.
+// first(name) -> until the city is on show: is this place wanted for the first picture? undefined: that is for `reach` to say.
 // wait() -> the name of the place that was finished last, as long as its shapes are not on the graphics card yet: until then they take room twice, and
 // no other place made by hand is worked on.
-export const apart = { reach: Infinity, eye: null, wait: () => null };
+export const apart = { reach: Infinity, eye: null, first: null, wait: () => null };
 // (but not the rough shape of a place, '~', which is little and there to be seen from afar: a great Buddha on its hill)
 let handing = null; // what wait() said when the jobs were last looked at
 const rests = (of) =>
   of &&
   ((!home() && !of.startsWith('th:')) ||
-    (apart.reach < Infinity && !of.endsWith('~') && away(of, apart.eye) > apart.reach) ||
+    (apart.reach < Infinity && !of.endsWith('~') && !(apart.first?.(of) ?? away(of, apart.eye) <= apart.reach)) ||
     (handing && handing !== of && !of.startsWith('th:')));
 /** Does the work of a place rest just now? Then nobody should wait for it */
 export const resting = rests;

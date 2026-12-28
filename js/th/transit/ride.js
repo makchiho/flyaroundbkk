@@ -87,7 +87,9 @@ export function boat(v, no, way) {
     way,
     label: { th: v.th, en: v.en },
     get to() {
-      return this.way > 0 ? S[S.length - 1] : S[0];
+      const ends = this.way > 0 ? [S[S.length - 1], S[0]] : [S[0], S[S.length - 1]];
+      // for the first half of its stay at the end of its way it still counts as coming: whoever gets on there goes back
+      return S.length > 1 && abs(W.v) < 0.05 && hypot(ends[0].E - W.E, ends[0].N - W.N) < 12 ? ends[1] : ends[0];
     },
     parts: [{ name: v.trade.model, model: m, at: 0, turned: false }],
     when(t) {

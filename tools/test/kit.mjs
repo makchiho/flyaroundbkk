@@ -224,6 +224,13 @@ for (const yaw of [0, 33, 90, 270]) {
   );
   check(area('tin', 0, 90) === 0, 'a roof said by hand is not looked for again');
 }
+// copies on a roof: floodlight counts from the ground of the place, which a corner tells the shader as a height below -1000 (shade.js adds 1400)
+{
+  const { Smith } = await import('../../js/th/kit/smith.js'), S = new Smith({ id: 'test', lon: 100, lat: 14 }, {}); // prettier-ignore
+  await S.open((P) => ['roof', 'yard'].forEach((n, i) => P.copies(n, i ? {} : { ground: -2.5 }, (g) => g.ink('wash').box(0, 0, 0, 1, 1, 1), [[0, 20, 0]]))); // prettier-ignore
+  const foot = async (k) => (await S.copy(k, 1)).aG[0][0] / 20;
+  check((await foot(0)) + 1400 === -2.5 && (await foot(1)) === 0, 'copies know where the floodlights stand');
+}
 // a floor laid on a lid of the same height: the lid goes, or the floor lies a centimetre higher; two at one height would flicker
 {
   const plinth = (P, o) => new Shape(4096, 1).ink('marble').courses(sq(5), [[0, 0], [0, 1]]).ink('tiles').flat(P, 1, o); // prettier-ignore
