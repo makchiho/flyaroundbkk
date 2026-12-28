@@ -1,7 +1,8 @@
-// node tools/dev/kit/census.mjs [--phone] [--root=DIR/] [--out=FILE.json] [PLACE ...] : what the shapes of the kit cost over all places, without a browser.
+// node tools/dev/kit/census.mjs [--phone] [--arrival] [--root=DIR/] [--out=FILE.json] [PLACE ...] : what the shapes of the kit cost over all places, without a browser.
 // Every part and every set of copies is made once at its levels on flat ground; each triangle is put down to the shape of js/th/kit that drew it (the
 // one closest to the place that asked, and the one closest to the triangle). Prints the dearest shapes, the dearest parts, the slowest parts, and what can
 // never be seen: under the ground, without area, or back to back with another face of the same corners. --out keeps everything for a comparison.
+// --arrival: counts only what is shown to whoever stands at the first spot of a place, all round; copies as often as they stand there.
 import { fork } from 'node:child_process';
 import { readdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
@@ -11,6 +12,7 @@ const self = fileURLToPath(import.meta.url),
   opt = (n) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3),
   root = opt('root') ?? fileURLToPath(new URL('../../../', import.meta.url)),
   small = args.includes('--phone'),
+  arrival = args.includes('--arrival'),
   names = args.filter((a) => !a.startsWith('--'));
 if (process.send) {
   const K = root + 'js/th/kit/',
@@ -115,6 +117,27 @@ if (process.send) {
       const { place, build } = await import(`${root}js/th/${name}/index.js`),
         S = new Smith(place, { flat: true, small });
       await S.open(build);
+      const [ex, ez] = place.arrive ? [place.arrive.x, place.arrive.z] : [0, 40];
+      // how often a model is shown there: the distances of nearer(), finest() and cast() in place.js
+      const shown = (what, p, level, box, rows) => {
+        const near = p.near * (small ? (what === 'part' ? 0.55 : 0.6) : 1);
+        if (what === 'part') {
+          const d = Math.hypot(Math.max(box[0] - ex, 0, ex - box[3]), Math.max(box[2] - ez, 0, ez - box[5])),
+            close = small ? Math.min(p.close * 0.55, 12) : p.close;
+          // what a finest model has set apart (Shape.nook) is there only while its part is at the finest level
+          if (p.of !== undefined && !shown(what, S.P.parts[p.of], 2, S.P.parts[p.of].seen, rows)) return 0;
+          return level === (d < close ? 2 : d < near ? 1 : 0) ? 1 : 0;
+        }
+        const big = (q) => Math.max(...[q[4] ?? 1].flat().map(Math.abs));
+        const size = Math.max(0.5, rows.reduce((a, q) => a + big(q), 0) / rows.length),
+          close = small ? Math.min(p.close * 0.6, 12 / size) : p.close;
+        let n = 0;
+        for (const q of rows) {
+          const d = Math.hypot(q[0] - ex, q[2] - ez) / big(q);
+          if (d < p.far && level === (d < close ? 2 : d < near ? 1 : 0)) n++;
+        }
+        return n;
+      };
       const run = async (what, k, level, part, times) => {
         const p = what === 'part' ? S.P.parts[k] : S.P.sets[k],
           last = S.last;
@@ -126,14 +149,26 @@ if (process.send) {
         book = null;
         const t = performance.now(),
           a = await S[what](k, level),
-          ms = performance.now() - t;
+          ms = performance.now() - t,
+          box = level === 1 ? (p.seen = a.box) : (p.seen ?? a.box), // the finest one lacks what it has set apart
+          often = arrival ? shown(what, p, level, box, p.rows) : 1;
         book = (near, far, prim, d) => {
-          for (const [to, key] of [[o.near, near], [o.far, far], [o.prim, prim]]) ((to[key] ??= [0, 0, 0])[level] += d); // prettier-ignore
+          for (const [to, key] of [[o.near, near], [o.far, far], [o.prim, prim]]) ((to[key] ??= [0, 0, 0])[arrival ? 1 : level] += d * often); // prettier-ignore
         };
-        await S[what](k, level);
+        if (often) await S[what](k, level);
         book = null;
         S.last = last;
-        o.parts.push({ name: p.name, what, level, tris: a.tris, ms: +ms.toFixed(1), times, near: p.near, close: p.close, ...w });
+        o.parts.push({
+          name: p.name,
+          what,
+          level,
+          tris: a.tris * often,
+          ms: +ms.toFixed(1),
+          times,
+          near: p.near,
+          close: p.close,
+          ...w,
+        });
       };
       for (let k = 0; k < S.P.parts.length; k++) for (const l of [1, 2]) if (l === 1 || S.P.parts[k].close) await run('part', k, l); // prettier-ignore
       for (let k = 0; k < S.P.sets.length; k++) for (const l of [0, 1, 2]) if (l < 2 || S.P.sets[k].close) await run('copy', k, l, null, S.P.sets[k].rows.length); // prettier-ignore

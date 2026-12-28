@@ -12,8 +12,9 @@ import { transit, hold, passing, poolFor } from './index.js';
 import { train, boat } from './ride.js';
 import { POSTS, mooring, doing, bollard, pieces } from './rope.js';
 const { PI, floor, hypot, sin, min, max } = Math,
-  NEAR = 26,
-  FAR = 34;
+  // seats nearer than `near` metres fill, beyond `far` they empty, `most` at a time; a film (tools/dev/transit/clip.mjs) wants all of them
+  reach = { near: 26, far: 34, most: 15 };
+export { reach };
 let folk = null,
   F = null; // Person, dressFor, whoIs
 const seated = new Map(), // id -> { p, part, seat, trip }
@@ -103,19 +104,19 @@ function fill(eye, w) {
   T.parts.forEach((p, i) => {
     if (!p.model.walk) return;
     T.place(i, w, at);
-    if (hypot(at.E - O.x - eye.x, -at.N - O.z - eye.z) > p.model.half + FAR) return;
+    if (hypot(at.E - O.x - eye.x, -at.N - O.z - eye.z) > p.model.half + reach.far) return;
     seatsOf(p).forEach((s, n) => {
       const id = `${T.key} ${i} ${n}`;
       if ((!s.crew && !taken(T.key, i, n, p.name)) || (mine && s === mine && i === transit.me.part)) return;
       const q = placeIn(at, s.hip[0], s.hip[1], s.hip[2]),
         d = hypot(q[0] - eye.x, q[1] - eye.y, q[2] - eye.z);
       if (play.online?.taken(...q)) return; // a friend sits there
-      if (hypot(q[0] - eye.x, q[2] - eye.z) < 0.3 || d > (seated.has(id) ? FAR : NEAR)) return;
+      if (hypot(q[0] - eye.x, q[2] - eye.z) < 0.3 || d > (seated.has(id) ? reach.far : reach.near)) return;
       want.push([s.crew ? 0 : d, id, i, n, s]);
     });
   });
   want.sort((a, b) => a[0] - b[0]);
-  want.length = min(want.length, small() ? 5 : 15);
+  want.length = min(want.length, small() ? 5 : reach.most);
   const ids = new Set(want.map((q) => q[1]));
   for (const id of seated.keys()) if (!ids.has(id)) out(id);
   for (const [, id, part, n, seat] of want) {
@@ -210,7 +211,7 @@ function sell(dt, t, w, eye, v) {
   const part = trip.parts[q.part],
     [x, y, z] = placeIn(at, q.x, part.model.floor, 0),
     d = hypot(x - eye.x, z - eye.z);
-  if (d > FAR) {
+  if (d > reach.far) {
     if (seller) (gone(seller.p), (seller = null));
     return;
   }
@@ -248,7 +249,7 @@ function moor(dt, t, w, eye, v) {
     k = q.work,
     floor_ = trip.parts[0].model.floor,
     [x, y, z] = placeIn(at, post.rest[0] + (post.work[0] - post.rest[0]) * k, floor_, side * post.work[1] * k);
-  if (hypot(x - eye.x, z - eye.z) > FAR) {
+  if (hypot(x - eye.x, z - eye.z) > reach.far) {
     if (hand) (gone(hand.p), (hand = null));
     return;
   }

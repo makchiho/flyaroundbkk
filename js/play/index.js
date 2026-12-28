@@ -387,6 +387,7 @@ play.mode_('foot', {
       yaw: body.yaw,
       speed: len(body.vx, body.vz),
       way: Math.atan2(body.vx, -body.vz),
+      show: tasting(),
       fall: body.mode === 'air' ? body.vy : 0,
       back: body.mode === 'swim' ? 4.2 : 2.9 - 0.7 * body.low + Math.min(1, body.speed / 6.4) * 0.8,
       up: 0.28,
@@ -405,6 +406,23 @@ play.mode_('foot', {
     };
   },
 });
+// Whoever eats or drinks standing sees what is in the hand: the picture comes round to the side with more room. -> where from (yaw), or undefined
+let bite = null;
+function tasting() {
+  if (body.mode !== 'foot' || (body.act !== 'eat' && body.act !== 'drink') || camera.view.eyes || play.story?.run)
+    return (bite = null)?.yaw;
+  if (!bite || bite.act !== body.act) {
+    const { x, z, yaw } = body,
+      [best, far] = [1.35, -1.35]
+        .map((a) => [
+          yaw + a,
+          camera.room(x, body.y + 1.42, z, yaw + a, 2.2) - (Math.cos(a - camera.view.yaw + yaw) < -0.4 ? 0.6 : 0),
+        ])
+        .sort((a, b) => b[1] - a[1])[0];
+    bite = { act: body.act, yaw: far > 1.3 ? best : undefined };
+  }
+  return bite.yaw;
+}
 // ---- the flying tuk-tuk, from the ground ----
 function board() {
   const [x, , z, yaw] = whistle.door();

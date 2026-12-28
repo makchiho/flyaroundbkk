@@ -101,7 +101,14 @@ export function above(b, x, y, z) {
     d = len(Math.max(u, 0), Math.max(w, 0));
   return Math.max(0, b.y1 + 0.45 - y) * (1 - cl((d - 0.25) / 0.75, 0, 1));
 }
+const ROUND = [0, 0.7, -0.7];
+const PERCH = [0.4, 0.7, 1, 1.3, 1.7]; // so much higher it may stand on foot, to look over what is behind it
 const LENS = 0.1; // metres to each side of its middle that it needs at the very least
+let shown = null; // see w.show
+let peep = 0,
+  perch = 0, // so high it wants to stand to look over something low behind it, and how high it does
+  perched = 0,
+  nearer = 9; // and no further back than this, or the player would be hidden behind it
 let far = 1; // how far back it was before it went behind the eyes
 /** from over the shoulder to behind the eyes, and back to where it was */
 export function swap() {
@@ -164,8 +171,11 @@ function ledge(x, y, z, fx, fy, fz, reach, level) {
     d = reach + 0.3,
     k = solid.ray(x, chest, z, x - fx * d, y - fy * d, z - fz * d, 0);
   if (k >= 1) return reach;
-  const floor = (q) => solid.ground(x - fx * d * q, z - fz * d * q, y + 1).y;
-  if (floor(Math.min(1, k + 0.3 / d)) - floor(Math.max(0, k - 0.3 / d)) < 0.9) return reach;
+  const floor = (q) => solid.ground(x - fx * d * q, z - fz * d * q, y + 1).y,
+    foot = floor(Math.max(0, k - 0.3 / d));
+  if (floor(Math.min(1, k + 0.3 / d)) - foot < 0.9) return reach;
+  // what comes down again soon is no edge but a car, a stall, a table: it looks over that
+  if (floor(k + 2.5 / d) - foot < 0.9 || floor(k + 5.5 / d) - foot < 0.9) return reach;
   return Math.min(reach, Math.max(0.25, d * k - 0.2));
 }
 // w: { at: [x, y, z] the point it turns about (scene metres), yaw: where the player or vehicle heads, speed,
@@ -174,6 +184,7 @@ function ledge(x, y, z, fx, fy, fz, reach, level) {
 //      way: where it really goes, which is not where it heads when a wall is in the way,
 //      rise: how much further up it goes where there is no room behind,
 //      face: [x, y, z] of whom one talks with: it comes round and closer until that face stands in the upper half, and waits while the player looks about,
+//      show: a direction to look from for a moment, by itself,
 //      swing: how strongly it comes round behind by itself, 0 to 1, come: how fast it turns to yaw at once (getting in) }
 // look: [right, up] radians the player has turned it by; kind: 'keys' | 'pad' | 'touch'
 export function follow(dt, w, look = [0, 0], kind = 'keys') {
@@ -197,9 +208,14 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     swing = (w.swing ?? 1) * cl((quiet - wait) * 1.5, 0, 1) * cl((w.speed || 0) / (chase ? 5 : 1.5), 0, 1);
   if (swing && !(inside && !chase)) {
     const off = turn(w.yaw - v.yaw);
-    // on foot somebody coming towards the camera is left alone
-    const pull = chase ? 1 : Math.max(0, Math.cos(off * 0.5)) * Math.abs(Math.sin(off));
-    v.yaw = turn(v.yaw + off * ease((chase ? 3.2 : 1.5) * swing * pull, dt));
+    if (chase) v.yaw = turn(v.yaw + off * ease(3.2 * swing, dt));
+    else {
+      // On foot somebody coming towards the camera is left alone, and so is a thumb that lies a little beside straight ahead: whoever makes for
+      // something at the edge of the picture shall get there, not walk a circle round it (tools/dev/walk/bend.mjs)
+      const u = cl((Math.abs(off) - 0.26) / 0.6, 0, 1),
+        pull = Math.max(0, Math.cos(off * 0.5)) * Math.abs(Math.sin(off)) * u * u * (3 - 2 * u);
+      v.yaw = turn(v.yaw + cl(off * 1.5 * pull, -0.9, 0.9) * swing * dt);
+    }
     v.pitch += ((w.pitch ?? -0.12) - v.pitch) * ease(1.2 * swing, dt);
   }
   // somebody who slides along the wall of a narrow lane is turned into the lane, unless the player looks about
@@ -213,6 +229,15 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     const k = ease(w.come, dt);
     v.yaw = turn(v.yaw + turn(w.yaw - v.yaw) * k);
     v.pitch += (-0.1 - v.pitch) * k;
+  }
+  // to show something for a moment, and then back to where it looked; whoever looks about or walks off has it as it is
+  if (w.show !== undefined && !shown && quiet > 0.4 && !(w.speed > 0.2)) shown = { back: v.yaw, t: 0 };
+  if (shown) {
+    const over = w.show === undefined;
+    if (over) shown.t += dt;
+    if (quiet < 0.2 || (w.speed || 0) > 0.4 || inside || shown.t > 2.5)
+      shown = shown.t > 2.5 || over ? null : { ...shown, off: true };
+    if (shown && !shown.off) v.yaw = turn(v.yaw + cl(turn((over ? shown.back : w.show) - v.yaw) * 2.6, -1.5, 1.5) * dt);
   }
   facing += ((w.face && !inside ? 1 : 0) - facing) * ease(fresh ? 1e9 : 3, dt);
   if (facing < 0.01) facing = 0;
@@ -305,7 +330,45 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       py = level + (w.up || 0),
       pz = z + rz * side,
       lift = clear(x + rx * side, level, z + rz * side, px, py + 0.2, pz, 0.05) < 1 ? 0 : 1, // a low roof: do not rise into it
-      top = level + (w.up || 0) * lift * (1 - 1.6 * facing); // lower in a talk, or it looks down on both
+      low = level + (w.up || 0) * lift * (1 - 1.6 * facing); // lower in a talk, or it looks down on both
+    // On foot between parked cars, with a stall or a shelf behind: rather over that than right up to the hair. Not under a roof, not for a wall
+    if (!chase && (fresh || (peep += dt) > 0.12)) {
+      peep = 0;
+      const least = Math.min(reach, 1.2),
+        dir = ROUND.map((a) => [Math.sin(yaw + a) * c, Math.cos(yaw + a) * c]),
+        // from the boom's foot back to the lens, with more room than it needs later on (see snugly), and from there a free look at the head
+        far = (up, d, [s, k]) => clear(px, low + up, pz, px - s * d, low + up - fy * d, pz + k * d, 0.24) === 1,
+        seen = (up, d, [s, k]) => ray(x, level + 0.15, z, px - s * d, low + up - fy * d, pz + k * d) === 1,
+        good = (up, d, all) => all.every((q) => seen(up, d, q) && far(up, d + 0.3, q)),
+        space = (q) => clear(px, low, pz, px - q[0] * 2.5, low - fy * 2.5, pz + q[1] * 2.5, 0.24) * 2.5,
+        tight = (q) =>
+          perch ? !good(0, reach, [q]) : space(q) < 1.5 || (q === dir[0] && !seen(0, reach, q) && space(q) === 2.5),
+        shut = facing || w.rise ? [] : dir.filter(tight);
+      perch = 0;
+      nearer = 9;
+      if (shut.length) {
+        // rather lower and nearer than high up and looking down
+        const find = (all, ds) => {
+          let best = null,
+            cost = 9;
+          for (const up of PERCH)
+            for (const d of ds) {
+              const much = up + (reach - d) * 0.5;
+              if (much < cost && good(up, d, all) && clear(px, low, pz, px, low + up + 0.25, pz, LENS) === 1)
+                ((cost = much), (best = [up, d]));
+            }
+          return best;
+        };
+        // for what is only beside it, it rises but comes no closer
+        const all = [reach, (reach + least) / 2, least],
+          best = shut[0] !== dir[0] ? find(shut, [reach]) : (find(shut, all) ?? (shut.length > 1 ? find([dir[0]], all) : null));
+        if (best) [perch, nearer] = best;
+      }
+    }
+    if (chase) ((perch = 0), (nearer = 9));
+    perched += (perch - perched) * ease(fresh ? 1e9 : perch > perched ? 6 : 1.6, dt);
+    if (perched < 0.005) perched = 0;
+    const top = low + perched;
     if (chase) {
       // a van or a bus close behind, in the queue at the lights: rather over it than forward on to the player's own roof
       const l = reach + 2.4,
@@ -335,6 +398,7 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
         // (between two walls close by it is near enough already)
         soon = Math.min(soon, reach + (Math.max(0.9, d * k - 0.3) - reach) * much * (1 - 0.85 * snug));
       }
+    soon = Math.min(soon, nearer);
     if (!chase) soon = Math.min(soon, ledge(px, top, pz, fx, fy, fz, reach, level));
     // in at once, out again without haste
     if (room < arm) arm = room + Math.min(0.25, (arm - room) * Math.exp(-dt * 26));
@@ -395,7 +459,9 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
           Math.max(0.2, (x - v.x) * Math.sin(yaw) - (z - v.z) * Math.cos(yaw)),
         ),
         most = head + v.fov * (Math.PI / 360) * (w.rise ? 0.3 : 0.62); // (a body on the ground nearer to the middle)
-      const low = Math.max(0, v.rx - most) * cl((0.45 - pitch) / 0.3, 0, 1);
+      // (and where the head is out of the picture however far it bends, it looks ahead and not at the bare floor)
+      const bend = Math.max(0, v.rx - most),
+        low = bend * cl((0.45 - pitch) / 0.3, 0, 1) * (w.rise ? 1 : cl((0.75 - bend) / 0.3, 0, 1));
       dip += (low - dip) * ease(fresh ? 1e9 : low > dip ? 14 : 6, dt);
       v.rx -= dip;
       // with the back to a wall that would be the floor before one's feet: rather the room over the shoulder, and less of the head
@@ -429,6 +495,6 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
   }
   return v;
 }
-export const inner = () => ({ arm, over, side, snug, hand, bridge }); // for the tools
+export const inner = () => ({ arm, over, side, snug, hand, bridge, perched }); // for the tools
 // a sudden turn of what carries the view, or a jump of the frame of the scene
 export const shift = (dx, dz) => ((view.x += dx), (view.z += dz), (view.at[0] += dx), (view.at[2] += dz));

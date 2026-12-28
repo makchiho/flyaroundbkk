@@ -132,7 +132,8 @@ export function auto(id, o = {}) {
           }
           // walls: the robot is not clever; after a while it is lifted on
           const q = [me.E, me.N];
-          if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.3 * dt && (d > 3 || (m?.y > me.y + 3 && d < 3))) stuck += r.t > 1 ? dt : 0;
+          if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.3 * dt && (d > 3 || (m?.y > me.y + 3 && d < 3)))
+            stuck += r.t > 1 ? dt : 0;
           else stuck = Math.max(0, stuck - dt);
           if (play.mode === 'drive' && clear(me) < 5)
             stuck = (queue += dt) < 20 ? Math.min(stuck, 3) : stuck; // in a queue one waits
@@ -153,7 +154,7 @@ export function auto(id, o = {}) {
             const p = on
               ? on
               : play.mode === 'fly' || play.mode === 'wing' || s.do === 'find'
-                ? { E: K.E, N: K.N }
+                ? { E: K.E - (play.mode === 'drive' ? K.r * 0.8 : 0), N: K.N } // alongside, not into it
                 : r.W.at(s.to ?? s.from ?? s.at ?? { E: K.E, N: K.N });
             if (AUTO.why) log.push('  ' + JSON.stringify(AUTO.why));
             log.push(

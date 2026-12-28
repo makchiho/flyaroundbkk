@@ -531,7 +531,7 @@ export const DO = {
   },
   ride: {
     start(run, s, m) {
-      run.W.vehicle(s.as ?? s.kind, s.kind, s.at);
+      run.W.vehicle(s.as ?? s.kind, s.kind, s.at, !!s.way);
     },
     step(run, s, m) {
       const { W } = run,
@@ -540,13 +540,14 @@ export const DO = {
       m.p = 1 - d / (farther(m, d) || 1);
       if (W.me.ride && fits(s.kind, W.me.ride)) return true;
       run.mark(p, 'ride', 3, s.at, undefined, [RIDES[s.kind].th, RIDES[s.kind].en]);
-      run.ui.route = { E: p.E, N: p.N, by: 'foot' };
-      run.ui.goal = s.goal ?? [`ขึ้น${RIDES[s.kind].th}`, `Get into the ${RIDES[s.kind].en}`];
+      if (s.way && !m.way) W.path([s.way, s.at], null, (way) => (m.way = way)); // as in go
+      run.ui.route = { E: p.E, N: p.N, by: 'foot', line: m.way };
+      run.ui.goal = s.goal ?? [`ขึ้น${RIDES[s.kind].th}`, `Get ${RIDES[s.kind].astride ? 'on' : 'into'} the ${RIDES[s.kind].en}`];
     },
   },
   off: {
     step(run, s) {
-      run.ui.goal = s.goal ?? ['ลงจากรถ', 'Get out'];
+      run.ui.goal = s.goal ?? ['ลงจากรถ', RIDES[run.W.me.ride?.name ?? run.W.me.ride?.id]?.astride ? 'Get off' : 'Get out'];
       return !run.W.me.ride;
     },
   },

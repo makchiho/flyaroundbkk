@@ -11,29 +11,46 @@ export default [
     ],
     at: 'banphe-pier',
     who: 'pi',
-    minutes: 9,
+    minutes: 5,
     items: ['rayong'],
     gives: { baht: 550, stamp: 'koh-samet' },
+    nap: { play: 8, sleep: 9 },
     steps: [
-      say(
-        ['tonkhao', 'ปี่หนึ่งเลา ป้ายเขียนว่า "ฝากคืนน้าปี่ เกาะเสม็ด ขอโทษด้วย"', 'One flute. Label: “For Na Pi, Koh Samet. So sorry.”'],
+      scene(
+        { at: 'banphe-pier', hour: 16, sky: 'clear', you: [0, 0, 0, 'read'], shots: { 0: ['spot', [-1.7, -3.4, 1.5], [0.6, 12, 1.7], 50, 0.4], 1: ['spot', [1.6, 2.6, 1.5], [-0.3, 0, 1.35], 44, 0.2] } }, // prettier-ignore
+        ['tonkhao', 'ปี่หนึ่งเลา ป้ายเขียนว่า "ฝากคืนน้าปี่ เกาะเสม็ด ขอโทษด้วย"', 'One flute. Label: “For Na Pi, Koh Samet. Sorry.”'],
         ['tonkhao', 'ขอโทษเรื่องอะไรไม่บอก น่าสงสัย', 'It doesn’t say what for. Suspicious.'],
       ),
-      ride('speedboat', 'banphe-water', { as: 'sametboat' }),
-      leap('samet-out', { by: 'speedboat', hour: 16.4, title: ['กลางทาง', 'Halfway across', 'อ่าวระยอง / the bay of Rayong'] }),
-      go('samet-water', { by: 'speedboat', r: 40, goal: ['ข้ามไปเกาะเสม็ด', 'Across to Koh Samet'], music: 'sea', hour: 16.6, talk: [['radio', 'ถึงเรือที่กำลังข้ามไปเสม็ด คลื่นลูกที่เจ็ดใหญ่กว่าเพื่อน', 'To the boat crossing to Samet: every seventh wave is the big one.', { at: 0.3 }]] }), // prettier-ignore
-      off(),
-      meet('pi', 'samet-beach', ['พบน้าปี่บนหาด', 'Find Na Pi on the beach'], [
+      ride('speedboat', 'banphe-water', { as: 'sametboat', way: 'banphe-pier' }),
+      leap('samet-out', {
+        by: 'speedboat',
+        hour: 16.3,
+        title: ['ยี่สิบนาทีต่อมา', 'Twenty minutes later', 'หัวเกาะเสม็ด / the north cape of Samet'],
+      }),
+      go('samet-cape', { by: 'speedboat', r: 90, goal: ['อ้อมแหลมไป', 'Round the cape'], music: 'sea' }),
+      go('samet-bay', { by: 'speedboat', r: 90, goal: ['เข้าอ่าวฝั่งตะวันออก', 'Into the bay on the east side'], music: 'sea' }),
+      go('samet-water', { by: 'speedboat', r: 20, stop: true, goal: ['ไปที่โขดหินพระอภัย', 'To the rocks where the prince sits'], music: 'sea', talk: [
+        [['radio', 'ถึงเรือที่กำลังข้ามไปเสม็ด คลื่นลูกที่เจ็ดใหญ่กว่าเพื่อน', 'To the boat crossing to Samet: every seventh wave is the big one.', { at: 0.2 }]],
+      ] }), // prettier-ignore
+      off({ goal: ['ลงที่โขดหิน', 'Ashore at the rocks'] }),
+      meet('pi', 'samet-rocks', ['พบน้าปี่ที่โขดหิน', 'Find Na Pi by the rocks'], [
         ['pi', 'เพื่อนบ้านเอาไปซ่อน! ฉันรู้! สามปีที่เงียบ!', 'The neighbours hid it! I knew it! Three years of silence!', { act: 'take' }],
-        ['pi', 'ในเรื่องเขาเป่าแล้วยักษ์หลับทั้งกองทัพ', 'In the poem he plays and a whole army of giants falls asleep.'],
+        ['pi', 'ในเรื่องเขาเป่าแล้วยักษ์หลับทั้งกองทัพ', 'In the poem he plays and a whole army of giants falls asleep.', { act: 'point' }],
         ['pi', 'ฉันเป่า หมาหอน', 'I play and the dogs howl.', { mood: 'soft' }],
-      ]), // prettier-ignore
+        ['pi', 'ปากฉันแก่แล้ว เธอเป่าสิ ฉันบอกนิ้วให้', 'My lips are past it. You blow. I’ll call the notes.', { act: 'give' }],
+      ], { scene: { at: 'samet-rocks', hour: 17.2, you: [0, 0, -60], cast: { pi: [-1.15, 0.55, 118] }, shots: {
+        0: ['spot', [2.9, 2.4, 1.5], [-1.4, 0, 1.3], 44, 0.25], 1: ['spot', [3.4, 0.8, 1.2], [-5.6, 0.1, 2.5], 48, 0.4], 2: ['close', 'pi'], 3: ['spot', [1.5, -2.6, 1.6], [-0.7, 3, 1.0], 48, 0.3],
+      } } }), // prettier-ignore
       cook('flute', [
         [0, 'left', 'ต่ำ', 'Low'], [2, 'up', 'สูง', 'High'], [3, 'left', 'ต่ำ', 'Low'], [4, 'right', 'กลาง', 'Mid'], [6, 'left', 'ต่ำ', 'Low'], [7, 'right', 'กลาง', 'Mid'], [8, 'up', 'สูง', 'High'], [10, 'right', 'กลาง', 'Mid'], [12, 'use', 'ค้างไว้', 'And hold'],
-      ], { rounds: 2, bpm: 76, pass: 0.5, tune: 'flute', goal: ['ช่วยน้าปี่กดรูปี่', 'Work the finger-holes for him'] }), // prettier-ignore
-      say(
-        ['pi', '...ฟังสิ หมาเงียบ ...แล้วเพื่อนบ้านล่ะ', '...Listen. No dogs. ...And the neighbours?'],
+      ], { rounds: 2, bpm: 76, pass: 0.5, tune: 'flute', scene: { at: 'samet-rocks', you: [0, 0, 0], cast: { pi: [-1.25, -0.35, 70] } }, shots: {
+        0: ['spot', [2.6, 2.2, 1.35], [-0.9, 0, 1.45], 42, 0.2], 5: ['spot', [3.6, 0.5, 1.1], [-5.6, 0.1, 2.3], 46, 0.3], 9: ['spot', [1.3, -2.7, 1.75], [-0.2, 5, 0.7], 46, 0.3], 14: ['spot', [2.6, 2.2, 1.35], [-0.9, 0, 1.45], 42, 0.2],
+      }, goal: ['เป่าตามนิ้วน้าปี่', 'Play as Na Pi calls'] }), // prettier-ignore
+      scene(
+        { at: 'samet-rocks', you: [0, 0, 0], cast: { pi: [-1.25, -0.35, 40] }, shots: { 0: ['spot', [-0.6, 2.9, 1.25], [0.2, 7, 0.5], 46, 0.4], 1: ['spot', [2.4, 10.5, 1.1], [-1.2, 0, 1.6], 42, 0.5], 2: ['close', 'pi'] } }, // prettier-ignore
+        ['pi', '...ฟังสิ หมาเงียบ ...แล้วเพื่อนบ้านล่ะ', '...Listen. No dogs. ...And the neighbours?', { wait: 5 }],
         ['tonkhao', '(วิทยุ) หลับค่ะ ทั้งหาด หนูก็เกือบ', '(radio) Asleep. The whole beach. Me too, nearly.'],
+        ['pi', '(กระซิบ) งั้นพรุ่งนี้เอาใหม่', '(whispers) Same time tomorrow, then.', { mood: 'happy' }],
       ),
     ],
   }),
@@ -74,7 +91,7 @@ export default [
     about: ['หินจากเกาะหินงาม กับจดหมายขอโทษ ลายมือคุ้น ๆ', 'A stone from Koh Hin Ngam, and an apology in a hand we’ve seen before.'],
     at: 'lipe-pier',
     who: 'han',
-    minutes: 8,
+    minutes: 3,
     items: ['satun'],
     gives: { baht: 700, stamp: 'hin-ngam' },
     steps: [
@@ -93,19 +110,16 @@ export default [
       ], { scene: { hour: 8.4, sky: 'clear' } }), // prettier-ignore
       ride('longtail', 'lipe-water', { as: 'hanboat', with: 'han' }),
       leap('hinngam-out', { by: 'longtail', title: ['ครึ่งชั่วโมงต่อมา', 'Half an hour later', 'ทะเลอาดัง / the Adang sea'] }),
-      go('hinngam-water', { by: 'longtail', r: 30, goal: ['ไปเกาะหินงาม', 'Out to Koh Hin Ngam'], stop: true, music: 'sea', talk: [
+      go('hinngam-water', { by: 'longtail', r: 14, goal: ['ไปเกาะหินงาม', 'Out to Koh Hin Ngam'], stop: true, music: 'sea', talk: [
         [['han', 'คนอูรักลาโว้ยดูกระแสน้ำจากสี ตรงเขียวอ่อนอย่าไป', 'We Urak Lawoi read the current by its colour. Keep off the pale green.', { at: 0.15 }]],
         [['han', 'ปู่ไม่มีคำว่าเป็นเจ้าของทะเล มีแต่คำว่ารู้จัก', 'Grandfather had no word for owning a sea. Only for knowing one.', { at: 0.6 }]],
       ] }), // prettier-ignore
       off({ goal: ['ลงหาดหิน', 'Onto the stones'] }),
-      hold(3, {
-        at: 'hinngam-beach',
-        r: 25,
-        still: true,
-        goal: ['วางหินคืนที่เดิม', 'Put the stone back'],
-        bar: ['วางลง', 'Setting down'],
-      }),
-      say(
+      hold(3, { at: 'hinngam-beach', r: 4, still: true, goal: ['วางหินคืนที่เดิม', 'Put the stone back'], bar: ['วางลง', 'Setting down'] }), // prettier-ignore
+      scene(
+        { at: 'hinngam-beach', you: [0, 0, 10, 'kneel'], cast: { han: [1.15, -0.55, -25] }, shots: {
+          0: ['spot', [-1.9, -2.3, 1.35], [0.4, 2.2, 0.45], 50, 0.3], 1: ['spot', [-1.9, 4.6, 1.0], [0.6, -2, 1.5], 48, 0.4], 2: ['close', 'han'], 3: ['spot', [5.5, 5.5, 2.4], [-1.5, -3, 1.6], 50, 0.8],
+        } }, // prettier-ignore
         [
           'han',
           '(คลื่นถอยลงไป หินทั้งหาดส่งเสียงกริ๊ง)',
@@ -114,6 +128,7 @@ export default [
         ],
         ['tonkhao', '(วิทยุ) เมื่อกี้มีคนโทรมา บอกว่ามือถือเปิดติดแล้ว', '(radio) A woman just rang. Her phone’s come back on.'],
         ['han', '...บังเอิญครับ', '...Coincidence.', { wait: 2 }],
+        ['han', '(ไหว้ทะเลเบา ๆ)', '(a small wai, to the sea)', { act: 'wai', wait: 2.4 }],
       ),
     ],
   }),
@@ -232,21 +247,31 @@ export default [
     ],
     at: 'narathat-beach',
     who: 'wau',
-    minutes: 3,
+    minutes: 2,
     items: ['narathiwat'],
     gives: { baht: 600, stamp: 'moon-kite' },
+    kite: { step: 1, end: 'narathat-end', from: [147015.3, -806498.5], look: 188, ahead: 104 },
     steps: [
       meet('wau', 'narathat-beach', ['คืนว่าวให้แบวาวที่หาดนราทัศน์', 'Return the kite to Bae Wau on the beach'], [
         ['wau', 'วันที่สายขาด ผมบอกหลานว่าไม่เป็นไร มันไปเที่ยว', 'The day it broke I told my grandson: it’s all right, it’s gone travelling.'],
         ['wau', 'เขาถามทุกเย็นว่ากลับหรือยัง', 'Every evening he asks if it’s back.', { mood: 'soft' }],
         ['wau', 'ว่าววงเดือนมันร้องได้นะ มีคันธนูอยู่บนหลัง', 'A moon kite sings, you know. There’s a bow on its back.', { act: 'open' }],
         ['wau', 'ลมมาแล้ว ช่วยวิ่งที เข่าผมส่งเข้าอู่', 'Here’s the wind. Run for me. My knees are in the shop.', { act: 'give' }],
-      ], { scene: { hour: 17.1, sky: 'clear' } }), // prettier-ignore
-      go('narathat-end', { by: 'foot', r: 6, time: 160, goal: ['วิ่ง! ให้ว่าวขึ้น!', 'Run! Get it up!'], music: 'kite', talk: [['wau', 'อย่ามองข้างหลัง! ฟังเอา!', 'Don’t look round! Listen!', { at: 0.2 }]] }), // prettier-ignore
-      photo('narathat-sky', { from: 'narathat-end', r: 30, hour: 17.9, goal: ['มองขึ้นไป', 'Look up'], music: 'wonder' }),
-      say(
+      ], { scene: { hour: 17.1, sky: 'clear', at: 'narathat-beach', you: [1.15, 0, -70], cast: { wau: [-1.05, 0.35, 85] }, shots: {
+        0: ['spot', [0.15, -3.5, 2.15], [0, 1, 1.35], 52, 0.3], 1: ['close', 'wau'], 2: ['spot', [0.9, -1.7, 1.5], [-0.35, 2, 1.35], 48, 0.25], 3: ['close', 'wau'],
+      } } }), // prettier-ignore
+      go('narathat-end', { by: 'foot', r: 6, time: 80, goal: ['วิ่ง! ให้ว่าวขึ้น!', 'Run! Get it up!'], music: 'kite', talk: [
+        [['wau', 'อย่ามองข้างหลัง! ฟังเอา!', 'Don’t look round! Listen!', { at: 0.12 }]],
+        [['wau', 'ข้ามหัวเธอแล้ว! ทีนี้มันจูงเธอ!', 'It’s over your head! Now it’s pulling YOU!', { at: 0.6, cue: 'kite' }]],
+      ] }), // prettier-ignore
+      scene(
+        { at: 'narathat-end', hour: 17.8, you: [0, 0, 0], cast: { wauson: [0.95, 0.35, -8], wau: [-1.25, -0.25, 10] }, shots: {
+          0: ['spot', [1.5, -5.6, 0.75], [0.3, 8, 3.2], 52, 0.5], 1: ['spot', [-0.5, 2.6, 1.0], [0.8, 0.3, 1.15], 42, 0.15], 2: ['spot', [2.6, 3.4, 1.5], [-0.5, 0, 1.3], 46, 0.3], 3: ['spot', [-2.4, -7.5, 0.7], [1, 8, 4.2], 54, 0.8],
+        } }, // prettier-ignore
         ['wau', '(เสียงคันธนูครางอยู่บนฟ้า)', '(high up, the bow begins to hum)', { wait: 3, cue: 'kite' }],
-        ['wau', 'หลานวิ่งมาแล้ว ...บอกเขานะว่ามันกลับมาเอง', 'Here he comes. ...Tell him it found its own way home.'],
+        ['wauson', 'ปู่! มันกลับมาแล้ว!', 'Grandpa! It’s come back!', { act: 'point', mood: 'happy' }],
+        ['wau', 'ปู่บอกแล้ว มันแค่ไปเที่ยว', 'I told you. It only went travelling.', { mood: 'soft' }],
+        ['wauson', '...แล้วเราไปเที่ยวบ้างได้ไหม', '...Can we go travelling too?', { mood: 'soft' }],
       ),
     ],
   }),

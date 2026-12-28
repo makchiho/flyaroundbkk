@@ -28,7 +28,7 @@ function leaves(g, ink, w, h, ajar, slats = true) {
       g.box(c, 0, 0, l, h, 0.035);
       if (!g.close) return;
       const n = slats ? max(4, round(h / 0.15)) : 3;
-      for (const q of [-1, 1]) for (let i = 0; i < n; i++) g.box(c, 0.05 + (i * (h - 0.1)) / n, q * 0.024, l - 0.12, slats ? 0.05 : (h - 0.34) / n, 0.02, { no: 'z' }); // prettier-ignore
+      for (const q of [-1, 1]) for (let i = 0; i < n; i++) g.box(c, 0.05 + (i * (h - 0.1)) / n, q * 0.024, l - 0.12, slats ? 0.05 : (h - 0.34) / n, 0.02, { no: slats ? 'zxX' : 'z' }); // prettier-ignore
     });
 }
 /** the dark behind a window, and a lamp in some */
@@ -59,7 +59,7 @@ function room(g, w, d, h, trade, r) {
         const z = -d * 0.18 - (i + 0.5) * ((d * 0.7) / n), y = 0.435 + k * 0.52; // prettier-ignore
         if (trade === 'cloth') g.ink('cloth', pick()).box(w / 2 - 0.24, y, z, 0.32, 0.1 + 0.24 * r(), 0.28);
         else if (g.close)
-          g.ink('glaze', pick()).at(w / 2 - 0.24, y, z, 0, 1, (g) => g.round([[0.06, 0], [0.1, 0.09], [0.09, 0.2], [0.045, 0.25], [0.06, 0.29]], 7, { lid: true })); // prettier-ignore
+          g.ink('glaze', pick()).at(w / 2 - 0.24, y, z, 0, 1, (g) => g.round([[0.06, 0], [0.1, 0.09], [0.09, 0.2], [0.045, 0.25], [0.06, 0.29]].slice(0, g.thrift ? 4 : 5), g.thrift ? 3.6 : 6, { lid: true })); // prettier-ignore
         else g.ink('glaze', pick()).box(w / 2 - 0.24, y, z, 0.17, 0.26, 0.17);
       }
     }
@@ -176,8 +176,8 @@ export function house(
         const shut = !open || (n > 2 && i === (seed % 2 ? 0 : n - 1));
         if (shut) {
           behind(g, dw, dh, false, -0.05);
-          for (let k = 0; k < 4; k++) g.at((k - 1.5) * (dw / 4), 0, (k % 2) * 0.014, 0, 1, (g) => { doors().box(0, 0, 0, dw / 4 - 0.012, dh, 0.045); if (g.fine) { g.box(0, 0.16, 0.03, dw / 4 - 0.14, 0.75, 0.02); for (let j = 0; j < (g.close ? 9 : 4); j++) g.box(0, 1.08 + (j * 1.25) / (g.close ? 9 : 4), 0.028, dw / 4 - 0.14, g.close ? 0.07 : 0.16, 0.02); } }); // prettier-ignore
-        } else for (const s of [-1, 1]) for (const k of [0, 1]) g.at(s * (dw / 2 - 0.05 - k * 0.06), 0, 0.2 + k * 0.012, s * (82 - k * 5), 1, (g) => { doors().box((-s * dw) / 8, 0, 0, dw / 4, dh, 0.04); if (g.close) for (const q of [-1, 1]) for (let j = 0; j < 9; j++) g.box((-s * dw) / 8, 1.08 + j * 0.14, q * 0.028, dw / 4 - 0.14, 0.07, 0.02); }); // prettier-ignore
+          for (let k = 0; k < 4; k++) g.at((k - 1.5) * (dw / 4), 0, (k % 2) * 0.014, 0, 1, (g) => { doors().box(0, 0, 0, dw / 4 - 0.012, dh, 0.045); if (g.fine) { g.box(0, 0.16, 0.03, dw / 4 - 0.14, 0.75, 0.02); for (let j = 0; j < (g.close ? 9 : 4); j++) g.box(0, 1.08 + (j * 1.25) / (g.close ? 9 : 4), 0.028, dw / 4 - 0.14, g.close ? 0.07 : 0.16, 0.02, { no: 'zxX' }); } }); // prettier-ignore
+        } else for (const s of [-1, 1]) for (const k of [0, 1]) g.at(s * (dw / 2 - 0.05 - k * 0.06), 0, 0.2 + k * 0.012, s * (82 - k * 5), 1, (g) => { doors().box((-s * dw) / 8, 0, 0, dw / 4, dh, 0.04); if (g.close) for (const q of [-1, 1]) for (let j = 0; j < 9; j++) g.box((-s * dw) / 8, 1.08 + j * 0.14, q * 0.028, dw / 4 - 0.14, 0.07, 0.02, { no: 'xX' }); }); // prettier-ignore
         // over the doors: a fan with coloured glass in the arch, else a grille of slats
         edge().box(0, dh, 0, dw, 0.09, 0.09);
         if (arched) {
@@ -230,7 +230,7 @@ function timber(g, { kind, w, d, y1, H, kindOf, teak, edge, doors, skin, wall, r
       edge().box(x, y1, out - 0.08, 0.13, top - y1, 0.13);
       if (g.fine) g.box(x, y1 + 0.94, out - 0.08, 0.18, 0.08, 0.18).box(x, top - 0.78, out - 0.08, 0.18, 0.07, 0.18);
       // under it struts on the front of the house; on the street itself nothing stands
-      if (g.fine) teak('teak', { age: 0.5 }).tube([[x, y1 - 1.25, 0.12, 0.05], [x, y1 - 0.75, out * 0.42, 0.055], [x, y1 - 0.16, out - 0.15, 0.05]], 5, { smooth: 3 }); // prettier-ignore
+      if (g.fine) teak('teak', { age: 0.5 }).tube([[x, y1 - 1.25, 0.12, 0.05], [x, y1 - 0.75, out * 0.42, 0.055], [x, y1 - 0.16, out - 0.15, 0.05]], g.thrift ? 4 : 5, { smooth: g.thrift ? 1.4 : 3 }); // prettier-ignore
     }
     edge().box(0, top, out - 0.08, w, 0.14, 0.12);
     for (let i = 0; i < m; i++) {

@@ -418,7 +418,7 @@ export const scooter = (m, r = () => 0.4) => {
             b = ((i + 1) / n) * 6.2832,
             P = (t, q, z) => [Math.cos(t) * q, Math.sin(t) * q, z];
           m.quad(P(a, ra, w), P(b, ra, w), P(b, rb, w * 0.8), P(a, rb, w * 0.8)).quad(P(b, ra, -w), P(a, ra, -w), P(a, rb, -w * 0.8), P(b, rb, -w * 0.8)); // prettier-ignore
-          m.quad(P(a, ra, -w), P(b, ra, -w), P(b, ra, w), P(a, ra, w));
+          if (ra > 0.25) m.quad(P(a, ra, -w), P(b, ra, -w), P(b, ra, w), P(a, ra, w)); // the rim lies in the tyre
         }
       }
       m.ink(0x8d9093, steel).rod([0, 0, -0.06], [0, 0, 0.06], 0.045, 6);
@@ -475,9 +475,10 @@ export const gas = (m, c = 0x2f7a4f) =>
   m.ink(c, plain, 0, 90).lathe([[0.15, 0], [0.17, 0.06], [0.17, 0.5], [0.1, 0.62], [0.04, 0.64], [0.1, 0.66], [0.1, 0.76]], 9); // prettier-ignore
 export const sack = (m, c = 0xd9d2bd) =>
   m.ink(c, cloth, 40, 0).block(0, 0, 0, 0.52, 0.2, 0.38).ink(c, cloth, 40, 0).block(0.02, 0.2, 0.01, 0.42, 0.05, 0.3).solid(-0.26, 0.26, -0.19, 0.19, 0, 0.23);
-export const carton = (m, l = 0.45, h = 0.36, w = 0.36, r = 0.5) => {
+// under: another stands on it, and its tape is not seen
+export const carton = (m, l = 0.45, h = 0.36, w = 0.36, r = 0.5, under = false) => {
   m.ink(pick([0xa67c4e, 0x94693d, 0xb58a5a], r), plain, 0, 20).block(0, 0, 0, l, h, w);
-  return m.ink(0xc9b06a, plain, 0, 120).box(-l / 2, l / 2, h, h + 0.002, -0.03, 0.03, 'dlrbf');
+  return under ? m : m.ink(0xc9b06a, plain, 0, 120).box(-l / 2, l / 2, h, h + 0.002, -0.03, 0.03, 'dlrbf');
 };
 // crate of bottles
 export const crate = (m, c = 0xb3261c, col = 5) => {
@@ -569,7 +570,7 @@ export const cartonPile = (m, r) => {
   let y = 0;
   for (let i = 0; i < 2 + r(1) * 3; i++) {
     const h = 0.26 + r(i + 5) * 0.16;
-    m.put((r(i + 9) - 0.5) * 0.08, y, 0, (r(i + 12) - 0.5) * 0.3, (m) => carton(m, 0.42 + r(i + 15) * 0.12, h, 0.36, r(i + 18)));
+    m.put((r(i + 9) - 0.5) * 0.08, y, 0, (r(i + 12) - 0.5) * 0.3, (m) => carton(m, 0.42 + r(i + 15) * 0.12, h, 0.36, r(i + 18), i + 1 < 2 + r(1) * 3));
     y += h;
   }
   return m.solid(-0.27, 0.27, -0.2, 0.2, 0, y);

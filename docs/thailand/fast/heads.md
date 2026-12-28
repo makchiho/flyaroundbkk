@@ -1,0 +1,95 @@
+# Fast: the detailed people near the player
+
+js/th/folk/close.js, the mesh `close 0` to `close 3`: what it sends to the graphics card while one drives by.
+
+## Which of the two it was: the tables, not the bodies
+
+Two tables hold where every bone is, in this picture and in the last one. Both were sent whole in every picture as soon as one person was near: 0.151 MB on the phone (12 places), 0.327 MB on the
+computer (26). Whole bodies written into the buffer were a tenth of that.
+
+The 2 GB in 48 s that started this are a slip of the counting: three.js hands the whole array to `bufferSubData` and says beside it which piece is meant; `tools/dev/houses/towns.cjs` added up the
+whole array (25.4 MB on the computer, 11.9 on the phone) each time. 2033 MB were 80 bodies, really about 50 MB. The tables were not in that number: they are pictures, sent by `texSubImage2D`.
+Other lines of that list that are written piece by piece are too high in the same way.
+
+## Before and after
+
+48 s at 60 km/h, set down along the road at each picture, one run each, not packed. MB in all. "Loads": bodies written into the buffer. Hat Yai: the street of `towns.cjs`, 10:00; Bangkok: Rama I to
+Asok, 18:00.
+
+| | tables before | after | bodies before | after | loads before | after | tables and bodies, middle picture | after |
+|---|---|---|---|---|---|---|---|---|
+| Hat Yai, phone | 151.8 | 1.3 | 23.6 * | 15.0 * | 21 | 5 | 0 | 0 |
+| Bangkok, phone | 185.0 | 6.2 | 20.1 | 21.7 * | 38 | 15 | 0.151 | 0 |
+| Hat Yai, computer | 483.9 | 16.5 | 28.2 | 14.9 | 53 | 27 | 0.327 | 0.013 |
+| Bangkok, computer | 530.4 | 15.0 | 52.0 | 24.5 | 98 | 46 | 0.327 | 0.006 |
+
+\* 12 MB of these are the buffer itself, made when somebody is near for the first time; in the others that was before the 48 s began.
+
+The slowest hundredth was then still a body being written, 0.5 MB on the computer (0.9 before): see the next part. At 25 km/h in Hat Yai, phone: tables 145.3 before, 34.5 after, though more than three times as many people were near in the
+second run (other people came along: bodies 18.0 and 31.4 MB, loads 11 and 35). Bodies are not cheaper there.
+
+## What was done
+
+- The two tables take turns: what was this picture's is the last one's next time, and the card has it already.
+- Only rows of those who are there are sent, neighbours in one call (`send()`). By hand, because `copyTextureToTexture()` asks the card five times for its state.
+- A place remembers whose shape lies in it (`key`). Whoever comes back, or has the same shape, finds it there; a new body goes to the place that has been empty longest.
+- Whoever is out of the picture within a second is not dressed (`brief()`), nor made finer: the crowd's figure does, as it did while the tailor was busy. Only for those who go by faster than 8 m/s,
+  as seen from the eye; whoever rides along is not meant, and on foot nothing changes. A newcomer waits one picture until their speed is known.
+
+## A body in pieces
+
+A new body goes into an empty place piece by piece, 4000 corners (0.24 MB) and 12000 numbers of its triangles (0.05 MB) a picture: a coarse one takes up to four pictures, the finer one up to eleven.
+Until it is whole the crowd's figure stands there, as it does while the tailor is busy; then it fades in as before. Still pictures get it at once. Bangkok, 60 km/h, 48 s, one run each, tables and bodies together, MB:
+
+| | slowest hundredth before | after | heaviest picture before | after |
+|---|---|---|---|---|
+| computer | 0.566 | 0.288 | 1.091 | 0.313 |
+| phone | 0.013 | 0.155 | 12.079 * | 0.307 |
+
+\* the buffer itself, made in one go when somebody is near for the first time (12 MB on the phone, 25 on the computer). That is still so: in the other run it was before the 48 s began. On the phone the slowest
+hundredth is higher because a body now takes several pictures, and because 15 came instead of 10. Making bodies ready at twice the distance was not tried: the pieces were enough.
+`card.cjs` again: 1211 rows and 1170 of the picture before, none wrong; `tools/test/folkclose.mjs` compares every corner and triangle written with the shape.
+
+## The same looks
+
+- `tools/dev/heads/card.cjs`: people come and go for 400 pictures, and after each both tables are read back from the card: 1547 rows, and 1499 rows of the picture before, none wrong. The same for the old version.
+- `tools/dev/heads/pair.cjs`: eight people in both versions, moving, still, near, by day and by night. Not the same to the dot, but neither is the old version against itself (hands are held a
+  little differently each time). Dots that differ by more than 8 of 255 in the first run, old against new / old against old: day 1148 / 160, 599 / 643, 1763 / 1126; night 318 / 336, 335 / 345, 441 / 545.
+  The first stood out, so moving by day was taken twice more: old against old 334 to 2786, old against new 328 to 2550. That is chance, not the change.
+- What does change by intent: at speed fewer passers-by turn into the finer figure for their last second (on average 1.1 people before and 0.4 after on the phone in Bangkok, 2.5 and 1.0 on the computer).
+
+Not tried: a real graphics card, the packed page.
+
+## The crowd's own step, Yaowarat at 19:00 on foot
+
+Milliseconds of JavaScript a picture, `tools/dev/heads/crowd.cjs`, 40 s, not packed, this machine's processor. "All" is `update()` of js/mod/people.js; "awake" the part of it in js/th/folk/ (16 people on the phone,
+28 to 30 on the computer); "bodies" the part of that in close.js.
+
+| | all: middle | hundredth | worst | awake: middle | hundredth | bodies: middle | hundredth |
+|---|---|---|---|---|---|---|---|
+| phone, four runs | 1.2, 1.2, 1.1, 1.2 | 3.4, 6.3, 6.3, 4.7 | 5.9, 11.9, 39.6, 9.8 | 1.0, 1.0, 1.0, 1.0 | 2.8, 3.3, 3.3, 3.0 | 0.1, 0, 0, 0 | 0.5, 0.2, 0.3, 0.6 |
+| computer, two runs | 2.4, 2.4 | 15.3, 18.2 | 23.4, 20.7 | 1.6, 1.7 | 11.0, 10.2 | 0.1, 0.1 | 1.2, 3.9 |
+
+The computer's hundredth is worth little: with its full reach the page made only six pictures a second here, 261 and 282 in all, so a hundredth is two or three of them, and it got 20 m along. The walker also got
+stuck in one phone run (4 m; 135, 116 and 67 m in the others).
+
+Where it goes (runs with `--names`, which cost time themselves; mean ms a picture, with all that is called):
+
+| | phone | computer |
+|---|---|---|
+| all | 1.07 | 3.97 |
+| moving the awake (stir.js), of it posing (pose.js `set`) | 0.43, 0.25 | 1.17, 0.64 |
+| what they are up to (mind.js) | 0.27 | 0.72 |
+| going through everybody of the streets (`around` in people.js) | under 0.05 | 0.69 |
+| looking for free ways (rounds.js `tidy`) | under 0.05 | 0.30 |
+| detailed bodies (close.js) | 0.07 | 0.26 |
+
+The phone is well within the 4 ms for the whole page, but its worst pictures (10 to 40 ms) are not explained. On the computer `around` is the first to look at: it goes through every row of every street within reach, with a square root
+each, whenever the eye has gone 4 or 6 m or turned a little. The middle and reach of a row do not change until its round does and could be kept. Not done: js/mod/people.js has changes of `people` that are not pushed.
+
+## Tools
+
+    node tools/dev/heads/crowd.cjs CHECKOUT [phone|desk] [--names] [--slow 4]
+    node tools/dev/heads/sent.cjs CHECKOUT,CHECKOUT phone|desk [--from lon,lat --to lon,lat] [--kmh 60] [--hour 10]
+    node tools/dev/heads/card.cjs CHECKOUT
+    node tools/dev/heads/pair.cjs OUT CHECKOUT CHECKOUT

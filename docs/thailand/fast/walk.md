@@ -39,6 +39,33 @@ transit 0.35, rail 0.34. Walker and camera together are 0.02 ms in the test cour
 Yaowarat, old and new in turn, half a minute each: garbage 5.8, 5.9, 7.0 MB before, 4.5, 4.1 after; play/ 1.12, 1.28, 1.24 ms before, 0.96, 1.03 after; the whole page 9.3, 13.8, 12.8 ms before,
 10.7, 9.9 after: too unsteady to say more than "not slower".
 
+**The player's figure (28 December, second round).** In js/play/hero/: `mixed` (bones.js) mixes poses in place, `Frame.bend` (pose.js) writes into the arrays of the last time, `grip`
+(limbs.js) keeps the fingers it was asked for last. Old and new code side by side over 20,000 and 5,000 random poses: not one bit differs. Mixing 51 and 63 to 19 and 27 µs, bending with
+both hands 17 to 12 µs.
+
+| Yaowarat, Node, one run each | before | mixing | and bending, gripping |
+|---|---|---|---|
+| the figure (`pose`) | 0.44 ms | 0.31 | 0.28 |
+| all of play/ | 0.66 ms | 0.52 | 0.47 |
+
+What is left of the figure lies in some fifty small places, none above 0.02 ms.
+
+**The packed page**, `bench.cjs`, walk in Bangkok, a minute each, old (ac82081d5, before the speed work) and new (555cdd4cb) in turn, three pairs. The new one holds what all
+others did in the meantime too, traffic above all. Middle / slowest hundredth, ms:
+
+| | old | new |
+|---|---|---|
+| phone | 13.2 / 29.4, 13.7 / 32.4, 13.2 / 25.4 | 9.6 / 18.0, 11.0 / 23.3, 10.1 / 20.1 |
+| computer | 21.8 / 46.5, 17.3 / 34.8, 16.8 / 27.6 | 14.3 / 29.1, 15.4 / 31.6, 15.0 / 23.9 |
+
+Goal 4 / 10: far off. The profile of the phone page (12.5 ms with the profiler on): 5.7 are three.js drawing (300 calls; 1.8 of it uploads), traffic 1.5, animals 0.8, people 0.8,
+folk 0.65, play/ 0.64 and the camera 0.34, transit 0.35. Tasks over 50 ms: one or two a minute on the phone, none to nine on the computer.
+
+**Rays and triangles** (shapes.js, `Tri.misses`): a triangle the ray cannot meet is told by its box, before the root. 3 million random pairs with 39,863 hits: the same answers. On
+the bench's way 0.3 to 2.8 µs a ray before, 0.3 to 1.8 after; a picture's camera asks some dozens.
+
+Of `ground` in solid.js (0.25 ms) three quarters are the animals asking (`under`, js/th/animals/world.js, nearly all from `bird` in life.js).
+
 ## Tried and taken back
 
 - Solids only to 180 m instead of 300: half the memory and 1.4 ms less, but the milliseconds were animals that were no longer there: in the old city they settle only where solid.js knows the ground.
@@ -46,4 +73,4 @@ Yaowarat, old and new in turn, half a minute each: garbage 5.8, 5.9, 7.0 MB befo
 ## Left
 
 - The sources with their lists: about 10 MB + 12 MB in arrays in Siam (canal banks 4.6, water 1.6).
-- The player's figure, 0.5 ms a picture (`hero`).
+- The rest of the player's figure, about 0.3 ms: small arrays in motion.js, recorded.js and limbs.js.

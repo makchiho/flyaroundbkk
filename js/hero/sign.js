@@ -5,6 +5,7 @@ import { hooks } from '../hooks.js';
 import { home } from '../land/frame.js';
 import { COMMON } from '../glsl.js';
 import { WIN } from '../shade/common.js';
+import { Afield } from '../afield.js';
 import { SURFACE } from './surface.js';
 import { ROOMS } from './rooms.js';
 import { lights } from './pool.js';
@@ -858,7 +859,13 @@ export class Signs {
       g.instanceCount = rows.length;
       delete g._maxInstanceCount; // else three.js keeps the length of the first list and leaves out signs that arrive later
     };
-    if (this.rows.length) inst(this.g, this.rows, ['iA', 'iB', 'iU', 'iC', 'iE'], 20);
+    if (this.rows.length) {
+      this.g.dispose();
+      delete this.g._maxInstanceCount;
+      const across = (a, i) => Math.max(a[i + 4], a[i + 5]) * 1.5; // with its halo
+      this.list = new Afield(this.g, new Float32Array(this.rows.flat()), 20, ['iA', 'iB', 'iU', 'iC', 'iE'], across, true);
+      if (this.eye) this.list.update(this.eye); // no picture without them
+    }
     this.mesh.visible = this.rows.length > 0;
     if (this.pools.length) inst(this.lg, this.pools, ['iA', 'iC'], 8);
     if (this.points.length) {
@@ -878,6 +885,8 @@ export class Signs {
     const now = performance.now(),
       frame = now - (this.last ?? now);
     this.last = now;
+    this.eye = eye;
+    this.list?.update(eye);
     this.atlas.work(Q.landing || Q.blind ? 90 : Math.min(90, Math.max(6, frame / 6)));
     this.atlas.settle();
     const night = G.uNight.value > 0.02;

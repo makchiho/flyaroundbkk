@@ -363,3 +363,20 @@ export function update(eye, up = eye.y) {
   fill(eye, up);
   if (stats.tris + stats.shade > PLENTY * 1.05 && ease > 0.5) at.y = 1e6; // far too much: again with the next picture
 }
+/** What the lists hold now by kind: [[name, copies, triangles before the eye, those of the shadows], ...], the dearest first; for measuring */
+export function costs() {
+  const of = new Map(),
+    owner = (first) => kinds.find((k) => k.levels?.some((l) => first >= l.at && first < l.at + l.big * BIG + l.small * SMALL))?.name;
+  const names = new Map();
+  for (const [n, L] of lists.entries())
+    for (let i = 0; i < L.n; i++) {
+      const a = L.buf.array,
+        first = a[i * ROW + 14];
+      if (!names.has(first)) names.set(first, owner(first));
+      const q = of.get(names.get(first)) || [new Set(), 0, 0];
+      if (n < 2) q[0].add(a[i * ROW] + ' ' + a[i * ROW + 2]);
+      q[n < 2 ? 1 : 2] += L.size / 3;
+      of.set(names.get(first), q);
+    }
+  return [...of].map(([k, [c, t, s]]) => [k, c.size, t, s]).sort((a, b) => b[2] + b[3] - a[2] - a[3]);
+}

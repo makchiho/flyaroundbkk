@@ -70,6 +70,8 @@ async function pack(file, soon) {
     target: 'es2022',
     charset: 'utf8',
     logLevel: 'warning',
+    // an import() whose name is not written out in it would ask for a file that is not among the packed ones: tea could not be bought for that reason
+    logOverride: { 'unsupported-dynamic-import': 'error' },
     metafile: true,
     write: false,
     external: ['three'],
