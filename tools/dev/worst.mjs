@@ -129,6 +129,10 @@ async function look(name) {
         }
       }
   const boxes = P.parts.filter((p) => p.box && p.box.every(Number.isFinite) && p.near < 5000).map((p) => p.box);
+  // the rows of all copies lie in one array, twelve numbers each (js/th/kit/place.js, enter()): x y z, then turn and the three sizes
+  const rows = P.sheets.copy.a;
+  for (const c of P.sets)
+    c.a = Array.from({ length: c.n }, (_, i) => ((q) => ({ p: rows.slice(q, q + 3), big: max(rows[q + 4], rows[q + 5], rows[q + 6]) }))((c.first + i) * 12)); // prettier-ignore
   // a place may be made of copies alone: a market of stalls
   if (!boxes.length) for (const c of P.sets) for (const { p: [x, y, z] } of c.a) if (y > -40) boxes.push([x, y, z, x, y, z]); // prettier-ignore
   const X0 = min(...boxes.map((b) => b[0])),

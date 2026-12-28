@@ -35,7 +35,7 @@ export function* build(P) {
   stone(P);
   const [x, z] = SHAFT;
   const rock = yield* karst(P, 'rock', {
-    plan: CLIFF, h: 100, seed: 71, relief: HILL, notch: 2.4, lean: 0.06,
+    plan: CLIFF, h: 100, seed: 71, relief: HILL, notch: 2.4, lean: 0.06, foot: -5.2,
     cuts: [{ pts: TUNNEL, rough: 1.1 }, ...eaten(), { pts: [[x, 1, z, 15.5], [x + 1, 14, z + 3, 17.5], [x, 40, z + 8, 21], [x - 1, 80, z + 16, 28], [x - 2, 150, z + 26, 38]], rough: 1.6 }],
     fine: [[-84, -65, 14], [-50, -18, 20], [-14, -12, 12]],
   }); // prettier-ignore
