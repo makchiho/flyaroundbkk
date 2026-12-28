@@ -33,8 +33,8 @@ Read js/th/README.md first: it is the contract with everybody who models a place
 - `node tools/dev/kit/glsl.mjs [--win] [--skin]`: compiles the shaders with glslangValidator. Run it after every change to shade.js.
 - `tools/dev/kit/bench.mjs` keeps a viewer page open, so that a picture takes seconds; `light.mjs` lays out the materials of `js/th/stuff` by distance and light.
 - For speed: docs/thailand/fast/kit.md. `tools/dev/kit/census.mjs [--phone]` (triangles by shape), `same.mjs --was=OTHER/` (is every model the same as before, and both times), `coplanar.mjs` (two floors at one height).
-- Floors at one height that are left (coplanar.mjs, over 5 m2), all in files of places: Nakhon Pathom terraces (507 m2; lines 49 and 50: `LOW + 0.01`, `HIGH + 0.01`), Nong Waeng storeys (336 m2; the marble at `top + 0.01`, line 119), Chiang Khan promenade on its banks (150 m2), Ko Panyee lanes and school (68 m2), Mae Klong track (48 m2), Lampang Luang ways (29 m2), Sakae Krang promenade (25 m2), Big Buddha court (17 m2), That Phanom cloister (16 m2), Phimai red tower and hall (25 m2), Sam Yot platform (13 m2).
-- js/th/buffalo-wallow-suphan/index.js:45 inks with `clay`, which does not exist: its finest model is never made. tools/test/kit.mjs says so now. `'stucco'` with the same colour does it.
+- Floors at one height that are left (coplanar.mjs): small ones only; at Mae Klong the gravel rises over the sleepers on purpose, worn ways of js/th/lanna/wear.js cross one another.
+- Copies outside the picture are not drawn: `see()` in place.js, `insight.cjs` proves it in the game. Whoever moves a copy by other ways than `set(i, row)` must set `c.seen = null`.
 - `tools/dev/kit/`: also `reliefs.mjs` (reliefs as lit tiles), `cover.mjs`, `smith.mjs` (cost in the worker), `winding.mjs`, `flesh.mjs`.
 
 ## What has really been seen, and what never

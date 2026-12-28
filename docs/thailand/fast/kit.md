@@ -25,13 +25,29 @@ One run each, on a shared machine; the old and the new were timed in turn in the
 corner for corner** (`same.mjs`, before the next section was built). How: one list of numbers instead of an array for every triangle; whole numbers instead of texts as keys; the room for each
 circle kept from one circle to the next; a limb whose box is too far away to matter is not asked (exact, not a guess); the square root for lengths where nothing is decided by them.
 
+## Copies outside the picture are not drawn
+A row of copies was drawn whole as soon as one of them was in view (found by `gulf`). Now each list is put in order, those in the picture first, and the picture draws only these; shadows and mirrors draw
+the whole list as before. No shader changed, no call more, no list more (`see()` in js/th/kit/place.js). It is worked out for a view a little wider than the real one and only again when
+the eye has turned by 0.03 or gone 30 cm. `tools/dev/kit/insight.cjs` on an emulated phone draws the same moment with and without it, at the arrival, looking four ways (0, 90, 180, 270 degrees):
+
+| place | triangles of the place before, in thousands | after | points of the picture that differ |
+| --- | --- | --- | --- |
+| Mae Klong | 356, 309, 231, 219 | 227, 158, 160, 73 | none |
+| Amphawa | 72, 47, 67, 53 | 46, 22, 45, 16 | none |
+| Sukhothai, Mahathat | 113, 18, 13, 26 | 109, 9, 6, 10 | none |
+
+Its price: 0.14 ms a picture in Node while the eye turns all the time, next to nothing when it rests. tools/test/place.mjs turns a camera 60 times in every place and fails if a copy that could be in
+view is left out, or one is lost. A first margin of 0.12 (7 degrees) saved only 27,000 at Mae Klong instead of 129,000: a phone sees some 30 degrees.
+
 ## Floors that lay double
 Sixty-centimetre slabs were to be looked at in six places; at the Tiger Cave the floor of the pagoda changed from tiles to marble with every step. The lid of a plinth lay at exactly the height of the
 floor laid on it. `tools/dev/kit/coplanar.mjs` finds this from above in all places. Now a lid that a floor covers goes, and a smaller floor lies a centimetre higher (`over()` in mesh.js): the
-Tiger Cave (1,440 m2), most of Phimai and Phanom Rung. What is left lies in files of the places, see handover/kit.md.
+Tiger Cave (1,440 m2), most of Phimai and Phanom Rung; by hand in the files of Nakhon Pathom, Nong Waeng, Big Buddha, Chiang Khan, Ko Panyee, Sam Yot and Sakae Krang.
 
 ## Slices
-No step of the kit is over 50 ms at an arrival (`stand.mjs`, six places): the longest are 44 ms at Railay before it stands and 38 ms at Phumin.
+`stand.mjs --profile` names the longest unbroken stretches of the page's work and what they were busy with (one run in the browser of the tools).
+- Wat Mahathat Nakhon: 64 ms in one piece for what one bumps into, 52 of them only to find how far it reaches. The worker says that now: 27 ms, and no step over 11 ms in the middle round (13 before).
+- Not the kit's, over 50 ms: Railay looks for the handholds of its climbers in one go (js/th/andaman-life.js:300, 73 ms); Phumin paints its murals in strips of 40 to 57 ms inside update() (js/th/phumin/mural.js:825).
 
 ## Tried, and it did not help
 - `Math.hypot` replaced everywhere: 55 models of nine places came out different, because ties (which edge is the longest?) fell the other way. Only where nothing is decided by it.

@@ -264,7 +264,14 @@ export function* build(P) {
   for (const [k, x, z, h] of [['tamarind', -33, -27, 10], ['rain', 32, -27, 12], ['tamarind', -32, 39, 11], ['flame', 38, 18, 8], ['flame', -34, 18, 8], ['tamarind', 8, 32, 9]]) P.tree(k, x, z, h, { wide: 4 }); // prettier-ignore
   for (const [x, z] of [[-27, 31], [22, 24], [34, -5], [-20, -27], [16, -27]]) P.tree('frangipani', x, z, 4.2); // prettier-ignore
 
-  swifts(P, [[-0.35, 0.25, 9, 12, 24], [0, 0, 19, 8, 19]], 28);
+  swifts(
+    P,
+    [
+      [-0.35, 0.25, 9, 12, 24],
+      [0, 0, 19, 8, 19],
+    ],
+    28,
+  );
 
   // ---- fruit for the macaques, on a plinth with a red cloth; the front stays free for those who sit on it ----
   P.part('feast', { near: 60, close: 10 }, (g) => g.at(FEAST[0], 0, FEAST[1], FEAST[2], 1, (g) => {

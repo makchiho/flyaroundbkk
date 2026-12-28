@@ -125,6 +125,9 @@ class Page {
     }
     const { starts, counts, times } = m, size = this.wide ? 4 : 2; // prettier-ignore
     cone.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(pool.node));
+    // the picture itself draws only the copies that are in it; see() of place.js puts them first
+    const mine = !tx && cam === E.camera && pool.see;
+    if (mine) pool.see(cam);
     let n = 0, all = 0, end = -1; // prettier-ignore
     const put = (e, k) => {
       let { start, count } = e;
@@ -147,7 +150,7 @@ class Page {
       let k = 1;
       if (tx && (e.set ? e.set.cast === false : pool.mute.has(e.k))) continue;
       if (e.set) {
-        k = e.set.count[e.level];
+        k = (mine && e.set.seen ? e.set.seen : e.set.count)[e.level];
         if (!k || (rough && e.tall < tx * 1.5)) continue;
       } else {
         const s = show[e.k];
