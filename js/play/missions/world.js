@@ -69,6 +69,7 @@ export const W = {
   horn: false,
   held: {},
   plain: false,
+  thumbs: false, // played with fingers: other words for the same thing
   stage: null, // the scene that is on
   at(name) {
     if (typeof name !== 'string') return name;
@@ -1493,6 +1494,7 @@ export function read(dt) {
 /** Hands off while a scene is on or something is cooked; keys are read before they are taken away. Called by js/play/index.js */
 export function hands(input, still) {
   input.still = !!still;
+  W.thumbs = input.kind === 'touch';
   const m = input.move ?? [0, 0],
     now = { left: m[0] < -0.5, up: m[1] > 0.5, right: m[0] > 0.5 };
   for (const k in now) {

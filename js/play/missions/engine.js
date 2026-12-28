@@ -242,10 +242,11 @@ export class Run {
     DO[s.do].start?.(this, s, this.m);
   }
   next(to) {
-    const s = this.step_;
-    this.W.done?.(this.mission.id, this.i);
+    const s = this.step_,
+      was = this.i;
     if (s?.after) Object.assign(this.vars, s.after);
     this.enter(to === undefined ? this.i + 1 : this.where(to));
+    this.W.done?.(this.mission.id, was); // now, not before: what is kept is the step that begins, or a reload plays the finished one again
   }
   stage(spec) {
     this.staged = true;
@@ -351,7 +352,7 @@ export class Run {
       m = this.m;
     ui.marks.length = ui.meters.length = 0;
     ui.goal = s.goal ?? null;
-    ui.more = null;
+    ui.more = ui.press = null;
     const r = DO[s.do].step(this, s, m, dt);
     // out of a scene one looks where it goes on, or the goal lies behind one's back and one runs towards the camera
     if (this.out && !this.staged && (ui.marks.length || this.t > 0.5)) {
@@ -893,6 +894,13 @@ export const DO = {
         if (run.t >= a - 0.06) m.k = k;
       }
       ui.beat = { t: run.t, notes: m.notes, score, of: m.long, dish: s.dish };
+      // until two have been hit it is said how; for a thumb the round one is a button
+      if (m.notes.filter((n) => n.hit > 0).length < 2)
+        ui.more = W.thumbs
+          ? ['ดันคันบังคับตามลูกศร เมื่อถึงวงกลม', 'Push the stick the arrow’s way as it meets the ring']
+          : ['กดปุ่มทิศนั้น เมื่อลูกศรถึงวงกลม', 'Press that arrow key as it meets the ring'];
+      const round = m.notes.find((n) => n.hit === null && n.at > run.t - 0.1);
+      if (round?.key === 'use' && round.at - run.t < 1.6) ui.press = [round.th, round.en];
       m.p = run.t / m.long;
       if (run.t < m.long) return;
       const got = m.notes.filter((n) => n.hit > 0).length / m.notes.length;

@@ -6,6 +6,8 @@
 //        tap 300,200             a finger         load       until what is near has come
 //                                            hold 100,300>100,250 3 [& 700,300]     a thumb that is laid down, drawn on, and held; & a second finger
 //        to mark 60 45           runs or drives there with real keys, at most 60 s, at most 45 km/h; or to E,N
+//   ... reload               the page anew; the story goes on where the book kept it
+//        cook                    hits every arrow of a cooking step
 //        mouse 200,-30           turns the view        click 300,200         shot
 //   ... robot story/id /abs/prefix [--every 4] [--from 3] [--real 400]      the robot of missions/auto.js plays it on from here; `robot -` goes on, `robot off` gives the hands back
 const http = require('http'),
@@ -52,72 +54,75 @@ async function open() {
   p.on('console', (m) => {
     if (['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text())) said.push(m.type() + ' ' + m.text().replace(/[\s\S]*?(ERROR[^\n]*)[\s\S]*/, '$1').slice(0, 500)); // prettier-ignore
   });
-  await p.goto(
-    `http://localhost:8800/missions/index.html?still&hud&n=1${o.full ? '' : '&lite'}${rest[0] ?? ''}&at=${o.at ?? '100.5123,13.7435,160,0,25'}`,
-  );
-  await p.waitForFunction(() => document.title === 'ready');
-  await p.evaluate(async () => {
-    const imp = (f) => import(new URL(f, document.baseURI).href),
-      { play, walk, solid, camera } = await imp('js/play/index.js'),
-      { updateMods } = await imp('js/mods.js'),
-      { E, C, Tr } = B,
-      hand = { move: [0, 0], look: [0, 0] },
-      T = { t: 0, hand };
-    Object.assign(window, { play, walk, solid, camera, T });
-    T.real = play.read;
-    T.robot = () => {
-      const i = play.input;
-      for (const k of ['run', 'jump', 'use', 'brake', 'horn', 'lights', 'view', 'reset']) i[k] = !!hand[k];
-      i.move = [...hand.move];
-      i.look = [...hand.look];
-      i.steer = hand.steer ?? hand.move[0];
-      i.gas = hand.gas ?? Math.max(0, hand.move[1]);
-      i.back = hand.back ?? Math.max(0, -hand.move[1]);
-      i.kind = 'keys';
-    };
-    T.hands = (robot) => {
-      play.read = robot ? T.robot : T.real;
-      if (!robot && T.plain) T.step = T.plain;
-    };
-    T.step = (dt) => {
-      updateMods(dt, E.camera.position);
-      C.update(dt);
-      E.stream(E.camera.position, C.t);
-      Tr.update(dt, E.camera.position);
-      E.camera.updateMatrixWorld();
-      T.t += dt;
-    };
-    T.run = async (sec, until = 'false', dt = 1 / 30) => {
-      const f = new Function('return ' + until),
-        n = Math.round(sec / dt);
-      let k = 0;
-      for (; k < n && !f(); k++) {
-        T.step(dt);
-        if (k % 6 === 5) await new Promise((r) => setTimeout(r, E.stat.want > 3 ? 20 : 0));
-      }
-      return k * dt;
-    };
-    T.draw = async (n = 5) => {
-      for (let k = 0; k < 40 && (E.stat.want || !E.idle()); k++) {
-        updateMods(0, E.camera.position);
+  const boot = async () => {
+    await p.goto(
+      `http://localhost:8800/missions/index.html?still&hud&n=1${o.full ? '' : '&lite'}${rest[0] ?? ''}&at=${o.at ?? '100.5123,13.7435,160,0,25'}`,
+    );
+    await p.waitForFunction(() => document.title === 'ready');
+    await p.evaluate(async () => {
+      const imp = (f) => import(new URL(f, document.baseURI).href),
+        { play, walk, solid, camera } = await imp('js/play/index.js'),
+        { updateMods } = await imp('js/mods.js'),
+        { E, C, Tr } = B,
+        hand = { move: [0, 0], look: [0, 0] },
+        T = { t: 0, hand };
+      Object.assign(window, { play, walk, solid, camera, T });
+      T.real = play.read;
+      T.robot = () => {
+        const i = play.input;
+        for (const k of ['run', 'jump', 'use', 'brake', 'horn', 'lights', 'view', 'reset']) i[k] = !!hand[k];
+        i.move = [...hand.move];
+        i.look = [...hand.look];
+        i.steer = hand.steer ?? hand.move[0];
+        i.gas = hand.gas ?? Math.max(0, hand.move[1]);
+        i.back = hand.back ?? Math.max(0, -hand.move[1]);
+        i.kind = 'keys';
+      };
+      T.hands = (robot) => {
+        play.read = robot ? T.robot : T.real;
+        if (!robot && T.plain) T.step = T.plain;
+      };
+      T.step = (dt) => {
+        updateMods(dt, E.camera.position);
+        C.update(dt);
         E.stream(E.camera.position, C.t);
-        await new Promise((r) => setTimeout(r, 25));
-      }
-      for (let k = 0; k < Math.min(n, 3); k++) {
-        updateMods(k ? 0 : 0.0001, E.camera.position);
-        E.frame(k ? 0 : 0.016, C.t, C.d);
-      }
-      // the light through a row of doors goes out unless it is asked for before every picture
-      for (let k = 3; k < n; k++) (updateMods(0, E.camera.position), E.frame(0, C.t, C.d));
-      return { calls: E.stat.calls, tris: E.stat.tris };
-    };
-    await imp('tools/dev/missions/auto.js');
-    window.story = B.mods.missions.story;
-    // a still bakes the whole sky for every step of the clock, thirteen seconds each: here the hour jumps
-    const { W } = await imp('js/play/missions/world.js');
-    W.clock = (h) => E.setHour(h);
-    document.body.classList.replace('clean', 'rest'); // as after a few seconds without a hand on the mouse
-  });
+        Tr.update(dt, E.camera.position);
+        E.camera.updateMatrixWorld();
+        T.t += dt;
+      };
+      T.run = async (sec, until = 'false', dt = 1 / 30) => {
+        const f = new Function('return ' + until),
+          n = Math.round(sec / dt);
+        let k = 0;
+        for (; k < n && !f(); k++) {
+          T.step(dt);
+          if (k % 6 === 5) await new Promise((r) => setTimeout(r, E.stat.want > 3 ? 20 : 0));
+        }
+        return k * dt;
+      };
+      T.draw = async (n = 5) => {
+        for (let k = 0; k < 40 && (E.stat.want || !E.idle()); k++) {
+          updateMods(0, E.camera.position);
+          E.stream(E.camera.position, C.t);
+          await new Promise((r) => setTimeout(r, 25));
+        }
+        for (let k = 0; k < Math.min(n, 3); k++) {
+          updateMods(k ? 0 : 0.0001, E.camera.position);
+          E.frame(k ? 0 : 0.016, C.t, C.d);
+        }
+        // the light through a row of doors goes out unless it is asked for before every picture
+        for (let k = 3; k < n; k++) (updateMods(0, E.camera.position), E.frame(0, C.t, C.d));
+        return { calls: E.stat.calls, tris: E.stat.tris };
+      };
+      await imp('tools/dev/missions/auto.js');
+      window.story = B.mods.missions.story;
+      // a still bakes the whole sky for every step of the clock, thirteen seconds each: here the hour jumps
+      const { W } = await imp('js/play/missions/world.js');
+      W.clock = (h) => E.setHour(h);
+      document.body.classList.replace('clean', 'rest'); // as after a few seconds without a hand on the mouse
+    });
+  };
+  await boot();
   const js = (c) => p.evaluate((c) => (0, eval)(`(async()=>{${c}})()`), c),
     shot = async (f, n = 5) => {
       const c = await p.evaluate((n) => T.draw(n), +n);
@@ -126,6 +131,13 @@ async function open() {
     },
     say = () => p.evaluate(() => { const r = story.run, u = r?.ui; return r ? { i: r.i, do: r.step_?.do, over: r.over, goal: u.goal?.[1], line: u.line && `${u.line.who}: ${u.line.en}`, n: u.line?.n, ask: !!u.ask, wide: u.wide, title: !!u.title } : null; }); // prettier-ignore
   const DO = {
+    // the page anew, with all that it has kept; then goes on with the story that was running, as the button of the start screen does
+    reload: async () => (
+      await boot(),
+      js(
+        "const { at } = story.book.s; play.enter('fly', { auto: true, fresh: true }); await T.run(0.3); if (at) story.start(at.id); await T.run(0.3); return at",
+      )
+    ),
     js: ([c]) => js(c),
     shot: ([f, n]) => shot(f, n),
     run: ([s, u]) => p.evaluate(([s, u]) => T.run(s, u), [+s, u || 'false']),
@@ -235,6 +247,22 @@ async function open() {
           }
           for (const k of held) await p.keyboard.up(k);
           await pass(0.05);
+        } else if (w[0] === 'cook') {
+          // every arrow as it meets the ring: keys, or the stick and the button on a phone
+          const way = { left: [-45, 0], right: [45, 0], up: [0, -45] }, key = { left: 'KeyA', right: 'KeyD', up: 'KeyW', use: 'KeyE' }; // prettier-ignore
+          const stick = (type, x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 100 + x, y: 235 + y }] }); // prettier-ignore
+          for (let i = 0; i < 400; i++) {
+            const q = await js("const r = story.run, n = r?.m.notes?.find((n) => n.hit === null && n.at > r.t - 0.1); return r?.step_?.do === 'cook' ? (n ? [n.key, n.at - r.t] : ['', 9]) : null");
+            if (!q) break;
+            if (q[1] > 0.04) { await pass(Math.min(0.2, q[1] - 0.02)); continue; } // prettier-ignore
+            if (!o.phone) { await p.keyboard.down(key[q[0]]); await pass(0.05); await p.keyboard.up(key[q[0]]); } // prettier-ignore
+            else if (q[0] === 'use') {
+              const b = await js("const b = [...document.querySelectorAll('#hud button')].find((b) => /Off the fire/.test(b.innerText)); if (!b) return null; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]");
+              if (b) await p.touchscreen.tap(b[0], b[1]);
+              else out.push('no button');
+              await pass(0.1);
+            } else { await stick('touchStart'); await stick('touchMove', ...way[q[0]]); await pass(0.05); await stick('touchEnd'); await pass(0.05); } // prettier-ignore
+          }
         } else if (w[0] === 'hold') {
           const [a, c] = st.slice(5).split('&').map((q) => q.trim()), of = a.split(/\s+/), F = [of[0], ...(c ? [c] : [])].map((q, id) => ({ from: at(q.split('>')[0]), to: at(q.split('>').at(-1)), id })); // prettier-ignore
           const send = (type, k) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : F.map(({ from, to, id }) => ({ x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, id })) }); // prettier-ignore

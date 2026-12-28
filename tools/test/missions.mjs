@@ -242,6 +242,8 @@ for (const m of ALL) {
       each(run) {
         if (at.has(run.i) || run.over) return;
         at.add(run.i);
+        // what the book keeps when a step is finished is the next one: a reload must not play a whole drive once more
+        run.W.done = (id, was) => !run.over && run.share().i === was && bad(id, 'keeps the step that is over:', was);
         const text = JSON.stringify(run.share());
         if (text.length > 260) bad(m.id, 'shares too much:', text.length, text);
         const W = new World(),
@@ -304,6 +306,9 @@ for (const m of ALL) {
   const got = [at(0, 0.5), at(1, 4), at(9.6, 0.3), at(10, 5.5), at(0.5, 6), at(3, 6, {})];
   if (got.join(' ') !== '10,0 10,0 10,6 0,6 - -') bad('bends', got.join(' '));
 }
+
+// ---- what a step wants the button for stands on the button itself, not the word for stories (WORDS in js/play/hud/index.js) ----
+if (!/id: 'story', say:/.test(readFileSync('js/play/missions/index.js', 'utf8'))) bad('the button', 'says "Story"');
 
 // ---- the whole story in order ----
 if (!only) {

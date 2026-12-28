@@ -44,7 +44,7 @@ let calm = 0, // even pictures in a row, and how long they have been waited for
 // what a step wants "use" for stands where the word for a door stands, with its key, and on a phone as a button. The step hears the key itself
 play.use('story', () => {
   const p = run && !run.over && run.ui.press;
-  return p ? { id: 'story', th: p[0], en: p[1], d: -3, go() {} } : null;
+  return p ? { id: 'story', say: { th: p[0], en: p[1] }, th: p[0], en: p[1], d: -3, go() {} } : null; // say: the button's own words
 });
 let arrive = 0; // seconds of dark left at the least before a story begins that was called up from far away
 export const story = {
@@ -71,7 +71,7 @@ export const story = {
     // or to where it was left
     if (left) {
       const o = sofar(flatten(m.steps).steps, left.i, W),
-        q = o.at && W.at(o.at);
+        q = W.at((o.at ??= m.self ? null : m.at)); // left in its first step: to its beginning
       if (q && Math.hypot(q.E - me.E, q.N - me.N) > 400) {
         W.fade(1, 0);
         W.move(o.at, { ride: o.ride, leap: true });
