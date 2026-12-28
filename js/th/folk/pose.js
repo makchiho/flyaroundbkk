@@ -429,7 +429,7 @@ export class Poser {
   }
   /**
    * P: a pose (see `slot` above). x, y, z, yaw: where the person stands in the scene and which way they look (0 north, clockwise).
-   * lift: [left, right] how much higher or lower than y the ground is under each foot; tilt: lying or falling, a turn about the ground
+   * lift: [left, right] how much higher or lower than y the ground is under each foot; tilt: lying or falling, see lay()
    */
   set(P, x, y, z, yaw, lift = null, tilt = null) {
     const q = this.q,
@@ -472,7 +472,31 @@ export class Poser {
     for (let s = 0; s < 2; s++) this.arm(P, s);
     for (let s = 0; s < 2; s++) this.leg(P, s, lift ? lift[s] : 0);
     this.face(P);
-    this.tilt = tilt;
+    if (tilt) this.lay(tilt);
+  }
+  // the whole of them turned about the hips: forward by f, about their own length by r; the hips h over the ground (units of a pose)
+  lay([f, r, h]) {
+    const { q, p } = this;
+    euler(LX, 0, f, 0, 0);
+    axisTurn(LY, 0, UP, r);
+    qm(LQ, 0, LX, 0, LY, 0);
+    const o = hips * 3,
+      x = p[o],
+      y = p[o + 1],
+      z = p[o + 2],
+      hip = h * this.k; // they lie on the ground however long their legs are
+    let low = 9;
+    for (let b = 0; b < BODY; b++) {
+      qm(LX, 0, LQ, 0, q, b * 4);
+      for (let n = 0; n < 4; n++) q[b * 4 + n] = LX[n];
+      qv(T, LQ, 0, p[b * 3] - x, p[b * 3 + 1] - y, p[b * 3 + 2] - z);
+      p[b * 3] = x + T[0];
+      p[b * 3 + 1] = hip + T[1];
+      p[b * 3 + 2] = z + T[2];
+      if (p[b * 3 + 1] < low) low = p[b * 3 + 1];
+    }
+    // whatever would dig into the road lifts them
+    if (low < 0.02) for (let b = 0; b < BODY; b++) p[b * 3 + 1] += 0.02 - low;
   }
   arm(P, s) {
     const q = this.q,
@@ -841,7 +865,7 @@ const SPINE = [
     [chest, 0.35],
   ],
   T = Q(3), A = Q(4), B = Q(4), D1 = Q(3), D2 = Q(3), HI = Q(3), W1 = Q(3), EH = Q(3), N1 = Q(3), U = Q(3), V1 = Q(3), H1 = Q(3),
-  DW = Q(3), PW = Q(3), TH = Q(3), K = Q(3), CP = Q(3), X1 = [1, 0, 0]; // prettier-ignore
+  DW = Q(3), PW = Q(3), TH = Q(3), K = Q(3), CP = Q(3), X1 = [1, 0, 0], UP = [0, 1, 0], LX = Q(4), LY = Q(4), LQ = Q(4); // prettier-ignore
 // v turned about the unit axis h
 function turnAbout(o, v, h, a) {
   const c = cos(a),

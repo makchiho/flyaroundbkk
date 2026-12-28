@@ -29,6 +29,7 @@ const { sin, cos, atan2, hypot, abs, min, max, PI } = Math,
     'taphon',
   ]),
   SMILE = { glad: 0.55, laugh: 0.9, shy: 0.35, plain: 0.3, cross: -0.35, shout: 0.2 };
+const DOWN = fresh();
 
 export class Stir {
   /** bones: the resting body of somebody whose lengths are not told by the look (model.js) */
@@ -91,13 +92,22 @@ export class Stir {
       const often = a === p.base && LAST[a] ? LAST[a] + 2 + 6 * beat : 1e9;
       ACTS[a](P, s.k * s.k * (3 - 2 * s.k), s.t % often, w);
     }
-    this.look(dt, t);
+    // knocked over: all of the body is told by tumble.js, and what it did before fades within a moment
+    const f = p.fall ?? this.fell;
+    this.fell = f;
+    this.felled = clamp((this.felled ?? 0) + (p.fall ? dt / 0.09 : -dt / 0.4));
+    if (f && this.felled > 0) {
+      f.pose(DOWN);
+      const u = this.felled * this.felled * (3 - 2 * this.felled);
+      for (let i = 0; i < P.length; i++) P[i] = mix(P[i], DOWN[i], u);
+    } else this.fell = null;
+    if (!p.fall || p.fall.part === 'dust') this.look(dt, t);
     // ---- feet on the ground ----
     if (this.high === null) this.high = p.y;
     this.high += (p.y - this.high) * (p.ridden || abs(p.y - this.high) > 1.2 ? 1 : ease(11, dt || 1));
     let lift = null;
     // (whoever sits is carried by the seat: reaching for a floor far below would draw the hips down through it)
-    if (ground && height && !p.ridden && !p.seat) {
+    if (ground && height && !p.ridden && !p.seat && !p.fall?.down) {
       const c = cos(p.yaw),
         s = sin(p.yaw);
       ['footL', 'footR'].forEach((n, i) => {
@@ -108,7 +118,15 @@ export class Stir {
       });
       if (abs(this.lift[0]) + abs(this.lift[1]) > 0.006) lift = this.lift;
     }
-    this.poser.set(P, p.x, this.high, p.z, p.yaw, lift);
+    this.poser.set(
+      P,
+      p.x,
+      this.high,
+      p.z,
+      p.yaw,
+      p.fall?.down ? null : lift,
+      p.fall && p.fall.part !== 'dust' ? p.fall.tilt : null,
+    );
     // what hangs loose lags behind, and the wind plays with it
     p.sway ??= [0, 0, 0, 0];
     const go = min(p.speed, 3);
