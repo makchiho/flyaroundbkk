@@ -6,8 +6,12 @@ const SLOW = 1000 / 55,
   WINDOW = 1000, // milliseconds of frames looked at together
   STALL = 180; // longer than this is a hitch (loading, another program, a hidden tab), not the pace of the machine
 export class Governor {
-  // rungs: how many there are. start: where to begin. apply(rung): puts it into effect
-  constructor({ rungs, start = 0, apply }) {
+  // rungs: how many there are. start: where to begin. apply(rung): puts it into effect. eager: begins low on purpose (phones, while they load)
+  // and climbs quickly until a rung turns out too slow for the first time
+  // hold: the lowest rung sixty pictures a second are worth; those below it are only for who cannot do thirty there
+  constructor({ rungs, start = 0, apply, eager = false, hold = rungs - 1 }) {
+    this.eager = eager;
+    this.hold = hold;
     this.rungs = rungs;
     this.level = start;
     this.apply = apply;
@@ -76,6 +80,7 @@ export class Governor {
       // a little too slow has to be so twice
       if (pace < this.goal * 1.2 && !this.late) return (this.late = 1);
       if (this.tried === this.level) {
+        this.eager = false;
         this.fails[this.level]++;
         this.until[this.level] = this.now + 15000 * 4 ** this.fails[this.level];
         this.tried = -1;
@@ -90,7 +95,8 @@ export class Governor {
         return this.go(back);
       }
       // the lowest rung does not bring sixty either: then an even thirty, as sharp as that allows, instead of the dimmest picture for nothing
-      if (this.level === this.rungs - 1 && this.goal < HALF && ++this.floor >= 3) {
+      const last = this.goal < HALF ? this.hold : this.rungs - 1;
+      if (this.level >= last && this.goal < HALF && ++this.floor >= 3) {
         this.floor = 0;
         this.goal = HALF;
         this.again = this.now + 90000 * 3 ** Math.min(this.eased++, 3);
@@ -99,7 +105,7 @@ export class Governor {
         this.fall = null;
         return;
       }
-      if (this.level < this.rungs - 1) this.go(this.level + (pace > this.goal * 2.2 ? 3 : pace > this.goal * 1.5 ? 2 : 1));
+      if (this.level < last) this.go(Math.min(last, this.level + (pace > this.goal * 2.2 ? 3 : pace > this.goal * 1.5 ? 2 : 1)));
       return;
     }
     this.late = this.floor = 0;
@@ -109,9 +115,9 @@ export class Governor {
       this.tried = -1; // the new rung holds
       this.fails[this.level] = 0;
     }
-    const up = this.level - 1;
+    const up = Math.max(this.level - (this.eager ? 2 : 1), Math.min(0, this.level - 1));
     // with a fast display the time left over can be seen; with a common one it has to be tried
-    if (up >= 0 && this.quiet >= (pace < 12.5 || this.goal === HALF ? 3000 : 9000) && this.now > this.until[up]) {
+    if (up >= 0 && this.quiet >= (this.eager ? 1000 : pace < 12.5 || this.goal === HALF ? 3000 : 9000) && this.now > this.until[up]) {
       this.tried = up;
       this.go(up);
     }
