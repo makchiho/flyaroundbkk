@@ -23,7 +23,7 @@ const NAMES = [
 const BOARDS = [[0x3a2418, 0xe8c878], [0x24483c, 0xf2e6c0], [0x7a1f18, 0xf6e2a8], [0xf0e6cc, 0x4a2418], [0x2c4a68, 0xf6f0e0]]; // prettier-ignore
 export function build(P) {
   const R = ruler(STREET), here = placer(P, R), { rows, lots } = lay(here, R); // prettier-ignore
-  KINDS.forEach((o, k) => P.copies(`houses ${k + 1}`, { near: 95, close: 17, solid: true }, (g) => (o.kind === 'plain' ? plain : house)(g, o), rows[k])); // prettier-ignore
+  KINDS.forEach((o, k) => P.copies(`houses ${k + 1}`, { near: 95, close: P.small ? 14 : 17, solid: true }, (g) => (o.kind === 'plain' ? plain : house)(g, o), rows[k])); // prettier-ignore
   street(P, R, here);
   before(P, lots, here);
   bridge(P);
