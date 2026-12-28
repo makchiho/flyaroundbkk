@@ -23,7 +23,7 @@ export const first = {
   placed: false,
 };
 // seconds after the first ride
-const LATER = [['radio', 5], ['view', 10], ['horn', 15], ['photo', 20]]; // prettier-ignore
+const LATER = [['radio', 5], ['view', 10], ['hand', 12], ['horn', 15], ['photo', 20]]; // prettier-ignore
 let H = null, // { me, S, hud }
   tuk = null, // what stands at the kerb: { s, E, N, driver }
   from = null, // where the first step was taken

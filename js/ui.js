@@ -9,7 +9,7 @@ import { cover } from './clouds.js';
 import { CITY } from './city.js';
 import { START, DUSK, localTime } from './place.js';
 import { SPOTS, MORE, PASSING, TOUR, places } from './spots.js';
-import { O } from './land/frame.js';
+import { O, home } from './land/frame.js';
 import { t, onTongue } from './play/hud/say.js';
 import { welcome } from './sky/welcome.js';
 import { back } from './again.js';
@@ -201,6 +201,8 @@ export function ui(C, still = false) {
     $('fact').textContent = f || '';
     body.toggle('home', n === CITY.name); // the title need not say it twice
   };
+  // over the rest of the country the name of the city would be wrong
+  const city = () => (home() ? say(CITY.name, CITY.local, '') : say('', '', ''));
   const mark = (s) => {
     cur = s;
     document
@@ -380,7 +382,7 @@ export function ui(C, still = false) {
       stick.live = opening = false;
       stick.pad.flap = stick.pad.dive = 0;
       body.remove('fly');
-      say(CITY.name, CITY.local, '');
+      city();
       hint('');
       wake();
     } else if (w === 'perch') hint(bird.ways?.going?.() ? '' : t(coarse ? 'f_off_touch' : 'f_off'), 5);
@@ -470,7 +472,10 @@ export function ui(C, still = false) {
   });
 
   // for a browser that marks words all the same (see user-select in style.css)
-  document.addEventListener('selectstart', (e) => (e.target.closest ? e.target : e.target.parentElement)?.closest('input, dialog') || e.preventDefault());
+  document.addEventListener(
+    'selectstart',
+    (e) => (e.target.closest ? e.target : e.target.parentElement)?.closest('input, dialog') || e.preventDefault(),
+  );
   $('credit').onclick = () => $('about').showModal();
   $('about').addEventListener('click', (e) => {
     if (e.target === $('about')) $('about').close();
@@ -642,7 +647,7 @@ export function ui(C, still = false) {
     const { mode, E: e, N: n, up, yaw } = back,
       air = mode === 'fly',
       [x, z] = [e - O.x, -n - O.z];
-    say(CITY.name, CITY.local, '');
+    city();
     if (back.follow) E.followClock(true, back.hour);
     else ((own = true), hour(back.hour));
     if (back.sky) ((ownSky = back.sky !== 'live'), sky(back.sky, 0));
@@ -749,7 +754,7 @@ export function ui(C, still = false) {
     if (at && !up && !C.fly && Math.hypot(C.t.x + O.x - at[0], C.t.z + O.z + at[1]) > at[2] * 0.9 + 200) {
       mark(null);
       keep = null;
-      say(CITY.name, CITY.local, '');
+      city();
     }
     if ((up ? named : names) && (up || !resting)) labels();
   };

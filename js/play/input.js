@@ -97,6 +97,7 @@ export function init(canvas) {
   });
   addEventListener('keyup', (e) => down.delete(e.code));
   addEventListener('blur', () => (down.clear(), (drag = false)));
+  document.addEventListener('visibilitychange', () => document.hidden && down.clear());
   el.addEventListener('pointerdown', (e) => {
     if (!hands.live || hands.held || e.pointerType !== 'mouse') return;
     used('keys');
