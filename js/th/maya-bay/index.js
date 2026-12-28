@@ -69,11 +69,15 @@ export function* build(P) {
       g.pop();
     });
   }); // prettier-ignore
-  P.part('boardwalk', { near: 160 }, (g) => {
-    const on = { w: 2, mat: 'teak', colour: 0x9a8a70, rail: 'rope', down: () => 2.8, piles: 2.4, pile: 0.16 };
-    walkway(g, WALK, on);
-    walkway(g, LOOP, on);
-  });
+  // in squares of 50 m, so that only what is in view is drawn, and only what is at hand finely
+  const square = (x, z) => Math.floor(x / 50) + ' ' + Math.floor(z / 50), squares = new Set(); // prettier-ignore
+  for (const L of [WALK, LOOP]) L.slice(1).forEach(([x, , z], i) => { const [a, , b] = L[i], n = Math.ceil(Math.hypot(x - a, z - b)); for (let k = 0; k <= n; k++) squares.add(square(a + ((x - a) * k) / n, b + ((z - b) * k) / n)); }); // prettier-ignore
+  for (const q of squares)
+    P.part('boardwalk ' + q, { near: 160 }, (g) => {
+      const on = { w: 2, mat: 'teak', colour: 0x9a8a70, rail: 'rope', down: () => 2.8, piles: 2.4, pile: 0.16, only: (x, z) => square(x, z) === q };
+      walkway(g, WALK, on);
+      walkway(g, LOOP, on);
+    });
   P.part('huts', { near: 170 }, (g) => {
     const at = (x, z, a, kind, sign, w = 6) => g.at(x, 3.3, z, a, 1, (g) => shack(P, g, kind, { w, d: 4.4, sign, seed: Math.round(x + z), roof: true }));
     at(15, 377, -90, 'trip', ['ห้องน้ำ', 'TOILETS'], 7);

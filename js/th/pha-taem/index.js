@@ -27,6 +27,10 @@ export function build(P) {
 }
 // ---- the rock, piece by piece along the edge ----
 const PIECE = 44;
+// in the east the wall gets low and runs out into the hillside before the path comes up over the edge: from here to there it goes under the soil
+const SINK = [634, 648]; // prettier-ignore
+const sunk = (s, x, y, z) => { const k = smooth(SINK[0], SINK[1], s); return k ? y + (min(y, height(x, z) - 0.5) - y) * k : y; }; // prettier-ignore
+const put = (s, d, y) => { const [x, z] = at(s, d); return [x, sunk(s, x, y, z), z]; }; // prettier-ignore
 /** the skin of the wall in strips one above the other: { n: rows at a point a metre, colour, f(s, v) -> [d, y] } */
 const up = (a, b) => (s, v) => { const y = a(s) + (b(s) - a(s)) * v; return [wall(s, y), y]; }; // prettier-ignore
 const share = (t) => (s) => { const { foot } = high(s), H = tall(s), b = brow(s); return foot + b + (H - b) * t; }; // prettier-ignore
@@ -46,7 +50,7 @@ const STRIPS = [
   { n: 7, colour: BUFF, f: up(share(0.76), (s) => share(1)(s) - 0.45) },
 ];
 function cliff(P) {
-  const from = WEST - 4, to = EAST + 2, N = ceil((to - from) / PIECE); // prettier-ignore
+  const from = WEST - 4, to = SINK[1] + 1, N = ceil((to - from) / PIECE); // prettier-ignore
   for (let k = 0; k < N; k++) {
     const s0 = from + ((to - from) * k) / N, s1 = from + ((to - from) * (k + 1)) / N, S = (a) => s0 + (s1 - s0) * a; // prettier-ignore
     P.part(`rock ${k + 1}`, { near: 130, close: 20 }, function* (g) {
@@ -56,13 +60,13 @@ function cliff(P) {
       const ends = (n, f) => (a, b) => { const r = max(1, round(n * 0.8)), i = min(r - 1, floor(b * r + 1e-6)), q = b * r - i; if ((a > 0 && a < 1) || !g.level || q < 1e-4 || q > 1 - 1e-4) return f(a, b); const A = f(a, i / r), B = f(a, (i + 1) / r); return A.map((v, k) => v + (B[k] - v) * q); }; // prettier-ignore
       for (const [i, q] of STRIPS.entries()) {
         g.ink('rock', q.colour, { q: 0, age: 0.12 + 0.14 * hash(i, k) });
-        g.sheet(ends(q.n, (a, b) => { const s = S(a), [d, y] = q.f(s, b), [x, z] = at(s, d); return [x, y, z]; }), cols, rows(q.n), { U: q.board ? (a, b) => [1024 + S(a), brow(S(a)) * b] : (a, b) => [S(a) * 0.42, (i * 7 + b * q.n) * 0.42] }); // prettier-ignore
+        g.sheet(ends(q.n, (a, b) => { const s = S(a), [d, y] = q.f(s, b); return put(s, d, y); }), cols, rows(q.n), { U: q.board ? (a, b) => [1024 + S(a), brow(S(a)) * b] : (a, b) => [S(a) * 0.42, (i * 7 + b * q.n) * 0.42] }); // prettier-ignore
         if (i % 3 === 2) yield;
       }
       // the pavement on top, from the edge back under the soil
       g.ink('rock', GREY, { q: 0, age: 0.2 });
       const edge = (s) => share(1)(s) - 0.45, rim = (s) => wall(s, edge(s)); // prettier-ignore
-      g.sheet(ends(20, (a, b) => { const s = S(a), o = rim(s), d = o + (-16.5 - o) * b ** 1.4, [x, z] = at(s, d), y = lid(s, d); return [x, y + (edge(s) - y) * smooth(1, 0, (o - d) / 1.3) - 0.5 * smooth(0.9, 1, b), z]; }), cols, rows(20), { U: (a, b) => [S(a) * 0.42, b * 7] }); // prettier-ignore
+      g.sheet(ends(20, (a, b) => { const s = S(a), o = rim(s), d = o + (-16.5 - o) * b ** 1.4, y = lid(s, d); return put(s, d, y + (edge(s) - y) * smooth(1, 0, (o - d) / 1.3) - 0.5 * smooth(0.9, 1, b)); }), cols, rows(20), { U: (a, b) => [S(a) * 0.42, b * 7] }); // prettier-ignore
     });
   }
   // for the camera alone: the painted wall and the rock that leans out over the path, up to the middle of the grey bed
@@ -70,7 +74,7 @@ function cliff(P) {
   for (const [i, q] of SKY.entries())
     for (let a = 0; a < n; a++)
       for (let b = 0; b < Q[i]; b++) {
-        const [p, r, u, w] = [[a, b], [a + 1, b], [a + 1, b + 1], [a, b + 1]].map(([a, b]) => { const s = from + ((to - from) * a) / n, [d, y] = q.f(s, b / Q[i]), [x, z] = at(s, d); return [x, y, z]; }); // prettier-ignore
+        const [p, r, u, w] = [[a, b], [a + 1, b], [a + 1, b + 1], [a, b + 1]].map(([a, b]) => { const s = from + ((to - from) * a) / n, [d, y] = q.f(s, b / Q[i]); return put(s, d, y); }); // prettier-ignore
         V.push(...p, ...r, ...u, ...p, ...u, ...w);
       }
   P.bump({ lids: [V] });
@@ -186,7 +190,7 @@ function above(P) {
     put(168, -10.5, face(168) + 215, ['ผาแต้ม', 'PHA TAEM', 'รับตะวันก่อนใครในสยาม'], 2.4, 1.05);
     for (const s of [134, 205, 300])
       put(s, -4.4, face(s) + 180, ['ระวังหน้าผา', 'CLIFF EDGE'], 1, 0.46, { back: 0xa83a26, ink: 0xffffff });
-    const [x, z] = [-147, 21];
+    const [x, z] = [-149.1, 19.6]; // beside the path, not on it
     board(g, P, x, z, 130, ['ภาพเขียนสี ↓', 'TO THE PAINTINGS'], 1.7, 0.56, height(x, z, true));
   });
 }
@@ -206,7 +210,8 @@ function green(P) {
     const s = WEST + (EAST - WEST) * hash(i, 280), d = -1.4 - 24 * hash(i, 281) ** 1.2, [x, z] = at(s, d); // prettier-ignore
     if (noise(x / 5, z / 5, 282) + 0.5 * noise(x / 1.6, z / 1.6, 283) + 0.03 * (-d - 10) < 0.42) continue; // in the joints and hollows, thicker further back
     if (hypot(x + 88, z - 38) < 7 && hash(i, 284) < 0.8) continue;
-    const y = d > -15.5 ? lid(s, d) : height(x, z);
+    if (s > SINK[0] && trod(x, z).d < 1.2) continue;
+    const y = s > SINK[1] || d <= -15.5 ? height(x, z) : sunk(s, x, lid(s, d), z);
     if (i % 17 === 0) shrubs.push([x, y - 0.05, z, 360 * hash(i, 285), 0.6 + 0.8 * hash(i, 286)]);
     else grass.push([x, y - 0.04, z, 360 * hash(i, 285), 0.35 + 0.6 * hash(i, 286) ** 1.4]);
   }
@@ -226,7 +231,9 @@ function green(P) {
   for (let i = 0; i < 150; i++) {
     const s = WEST - 30 + (EAST - WEST + 60) * hash(i, 295), d = 10 + 44 * hash(i, 296), [x, z] = at(clamp(s, 1, LONG - 1), d); // prettier-ignore
     if (trod(x, z).d < 5 || (s > 470 && s < 560 && d < 16)) continue;
-    P.tree(['yang', 'rain', 'angsana', 'tamarind', 'fig'][i % 5], x, z, min(16, 7 + 0.16 * d + 5 * hash(i, 297)), { wide: 1 });
+    // on the steep slope a trunk goes in as deep as the ground lies on its lower side
+    const h = min(16, 7 + 0.16 * d + 5 * hash(i, 297)), r = 0.05 * h, y = min(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => height(x + a, z + b))); // prettier-ignore
+    P.tree(['yang', 'rain', 'angsana', 'tamarind', 'fig'][i % 5], x, z, h, { wide: 1, y: y - 0.05 });
   }
 }
 // ---- who comes ----

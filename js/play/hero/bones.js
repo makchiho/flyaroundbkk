@@ -106,7 +106,7 @@ export class Skeleton {
     this.rest = this.body();
     this.fix = this.align();
     this.m = new Float32Array(bones.length * 12);
-    this.r = bones.map(() => ONE);
+    this.r = bones.map(() => [0.5, 0.5, 0.5, 0.5]);
     this.p = bones.map((b) => b.at.slice());
   }
   /** a resting body with this figure's lengths, standing as rig.js has it: its arms may be held out level in the file, here they hang */
@@ -188,19 +188,42 @@ export class Skeleton {
   /** a pose of ours (bent by a Frame of this.rest) on to their bones: this.m, three rows of four per bone, for corners as the file has them */
   take(frame, at = frame.p[0]) {
     const { bones, order, ours, fix, r, p, m, k } = this;
-    for (const i of order) {
-      const b = bones[i],
+    // (into the lists that are there: it is done for every figure close by, in every picture)
+    for (let j = 0; j < order.length; j++) {
+      const i = order[j],
+        b = bones[i].at,
         o = ours[i],
-        u = b.parent;
+        u = bones[i].parent,
+        R = r[i],
+        P = p[i];
       // the arm and the thigh of a Frame are written with part of their twist left out: whole() has all of it
-      r[i] = o >= 0 ? qmul(frame.whole(o), fix[i]) : u < 0 ? ONE : r[u];
-      if (o === 0) for (let e = 0; e < 3; e++) p[i][e] = b.at[e] + (at[e] - this.rest[0][e]) * k;
-      else if (u < 0) p[i] = b.at.slice();
-      else {
-        const d = turn(r[u], sub(b.at, bones[u].at));
-        for (let e = 0; e < 3; e++) p[i][e] = p[u][e] + d[e];
+      if (o >= 0) {
+        const a = frame.whole(o),
+          f = fix[i];
+        R[0] = a[3] * f[0] + a[0] * f[3] + a[1] * f[2] - a[2] * f[1];
+        R[1] = a[3] * f[1] - a[0] * f[2] + a[1] * f[3] + a[2] * f[0];
+        R[2] = a[3] * f[2] + a[0] * f[1] - a[1] * f[0] + a[2] * f[3];
+        R[3] = a[3] * f[3] - a[0] * f[0] - a[1] * f[1] - a[2] * f[2];
+      } else {
+        const a = u < 0 ? ONE : r[u];
+        for (let e = 0; e < 4; e++) R[e] = a[e];
       }
-      write(m, i, r[i], p[i], b.at);
+      if (o === 0) for (let e = 0; e < 3; e++) P[e] = b[e] + (at[e] - this.rest[0][e]) * k;
+      else if (u < 0) for (let e = 0; e < 3; e++) P[e] = b[e];
+      else {
+        const q = r[u],
+          c = bones[u].at,
+          x = b[0] - c[0],
+          y = b[1] - c[1],
+          z = b[2] - c[2],
+          tx = 2 * (q[1] * z - q[2] * y),
+          ty = 2 * (q[2] * x - q[0] * z),
+          tz = 2 * (q[0] * y - q[1] * x);
+        P[0] = p[u][0] + (x + q[3] * tx + q[1] * tz - q[2] * ty);
+        P[1] = p[u][1] + (y + q[3] * ty + q[2] * tx - q[0] * tz);
+        P[2] = p[u][2] + (z + q[3] * tz + q[0] * ty - q[1] * tx);
+      }
+      write(m, i, R, P, b);
     }
     return m;
   }
