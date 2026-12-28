@@ -49,7 +49,10 @@ const card = () => {
         bytes = size ? size(a) : 0;
       if (kind !== 'wait' ? kind === 'link' || ms > 1 || bytes > 2e5 : ms > 0.3) {
         // of a picture: how large, and which of the drawing's uniforms it is, as far as one can tell
-        const n = a.filter((v) => typeof v === 'number' && v > 7 && v < 9000 && v !== 0x0de1).slice(0, 3);
+        const o = a.find((v) => v && typeof v === 'object' && v.width),
+          n = o
+            ? [o.width, o.height, o.constructor.name]
+            : a.filter((v) => typeof v === 'number' && v > 7 && v < 5000).slice(0, 3);
         N.all.push({ t, kind, ms, bytes, by: (kind === 'texture' ? n.join('x') + ' ' : '') + whose() });
       } else N.all.push({ t, kind, ms, bytes });
       return r;
@@ -118,6 +121,14 @@ const scene = async ({ id, i, line }) => {
     if (n !== said) ((said = n), (since = now()));
     else if (line && now() - since > line * 1000) ((since = now()), run.say());
   };
+  // how fast this machine is just now: the same sum, the best of five. It is not alone here, and was twice as slow an hour later
+  let pace = 1e9;
+  for (let k = 0; k < 5; k++) {
+    const t = now();
+    let x = 0;
+    for (let q = 0; q < 4e6; q++) x = (x * 1.0000001 + q) % 1e6;
+    pace = Math.min(pace, now() - t + (x < 0 ? 1 : 0));
+  }
   const a = now();
   (function __mark() {
     while (performance.now() - a < 8);
@@ -136,7 +147,7 @@ const scene = async ({ id, i, line }) => {
     for (let q = Math.max(0, k); k >= 0 && q < k + 3 && q < frames.length; q++) frames[q].cut = true;
   }
   if (story.run) story.quit();
-  return { dark, a, end, cuts: marks.length, frames, long: F.long.slice(), card: N.all.slice(), late: end - a > 149e3 };
+  return { dark, pace, a, end, cuts: marks.length, frames, long: F.long.slice(), card: N.all.slice(), late: end - a > 149e3 };
 };
 
 (async () => {
@@ -160,8 +171,8 @@ const scene = async ({ id, i, line }) => {
     wrong = [],
     rows = [];
   p.setDefaultTimeout(400e3);
-  p.on('pageerror', (e) => wrong.push(e.message.slice(0, 160)));
-  p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && wrong.push(m.text().slice(0, 160)));
+  p.on('pageerror', (e) => wrong.push((e.stack || e.message).slice(0, 700)));
+  p.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && wrong.push(m.text().slice(0, 700)));
   await p.addInitScript(before);
   await p.addInitScript(card);
   await p.goto(url, { waitUntil: 'commit' });
@@ -177,7 +188,7 @@ const scene = async ({ id, i, line }) => {
   const cdp = await c.newCDPSession(p);
   await cdp.send('Profiler.enable');
   await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
-  console.log(`${mine.length} scenes, ${who}: dark s | pictures | at rest middle / slowest | at a cut slowest | over 16, over 33 | tasks over 50 | shaders | MB sent`); // prettier-ignore
+  console.log(`${mine.length} scenes, ${who}: dark s | pictures | at rest middle / slowest | at a cut slowest | over 16, over 33 | tasks over 50 | shaders | MB sent | this machine's ms for a fixed sum`); // prettier-ignore
   for (const s of mine) {
     wrong.length = 0;
     await cdp.send('Profiler.start');
@@ -204,8 +215,8 @@ const scene = async ({ id, i, line }) => {
       cut = up(r.frames.filter((f) => f.cut).map((f) => f.own)),
       sum = (k, v) => r.card.reduce((a, q) => a + (q.kind === k ? v(q) : 0), 0),
       long = r.long.filter((q) => q[1] >= 50);
-    Object.assign(row, { dark: +r.dark.toFixed(1), long_: +((r.end - r.a) / 1000).toFixed(1), n: r.frames.length, mid: +at(still, 0.5).toFixed(1), slow: +at(still, 1).toFixed(1), cut: +at(cut, 1).toFixed(1), cuts: r.cuts, over16: r.frames.filter((f) => f.own > 16.7).length, over33: r.frames.filter((f) => f.own > 33.4).length, tasks: long.map((q) => Math.round(q[1])), links: sum('link', () => 1), textures: +(sum('texture', (q) => q.bytes) / 1e6).toFixed(1), buffers: +(sum('buffer', (q) => q.bytes) / 1e6).toFixed(1), wait: +sum('wait', (q) => q.ms).toFixed(0), late: r.late, wrong_: [...new Set(wrong)] }); // prettier-ignore
-    console.log(`${name.padEnd(24)} ${String(row.dark).padStart(5)} | ${String(row.n).padStart(4)} | ${row.mid} / ${row.slow} | ${row.cut} | ${row.over16}, ${row.over33} | ${row.tasks.length ? row.tasks.length + ' (' + Math.max(...row.tasks) + ')' : 0} | ${row.links} (${row.wait} ms) | ${row.textures} + ${row.buffers}${row.late ? ' | DID NOT END' : ''}`); // prettier-ignore
+    Object.assign(row, { dark: +r.dark.toFixed(1), pace: +r.pace.toFixed(1), long_: +((r.end - r.a) / 1000).toFixed(1), n: r.frames.length, mid: +at(still, 0.5).toFixed(1), slow: +at(still, 1).toFixed(1), cut: +at(cut, 1).toFixed(1), cuts: r.cuts, over16: r.frames.filter((f) => f.own > 16.7).length, over33: r.frames.filter((f) => f.own > 33.4).length, tasks: long.map((q) => Math.round(q[1])), links: sum('link', () => 1), textures: +(sum('texture', (q) => q.bytes) / 1e6).toFixed(1), buffers: +(sum('buffer', (q) => q.bytes) / 1e6).toFixed(1), wait: +sum('wait', (q) => q.ms).toFixed(0), late: r.late, wrong_: [...new Set(wrong)] }); // prettier-ignore
+    console.log(`${name.padEnd(24)} ${String(row.dark).padStart(5)} | ${String(row.n).padStart(4)} | ${row.mid} / ${row.slow} | ${row.cut} | ${row.over16}, ${row.over33} | ${row.tasks.length ? row.tasks.length + ' (' + Math.max(...row.tasks) + ')' : 0} | ${row.links} (${row.wait} ms) | ${row.textures} + ${row.buffers} | ${row.pace}${row.late ? ' | DID NOT END' : ''}`); // prettier-ignore
     for (const w of row.wrong_.slice(0, 5)) console.log('      ! ' + w);
     // whose work
     const mark = new Set(profile.nodes.filter((n) => n.callFrame.functionName === '__mark').map((n) => n.id));

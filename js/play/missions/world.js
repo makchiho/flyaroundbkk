@@ -778,6 +778,18 @@ const LOOSE = {
     m.at = now;
     if (m.g) onNose('glasses', m.g);
   },
+  // walks ahead to the river, and nobody rides it
+  elephant(m) {
+    const y = high(m.E, m.N, m.stand ? m.stand.y + 1 : null),
+      [x, z] = toScene(m.E, m.N),
+      now = performance.now();
+    m.stand = { y };
+    m.tall = 2.4;
+    m.turned = (m.turned ?? m.yaw) + turn(m.yaw - (m.turned ?? m.yaw)) * 0.04;
+    m.g ??= play.animals?.puppet?.({ kind: 'elephant', id: 'story/elephant', seed: 12 });
+    m.g?.put(x, y, z, PI / 2 - m.turned, m.v, min(0.1, (now - (m.at ?? now - 16)) / 1000));
+    m.at = now;
+  },
   // a straw hat in the wind: rolls on its brim, hops, and turns over
   hat(m) {
     const y = high(m.E, m.N, m.stand ? m.stand.y + 1 : null);

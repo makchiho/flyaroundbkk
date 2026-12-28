@@ -10,7 +10,7 @@ import { CAST, GUESTS, who, whereabouts } from '../../js/play/missions/cast.js';
 import { CONDITIONS } from '../../js/play/missions/cond.js';
 import { RIDES } from '../../js/play/missions/rides.js';
 import { flatten, width } from '../../js/play/missions/steps.js';
-import { Run } from '../../js/play/missions/engine.js';
+import { Run, whence } from '../../js/play/missions/engine.js';
 import ITEMS from '../../js/play/missions/items.js';
 import P from '../../js/play/missions/places.js';
 import POINTS from '../../js/play/missions/points.js';
@@ -274,6 +274,17 @@ for (const m of ALL) {
   });
   if (times)
     console.log(m.id.padEnd(22), min.toFixed(1).padStart(5), 'min', r.run.steps.map((s, i) => (r.spent[i] > 25 ? `${s.do}:${s.to ?? s.whom ?? s.rival ?? s.at ?? ''} ${r.spent[i] | 0}` : null)).filter(Boolean).join(' ')); // prettier-ignore
+}
+
+// ---- what is chased has a body, and a story left in the middle finds its stage again ----
+const loose = [...readFileSync('js/play/missions/world.js', 'utf8').match(/const LOOSE = \{[\s\S]*?\n\};/)[0].matchAll(/^  (\w+)\(m/gm)].map((q) => q[1]); // prettier-ignore
+for (const m of ALL) {
+  const S = flatten(m.steps).steps;
+  S.forEach((s, i) => {
+    if (s.kind && !RIDES[s.kind] && !loose.includes(s.kind)) bad(m.id, i, s.do, 'nothing is drawn for', s.kind);
+    if (s.spec?.keep && S[whence(S, i)].spec?.keep)
+      bad(m.id, i, 'goes on with a scene, and whoever left it there finds no stage');
+  });
 }
 
 // ---- the whole story in order ----
