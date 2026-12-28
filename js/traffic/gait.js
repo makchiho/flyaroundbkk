@@ -473,7 +473,7 @@ void main() {
   bool hat = bits(iD.x, 32768., 8.) < 6.5;
   // hair is pressed flat under a hat
   if (si == 1 && hat && p.y > 1.60) { float t = smoothstep(1.60, 1.66, p.y); p.xz = mix(p.xz, vec2(-.008, 0.) + (p.xz + vec2(.008, 0.)) * .90, t); p.y = min(p.y, 1.695); }
-  if (si == 0 && bits(iD.x, 16., 16.) > 12.5) p.z = clamp(p.z, -.074, .074);  // ears under a scarf
+  if (si == 0 && bits(iD.x, 16., 16.) > 12.5) p.z = sign(p.z) * min(abs(p.z), mix(.074, .054 + .15 * max(abs(p.z) - .054, 0.), smoothstep(1.51, 1.55, p.y) * smoothstep(1.64, 1.60, p.y)));  // ears and cheeks under a scarf
   vL = p;
   float broad, crease = 0., ws = smoothstep(.97, 1.30, p.y);
   if (si == 14 && lefty) side = -1.;

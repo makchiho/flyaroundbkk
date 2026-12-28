@@ -595,11 +595,9 @@ function head({ R, F, fc, sh: s, detail, look, b }) {
     extra: (i) =>
       ([255, 140, 20][(i / lip.cols) | 0] ?? 0) * (i < lip.cols ? 1 : ss(1, 0.72, abs(cos(((i % lip.cols) / lip.cols) * TAU)))),
   });
-  if (detail > 0.7) {
-    const { hollow, teeth } = within(fc);
-    hang(rigid(hollow, ['head', 0.6], ['jaw', 0.4]), STUFF.skin, SLOT.face, { ao: (i) => hollow.ao[i], extra: () => 255 });
-    hang(rigid(teeth, ['head', 1]), STUFF.eye, SLOT.ear, { uv: () => [9, 0], ao: (i) => teeth.ao[i] * (1 - dark) }); // drawn with the eyes; uv says what they are
-  }
+  const { hollow, teeth } = within(fc, detail);
+  hang(rigid(hollow, ['head', 0.6], ['jaw', 0.4]), STUFF.skin, SLOT.face, { ao: (i) => hollow.ao[i], extra: () => 255 });
+  hang(rigid(teeth, ['head', 1]), STUFF.eye, SLOT.ear, { uv: () => [9, 0], ao: (i) => teeth.ao[i] * (1 - dark) }); // drawn with the eyes; uv says what they are
   if (!look.covered) {
     const e = 0.004 * s * (detail > 0.7 ? 0.62 : 1), // the rolled rim is thin: a coarser net leaves teeth in it
       // without hair round them one sees how far they stand off

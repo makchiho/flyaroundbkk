@@ -13,6 +13,8 @@ below), and `tools/dev/heads/alive.cjs`, seven expressions of one face on the sm
 | everybody painted | blinks and brows did not show, lips never parted | 2 | mended: js/play/hero/shade-whole.js, drawn.js |
 | the older man | brows drawn together, looks angry in every scene | 2 | mended: `calm` in model.js |
 | on the telephone | a glance aside turned the head into the hand | 2 | mended: only the eyes wander |
+| monks, whoever wears a scarf | an open mouth was a hole through the head: the wall behind showed in it | 1 | mended: js/play/hero/face.js, test folkclose.mjs |
+| Mina, Nasrin, Farida from afar | the headscarf was black whatever its colour, on the beach it read as a beard; the cheeks came through its edge | 1 | mended: js/play/missions/bodies.js, js/traffic/gait.js, test folkclose.mjs |
 | children | the hair is a cap with a comb's edge, the body is simpler than that of the grown-ups | 2 | open: needs a figure of its own |
 | the old woman | the spectacles in her hair are splinters on the coarse figure | 3 | open |
 | the younger woman without a jacket | shut lids leave a grey ring | 3 | open |
