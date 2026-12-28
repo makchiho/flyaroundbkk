@@ -28,7 +28,6 @@ const AIRY = [
   [/salt-pans\/crust/, 'wet salt at the edge of the brine, one wades through both'],
   [/promthep\/meadow/, 'the tips of tall grass, one wades through it'],
   [/promthep\/stones in the trail/, 'pebbles no higher than a sole, trodden into the way'],
-  [/buffalo-wallow(-suphan)?\/mud/, 'the wet rim of a wallow: a shoe sinks in a little'],
   [/pai-springs\/pool/, 'stones on the rim of a pool one bathes in'],
   [/tha-pai\/planks/, 'the planks of the bridge carry as one floor, a few stand up a little'],
   [/phu-thok\/(steps|stair to level)/, 'stairs of planks: they carry, and what stops one are the rails (g.bar)'],
