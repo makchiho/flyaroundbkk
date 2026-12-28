@@ -1,4 +1,5 @@
 // Renderer: tile streaming, cached sun shadows, sky, river mirror and the post chain.
+import { learn, measure, sparing } from './stretch.js';
 import * as ME from './engine.js'; // this file as others see it
 import { grab, blob, again as retry } from './data.js';
 import * as THREE from 'three';
@@ -573,17 +574,26 @@ function sendAhead(most = 2e6) {
   }
   renderer.setRenderTarget(was);
 }
+// Large shapes of which only the stretches in sight are drawn: js/stretch.js. Looked at one by one, for their shaders must not move the corners
+const LONG = new Set(
+  'hero solids,hero walls,cell poly,cell slab,cell deck,cell road,far deck,far road,landmark,stadium,stadium near,lumphini banks,lumphini far'.split(
+    ',',
+  ),
+);
 const add = (g, m, sm, ro = 0, name = '') => {
   const a = new THREE.Mesh(g, m);
   a.name = name;
   a.matrixAutoUpdate = false;
   a.renderOrder = ro;
+  const long = LONG.has(name);
+  if (long) (measure(g), sparing(a));
   scene.add(a);
   let b = null;
   if (sm) {
     b = new THREE.Mesh(g, sm);
     b.name = name;
     b.matrixAutoUpdate = false;
+    if (long) sparing(b);
     shadowScene.add(b);
   }
   return { a, b, g };
@@ -679,6 +689,7 @@ export function thin(o, steps = [0.4, 1.2, 3.6], kept = false) {
       q.setIndex(new THREE.BufferAttribute(l.index, 1));
       q.boundingSphere = g.boundingSphere;
       q.boundingBox = g.boundingBox;
+      if (Object.hasOwn(o.a, 'onBeforeRender')) measure(q);
       frugal(q, true);
       if (i) o.steps.push([steps[i - 1], q]);
       else {
@@ -2120,6 +2131,7 @@ export async function init(canvas, small, listed) {
       await new Promise((r) => setTimeout(r, 1500));
     }
   unbind(renderer.getContext());
+  learn(renderer.getContext());
   turns.on = Q.slim;
   // for a while after a jump the squares and the land round the feet come before the rails, the roadside and the people's clothes
   turns.first = () => performance.now() - landedAt < 15000 && (workers.some((w) => w.k || w.tiles?.size) || !!land.busy?.());
