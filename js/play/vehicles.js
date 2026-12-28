@@ -366,8 +366,8 @@ export function shove(b, h) {
   s.z += h.dz;
   knock(s, h, m0 * (h.light ?? 1));
   s.asked = 0;
-  if (s.car && !s.driven) {
-    // its driver needs a moment, then drives on
+  if (s.car?.lane && !s.driven) {
+    // its driver needs a moment, then drives on (the first tuk-tuk has none: js/play/hud/first.js)
     s.hurt = max(s.hurt || 0, 1.6 + s.look.seed * 2.5);
     s.homing = false;
     s.held = 0;
@@ -441,9 +441,11 @@ function settle(s, dt) {
 const massOf = (b) => b.ride?.v?.S?.mass ?? SPECS[b.ride?.id]?.mass ?? b.m ?? (b.ride && !b.ride.id ? 260 : 1200);
 export { massOf };
 // what a vehicle that slides about needs to know: js/play/shunt.js
+const FIXED = { fixed: true };
 const W = {
   push: solid.push,
-  ground: (x, z, y) => solid.ground(x, z, y),
+  // only what stands still: a bike that lies is so low that it would climb onto its own box, higher with every picture
+  ground: (x, z, y) => solid.ground(x, z, y, FIXED),
   solids,
   // everybody, the player too
   all(x, z, r, out) {
@@ -718,8 +720,8 @@ function draw(show, eye, dt) {
   if (!play.paused) {
     for (const s of stands) {
       settle(s, dt);
-      if (s.car && !s.driven && s.hurt !== undefined) mend(s, dt);
-      else if (s.car && !s.driven && (s.asked -= dt) < 0 && !folk.some((f) => f.s === s && f.back)) goOn(s);
+      if (s.car?.lane && !s.driven && s.hurt !== undefined) mend(s, dt);
+      else if (s.car?.lane && !s.driven && (s.asked -= dt) < 0 && !folk.some((f) => f.s === s && f.back)) goOn(s);
     }
     people(dt);
     if (play.mode !== 'map') moor(dt);
