@@ -12,12 +12,13 @@
 import STAIRS from './stairs.js';
 import { grab } from '../data.js';
 import * as THREE from 'three';
+import { scrap } from '../row.js';
 import earcut from '../../lib/earcut.js';
 import { CITY } from '../city.js';
-import { G, mat, here, scene, Q, S as SPAN, GX, GY, frugal, thin } from '../engine.js';
+import { FIRST, G, mat, here, scene, Q, S as SPAN, GX, GY, frugal, thin } from '../engine.js';
 import { ashore } from '../traffic/moving.js';
 import { given, hooks, later, spent } from '../hooks.js';
-import { COMMON } from '../shade/common.js';
+import { COMMON, PHONE } from '../shade/common.js';
 import { HERO_VS, HERO_FS, MARK_VS, MARK_FS } from '../shade/ground.js';
 
 const v = (x) => ({ value: x });
@@ -685,13 +686,6 @@ const LK = 1 / 1.5,
   LW = Math.round(MW * LK),
   LH = Math.round(MH * LK);
 export const lampUniforms = { tLamp: v(null), uLampAt: v(new THREE.Vector4(MX, -(MY + MH), 1 / MW, 1 / MH)) };
-hooks.shift.push((dx, dz) => {
-  const b = G.uHeroBox.value,
-    l = lampUniforms.uLampAt.value;
-  b.set(b.x + dx, b.y + dz, b.z + dx, b.w + dz);
-  for (const p of G.uHeroP.value) ((p.x += dx), (p.y += dz));
-  l.set(l.x + dx, l.y + dz, l.z, l.w);
-});
 lampUniforms.tLamp.value = (() => {
   const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   t.needsUpdate = true;
@@ -832,6 +826,7 @@ function bake(D, foot) {
           [a, b] = [b, a];
         }
       }
+      scrap(b);
       return a;
     };
   const wall = blur(0, 4),
@@ -847,6 +842,7 @@ function bake(D, foot) {
       o[b + 2] = light[a + 2];
       o[b + 3] = 255 * (1 - 0.72 * wall[a / 4]) * (1 - 0.62 * roof[a / 4]);
     }
+  [s, wall, roof].forEach(scrap);
   const t = new THREE.DataTexture(o, LW, LH);
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
@@ -952,7 +948,20 @@ export async function init({ still }) {
   const grid = v(new THREE.Vector2(Math.cos(D.grid), Math.sin(D.grid)));
   let letters = null;
   later(() => (letters = atlas()));
-  later(() => meshes.push(S.mesh(HERO_VS, HERO_FS, { ...lampUniforms, uGrid: grid }, { side: 2 }, -4.6)));
+  later(() =>
+    meshes.push(S.mesh(HERO_VS, HERO_FS, { ...lampUniforms, uGrid: grid }, { side: 2, ...(PHONE && FIRST) }, PHONE ? -16 : -4.6)),
+  );
+  if (PHONE)
+    later(() => {
+      const s = new Sheet();
+      for (const [x, y] of area) s.put(x, y, 0, 0, 1, 0, 0, 0, 0);
+      s.i = THREE.ShapeUtils.triangulateShape(
+        area.map(([x, y]) => new THREE.Vector2(x, y)),
+        [],
+      ).flat();
+      const no = { side: 2, depthTest: false, depthWrite: false, colorWrite: false };
+      s.mesh(HERO_VS, 'void main(){gl_FragColor=vec4(0.);}', {}, { ...no, ...FIRST }, -17);
+    });
   later(() => {
     const pxl = v(0.001);
     const m = M.mesh({ ...lampUniforms, tMark: v(letters), uPxl: pxl });

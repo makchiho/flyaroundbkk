@@ -1,3 +1,4 @@
+import { scrap } from './row.js';
 // The files in data/ are nine tenths of a visit. On HOME they come from FAR, a second host that does not count traffic (wrangler.jsonc),
 // and from the page's own host whenever that one is slow to answer or fails. Anywhere else there is only the page's own host.
 const HOME = 'flyaroundbkk.vercel.app',
@@ -64,6 +65,8 @@ export async function bytes(from, how) {
     o = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) o.set(raw.subarray(y * (w + 1) + 1, (y + 1) * (w + 1)), y * w);
   o.packed = b.length;
+  scrap(raw);
+  scrap(b);
   return o;
 }
 // layout: u32 header length, JSON header, then the arrays; 16-bit arrays are stored low bytes first, then high bytes
@@ -88,5 +91,6 @@ export async function table(url, how) {
       o[k] = t === 'H' ? new Uint16Array(a.buffer) : new Int16Array(a.buffer);
     }
   }
+  scrap(b);
   return o;
 }

@@ -20,25 +20,30 @@ import { mend } from './seam.js';
 import { trodden } from './traffic/isles.js';
 import { broaden } from './broad.js';
 import { Houses, between, room } from './soi.js';
+import { Row, scrap } from './row.js';
 import { fold, feet, viaducts, ahead } from './th/transit/city.js';
 const { x: GX, y: GY } = CITY.grid,
   BARE = CITY.bare || []; // circles without trees
 
 // The points of a line that are worth drawing: the rest lie within `off` metres of it in plan and `up` in height.
+const pending = [];
 function worth({ x, y, h, g }, off, up) {
   const n = x.length,
     keep = new Uint8Array(n),
-    top = g ? (h ? g.map((q, i) => q + h[i]) : g) : h; // the road itself, above the sea if the ground has a height
+    top = g ? (h ? g.map((q, i) => q + h[i]) : g) : h, // the road itself, above the sea if the ground has a height
+    todo = pending;
   keep[0] = keep[n - 1] = 1;
-  if (h) for (let i = 1; i < n; i++) for (const q of [0.3, 0.9]) if (h[i] > q !== h[i - 1] > q) keep[i] = keep[i - 1] = 1; // where a ramp leaves the ground
-  const todo = [];
+  if (h)
+    for (let i = 1; i < n; i++) if (h[i] > 0.3 !== h[i - 1] > 0.3 || h[i] > 0.9 !== h[i - 1] > 0.9) keep[i] = keep[i - 1] = 1; // where a ramp leaves the ground
+  todo.length = 0; // from, to, from, to
   for (let a = 0, i = 1; i < n; i++)
     if (keep[i]) {
-      todo.push([a, i]);
+      todo.push(a, i);
       a = i;
     }
   while (todo.length) {
-    const [a, b] = todo.pop(),
+    const b = todo.pop(),
+      a = todo.pop(),
       dx = x[b] - x[a],
       dy = y[b] - y[a],
       l = dx * dx + dy * dy || 1e-9;
@@ -57,11 +62,16 @@ function worth({ x, y, h, g }, off, up) {
     }
     if (!at) continue;
     keep[at] = 1;
-    todo.push([a, at], [at, b]);
+    todo.push(a, at, at, b);
   }
-  const k = [];
-  for (let i = 0; i < n; i++) if (keep[i]) k.push(i);
-  const f = (a) => a && Float32Array.from(k, (i) => a[i]);
+  let m = 0;
+  for (let i = 0; i < n; i++) m += keep[i];
+  const f = (a) => {
+    if (!a) return a;
+    const r = new Float32Array(m);
+    for (let i = 0, k = 0; i < n; i++) if (keep[i]) r[k++] = a[i];
+    return r;
+  };
   return { x: f(x), y: f(y), h: f(h), g: f(g) };
 }
 // from centre lines: flat road ribbons in o.g, elevated decks in o.d, and plainer decks for the distance in o.e
@@ -223,7 +233,10 @@ function ribbon(L, o, plain) {
         G.a.push(s * hw, D[i] + e, L.w, L.c + L.f * 16);
       }
       const k = G.p.length / 3;
-      if (open) G.i.push(k - 4, k - 3, k - 2, k - 3, k - 1, k - 2);
+      if (open) {
+        G.i.push(k - 4, k - 3, k - 2, k - 3);
+        G.i.push(k - 1, k - 2);
+      }
       open = true;
     }
   }
@@ -273,7 +286,8 @@ function ribbon(L, o, plain) {
         ex = B[0] - A[0],
         ey = B[1] - A[1],
         el = Math.hypot(ex, ey) || 1;
-      for (const V of [A, B]) {
+      for (let z = 0; z < 2; z++) {
+        const V = z ? B : A;
         Q.p.push(L.x[i] + nx[i] * V[0], y + bed(i) + V[1], -(L.y[i] + ny[i] * V[0]));
         Q.n.push((nx[i] * ey) / el, -ex / el, (-ny[i] * ey) / el);
         Q.a.push(V[0], D[i], L.w, (k === top ? 0 : 32) + L.c + L.f * 64);
@@ -283,19 +297,28 @@ function ribbon(L, o, plain) {
       for (let k = 0; k < faces.length; k++) {
         const a = prev + k * 2,
           c = b + k * 2;
-        Q.i.push(a, a + 1, c, a + 1, c + 1, c);
+        Q.i.push(a, a + 1, c, a + 1);
+        Q.i.push(c + 1, c);
       }
     prev = b;
   }
   // piers
   for (let k = 0; k < (L.piers?.length || 0); k += PART) {
-    const [x, yy, a, hx, hz, y0, y1, what] = L.piers.subarray(k, k + PART);
+    const I = L.piers,
+      x = I[k],
+      yy = I[k + 1],
+      a = I[k + 2],
+      hx = I[k + 3],
+      hz = I[k + 4],
+      y0 = I[k + 5],
+      y1 = I[k + 6],
+      what = I[k + 7];
     if (what % 2 && plain) continue;
     const c = Math.cos(a),
       q = Math.sin(a),
-      v = (X, Y, Z, N, M) => {
+      v = (X, Y, Z, N, M, up = 0) => {
         Q.p.push(x + X * c - Z * q, Y, -yy + X * q + Z * c);
-        Q.n.push(N * c - M * q, 0, N * q + M * c);
+        Q.n.push(N * c - M * q, up, N * q + M * c);
         Q.a.push(what === 3 ? 99 : 9, what === 3 ? Z : k, L.w, 32 + L.c); // (the island is painted along its length)
       };
     // columns with their corners taken off, from near
@@ -305,32 +328,49 @@ function ribbon(L, o, plain) {
         : e
         ? [[hx, e - hz], [hx, hz - e], [hx - e, hz], [e - hx, hz], [-hx, hz - e], [-hx, e - hz], [e - hx, -hz], [hx - e, -hz]] // prettier-ignore
         : [[hx, -hz], [hx, hz], [-hx, hz], [-hx, -hz]]; // prettier-ignore
-    P.forEach(([X, Z], i) => {
-      const [U, V] = P[(i + 1) % P.length],
+    for (let i = 0; i < P.length; i++) {
+      const [X, Z] = P[i],
+        [U, V] = P[(i + 1) % P.length],
         l = Math.hypot(U - X, V - Z),
-        b = Q.p.length / 3;
-      for (const [m, o] of [[X, Z], [U, V]]) for (const Y of [y0, y1]) v(m, Y, o, (V - Z) / l, (X - U) / l); // prettier-ignore
-      Q.i.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
-    });
+        b = Q.p.length / 3,
+        N = (V - Z) / l,
+        M = (X - U) / l;
+      v(X, y0, Z, N, M);
+      v(X, y1, Z, N, M);
+      v(U, y0, V, N, M);
+      v(U, y1, V, N, M);
+      Q.i.push(b, b + 1, b + 2, b + 1);
+      Q.i.push(b + 3, b + 2);
+    }
     if (what === 3) {
       const b = Q.p.length / 3;
-      for (const [X, Z] of P) (v(X, y1, Z, 0, 0), (Q.n[Q.n.length - 2] = 1));
+      for (const [X, Z] of P) v(X, y1, Z, 0, 0, 1);
       for (let i = 2; i < P.length; i++) Q.i.push(b, b + i, b + i - 1);
     } else if (what) {
       // a beam is seen from below
       const b = Q.p.length / 3;
-      for (const [X, Z] of P) (v(X, y0, Z, 0, 0), (Q.n[Q.n.length - 2] = -1));
-      Q.i.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      for (const [X, Z] of P) v(X, y0, Z, 0, 0, -1);
+      Q.i.push(b, b + 1, b + 2, b);
+      Q.i.push(b + 2, b + 3);
     }
   }
 }
-const soup = () => ({ p: [], n: [], a: [], i: [] });
-const fin = (q, X) => ({
-  p: new Float32Array(q.p),
-  n: q.n.length ? new Float32Array(q.n) : null,
-  a: new Float32Array(q.a),
-  i: q.p.length / 3 > 65535 ? new Uint32Array(q.i) : new Uint16Array(q.i),
-});
+const spare = [], // the same few for one cell after the other
+  soup = () => spare.pop() ?? { p: new Row(), n: new Row(), a: new Row(), i: new Row(Uint32Array) },
+  back = (q) => {
+    q.p.length = q.n.length = q.a.length = q.i.length = 0;
+    spare.push(q);
+  };
+const fin = (q) => {
+  const f = {
+    p: q.p.copy(),
+    n: q.n.length ? q.n.copy() : null,
+    a: q.a.copy(),
+    i: q.p.length / 3 > 65535 ? q.i.copy() : new Uint16Array(q.i.a.subarray(0, q.i.length)),
+  };
+  back(q);
+  return f;
+};
 
 // Lamps of one street, in step with the pools of light in shade/road.js and with the posts and poles of mod/citystreets.js:
 // tall lamps on both sides of a class 3 road every 32 m, tubes on the power poles, which stand on one side only, every other 26 m elsewhere.
@@ -362,20 +402,48 @@ function street(L, x0, y0, out) {
     d += l;
   }
 }
-// distance from any spot of a cell to its buildings and to its lit streets, from two coarse grids, which the next cell uses again
 let rooms = null,
   kerbs = null;
 const frame = new Float32Array((S / 2.5 + 2) ** 2);
+function spread(g, G, N) {
+  // From each square to its neighbours, there and back; a frame of large numbers round the grid saves asking where it ends. Everything is
+  // rounded to what the grid can hold at once, or the machine would go back and forth between two kinds of numbers at every step
+  const D = G * 1.4142,
+    M = N + 2,
+    f = frame,
+    r32 = Math.fround;
+  f.fill(1e9);
+  for (let j = 0; j < N; j++) f.set(g.subarray(j * N, j * N + N), (j + 1) * M + 1);
+  for (const way of [1, -1])
+    for (let j = way > 0 ? 1 : N, n = 0; n < N; n++, j += way) {
+      let k = j * M + (way > 0 ? 1 : N),
+        last = f[k - way], // the one before in this row, and three of the row before
+        a = f[k - way * M - way],
+        b = f[k - way * M];
+      for (let i = 0; i < N; i++, k += way) {
+        const c = f[k - way * M + way];
+        let v = f[k],
+          q = r32(last + 2.5);
+        if (q < v) v = q;
+        q = r32(b + 2.5);
+        if (q < v) v = q;
+        q = r32(a + D);
+        if (q < v) v = q;
+        q = r32(c + D);
+        if (q < v) v = q;
+        f[k] = last = v;
+        a = b;
+        b = c;
+      }
+    }
+  for (let j = 0; j < N; j++) g.set(f.subarray((j + 1) * M + 1, (j + 1) * M + 1 + N), j * N);
+}
+// distance from any spot of a cell to its buildings and to its lit streets, from two coarse grids, which the next cell uses again
 function reach(T, b, n, cell) {
   const G = 2.5,
     N = S / G,
     B = (rooms ??= new Float32Array(N * N)).fill(1e3),
-    R = (kerbs ??= new Float32Array(N * N)).fill(1e3),
-    put = (g, x, y, d) => {
-      const i = Math.floor(x / G),
-        j = Math.floor(y / G);
-      if (i >= 0 && j >= 0 && i < N && j < N) g[j * N + i] = Math.min(g[j * N + i], d);
-    };
+    R = (kerbs ??= new Float32Array(N * N)).fill(1e3);
   for (let i = b; i < b + n; i++) {
     const l = T.bl[i] / 50,
       w = T.bw[i] / 50,
@@ -389,13 +457,19 @@ function reach(T, b, n, cell) {
     for (let u = 0; u <= nu; u++)
       for (let v = 0; v <= nv; v++) {
         const p = (u / nu - 0.5) * l,
-          q = (v / nv - 0.5) * w;
-        put(B, x + p * c - q * s, y + p * s + q * c, 0);
+          q = (v / nv - 0.5) * w,
+          e = Math.floor((x + p * c - q * s) / G),
+          f = Math.floor((y + p * s + q * c) / G);
+        if (e >= 0 && f >= 0 && e < N && f < N) B[f * N + e] = 0;
       }
   }
   const line = (g, x0, y0, x1, y1, d) => {
     const m = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2.2);
-    for (let i = 0; i <= m; i++) put(g, x0 + ((x1 - x0) * i) / m, y0 + ((y1 - y0) * i) / m, d);
+    for (let k = 0; k <= m; k++) {
+      const i = Math.floor((x0 + ((x1 - x0) * k) / m) / G),
+        j = Math.floor((y0 + ((y1 - y0) * k) / m) / G);
+      if (i >= 0 && j >= 0 && i < N && j < N) g[j * N + i] = Math.min(g[j * N + i], d);
+    }
   };
   if (cell.poly) {
     const p = cell.poly.p; // walls come as four points each: foot, top, foot, top
@@ -406,39 +480,8 @@ function reach(T, b, n, cell) {
     if (r.c < 6 && !(r.f & 4))
       for (let i = 1; i < r.x.length; i++)
         line(R, r.x[i - 1] + S / 2, r.y[i - 1] + S / 2, r.x[i] + S / 2, r.y[i] + S / 2, -r.w / 2 + (r.c > 3 ? 4 : 0));
-  // from each square to its neighbours, there and back; a frame of large numbers round the grid saves asking where it ends. Everything is
-  // rounded to what the grid can hold at once, or the machine would go back and forth between two kinds of numbers at every step
-  const D = G * 1.4142,
-    M = N + 2,
-    f = frame,
-    r32 = Math.fround;
-  for (const g of [B, R]) {
-    f.fill(1e9);
-    for (let j = 0; j < N; j++) f.set(g.subarray(j * N, j * N + N), (j + 1) * M + 1);
-    for (const way of [1, -1])
-      for (let j = way > 0 ? 1 : N, n = 0; n < N; n++, j += way) {
-        let k = j * M + (way > 0 ? 1 : N),
-          last = f[k - way], // the one before in this row, and three of the row before
-          a = f[k - way * M - way],
-          b = f[k - way * M];
-        for (let i = 0; i < N; i++, k += way) {
-          const c = f[k - way * M + way];
-          let v = f[k],
-            q = r32(last + 2.5);
-          if (q < v) v = q;
-          q = r32(b + 2.5);
-          if (q < v) v = q;
-          q = r32(a + D);
-          if (q < v) v = q;
-          q = r32(c + D);
-          if (q < v) v = q;
-          f[k] = last = v;
-          a = b;
-          b = c;
-        }
-      }
-    for (let j = 0; j < N; j++) g.set(f.subarray((j + 1) * M + 1, (j + 1) * M + 1 + N), j * N);
-  }
+  spread(B, G, N);
+  spread(R, G, N);
   return (x, y) => {
     const k = Math.min(N - 1, Math.floor(y / G)) * N + Math.min(N - 1, Math.floor(x / G));
     return [B[k], R[k]];
@@ -479,9 +522,20 @@ function lighter({ coarse: steps, parts, index, names, kept }) {
   const what = names.findIndex((k) => KIND[k]),
     glow = KIND[names[what]];
   const levels = [!kept && tight(parts, index), ...steps.map((s) => coarse(parts, index, s, what, glow))].map(
-      (l) => l && { index: l.index, parts: l.parts.map(([a, k], i) => pack([a, k, parts[i][2]], names[i])) },
+      (l) =>
+        l && {
+          index: l.index,
+          parts: l.parts.map(([a, k], i) => {
+            const q = pack([a, k, parts[i][2]], names[i]);
+            if (q[0] !== a) scrap(a);
+            return q;
+          }),
+        },
     ),
     tr = levels.flatMap((l) => (l ? [l.index.buffer, ...l.parts.map((q) => q[0].buffer)] : []));
+  // what came was a copy, and nobody else has it
+  for (const [a] of parts) scrap(a);
+  scrap(index);
   self.postMessage({ levels }, tr);
 }
 
@@ -517,23 +571,41 @@ async function beyond({ id, beyond: [X, Z] }) {
 }
 // (x, y) => does a trunk there stand on a street that cars take? Metres from the middle of the cell; the streets of one cell
 function tarmac(lines, G = 25) {
-  const at = new Map(),
+  const at = new Map(), // square -> its last entry, counted from 1
+    s = new Row(Float64Array, 4096), // the pieces: where, which way, how wide
+    prev = new Row(Int32Array, 4096), // the entry before it in the same square ...
+    piece = new Row(Int32Array, 4096), // ... and whose it is
     key = (i, j) => i * 4096 + j;
+  prev.push(0);
+  piece.push(0);
   for (const L of lines) {
     if (L.c >= 7) continue; // on paths trees may stand; under a bridge none grows, it would come up through the deck
     const R = L.w / 2 + 0.25;
     for (let i = 1; i < L.x.length; i++) {
-      const q = [L.x[i - 1], L.y[i - 1], L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1], R * R];
+      const q = s.length;
+      s.push(L.x[i - 1], L.y[i - 1], L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1]);
+      s.push(R * R);
       for (let u = Math.floor((Math.min(L.x[i - 1], L.x[i]) - R) / G); u <= (Math.max(L.x[i - 1], L.x[i]) + R) / G; u++)
-        for (let v = Math.floor((Math.min(L.y[i - 1], L.y[i]) - R) / G); v <= (Math.max(L.y[i - 1], L.y[i]) + R) / G; v++)
-          at.get(key(u, v))?.push(q) ?? at.set(key(u, v), [q]);
+        for (let v = Math.floor((Math.min(L.y[i - 1], L.y[i]) - R) / G); v <= (Math.max(L.y[i - 1], L.y[i]) + R) / G; v++) {
+          const k = key(u, v);
+          prev.push(at.get(k) ?? 0);
+          at.set(k, prev.length - 1);
+          piece.push(q);
+        }
     }
   }
-  return (x, y) =>
-    !!at.get(key(Math.floor(x / G), Math.floor(y / G)))?.some(([a, b, u, v, r]) => {
-      const t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1)));
-      return (a + u * t - x) ** 2 + (b + v * t - y) ** 2 < r;
-    });
+  return (x, y) => {
+    for (let e = at.get(key(Math.floor(x / G), Math.floor(y / G))) ?? 0; e; e = prev.a[e]) {
+      const k = piece.a[e],
+        a = s.a[k],
+        b = s.a[k + 1],
+        u = s.a[k + 2],
+        v = s.a[k + 3],
+        t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1)));
+      if ((a + u * t - x) ** 2 + (b + v * t - y) ** 2 < s.a[k + 4]) return true;
+    }
+    return false;
+  };
 }
 // the houses of a tile, by which small streets find their way (js/soi.js); metres from the south-west corner of the tile
 function standing(T) {
@@ -1061,18 +1133,16 @@ if (self.name !== 'static')
                   dy = c[1] - a[1],
                   l = Math.hypot(dx, dy);
                 if (l < 0.05) continue;
-                const s = q.p.length / 3,
-                  N = [dy / l, 0, dx / l];
-                for (const [V, uu] of [
-                  [a, 0],
-                  [c, l],
-                ])
-                  for (const Y of [foot, H]) {
-                    q.p.push(V[0], Y, -V[1]);
-                    q.n.push(...N);
-                    q.a.push(uu - l / 2, l, C, K + seed * 0.99, H);
-                  }
-                q.i.push(s, s + 2, s + 1, s + 1, s + 2, s + 3);
+                const s = q.p.length / 3;
+                for (let z = 0; z < 4; z++) {
+                  const V = z < 2 ? a : c;
+                  q.p.push(V[0], z & 1 ? H : foot, -V[1]);
+                  q.n.push(dy / l, 0, dx / l);
+                  q.a.push((z < 2 ? 0 : l) - l / 2, l, C, K + seed * 0.99);
+                  q.a.push(H);
+                }
+                q.i.push(s, s + 2, s + 1, s + 1);
+                q.i.push(s + 2, s + 3);
                 u += l;
               }
             }
@@ -1088,7 +1158,8 @@ if (self.name !== 'static')
             for (let j = 0; j < flat.length; j += 2) {
               q.p.push(flat[j], H, -flat[j + 1]);
               q.n.push(0, 1, 0);
-              q.a.push(0, 0, C, K + seed * 0.99, H);
+              q.a.push(0, 0, C, K + seed * 0.99);
+              q.a.push(H);
             }
             for (let j = 0; j < I.length; j += 3) q.i.push(s + I[j], s + I[j + 1], s + I[j + 2]);
             // and what one sees of it from below
@@ -1097,7 +1168,8 @@ if (self.name !== 'static')
               for (let j = 0; j < flat.length; j += 2) {
                 q.p.push(flat[j], foot, -flat[j + 1]);
                 q.n.push(0, 1, 0);
-                q.a.push(0, 0, 0x4a49, K + seed * 0.99, H); // concrete in the shade
+                q.a.push(0, 0, 0x4a49, K + seed * 0.99); // concrete in the shade
+                q.a.push(H);
               }
               for (let j = 0; j < I.length; j += 3) q.i.push(s + I[j], s + I[j + 2], s + I[j + 1]);
             }
@@ -1112,13 +1184,13 @@ if (self.name !== 'static')
             if (W) tr.push((f.ag = Float32Array.from(ag)).buffer);
             cell.poly = f;
             tr.push(f.p.buffer, f.n.buffer, f.a.buffer, f.i.buffer);
-          }
+          } else back(q);
         }
         if (nr) {
           const o = { g: soup(), d: soup(), e: soup() },
             draw = []; // all lines first, for a pier must know what runs under its bridge
           cell.cars = [];
-          const lit = [],
+          const lit = new Row(),
             [fx, fy] = id.split('_').map(Number),
             midX = GX + (fx * 4 + (k % 4) + 0.5) * S,
             midY = GY + (fy * 4 + (k >> 2) + 0.5) * S;
@@ -1180,7 +1252,7 @@ if (self.name !== 'static')
             ribbons(L, o);
             (cell.halls ??= []).push({ piers: L.piers });
           }
-          cell.lamps = new Float32Array(lit);
+          cell.lamps = lit.copy();
           tr.push(cell.lamps.buffer);
           for (const k of ['g', 'd', 'e'])
             if (o[k].i.length) {
@@ -1188,7 +1260,7 @@ if (self.name !== 'static')
               cell[k] = f;
               tr.push(f.p.buffer, f.a.buffer, f.i.buffer);
               if (f.n) tr.push(f.n.buffer);
-            }
+            } else back(o[k]);
         }
         if (roads) cell.beside = beside(roads, k, S, round); // for js/th/roadside as well
         if (nt) {

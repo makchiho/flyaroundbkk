@@ -57,12 +57,16 @@ for (const l of L)
 export const cleared = (x, y) => {
   const here = near.get(sq(x, y));
   if (!here) return false;
-  for (const [a, b, c, d, foot] of here) {
-    if (x < a || x > c || y < b || y > d) continue;
+  for (let k = 0; k < here.length; k++) {
+    const l = here[k],
+      foot = l[4];
+    if (x < l[0] || x > l[2] || y < l[1] || y > l[3]) continue;
     let q = false;
     for (let i = 0, j = foot.length - 1; i < foot.length; j = i++) {
-      const [e, f] = foot[i],
-        [g, h] = foot[j];
+      const e = foot[i][0],
+        f = foot[i][1],
+        g = foot[j][0],
+        h = foot[j][1];
       if (f > y !== h > y && x < ((g - e) * (y - f)) / (h - f) + e) q = !q;
     }
     if (q) return true;
