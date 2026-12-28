@@ -39,6 +39,12 @@ globalThis.__sum = (a) => {
   for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 16777619);
   return (h >>> 0).toString(36) + ':' + a.length;
 };
+// the building kit numbers its styles as the sites come, which is never twice the same: here by their first appearance in the shape
+globalThis.__ranks = (a) => {
+  const b = a.slice(), seen = new Map();
+  for (let i = 0; i < b.length; i += 4) b[i] = seen.get(b[i]) ?? (seen.set(b[i], seen.size), seen.size - 1);
+  return b;
+};
 globalThis.__who = () => new Error().stack.split('\\n').filter((l) => /\\/js\\//.test(l) && !/hooks\\.js/.test(l)).slice(0, 5).map((l) => l.replace(/.*\\/js\\//, '').replace(/\\)$/, '')).join(' < ');
 `;
 (async () => {
@@ -94,7 +100,7 @@ globalThis.__who = () => new Error().stack.split('\\n').filter((l) => /\\/js\\//
       [
         '    const [g, , sm, ro = 0, name] = a,',
         `    const t0 = performance.now(), by = __who();
-    if (/(^|< )(lm|hero)\\//.test(by)) __same.list.push([a[4] || '', a[0].attributes.position?.count, ...Object.entries(a[0].attributes).map(([k, q]) => k + ' ' + (q.array ? __sum(q.array) : '')).sort(), a[0].index ? 'index ' + __sum(a[0].index.array) : '', a[0].boundingSphere ? [...a[0].boundingSphere.center.toArray(), a[0].boundingSphere.radius].join() : ''].join(' '));
+    if (/(^|< )(lm|hero)\\//.test(by)) __same.list.push([a[4] || '', a[0].attributes.position?.count, ...Object.entries(a[0].attributes).map(([k, q]) => k + ' ' + (q.array ? __sum(k === 'aS' ? __ranks(q.array) : q.array) : '')).sort(), a[0].index ? 'index ' + __sum(a[0].index.array) : '', a[0].boundingSphere ? [...a[0].boundingSphere.center.toArray(), a[0].boundingSphere.radius].join() : ''].join(' '));
     __same.off += performance.now() - t0;
     const [g, , sm, ro = 0, name] = a,`,
       ],
