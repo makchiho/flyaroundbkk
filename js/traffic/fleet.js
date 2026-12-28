@@ -103,7 +103,8 @@ function kind(k) {
   );
 }
 // whether it could be drawn with that model; asks for it when it is not there yet
-const draw = (K, l, a) => (K[l] ? emit(K[l], ...a) : void K.want(l));
+const draw = (K, l, a) => (K[l] ? again(K[l], a) : void K.want(l)),
+  again = (o, a) => emit(o, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9]);
 export function init() {
   for (const k in MODELS) kind(k);
 }
@@ -133,13 +134,23 @@ export function put(k, d2, x, y, z, a, col, variant, pitch, roll, spin, flags) {
     base += K.far.tris;
     return emit(K.far, x, y, z, a, col, variant, pitch, roll, spin, flags);
   }
-  const h = (held[nh] ??= {}),
+  const h = (held[nh] ??= { K: null, d: 0.5, a: [0.5, 0.5, 0.5, 0.5, null, 0.5, 0.5, 0.5, 0.5, 0.5] }),
     d = Math.sqrt(d2) / (K.big || 1),
     i = Math.min(REACH - 1, Math.floor(d));
   nh++;
   h.K = K;
   h.d = d;
-  h.a = [x, y, z, a, col, variant, pitch, roll, spin, flags];
+  const l = h.a; // the same list again, a new one for each of them every frame is work for the sweeper
+  l[0] = x;
+  l[1] = y;
+  l[2] = z;
+  l[3] = a;
+  l[4] = col;
+  l[5] = variant;
+  l[6] = pitch;
+  l[7] = roll;
+  l[8] = spin;
+  l[9] = flags;
   bin[i] += K.far.tris;
   bin1[i] += (K.mid || K.far).tris;
   bin2[i] += (K.near || K.mid || K.far).tris;
@@ -170,7 +181,7 @@ export function end() {
   for (let i = 0; i < nh; i++) {
     const h = held[i],
       K = h.K;
-    (h.d < rNear && draw(K, 'near', h.a)) || (h.d < rMid && draw(K, 'mid', h.a)) || emit(K.far, ...h.a);
+    (h.d < rNear && draw(K, 'near', h.a)) || (h.d < rMid && draw(K, 'mid', h.a)) || again(K.far, h.a);
   }
   const done = new Set();
   for (const k in kinds)
