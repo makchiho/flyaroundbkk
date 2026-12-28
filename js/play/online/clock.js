@@ -69,13 +69,21 @@ export const clock = {
   },
 };
 // a well mixed number from 0 to 1 out of whole numbers
-export function dice(seed, ...more) {
-  let h = (seed | 0) ^ 0x9e3779b9;
-  for (const m of [0, ...more]) {
-    h = Math.imul(h ^ (h >>> 16) ^ (m | 0), 0x85ebca6b);
-    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-    h ^= h >>> 16;
-  }
+const stir = (h, m) => {
+  h = Math.imul(h ^ (h >>> 16) ^ (m | 0), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return h ^ (h >>> 16);
+};
+// (asked thousands of times a second: no lists are made for it)
+export function dice(seed, a, b, c, d, e) {
+  let h = stir((seed | 0) ^ 0x9e3779b9, 0);
+  const n = arguments.length;
+  if (n > 1) h = stir(h, a);
+  if (n > 2) h = stir(h, b);
+  if (n > 3) h = stir(h, c);
+  if (n > 4) h = stir(h, d);
+  if (n > 5) h = stir(h, e);
+  for (let i = 6; i < n; i++) h = stir(h, arguments[i]);
   return (h >>> 0) / 4294967296;
 }
 // The clock of the device may be minutes or years wrong. The answer to any request to the page's own host carries the time, to the second.

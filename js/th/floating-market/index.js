@@ -1,5 +1,6 @@
 // The floating market of Damnoen Saduak (Ratchaburi): a canal between rows of open shops, a second one across it, boats that sell and boats that carry visitors.
 // Lines of the canals and outlines of the rows after open map data; the look of shops, bridges and boats is my own, after how the market is generally described.
+import { groups } from '../groups.js';
 import { dice } from '../kit/ruins.js';
 import { clock } from '../../play/online/clock.js';
 import { shed, stilt } from '../kit/houses.js';
@@ -115,7 +116,7 @@ export function build(P) {
   // ---- shops ----
   ROWS.forEach((q, row) => {
     const all = SHOPS.filter((s) => s.row === row);
-    P.part('shops ' + row, { near: 80, close: 7 }, function* (g) {
+    groups(P, 'shops ' + row, { near: 80, close: 7, within: 14 }, function* (g) {
       for (const s of all) {
         quay(g, s.side, s.z, (g) => shop(P, g, s));
         yield;
@@ -240,7 +241,7 @@ function houses(P) {
         });
     }),
   );
-  P.part('garden', { near: 100, close: 14 }, (g) => {
+  groups(P, 'garden', { near: 100, close: 14, within: 14 }, (g) => {
     g.at(22, 0, 33, -90, 1, (g) => spiritHouse(g, 2.2));
     for (const [x, z] of [[8.6, -5], [8.4, 9.4], [8.5, 20.4], [8.6, 46.6], [8.4, 60], [9, 73.4], [8.7, 88]]) g.at(x, 0, z, 0, 1, (g) => pot(g, 0.6, z % 2 ? 0x4a7a3a : 0x3f6a30)); // prettier-ignore
     // where people sit and eat by the water, west, between the rows
@@ -258,8 +259,8 @@ function houses(P) {
         for (const [a, b] of [[-0.75, 0], [0.75, 0], [0, 0.65]]) g.at(a, 0, b, 0, 1, (g) => stool(g, x < -10 ? 0x2a62a8 : 0xc83428)); // prettier-ignore
         if (g.close) g.ink('glaze', 0xe8e4d8).each([[-0.25, 0.73, 0.1], [0.28, 0.73, -0.1]], (g) => g.round([[0.05, 0], [0.11, 0.07], [0.1, 0.07], [0, 0.03]], 12)); // prettier-ignore
       });
-    P.paving(g, [[-22, 12], [-11.3, 12], [-11.3, 34.8], [-22, 34.8]], { mat: 'concrete', ink: { age: 0.6 }, lift: 0.1 }); // prettier-ignore
   });
+  P.part('garden floor', { near: 100, close: 0 }, (g) => P.paving(g, [[-22, 12], [-11.3, 12], [-11.3, 34.8], [-22, 34.8]], { mat: 'concrete', ink: { age: 0.6 }, lift: 0.1 })); // prettier-ignore
   const r = dice(5);
   for (let i = 0; i < 46; i++) {
     const x = 19 + r() * 24, z = -18 + r() * 106; // prettier-ignore

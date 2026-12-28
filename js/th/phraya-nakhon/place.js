@@ -14,6 +14,14 @@ export const DECK = [28, 105, 14.5]; // the landing from which one sees it all
 /** the outline of the hill that is hollow, and what is taken away of the land under it */
 export const HILL = [[-32,-30],[-24,-50],[-4,-58],[20,-52],[42,-34],[62,-8],[80,24],[84,62],[74,96],[44,116],[10,112],[-20,92],[-36,56],[-38,10]]; // prettier-ignore
 const PIT = [[-19,-28],[-14,-39],[-3,-44],[14,-39],[31,-24],[50,0],[67,30],[70,60],[62,86],[39,102],[14,99],[-10,82],[-23,52],[-25,12]]; // prettier-ignore
+const BARE = [[33,40,5,7],[31,50,4.6,7],[42,48,5.5,7],[35,60,4.6,7],[24,58,4,7],[6,46,4.6,7],[9,64,4.4,7],[2,33,3.6,7],[36,30,3.4,7],[13,54,3,7],[48,56,3.6,7],[27,20,3.2,7],[25.5,25,2.8,7],[24,30,3,7],[23,35,2.6,7],[27,37,3.2,7]]; // prettier-ignore
+// an uneven round of radius r
+const blot = (x, z, r, k) =>
+  Array.from({ length: 11 }, (_, i) => {
+    const a = (i / 11) * 2 * Math.PI,
+      q = r * (0.72 + 0.28 * Math.sin(i * 2.7 + k * 1.9) + 0.14 * Math.sin(i * 5.1 + k));
+    return [x + q * Math.sin(a), z + q * Math.cos(a)];
+  });
 export const place = {
   id: 'phraya-nakhon',
   name: 'Phraya Nakhon Cave',
@@ -28,6 +36,8 @@ export const place = {
   pads: [
     // the land has no caves: it goes down to the floor of the chambers, and the rock of index.js stands over it
     { poly: PIT, y: FLOOR, soft: 5, cap: true, soil: 1 },
+    // no lawn: bare earth round the blocks that came down and under the trees, worn where people walk from the stair to the pavilion
+    ...BARE.map(([x, z, r, soil], i) => ({ poly: blot(x, z, r, i), y: FLOOR, soft: 1.6, soil })),
     { x: HALL.x, z: HALL.z, r: 6.4, y: HALL.y, soft: 7, soil: 1 },
   ],
   clear: [{ poly: HILL, roads: true }, { poly: strip(TRAIL, 2.4), roads: true }, { poly: [[80, -204], [92, -192], [150, -196], [250, -236], [236, -330], [166, -300], [128, -262], [92, -236]], grass: true }, { poly: strip(SEA, 2.4), roads: true }],
