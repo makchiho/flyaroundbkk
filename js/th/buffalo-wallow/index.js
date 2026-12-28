@@ -4,10 +4,8 @@ import { dice } from '../kit/ruins.js';
 import { place } from './place.js';
 export { place };
 const { PI, sin, cos, hypot } = Math;
-const HOLE = place.pads[1].poly,
-  POOL = place.pads[1].pool;
-// the outline, rounded and grown by a share k and a ragged edge of `rag` metres
-const line = (k, rag, n, seed) =>
+// the outline of a hole, rounded and grown by a share k and a ragged edge of `rag` metres
+const outline = (HOLE) => (k, rag, n, seed) =>
   Array.from({ length: n }, (_, i) => {
     const t = (i / n) * HOLE.length,
       j = t | 0,
@@ -39,17 +37,25 @@ function stack(g) {
     g.tri([cos(a) * r, y, sin(a) * r], [cos(a + 0.02) * r, y + 0.02, sin(a + 0.02) * r], [cos(a + 0.1 * d()) * (r + 0.14), y - l, sin(a + 0.05) * (r + 0.14)]); // prettier-ignore
   }
 }
-export function build(P) {
+/** the hole that `pad` of a place digs, with its mud; js/th/buffalo-wallow-suphan has one too */
+export function dig(P, { poly, pool: POOL }) {
+  const line = outline(poly);
   P.part('mud', { near: 120, close: 20, solid: false }, (g) => {
-    const n = g.fine ? 72 : 20;
-    // the wet edge, from under the water up to where they climb out, and the brown soup itself: too thick to see the sky in it clearly
-    const A = line(1.12, 0, n, 4), B = line(1.42, 0.55, n, 4), C = line(1.5, 0.8, n, 4), y = ([x, z], up) => [x, P.ground(x, z) + up, z]; // prettier-ignore
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n, mid = (k) => [(A[k][0] + B[k][0]) / 2, (A[k][1] + B[k][1]) / 2]; // prettier-ignore
-      g.ink('mud', 0x43331f, { age: 0.2 });
-      g.quad(y(A[j], 0.02), y(A[i], 0.02), y(mid(i), 0.05), y(mid(j), 0.05));
-      g.quad(y(mid(j), 0.05), y(mid(i), 0.05), y(B[i], 0.03), y(B[j], 0.03));
-      g.ink('mud', 0x5b4632, { age: 0.3 }).quad(y(B[j], 0.03), y(B[i], 0.03), y(C[i], -0.14), y(C[j], -0.14));
+    const n = g.close ? 144 : g.fine ? 72 : 20;
+    // the wet edge, from under the water up to where they climb out, lies on the ground in several rings and runs out flat into the field; and the
+    // brown soup itself: too thick to see the sky in it clearly
+    const A = line(1.12, 0, n, 4), B = line(1.42, 0.5, n, 4), C = line(1.56, 0.8, n, 4), m = g.close ? 6 : g.fine ? 3 : 2; // prettier-ignore
+    const rings = Array.from({ length: m + 2 }, (_, q) =>
+      A.map((a, i) => {
+        const [p, b, t] = q > m ? [B[i], C[i], 1] : [a, B[i], q / m],
+          x = p[0] + (b[0] - p[0]) * t,
+          z = p[1] + (b[1] - p[1]) * t;
+        return [x, P.ground(x, z) + (q > m ? -0.035 : 0.022), z];
+      }),
+    );
+    for (let q = 0; q <= m; q++) {
+      g.ink('mud', q < m ? 0x43331f : 0x4c3b27, { age: 0.2 });
+      for (let i = 0, a = rings[q], b = rings[q + 1]; i < n; i++) g.quad(a[(i + 1) % n], a[i], b[i], b[(i + 1) % n]);
     }
     // its skin is never quite level: a centimetre here and there, from whoever breathes in it
     const W = line(1.34, 0.1, n, 2), R = g.close ? 16 : g.fine ? 5 : 1; // prettier-ignore
@@ -65,6 +71,9 @@ export function build(P) {
       g.at(x * k, P.ground(x * k, z * k) + 0.03, z * k, d() * 360, 1, (g) => g.ball(0, 0, 0, s * 1.7, s * 0.55, s * 1.2, 6));
     }
   });
+}
+export function build(P) {
+  dig(P, place.pads[1]);
   P.part('stack', { near: 140, close: 16 }, (g) => g.at(-9.6, P.ground(-9.6, -8.2), -8.2, 30, 1, stack));
   P.part('posts', { near: 90, close: 14 }, (g) => {
     for (const [x, z, h, lean] of [

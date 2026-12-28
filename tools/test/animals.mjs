@@ -308,6 +308,18 @@ for (const kind of ['dog', 'cat', 'hen']) {
   for (let i = 58; i < 68; i++) for (let j = 120; j < 130; j++) n += settled(i, j, 16, { waterAt: () => 0 }).length;
   ok(n === L.length, `all of them are planted, ${n}`);
 }
+// macaques at one tray reach one after the other, and everybody gets a turn
+{
+  const { course } = await import('../../js/th/animals/meal.js');
+  let most = 0;
+  const had = new Set();
+  for (let T = 5000; T < 5080; T += 0.1) {
+    const L = Array.from({ length: 17 }, (_, m) => m).filter((m) => course(4711 + m * 7919, m, T).grab > 0);
+    L.forEach((m) => had.add(m));
+    most = max(most, L.length);
+  }
+  ok(most === 1 && had.size === 17, `${most} macaque at a time reaches for the fruit, ${had.size} of 17 had a turn`);
+}
 // for a phone every body is a small one: three levels, none of them heavy, and all of its bones still there
 {
   const { KINDS: Ks } = await import('../../js/th/animals/kinds/index.js');
