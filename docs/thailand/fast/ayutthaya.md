@@ -102,9 +102,11 @@ only at night, Yai Chai Mongkhon by day and at night), Chaiwatthanaram also clos
 
 Still over: Mahathat, Chao Phrom and the river south in triangles, Mahathat in calls, all of them in the highest moment and the card (277 to 338 MB).
 
-**Calls.** They rose with the merge in most places although nothing of the places was added. `js/boxes.js` now draws the painted houses of a cell in up to 8 stretches (4 in
-the shadow maps) instead of whole; at Chaiwatthanaram `cell box` and `far box` take 7 to 9 calls a pass (`frame-split.cjs`, unpacked page). It fits, but was not
-measured with and without.
+**Calls.** They rose with the merge in most places although nothing of the places was added. The cause is known and wanted: large shapes are cut into the stretches in
+view, each a call (about 30 to 45 more a picture), and so are the painted houses (3 to 7). That buys a third of the triangles.
 
 **Textures of the places' own**: none larger than a phone shows. At five of them (Mahathat, Phutthaisawan, Chaiwatthanaram, Sam Yot, Chao Phrom) there is one sheet for
 signs of 1024 x 128 and small tables of numbers; the reliefs (256 x 256 x 33) are the kit's. Nothing to gain there for the card.
+
+**Kerbs** (`lid: 'kerb'` in worn.js): the rims of courts and galleries slope down to their floor instead of showing their unlit backs as a black line. 8k triangles more all
+round in the seven places together: worn brick 478k -> 486k. shots/ayutthaya-kerbs.jpg: before and after at Si Sanphet, Mahathat, Chaiwatthanaram.
