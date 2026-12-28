@@ -198,7 +198,7 @@ export function tick(dt) {
   if (hud.story) return over();
   if (play.mode === 'drive' && play.ride) first.placed = true;
   if (!first.placed) return;
-  if (play.mode === 'fly' || play.mode === 'map') return over();
+  if (play.mode === 'fly' || play.mode === 'map' || play.mode === 'aboard') return over(); // (aboard: somebody else drives)
   if (play.ride) {
     if (first.step !== 'go') ride();
     if (play.mode !== 'drive' || play.ride.way < 1) return;

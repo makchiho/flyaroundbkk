@@ -80,6 +80,8 @@ export const WORDS = {
   steer_touch: ['Drag on the picture to steer', 'ลากนิ้วบนภาพเพื่อเลี้ยว'],
   steer_keys: ['Click, then steer with the mouse', 'คลิกแล้วใช้เมาส์เลี้ยว'],
   steer_pad: ['Steer with the left stick', 'เลี้ยวด้วยแท่งซ้าย'],
+  bound_for: ['Going to {name}', 'ไป{name}'],
+  no_stop: ['No fixed stops. Get off where you like.', 'ไม่มีป้ายประจำ ลงตรงไหนก็ได้'],
   fly_to: ['Fly to {name}', 'บินไป{name}'],
   flown_to: ['{name}. {line}', '{name} {line}'],
   no_goal: ['Hide', 'ซ่อน'],
@@ -303,7 +305,9 @@ export const WORDS = {
   comes_life: ['trees, stalls, people', 'ต้นไม้ แผงลอย ผู้คน'],
   steering: ['Steering', 'การบังคับ'],
 };
-const guess = () => ((globalThis.navigator?.languages?.[0] || 'en').startsWith('th') ? 'th' : 'en');
+let first = ''; // the browser's own language: asked for every word that is written, so it is kept
+const guess = () => (first ||= (globalThis.navigator?.languages?.[0] || 'en').startsWith('th') ? 'th' : 'en');
+globalThis.addEventListener?.('languagechange', () => (first = ''));
 export const lang = () => kept.set.lang || guess();
 export const t = (k, o) => {
   const w = WORDS[k];
