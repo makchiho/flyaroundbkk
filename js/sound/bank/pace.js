@@ -26,6 +26,8 @@ export const FEET = {
   'candle drums': (t) => walked(t, CANDLES),
   'rocket drums': (t) => walked(t, CANDLES), // js/th/yasothon-rockets, the same step
 };
+// seconds that a line of talk may last (say.* in town.js, ../tongue.js); each a seventh longer than the one before
+export const SPANS = [0.7, 0.8, 0.92, 1.05, 1.2, 1.37, 1.57, 1.79, 2.05, 2.34, 2.67, 3.05, 3.49, 3.98, 4.55, 5.2, 5.94, 6.8, 7.7];
 // the guitars of the street (street.js, js/sound/buskers.js): 2.1 strokes a second, as the hand goes; the song twice, then a rest. 35 cycles are the
 // 5000 seconds after which the people begin to count anew
 export const BUSK = { step: 1 / 2.1, strokes: 128, long: 128 / 2.1, cycle: 300 / 2.1 };

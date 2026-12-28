@@ -185,6 +185,7 @@ function ledge(x, y, z, fx, fy, fz, reach, level) {
 //      rise: how much further up it goes where there is no room behind,
 //      face: [x, y, z] of whom one talks with: it comes round and closer until that face stands in the upper half, and waits while the player looks about,
 //      show: a direction to look from for a moment, by itself,
+//      shake: 0..1 a knock that is felt,
 //      swing: how strongly it comes round behind by itself, 0 to 1, come: how fast it turns to yaw at once (getting in) }
 // look: [right, up] radians the player has turned it by; kind: 'keys' | 'pad' | 'touch'
 export function follow(dt, w, look = [0, 0], kind = 'keys') {
@@ -208,7 +209,8 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
     swing = (w.swing ?? 1) * cl((quiet - wait) * 1.5, 0, 1) * cl((w.speed || 0) / (chase ? 5 : 1.5), 0, 1);
   if (swing && !(inside && !chase)) {
     const off = turn(w.yaw - v.yaw);
-    if (chase) v.yaw = turn(v.yaw + off * ease(3.2 * swing, dt));
+    // (quicker behind when the tail is far out or one drives fast, so that one sees where it goes)
+    if (chase) v.yaw = turn(v.yaw + off * ease((3 + cl((w.speed || 0) / 14, 0, 1) * 1.4) * swing, dt));
     else {
       // On foot somebody coming towards the camera is left alone, and so is a thumb that lies a little beside straight ahead: whoever makes for
       // something at the edge of the picture shall get there, not walk a circle round it (tools/dev/walk/bend.mjs)
@@ -468,10 +470,16 @@ export function follow(dt, w, look = [0, 0], kind = 'keys') {
       if (!w.rise) v.rx = Math.max(v.rx, Math.min(pitch, 0) - 0.45);
     }
   }
-  const fast = v.calm ? 0 : cl(((w.speed || 0) - (chase ? 10 : 4.5)) / (chase ? 30 : 3), 0, 1),
-    fov = (w.fov || 52) + fast * (chase ? 9 : 4) + (inside && !chase ? 6 : 0);
+  const fast = v.calm ? 0 : cl(((w.speed || 0) - (chase ? 7 : 4.5)) / (chase ? 30 : 3), 0, 1),
+    fov = (w.fov || 52) + fast * (chase ? 14 : 4) + (inside && !chase ? 6 : 0);
   v.fov += (fov - v.fov) * ease(fresh ? 1e9 : 3, dt);
   v.roll += ((v.calm ? 0 : w.roll || 0) - v.roll) * ease(fresh ? 1e9 : 6, dt);
+  // a knock is felt: w.shake 0..1
+  if (w.shake > 0.01 && !v.calm) {
+    const k = w.shake * w.shake * (inside ? 0.02 : 0.034);
+    v.rx += k * (Math.sin(t * 71) + Math.sin(t * 43 + 1) * 0.6);
+    v.ry += k * (Math.sin(t * 59 + 2) + Math.sin(t * 37) * 0.6);
+  }
   v.at = [x, level, z];
   v.back = Math.max(0.4, len3(v.x - x, v.y - level, v.z - z));
   fresh = false;

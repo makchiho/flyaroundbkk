@@ -42,7 +42,7 @@ export default [
         by: 'pickup',
         r: 30,
         goal: ['ขับเข้าเขาใหญ่ ช้า ๆ', 'Drive into Khao Yai, slowly'],
-        hour: 17.7,
+        hour: 17.95,
         music: 'forest',
         talk: [
           [['chanida', 'หรี่ไฟหน่อยค่ะ เขานอนกันตรงนี้', 'Dip the lights. People live here.', { at: 0.1 }]],
@@ -114,9 +114,11 @@ export default [
           you: [-0.4, 0, 10],
           shots: {
             0: ['insert', 'tape'],
-            1: ['close', 'chanida'],
+            1: ['spot', [2.7, 1.7, 1.45], [0.8, 1.25, 1.25], 30, 0.05],
+            2: ['spot', [3.1, 2.7, 1.5], [0.35, 0.65, 1.25], 36, 0.05],
             3: ['toward', 'khaoyai-roost', 5.5, 0.12],
-            5: ['two', 'chanida', 'you'],
+            4: ['spot', [2.6, 1.9, 1.4], [0.8, 1.25, 1.25], 28, 0.05],
+            5: ['spot', [3.1, 2.4, 1.5], [0.35, 0.65, 1.2], 38, 0.08],
           },
         },
         [
@@ -146,7 +148,7 @@ export default [
     after: ['east/elephants'],
     at: 'pattaya-pier',
     who: 'jood',
-    minutes: 5,
+    minutes: 4,
     online: { n: [1, 6], how: 'versus' },
     items: ['chonburi'],
     gives: { baht: 1300, car: 'jetski', stamp: 'pattaya' },
@@ -164,7 +166,7 @@ export default [
       race('jood', ['pattaya-water', 'larn-w', 'larn-n', 'larn-e', 'pattaya-water-in'], {
         kind: 'jetski',
         by: 'jetski',
-        pace: 17,
+        pace: 23.5, // what the player's own does on a straight: who takes the bends well wins by a length or two
         lost: 'lost',
         goal: ['แข่งกับยายจู๊ดรอบอ่าว', 'Race Yai Jood round the bay'],
         music: 'race',
@@ -243,11 +245,11 @@ export default [
         music: 'market',
         lines: {
           'chan-table-1': [
-            ['crowd', 'ก้อนนี้เหรอ หินรองตู้ปลา ...ให้ห้าร้อย', 'That? Fish-tank gravel. ...I’ll give you five hundred.'],
+            ['dealer', 'ก้อนนี้เหรอ หินรองตู้ปลา ...ให้ห้าร้อย', 'That? Fish-tank gravel. ...I’ll give you five hundred.'],
             ['tonkhao', 'หินรองตู้ปลาราคาห้าร้อย เขากลัวเรารู้', 'Five hundred for gravel. He’s afraid we know.'],
           ],
           'chan-table-2': [
-            ['crowd', 'สองหมื่น สดเดี๋ยวนี้ ไม่ต้องถามใคร', 'Twenty thousand. Cash, now. No need to ask anyone.'],
+            ['dealer', 'สองหมื่น สดเดี๋ยวนี้ ไม่ต้องถามใคร', 'Twenty thousand. Cash, now. No need to ask anyone.'],
             ['tonkhao', '"ไม่ต้องถามใคร" แปลว่าให้ถาม', '“No need to ask anyone” means ask someone.'],
           ],
         },

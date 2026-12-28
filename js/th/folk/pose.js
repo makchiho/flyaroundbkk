@@ -213,12 +213,11 @@ export function gait(P, w) {
     const g0 = h ? at.gripL : at.gripR;
     for (let i = 0; i < 5; i++) P[g0 + i] = mix(0.18 + 0.06 * i + 0.1 * own, 0.72, run);
   }
-  // faces are never quite still
-  const blink = (t * (0.21 + 0.1 * h1(sd * 5)) + sd * 17) % 1;
+  // faces are never quite still; blinks and glances are the business of stir.js
   P[at.wink] = P[at.glance] = 0;
   const face = at.face;
   set3(P, face, 0.12 * h1(sd * 3), 0, 0.1 * slow(t * 0.3 + sd * 8));
-  set3(P, face + 3, blink > 0.972 ? 1 : 0, 0.5 * slow(t * 0.61 + sd * 44) * still, 0);
+  set3(P, face + 3, 0, 0, 0);
   return P;
 }
 
@@ -635,6 +634,36 @@ export class Poser {
     this.half(MIDARM[s], CLAV[s], a);
     this.half(MIDELBOW[s], ARMT[s], FORE[s]);
     this.fingers(P, s);
+  }
+  /** the bones between the joints, after somebody else has turned the limbs (fallen.js): the turn of a hand or a thigh is shared out along it */
+  soften() {
+    const { q, p } = this;
+    for (let s = 0; s < 2; s++) {
+      const S = this.side[s];
+      for (const [up, bone, far, mid, low, axis] of [
+        [CLAV[s], ARM[s], ARMT[s], MIDARM[s], FORE[s], S.u],
+        [hips, THIGH[s], THIGHT[s], MIDTHIGH[s], SHIN[s], S.t],
+      ]) {
+        for (let k = 0; k < 4; k++) q[far * 4 + k] = q[bone * 4 + k];
+        qv(U, q, bone * 4, axis[0], axis[1], axis[2]);
+        swing(q, bone * 4, q, up * 4, axis, U);
+        nlerp(q, bone * 4, q, bone * 4, q, far * 4, 0.5);
+        for (let r = 0; r < 3; r++) p[far * 3 + r] = mix(p[bone * 3 + r], p[low * 3 + r], 0.5);
+        this.half(mid, up, bone);
+      }
+      const f = FORE[s] * 4,
+        h = HANDB[s] * 4;
+      qv(V1, q, f, S.f[0], S.f[1], S.f[2]);
+      let tw = twistOf(q, f, h, V1);
+      tw *= 1 - ss(2.2, 3.1, abs(tw));
+      axisTurn(A, 0, V1, tw * 0.72);
+      qm(q, FORET[s] * 4, A, 0, q, f);
+      axisTurn(A, 0, V1, tw * 0.22);
+      qm(q, f, A, 0, q, f);
+      for (let r = 0; r < 3; r++) p[FORET[s] * 3 + r] = mix(p[FORE[s] * 3 + r], p[HANDB[s] * 3 + r], 0.5);
+      this.half(MIDELBOW[s], ARMT[s], FORE[s]);
+      this.half(MIDKNEE[s], THIGHT[s], SHIN[s]);
+    }
   }
   half(b, a, c) {
     nlerp(this.q, b * 4, this.q, a * 4, this.q, c * 4, 0.5);

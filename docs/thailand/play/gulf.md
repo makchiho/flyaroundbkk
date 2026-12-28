@@ -5,7 +5,7 @@ first table has not been played.
 
 | played | on | how far |
 | --- | --- | --- |
-| Jet-Ski Race at Koh Larn (east/champion) | computer | the two scenes line by line; the race so far by the robot only |
+| Jet-Ski Race at Koh Larn (east/champion) | computer | all of it: both scenes line by line, the walk to the jet-ski and the race with real keys (won by 28 m); resumed at the last scene |
 
 | where | what was wrong | kind | |
 | --- | --- | --- | --- |
@@ -17,3 +17,9 @@ first table has not been played.
 | champion | "The sea's the same size": the player's back hid who said it; a parasol covered half the first picture of the ending | 2 | mended, other cameras |
 | Yai Jood | the dyed jacket keeps brown stains at buttons and seams | 2 | for `people` |
 | the grandson (body `boy`) | looks like a small grown man | 3 | for `people` |
+| champion | no race: her machine did 17 m/s, the player's 24; whoever held the key down was 670 m ahead at the finish | 1 | mended: 23.5 m/s; overtaken on the first leg, 10 to 30 m apart to the end |
+| champion, every jet-ski steered by others | from 14 m off (computer 25) a long open boat with somebody floating above it | 1 | mended, js/play/garage/boats.js; tools/test/seats-afar.mjs |
+| pebble (and every story with places to ask at) | whoever walked on briskly cut off the answers, and lost the joke | 2 | mended, `find` in engine.js: a place reached while they speak has its turn afterwards |
+| pebble | father (96) and son (62) looked like twins | 2 | mended with cloth and a hat; one figure for all old men is for `people` |
+| pebble | a dealer called "The crowd" | 3 | mended |
+| pebble | three marks stand in one line at the tables, their distances over each other | 3 | |
