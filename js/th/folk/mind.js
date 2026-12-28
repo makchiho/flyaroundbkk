@@ -13,7 +13,7 @@
 import { clock, dice } from '../../play/online/clock.js';
 import { ACT } from '../../traffic/wardrobe-acts.js';
 import { LAST, FIXED } from './acts.js';
-import { GENTLE, notices, recovers, spared } from './crash.js';
+import { GENTLE, alert, notices, recovers, spared } from './crash.js';
 import { begin, move } from './fallen.js';
 import { LOW, SEATS, STOOL } from './seats.js';
 
@@ -30,6 +30,7 @@ const HURRY = 1.15, // how much faster than usual somebody walks who has fallen 
 const NAME = Object.fromEntries(Object.entries(ACT).map(([k, v]) => [v, k]));
 // what the arms are busy with in the crowd's own words -> acts.js
 const BASE = { phone: 'phone', call: 'call', carry: 'bag', brolly: 'brolly', eat: 'eat', bowl: 'bowl', chat: 'talk' };
+const FAR = 160; // whoever was knocked over or lost their seat stays awake as long as that can be seen, metres
 let serial = 0;
 
 export class Person {
@@ -82,7 +83,7 @@ export class Person {
     this.eyesFor = secs;
   }
 }
-const calm = (p) => p.lag < 0.05 && hypot(p.off[0], p.off[1]) < 0.05 && !p.with && !p.act && !p.ring;
+const calm = (p) => !p.fall && !p.upset && p.lag < 0.05 && hypot(p.off[0], p.off[1]) < 0.05 && !p.with && !p.act && !p.ring;
 export class Minds {
   constructor(world, most = 30) {
     this.world = world;
@@ -132,12 +133,28 @@ export class Minds {
       mid = { x: me.x + me.vx * far, y: me.y, z: me.z + me.vz * far };
     w.nearby(mid, REACH, (a, i, p, d) => found.push([d, a, i, p[0], p[1], p[2]]));
     // whoever is behind the camera can wait a little
-    const last = (d, x, z) => d + (d > 2.5 && w.seen && !w.seen(x, z) ? 6 : 0);
+    let last = (d, x, z) => d + (d > 2.5 && w.seen && !w.seen(x, z) ? 6 : 0),
+      most = this.most;
+    // At the wheel it is the lane that counts: who will stand before the bumper, or walk into its side. Those are awake however many there are,
+    // else the crowd of a market walks through the car. Whoever it has passed goes back first
+    if (me.on === 'ride') {
+      const fx = sin(me.yaw),
+        fz = -cos(me.yaw),
+        side = me.size[0] + 0.6,
+        long = me.size[1] + 0.8;
+      last = (d, x, z) => {
+        const u = (x - me.x) * fx + (z - me.z) * fz,
+          beside = max(0, abs((z - me.z) * fx - (x - me.x) * fz) - side);
+        return u < -long ? 4 - long - u + beside : beside + 0.3 * max(0, u - long);
+      };
+      most += 8;
+    }
+    const must = (d) => me.on === 'ride' && d < 0.3 * v * 1.2 + 0.4 && this.all.size < most + 14;
     for (const q of found) q[0] = last(q[0], q[3], q[5]);
     found.sort((x, y) => x[0] - y[0]);
     let crowded = null; // those awake who can go back to sleep, the last first
     for (const [d, a, i, x, y, z] of found) {
-      if (this.all.size >= this.most) {
+      if (this.all.size >= most && !must(d)) {
         // in a dense crowd somebody far off makes room for whoever is much nearer: fades back into the crowd first
         crowded ??= [...this.all.values()].filter((p) => !p.leaving && calm(p)).map((p) => [last(p.d, p.x, p.z), p]).sort((p, q) => q[0] - p[0]); // prettier-ignore
         const far = crowded.shift();
@@ -168,7 +185,7 @@ export class Minds {
       // something has come up after all
       if (p.leaving && (p.with || p.ring || p.act)) p.leaving = false;
       if (p.leaving && !p.shown && settled) this.sleep(p);
-      else if (off > LEAVE * 1.9 || (off > LEAVE && settled)) this.sleep(p);
+      else if (off > (p.fell || p.upset ? FAR : LEAVE * 1.9) || (off > LEAVE && settled)) this.sleep(p);
     }
     for (const p of this.guests.values()) this.one(p, dt, now, me);
   }
@@ -198,6 +215,7 @@ export class Minds {
       return;
     }
     if (p.fall && this.falls(p, dt, gone)) return;
+    if (p.fell && calm(p)) p.fell = false;
     this.answer(p, dt, me);
     // the sunset, a view: up goes the phone, again and again
     if (p.a && !p.act && !p.with && !p.ring && w.snaps?.(p.a, p.i) && (p.snap = (p.snap ?? 9 * dice(p.dice, 61)) - dt) < 0) {
@@ -248,6 +266,7 @@ export class Minds {
     p.offV[1] += ((dz / l) * v - p.offV[1]) * k;
     p.off[0] += p.offV[0] * dt;
     p.off[1] += p.offV[1] * dt;
+    if (!p.ring && !p.roof && !p.seat && !p.with && !p.told && hypot(p.off[0], p.off[1]) > 0.15) this.room(p, by, dt);
     // not through walls, and whatever happens, not under a vehicle
     const out = w.push(bx + p.off[0], bz + p.off[1], BODY, by + STEP, 1.6 - STEP, PUSH);
     p.off[0] += out[0];
@@ -294,6 +313,7 @@ export class Minds {
     }
     if (p.eyesFor > 0 && (p.eyesFor -= dt) <= 0) p.eyes = null;
     this.idle(p, now);
+    if (p.chair) this.sits(p);
   }
   /** knocked over by something that comes with push = [vx, vz], metres a second; kind: see KINDS of js/play/hero/tumble.js, or left to chance */
   knock(p, push, how) {
@@ -302,7 +322,41 @@ export class Minds {
     p.sat = p.seat ?? p.sat;
     if (p.seat) p.seat = 0;
     p.leaving = false;
+    p.fell = true;
+    p.jumped = false;
+    this.stands(p);
     return begin(p, push, how);
+  }
+  // somebody of the crowd whose stool is gone: from now on they stand
+  stands(p) {
+    if (!p.a || p.mode < 2.5 || p.mode > 3.5) return;
+    Object.assign(p, { mode: 2, seat: 0, sat: 0, high: undefined, base: null, rise: 0, upset: true });
+  }
+  /** whoever jumps up from a stool that stays where it is: stands, and sits down again once the fright is over and they are back */
+  rises(p) {
+    if (!p.a || p.mode < 2.5 || p.mode > 3.5) return;
+    const { mode, seat, high, base, rise, upset } = p;
+    this.stands(p);
+    p.chair = { x: p.x - p.off[0], z: p.z - p.off[1], was: { mode, seat, high, base, rise, upset } };
+  }
+  sits(p) {
+    if (p.jumped || p.back || p.act || p.held > 0 || p.with || p.ring || hypot(p.off[0], p.off[1]) > 0.12) return;
+    Object.assign(p, p.chair.was);
+    p.chair = null;
+  }
+  /** a table or a stool has been thrown over at x, z: whoever sat there jumps up and steps back */
+  unseat(x, z, r) {
+    for (const p of this) {
+      if (p.chair && hypot(p.chair.x - x, p.chair.z - z) <= r) p.chair = null; // nothing left to sit on
+      const d = hypot(p.x - x, p.z - z);
+      if (d > r || p.fall || p.ridden || p.inside || !p.a || p.mode < 2.5 || p.mode > 3.5) continue;
+      this.stands(p);
+      p.back = { x: (p.x - x) / (d || 1), z: (p.z - z) / (d || 1), t: 0.8 };
+      p.held = max(p.held, 6);
+      p.do('startle');
+      p.see(x, p.y + 0.5, z, 4);
+      this.world.dodges?.(p);
+    }
   }
   // false: it is over, and this moment goes on as any other
   falls(p, dt, gone) {
@@ -310,6 +364,16 @@ export class Minds {
     if (rounds) p.lag += gone;
     p.tempo = 0;
     const at = p.a ? this.world.round(p.a, p.i, -p.lag) : p.place;
+    // nobody comes to lie on somebody else: the later one makes room
+    if (p.fall.f.keys && p.fall.phase !== 'air')
+      for (const q of this) {
+        const x = p.x - q.x,
+          z = p.z - q.z,
+          l = hypot(x, z);
+        if (q === p || l > 1.15 || (q.fall && q.n > p.n)) continue;
+        p.x += ((x || 0.1) / (l || 0.1)) * dt * 1.5;
+        p.z += (z / (l || 0.1)) * dt * 1.5;
+      }
     const was = p.fall.phase,
       { me } = this.world,
       on = move(p, dt, at[0], at[1], at[2], this.world);
@@ -323,6 +387,7 @@ export class Minds {
     if (p.fresh) p.fresh = false;
     if (p.eyesFor > 0 && (p.eyesFor -= dt) <= 0) p.eyes = null;
     if (!on && p.sat) ((p.seat = p.sat), (p.sat = 0));
+    if (!on && p.d < 30) p.do(p.mood === 'laugh' ? 'laugh' : 'fist');
     return on;
   }
   // caught by the rain without an umbrella: more than half of them run to the nearest wall with a roof's edge over it and wait there
@@ -339,7 +404,8 @@ export class Minds {
   }
   // ---- what they do when nothing happens: the same for every player who looks ----
   idle(p, now) {
-    if (p.act || p.with || p.d > 14) return;
+    // (whoever a story has asked here keeps their hands out of their face)
+    if (p.act || p.with || p.d > 14 || String(p.id).startsWith('story')) return;
     const beat = floor(now / 9 + p.seed * 7);
     if (beat === p.beat) return;
     const first = p.beat === undefined;
@@ -426,8 +492,26 @@ export class Minds {
     if (p.who.role !== 'monk' && !(p.act && FIXED.has(p.act))) p.do('bumped');
     this.world.heard(p, 'bump');
   }
+  /** those who have jumped to the same spot do not stay inside each other: both give way, or the one who came if the other stands there anyway */
+  room(p, y, dt) {
+    const WIDE = 0.52;
+    for (const q of this) {
+      if (q === p || q.ridden || q.inside || abs(q.y - y) > 1) continue;
+      let x = p.x - q.x,
+        z = p.z - q.z,
+        l = hypot(x, z);
+      if (l > WIDE) continue;
+      // on the very same spot: any way will do, but not both the same
+      if (l < 0.02) ((x = p.n > q.n ? cos(p.n) : -cos(q.n)), (z = p.n > q.n ? sin(p.n) : -sin(q.n)), (l = 1));
+      const by = dt * (0.4 + 2 * max(0, WIDE - hypot(p.x - q.x, p.z - q.z)));
+      p.off[0] += (x / l) * by;
+      p.off[1] += (z / l) * by;
+    }
+  }
   /** where to go, beside the round: [x, z, how fast (0: at ease)] */
   aside(p, me, dt) {
+    // who sits in a boat or at a table of the story stays there; who stands steps aside, without a fright or a fist: they are waiting for one
+    if (p.told && p.seat) return ZERO;
     if (p.back) {
       // a step or two back from what has happened there
       const { x, z } = p.back;
@@ -450,9 +534,11 @@ export class Minds {
         if (along > -me.size[1] - 0.6 && along < reach && abs(side) < wide) {
           const s = side >= 0 ? 1 : -1,
             need = wide + 0.35 - abs(side);
-          if (p.calm <= 0 || !p.jumped) {
+          if (!p.told && (p.calm <= 0 || !p.jumped)) {
             p.jumped = true;
             p.calm = 5;
+            this.world.dodges?.(p);
+            this.rises(p);
             p.do('startle');
             p.see(me.x, me.y + 1, me.z, 3);
             p.after = 1.1;
@@ -460,7 +546,7 @@ export class Minds {
           return [
             p.off[0] - uz * s * need,
             p.off[1] + ux * s * need,
-            clamp(need / max(0.18, (along - me.size[1]) / mv - 0.1), 2.6, spared(p) ? 5.5 : 3.4),
+            clamp(need / max(0.18, (along - me.size[1]) / mv - 0.1), 2.6, spared(p) || alert(p) ? 5.5 : 3.4),
           ];
         }
       }

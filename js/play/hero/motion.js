@@ -65,7 +65,9 @@ export class Mover {
       was = this.W ?? at,
       W = (this.W = { x: at.x, y: at.y, z: at.z, yaw: at.yaw, k: this.k }),
       mode = S.mode ?? 'foot',
-      M = MODES[mode] ?? MODES.foot,
+      // a fall fades in from standing and out to standing again (tumble.js), not from and to lying there
+      falls = mode === 'down' && S.act === 'knock',
+      M = falls ? MODES.foot : (MODES[mode] ?? MODES.foot),
       p = (this.pose = still()),
       far = first || hypot(W.x - was.x, W.z - was.z) > 3 || abs(W.y - was.y) > 3;
     this.S = S;
@@ -127,6 +129,8 @@ export class Mover {
     this.base += (W.y - this.base) * (mode === 'foot' ? ease(sp > 3 ? 16 : 11, dt) : 1);
     if (abs(this.base - W.y) > 0.4) this.base = W.y + Math.sign(this.base - W.y) * 0.4;
 
+    // where they get up the feet stand, not where they were hit
+    if (falls && S.fall?.keys && S.t <= S.fall.stands - 0.47) this.feet.stand(W, ground);
     // ---- the whole body ----
     this.free = false; // legs that hang or swim instead of standing
     this.solid = null; // ankles held by something else: { L: { p, q }, R }

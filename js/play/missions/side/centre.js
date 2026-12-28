@@ -1,5 +1,5 @@
 // Bangkok's corners and the river plain: small things, taken home.
-import { go, ride, off, fly, leap, race, chase, follow, find, photo, sneak, cook, until, hold, say, meet, scene, choose, label, jump } from '../steps.js'; // prettier-ignore
+import { go, ride, off, fly, leap, race, chase, follow, find, photo, sneak, cook, until, hold, say, meet, scene, choose, label, jump, put } from '../steps.js'; // prettier-ignore
 // both of them on the bank below the bridge, his boat behind them
 const FINISH = {
   at: 'saensaep-end',
@@ -19,12 +19,12 @@ export default [
     id: 'side/likay',
     name: ['ขี่รถพาพระเอกลิเกไปโรงให้ทัน', 'Drive an Actor to His Show'],
     about: ['สามร้อยคนรอดูลิเก พระเอกติดอยู่บนทางด่วน', 'Three hundred people wait for the opera. The hero is stuck across town.'],
-    at: 'likay-soi',
+    at: 'likay-kerb',
     who: 'phra_ek',
     minutes: 7,
     gives: { baht: 500, outfit: 'likay-sash' },
     steps: [
-      meet('phra_ek', 'likay-soi', ['หาพระเอกลิเก', 'Find the leading man'], [
+      meet('phra_ek', 'likay-kerb', ['หาพระเอกลิเก', 'Find the leading man'], [
         ['phra_ek', 'อย่าเพิ่งหัวเราะ ผมแต่งหน้าเสร็จในแท็กซี่', 'Don’t laugh. I did the make-up in a taxi.'],
         ['phra_ek', 'แท็กซี่ไปส่งผิดวัด วัดชื่อเดียวกันมีสี่วัด', 'It took me to the wrong temple. There are four with that name.'],
         ['phra_ek', 'อีกเจ็ดนาทีผมต้องสู้กับโจรป่า แล้วผมก็คือคนที่ชนะ', 'In seven minutes I fight a bandit. And I’m the one who wins.', { act: 'pose' }],
@@ -103,7 +103,7 @@ export default [
             at: 'saensaep-win',
             cast: { jit: [-0.9, 1.1, 150], yot: [1.1, 1.3, -150] },
             you: [0, -1.1, 0],
-            stands: [['yot', 'longtail', 'saensaep-boat']],
+            stands: [['yot', 'longtail', 'saensaep-boat'], ['win', 'scooter', 'saensaep-bike']],
             shots: { 0: ['spot', [3.6, -4, 1.9], [-0.9, 3, 0.9], 50, 0.4], 1: ['close', 'yot'], 2: ['spot', [2.9, -1.2, 1.6], [-0.1, 1.3, 1.3], 40, 0.2], 3: ['close', 'jit'] },
           },
         },
@@ -246,7 +246,7 @@ export default [
           hour: 17.4,
           shots: {
             0: ['close', 'nuan'],
-            2: ['two', 'nok', 'nuan'],
+            2: ['two', 'nuan', 'nok'],
             4: ['close', 'nok'],
             6: ['spot', [3.4, -3.2, 1.6], [-0.8, 4, 1.3], 50, 0.4],
           },
@@ -524,16 +524,21 @@ export default [
         ['tonkhao', 'แม่น้ำสะแกกรัง มีบ้านแพเป็นร้อยหลัง ถามเอา', 'There are scores of raft houses on the Sakae Krang. We’ll ask.'],
       ),
       ride('rowboat', 'sakae-water', { as: 'post' }),
+      put({ local3: 'sakae-shop', local1: 'sakae-old' }),
       find(['sakae-raft-1', 'sakae-raft-2', 'sakae-raft-3'], { by: 'rowboat', r: 14, is: 'sakae-raft-3', music: 'river', hour: 6.8, goal: ['พายถามทีละแพ', 'Row from raft to raft and ask'], lines: {
-        'sakae-raft-1': [['crowd', 'ยายแพเหรอ เมื่อหน้าฝนอยู่ข้างบ้านฉัน ตอนนี้ลงไปแล้ว', 'Yai Phae? She was next door in the rains. She’s drifted since.']],
-        'sakae-raft-2': [['crowd', 'แพที่มีเตยหอมสามแถว ปลาแรดสองกระชัง แมวหนึ่งตัว', 'Look for three rows of pandan, two cages of fish and a cat.']],
+        'sakae-raft-1': [['local3', 'ยายแพเหรอ เมื่อหน้าฝนอยู่ข้างบ้านฉัน ตอนนี้ลงไปแล้ว', 'Yai Phae? She was next door in the rains. She’s drifted since.']],
+        'sakae-raft-2': [['local1', 'แพที่มีเตยหอมสามแถว ปลาแรดสองกระชัง แมวหนึ่งตัว', 'Look for three rows of pandan, two cages of fish and a cat.']],
       } }), // prettier-ignore
       scene(
         {
-          at: 'sakae-raft-3',
-          cast: { phae: [0.6, 2.4, 200, 'floor'] },
-          you: [0, 0, 0, 'row'],
-          shots: { 0: ['two', 'phae', 'you'], 2: ['close', 'phae'] },
+          at: 'sakae-phae',
+          cast: { phae: [0.72, -0.2, 272, 'floor'] },
+          you: [-0.72, 0.28, 95, 'floor'],
+          shots: {
+            0: ['spot', [-0.35, 3.7, 1.5], [0.05, 0, 0.62], 38, -0.06],
+            1: ['spot', [-2.1, 1.0, 1.15], [4, -0.2, 0.75], 44, 0.02],
+            2: ['spot', [-0.75, 0.95, 0.92], [0.72, -0.2, 0.74], 32, 0],
+          },
         },
         [
           'phae',
@@ -567,7 +572,7 @@ export default [
         ['klong', 'ไม้มันมีคู่ ใช้ไม้อื่น กลองมันรู้', 'They’re a pair. I tried another. The drum knew.'],
         ['klong', 'เอ้า เธอถือข้างนั้น ฉันถือข้างนี้', 'Come on. You take that one. I’ll take this.', { act: 'give' }],
       ], { scene: { at: 'drum-yard', cast: { klong: [-0.62, 1.62, 20] }, you: [0.9, 0.9, 330], hour: 16.4, sky: 'clear', shots: {
-        0: ['spot', [3.6, -1.2, 1.5], [-0.3, 2.8, 1.05], 46, 0.5], 1: ['close', 'klong'], 2: ['two', 'klong', 'you'], 3: ['over', 'you', 'klong'],
+        0: ['spot', [-3.3, -1.5, 1.5], [0.15, 2.1, 1.05], 46, 0.3], 1: ['close', 'klong'], 2: ['two', 'klong', 'you'], 3: ['over', 'you', 'klong'],
       } } }), // prettier-ignore
       cook('drum', [
         [0, 'left', 'ตุ้ม', 'Boom'], [1, 'right', 'ตุ้ม', 'Boom'], [2, 'left', 'ตุ้ม', 'Boom'], [2.5, 'left', 'ตุ้ม', 'Boom'], [3, 'right', 'ปัง', 'BANG'],
@@ -661,7 +666,7 @@ export default [
     items: ['suphanburi'],
     gives: { baht: 500, stamp: 'sam-chuk', radio: 'i-saew' },
     steps: [
-      meet('euang', 'samchuk-market', ['หาแม่เอื้องที่ตลาดร้อยปี', 'Find Mae Uang in the old wooden market'], [
+      meet('euang', 'samchuk-market', ['หาแม่เอื้องหน้าตลาดร้อยปี', 'Find Mae Uang outside the old market'], [
         ['euang', 'พัดของแม่เรา หายไปเหงาใจ', 'My mother’s fan, gone from my hand.', { act: 'fan' }],
         ['euang', 'ใครเก็บมาให้ ต้องว่ากลอนไหวจึงได้คืน', 'Who’d give it back must rhyme on demand.', { act: 'fan' }],
         ['tonkhao', '...เธอพูดเป็นกลอนตลอดเลยเหรอ', '...Does she ALWAYS talk like that?'],
@@ -675,10 +680,18 @@ export default [
         ['euang', 'เดินไปท่าน้ำด้วยกัน แม่ฉันเคยร้องตรงนั้นทุกคืน', 'Walk me to the landing. My mother sang there every night.'],
       ),
       go('samchuk-landing', { by: 'foot', with: 'euang', r: 6, hour: 17.8, music: 'dusk', goal: ['เดินไปท่าน้ำกับแม่เอื้อง', 'Walk to the landing with Mae Uang'], talk: [
-        [['euang', 'ห้องแถวนี้ร้อยปี ไม้มันลั่นเป็นจังหวะ', 'A hundred years old, these shops. The boards creak in time.', { at: 0.1 }]],
+        [['euang', 'ตลาดนี้ร้อยปี ไม้มันลั่นเป็นจังหวะ', 'A hundred years old, our market. The boards creak in time.', { at: 0.05 }]],
         [['euang', 'คนขายขนมจ่ายแม่ด้วยขนม แม่เลยเสียงหวาน ฟันเลยผุ', 'They paid her in sweets. It did her voice good. Not her teeth.', { at: 0.5 }]],
       ] }), // prettier-ignore
-      say(
+      scene(
+        {
+          at: 'samchuk-landing',
+          cast: { euang: [0.75, 0.5, 285] },
+          you: [-0.65, 0.2, 75],
+          hour: 17.8,
+          music: 'dusk',
+          shots: { 0: ['spot', [0.35, -4.2, 1.75], [0, 8, 1.05], 42, 0.12], 1: ['close', 'euang'] },
+        },
         ['euang', 'แม่ฉันว่ากลอนสู้กับพ่อฉันสามคืน แล้วก็แต่งงานกัน', 'My mother and father duelled for three nights. Then they got married.'],
         ['euang', 'ไม่มีใครรู้ว่าใครชนะ สองคนนั้นก็ไม่รู้', 'Nobody knows who won. Nor did they.'],
       ),

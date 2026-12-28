@@ -100,5 +100,25 @@ for (const [lon, lat, up] of [
       }
     }
 }
+// Dawn and dusk come without a step: the hour runs on by a few seconds at a time, and no light goes out from one picture to the next
+{
+  const lum = (c) => 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z;
+  weather.set('clear', 0);
+  sky.setDay(dayOf(2026, 12, 26));
+  for (const from of [5.6, 17]) {
+    let was = null;
+    for (let h = from; h < from + 2.4; h += 0.002) {
+      sky.setHour(h);
+      const G = E.G,
+        now = {
+          light: Math.log2((lum(G.uSunCol.value) * Math.max(G.uSun.value.y, 0.05) + lum(G.uSkyCol.value)) * sky.exposure),
+          windows: G.uLitP.value,
+        };
+      for (const k in now)
+        if (was) assert(Math.abs(now[k] - was[k]) < 0.03, `${k} jumps at ${h.toFixed(3)} h: ${was[k]} > ${now[k]}`);
+      was = now;
+    }
+  }
+}
 console.log('first light: fine,', n, 'numbers');
 process.exit(0);

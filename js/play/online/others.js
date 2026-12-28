@@ -235,6 +235,7 @@ export function settle(others, dt, eye, { carrier, hidden, mine }) {
       o.answer.step(dt, performance.now(), s.vE, -s.vN);
       x += o.answer.x;
       z += o.answer.z;
+      yaw -= o.answer.a;
     }
     if (s.on) {
       const c = carrier?.(s.on.id);

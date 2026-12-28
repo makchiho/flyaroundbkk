@@ -7,7 +7,8 @@ import '../../test/dummy/files.mjs';
 import { open } from '../../test/dummy/page.mjs';
 const [at, ...todo] = process.argv.slice(2),
   [lon, lat, yaw] = at.split(',').map(Number),
-  B = await open(`?still&n=1&lite&at=${lon},${lat},160,${yaw || 0},25,8`),
+  [lon0, lat0] = (process.env.OPEN || at).split(','), // far from Bangkok the page does not say that it is ready: OPEN=100.5335,13.7457, and one travels
+  B = await open(`?still&n=1&lite&at=${lon0},${lat0},160,${yaw || 0},25,8`),
   { E, C, Tr } = B,
   m = await import('../../../js/play/index.js'),
   { play, walk, solid, camera, O } = m,
@@ -92,4 +93,4 @@ for (const js of todo)
   } catch (e) {
     console.log('FAIL', e.stack.split('\n').slice(0, 4).join(' | '));
   }
-process.exit(0);
+if (!globalThis.STAY) process.exit(0); // another tool goes on with it: watch.mjs

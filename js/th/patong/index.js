@@ -285,11 +285,14 @@ export function build(P) {
 
   // ---- the beach road: tuk-tuks, the name in tall letters, lamps, benches ----
   const front = [-130, -108, -86, -64, -42, 26, 48, 70, 92, 114, 136, 158, 180].map((z) => [between(LAND, z) + 7, z]);
-  const tuks = [[29.1, -19.3, 30], [32.7, -25, 32], [36.4, -30.3, 34], [1.4, 12.4, 214], [-2.6, 18.6, 212], [-6.2, 25, 210], [57.5, -61, 28]].map(([x, z, a], i) => [x, y(x, z) + 0.04, z, a, 1, [0xc8261e, 0xe04a8a, 0xf0b020, 0x2a7ab8, 0xc8261e, 0x3a9a5a, 0xc8261e][i]]); // prettier-ignore
+  // the middle of the road, 8.4 m wide, and a spot beside its lanes towards the sea: what waits there stands off the lanes, never in them
+  const ROAD = [[-90, 79], [-50, 57.6], [-20, 37], [0, 22], [20, 7], [40, -6.3], [60, -17], [100, -37], [160, -66]]; // prettier-ignore
+  const beside = (z, off, along = 0) => { const k = (between(ROAD, z + 1) - between(ROAD, z - 1)) / 2, l = Math.hypot(k, 1), nx = -k / l, nz = -1 / l; return [between(ROAD, z) + nz * off + nx * along, z - nx * off + nz * along, (Math.atan2(nx, nz) * 180) / PI]; }; // prettier-ignore
+  const tuks = [[-19, 0], [-19, 4.3], [-19, 8.6], [21, 0], [21, 4.3], [21, 8.6], [-61, 0]].map(([k, along], i) => { const [x, z, a] = beside(k, 5.5, along); return [x, y(x, z) + 0.04, z, a, 1, [0xc8261e, 0xe04a8a, 0xf0b020, 0x2a7ab8, 0xc8261e, 0x3a9a5a, 0xc8261e][i]]; }); // prettier-ignore
   // scooters nose to the kerb in rows, as everywhere
   const PAINT = [0xc8261e, 0x2a5aa8, 0xe8e8e4, 0x1e1e22, 0xe04a8a, 0x3a9a8a, 0xf0b020], bikes = []; // prettier-ignore
-  for (const [x, z, a, n] of [[36, -46, 32, 11], [5, 24, 212, 8], [-7, 45, 208, 12], [-24, 80, 208, 10], [-46, 124, 207, 9]]) for (let i = 0; i < n; i++) { if (any(x + i, z) < 0.14) continue; const t = (a * PI) / 180, X = x + sin(t) * i * 0.74, Z = z + cos(t) * i * 0.74; bikes.push([X, Z, a - 90 + 8 * (any(i, x) - 0.5), PAINT[floor(any(i, z) * 7)]]); } // prettier-ignore
-  const POLES = [[60, -84], [48.5, -47.1], [31, -21.9], [9, 17], [-8, 50], [-24, 82], [-41, 115], [-58, 148]]; // prettier-ignore
+  for (const [k, n] of [[-38, 11], [31, 8], [54, 12], [88, 10], [131, 9]]) for (let i = 0; i < n; i++) { if (any(k + i, n) < 0.14) continue; const [x, z, a] = beside(k, 5.6, i * 0.74); bikes.push([x, z, a + 90 + 8 * (any(i, k) - 0.5), PAINT[floor(any(i, k) * 7)]]); } // prettier-ignore
+  const POLES = [-84, -53, -12, 8, 36, 66, 100, 148].map((z) => beside(z, 5));
   // in three pieces along the shore: only the one a visitor stands in is there in its finest shape
   for (const [part, from, to] of [['north', -1e3, -35], ['middle', -35, 40], ['south', 40, 1e3]]) P.part('beach road ' + part, { near: 110, close: P.small ? 7 : 14 }, function* (g) {
     const here = (z) => z >= from && z < to;

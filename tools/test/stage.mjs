@@ -3,8 +3,9 @@
 import { MISSIONS } from '../../js/play/missions/book.js';
 import { flatten, readTime } from '../../js/play/missions/steps.js';
 import { who as cast } from '../../js/play/missions/cast.js';
-import { Stage } from '../../js/play/missions/stage.js';
+import { Stage, spokenTo } from '../../js/play/missions/stage.js';
 import { MODELS } from '../../js/play/missions/models.js';
+import { RIDES } from '../../js/play/missions/rides.js';
 import P from '../../js/play/missions/places.js';
 const only = process.argv[2],
   RAD = Math.PI / 180,
@@ -40,11 +41,40 @@ for (const [m, screen] of [1.78, 0.46].flatMap((a) => MISSIONS.map((m) => [m, a]
       );
       before.people = people;
     }
+    for (const c of [...Object.values(spec.shots ?? {}), ...s.lines.map((l) => l[3]?.shot)])
+      if (c?.[0] === 'insert' && !MODELS[c[1]] && !RIDES[c[1]])
+        wrong.push(m.id + ' ' + i + ': a picture of ' + c[1] + ', and nobody has made one');
     scenes++;
     const S = before;
     for (const [n, l] of s.lines.entries()) {
       S.line(n, l);
       const long = readTime(l[1], l[2]);
+      // two who talk stay left and right from shot to shot, whoever asks for the picture
+      {
+        const [kind, a, b] = S.shot,
+          pair = ['two', 'over', 'close'].includes(kind) && S.people[a] && [a, S.people[b] ? b : S.other(a)].sort();
+        if (pair && S.people[pair[1]] && pair[0] !== pair[1]) {
+          const f = S.frame(0),
+            [p, q] = pair.map((k) => S.people[k]),
+            side = Math.sign((q.E - p.E) * (f.eye[1] - p.N) - (q.N - p.N) * (f.eye[0] - p.E)),
+            // (whoever sits turned away is seen from where their face is)
+            [u, o] = [S.people[a], S.people[pair.find((k) => k !== a)]],
+            aside = acos(cos(Math.atan2(o.E - u.E, o.N - u.N) - u.yaw)),
+            key = pair.join('+');
+          S.turned ??= new Set();
+          if (aside > 1.1) S.turned.add(key);
+          S.sides ??= {};
+          // (a new picture of two may, where a third one would stand before them: the others after it go along)
+          if (
+            S.sides[key] &&
+            S.sides[key] !== side &&
+            !(kind === 'two' && S.cast.length > 2) &&
+            !(kind !== 'two' && S.turned?.has(key))
+          )
+            wrong.push(`${m.id} ${i} line ${n} (${S.shot}): across the line of ${key}`);
+          S.sides[key] = side;
+        }
+      }
       for (let t = 0; t < long; t += 0.25) {
         const f = S.frame(0.25);
         pictures++;
@@ -83,6 +113,89 @@ for (const [m, screen] of [1.78, 0.46].flatMap((a) => MISSIONS.map((m) => [m, a]
       }
     }
   });
+}
+// Heads sway, a leaf or a shoulder comes between now and then, the ground has steps: within a shot the camera neither leaps nor trembles
+{
+  let t = 0,
+    seed = 7;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+    A = { E: 0, N: 0, y: 0, yaw: 0, tall: 1.6 },
+    B = { E: 0, N: 1.5, y: 0, yaw: Math.PI, tall: 1.6 },
+    S = new Stage(
+      {
+        who: (id) => ({ you: A, a: { ...B, E: 0.05 * sin(t * 2), N: 1.5 + 0.04 * sin(t * 3) } })[id] ?? null,
+        place: () => null,
+        high: () => (r() < 0.1 ? 1.1 : 0),
+        size: () => null,
+        clear: () => (r() < 0.2 ? 0.5 + 0.5 * r() : 1),
+        aspect: () => 1.78,
+      },
+      { cast: { a: null } },
+    );
+  for (const shot of [
+    ['two', 'you', 'a'],
+    ['over', 'you', 'a'],
+    ['close', 'a'],
+    ['wide', 'a'],
+  ]) {
+    // prettier-ignore
+    S.cut(shot, 0);
+    let was = S.frame(0.03),
+      most = 0,
+      back = 0,
+      last = 0;
+    for (t = 0; t < 7; t += 1 / 30) {
+      const f = S.frame(1 / 30),
+        d = hypot(...f.eye.map((v, k) => v - was.eye[k]));
+      most = Math.max(most, d);
+      const up = f.fov - was.fov;
+      if (Math.abs(up) > 0.05 && up * last < 0) back++;
+      if (Math.abs(up) > 0.05) last = up;
+      was = f;
+    }
+    if (most > 0.35 || back > 1) wrong.push(`${shot}: the camera leaps ${most.toFixed(2)} m, the lens turns back ${back} times`);
+  }
+}
+// a scene is set while the land still comes in: a hill thirty metres too high, a wall on both sides. When all stands it is set once more, and
+// then the camera is where it would have been
+{
+  const at = { you: [0, 3, Math.PI], a: [0, 0, 0] };
+  let raw = true;
+  const w = { who: (id) => at[id] && { E: at[id][0], N: at[id][1], y: 0, yaw: at[id][2], tall: 1.6 }, place: () => null, high: () => (raw ? 30 : 0), clear: () => (raw ? 0.2 : 1), aspect: () => 1.78 }, // prettier-ignore
+    set = () => {
+      const S = new Stage(w, { cast: { a: 1 } });
+      S.line(0, ['a', '', 'Why bother? I always miss it, every time.']);
+      return S;
+    },
+    early = set();
+  for (let t = 0; t < 2; t += 0.1) early.frame(0.1);
+  raw = false;
+  early.anew();
+  const [f, g] = [early.frame(0.1), set().frame(0.1)];
+  if (Math.hypot(...f.eye.map((v, k) => v - g.eye[k])) > 0.01)
+    wrong.push(`a shot set before the land was there stays at ${f.eye}`);
+}
+// whoever hands something over does it to the player, and a face is seen from the side it looks to, even when somebody else of the cast is nearer
+{
+  const at = { you: [0, 3, Math.PI], a: [0, 0, 0], b: [0.5, -1.5, 0] },
+    w = { who: (id) => at[id] && { E: at[id][0], N: at[id][1], y: 0, yaw: at[id][2], tall: 1.6 }, place: () => null, high: () => 0, clear: () => 1, aspect: () => 1.78 }, // prettier-ignore
+    S = new Stage(w, { cast: { a: 1, b: 1 }, shots: { 0: ['close', 'b'], 1: ['close', 'a'] } });
+  S.line(0, ['b', '', 'Well?']);
+  for (const o of [{ act: 'give' }, {}]) {
+    S.line(1, ['a', '', 'Here.', o]);
+    const f = S.frame(0.1);
+    if (f.eye[1] < 0.3) wrong.push(`a close shot shows the back of the head ${JSON.stringify(o)}`);
+  }
+  // three of them, no picture asked for: whoever speaks is seen from beside the one spoken to
+  const T = new Stage(w, { cast: { a: 1, b: 1 } });
+  T.line(0, ['a', '', 'I lent it to somebody with a standing ticket, all the way to the end.']);
+  if (!T.shot.includes('you')) wrong.push(`a word to the player is filmed as ${T.shot}`);
+  if (
+    spokenTo('a', { act: 'give' }, 'b') !== 'you' ||
+    spokenTo('a', {}, 'b') !== 'b' ||
+    spokenTo('a', { look: 'c', act: 'give' }, 'b') !== 'c'
+  )
+    wrong.push('looks at the wrong one');
 }
 console.log(wrong.length ? [...new Set(wrong)].join('\n') : `stage: ${scenes} scenes, ${pictures} pictures, all well`);
 process.exit(wrong.length ? 1 : 0);

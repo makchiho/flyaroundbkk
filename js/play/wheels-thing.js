@@ -132,13 +132,13 @@ export class Thing {
           Q = [x, y, z],
           glance = this.glance(nx, nz),
           // along a wall it hardly rubs; straight on it is thrown back a little
-          hard = b.meet(Q, [nx, 0, nz], S.two ? 0.05 : 0.18 * (1 - glance), mix(0.35, 0.03, glance)),
+          hard = b.meet(Q, [nx, 0, nz], S.two ? 0.05 : 0.18 * (1 - glance), this.press > 0.5 ? 0 : mix(0.35, 0.03, glance)),
           k = min(d, 0.3);
         this.crash = 1;
         (this.wall ??= [0, 0, 0])[0] = nx;
         this.wall[1] = nz;
         this.wall[2] = 0.25;
-        if (glance > 0.05) this.swing(nx, nz, glance);
+        if (glance > 0.05 || this.press > 0.5) this.swing(nx, nz, glance, x, z);
         // who holds the handlebar does not let it be knocked round
         if (S.two && glance > 0.3) b.w[1] = cl(b.w[1], -1.5, 1.5);
         b.p[0] += nx * k;
@@ -150,6 +150,7 @@ export class Thing {
     }
     this.press =
       this.wall && this.gas > 0.3 && fast < 1.2 ? min(3, (this.press || 0) + STEP) : max(0, (this.press || 0) - STEP * 2);
+    if (!this.press) this.round = 0;
     if (this.wall && (this.wall[2] -= STEP) <= 0) this.wall = null;
     if (!world.others) return;
     const y = b.p[1] - S.cg[1];
@@ -159,7 +160,7 @@ export class Thing {
       if (!c) continue;
       const Q = [c.x, mix(y, b.p[1], 0.9), c.z],
         // the pedal down against it for a moment: then it is pushed out of the way, whatever it weighs
-        m = (o.m || 1e9) * ((this.press || 0) > 0.5 && o.m < 1e5 ? 0.3 : 1),
+        m = (this.press || 0) > 0.5 && o.m < 1e5 ? min(o.m * 0.3, S.mass * 1.2) : o.m || 1e9,
         // the traffic never moves whoever stands: only what one drives into it oneself counts, and otherwise it is the other that gives way
         soft = o.soft,
         mine = -(b.v[0] * c.nx + b.v[2] * c.nz),
@@ -270,7 +271,7 @@ export class Thing {
     return cl((0.9 - into) / 0.24, 0, 1) * cl((0.92 - nose) / 0.1, 0, 1); // up to about sixty degrees
   }
   // a wall one brushes turns the vehicle along itself instead of holding it by the corner
-  swing(nx, nz, k) {
+  swing(nx, nz, k, x, z) {
     const b = this.body,
       R = b.R,
       l = hypot(R[0], R[2]) || 1,
@@ -282,8 +283,20 @@ export class Thing {
     if (into < -0.02 || (into > 0.95 && !pressed)) return;
     // which way round is out: about the upright axis
     let side = (R[2] * nx - R[0] * nz) * s > 0 ? 1 : -1;
-    if (pressed && into > 0.9 && abs(this.want || 0) > 0.2) side = -Math.sign(this.want) * s;
-    const want = side * min(3.2, (Math.asin(min(1, into)) + 0.02) * 9),
+    if (pressed && (into > 0.9 || this.round)) {
+      // and once it has begun it goes on that way: past a pole dead ahead it would else turn to and fro for ever
+      if (!this.round) {
+        const off = x === undefined ? 0 : (x - b.p[0]) * R[6] + (z - b.p[2]) * R[8]; // how far to the right it is touched
+        this.round = abs(this.want || 0) > 0.2 ? -Math.sign(this.want) * s : abs(off) > 0.1 ? Math.sign(off) * s : side;
+      }
+      side = this.round;
+      b.w[1] += (side * 1.7 * min(1, (5.5 / this.S.size[0]) ** 2) - b.w[1]) * 0.5 * this.assist;
+      return;
+    }
+    // (what is long comes round slowly: no bus turns on the spot because its corner brushed a pillar)
+    const long = this.S.size[0],
+      most = long > 6 ? max(abs(b.v[0] * R[0] + b.v[2] * R[2]), 2) / long : 3.2,
+      want = side * min(most, (Math.asin(min(1, into)) + 0.02) * 9),
       yaw = b.w[1];
     if (yaw * side < want * side) b.w[1] += (want - yaw) * 0.35 * k * this.assist;
   }

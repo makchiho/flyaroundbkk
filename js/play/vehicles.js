@@ -18,7 +18,6 @@ import { bank } from './bank.js';
 import * as solid from './solid.js';
 import { among } from './lanes.js';
 import { each } from '../traffic/about.js';
-import { land } from '../land/index.js';
 import { hooks } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
 import { CITY } from '../city.js';
@@ -85,9 +84,10 @@ export function leave(o) {
     };
   if (s.y === undefined) s.y = S.water ? (solid.wet(s.x, s.z) ?? 0) : solid.ground(s.x, s.z, (play.me.y ?? 0) + 1).y;
   stands.push(s);
-  // the oldest one far away goes
+  // the oldest one far away goes, but never one of the last three that the player drove
   if (stands.length > MOST) {
-    const i = stands.findIndex((q) => q !== s && hypot(q.x - play.me.x, q.z - play.me.z) > 250);
+    const mine = stands.filter((q) => q.drove).sort((a, b) => b.drove - a.drove).slice(0, 3), // prettier-ignore
+      i = stands.findIndex((q) => q !== s && !q.driven && !mine.includes(q) && hypot(q.x - play.me.x, q.z - play.me.z) > 400);
     if (i >= 0) stands.splice(i, 1);
   }
   return s;
@@ -251,7 +251,7 @@ export function take(ride) {
     });
   } else {
     const h = (v.h + v.rh) / 2;
-    s = leave({ id, x: (v.x + v.rx) / 2, z: -(v.y + v.ry) / 2, y: h + 0.04, a: v.an, pitch: Math.atan((v.h - v.rh) / v.wb), look: lookOf(v) }); // prettier-ignore
+    s = leave({ id, k: id ? undefined : modelIn(v), x: (v.x + v.rx) / 2, z: -(v.y + v.ry) / 2, y: h + 0.04, a: v.an, pitch: Math.atan((v.h - v.rh) / v.wb), look: lookOf(v) }); // prettier-ignore
     s.car = v; // it can go on as if nothing had happened
     s.lights = true;
     Tr.sim.leave(v);
@@ -293,7 +293,26 @@ function out(s) {
   const [dx, dz] = spot(...S.door),
     front = spot(S.size[0] / 2 + 0.7, S.door[1] * 0.8),
     across = spot(S.size[0] / 2 + 0.7, -S.door[1] * 0.8);
-  folk.push({ s, seed, who: P.outfitOf(seed, 'walk'), idle: P.outfitOf(seed, 'stand'), x: dx, z: dz, y: s.y, a: s.a, v: 0, step: seed, path: S.two ? [[kx, kz]] : [front, across, [kx, kz]], wait: S.two ? 0.5 : 1 }); // prettier-ignore
+  folk.push({ s, seed, who: P.outfitOf(seed, 'walk'), idle: P.outfitOf(seed, 'stand'), x: dx, z: dz, y: s.y, a: s.a, v: 0, step: seed, path: S.two ? [[kx, kz]] : [front, across, [kx, kz]], wait: S.two ? 0.5 : 1, hurt: S.two && s.vx * s.vx + s.vz * s.vz > 4 ? { p: null, t: 0, down: false } : null }); // prettier-ignore
+}
+// Whoever was on a motorbike that is run into goes down with it: for so long one of the people in the street (js/th/folk), who can fall
+function thrown(f, dt) {
+  const h = f.hurt,
+    all = play.folk;
+  if (!h.p) {
+    if (!all?.put) return void (f.hurt = null);
+    const [E, N] = toCountry(f.x, f.z);
+    h.p = all.put({ id: 'rider ' + f.seed, E, N, y: f.y, yaw: PI / 2 - f.a, row: f.who });
+    h.push = [f.s.vx * 0.85, f.s.vz * 0.85];
+  }
+  const p = h.p.person;
+  h.t += dt;
+  if (p && !h.down) h.down = !!all.knock(p, h.push);
+  // up again, or it never came to that
+  if (h.down ? p?.fall && h.t < 14 : h.t < 0.4) return;
+  if (h.down && p) ((f.x = p.x), (f.y = p.y), (f.z = p.z), (f.a = PI / 2 - p.yaw));
+  h.p.remove();
+  f.hurt = null;
 }
 function people(dt) {
   const P = crowd;
@@ -301,9 +320,11 @@ function people(dt) {
     const f = folk[i],
       far = hypot(f.x - play.me.x, f.z - play.me.z);
     if (far > 160) {
+      f.hurt?.p?.remove();
       folk.splice(i, 1);
       continue;
     }
+    if (f.hurt && (thrown(f, dt), f.hurt)) continue;
     if ((f.wait -= dt) > 0) f.v = 0;
     else if (f.path.length) {
       const [tx, tz] = f.path[0],
@@ -591,7 +612,7 @@ export const piers = []; // more of them, from whoever knows the map: [E, N] in 
 // ---- a new one ----
 // the height to look for a street from: the player's own on a bridge, otherwise the ground's, so that nothing lands on an awning
 const level = (x, z) => {
-  const l = land.at(x, z);
+  const l = solid.bare(x, z);
   if (Number.isFinite(play.me.y) && abs(play.me.y - l) >= 4) return play.me.y;
   // a road on a bank or a low bridge: from the ground beneath it one would be put under the deck
   const q = solid.street(x, z, 8);
@@ -636,7 +657,23 @@ export function berth(id, x, z, far = 40) {
   return null;
 }
 /** A free place for it near x, z: on the street, keeping left, or on the water. -> { x, z, y, a } or null */
-export function room(id, x, z, yaw = null, me = null) {
+/** Inside a house that has no way out for a vehicle: a roof over it, and wherever one looks a wall, or a gap too narrow for a car. The houses are
+ *  hollow, and a lane of the map may run on under one */
+export function walled(x, y, z) {
+  if (solid.ground(x, z, 1e3, { fixed: true }).y < y + 2.4) return false;
+  for (let i = 0; i < 32; i++) {
+    const c = cos((i / 32) * TAU),
+      s = sin((i / 32) * TAU);
+    if (
+      [0, 0.7, -0.7].every(
+        (w) => solid.ray(x - s * w, y + 0.9, z + c * w, x + c * 45 - s * w, y + 0.9, z + s * 45 + c * w, 0, true) === 1,
+      )
+    )
+      return false;
+  }
+  return true;
+}
+export function room(id, x, z, yaw = null, me = null, way = 0) {
   const S = SPECS[id];
   if (S.water) {
     for (let r = 0; r < 260; r += r < 40 ? 4 : 12)
@@ -655,15 +692,20 @@ export function room(id, x, z, yaw = null, me = null) {
   }
   const q = solid.street(x, z, 60),
     free = (px, pz, a, y) => {
-      for (const u of [-0.35, 0, 0.35]) {
-        const o = solid.push(px + cos(a) * u * S.size[0], pz - sin(a) * u * S.size[0], S.size[1] / 2 + 0.15, y + 0.4, 1.2, D, me);
+      // from the tail to the nose, and `way` metres on: the nose of a bus is six metres from its middle
+      const r = S.size[1] / 2 + 0.15,
+        end = max(0, S.size[0] / 2 - r * 0.8),
+        n = Math.ceil((2 * end + way) / (r * 1.2));
+      for (let i = 0; i <= n; i++) {
+        const u = -end + ((2 * end + way) * i) / (n || 1),
+          o = solid.push(px + cos(a) * u, pz - sin(a) * u, r, y + 0.4, 1.2, D, me);
         if (hypot(o[0], o[1]) > 0.02) return false;
       }
-      return true;
+      return !walled(px, y, pz);
     };
   // set right on an elevated road it stays up there, whatever street runs below
   const up = level(x, z);
-  if (yaw !== null && up - land.at(x, z) >= 4) {
+  if (yaw !== null && up - solid.bare(x, z) >= 4) {
     const a = PI / 2 - yaw,
       c = cos(a),
       s = sin(a),
@@ -687,13 +729,16 @@ export function room(id, x, z, yaw = null, me = null) {
       ux = q.dx * to,
       uz = q.dz * to,
       left = KEEP * min(max(0, q.half - S.size[1] / 2 - 0.3), q.half < 2.6 ? 0.4 : q.half * 0.5);
-    for (const along of [0, 7, -7, 14, -14, 22, -22, 32]) {
-      const px = q.x + ux * along + uz * left,
-        pz = q.z + uz * along - ux * left,
-        g = solid.ground(px, pz, level(px, pz)),
-        a = atan2(-uz, ux);
-      if (free(px, pz, a, g.y)) return { x: px, z: pz, y: g.y, a };
-    }
+    // (in its lane; where pillars stand in the lane, a little beside it)
+    const beside = q.half > 3 ? [left, left * 0.5, 0, -left] : [left];
+    for (const along of [0, 7, -7, 14, -14, 22, -22, 32, -32, 45, -45])
+      for (const side of beside) {
+        const px = q.x + ux * along + uz * side,
+          pz = q.z + uz * along - ux * side,
+          g = solid.ground(px, pz, level(px, pz)),
+          a = atan2(-uz, ux);
+        if (free(px, pz, a, g.y)) return { x: px, z: pz, y: g.y, a };
+      }
   }
   // no street, and only water here: on the bank then, not at the bottom
   if (solid.wet(x, z) !== null) {
@@ -735,7 +780,10 @@ function draw(show, eye, dt) {
     if (play.mode !== 'map') moor(dt);
   }
   for (const s of stands) {
-    if (s.driven) continue;
+    if (s.driven) {
+      s.drove = performance.now(); // see leave()
+      continue;
+    }
     const d = (s.x - eye.x) ** 2 + (s.z - eye.z) ** 2;
     if (d > 480 ** 2) continue;
     const { colour, variant, tone, seed } = s.look;

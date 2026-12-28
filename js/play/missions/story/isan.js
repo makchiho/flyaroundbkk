@@ -361,10 +361,10 @@ export default [
     steps: [
       meet('aeow', 'roiet-lake', ['คืนไมโครโฟนให้แอ๋ว', 'Give Aeow her microphone'], [
         ['aeow', 'หา! ว่าหยังนะ! รอแป๊บ!', 'WHAT! SAY AGAIN! HANG ON!'],
-        ['aeow', '(ปิดเครื่องเสียง) ...ว่ามา', '(switches off the wall of speakers) ...Yes?', { wait: 2 }],
+        ['aeow', '(ปิดเพลง) ...ว่ามา', '(switches the music off) ...Yes?', { wait: 2 }],
         ['you', '(ยื่นไมค์)', '(holds out a microphone)', { act: 'give', wait: 1.6, shot: ['insert', 'mic'] }],
         ['aeow', 'ไมค์แม่! แม่ร้องตัวนี้ตั้งแต่ข้อยอยู่ในท้อง', 'Mum’s microphone! She sang into this when I was inside her!', { act: 'hug' }],
-        ['aeow', 'มื้อนี้งานบุญ มีคนรอฟ้อนอยู่ริมบึงห้าร้อยคน', 'There’s a merit fair tonight. Five hundred people waiting to dance.'],
+        ['aeow', 'มื้อนี้งานบุญริมบึง ข้อยบ่ไป เขาเริ่มบ่ได้', 'There’s a merit fair by the lake tonight. They can’t start without me.'],
         ['aeow', 'ปัญหาคือ ไดชาร์จเสีย รถหยุด ไฟดับ เพลงดับ', 'The trouble is the alternator. Truck stops, power stops, music stops.'],
         ['aeow', 'แล้วเพลงดับ แม่ใหญ่หนูก็นั่ง ถ้านั่งแล้วลุกบ่ขึ้น', 'And if the music stops, Granny sits down. And Granny doesn’t get up.', { look: 'you' }],
         ['aeow', 'เจ้าขับ ข้อยร้อง ห้ามต่ำกว่าสิบห้า ห้ามเกินสี่สิบ', 'You drive. I sing. Not under fifteen. Not over forty.', { act: 'point' }],
@@ -392,7 +392,7 @@ export default [
         by: 'soundtruck',
         r: 26,
         keep: [15, 40],
-        goal: ['คนเต็มริมบึงแล้ว ช้าได้ หยุดไม่ได้', 'People all along the shore. Slow is fine. Stopped is not.'],
+        goal: ['ไปเรื่อย ๆ ริมบึง ช้าได้ หยุดไม่ได้', 'On along the shore. Slow is fine. Stopped is not.'],
         talk: [
           [
             [
@@ -412,7 +412,7 @@ export default [
         by: 'soundtruck',
         r: 24,
         keep: [15, 40],
-        goal: ['พาหมอลำไปถึงเวที', 'Get the mor lam to the stage'],
+        goal: ['พาหมอลำไปถึงงานบุญ', 'Get the singer to the fair'],
         talk: [
           [
             [
@@ -422,16 +422,29 @@ export default [
               { at: 0.1, wait: 3.4, cue: 'khaen' },
             ],
           ],
-          [['aeow', 'เห็นปลั๊กบ่! ข้างเวที! จอดให้ชิด!', 'See that socket? By the stage? Park RIGHT next to it!', { at: 0.6 }]],
+          [['aeow', 'เห็นปลั๊กบ่! ตรงเสาไฟ! จอดให้ชิด!', 'See that socket? On the lamp post? Park RIGHT next to it!', { at: 0.6 }]],
         ],
       }),
       scene(
         {
           at: 'roiet-fair',
           hour: 18.1,
-          cast: { aeow: [0.6, 2, 190, 'sing'], boem: [-1.1, 2.3, 170, 'khaen'] },
+          cast: {
+            aeow: [0.6, 2, 190, 'sing'],
+            boem: [-1.1, 2.3, 170, 'khaen'],
+            local1: [3.1, 1.5, 230, 'dance'],
+            local3: [-3.2, 1.3, 130, 'dance'],
+            local4: [2.5, -1.9, 330, 'dance'],
+          },
           you: [0, 0, 5],
-          shots: { 0: ['crane', 'aeow', 'crowd', 2, 12], 1: ['wide', 'yai'], 2: ['close', 'aeow'], 4: ['two', 'aeow', 'boem'] },
+          shots: {
+            0: ['crane', 'aeow', 'crowd', 2, 12],
+            1: ['wide', 'yai'],
+            2: ['over', 'you', 'aeow'],
+            4: ['two', 'aeow', 'boem'],
+            5: ['over', 'boem', 'aeow'],
+            6: ['two', 'aeow', 'boem'],
+          },
           music: 'morlam',
         },
         ['aeow', '(เสียบปลั๊ก) ...ยังดังอยู่! ยังดังอยู่!', '(plugs in) ...Still loud! STILL LOUD!', { wait: 2.6 }],

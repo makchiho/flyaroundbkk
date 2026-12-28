@@ -6,20 +6,22 @@ import { Things } from './things.js';
 const { abs, cos, hypot, max, min, sin, PI } = Math,
   ANY = [255, 255, 255, 255], // takes the colour of whoever wears it
   BAND = [92, 62, 38, 0],
-  SKULL = [0.1, 0.097, 0.13]; // what the hair is pressed into under a hat, half its size; drawn.js does it
+  SKULL = [0.1, 0.097, 0.098]; // what the hair is pressed into under a hat, half its size, lower than the lowest crown; drawn.js does it
 /** where a hat sits on each figure (model.js): height of its band and how far before the axis, in a body of 1.72 m */
-export const HEADS = { shirt: [1.622, -0.022], blossom: [1.622, -0.022], office: [1.63, 0.018], uncle: [1.622, 0], blouse: [1.622, -0.006], athlete: [1.618, -0.014], granny: [1.61, -0.026] }; // prettier-ignore
+export const HEADS = { shirt: [1.622, -0.022], blossom: [1.622, -0.022], office: [1.63, 0.018], uncle: [1.643, -0.006], blouse: [1.622, -0.006], athlete: [1.618, -0.014], granny: [1.61, -0.026] }; // prettier-ignore
 export const PRESS = `const vec3 SKULL = vec3(${SKULL.join(', ')});
 vec3 pressed(vec3 p, vec2 at) { vec3 c = vec3(0., at.x, at.y), q = (p - c) / SKULL; float l = length(q); return p.y > at.x && l > 1. ? c + q / l * SKULL : p; }`;
 // rows from the crown down: [how wide (1 = the skull), height over the band, brim: metres outward]; peak: how far it stands out in front
 const HATS = {
   cap: { rows: [[0.02, 0.107], [0.45, 0.103], [0.76, 0.088], [0.96, 0.056], [1.04, 0.022], [1.05, -0.004], [1.02, -0.008]], peak: 0.088 },
+  backcap: { rows: [[0.02, 0.107], [0.45, 0.103], [0.76, 0.088], [0.96, 0.056], [1.04, 0.022], [1.05, -0.004], [1.02, -0.008]], peak: 0.088, back: true },
+  kapiyoh: { rows: [[0.02, 0.112], [0.6, 0.11], [0.86, 0.102], [0.97, 0.082], [1.02, 0.03], [1.04, 0.0], [1.02, -0.004]] },
   bucket: { rows: [[0.02, 0.108], [0.68, 0.106], [0.86, 0.096], [1.0, 0.03], [1.04, 0.008], [1.06, -0.02, 0.04], [1.06, -0.024, 0.039], [1.04, 0]] },
   sun: { rows: [[0.02, 0.112], [0.6, 0.11], [0.84, 0.098], [1.0, 0.044], [1.05, 0.016], [1.06, 0.006, 0.05], [1.06, -0.01, 0.1], [1.06, -0.014, 0.099], [1.04, 0.008]], band: 3 },
   ngob: { rows: [[0.02, 0.172], [0.62, 0.168], [0.82, 0.156], [1.1, 0.105], [1.2, 0.075, 0.03], [1.2, 0.045, 0.085], [1.2, 0.022, 0.12], [1.2, 0.016, 0.118], [1.2, 0.07, 0.02]] },
   hardhat: { rows: [[0.02, 0.128], [0.4, 0.124], [0.75, 0.108], [1.0, 0.068], [1.1, 0.018], [1.1, 0.01, 0.014], [1.1, 0.006, 0.013], [1.06, 0.008]], peak: 0.035 },
 }; // prettier-ignore
-function hat({ rows, peak = 0, band = -1 }) {
+function hat({ rows, peak = 0, band = -1, back = false }) {
   const s = new Shape(),
     n = 20,
     spot = ([wide, y, out = 0], i) => {
@@ -46,14 +48,19 @@ function hat({ rows, peak = 0, band = -1 }) {
       s.index.push(a, b, a + 1, a + 1, b, b + 1);
     }
   if (peak) {
-    // a tongue in front, bent down at its sides
+    // a tongue in front, bent down at its sides; or over the neck
     const m = 10,
+      to = back ? -1 : 1,
       at = s.pos.length / 3;
     for (let j = 0; j <= 3; j++)
       for (let i = 0; i <= m; i++) {
         const a = (i / m - 0.5) * 2 * 1.15,
           out = (j / 3) * peak * cos(a * 1.25) ** 0.7;
-        s.dot([sin(a) * (0.106 + out * 0.6), 0.012 - (j / 3) * 0.012 - a * a * 0.012, cos(a) * 0.138 + out], [0, 1, 0.25], ANY);
+        s.dot(
+          [to * sin(a) * (0.106 + out * 0.6), 0.012 - (j / 3) * 0.012 - a * a * 0.012, to * (cos(a) * 0.138 + out)],
+          [0, 1, 0.25 * to],
+          ANY,
+        );
       }
     for (let j = 0; j < 3; j++)
       for (let i = 0; i < m; i++) {
@@ -148,6 +155,7 @@ export class Extras {
       most,
       Object.fromEntries(Object.entries(HATS).map(([k, h]) => [k, () => hat(h)])),
       'folk hats and bags',
+      true,
     );
     this.of = [];
   }

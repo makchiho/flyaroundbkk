@@ -285,3 +285,8 @@ in the rain, `-3` the spirit house at arm's length. `live.sh serve roadside --fu
 - A worker that is let go (js/turns.js on phones) or fails loses its questions: `onlost` tells the page, models and squares are asked for again. Before that, poles and stands could be missing for good.
   What is missing within 40 m of the eye is built first.
 - The tables on Siam's pavements (`stools`, js/hero/streetmodels.js) stand in a row at the kerb; those who eat sit on the stools at their ends (`SEATS`, js/mod/people.js). Change both together.
+- What flies (28 December): `loose.js` finds what a car meets, `tumble.js` lets it fall, `weights.js` says how heavy it is and into what it
+  breaks. What is not in `weights.js` holds. `solid.gone(key, [[x, z], ..])` takes boxes and posts away for the drivers at once.
+- Bangkok's hand-made furniture and the copies of the hand-made places come apart by `sets.js`: a new stall there needs one entry in `SETS` or
+  `COPIES`. Whatever else belongs to it (a sign on its roof) listens in `theirs.with` (`stead.js`).
+- `play.on('knock', {what, stuff, x, y, z, vx, vz, mass, speed})` at the hit, `clatter` when it comes down.
