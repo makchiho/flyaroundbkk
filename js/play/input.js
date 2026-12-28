@@ -10,7 +10,20 @@ export const hands = {
   held: false, // a panel is open: the hands do nothing in the world
   at: 0, // seconds since anything was asked for
   // written by js/play/hud/touch.js
-  touch: { x: 0, y: 0, on: false, lx: 0, ly: 0, gas: 0, back: 0, pedals: false, run: false, dash: false, brake: false, horn: false },
+  touch: {
+    x: 0,
+    y: 0,
+    on: false,
+    lx: 0,
+    ly: 0,
+    gas: 0,
+    back: 0,
+    pedals: false,
+    run: false,
+    dash: false,
+    brake: false,
+    horn: false,
+  },
   tilt: null, // -1..1 while the phone steers
   locked: false, // the mouse belongs to the picture
   choose: null, // while somebody waits for an answer: f(1..9 | 'up' | 'down' | 'ok') -> true if it was meant for them (js/play/hud/talk.js)
