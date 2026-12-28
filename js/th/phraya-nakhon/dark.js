@@ -49,7 +49,7 @@ void main() {
     // From down there one sees the day through the openings only. Between coarse and fine tiles of rock there are cracks as thin as a hair
     vec2 a = uCam.xz - uAt.xz, k = ray.xz / max(ray.y, 1e-3);
     float over = 137. - uCam.y + uAt.y, under = 125. - uCam.y + uAt.y,
-      free = ray.y <= 0. ? 0. : max(smoothstep(18., 15., off(a + k * over, vec2(39., 36.), vec2(41., 67.))),
+      free = ray.y <= 0. ? 0. : max(smoothstep(18., 15., off(a + k * over, vec2(37.5, 27.), vec2(41., 67.))),
         smoothstep(20., 16., off(a + k * max(under, 0.), vec2(-7., -44.), vec2(3., -15.))));
     gl_FragColor = vec4(s.rgb * mix(1., .02, uHow.z * (1. - free)), s.a);
     return;

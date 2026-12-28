@@ -167,8 +167,8 @@ Postcards: `gulf-city-pillar.jpg`, `gulf-pier-sunset.jpg` Songkhla; `gulf-nang-t
 Picture: shots/gulf-cave.jpg. Real: the hill (survey), the path from Laem Sala beach and the mouth (open map). Made up: form, depth and stair of both chambers, and where in them the pavilion stands.
 - `place.js` presses the land down to 100 m under the outline `PIT`; over it stands one hollow rock (`karst()`, `CUTS` in index.js), whose crown is the survey's (`LAND`, every 10 m). `ways` puts rock
   under the stair. After any change to the rock: `node tools/dev/andaman/hold.mjs phraya-nakhon`; the files of th/karst want `node tools/karst.mjs`.
-- **The beam is the sun itself**: `P.damp(..., { day: true })` makes the air thick, the shadow maps cut it. The hole lies 22 m east and 11 m south of the pavilion, 26 m long from north to south, worked out
-  with `heavens()` of js/sky/almanac.js so that the sun is on the roof at 10:30 from December to June. Pictures were taken on the day of 28 December only; the other seasons are arithmetic.
+- **The beam is the sun itself**: `P.damp(..., { day: true })` makes the air thick, the shadow maps cut it. The hole lies 22 m east of the pavilion and is 62 m long from north to south, worked out
+  with `heavens()` of js/sky/almanac.js so that the sun is on the roof at 10:30 from December to June. Seen at 10:30 on 28 December, 20 March, 21 June and 10 October (`E.setDay`): in June it first fell beside the roof, so the hole reaches far to the north.
 - `dark.js` runs before the haze (`hooks.pass.lit`), or the beam would go dark with the walls. It asks the shadow maps what the sun strikes; everything else gets what sky it sees through the two holes, and
   light from the spot on the floor. For an eye down there, what is not seen through a hole is black: cracks between tiles of rock. By night it lets the lanterns be (`LAMPS`; their places stand in the shader too).
 - `close: 62` of the rock keeps the whole chamber in fine tiles: with 34 there was a seam full of daylight beside the beam.
