@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { home, toCountry } from './frame.js';
 import { hooks } from '../hooks.js';
-import { levels, cover as kinds, C, N, uniforms, place } from './index.js';
+import { levels, changes, cover as kinds, C, N, uniforms, place } from './index.js';
 import * as cover from './cover.js';
 import * as height from './height.js';
 import { greenness } from './rains.js';
@@ -114,6 +114,7 @@ function write(tex, kind, x, y, layer, w, h, data, [, , wide, high], sx, sy, for
 }
 function takeHeights(w, q, o) {
   if (!w.got(q)) return;
+  changes.ground++;
   const wide = q.r[2],
     a = o.a;
   w.parts(q.r, (c, r, ww, hh, x, y) => {
