@@ -25,6 +25,7 @@ import {
   lingers,
 } from './waiting.js';
 import { list } from './city.js';
+import { lakeside, NAME as LAKE } from './lake.js';
 import { hallOf, at as inHall, side, takers, comers } from './passengers.js';
 const few = () => (E.Q.near < 2000 ? 0.5 : 1),
   here = new Map(); // id -> { api, q, going }
@@ -254,6 +255,7 @@ function pier(q, t) {
   if (!next) return;
   for (const p of queue(q, next.no, next.way, E.hour, few())) if (!here.has(p.id) && next.in < p.before) stand(q, p, p.x, p.z, p);
 }
+const lake = lakeside({ folk: () => folk, here, gone, top: railTop });
 /** a few times a second */
 export function update(dt, eye, t) {
   if (!folk?.minds || (due -= dt) > 0) return;
@@ -276,7 +278,9 @@ export function update(dt, eye, t) {
     for (const q of v.stations) if (q.own && Math.hypot(q.E - E0, q.N - N0) < 110) near.add(q);
   }
   for (const [id, h] of here) if (!near.has(h.q)) gone(id);
-  for (const q of near) q.line.water ? pier(q, t) : q.hall ? hall(q, q.hall, t) : station(q, t);
+  for (const q of near)
+    if (q.en === LAKE) q.line.joined && lake(q, t, E.hour, few());
+    else q.line.water ? pier(q, t) : q.hall ? hall(q, q.hall, t) : station(q, t);
   cost = performance.now() - t0;
 }
 export const count = () => [here.size, +cost.toFixed(2)];
