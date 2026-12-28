@@ -347,7 +347,7 @@ void main() {
   if (uNight > .02) amb += localLight(vP, N) * .3;
   vec3 frame_ = (vW.y > headr && uBack < .5 ? vK.rgb * .9 : vec3(.011)) * amb;
   float film = id == 0 ? uFilm.x : id == 3 || id == 4 ? uFilm.z : uFilm.y;
-  film = mix(film, max(film, .90), uBack);
+  film = mix(film * (id == 0 ? .68 : .85), max(film, .90), uBack);
   float a = 1. - film;
   vec3 c = vec3(0.), M = N;
   // rain
@@ -380,7 +380,13 @@ void main() {
       a = mix(a, 1., hold * .7);
     }
     a = mix(a, max(a, .10), wet * (1. - clear_));       // the film of water itself
-    c += amb * .035 * wet * (1. - clear_);
+    c += amb * mix(.035, 0., 1. - uBack) * wet * (1. - clear_);
+    if (uBack < .5) {
+      // from the street: a film of water full of sky, with streaks in it
+      float run = ns(vec2(p.x * 2.6 + sd * 3., p.y * .35 + uTime * .02 * uRain)).g, f = uWet * (1. - clear_) * (.10 + .34 * smoothstep(.42, .70, run));
+      c = mix(c, uSkyCol * .30 + uNight * vec3(.02, .017, .012), f);
+      a = mix(a, 1., f);
+    }
   }
   if (id == 0) {
     // dust where the wipers do not reach, the yearly sticker of the tax, a darker strip along the top
@@ -394,7 +400,7 @@ void main() {
     c = mix(c, vec3(.35, .40, .42) * amb, st);
     a = mix(a, 1., st);
   } else if (id == 3 && fract(sd * 31.) < .8) a = mix(a, 1., .35 * smoothstep(.45, .55, abs(fract(v / .028) - .5) * 2. - .1) * step(.8, abs(fract(v / .028) - .5) * 2.) * smoothstep(5., 2., d));
-  float nv = max(dot(M, V), 1e-3), F = (.045 + .955 * pow(1. - nv, 5.)) * mix(1., .35, uBack);
+  float nv = max(dot(M, V), 1e-3), F = (.045 + .955 * pow(1. - nv, 5.)) * mix(id == 0 ? 1. + 1.2 * (1. - uNight) : 1., .35, uBack);  // by day a screen that leans back is full of sky
   vec3 refl = uBack > .5 ? envMap(reflect(-V, M), .3) * .4 : street(reflect(-V, M), vP, max(vL.y, .1), .03);
   c = c * (1. - F) + refl * F;
   a = 1. - (1. - a) * (1. - F);

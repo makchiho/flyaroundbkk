@@ -4,7 +4,7 @@ export const place = {
   local: 'วัดพระธาตุลำปางหลวง',
   lon: 99.388993,
   lat: 18.217348,
-  arrive: { of: 'lampang-luang', x: 4, z: 74, yaw: 357, pitch: 0.06 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'lampang-luang', x: 4.6, z: 68, yaw: 353, pitch: 0.06 }, // where a visitor stands first, and which way they look
   yaw: 271.8,
   level: 230.3, // the court; the village lies seven metres and a half lower
   reach: 2600,

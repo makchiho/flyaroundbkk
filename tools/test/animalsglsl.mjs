@@ -54,6 +54,8 @@ for (const n of ['coral', 'bush']) made[k++].name = n;
 made[k++].name = 'deep';
 (await load('js/th/animals/smoke.js')).init();
 made[k++].name = 'smoke';
+(await load('js/th/animals/spray.js')).init();
+for (const n of ['drops', 'rings']) made[k++].name = n;
 const EXACT = ['float', 'int', 'sampler2D', 'samplerCube', 'sampler3D', 'sampler2DArray', 'sampler2DShadow', 'usampler2D']
     .map((t) => `precision highp ${t};`)
     .join(''),

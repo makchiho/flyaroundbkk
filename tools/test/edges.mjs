@@ -100,4 +100,27 @@ assert(cuts <= 4, `${cuts} of 8000 places on the grid are steps`);
     }
   assert(most < 1.05, `a step of ${most.toFixed(2)} m within one metre of a field near Pai, at ${at}`);
 }
+// the dark shade of cliffs by the sea is no pond, and the sea at their foot lies flat; but a shrimp pond stays
+for (const [name, lon, lat] of [
+  ['Ko Muk', 99.28729, 7.37419],
+  ['Phi Phi', 98.774, 7.74],
+]) {
+  const [E, N] = geo(lon, lat);
+  await H.need(E, N, E, N);
+  assert(H.ready(E, N), 'the tile is missing: ' + name);
+  for (let y = -1500; y < 1500; y += 12)
+    for (let x = -1500; x < 1500; x += 12) {
+      H.sample(E + x, N + y);
+      const what = H.S.water > 0.15 ? H.waterKind(E + x, N + y) : 0;
+      assert(what === 0 || what === 2 || what === 4, `${name}: water of kind ${what} at ${H.S.water} m, ${x} ${y}`);
+    }
+}
+{
+  const [E, N] = geo(99.32, 7.5);
+  await H.need(E, N, E, N);
+  let ponds = 0;
+  for (let y = -1500; y < 1500; y += 12)
+    for (let x = -1500; x < 1500; x += 12) if (H.sample(E + x, N + y) < H.S.water && H.waterKind(E + x, N + y) === 5) ponds++;
+  assert(ponds > 100, ponds + ' points of the ponds of Pak Meng');
+}
 console.log('edges ok');

@@ -19,6 +19,7 @@ import { plant as wood } from '../trees.js';
 import { auto } from './auto.js';
 const DEPTH = 'void main(){gl_FragColor=vec4(1.);}';
 export { H, U };
+const bench = new Build(); // every solid is made on the same one
 // growing vertex buffer of the wall shader
 class Walls {
   constructor() {
@@ -501,11 +502,10 @@ export class Kit {
   solid(m, f) {
     if (!f) [m, f] = [null, m];
     this.step(() => {
-      const b = new Build();
+      const b = bench.clear();
       if (m !== null) b.ink(m[0], typeof m[1] === 'string' ? H[m[1]] : m[1]);
       f(b);
-      const T = (a) => new Float32Array(a);
-      this.solids.push([T(b.p), T(b.n), T(b.c), T(b.m), T(b.u)]);
+      this.solids.push([b.p, b.n, b.c, b.m, b.u].map((q) => q.copy()));
     });
     return this;
   }
@@ -743,8 +743,7 @@ export class Kit {
         const n = this.solids.reduce((a, q) => a + q[i].length, 0),
           o = new Float32Array(n);
         let at = 0;
-        // (each piece goes as soon as it is in: this is the moment at which a block takes the most room)
-        for (const q of this.solids) (o.set(q[i], at), (at += q[i].length), (q[i] = null));
+        for (const q of this.solids) (o.set(q[i], at), (at += q[i].length), q[i].buffer.transfer?.(0)); // (not left to the browser: seventy megabytes)
         g.setAttribute(k, new THREE.BufferAttribute(o, w));
       });
       g.computeBoundingSphere();

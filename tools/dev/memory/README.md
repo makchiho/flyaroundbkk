@@ -11,6 +11,7 @@ A phone closes a page that takes too much, without a word. Measured on 27 Decemb
 (MB; no graphics card here, so the last column contains the card's own memory.)
 
 - `heap.cjs URL NAME`: this table, four times 12 s apart.
+- `start.cjs DIST OUT.json`: a phone's start, second by second: the process, the page and every worker.
 - `holders.cjs URL NAME [walk]`: a snapshot of the heap; for every array over 200 KB the way that leads to it, summed by way. On the unpacked page the names can be read.
 - `travel.cjs URL NAME [rounds] [seconds] [map|fly|foot] [round of the loss]`: ten places one after the other on the unpacked page, again and again: where the page says it is, what it holds there, lost shapes, errors; stops if it has not arrived. Can take the graphics card away in the middle.
 - `who.cjs URL`: what every worker holds, and which canvases are still kept, by the line that made them.
@@ -32,5 +33,5 @@ What keeps it small:
 - Back in Bangkok after a journey some 80 MB wait for a minute until the card has taken them; that is no leak.
 
 What a block of the district from Siam to Ploenchit costs on a phone's page (28 December, collected after every 25 ms of building): alive at most 11 to 21 MB, Erawan 27;
-thrown away on the way 33 to 68 MB, Erawan 100 (it was 145: vectors made for every triangle in `Build.tri()`, all ribbons of a tower in one job). The styles, small
+thrown away on the way 33 to 68 MB, Erawan 100 (it was 145; measured before `Row`, js/row.js). The styles, small
 models and signs they share take 2 MB. A difference between two pages taken at their highest moment is mostly what has not been collected yet: collect first.

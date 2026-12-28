@@ -130,6 +130,15 @@ function sit(seated) {
   play.ride = ride();
   // the camera reads it before the first step: from 0, 0, 0 it would see another place, and the streets here would be let go
   on.rig.matrix(play.ride.matrix.elements);
+  // a scene puts what one sits in just where it is wanted, standing still
+  const mine = on;
+  play.ride.put = (x, y, z, a) => {
+    if (on !== mine) return;
+    on.rig.place(x, y, z, a);
+    on.rig.matrix(play.ride.matrix.elements);
+    [play.me.x, play.me.y, play.me.z] = [x, y, z];
+    cut(PI / 2 - a);
+  };
   if (seated) on.motor.start();
   cut(seated || was3() ? PI / 2 - s.a : null);
   play.tell('ride', play.ride);

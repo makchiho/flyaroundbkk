@@ -6,6 +6,7 @@
 //
 // The line runs from junction to junction along the middle of the street, as in th/net/. Whoever builds a market there asks open(id).
 import { feast } from '../th/dan-sai/feast.js';
+import { candles } from '../th/ubon-candles/day.js';
 const EVERY = [0, 1, 2, 3, 4, 5, 6];
 // prettier-ignore
 export const CLOSED = [
@@ -26,6 +27,9 @@ export const CLOSED = [
   // the lane round Wat Phon Chai while the ghosts go through it
   { id: 'dansai', name: ['The way of the ghosts', 'ขบวนแห่ผีตาโขน'], days: EVERY, from: 9, to: 18, only: (date) => feast(date),
     line: [62946, 391195, 62949, 391178, 62954, 391169, 62963, 391163, 62979, 391160, 63000, 391161, 63013, 391166, 63025, 391179, 63026, 391253, 63001, 391251, 62984, 391248, 62968, 391238, 62953, 391220, 62949, 391212, 62946, 391195] },
+  // the street past Wat Thung Si Mueang while the candles of Ubon are drawn through it
+  { id: 'luang', name: ['The candle procession, Luang Road', 'ขบวนแห่เทียนพรรษา ถนนหลวง'], days: EVERY, from: 17, to: 22.5, only: (date) => candles(date),
+    line: [464997, 172344, 464993, 172334, 464972, 172270, 464954, 172216, 464925, 172120, 464922, 172116, 464914, 172109] },
 ];
 const shut = new Set();
 /** f() is called whenever a street has been closed or opened */

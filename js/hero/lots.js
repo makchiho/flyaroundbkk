@@ -81,14 +81,19 @@ const wanted = [];
 export function clear(inside) {
   if (!mesh) return wanted.push(inside);
   const p = mesh.geometry.attributes.position.array,
-    I = mesh.geometry.index;
+    I = mesh.geometry.index,
+    q = I.array,
+    { box = [-1 / 0, -1 / 0, 1 / 0, 1 / 0] } = inside; // most of the walls stand far away
   let any = false;
   for (let i = 0; i < I.count; i += 3) {
-    const a = I.array[i] * 3,
-      b = I.array[i + 1] * 3,
-      c = I.array[i + 2] * 3;
-    if (a === b || !inside((p[a] + p[b] + p[c]) / 3, -(p[a + 2] + p[b + 2] + p[c + 2]) / 3)) continue;
-    I.array[i + 1] = I.array[i + 2] = I.array[i];
+    const a = q[i] * 3,
+      b = q[i + 1] * 3,
+      c = q[i + 2] * 3;
+    if (a === b) continue;
+    const x = (p[a] + p[b] + p[c]) / 3,
+      y = -(p[a + 2] + p[b + 2] + p[c + 2]) / 3;
+    if (x < box[0] || y < box[1] || x > box[2] || y > box[3] || !inside(x, y)) continue;
+    q[i + 1] = q[i + 2] = q[i];
     any = true;
   }
   if (any) I.needsUpdate = true;

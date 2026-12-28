@@ -23,6 +23,7 @@ export function build(P) {
   candles(P);
   garden(P);
   life(P);
+  board(P);
 }
 function pond(P) {
   P.part('pond', { solid: false, near: 160 }, (g) => {
@@ -146,4 +147,21 @@ function life(P) {
   P.sound('chant', -14, 3, -33, { r: 30 });
   P.point({ id: 'library', name: 'The library in the pond', local: 'หอไตรกลางน้ำ', x: 3.6, z: 0, y: FLOOR, r: 5, kind: 'shrine', about: { en: 'Palm leaf is a feast for termites. So the books got a house of wood on stilts, and the house got a pond.', th: 'ปลวกชอบใบลาน หนังสือจึงได้เรือนไม้กลางน้ำ และเรือนก็ได้สระของตัวเอง' } }); // prettier-ignore
   P.point({ id: 'books', name: 'The chests of books', local: 'ตู้พระธรรม', x: 0.5, z: 0, y: FLOOR + 0.24, r: 2.4, kind: 'shrine', about: { en: 'Each bundle is one text, scratched into the leaf with a needle, rubbed with soot, wrapped in cloth by somebody who hoped for a good next life.', th: 'หนึ่งห่อคือหนึ่งผูก จารด้วยเหล็กแหลม ลูบด้วยเขม่า แล้วห่อด้วยผ้าของผู้มีศรัทธา' } }); // prettier-ignore
+}
+// a board where one comes in: whoever is here on another day can go to the evening of the candles (js/th/ubon-candles)
+const BOARD = [18.6, -4.4, 62];
+function board(P) {
+  const [x, z, t] = BOARD, y = 0.04; // prettier-ignore
+  P.part('board of the candles', { near: 60, solid: true }, (g) => g.at(x, y, z, t, 1, (g) => {
+    for (const s of [-1, 1]) g.ink('teak', 0x6a4426, { age: 0.4 }).box(s * 0.92, -0.3, 0, 0.09, 2.3, 0.09);
+    g.box(0, 0.85, 0, 1.76, 1.0, 0.05, { under: true });
+    for (const s of [0, 180]) { g.push().turn(s).move(0, 0.88, 0.03); P.sign(g, ['งานแห่เทียนพรรษา เพ็ญเดือนแปด', 'THE CANDLES, AT THE FULL MOON OF JULY'], 1.7, 0.94, { back: 0x7a4a12, ink: 0xfbe6b0 }); g.pop(); } // prettier-ignore
+    for (const s of [-1, 1]) g.ink('teak', 0x5a3a20, { age: 0.4 }).quad([-1.15, 2.16, 0], [-1.15, 1.94, s * 0.3], [1.15, 1.94, s * 0.3], [1.15, 2.16, 0]).quad([1.15, 2.15, 0], [1.15, 1.93, s * 0.3], [-1.15, 1.93, s * 0.3], [-1.15, 2.15, 0]); // prettier-ignore
+  })); // prettier-ignore
+  let asked = false;
+  P.tick((dt, eye) => {
+    if (asked || typeof document === 'undefined' || Math.hypot(eye.x - x, eye.z - z) > 120) return;
+    asked = true;
+    import('../lanna/evening.js').then((m) => m.offer(P, 'ubon', [[x + 0.9, z + 0.5, y]])).catch((e) => console.warn('evening', e)); // prettier-ignore
+  });
 }

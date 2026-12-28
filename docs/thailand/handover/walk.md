@@ -223,7 +223,18 @@ Wat Arun beyond.
 - Something close behind a vehicle: the chase camera rises over it (up to 5 m for a bus 0.7 m behind) instead of coming forward. Measured with a tuk-tuk, a van and a bus closing in to 0.7 m: no step over 0.45 m.
 - The flying tuk-tuk with a wall behind it: the camera (js/mod/bird.js, `WAYS`) goes over it or to its side. Before, it stayed 1.8 m behind, inside the sign. Weak:
   flying through a station and out of it the camera is still about 2 m off for up to half a second while it swings round. Seen at Siam only. Picture: walk-22.jpg.
-- The first picture of a newcomer (`START` in js/play/spot.js) is the pavement of Henri Dunant Road, [520.5, -30, 0.42]. The others that were looked at: [520, 0, 0.6] (emptier, an
+- Arriving on boats: `node tools/dev/walk/deckdark.cjs walk OUT.png` jumps to Richelieu, Sail Rock and the lotus lake as the menu does and writes down every picture. On Richelieu's
+  boat the camera rose into the roof, which was drawn but not solid (js/th/sail-rock/boat.js): walk-31.jpg, after. No arrival there needs the blink of dark: the camera finds a way in
+  from the side. The dark under a wide deck has been played in Node only (tools/test/play.mjs), its look seen at the cliff (walk-17.jpg). What is drawn overhead has to be solid.
+- Crouching: C, the left stick of a gamepad pressed, or the offer "Kneel down" at a place that marks something low: `low(P, [[x, z, r, floor, { en, th }]])` of js/play/low.js in its
+  build(). `walk.duck(on)`, `body.duck`, `body.low` 0..1. Eyes at 0.8 m when one looks through them (V), 0.85 m/s, up by the key, a jump or running, only where there is room over
+  the head. The figure itself (js/play/hero/modes.js) goes no lower than eyes at 1.24 m, so it needs 1.42 m of height (`SHORT`). walk-30.jpg: Mahathat's head in the roots, the kiln.
+- A seat may bring its own offer for the key: `seat.offer = () => ({ id, en, th, go })`, `busy: true` without go for "not now", null for "Stand up".
+- Cars and somebody on foot: all drivers within 34 m look out for them (js/traffic/sim.js `giveWay()`; before, only those at a junction did), also for who will be in their lane by
+  the time they get there. In the first 180 s on foot, over all visits (`play.newcomer()`, localStorage `flyaround.walked`), nobody is run over and cars brake as hard as it takes.
+  Later whoever is hit reads "A car. Look right first." and after a blink of dark stands where they last stood beside the road (`aid()`).
+  Measure: tools/dev/walk/crossing.js. Straight ahead from `START` for 28 s: walk-29.jpg, past the stop and the stairs to the signal at Rama I Road, never on the carriageway.
+- The first picture of a newcomer (`START` in js/play/spot.js) is the pavement of Henri Dunant Road, [520.5, -30, 0.175]. The others that were looked at: [520, 0, 0.6] (emptier, an
   advertising column in the middle) and [520, 120, 1.18] (the temple across the street, no Skytrain). At 9, 16.5 and 19 h: walk-23.jpg (one column each), upright: walk-24.jpg (first
   and third place), the way there from the opening flight: walk-25.jpg. People walk past, so somebody may come nearer than 3 m.
 - Whoever comes nearer to the lens than 0.7 of its distance to the player (1.2 m at least, 2.1 m at most) dissolves by dots: js/traffic/gait.js and js/th/folk/index.js, the same

@@ -247,7 +247,7 @@ async function boot() {
   E.Q.jobs = 60; // nothing is drawn yet, so nearly all the time can go into building
   E.Q.early = true; // and the line is kept free for what the first picture needs
   let best = 0,
-    high = 0,
+    high = window.sofar || 0, // how far index.html has brought the bar
     gain = 0, // when the bar last moved
     stood = 0, // when everything the first picture needs was in place
     since = {}; // and each part of it
@@ -343,7 +343,9 @@ async function boot() {
       dt = Math.max(0, Math.min(0.1, raw / 1000)); // never backwards, or the flight turns itself inside out
     last = t;
     if (shown && E.Q.jobs > pace && (raised() === 1 || performance.now() - t0 > 240000)) E.Q.jobs = pace;
-    if (shown && !document.hidden && E.Q.jobs === pace) gov.frame(raw); // before drawing: a new size wipes the canvas
+    if (E.Q.blind)
+      gov.pause(1500); // these say nothing about the pace of the machine
+    else if (shown && !document.hidden && E.Q.jobs === pace) gov.frame(raw); // before drawing: a new size wipes the canvas
     if (shown) {
       page.step(dt);
       tick(dt);
