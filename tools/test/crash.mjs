@@ -16,13 +16,13 @@ const flat = { wet: 0, ground: () => ({ y: 0, nx: 0, ny: 1, nz: 0, kind: 'asphal
 const GROWN = { sex: 'm', age: 'grown', role: 'walker', size: 1, close: true };
 
 // one drive along x at v metres a second through people = [{ x, z, who, base, ... }], who stand there
-function drive(id, v, people, { secs = 14, horn = false, seed = 1, stop = 60, each } = {}) {
+function drive(id, v, people, { secs = 14, push = null, horn = false, seed = 1, stop = 60, each } = {}) {
   const S = SPECS[id],
     said = [],
     me = { x: 0, y: 0, z: 0, vx: v, vz: 0, yaw: Math.PI / 2, on: 'ride', size: [S.size[1] / 2, S.size[0] / 2], high: S.size[2] },
     w = {
       me, nearby() {}, rows: () => null, height: () => 0, heard: (p, topic) => said.push([p.id, topic]),
-      push: (x, z, r, y, h, o) => ((o[0] = o[1] = o[2] = 0), o),
+      push: push ?? ((x, z, r, y, h, o) => ((o[0] = o[1] = o[2] = 0), o)),
     }, // prettier-ignore
     M = new Minds(w),
     list = [],
@@ -143,6 +143,25 @@ test('nobody lies under the wheels, whatever hits them', () => {
       });
   if (loud) console.log('deepest under it, metres:', deep);
   for (const id in deep) assert.ok(deep[id] < 0.05, `${id}: ${deep[id]}`);
+});
+
+test('thrown against a wall they lie beside it, not in it', () => {
+  // house fronts a metre and a half to both sides of the lane
+  const push = (x, z, r, y, h, o) => ((o[0] = o[2] = 0), (o[1] = z + r > 2.2 ? 2.2 - z - r : z - r < -2.2 ? -2.2 - z + r : 0), o);
+  let worst = 0;
+  for (let k = 0; k < 20; k++)
+    drive('tuktuk', 10, row(k, 6), {
+      seed: k,
+      secs: 8,
+      push,
+      each(t, all) {
+        for (const p of all)
+          if (p.fall?.f.keys && p.fall.phase === 'lie' && p.fall.t > p.fall.f.land + 0.45)
+            worst = max(worst, abs(p.z) + 0.75 * abs(Math.cos(p.yaw)) - 2.2);
+      },
+    });
+  if (loud) console.log('deepest in the wall:', worst.toFixed(2), 'm');
+  assert.ok(worst < 0.08, 'in the wall: ' + worst);
 });
 
 test('at walking pace nobody falls, and whoever hears the horn gets away', () => {

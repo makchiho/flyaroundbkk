@@ -67,6 +67,16 @@ export function move(p, dt, bx, by, bz, world) {
     if (d > 0.02) s.slowed *= 1 - 0.7 * min(1, d / (hypot(v[0], v[1]) + 1e-6));
     p.y = world.height ? world.height(p.x, p.z, p.y, p.y) : p.y;
   }
+  // somebody who lies there is longer than wide: neither head nor feet in a wall
+  if (f.keys && s.t > 0.3 && now.phase !== 'up' && now.phase !== 'brush') {
+    const a = f.yaw + f.turn;
+    for (const l of [0.75, -0.75]) {
+      const out = world.push(p.x + sin(a) * l, p.z - cos(a) * l, 0.16, p.y + 0.14, 0.4, PUSH),
+        d = hypot(out[0], out[1]),
+        k = d > 0.005 ? min(1, (2.6 * dt) / d) : 0;
+      ((p.x += out[0] * k), (p.z += out[1] * k));
+    }
+  }
   p.off[0] = p.x - bx;
   p.off[1] = p.z - bz;
   p.offV[0] = p.offV[1] = 0;

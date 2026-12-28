@@ -24,7 +24,7 @@ export const spared = (p) =>
 export function notices(p, v, horn) {
   if (spared(p)) return 1.5;
   // at walking pace everybody gets away. The faster it comes the later one believes it; who looks at a telephone last of all
-  const fast = clamp((v - 4) / 6),
+  const fast = clamp((v - 2.5) / 3.5),
     late = (0.02 + 0.14 * dice(p.dice, 41)) * (p.base === 'phone' || p.base === 'call' ? 0.5 : 1);
   return horn ? 1.5 : 1.5 + (late - 1.5) * fast;
 }
