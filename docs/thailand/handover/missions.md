@@ -167,3 +167,15 @@ Three postcards: (1) late afternoon in the station, low sun through the great wi
 - A leg must go where its lines are true: "fourteen salt pans, three windmills" was said in the middle of Hua Hin. `keep` (a speed to be kept) is unfair where there
   are traffic lights: the robot failed four times at a red one.
 - A scene that needs room needs open ground: kind `field` puts a vehicle exactly there (`stands` of the scene), `road` puts it on the nearest street.
+- `side/loei` plays inside the feast of Dan Sai. `feast: 'dan-sai'` on a step or in a scene goes to that day (`W.feast`, `js/th/lanna/evening.js`); put it on
+  every step from there on, so that whoever comes back in the middle has it too. A person's pose `ghost` or `ghost 2` puts them into a mask and rags.
+- `side/buengkan` climbs the real rock (`js/th/phu-thok`): gate, plank steps, fourth level, fifth, bridge, chapel. In `points.js` `'place/@4.5'` says: here, on whatever floor lies
+  4.5 m over the zero of that place. Such a goal is only reached on its own floor, its mark hangs there, and after a failure one is put back on the floor one stood on.
+  The ways round the rock are in `ways.js` (`way:` of a `go`), made from `js/th/phu-thok/way.js`; they have to be made anew when that changes.
+- Poses: `lap` for a monk who receives people; the fourth word of `you` (`kneel`) works in the scene of a `meet` too.
+- `side/chachoengsao` walks under the angsana in which `js/th/animals` hangs its colony at Bang Khla (`bat-tree-1` is that tree: the tallest that stands free; if the trees there change, look
+  again) and turns round at the river, where they fly over one's head. They leave by the light now, not by the clock.
+- **Is what is told really there?** Three stories spoke of things nobody saw. Now they are: `js/th/wind-ridge`, nine wind turbines over the lane of `side/chaiyaphum` (which chases its hat
+  800 m, not three kilometres); `passage` in `js/th/animals` (sites.js, flocks.js, swarm.js), 4,312 birds of prey that climb over Khao Dinso and glide south from column to column, moved by
+  the graphics card, for `side/chumphon`, whose rings hang in the columns; and `side/chiangrai` ends on the terrace of `js/th/mae-salong`, over the tea.
+- A scene on a floor (`points.js`, `@`) that follows a drive waits for that floor before it sets the player down (`open` in `move()`, world.js).

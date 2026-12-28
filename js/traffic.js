@@ -96,18 +96,23 @@ function park(cell, small) {
             taken ||= side;
             if (verge) next += 12 + r() * 30;
           }
+          // (every field from the start and in one order, or the browser keeps them in slow tables)
           out.push({
-            ...f,
-            ...(stall && { m: 'cart' }),
-            tone: f.k === 'moto' ? 0 : f.tone,
+            k: f.k,
+            m: stall ? 'cart' : f.m,
+            vr: f.vr ?? 0,
+            col: f.col,
+            sd: f.sd,
+            tone: f.k === 'moto' ? 0 : (f.tone ?? 0),
             x: x - (dy / l) * o,
             z: -(y + (dx / l) * o),
             a: Math.atan2(dy, dx) + (side < 0 ? Math.PI : 0) + (moto && !stall ? side * 1.1 : (r() - 0.5) * 0.04),
             // on a hill it leans with the road, unless it stands across it
-            ...(L.g && {
-              y: L.g[i - 1] + ((L.g[i] - L.g[i - 1]) * t) / l + 0.042,
-              pitch: moto && !stall ? 0 : Math.atan((L.g[i] - L.g[i - 1]) / l) * side,
-            }),
+            y: L.g ? L.g[i - 1] + ((L.g[i] - L.g[i - 1]) * t) / l + 0.042 : undefined,
+            pitch: L.g && !(moto && !stall) ? Math.atan((L.g[i] - L.g[i - 1]) / l) * side : 0,
+            fl: 0,
+            rider: undefined,
+            taken: false,
           });
           const v = out[out.length - 1]; // where it stands counts too, not only the middle of its road: else it sticks in the wall of a temple
           if (closed.on(x + O.x, y - O.z) || !kept(x + O.x, y - O.z, 'parked') || !kept(v.x + O.x, -v.z - O.z, 'parked'))
@@ -291,7 +296,23 @@ function stream(eye, dens) {
 export const tarmac = (x, y, h) => (h < 0.6 && hero?.built && inDistrict(x, y) ? hero.swell(x, y) + 0.004 : 0.042);
 const frustum = new THREE.Frustum(),
   pm = new THREE.Matrix4(),
-  ball = new THREE.Sphere(new THREE.Vector3(), 8);
+  sides = new Float64Array(24); // of what the lens sees: six planes, as plain numbers
+const inView = (x, y, z, r) => {
+  for (let i = 0; i < 24; i += 4) if (sides[i] * x + sides[i + 1] * y + sides[i + 2] * z + sides[i + 3] < -r) return false;
+  return true;
+};
+// The parked ones in reach, of all the thousands: looked through again after a few metres, or when one has come or gone
+let about = [],
+  from = { x: 1e9, z: 0, n: 0 };
+function around(eye) {
+  let n = parked.size * 1e6;
+  for (const P of parked.values()) n += P.length;
+  if (n === from.n && (from.x - eye.x) ** 2 + (from.z - eye.z) ** 2 < 144) return about;
+  from = { x: eye.x, z: eye.z, n };
+  about = [];
+  for (const P of parked.values()) for (const v of P) if ((v.x - eye.x) ** 2 + (v.z - eye.z) ** 2 < 495 ** 2) about.push(v);
+  return about;
+}
 const fwd = new THREE.Vector3();
 // Whatever is not of the simulation and stands or drives about all the same: vehicles that players left or steer (js/play/vehicles.js).
 // f(show, eye, dt) is asked every frame and calls show(model, d2, x, y, z, heading, colour, variant + 8 * tone, pitch, roll, spin, flags + seed,
@@ -348,6 +369,7 @@ export function update(dt, eye) {
   camera.updateMatrixWorld();
   camera.getWorldDirection(fwd);
   frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  frustum.planes.forEach((p, i) => sides.set([p.normal.x, p.normal.y, p.normal.z, p.constant], 4 * i));
   fleet.begin();
   // two passes, so that the vehicles close enough for shadows and pools come first in the shared list
   const R2 = reach * reach,
@@ -366,11 +388,10 @@ export function update(dt, eye) {
     const d2 = (v.x - eye.x) ** 2 + (v.y + eye.z) ** 2;
     if (d2 <= R2) near[d2 < bands[0][1] ? 0 : d2 < bands[1][1] ? 1 : 2].push(v);
   }
-  for (const P of parked.values())
-    for (const v of P) {
-      const d2 = (v.x - eye.x) ** 2 + (v.z - eye.z) ** 2;
-      if (d2 < bands[1][1]) still[d2 < bands[0][1] ? 0 : 1].push(v);
-    }
+  for (const v of around(eye)) {
+    const d2 = (v.x - eye.x) ** 2 + (v.z - eye.z) ** 2;
+    if (d2 < bands[1][1]) still[d2 < bands[0][1] ? 0 : 1].push(v);
+  }
   for (let b = 0; b < 3; b++) {
     const b0 = bands[b][0];
     for (const v of near[b]) {
@@ -384,9 +405,7 @@ export function update(dt, eye) {
         id = lights.KIND[k];
       const h = (v.h + v.rh) / 2,
         y = h + tarmac(cx, cy, h);
-      ball.center.set(cx, y, -cy);
-      ball.radius = d2 < 3600 ? 30 : 9;
-      if (!frustum.intersectsSphere(ball)) continue;
+      if (!inView(cx, y, -cy, d2 < 3600 ? 30 : 9)) continue;
       const slope = (v.h - v.rh) / v.wb,
         dy = y - eye.y,
         moto = v.k === 'moto',
@@ -403,7 +422,7 @@ export function update(dt, eye) {
           -cy,
           v.an,
           v.col,
-          v.vr + 8 * v.tone + (v.ajar ? 0.45 * v.ajar : 0),
+          (v.real && v.m === 'frog' ? 0 : v.vr) + 8 * v.tone + (v.ajar ? 0.45 * v.ajar : 0),
           Math.atan(slope),
           -v.roll,
           -(v.run / MODELS[k].trim[0][2]) % 6.2832,
@@ -427,9 +446,7 @@ export function update(dt, eye) {
           ez = v.z - eye.z,
           d2 = ex * ex + ez * ez;
         const y = (v.y ??= tarmac(v.x, -v.z, 0));
-        ball.center.set(v.x, y + 1, v.z);
-        ball.radius = 9;
-        if (!frustum.intersectsSphere(ball)) continue;
+        if (!inView(v.x, y + 1, v.z, 9)) continue;
         const k = (v.m ??= modelOf(v.k, v.vr, v.tone, v.sd)),
           id = lights.KIND[k],
           fl = 16 + v.sd + (v.fl || 0); // sixteen: nobody inside

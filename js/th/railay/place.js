@@ -12,7 +12,7 @@ export const place = {
   local: 'ไร่เลย์ และหาดพระนาง',
   lon: 98.838,
   lat: 8.01,
-  arrive: { of: 'railay', x: -8, z: -150, yaw: 190 }, // where a visitor stands first, and which way they look
+  arrive: { of: 'railay', x: -8, z: -150, yaw: 190, see: [[-160, 30, 60, 150], [-160, 60, 60, 150]] }, // where a visitor stands first, and which way they look
   level: 0, // heights are metres above the sea
   reach: 6000,
   pads: [

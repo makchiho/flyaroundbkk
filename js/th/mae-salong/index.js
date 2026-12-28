@@ -2,9 +2,10 @@
 // fields lie are real; the tea house and its terrace are made up of what such houses have here, and no particular one is meant.
 import { bench, jar, lantern, pot } from '../kit/parts.js';
 import { dice } from '../kit/ruins.js';
-import { guests } from '../andaman-life.js';
+import { country, guests } from '../andaman-life.js';
 import { FIELDS, ROADS, place } from './place.js';
 import { hedge, wild, wood } from './hedge.js';
+import { bowl, tea as serve } from './tea.js';
 import { off, rows } from './rows.js';
 import { LIME, TIMBER, basket, grey, lattice, red, stool, table } from './yunnan.js';
 export { place };
@@ -19,6 +20,7 @@ const PATHS = [
 ]; // prettier-ignore
 const RIM = Array.from({ length: 15 }, (_, i) => ((a) => [12 + 17 * cos(a), 14 + 17 * sin(a)])(((i / 14) * 1.25 - 0.55) * PI)); // the edge of the terrace over the drop
 const CELL = 38;
+const OPEN = [6, 18.5]; // tea on the terrace
 
 // a footpath in pieces: it stops at the verge of a road and goes on beyond it
 function verges(line) {
@@ -62,6 +64,16 @@ function squares() {
   return out;
 }
 export function build(P) {
+  // ---- a cup of oolong on the terrace, for whoever comes ----
+  let host = null;
+  serve(P, {
+    at: [20.6, DECK, 5.4], hours: OPEN, by: () => host, act: 'tray', cup: bowl, top: 0.69, reach: 0.62,
+    dish: { id: 'oolong', en: 'oolong tea', th: 'ชาอู่หลง', baht: 60 },
+    ask: { en: 'Oolong tea, please.', th: 'ขอชาอู่หลงหนึ่งแก้ว' },
+    answer: { en: 'From this hill. Take a seat, I bring it.', th: 'ชาจากดอยนี้เลย นั่งก่อนนะ เดี๋ยวเอาไปให้' },
+    seats: [[23, DECK + 0.45, 4.6, 106], [25, DECK + 0.45, 13.8, 90], [22.9, DECK + 0.45, 23.6, 100]],
+  }); // prettier-ignore
+  guests(P, [20, 5], OPEN, (folk, say) => (host = say({ ...country(P, 19.5, DECK, 4.7, 60), id: P.id + ' tea', role: 'market', act: 'tray' })), null); // prettier-ignore
   P.flood(0xffb070, 0.7, 7);
   // who picks: women in a line between two rows, from the first light until the sun stands high, and again in the afternoon
   P.here((P) => {
@@ -98,7 +110,7 @@ export function build(P) {
     }),
   );
   P.copies('table', { near: 60, far: 300, solid: true }, (g) => table(g), [[24.2, DECK, 4, 70], [26, DECK, 13, 90], [23.8, DECK, 23, 115]]); // prettier-ignore
-  P.copies('stool', { near: 50, far: 250, solid: true }, stool, [[23, 4.6], [25.4, 3.4], [24.9, 12.6], [27.1, 13.4], [22.7, 22.4], [24.9, 23.6]].map(([x, z]) => [x, DECK, z])); // prettier-ignore
+  P.copies('stool', { near: 50, far: 250, solid: true }, stool, [[23, 4.6], [25.4, 3.4], [24.9, 12.6], [27.1, 13.4], [22.7, 22.4], [24.9, 23.6], [25, 13.8], [22.9, 23.6]].map(([x, z]) => [x, DECK, z])); // prettier-ignore
   // ---- leaves that wither in the sun, on racks and on a cloth ----
   P.copies('withering basket', { near: 60, far: 260 }, (g) => basket(g, 1.05), Array.from({ length: 21 }, (_, i) => [-27 + (i % 7) * 1.25 - floor(i / 7) * 0.4, 0.62, 5 + floor(i / 7) * 1.35 + (i % 7) * 0.62, i * 50])); // prettier-ignore
   P.part('racks', { near: 90 }, (g) => {
@@ -162,6 +174,7 @@ export function build(P) {
   P.smoke([[-20.6, 1.1, -8.6, 0.8, 0], [14.2, DECK + 0.95, 10.5, 0.3, 0], [14.2, DECK + 0.95, 15.6, 0.3, 0]]); // prettier-ignore
   P.sound('birds', 60, -10, -40, { r: 160 });
   P.sound('birds', 0, -30, -150, { r: 160 });
+  P.point({ id: 'tea', name: 'Tea on the terrace', local: 'ชาบนระเบียง', x: 21, y: DECK, z: 5, r: 3, kind: 'food', about: { en: 'Buy a cup of oolong and drink it over the fields it comes from.', th: 'ซื้อชาอู่หลงสักแก้ว แล้วนั่งดื่มเหนือไร่ที่ปลูกชานั้น' } }); // prettier-ignore
   P.point({ id: 'terrace', name: 'The terrace over the tea', local: 'ระเบียงชมไร่ชา', x: 24, y: DECK, z: 14, r: 5, about: 'Come before the sun does. From December to February the cold air runs down the slopes at night, and at first light the valley to the east is a white sea with the hills standing in it.' }); // prettier-ignore
   P.point({ id: 'rows', name: 'In the rows', local: 'แถวต้นชา', x: 24, z: -148, r: 5, about: 'The rows are planted level, so that the rain stays with the roots. Two leaves and a bud are picked, by hand, every six weeks or so.' }); // prettier-ignore
 }

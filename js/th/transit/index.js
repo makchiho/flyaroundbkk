@@ -1,5 +1,6 @@
 // Railways, boats, buses and aircraft that run by themselves, and riding in them. Where everything is follows from the clock alone
 // (timetable.js), so all players see the same train at the same place.
+import { helper } from '../../turns.js';
 import * as E from '../../engine.js';
 import { land } from '../../land/index.js';
 import { O, home } from '../../land/frame.js';
@@ -54,7 +55,7 @@ let worker = null,
 const waiting = new Map();
 export function ask(what, m = {}) {
   if (!worker) {
-    worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module', name: 'transit' });
+    worker = helper('transit', 2, () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module', name: 'transit' }));
     worker.onmessage = ({ data: d }) => {
       const [good, bad] = waiting.get(d.id);
       waiting.delete(d.id);
@@ -624,10 +625,10 @@ const at = { E: 0, N: 0, h: 0, a: 0, pitch: 0, roll: 0 };
 /** flights with somebody on board (ride.js) tell passing() of themselves */
 export const flights = [];
 /** what is about within r metres of a point of the country: f('train' | 'boat' | 'plane', line, no, way, { s, v, E, N, h }, or what placeBoat
-    gives, or where the aeroplane is) */
-export function passing(E0, N0, r, t, f) {
+    gives, or where the aeroplane is); city = false: without the electric trains of the city, which are many */
+export function passing(E0, N0, r, t, f, city = true) {
   for (const [l, S] of near.lines) {
-    if (!runs(l)) continue;
+    if (!runs(l) || (l.city && !city)) continue;
     for (let q = 0; q < S.length; q += 2)
       l.each(t, S[q] - (l.city ? 400 : 150), S[q + 1] + 150, (no, way_, kind, s, v) => {
         l.course.at(s, A);

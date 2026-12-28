@@ -5,7 +5,7 @@ export const place = {
   lon: 98.613388,
   lat: 19.278559,
   yaw: 0,
-  arrive: { x: 12.4, y: 3, z: 44.6, yaw: 152 }, // where a visitor stands first, and which way they look
+  arrive: { x: 14.5, y: 3, z: 37, yaw: 153 }, // where a visitor stands first, and which way they look: the swing and the valley behind it
   reach: 1500,
   // prettier-ignore
   pads: [

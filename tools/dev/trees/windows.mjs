@@ -32,6 +32,8 @@ uniform mat4 viewMatrix; uniform vec3 cameraPosition; uniform bool isOrthographi
     'land-dry': [la.LAND_VS, la.DRY + COMMON + la.LAND_FS],
     'land-plain': [la.LAND_VS, la.DRY + la.GENTLE + COMMON + la.LAND_FS],
     'land-far': [la.LAND_VS, la.FAR + COMMON + la.LAND_FS],
+    'land-prints-before-rain': [la.LAND_VS, la.UNSOAKED + la.TROD + COMMON + la.LAND_FS],
+    'land-diving-before-rain': [la.LAND_VS, la.UNSOAKED + la.DIVING + COMMON + la.LAND_FS],
     'land-before-rain': [la.LAND_VS, la.UNSOAKED + COMMON + la.LAND_FS],
     'land-dry-before-rain': [la.LAND_VS, la.UNSOAKED + la.DRY + COMMON + la.LAND_FS],
     'land-plain-before-rain': [la.LAND_VS, la.UNSOAKED + la.DRY + la.GENTLE + COMMON + la.LAND_FS],

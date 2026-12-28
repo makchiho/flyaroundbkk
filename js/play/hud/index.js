@@ -90,7 +90,7 @@ export async function init(c) {
   hud.over = new Over(S.root, ctx.E.camera);
   box = talkBox(S.root);
   board = storyBoard(S.root, box);
-  hud.over.add('marks', () => (hud.story?.ui.wide ? [] : board.marks(hud.story).filter((m) => !m.quiet)).map((m) => ({ ...m, kind: 'go', h: (m.h || 0) + 2.4, words: m.name }))); // prettier-ignore
+  hud.over.add('marks', () => (hud.story?.ui.wide ? [] : board.marks(hud.story).filter((m) => !m.quiet)).map((m) => ({ ...m, kind: 'go', h: (m.h || 0) + 2.4, y: m.floor ? m.y + 2.4 : m.y, words: m.name }))); // prettier-ignore
   hud.over.add('mine', () => (mine && !hud.story && mine.d > 3 ? [mine] : []));
   begin({ me, S, hud });
   crowd = folks({ S, hud });

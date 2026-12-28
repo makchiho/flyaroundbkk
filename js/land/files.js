@@ -1,8 +1,7 @@
 // Reads the files of the land (th/land/, described in th/FORMAT.md): heights, water, cover and pictures. Plain functions on typed arrays:
 // no three.js, no page, so the page, its workers and Node read them alike. Nothing is kept here; whoever asks keeps what it gets.
 // All grids run from the south-west corner eastwards, row after row to the north. Pictures are the exception: north is up.
-import { grab, again } from '../data.js';
-import { table } from './unpack.js';
+import { grab, again, table } from '../data.js';
 import { scrap } from '../row.js';
 
 export const TILE = 20000, // metres: a land tile A, B

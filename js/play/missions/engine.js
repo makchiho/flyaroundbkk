@@ -207,10 +207,11 @@ export class Run {
     if (!again) {
       if (s.hour !== undefined && !['until', 'leap'].includes(s.do)) W.clock(s.hour, s.quick ?? 5);
       if (s.sky) W.weather(s.sky, s.slow ?? 8);
+      if (s.feast) W.feast?.(s.feast);
       if (s.music) W.cue(s.music, 'music');
       for (const w of arr(s.with)) if (!this.along.has(w)) (this.along.add(w), W.company(w, true));
       for (const w of arr(s.without)) if (this.along.delete(w)) W.company(w, false);
-      this.back = { E: W.me.E, N: W.me.N, up: W.me.up, yaw: W.me.yaw, ride: W.me.ride?.name ?? W.me.ride?.id ?? null, hour: W.hour, sky: W.sky }; // prettier-ignore
+      this.back = { E: W.me.E, N: W.me.N, y: W.me.floor, up: W.me.up, yaw: W.me.yaw, ride: W.me.ride?.name ?? W.me.ride?.id ?? null, hour: W.hour, sky: W.sky }; // prettier-ignore
       this.first = this.back;
       this.mile = null;
     } else if (this.back.t) [this.t, this.m.d0] = [this.back.t, this.back.d0];
@@ -427,11 +428,17 @@ export class Run {
       if (this.through !== at)
         return void this.ui.marks.push({ E: g[0], N: g[1], h: 0, r: 5, kind, at, name: name ?? THE_WAY_IN });
     }
-    this.ui.marks.push({ E: p.E, N: p.N, h: h ?? p.h ?? 0, r, kind, at, name });
+    const y = p.floor ? p.y : p.deck; // on a floor above the land
+    this.ui.marks.push({ E: p.E, N: p.N, h: h ?? p.h ?? 0, y, r, kind, at, name });
   }
   /** Is everybody (or anybody) of the party there? */
   there(p, r, s) {
-    const d = gap(this.W.me, p);
+    const { me } = this.W,
+      // a floor above or below this one is not there yet
+      y = p.floor ? p.y : p.deck,
+      // and as long as its place is still being built nobody knows how high it lies
+      far = p.point ? this.t < 40 : y !== undefined && me.y !== undefined && abs(me.y - y) > 3.5,
+      d = far ? 1e9 : gap(me, p);
     return d < r || (s.who !== 'all' && this.W.crew?.some((c) => gap(c, p) < r)) || false;
   }
   /** In the wrong vehicle, or in none: say so and point at the right one. -> true when all is well */
@@ -902,7 +909,8 @@ export const DO = {
           d = gap(W.me, p);
         m.p = 1 - d / (farther(m, d) || 1);
         run.mark(p, 'who', 2.4, s.at, undefined, s.who);
-        run.ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water };
+        if (s.way && !m.way) W.path([s.way, s.at], null, (way) => (m.way = way)); // as in go
+        run.ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water, line: m.way };
         // on foot and beside them; from the saddle a little further off, if the step allows it
         if (W.me.ride ? !(s.sit && d < 9 && W.me.v < 1.5) : !(d < (W.use ? 3.6 : 2.1) && (W.me.v < 2.6 || W.use))) return;
         m.met = true;

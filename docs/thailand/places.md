@@ -11,6 +11,7 @@ Works by living artists (white temple, clock tower, Sanctuary of Truth and so on
 ## Looking at it
 - `node tools/sketch.mjs PLACE out.png "look(...)" "eye(...)"` takes 2 to 4 seconds, needs no queue: do nearly all your looking with it, from the height of a walker's eyes as well as from above.
 - Pictures with materials and light through `S/tools/page.js` (js/th/view.html) for day, golden hour, night and inside; then the whole country round your place with `S/tools/render.js`. You have the machine to yourself: look often.
+- The first view: `arrive` in place.js says where a visitor stands first. Say there too what they came to see, a few points on it in metres of the place: `arrive: { x, z, yaw, see: [[x, y, z], ...] }` (a fourth number: how far round the point still belongs to it, 4 m if left out). `node tools/test/firstview.mjs PLACE` then tells whether a board, a roof, a tree or a crowd stands in the way.
 
 ## What belongs to a place
 1. The buildings, walk-in where one walks in in reality; the altar; courts, walls, gates, steps. Everything can be walked on and bumped into (`solid`).
