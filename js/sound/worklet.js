@@ -1,7 +1,7 @@
 // What runs on the browser's own thread for sound: the engines, and the guard at the very end that lets nothing get too loud.
 import { Engine } from './engine.js';
 // All engines in one node, each at an output of its own: a node costs as much as the engine in it, however little it does.
-//   { at, kind, seed }      a new engine at this output       { at, to: { rpm, load, speed, slip, inside, surface } }   where it goes from here
+//   { at, kind, seed }      a new engine at this output       { orders: [{ at, to: { rpm, load, speed, slip, inside, surface } }, ...] }   where they go from here
 //   { at }                  silence
 const GLIDE = { rpm: 0.03, load: 0.05, speed: 0.05, slip: 0.05, inside: 0.05 }; // seconds
 class Engines extends AudioWorkletProcessor {
@@ -9,18 +9,21 @@ class Engines extends AudioWorkletProcessor {
     super();
     this.all = [];
     this.port.onmessage = ({ data: m }) => {
-      if (m.kind)
+      if (m.orders) m.orders.forEach((q) => this.go(q));
+      else if (m.kind)
         this.all[m.at] = {
           engine: new Engine(m.kind, sampleRate, m.seed),
           now: { rpm: 0, load: 0, speed: 0, slip: 0, inside: 0, surface: 'asphalt' },
           to: null,
         };
-      else if (!m.to) this.all[m.at] = null;
-      else if (this.all[m.at]) {
-        this.all[m.at].to = m.to;
-        this.all[m.at].now.surface = m.to.surface;
-      }
+      else this.all[m.at] = null;
     };
+  }
+  go({ at, to }) {
+    const q = this.all[at];
+    if (!q) return;
+    q.to = to;
+    q.now.surface = to.surface;
   }
   process(_, outs) {
     for (let i = 0; i < outs.length; i++) {

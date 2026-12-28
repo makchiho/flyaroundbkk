@@ -170,12 +170,12 @@ function ashore(v) {
 const ask = () => (off_ = true);
 // brakes gently, and stands for as long as it takes
 function stop(v) {
-  v.v00 ??= v.v0;
+  v.v00 ||= v.v0;
   if (v.v < 0.9) v.held = 0.4;
   else v.v0 = v.v / (1 + SOFT / v.a) ** 0.25;
 }
 function go(v) {
-  if (v.v00) ((v.v0 = max(v.v0, v.v00)), delete v.v00);
+  if (v.v00) ((v.v0 = max(v.v0, v.v00)), (v.v00 = 0));
 }
 /** gets on */
 export function take(v) {
