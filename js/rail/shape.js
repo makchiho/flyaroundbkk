@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import earcut from '../../lib/earcut.js';
 import { mat, here, scene, shadowScene, frugal, thin } from '../engine.js';
-import { Row } from '../build.js';
+import { Row } from '../row.js';
 import { hooks } from '../hooks.js';
 import { COMMON } from '../shade/common.js';
 import { K, RAIL_VS, RAIL_FS, SHADOW_FS, PANE_FS } from './shade.js';
