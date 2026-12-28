@@ -11,6 +11,12 @@ Branch `th/walk` (here `walk`). `S` is `$HOME/thai`. Read the heads of js/play/i
 - On a phone the camera comes round by itself only when the thumb is more than about 15 degrees beside straight ahead, and never faster than 50 degrees a second.
 - `node tools/dev/walk/behind.mjs` and `bend.mjs` say all that in numbers; look at pictures as well, for the numbers were fine once while a roof hid the player.
 
+## Round what stands in the way
+
+`round()` and `past()` in js/play/walk.js: whoever holds forward and gets nowhere for a third of a second steps to the side, if within 1.2 m to the left or right there is a free way of 1.6 m
+past the thing; never along a house front, never off a quay (tools/test/walk.mjs). The cabinet at (511, 87) held whoever met it within 0.3 m of its middle for the whole 20 s tried; now nobody,
+from twelve offsets (tools/dev/walk/ingame.mjs).
+
 ## Ten minutes as a stranger (28 December)
 An upright phone, real taps only. Start, map, lost, the way back and the car were played on the packed page; the piers and boats on the
 unpacked one. Places are x, z in metres of the scene.

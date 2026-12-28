@@ -3,8 +3,8 @@
 const { sin, cos, PI, round, max, hypot, atan2 } = Math;
 const ring = (x, y, r, n, ry = r, from = 0) => Array.from({ length: n }, (_, i) => { const a = from + (i / n) * 2 * PI; return [x + r * cos(a), y + ry * sin(a)]; }); // prettier-ignore
 const drop = (x, y, w, h) => [[x, y - h], [x + w * 0.42, y - h * 0.62], [x + w * 0.5, y - h * 0.3], [x, y], [x - w * 0.5, y - h * 0.3], [x - w * 0.42, y - h * 0.62]]; // prettier-ignore
-/** lace that hangs w wide and h deep; ink() sets the colour */
-export function lace(g, ink, w, h = 0.42, kind = 0, t = 0.035) {
+/** lace that hangs w wide and h deep; ink() sets the colour; under: people walk below it and see its back */
+export function lace(g, ink, w, h = 0.42, kind = 0, under = false, t = 0.035) {
   if (!g.close) {
     ink(g.fine ? 'lattice' : 'teak');
     g.quad([-w / 2, -h * 0.86, 0], [w / 2, -h * 0.86, 0], [w / 2, 0, 0], [-w / 2, 0, 0]);
@@ -24,8 +24,8 @@ export function lace(g, ink, w, h = 0.42, kind = 0, t = 0.035) {
       if (kind !== 1) holes.push(ring(c - q * 0.72, -h * 0.26, h * 0.085, 6), ring(c + q * 0.72, -h * 0.26, h * 0.085, 6));
       else holes.push(drop(c - q * 0.66, -h * 0.14, h * 0.13, h * 0.26), drop(c + q * 0.66, -h * 0.14, h * 0.13, h * 0.26)); // prettier-ignore
     }
-    // on a phone two thin faces without the sawn edges between them: nobody makes out the thickness of the board there
-    g.plate([[x0 + m * b, 0], [x0, 0], ...low, [x0 + m * b, -h * (kind ? 0.5 : 0.45)]], 0, g.thrift ? 0.012 : t, { holes, rim: !g.thrift }); // prettier-ignore
+    // on a phone the face to the street, without the sawn edges: nobody makes out the thickness of the board there
+    g.plate([[x0 + m * b, 0], [x0, 0], ...low, [x0 + m * b, -h * (kind ? 0.5 : 0.45)]], 0, g.thrift ? 0.012 : t, { holes, rim: !g.thrift, back: under || !g.thrift }); // prettier-ignore
   }
 }
 /** the arch of boards between two posts, w apart, its foot h below the beam */
@@ -43,7 +43,7 @@ export function spandrel(g, ink, w, h = 0.75, kind = 0) {
       if (kind) holes.push(ring(c - s * h * 0.3, -h * 0.19, k * 0.42, 6), ring(c + s * h * 0.05, -h * 0.55, k * 0.42, 6));
       else holes.push(drop(c - s * h * 0.29, -h * 0.13, k * 0.8, k * 1.1), drop(c + s * h * 0.06, -h * 0.44, k * 0.7, k * 1.9));
     }
-  g.plate([[a, 0], [-a, 0], ...low], 0, 0.04, { holes });
+  g.plate([[a, 0], [-a, 0], ...low], 0, 0.04, { holes, back: !g.thrift });
   if (g.close) g.box(0, -h * 0.52, 0, 0.05, h * 0.42, 0.05).ball(0, -h * 0.55, 0, 0.055, 0.065, 0.055, 7); // prettier-ignore
 }
 /** a fan of rays over a half round, for a gable or over a door; r high */
@@ -68,11 +68,11 @@ export function rail(g, ink, w, h = 0.86, kind = 0) {
     const x = -w / 2 + ((i + 0.5) * w) / n;
     if (!g.close) g.box(x, 0.13, 0, 0.07, h - 0.2, 0.04, { no: 'yY' });
     else if (kind === 0)
-      g.at(x, 0.13, 0, 0, 1, (g) => g.round([[0.022, 0], [0.034, 0.05], [0.02, 0.1], [0.042, 0.24], [0.036, 0.34], [0.018, 0.48], [0.034, 0.56], [0.022, h - 0.2]].filter((_, i) => !g.thrift || i !== 4), g.thrift ? 3.5 : 6)); // prettier-ignore
+      g.at(x, 0.13, 0, 0, 1, (g) => g.round([[0.022, 0], [0.034, 0.05], [0.02, 0.1], [0.042, 0.24], [0.036, 0.34], [0.018, 0.48], [0.034, 0.56], [0.022, h - 0.2]].filter((_, i) => !g.thrift || (i !== 4 && i !== 1)), g.thrift ? 3.5 : 6)); // prettier-ignore
     else {
       // flat boards sawn to a waist, with a hole
       const y = 0.13, k = h - 0.2, q = 0.068; // prettier-ignore
-      g.plate([[x - q, y], [x + q, y], [x + q, y + k * 0.2], [x + q * 0.42, y + k * 0.34], [x + q, y + k * 0.55], [x + q, y + k * 0.75], [x + q * 0.5, y + k], [x - q * 0.5, y + k], [x - q, y + k * 0.75], [x - q, y + k * 0.55], [x - q * 0.42, y + k * 0.34], [x - q, y + k * 0.2]], 0, g.thrift ? 0.012 : 0.025, { holes: [ring(x, y + k * 0.65, 0.026, 6)], rim: !g.thrift }); // prettier-ignore
+      g.plate([[x - q, y], [x + q, y], [x + q, y + k * 0.2], [x + q * 0.42, y + k * 0.34], [x + q, y + k * 0.55], [x + q, y + k * 0.75], [x + q * 0.5, y + k], [x - q * 0.5, y + k], [x - q, y + k * 0.75], [x - q, y + k * 0.55], [x - q * 0.42, y + k * 0.34], [x - q, y + k * 0.2]], 0, g.thrift ? 0.012 : 0.025, { holes: [ring(x, y + k * 0.65, 0.026, 6)], rim: !g.thrift, back: !g.thrift }); // prettier-ignore
     }
   }
 }

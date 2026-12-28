@@ -99,3 +99,41 @@ first picture on foot on the computer, for with drawing in software neither page
 On the line, phone: code 2.2 MB, squares 3.8 MB, shores, main roads and what is cut out 1.7 MB (the last two still as numbers of 32 bits, js/shore.js shows how to
 halve them), leaves 0.55 MB, bark 0.27 MB. After the first picture the laptop fetches 40 MB more before the first step: photographs, `th/soil.webp` 2.2 MB,
 `th/land/far.png` 2.3 MB, the large leaves 1.9 MB.
+
+## Straight on without thinking, four ways (28 December, 11:20 UTC)
+
+Phone, Walk, thumb held up, from the start at (520.5, 30), x and z of the scene. Unpacked page; the game told thirty pictures a second, so this says nothing about speed.
+
+| way | what happens |
+| --- | --- |
+| ahead (yaw 10, three minutes) | 130 m to the crossing and over Rama I, then the railing before the temple at (543, -103) for good. A fair end: one sees it. The cabinet at (538, -71) no longer holds anybody |
+| right (100) | house front after 45 m |
+| left (280) | shop window after 30 m |
+| back (190) | caught for about 15 s on a cabinet in the middle of the pavement at (511, 87), then free, 80 m further without a stop |
+
+Ahead, after 20 s at (532, -37), a no-parking sign hangs right before the camera and fills up to the upper third of the picture: four walks of four
+(`shots/walk-four-ways.jpg`, left; right the cabinet).
+
+## Later on 28 December
+
+**From the first picture to the first step** (`hud`, "one is set down when the street at the feet is there"), measured in turns, seconds, three runs each. Counted from the
+first picture on, for the tap is taken up only when the page has time:
+
+| | before | after |
+| --- | --- | --- |
+| laptop | 22.2 20.8 22.2 | **14.7 14.3 14.3** |
+| phone | 7.5 7.7 8.7 | **4.9 4.6 5.0** |
+
+It is not paid for with a barer street: at the first step about 90 % of the triangles are there on the phone and 60 to 70 % on the laptop, before and after.
+
+**The ground's photographs wait for the first picture of the opening flight** (js/engine.js `photoStream`). How many had come by then was a matter of luck, none to six; the
+picture is the same with none (phone 0.12 % of points differ by more than 24, laptop 0.15 %, as much as between two pictures of the same page). Not for links to
+places, which look from other heights. MB asked for before the first picture:
+
+| | before | after |
+| --- | --- | --- |
+| slow phone | 11.0 - 13.3 (limit 12) | **10.7** |
+| phone | 10.7 | 10.7 |
+| laptop | 14.5 - 15.8 | **10.7 - 11.6** |
+
+No gain in seconds: slow phone, nine runs each in turns, 25.1 on average before and 25.8 after, with 23.5 to 29.5 between single runs.

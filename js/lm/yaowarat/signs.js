@@ -378,7 +378,14 @@ export function build() {
   q.setIndex([0, 1, 2, 0, 2, 3]);
   lists = [
     new Afield(g, P12, 12, ['iA', 'iB', 'iC'], (a, i) => Math.max(a[i + 4], a[i + 5])),
-    new Afield(q, new Float32Array(texts), 16, ['iA', 'iB', 'iU', 'iC'], (a, i) => Math.max(a[i + 4], a[i + 5]), true),
+    new Afield(
+      q,
+      new Float32Array(texts),
+      16,
+      ['iA', 'iB', 'iU', 'iC'],
+      (a, i) => Math.max(a[i + 4], a[i + 5]),
+      () => 0,
+    ),
   ];
   for (const o of [g, q, all]) o.boundingSphere = round;
   const P = new THREE.Mesh(g, panelMat()),

@@ -1,6 +1,8 @@
 // What Siam and Asok shed on themselves after dark. When the blocks stand, every sign, screen, street lamp, shop front and platform is added up
 // on a map of its quarter (js/lightmap.js), three metres to a dot, and from then on colours the walls, roofs, tracks, trains and streets round it.
 import { G } from '../engine.js';
+import { beyond } from '../hooks.js';
+import { home } from '../land/frame.js';
 import { LightMap } from '../lightmap.js';
 import { addLights } from '../shade/rain.js';
 import { STATIONS } from '../rail/line.js';
@@ -17,15 +19,21 @@ const SHOP = [
   [0.72, 0.94, 1],
   [1, 0.55, 0.72],
 ];
+// The blocks of Siam that stand, once none is still to come. Phones do not build what is further off than they see: they do not wait for it, or a
+// weak one would have the whole night without the light of a single sign, and add it when it has come
+function stand(kits) {
+  const names = Object.keys(kits).filter((n) => kits[n].at && n !== 'asok'); // other places have kits as well
+  return names.some((n) => !kits[n].stat && !beyond('siam ' + n)) ? [] : names.filter((n) => kits[n].stat);
+}
 const maps = [
   {
     place: { slot: 1, x: -300, y: 602, cell: CELL, w: 750, h: 374, at: [0, 512], gain: 0.62, vivid: 1.9 },
-    ready: (hero) => hero.ready && ground.fronts(),
+    stand: (hero) => ground.fronts() && stand(hero.kits),
     streets: (x, y) => (inHero(x, y) ? 0.2 : 1),
   },
   {
     place: { slot: 2, x: 2810, y: -250, cell: CELL, w: 270, h: 374, at: [752, 512], gain: 0.58, vivid: 1.8 },
-    ready: (hero) => hero.kits.asok?.stat,
+    stand: (hero) => (hero.kits.asok?.stat ? ['asok'] : []),
     streets: (x, y) => (Math.hypot(x - 3230, y + 810) < 200 ? 0.6 : 1),
   },
 ];
@@ -87,18 +95,25 @@ function mirror(L) {
     const m = Math.max(l[3], l[4], l[5]);
     return [l[3], l[4], l[5]].map((v) => (v / m) * Math.min(0.5 + m / 14, 3));
   });
-  addLights(new Float32Array(near.flatMap((l) => [l[0], l[2], -l[1]])), new Float32Array(col), { height: true, power: 1 });
+  return addLights(new Float32Array(near.flatMap((l) => [l[0], l[2], -l[1]])), new Float32Array(col), { height: true, power: 1 });
 }
 export const stats = {};
+let busy = false;
 export function update(hero) {
   // nothing is spent on it by day
-  if (!maps.length || G.uNight.value < 0.01) return;
-  for (const m of maps)
-    if (m.ready(hero)) {
-      maps.splice(maps.indexOf(m), 1);
-      const L = gather(m.place, hero.signs);
-      mirror(L);
-      new LightMap({ ...m.place, streets: m.streets }).build(L, (top) => (stats[m.place.slot] = { lights: L.length, top }));
-      return;
-    }
+  if (busy || G.uNight.value < 0.01 || !home()) return;
+  for (const m of maps) {
+    const now = m.stand(hero) || [];
+    if (!now.some((n) => !m.has?.has(n))) continue;
+    m.has = new Set(now);
+    m.unmirror?.();
+    const L = gather(m.place, hero.signs);
+    m.unmirror = mirror(L);
+    busy = true;
+    new LightMap({ ...m.place, streets: m.streets }).build(L, (top) => {
+      busy = false;
+      stats[m.place.slot] = { lights: L.length, top, of: now.length };
+    });
+    return;
+  }
 }

@@ -64,3 +64,9 @@ the mean is fine; and where the lowest rung does not bring sixty, an even thirty
 **The water's mirror needs no programs of its own** (`drawMirror()`). It turned every one-sided material to its other side, and three.js made a second program for each, at the moment it
 was first seen in water. Now the mirror's picture is drawn with left and right exchanged, so every face keeps its side, and the two shaders that read it exchange them back.
 Lumphini's lake, the river, computer: 211 programs before, 203 now; the water itself does not differ in a single dot (difference times 4).
+
+**Birds** (`js/mod/air.js`): 23.7k triangles in every picture on a phone, whatever it showed. Now only the flocks that are out at this hour, within reach and in the picture go to the
+card (`choose()`). At Victory Monument, a morning, four ways round: up to 120k triangles fewer in one picture (that count holds cars and people too, which differ from run to run).
+
+**What the rungs look like** (`ladder.jpg`, a street and a beach, the phone's own dots, several times larger than in the hand): scale 1 with looks for 2; 0.8 as before; the middle one
+now (0.75, 1.5); the lowest (0.58, 1.16). The middle one can hardly be told from the old one. The lowest is softer to see, and only for a phone that would stutter on all others.

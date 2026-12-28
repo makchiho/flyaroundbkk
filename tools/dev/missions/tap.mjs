@@ -31,8 +31,9 @@ await p.addInitScript(() => {
     veil = (o, n) => {
       const was = o[n];
       o[n] = function (...a) {
-        // small pictures are made at any time: the sky is baked piece by piece into some of them
-        if (!window.BLIND || large * tall < 270000) return was.apply(this, a);
+        // small pictures are made at any time: the sky is baked piece by piece into some of them. And the beds of the roads, js/cut.js: without them
+        // the hill lies over the road and whoever drives there
+        if (!window.BLIND || large * tall < 270000 || (large === 1024 && tall === 1024)) return was.apply(this, a);
       };
     };
   G.viewport = function (x, y, w, h) {

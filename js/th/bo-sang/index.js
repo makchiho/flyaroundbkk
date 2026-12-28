@@ -68,9 +68,10 @@ export function build(P) {
   const eaves = Array.from({ length: 22 }, (_, i) => [SHOP.x0 + 0.9 + i * 1.6, 2.72, 3.75, i * 50, 0.86, PAPER[(i * 4 + 1) % PAPER.length]]), // prettier-ignore
     over = [...OVER.flatMap((o) => hung(o)), ...eaves];
   for (const k of [0, 1, 2]) P.copies('overhead ' + (k + 1), { near: 70, close: 9, far: 600 }, (g) => umbrella(g, 0.56, COPY, [0, 2, 4][k], { stick: 0.95 }), over.filter((_, i) => i % 3 === k)); // prettier-ignore
-  P.part('poles', { near: 90 }, (g) => {
+  // each pole for itself: one sees the knots of the cane only from near by
+  P.copies('poles', { near: 90, close: 16, solid: true }, (g) => g.ink('bamboo', 0xa88c50, { age: 0.4 }).tube([[0, -0.2, 0, 0.05], [0.03, 4.4, 0, 0.038]], 7), OVER.flatMap(({ a, b }) => [a, b].map((p) => [p[0], 0, p[2]]))); // prettier-ignore
+  P.part('cords', { near: 90, solid: false }, (g) => {
     for (const { a, b } of OVER) {
-      for (const p of [a, b]) g.ink('bamboo', 0xa88c50, { age: 0.4 }).tube([[p[0], -0.2, p[2], 0.05], [p[0] + 0.03, 4.4, p[2], 0.038]], 7); // prettier-ignore
       if (g.fine) g.push().solid(false).ink('plain', 0x2a2622).tube(Array.from({ length: 9 }, (_, i) => ((t) => [a[0] + (b[0] - a[0]) * t, 4.1 - 0.34 * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t])(i / 8)), 3, { r: 0.009 }).pop(); // prettier-ignore
     }
   });
@@ -113,7 +114,8 @@ export function build(P) {
   for (let x = 6; x < 37; x += 5) P.lamp(x, 2.7, 7, 0.3, 0xffd9a0);
   // ---- green and guests ----
   for (const [k, x, z, h] of TREES) P.tree(k, x, z, h);
-  P.part('pots', { near: 60 }, (g) => { for (const [i, [x, z]] of [[28.4, -24.6], [35.6, -24.6], [1.6, 2.6], [38.4, 2.8], [20.6, 2.4], [11, 2.4]].entries()) g.at(x, 0.05, z, i * 70, 1, (g) => pot(g, 0.6, [0xc85a7a, 0xe0a83a, 0xe8e0e4][i % 3])); }); // prettier-ignore
+  const POTS = [[28.4, -24.6], [35.6, -24.6], [1.6, 2.6], [38.4, 2.8], [20.6, 2.4], [11, 2.4]]; // prettier-ignore
+  [0xc85a7a, 0xe0a83a, 0xe8e0e4].forEach((c, k) => P.copies('pots ' + (k + 1), { near: 60, close: 17, solid: true }, (g) => pot(g, 0.6, c), [k, k + 3].map((i) => [POTS[i][0], 0.05, POTS[i][1], i * 70]))); // prettier-ignore
   P.walk(
     [
       [32, -27],

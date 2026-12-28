@@ -80,3 +80,39 @@ js/play/shapes.js 47, js/th/beach 33, `fingers` js/th/folk/pose.js 32, js/land/b
 The traffic's own: update 62 -> 34, step 43 -> 34, about.js 25 -> 15. That is a twentieth of the whole at best. Causes: numbers handed to a big function one by
 one (each with a fraction becomes an object; now they go in one Float64Array, `arg` in js/traffic/fleet.js), and `for..of` over a Set (now `forEach`).
 Traffic on foot at Siam after it, two runs: 1.2 and 1.5 middle, 2.6 and 3.3 hundredth (before 1.5 and 1.6, 3.9 and 4.1).
+
+## Streets a few at a time, and the packed bench once more
+
+Every 45 m it was settled anew who wakes and who sleeps, and after a square of streets came or went all crossings were tied together: 3 to 5 ms each in one piece. Now
+both go on for 1.2 ms a picture. A first count here said that nothing but one picture in 4000 took longer; that was wrong, it left out the first forty of every kind of
+work and with them all the rare ones. Gliding at 80 km/h at 18:00, 4000 pictures, longest of its kind in `stream()` (js/traffic.js), two runs before and three after:
+
+| | before | after |
+| --- | --- | --- |
+| which streets are closed (Khao San Road counted, though 4 km off; 10 MB of garbage) | 13.5, 12.7 ms | 0.1, 0.1, 0.1 |
+| parked cars of a square, now a few streets at a time | 10.0, 5.2 | 1.5, 1.3, 1.2 |
+
+What is left are two to five pictures in 4000 of 2 to 5 ms. Hardly any memory is asked for or cleared in them, and they fall just as well on pictures in which there is nothing
+to do: most likely the machine doing something else. Near a closed street (Khao San after 18:00) the closing is still done in one piece; not measured there. The traffic as a whole at 80 km/h is no quicker for it (three runs each in turns, machine slower than in the morning): middle
+1.7 1.8 1.7 -> 1.6 1.7 1.9, hundredth 7.5 8.2 8.3 -> 6.6 7.5 8.8 ms. What is left there are single slow steps of the simulation. tools/test/bits.mjs: the same crossings
+as in one go. The driving is the same to the last bit.
+
+The player at the wheel (`ms.cjs --go drive --under 'step js/play/drive.js'`): 0.67 ms a picture, of which the figure (js/play/hero) 0.46, physics 0.11, all the
+rest of the pose 0.04. Nothing left to gain there but the figure, and `walk` has just done that.
+
+Before the first picture a phone no longer makes the figures of the crowd and ten rare vehicles. Slow phone (`minute.cjs --phone --slow 4`), profile: 1.4 s less work.
+Seconds to the first picture, seven pairs: half a second sooner on average, which is less than two runs of the same page differ. On computers the slowest hundredth
+of the first streets looked worse with it (60 and 62 ms against 47 and 54, two runs), so there it stays behind the loading screen.
+
+Packed page, driving in Bangkok, before -> after (ms a picture middle / slowest hundredth, tasks over 50 ms):
+
+| | before | after |
+| --- | --- | --- |
+| phone, 20 s | 11.0 / 22.6, 1; 12.3 / 23.9, 0; 12.9 / 29.5, 2 | 12.1 / 27.2, 3; 11.5 / 25.4, 0; 11.0 / 28.5, 1 |
+| computer, 40 s | 17.2 / 54.3, 25; 16.6 / 39.0, 14; 13.9 / 32.1, 5 | 15.1 / 44.6, 23; 16.8 / 40.4, 14; 14.9 / 46.1, 24 |
+
+**No gain that could be proven.** (The phone's three were taken before the last change, which touches computers only.) Who it is, 60 s with names, one run: the phone has
+one task over 50 ms (51, shaders being asked for). The computer has 19; of its twelve longest (64 to 113 ms) ten lie in the first four seconds after setting off, one at 7 s,
+one at 58 s. In those first pictures everything is slow at once, no single place: js/hero/pool.js 63 ms of 956, js/traffic/sim.js `step` 33, js/traffic.js 20, js/engine.js
+`pose` 19. Probably code the browser has not compiled yet, and shaders; not proven. The bench also sets its pilot down again some 7 times a minute, and after a leap
+streets come in all at once on purpose.

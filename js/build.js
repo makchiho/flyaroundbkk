@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { Row } from './row.js';
 export const M = { plain: 0, gold: 1, glass: 2, white: 3, tile: 4, mosaic: 5, leaf: 6, metal: 7, rooms: 8, stone: 9, lamp: 10 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const [vA, vB, vC, vN, vE] = [V(), V(), V(), V(), V()],
-  three = [vA, vB, vC],
+const vN = V(),
+  at = new Array(9).fill(0), // the three corners, where they come to lie
   turned = new THREE.Matrix3();
 export class Build {
   constructor() {
@@ -18,6 +18,10 @@ export class Build {
   /** begins anew, in the same memory */
   clear() {
     this.p.length = this.n.length = this.c.length = this.m.length = this.u.length = 0;
+    return this.fresh();
+  }
+  /** as at the beginning, but what has been made stays */
+  fresh() {
     this.t = new THREE.Matrix4();
     this.st = [];
     this.col = [1, 1, 1];
@@ -57,21 +61,58 @@ export class Build {
     this.mat = m;
     return this;
   }
+  // (Written out in numbers, for a start makes hundreds of thousands of them. The sums are those of three.js in the same order)
   tri(a, b, c, N, U) {
-    vA.copy(a).applyMatrix4(this.t);
-    vB.copy(b).applyMatrix4(this.t);
-    vC.copy(c).applyMatrix4(this.t);
-    if (N) turned.getNormalMatrix(this.t);
-    else vN.copy(vB).sub(vA).cross(vE.copy(vC).sub(vA)).normalize();
+    const e = this.t.elements,
+      p = this.p.room(9),
+      n = this.n.room(9),
+      C = this.c.room(9),
+      m = this.m.room(3),
+      u = this.u.room(6),
+      o = this.p.length,
+      r = this.m.length,
+      q = this.u.length;
     for (let i = 0; i < 3; i++) {
-      const q = three[i];
-      this.p.push(q.x, q.y, q.z);
-      if (N) vN.copy(N[i]).applyMatrix3(turned).normalize();
-      this.n.push(vN.x, vN.y, vN.z);
-      this.c.push(this.col[0], this.col[1], this.col[2]);
-      this.m.push(this.mat);
-      this.u.push(U ? U[i][0] : 0, U ? U[i][1] : 0);
+      const { x, y, z } = i ? (i > 1 ? c : b) : a,
+        w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]),
+        k = i * 3;
+      at[k] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w;
+      at[k + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w;
+      at[k + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
     }
+    if (N) turned.getNormalMatrix(this.t);
+    else {
+      const x0 = at[3] - at[0],
+        y0 = at[4] - at[1],
+        z0 = at[5] - at[2],
+        x1 = at[6] - at[0],
+        y1 = at[7] - at[1],
+        z1 = at[8] - at[2],
+        x = y0 * z1 - z0 * y1,
+        y = z0 * x1 - x0 * z1,
+        z = x0 * y1 - y0 * x1,
+        l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+      vN.set(x * l, y * l, z * l);
+    }
+    for (let i = 0; i < 3; i++) {
+      const k = o + i * 3;
+      p[k] = at[i * 3];
+      p[k + 1] = at[i * 3 + 1];
+      p[k + 2] = at[i * 3 + 2];
+      if (N) vN.copy(N[i]).applyMatrix3(turned).normalize();
+      n[k] = vN.x;
+      n[k + 1] = vN.y;
+      n[k + 2] = vN.z;
+      C[k] = this.col[0];
+      C[k + 1] = this.col[1];
+      C[k + 2] = this.col[2];
+      m[r + i] = this.mat;
+      u[q + i * 2] = U ? U[i][0] : 0;
+      u[q + i * 2 + 1] = U ? U[i][1] : 0;
+    }
+    this.p.length = this.n.length = this.c.length = o + 9;
+    this.m.length = r + 3;
+    this.u.length = q + 6;
   }
   quad(a, b, c, d, N, U) {
     this.tri(a, b, c, N && [N[0], N[1], N[2]], U && [U[0], U[1], U[2]]);

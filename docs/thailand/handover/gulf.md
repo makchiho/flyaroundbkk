@@ -179,3 +179,9 @@ Picture: shots/gulf-cave.jpg. Real: the hill (survey), the path from Laem Sala b
 - The air is only thick while the sun falls into the chamber (end of `look()`); at other hours it would be a grey veil. `HOUR` of tools/dev/sukhothai/upright.cjs holds since then: before, the clock took it away.
 - Weak: the way back up has not been walked by keys; no monkeys, no bats; the hut at the start of the path is a hut of the kit; the crown of the hill between the trees shows moss drawn out long.
 - `js/th/trail.js`: `even()` and `lay()`, paths over uneven ground, taken out of ang-thong.
+
+## Speed
+Numbers, pairs and what did not help: docs/thailand/fast/gulf.md. `js/th/groups.js` splits a part of things that stand far apart into groups of neighbours. Tools in tools/dev/gulf:
+`phone-table.cjs` (what the arrival costs a phone; packed page; take three runs, one alone wavers by up to 140k triangles), `frame-split.cjs` (what a frame consists of), `copies.cjs` (rows of copies
+in the picture), `weigh.mjs` (which source lines a part's triangles come from). Compare only two pages that differ by the one change: th/next brings other people's work with it.
+Pictures of Maeklong: a train may be passing; then the awnings hang folded and the player has been moved aside. Take the picture again.
