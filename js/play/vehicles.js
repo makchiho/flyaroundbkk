@@ -441,9 +441,11 @@ function settle(s, dt) {
 const massOf = (b) => b.ride?.v?.S?.mass ?? SPECS[b.ride?.id]?.mass ?? b.m ?? (b.ride && !b.ride.id ? 260 : 1200);
 export { massOf };
 // what a vehicle that slides about needs to know: js/play/shunt.js
+const FIXED = { fixed: true };
 const W = {
   push: solid.push,
-  ground: (x, z, y) => solid.ground(x, z, y),
+  // only what stands still: a bike that lies is so low that it would climb onto its own box, higher with every picture
+  ground: (x, z, y) => solid.ground(x, z, y, FIXED),
   solids,
   // everybody, the player too
   all(x, z, r, out) {
