@@ -58,6 +58,14 @@ test('every scene has people who know what to do and things that exist, none ins
     }
   for (const k in PROP) for (let i = 0; i < PROP[k].length; i += 2) assert.ok(names.includes(PROP[k][i]), `${k}: ${PROP[k][i]}`);
 });
+test('a full temple turns nobody away who has a part in a story', () => {
+  const { C, minds, now } = stage();
+  for (let i = 0; i < 60; i++) C.put({ id: 'visitor' + i, E: (i % 10) * 0.9, N: 3 + Math.floor(i / 10), y: 0 });
+  const put = C.put({ id: 'story/nid', E: 1, N: -2, y: 0 });
+  for (let i = 0; i < 5; i++) C.step(0.1, now);
+  assert.ok(minds.guests.size >= 40, 'the temple is not full: ' + minds.guests.size);
+  assert.ok(put.person, 'whom the story needs did not come');
+});
 test('those who eat, give, play, watch or clap have it in front of them, not behind', () => {
   const busy = new Set(['watch', 'clap', 'photo', 'eat', 'chess', 'give', 'cook', 'kick', 'shovel', 'mend']);
   for (const k in SCENES)

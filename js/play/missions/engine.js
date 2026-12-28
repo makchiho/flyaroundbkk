@@ -87,6 +87,7 @@ export const blank = () => ({
   mission: null, // { id, name, line }
   goal: null, // ['ไทย', 'English']: the one thing to do now
   more: null, // a smaller line below it
+  press: null, // what "use" does here, in two languages: the key's name, or the button on the glass, comes with it
   marks: [], // [{ E, N, h, r, kind: go | who | ride | find | gate | rival | photo, at: a place's id, name: words, or whose it is }]
   route: null, // { E, N, by }: draw the way there
   clock: null, // { left, of }: seconds
@@ -234,7 +235,7 @@ export class Run {
     this.W.scene(spec, this);
   }
   unstage() {
-    if (this.staged) this.W.scene(null, this);
+    if (this.staged) (this.W.scene(null, this), (this.out = true));
     this.staged = false;
   }
   finish() {
@@ -324,6 +325,8 @@ export class Run {
       if (this.down > ui.again.of) this.retry();
       return;
     }
+    // the day turns to that of the feast behind closed eyes: the step begins when they open
+    if (W.turning?.()) return;
     this.t += dt;
     const s = this.step_,
       m = this.m;
@@ -331,6 +334,11 @@ export class Run {
     ui.goal = s.goal ?? null;
     ui.more = null;
     const r = DO[s.do].step(this, s, m, dt);
+    // out of a scene one looks where it goes on, or the goal lies behind one's back and one runs towards the camera
+    if (this.out && !this.staged && (ui.marks.length || this.t > 0.5)) {
+      this.out = false;
+      if (ui.marks.length) this.W.faces?.(ui.marks[0]);
+    }
     // the last steps on foot need no signpost: the mark stands there
     if (ui.route?.by === 'foot' && ui.marks.length && gap(W.me, ui.route) < 90) ui.route = null;
     this.chatter(s, m, dt);
@@ -768,6 +776,7 @@ export const DO = {
       const off = W.sees(o);
       ui.more = off < 0.35 ? ['ได้มุมแล้ว กดถ่าย', 'That’s the one. Take it.'] : ['หันกล้องหาให้เจอ', 'Turn until you see it'];
       run.mark(o, 'photo', 0, s.of);
+      if (off < 0.35) ui.press = ['ถ่ายรูป', 'Take the picture'];
       if (!(W.shot || W.use)) return;
       if (off < 0.35) return (W.cue('shutter'), true);
       ui.more = ['ยังไม่เข้าเฟรม', 'Not in the picture yet'];

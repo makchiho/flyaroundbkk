@@ -5,6 +5,7 @@
 // What they do: 0 walks a round between a and b, 1 crosses when the lights say so, 2 stands, 3 sits, 4 is led by someone else (stations).
 import { WIN } from '../shade/common.js';
 import { LANE_GLSL } from './lane.js';
+import { CHILD_FS, CHILD_VS } from './child.js';
 import { SLIM_BODY, SLIM_FS, SLIM_STROLL, SLIM_VS_MAIN } from './gait-win.js';
 export const MOVE = `
 attribute vec4 iA, iB, iC, iD, iE, iF;
@@ -24,7 +25,7 @@ float bits(float v, float lo, float n) { return mod(floor(v / lo + .001), n); }
 const float TURN = .28;  // walkers go round in a narrow loop, half a pace wide
 float gH, gS, gGo, gPh, gYaw, gAct;  // size, stride (for a body of 1.70 m), share of the walk, step, heading, what the arms do
 bool gUmb, gSit;
-float gSnap;  // how far the phone is raised for a picture
+${CHILD_VS}float gSnap;  // how far the phone is raised for a picture
 float gPose;  // for people led by another module: 0 walks, 1 runs, 2 cycles, 3 sits on the ground (3.25: both legs drawn in), 4 aerobics, 5 tai chi, 6 pedals a boat, 7 sits on a bench, 8 kneels, also in the crowd (js/th/folk/temple.js), 9 bent over seedlings or stalks, 10 digs
 ${
   WIN
@@ -81,7 +82,7 @@ ${
     }
   }
   float z = iD.z;
-  bool open = m < 2.5 && gPose < .5 || m > 3.5 && gPose < .5 && iC.y < .01;  // hands free and nothing overhead
+  bool open = m < 2.5 && gPose < .5 || m > 3.5 && gPose < .5 && hall() < .01;  // hands free and nothing overhead
   gUmb = open && (uRain > .12 && bits(z, 262144., 2.) > .5 || uSunny > .5 && bits(z, 1048576., 2.) > .5);
   // between their hours (tenths of an hour, from * 1000 + to: never under 1000, those numbers are poses) some of them take a picture: the phone goes up and comes down again
   gSnap = !gUmb && m > 1.5 && m < 3.5 && iC.w > 999. && uHour * 10. >= floor(iC.w / 1000.) && uHour * 10. < mod(iC.w, 1000.) ? smoothstep(-.15, .25, sin(uClock * .21 + iC.x * 60.) * .6 + sin(uClock * .483 + iC.x * 138. + 1.7) * .4) : 0.;
@@ -224,6 +225,7 @@ void pose() {
   if (gAct > 8.5 && gAct < 9.5) gHead = vec2(gHead.x * .5, .04 + .07 * sin(t * 2.1 + sd * 40.) * step(0., slow(t * .4 + sd * 60.)));  // nods in talk
   if (gAct > 9.5 && gAct < 10.5) gHead.y = .30 + .1 * slow(t * .6 + sd * 5.);
   if (gAct > 11.5 && gAct < 12.5) gHead = vec2(0., .22);
+  gHead = headTold(gHead);
   vec2 hR = vec2(pel.x + .088 * gTilt.z, hip + (sit ? 0. : pel.y) + .088 * gTilt.y), hL = vec2(pel.x - .088 * gTilt.z, hip + (sit ? 0. : pel.y) - .088 * gTilt.y);
   // feet a little apart; walking they fall close to one line
   float apart = mix(wide, -.012, gPose > 1.5 ? 0. : g);
@@ -425,7 +427,7 @@ float shapeOf(int s) {
     case 8: case 9: return bits(d.y, 1024., 16.);
     case 10: return bits(d.y, 16384., 16.);
     case 11: case 12: return bits(d.y, 262144., 8.);
-    case 13: return uRain > .2 && iC.y < .01 && bits(d.z, 8388608., 2.) > .5 && !gUmb ? 5. : bits(d.z, 1., 8.);
+    case 13: return uRain > .2 && hall() < .01 && bits(d.z, 8388608., 2.) > .5 && !gUmb ? 5. : bits(d.z, 1., 8.);
     case 14: return gUmb ? 2. : bits(d.z, 8., 8.);
     case 15: return bits(d.x, 32768., 8.);
     case 16: return bits(d.x, 4096., 8.);
@@ -444,7 +446,7 @@ void main() {
   giveWay(P);
   float d = length(P + vec3(0., 1., 0.) - uEye), slot = aV.z;
   int si = int(slot + .5);
-  vT = vec3(uNear > 0. ? smoothstep(uNear * .86, uNear, d) : 1., 1. - smoothstep(uFar * .86, uFar, d), iC.y);
+  vT = vec3(uNear > 0. ? smoothstep(uNear * .86, uNear, d) : 1., 1. - smoothstep(uFar * .86, uFar, d), hall());
   // farther off a crowd is thinned out evenly, so that it covers the same share of the picture
   if (uThin > 0.) { float k = uThin * uThin / (d * d); vT.y *= smoothstep(k, k * .8, h1(iC.x * 517.)); }
   vT.y *= unveiled(P);
@@ -465,6 +467,7 @@ void main() {
   n = normalize(n);
   vec2 uv = vec2(mod(B.y, 4096.), floor(B.y / 4096.)) / 1023.75 - 2.;
   vec3 w = vec3(mod(B.z, 256.), bits(B.z, 256., 256.), floor(B.z / 65536.)) / 255.;
+  if (key < .5 && limb < .5 && bits(iD.x, 1., 16.) == 4.) rounded(p, n, ao);
   whose();
   pose();
   bool hat = bits(iD.x, 32768., 8.) < 6.5;
@@ -575,6 +578,7 @@ void main() {
   else if (key < 11.5) vC = hue(iE.w), pat = floor(h1(iC.x * 211.) * 4.);
   else if (key < 12.5) vC = vec3(.62, .62, .60);
   else vC = vec3(.50, .48, .44);
+  if (key < .5) vD = faceTold();
   vK = vec4(key, iC.x, pat, flags);
   vU = vec4(uv, si == 1 && hat ? min(B.w, (1.668 - vL.y) * 60.) : B.w, ao);  // no hair where the hat sits
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vE, 1.);
@@ -596,7 +600,7 @@ vec3 bump(vec3 N, float h) {
 }
 float line(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)); }
 float ink(float d, float w) { return smoothstep(w, -w, d); }  // inside where d < 0
-// woven and printed cloth: u in metres, w = size of a pixel there
+${CHILD_FS}// woven and printed cloth: u in metres, w = size of a pixel there
 vec3 weave(float k, vec2 u, vec3 a, vec3 b, float w, float sd) {
   if (k < .5) return a;
   if (k < 1.5) { float s = mix(.035, .07, fract(sd * 7.7)); return mix(a, b, pulse(u.y / s, 0., .45, w / s)); }
@@ -747,6 +751,8 @@ void main() {
     if (face) {
       vec2 q = vec2(abs(vL.z), vL.y);
       float fr = smoothstep(.03, .06, vL.x), man = step(vK.z, 1.5), grown = vK.z > 3.5 && vK.z < 4.5 ? 0. : 1.;
+      if (grown < .5) skin = childs(skin, q, sign(vL.z), fr, px, vD, step(.985, fract(uTime * .23 + sd * 17.)));
+      else {
       vec3 warm = vec3(1.06, .90, .86);
       skin *= mix(vec3(1.), warm, .75 * exp(-dot((q - vec2(.045, 1.556)) * vec2(38., 45.), (q - vec2(.045, 1.556)) * vec2(38., 45.))) * fr + .5 * exp(-pow(length(q - vec2(0., 1.556)) / .014, 2.)) * step(.09, vL.x));
       if (man > .5) skin *= mix(vec3(1.), vec3(.84, .87, .92), .6 * grown * fr * smoothstep(1.548, 1.53, q.y));
@@ -775,6 +781,7 @@ void main() {
       float b = (q.x - .031) / .0185, by = 1.6085 + .0030 * (1. - b * b) - .0022 * b;
       float brow = fr * ink(abs(q.y - by) - (man > .5 ? .0030 : .0018) * (1. - .55 * b), px * .7 + .0008) * step(abs(b), 1.);
       skin = mix(skin, vec3(.022, .015, .012), brow * (.55 + .35 * ns(vL.zy * 40.).a));
+      }
       // a mask, or dark glasses
       if (mod(vK.w, 2.) > .5) {
         float e = max(q.y - 1.560 + .22 * max(q.x - .012, 0.) * step(.012, q.x), 1.478 - q.y), m = ink(max(e, .012 - vL.x), px);

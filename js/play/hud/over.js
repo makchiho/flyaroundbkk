@@ -31,7 +31,8 @@ export class Over {
     const half = max(34, min(115, (own(o.words) || '').length * 4.3)),
       sx = max(half, min(size.w - half, o.sx));
     for (const t of this.shut)
-      if (sx > t.left - half && sx < t.right + half && o.sy > t.top && o.sy - tall < t.bottom) o.sy = t.bottom + tall + 4;
+      if (sx > t.left - half && sx < t.right + half && o.sy > t.top && o.sy - tall < t.bottom)
+        o.sy = t.over ? t.top - 6 : t.bottom + tall + 4;
     for (let k = 0; k < 6; k++) {
       const q = put.find((q) => abs(q.sx - o.sx) < 46 && o.sy - q.sy < tall - 8 && q.sy - o.sy < (q.tall ?? 42) - 8);
       if (!q) break;
@@ -100,6 +101,9 @@ export class Over {
           .map((e) => e.getBoundingClientRect())
           .filter((r) => r.top < H * 0.45) // a line at the bottom: no goal is pushed out of the picture by it
           .sort((a, b) => a.top - b.top);
+        // and above the buttons of a phone that say what one can do here
+        for (const e of this.root.querySelectorAll('.pad.use'))
+          if (e.offsetWidth) this.shut.unshift(Object.assign(e.getBoundingClientRect(), { over: true }));
         this.look = 20;
       }
       // the nearest in front

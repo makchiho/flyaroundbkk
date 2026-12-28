@@ -42,7 +42,7 @@ export default [
         by: 'pickup',
         r: 30,
         goal: ['ขับเข้าเขาใหญ่ ช้า ๆ', 'Drive into Khao Yai, slowly'],
-        hour: 17.7,
+        hour: 17.95,
         music: 'forest',
         talk: [
           [['chanida', 'หรี่ไฟหน่อยค่ะ เขานอนกันตรงนี้', 'Dip the lights. People live here.', { at: 0.1 }]],
@@ -114,9 +114,11 @@ export default [
           you: [-0.4, 0, 10],
           shots: {
             0: ['insert', 'tape'],
-            1: ['close', 'chanida'],
+            1: ['spot', [2.7, 1.7, 1.45], [0.8, 1.25, 1.25], 30, 0.05],
+            2: ['spot', [3.1, 2.7, 1.5], [0.35, 0.65, 1.25], 36, 0.05],
             3: ['toward', 'khaoyai-roost', 5.5, 0.12],
-            5: ['two', 'chanida', 'you'],
+            4: ['spot', [2.6, 1.9, 1.4], [0.8, 1.25, 1.25], 28, 0.05],
+            5: ['spot', [3.1, 2.4, 1.5], [0.35, 0.65, 1.2], 38, 0.08],
           },
         },
         [
