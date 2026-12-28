@@ -11,7 +11,8 @@ const R = 0.28, // half as wide as the shoulders
   WALK = 1.55,
   TIPTOE = 1.05,
   CREEP = 0.85,
-  SHORT = 1.42, // how tall the figure is when it crouches (js/play/hero/modes.js)
+  SHORT = 1.2, // how tall the figure is when it squats (js/play/hero/modes.js): its crown is at 1.1 m
+  BENT = 1.42, // and on the way down and up
   JOG = 3.4,
   SPRINT = 6.4,
   TURN = Math.PI * 2;
@@ -303,7 +304,7 @@ export function step(dt, i, yaw, pitch = 0) {
   else if (b.duck && (i.jump || i.run) && duck(false) && i.jump) i = { ...i, jump: false };
   if (b.mode !== 'foot') b.duck = false;
   b.low += cl((b.duck ? 1 : 0) - b.low, -4.5 * dt, 4.5 * dt);
-  const tall = b.duck ? SHORT : TALL;
+  const tall = !b.duck ? TALL : b.low === 1 ? SHORT : BENT;
   want = i.jump && !b.duck ? 0.16 : Math.max(0, want - dt);
   const push = Math.min(1, Math.hypot(i.move[0], i.move[1])),
     way = push > 0.08 ? yaw + Math.atan2(i.move[0], i.move[1]) : null;
