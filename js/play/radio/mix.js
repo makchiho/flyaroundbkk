@@ -6,8 +6,6 @@ import { DRUMS } from './drums.js';
 const { sin, cos, exp, floor, abs, max, min, pow, PI, sqrt } = Math;
 // soft clipping: close to tanh and several times as quick
 const soft = (x) => (x > 3 ? 1 : x < -3 ? -1 : (x * (27 + x * x)) / (27 + 9 * x * x));
-const RING = 1 << 19, // samples: about eleven seconds, no note is longer
-  MASK = RING - 1;
 // ---- notes, kept for when they come again ----
 export const room = { notes: 5e6 }; // how many samples may be kept: 20 MB; the worker of a phone says less
 const kept = new Map();
@@ -123,7 +121,10 @@ export class Desk {
   constructor(sr) {
     this.sr = sr;
     this.at = 0; // samples given out
-    this.b = Object.fromEntries(['mL', 'mR', 'bL', 'bR', 'vL', 'vR', 'room', 'echo'].map((k) => [k, new Float32Array(RING)]));
+    this.long = 2 ** Math.ceil(Math.log2(sr * 10.5)); // of the rings, in samples: no note is longer
+    this.b = Object.fromEntries(
+      ['mL', 'mR', 'bL', 'bR', 'vL', 'vR', 'room', 'echo'].map((k) => [k, new Float32Array(this.long)]),
+    );
     this.space = new Room(sr);
     this.eL = new Float32Array(floor(sr * 1.3));
     this.eR = new Float32Array(floor(sr * 1.3));
@@ -168,7 +169,7 @@ export class Desk {
   // put a note into the rings; at: samples on the station's own count, p: its part of the mix
   put(s, at, p, v = 1) {
     let i = 0,
-      n = min(s.length, RING - this.sr);
+      n = min(s.length, this.long - this.sr);
     if (at < this.at) {
       i = this.at - at;
       if (i >= n) return;
@@ -191,8 +192,8 @@ export class Desk {
     }
     while (i < n) {
       // as far as the ring goes without turning round
-      const k = (at + i) & MASK,
-        m = min(n - i, RING - k);
+      const k = (at + i) & (this.long - 1),
+        m = min(n - i, this.long - k);
       if (l) lay(L, k, s, i, m, l);
       if (r) lay(R, k, s, i, m, r);
       if (room) lay(b.room, k, s, i, m, room);
@@ -221,7 +222,7 @@ export class Desk {
       va = 1 - exp(-1 / (0.02 * sr)),
       vr = 1 - exp(-1 / (0.3 * sr));
     for (let i = 0; i < n; i++) {
-      const k = (this.at + i) & MASK;
+      const k = (this.at + i) & (this.long - 1);
       // the music makes room for the drum and for the singer
       while (ki + 1 < this.kicks.length && this.kicks[ki + 1] <= this.at + i) ki++;
       const since = this.at + i - (this.kicks[ki] ?? 1e12),
@@ -256,10 +257,10 @@ export class Desk {
     }
     this.voice = duck;
     this.ei = q;
-    const a = this.at & MASK;
+    const a = this.at & (this.long - 1);
     for (const q in b) {
-      b[q].fill(0, a, min(RING, a + n));
-      if (a + n > RING) b[q].fill(0, 0, a + n - RING);
+      b[q].fill(0, a, min(this.long, a + n));
+      if (a + n > this.long) b[q].fill(0, 0, a + n - this.long);
     }
     this.space.run(room, L, R, this.wet);
     this.lowcut[0].run(L);

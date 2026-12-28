@@ -5,6 +5,7 @@ import { toCountry } from './frame.js';
 import { levels, cover as kinds, C, N, uniforms, place } from './index.js';
 import * as cover from './cover.js';
 import * as height from './height.js';
+import { greenness } from './rains.js';
 import { clock } from '../play/online/clock.js';
 let gl,
   renderer,
@@ -241,7 +242,9 @@ export function stream(eye, up, dt, now) {
   for (const w of levels) w.look(E, N_);
   for (const w of cover.layers) w.look(E, N_);
   // another month: the rice nearby is worked out anew
-  const month = clock.date().month;
+  const date = clock.date(),
+    { month } = date;
+  cover.uniforms.uGreen.value = greenness(E, N_, date);
   if (month !== uniforms.uMonth.value) {
     uniforms.uMonth.value = month;
     cover.layers[0].spoil(E - 1e3, N_ - 1e3, E + 1e3, N_ + 1e3);

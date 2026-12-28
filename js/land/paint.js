@@ -47,7 +47,6 @@ function whole(p, e, n, side) {
 }
 // A few quarters stay unpacked, four megabytes each, and only while they are being asked for: js/land/files.js keeps the packed pictures, so that
 // unpacking again takes a tenth of a second
-const IDLE = 6000;
 class Shelf {
   constructor(keep, side, get) {
     Object.assign(this, { keep, side, get, m: new Map(), used: new Map() });
@@ -102,12 +101,12 @@ class Shelf {
   }
   tidy() {
     was = null; // the last one looked at
-    for (const k of [...this.m.keys()]) if (Date.now() - this.used.get(k) > IDLE) this.m.delete(k);
+    for (const k of [...this.m.keys()]) if (Date.now() - this.used.get(k) > keep.idle) this.m.delete(k);
     for (const k of [...this.used.keys()]) if (!this.m.has(k)) this.used.delete(k);
     if (!this.m.size) this.watch = clearInterval(this.watch);
   }
 }
-export const keep = { most: 6 }; // quarters of each kind
+export const keep = { most: 6, idle: 6000 }; // quarters of each kind, and ms without a question after which they go
 const near = new Shelf(keep, 20000, files.picture),
   mid = new Shelf(keep, 80000, files.midPicture),
   far = new Shelf({ most: 1 }, 0, null),

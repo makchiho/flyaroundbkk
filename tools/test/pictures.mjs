@@ -22,11 +22,12 @@ const V = (x, y) => ({ x, y, get xyxy() { return { x, y, z: x, w: y }; } }), // 
       .replace(/^flat varying.*/, '')
       .replace(/(\d)\.(?!\d)/g, '$1'),
   find = new Function(
-    ...['sl', 'lamp', 'row', 'a0', 'vec2', 'vec4', 'mod', 'floor', 'abs'],
+    ...['uPic', 'int', 'sl', 'lamp', 'row', 'a0', 'vec2', 'vec4', 'mod', 'floor', 'abs'],
     [
       line(TREE_VS, 'if (sl == '),
+      line(TREE_VS, 'float pic = '),
       line(TREE_VS, 'vec2 at = '),
-      line(TREE_VS, 'if (sl > 31.5)'),
+      line(TREE_VS, 'if (pic > 31.5)'),
       line(TREE_VS, 'vF = ').replace('vF =', 'const vF ='),
     ]
       .map(js)
@@ -51,7 +52,7 @@ for (let slot = 0; slot < SPECIES.length; slot++) {
       }
   for (let row = 0; row < 3; row++)
     for (let a = 0; a < 8; a++) {
-      const [sl, F] = find(Math.floor(w / 256) % 32, Math.floor(w / 8192) / 7, row, a + 8, V, (x, y, z, w) => ({ x, y, z, w }), (a, b) => a - b * Math.floor(a / b), Math.floor, Math.abs), // prettier-ignore
+      const [sl, F] = find(SPECIES.map((_, i) => i), Math.floor, Math.floor(w / 256) % 32, Math.floor(w / 8192) / 7, row, a + 8, V, (x, y, z, w) => ({ x, y, z, w }), (a, b) => a - b * Math.floor(a / b), Math.floor, Math.abs), // prettier-ignore
         [col, top] = row > 1 ? places[1] : places[0],
         at = (i) => (row > 1 ? [col, top] : [col + (i % 8), top + row]);
       assert.equal(sl, slot, SPECIES[slot].id + ' is another kind to the shader');
