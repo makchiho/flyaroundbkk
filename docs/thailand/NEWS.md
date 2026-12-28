@@ -1,5 +1,7 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Every arrival has been seen again** (`eyes`, docs/thailand/arrivals.md): 40 more provinces have a first spot on a street with shops, six islands and beaches one on the sand (`FIRST`, `SPOTS` in js/play/hud/arrive.js). js/play/spot.js counts house fronts along the street and keeps to the street one was sent to; `node tools/dev/eyes/street.mjs` finds such streets for a town.
+- **Tests that open the page themselves (jump, arrive-late, landings, page) must be started without tools/dev/drive/hook-game.mjs**: with it they wait for ever.
 - **Shops of ordinary towns close by trade and hour** (`roadside`, js/shade/opening.js): uniform `uShops`, in the workers `opening()`. A place made by hand whose street is busy at night in an
   ordinary town: add its point and radius to `LIVELY` there. Nothing changes in Bangkok, Chiang Mai, Phuket's beaches and the other places on that list.
 - **Workers that ask for heights can hold much less** (`roadside`, js/land/height.js): `H.keep.far = false` leaves the sheet of the whole country (14 MB) away unless a tile is missing, `H.forget()` lets go of
