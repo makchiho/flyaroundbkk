@@ -731,7 +731,7 @@ function meets(v, u, soon) {
     comes = 1e3;
   const off = v.off || 0,
     wb = Math.max(v.wb, 0.5),
-    wide = v.W * 0.5 + u.r + 0.1,
+    wide = v.W * 0.5 + u.r + (v.lane.moto ? 0.22 : 0.1), // (a motorbike weaves, see pose)
     pace = Math.max(v.v, 2.5);
   for (let d = 0; d < Math.min(36, far * 1.4 + 3) + v.L; d += 1) {
     while (v.p + d - gone > way.len) {
