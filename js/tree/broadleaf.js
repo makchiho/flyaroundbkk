@@ -132,15 +132,30 @@ export function skeleton(o, seed) {
   // the trunk gathers its limbs: it widens toward the fork instead of ending in a waist
   for (let i = 1; i <= n; i++) N[i].r *= 1 + 0.3 * smooth(0.45, 1, i / n) * (o.fork < 0.3 ? 1 : 0.35);
   calm(N, 9, n + 1);
-  // and hands its width on little by little, or there is a ledge above the fork that hides the foot of the next limb
-  for (let i = n, r = N[n].r, far = 0; N[i].kids.length;) {
+  // and hands its width on little by little, or there is a ledge at the fork that hides the foot of the next limb. From the ground on: the first limbs leave
+  // below the top of the stem. Gently at first, where it is widest it would have a corner
+  for (let i = 1, r = N[1].r, far = 0; N[i].kids.length;) {
     const k = N[i].kids.reduce((a, c) => (N[c].r > N[a].r ? c : a)),
       l = len(add(N[k].p, N[i].p, -1));
     far += l;
-    r *= Math.exp(-0.62 * l * smooth(0, 1.1, far)); // gently at first: a trunk that is widest and narrows at once has a corner there
-    if (N[k].r >= r) break;
+    r *= Math.exp(-0.62 * l * smooth(0, 1.1, far));
+    if (N[k].r >= r) {
+      if (k > n) break;
+      r = N[k].r;
+      far = 0;
+    }
     N[k].r = r;
     i = k;
+  }
+  // the bend from the stem into its strongest limb is spread over both: thick as it is there, a corner would fold the bark over itself
+  const run = [1];
+  while (N[run[run.length - 1]].kids.length && run.length < n + 6)
+    run.push(N[run[run.length - 1]].kids.reduce((a, c) => (N[c].r > N[a].r ? c : a)));
+  for (let t = 0; t < 8; t++) {
+    const Q = run.map((i, j) =>
+      j < n - 3 || j < 1 || j > run.length - 2 ? N[i].p : mix(N[i].p, mix(N[run[j - 1]].p, N[run[j + 1]].p, 0.5), 0.6),
+    );
+    run.forEach((i, j) => (N[i].p = Q[j]));
   }
   // long limbs give way under their weight and rise again at their ends
   if (o.sag)
@@ -451,15 +466,17 @@ function guests(o, N, stem, limbs, seed) {
     for (let i = 0; i < many; i++) {
       const q = i / many, // the outer ones first: they lie low, the young ones in the middle stand
         a = i * 2.39996 + T.u(-0.2, 0.2),
-        old = i < 4,
+        old = i < 3,
         e = old ? T.u(-0.5, -0.1) : lerp(0.35, 1.3, q) + T.u(-0.1, 0.1),
         L = big * lerp(1.05, 0.6, q) * T.u(0.85, 1.1),
-        look = { ...strap, tone: lerp(0.45, 1, q), dry: old ? 0.6 : 0 },
+        look = { ...strap, tone: old ? 0.1 : lerp(0.45, 1, q), dry: old ? 0.55 : 0 },
         from = add(foot, [Math.cos(a), 0, Math.sin(a)], 0.05 + 0.08 * (1 - q)),
         leaf = (s, t) => GREEN(t, lerp(-0.17, 0.25, s)); // between two slits of the banana leaf
       blade(0, from, a, e, L, 0.075 * big, T.u(1, 1.6), 5, look, leaf);
-      if (i % 3 !== 1) blade(1, from, a, e, L, 0.078 * big, 1.3, 3, look, leaf);
-      if (i % 5 === 0) blade(2, from, a, e, L, 0.16 * big, 1.3, 2, look, leaf);
+      // further off without the dead ones: a few yellow strips are all one would see of it
+      if (old) continue;
+      if (i % 2) blade(1, from, a, e, L, 0.1 * big, 1.3, 2, look, leaf);
+      if (i % 6 === 0) blade(2, from, a, e, L, 0.17 * big, 1.1, 1, look, leaf);
     }
   }
   // the small ones: a feather of the sheet each (it is two tiles wide), on the upper side of what lies more level than steep
@@ -493,7 +510,7 @@ function guests(o, N, stem, limbs, seed) {
       look = { wide: () => 1, tone: T.u(0.3, 0.9), dry: T.r() < 0.08 ? 1 : 0 };
     blade(0, p, a, T.u(0.5, 1.2), L, L * 0.24, T.u(0.9, 1.7), 3, look, feather);
     blade(0, p, a + T.u(1.4, 2.6), T.u(0.4, 1.1), L * 0.8, L * 0.2, 1.2, 2, look, feather);
-    if (c % 2 === 0) blade(1, p, a, 0.8, L * 1.35, L * 0.3, 1.2, 2, look, feather);
+    if (c % 3 === 0) blade(1, p, a, 0.8, L * 1.35, L * 0.3, 0.8, 1, look, feather);
   }
   return out;
 }
