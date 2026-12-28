@@ -38,7 +38,7 @@ export function order(P, { at, r = 1.7, hours, dish, ask, answer, by, act = null
       if (o.paid || hour < hours[0] || hour >= hours[1] || Math.abs(me.y - Q.y0) > 1.5) return null;
       const [x, z] = Q.toScene(...at), d = hypot(x - me.x, z - me.z); // prettier-ignore
       if (d > r) return null;
-      return { id: 'order', d, en: `${dish.en}, ${dish.baht} baht`, th: `${dish.th} ${dish.baht} บาท`, go: buy };
+      return { id: 'order', d, en: `Buy ${dish.en[0].toLowerCase()}${dish.en.slice(1)}, ${dish.baht} baht`, th: `ซื้อ${dish.th} ${dish.baht} บาท`, go: buy };
     });
     function buy() {
       if (!pay(dish, dish.baht)) return;

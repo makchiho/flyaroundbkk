@@ -6,6 +6,8 @@ let odd = false;
 const away = () => Q.near < 2000 && (odd = !odd); // phones: every second one stays at home
 // grown trees of the city's own kinds: collected here, planted by index.js. where: 'street' or 'roof'
 export const TREES = { street: [], roof: [] };
+// the site can be built again and is to come out the same
+export const afresh = () => (TREES.street.length = TREES.roof.length = +(odd = false));
 export const tree = (x, y, high, kind, where = 'street') => TREES[where].push([x, -y, high, kind]);
 export const CLOTHES = [0xd8d4cc, 0x3a4a66, 0xa83a34, 0xe0c060, 0x2f2f33, 0x6a8a7a, 0xc8a8b0, 0x88a0b8, 0xf0f0ea, 0x7a5a48, 0x4c5a40]; // prettier-ignore
 const limbs = (b, stride) => {

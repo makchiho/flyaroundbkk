@@ -153,8 +153,12 @@ export function build(P) {
 
   // ---- the houses, those that face each other together in a part; on a phone each side for itself, so that only the one at hand is drawn fine ----
   const facing = { lane: ['west', 'east'], road: ['north', 'south'] }, rest = Object.keys(ROWS).filter((r) => !Object.values(facing).flat().includes(r)); // prettier-ignore
-  for (const [name, rows] of P.small ? Object.keys(ROWS).map((r) => [r, [r]]) : [...Object.entries(facing), ...rest.map((r) => [r, [r]])]) {
-    const L = H.filter((h) => rows.includes(h.row)).sort(rows.some((r) => facing.lane.includes(r)) ? (a, b) => a.z - b.z : (a, b) => a.x - b.x),
+  for (const [name, rows] of P.small
+    ? Object.keys(ROWS).map((r) => [r, [r]])
+    : [...Object.entries(facing), ...rest.map((r) => [r, [r]])]) {
+    const L = H.filter((h) => rows.includes(h.row)).sort(
+        rows.some((r) => facing.lane.includes(r)) ? (a, b) => a.z - b.z : (a, b) => a.x - b.x,
+      ),
       n = rows.length > 1 ? 5 : P.small ? 4 : 3;
     for (let i = 0; i < L.length; i += n) {
       const some = L.slice(i, i + n);
@@ -347,7 +351,8 @@ function furnish(P, H, out) {
   }
   shrine(P, [-148.2, 68.5], -94.9);
   // on both pavements, between the kerb and the pillars, and only where there is room for somebody: some fronts stand 2.5 m from the middle of the road
-  for (const [a, b, width] of ways(H)) P.walk([a, b], { width, perMetre: 0.3 });
+  // (the long streets thinner on a phone: what the page holds when one arrives is mostly its people; the lane stays as full as it was)
+  for (const [a, b, width] of ways(H)) P.walk([a, b], { width, perMetre: P.small ? 0.12 : 0.3 });
   P.walk(
     [
       [-6.6, 20],

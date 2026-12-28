@@ -11,6 +11,7 @@ import { nearFS, NEAR_VS, NEAR_SHADOW } from './shade.js';
 import { sheetJobs, SIZE } from './sheet.js';
 import { openAt } from './build.js';
 import { share } from './share.js';
+import * as rolls from './roll.js';
 import * as glow from '../roadside/glow.js';
 import * as solid from '../../play/solid.js';
 import { pave } from '../../land/stream.js';
@@ -123,6 +124,7 @@ export async function init(ctx = {}) {
         place(m);
         if (m.box) for (const p of [m.box.min, m.box.max]) ((p.x += dx), (p.z += dz));
       }
+    rolls.shift(dx, dz);
     thought = 1e9;
   });
 }
@@ -265,6 +267,17 @@ function clearing(id, lie = []) {
   for (const f of hooks.room) f('@house ' + id, boxes.length ? Float64Array.from(room) : null);
 }
 function arrived(v, key, q, s, r, env, detail) {
+  if (surveys.get(key) !== v || v.squares.get(q) !== s) return;
+  // shops have shut or opened before the player's eyes: whoever shuts lets the shutter down first, then the house behind it changes
+  const list = r && s.has === 2 && detail === 2 ? rolls.moved(s.rolls, r.rolls, v.cell.mid, seen) : [],
+    wait = list.length ? rolls.roll(list, v.cell.mid, shared) : 0;
+  if (r) s.rolls = detail === 2 ? r.rolls : null;
+  if (wait) return void held.push({ t: wait, f: () => arrive(v, key, q, s, r, env, detail) });
+  arrive(v, key, q, s, r, env, detail);
+}
+const held = [], // squares that wait until a shutter is down
+  seen = new THREE.Vector3(); // where the eye was last
+function arrive(v, key, q, s, r, env, detail) {
   s.asked = 0;
   if (surveys.get(key) !== v || v.squares.get(q) !== s) return;
   s.env = env;
@@ -378,8 +391,11 @@ function choose(eye) {
   }
   for (const s of share(seen, fine)) {
     // built again when shops have opened or shut since
-    const stale = s.env && (s.env.shops.some((v, i) => Math.abs(v - env.shops[i]) > 0.12) || Math.abs(s.env.lit - env.lit) > 0.2 || Math.abs(s.env.late - env.late) > 0.3),
-      [v, key, q] = s.of;
+    const [v, key, q] = s.of,
+      k = 0.7 + 0.6 * ((q * 0.618) % 1), // each square at its own time, or a whole street would shut at one stroke
+      stale =
+        s.env &&
+        (s.env.shops.some((v, i) => Math.abs(v - env.shops[i]) > 0.12 * k) || Math.abs(s.env.lit - env.lit) > 0.2 * k || Math.abs(s.env.late - env.late) > 0.3 * k);
     if (!s.want) leave(v, key, q, s);
     else if (!s.asked && (s.has !== s.want || stale)) want.push({ d: s.d + (s.has ? 30 : 0), v, key, q, s });
   }
@@ -416,6 +432,9 @@ export function update(dt, eye) {
   if (!send) return;
   const t = performance.now();
   built = 0;
+  seen.copy(eye);
+  rolls.update(dt);
+  for (const h of [...held]) if ((h.t -= dt) <= 0) (held.splice(held.indexOf(h), 1), h.f());
   firmUp();
   thought += dt;
   if ((minded += dt) > 0.7 || still) ((minded = 0), mind(eye));
@@ -436,7 +455,7 @@ export function update(dt, eye) {
   stats.ms = performance.now() - t - built;
   stats.most = Math.max(stats.most, stats.ms);
 }
-export const busy = () => left > 0 || waiting.size > 0 || going.size > 0;
+export const busy = () => left > 0 || waiting.size > 0 || going.size > 0 || held.length > 0;
 export function tally() {
   stats.squares = stats.tris = stats.solids = 0;
   for (const v of surveys.values()) {

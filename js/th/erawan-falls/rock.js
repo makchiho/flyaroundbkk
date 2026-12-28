@@ -53,6 +53,13 @@ const FORM = {
     );
   },
 };
+// a wall of more than thirty metres: buttresses, broken by shelves on which things grow, and all of it hung with lime
+FORM.wall = (q, x, t) => {
+  const y = t * q.drop, big = 7.5 * (noise(x * 0.075 + 3, y * 0.022) - 0.5) + 2.2 * (noise(x * 0.24, y * 0.12) - 0.5); // prettier-ignore
+  const row = 11, a = y + 5 * noise(x * 0.09, 7), k = a / row - floor(a / row), shelf = 1.9 * (1 - k) ** 1.6 * noise(x * 0.13 + floor(a / row) * 9, 2); // prettier-ignore
+  return (1 - t) * q.drop * 0.2 + big + shelf + max(1.15 * wax(x, y - 0.3, 6.5, 6.2, 1.7), 0.8 * wax(x + 40, y, 2.9, 2.7, 1.8));
+};
+const dense = (g, q) => q.dense?.[g.level] ?? 1; // a wall as broad as Thi Lo Su's takes fewer corners to the metre: [far, near, close]
 /** the shape of a step: lip(x) its height over the pool, wet(x) 0..1 is there water, face(x, y) how far out the rock stands */
 export function shape(q) {
   const seed = q.at[0] * 0.31 + q.at[1] * 0.17,
@@ -61,8 +68,8 @@ export function shape(q) {
     side = (x) => max(0, abs(x) / q.w - 0.42), // over the ends of the lip the rock rises into the bank
     top = q.drop + (q.fed === 'pool' ? -0.05 : 0.12),
     // the wall of the seventh step has three heads
-    heads = (x) => (q.drop > 25 ? 3.4 * max(0, cos((x / q.w) * 2 * PI * 1.5)) ** 0.7 * (1 - wet(x)) : 0);
-  const lip = (x) => top + (1 - wet(x)) * (0.16 + 0.3 * noise(x * 0.8, seed) + min(1, q.drop / 8) * 0.8 * noise(x * 0.35, seed + 4)) + side(x) * (2 + q.drop * 0.25) * (0.6 + noise(x * 0.5, seed + 9)) + heads(x), // prettier-ignore
+    heads = (x) => ((q.heads ?? q.drop > 25) ? 3.4 * max(0, cos((x / q.w) * 2 * PI * 1.5)) ** 0.7 * (1 - wet(x)) : 0);
+  const lip = (x) => top + (1 - wet(x)) * (0.16 + 0.3 * noise(x * 0.8, seed) + min(1, q.drop / 8) * 0.8 * noise(x * 0.35, seed + 4)) + side(x) * (q.ends ?? 2 + q.drop * 0.25) * (0.6 + noise(x * 0.5, seed + 9)) + (q.ragged ?? 0) * (1 - wet(x)) * (noise(x * 0.085, seed + 6) - 0.35) + heads(x), // prettier-ignore
     line = (x) => (x / q.w) ** 2 * q.w * 0.16 + 0.5 * (noise(x * 0.3, seed + 2) - 0.5) - 0.6, // the lip bends round the pool
     face = (x, y) => line(x) + FORM[q.form](q, x + seed, max(0, min(1, y / lip(x))));
   return { lip, wet, line, face };
@@ -87,11 +94,16 @@ export function rock(g, q) {
       const d = ((v - F) / (1 - F)) ** 1.4 * BACK, lower = q.fed === 'pool' ? q.drop - 0.5 : q.drop - 0.1; // prettier-ignore
       const dry = (1 - wet(x)) * (1 - ease(0.5, 2.4, d));
       // where the brook comes over the land it lies a hand over the land beside the water, whose edge would look like torn paper, and goes under it where that is level
-      const back = q.fed !== 'pool' ? lower + 0.56 * (1 - wet(x)) - 0.9 * ease(5.9, 7.2, d) : min(h, lower);
+      const back =
+        q.ends < 0 && h < lower
+          ? h + 0.5 * d
+          : q.fed !== 'pool'
+            ? lower + 0.56 * (1 - wet(x)) - 0.9 * ease(5.9, 7.2, d)
+            : min(h, lower);
       return [x, wet(x) > 0.5 && d < 3 ? h - 0.02 * d : h * dry + (1 - dry) * back, face(x, h) - d - bend];
     },
-    Math.round(q.w * (g.fine ? 2.2 + tall * 1.9 : 1.1)),
-    Math.round(9 + min(56, q.drop * (g.fine ? 3.2 : 1.4))),
+    Math.round(q.w * (g.fine ? 2.2 + tall * 1.9 : 1.1) * dense(g, q)),
+    Math.round(9 + min(56, q.drop * (g.fine ? 3.2 : 1.4)) * dense(g, q)),
     {
       ao: (u, v) => (v < F ? 0.55 + 0.45 * (v / F) ** 0.7 : 1),
       U: (u, v) => [
@@ -135,7 +147,7 @@ export function falling(g, q) {
   const { lip, face } = shape(q);
   g.solid(false);
   q.veils.forEach(([a, b], i) => {
-    const x0 = (a - 0.5) * q.w, x1 = (b - 0.5) * q.w, wide = x1 - x0, n = g.fine ? max(6, Math.round(wide * 2.4) + 2) : 2, m = g.fine ? Math.round(8 + min(44, q.drop * 2.2)) : 5; // prettier-ignore
+    const x0 = (a - 0.5) * q.w, x1 = (b - 0.5) * q.w, wide = x1 - x0, n = g.fine ? max(6, Math.round(wide * 2.4 * dense(g, q)) + 2) : q.dense ? 3 : 2, m = g.fine ? Math.round(8 + min(44, q.drop * 2.2) * dense(g, q)) : q.dense ? 9 : 5; // prettier-ignore
     const top = q.drop + (q.fed === 'pool' ? 0.02 : 0.2),
       spare = min(0.7, 0.12 + q.drop * 0.05); // room at both sides, in which the edge wanders
     // rows of points from the lip down: the water never goes back under a ledge, it falls past it
@@ -152,7 +164,7 @@ export function falling(g, q) {
                 ...(g.fine
                   ? [face(x - 0.22, h), face(x + 0.22, h), face(x, max(0, h - 0.24)), face(x, min(lip(x), h + 0.24))]
                   : []),
-              ) + 0.11,
+              ) + (g.close || !q.dense ? 0.11 : g.fine ? 0.4 : 1.5), // few corners: the rock between them must not look through
             fly = over ? over[2] + (q.form === 'step' ? 0.02 : 0.1 / (1 + j * 0.25)) : -9;
           // where a ledge stands in its way it bursts, and is white for a while below that
           hits[j].push(max(over ? 0.72 * hits[j - 1][k] : 0, over ? ease(0.05, 0.5, own - fly) : 0));
@@ -164,7 +176,10 @@ export function falling(g, q) {
     const full = q.drop > 12 ? 0.86 : q.form === 'domes' ? 0.78 : 0.92;
     for (const layer of g.fine && q.drop > 1.6 ? [0, 1] : [0]) {
       // a second skin of loose drops a little before the first
-      g.ink('marble', 0xe6f1ee, { q: layer ? 0.2 : 0, seed: (i * 0.37 + layer * 0.5) % 1 });
+      g.ink('marble', 0xe6f1ee, {
+        q: layer ? 0.2 : 0,
+        seed: q.seeds ? min(0.99, q.seeds[i] + layer * 0.2) : (i * 0.37 + layer * 0.5) % 1,
+      });
       grid(g, n, m, (k, j) => {
         const p = rows[m - j][k], t = 1 - j / m, x = p[0], edge = min(x - x0, x1 - x), burst = hits[m - j][k]; // prettier-ignore
         return [[x + layer * (k / n - 0.5) * wide * 0.14 * t, p[1], p[2] + layer * (0.1 + 0.3 * t + 0.25 * burst)], [0, 0.35, 0.93], x, p[1], full, [(top - p[1]) * 0.1, edge, burst, q.drop]]; // prettier-ignore
@@ -172,7 +187,7 @@ export function falling(g, q) {
     }
     // where it strikes: foam that boils up and drifts away over the pool
     if (g.fine) {
-      const W = wide + 2.4 + q.drop * 0.08, N = max(6, Math.round(W * 1.6)), D = min(4.6, 1.5 + q.drop * 0.22), M = 6; // prettier-ignore
+      const W = wide + 2.4 + q.drop * 0.08, N = max(6, Math.round(W * 1.6 * dense(g, q))), D = min(4.6, 1.5 + q.drop * 0.22), M = 6; // prettier-ignore
       g.ink('marble', 0xf4f8f6, { q: 0.35, seed: (i * 0.41) % 1 });
       grid(g, N, M, (k, j) => {
         const x = (x0 + x1) / 2 + (k / N - 0.5) * W, t = 1 - j / M, foot = rows[m][max(0, min(n, Math.round(((x - x0 + spare) / (wide + 2 * spare)) * n)))][2]; // prettier-ignore

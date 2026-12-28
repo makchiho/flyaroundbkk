@@ -1,5 +1,7 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
+- **Every arrival has been seen again** (`eyes`, docs/thailand/arrivals.md): 40 more provinces have a first spot on a street with shops, six islands and beaches one on the sand (`FIRST`, `SPOTS` in js/play/hud/arrive.js). js/play/spot.js counts house fronts along the street and keeps to the street one was sent to; `node tools/dev/eyes/street.mjs` finds such streets for a town.
+- **Tests that open the page themselves (jump, arrive-late, landings, page) must be started without tools/dev/drive/hook-game.mjs**: with it they wait for ever.
 - **Shops of ordinary towns close by trade and hour** (`roadside`, js/shade/opening.js): uniform `uShops`, in the workers `opening()`. A place made by hand whose street is busy at night in an
   ordinary town: add its point and radius to `LIVELY` there. Nothing changes in Bangkok, Chiang Mai, Phuket's beaches and the other places on that list.
 - **Workers that ask for heights can hold much less** (`roadside`, js/land/height.js): `H.keep.far = false` leaves the sheet of the whole country (14 MB) away unless a tile is missing, `H.forget()` lets go of
@@ -203,3 +205,5 @@
 - **Rows of numbers that change every frame** (`animals`, `rows()` in js/th/animals/show.js): with one `InstancedInterleavedBuffer` a list instead of one `InstancedBufferAttribute` a name, the copying to the card fell from half of the part's time to almost nothing. Whoever writes three or more such attributes a frame can win the same.
 - **Animals that keep to one spot of a place** (`animals`, js/th/animals/sites.js): `S('dog', lon, lat, metres, { one: true, n: 2, spot: ['sand'] })`; first use Ko Lipe and Maya Bay.
 - **Corals on blocks that a place puts into the sea** (`animals`, js/th/animals/stones.js): `overgrow(P, [[x, y, z, turn, [a, b, c], shape], ...], { free: [[x, z, r]] })` with the shape from `block()` of js/th/granite.js; see js/th/similan/index.js.
+- **A second buffalo wallow** (`animals`, js/th/buffalo-wallow-suphan): beside a country road near Suphan Buri. `dig(P, pad)` of js/th/buffalo-wallow/index.js makes the mud of any hole that a pad with `poly` and `pool` digs.
+- **Bats asleep under the roof of a cave** (`animals`, js/th/animals/cave.js): `dorm(P, rock, line, way)` with `rock` from `karst()`; first in js/th/morakot.

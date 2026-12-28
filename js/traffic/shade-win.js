@@ -175,8 +175,8 @@ const BIG = `
         float f = fract((E.x - L.x) / W.z) * W.z, g = max(max(W.w - min(f, W.z - f), max(L.x - E.x, E.y - L.x)), max(W.x - y, y - W.y));
         g = max(g, .07 - door_);
         if (L.z > 0.) g = min(g, max(max(L.x - uT[1].x + .52 + Z.y * smoothstep(1., 3.1, y), E.x + .10 - L.x), max(max(W.x - .22, 1.18) - y, y - W.y)));
-        float leaf = abs(abs(L.x - (d1 < 0. ? D.x : D.z)) - (d1 < 0. ? D.y : D.w) * .5);
-        if (door_ < 0.) g = max(leaf - (d1 < 0. ? D.y : D.w) * .5 + .045, max(.74 - y, y - F.x + .10));
+        float hw_ = d1 < 0. ? D.y : D.w, u_ = abs(L.x - (d1 < 0. ? D.x : D.z)), wide_ = old ? 0. : hw_ * .84 * clamp(fract(vS.x) / .45, 0., 1.);
+        if (door_ < 0.) g = u_ < wide_ ? F.y - y : max(abs(u_ - (hw_ + wide_) * .5) - (hw_ - wide_) * .5 + .045, max(.74 - y, y - F.x + .10));
         float band = max(max(L.x - E.x - .06, E.y - .06 - L.x), max(W.x - .05 - y, y - W.y - .05));
         a = mix(a, old ? vec3(.36) : vec3(.008), max(old ? cov(g - .035, fw) : cov(band, fw), door_ < 0. ? 1. : 0.));
         pane = cov(g, fw);

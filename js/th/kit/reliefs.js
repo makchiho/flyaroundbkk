@@ -329,8 +329,8 @@ const LIST = {
       if (y > c && y < 2) {
         const f = (y - c) / hypot(r, 3.3 * sqrt(abs(x)) * w),
           on = ss(0, 0.006, f),
-          e = ss(0.003, 0.013, f); // soft as in `scallop`
-        h += (0.03 * e * (1 - y * 0.4) + 0.012 * (1 - abs(x) * 2) - h) * on;
+          e = ss(0.003, 0.013, f); // soft as in `scallop`; domed, for a keel in the middle of each made strips of flat faces all along a body
+        h += (0.03 * e * (1 - y * 0.4) + 0.011 * (1 - 4 * x * x) - h) * on;
         t += (0.4 + 0.25 * e - 0.15 * ss(0.6, 1.2, y) - t) * on;
         m += (1 - ss(0.006, 0.011, f) - m) * on;
       }
