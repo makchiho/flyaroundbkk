@@ -34,7 +34,8 @@ const { inst, emit, flush } = fleet;
 const parked = new Map();
 hooks.shift.push((dx, dz) => {
   for (const P of parked.values()) for (const v of P) ((v.x += dx), (v.z += dz));
-  at = null;
+  at = waking = parking = null;
+  if (tying) (sim.untie(), (tying = null), (loose = true));
   if (been) ((been.x += dx), (been.z += dz));
 });
 // Where the real kerb is known, keep to it: gives the sideways offset for a vehicle standing `gap` metres from the kerb,
@@ -46,13 +47,15 @@ function kerb(x, y, nx, ny, side, o, gap) {
   for (let d = 1; d < 9; d += 0.5) if (up(side * d)) return d > gap + 1.2 ? side * (d - gap) : null;
   return null;
 }
-function park(cell, small) {
+// a few streets at a time: a full square of them takes up to 10 ms
+function* park(cell, small) {
   const [ox, oy] = net.centre(cell),
     out = [];
   let s = cell.cx * 7919 + cell.cy * 104729;
   const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
   for (const L of small) {
     if (L.f & (4 | 8 | 128)) continue;
+    yield;
     const n = L.x.length,
       at = [ox + L.x[n >> 1] + O.x, oy + L.y[n >> 1] - O.z];
     const there = mixOf(...at);
@@ -169,9 +172,12 @@ hooks.stuff.push((key, { posts, boxes }) => {
 
 // ---- streets closed to traffic at certain hours ----
 // a street is closed when its whole length lies on the line: both ends and the middle
-const isShut = (e) => [0, e.X.length >> 1, e.X.length - 1].every((i) => closed.on(e.X[i] + O.x, e.Y[i] - O.z));
+const there = (e, i) => closed.on(e.X[i] + O.x, e.Y[i] - O.z),
+  isShut = (e) => !!(there(e, 0) && there(e, e.X.length - 1) && there(e, e.X.length >> 1));
 closed.onChange.push(() => {
   const changed = sim.close(isShut);
+  shuts = true;
+  parking = null;
   if (!changed) return;
   mouths.place();
   // nobody stays parked there, and in the morning they are back, each where it was
@@ -233,6 +239,7 @@ export function init() {
   hooks.drop.push((c) => {
     small.delete(c.key);
     parked.delete(c.key);
+    parking = null;
     stuff.delete(c.key);
     flow.drop(c.key);
     if (comes === c.key) coming = null;
@@ -267,42 +274,62 @@ let at = null,
   leapt = true; // the eye has come from somewhere else, not driven or flown here
 let loose = false, // streets have come or gone and are not tied together yet
   shutting = false, // they are, but it is not known yet which of them are closed
+  other = false, // and who drives where has to be settled anew
   coming = null, // the square that is being let in, bit by bit
   comes = '', // its key
-  other = false, // and who drives where has to be settled anew
+  tying = null, // the crossings, the same way
+  waking = null, // and the streets that wake up or go to sleep round the eye
+  parking = null, // and what is parked in one square
+  shuts = true, // there was a closed street about when that was last looked at
   been = null, // where the eye was a picture ago
   squares = 0,
   busy = false; // more of them may wait to be let in
 const looked = new THREE.Vector3(1e9, 0, 0);
-// ties the streets together; under way what is closed follows a picture later
-function knot(whole = true) {
-  if (loose || whole) {
-    loose = false;
-    shutting = true;
-    sim.relink();
-    if (!whole) return;
-  }
+// goes on with one of those four for as long as a picture may lend; true: it is done
+function some(work) {
+  const until = performance.now() + 1.2;
+  do if (work.next().done) return true;
+  while (performance.now() < until);
+  return false;
+}
+// Which streets are closed. Only where there is one within 2.5 km: no street is let in from further off
+function shutter(eye) {
   shutting = false;
   other = true;
-  if (sim.close(isShut) || closed.lines().length) mouths.place();
+  const now = closed.lines().some((l) => closed.off(l, eye.x + O.x, -eye.z - O.z) < 2500);
+  if (!now && !shuts) return;
+  shuts = now;
+  if (sim.close(isShut) || now) mouths.place();
 }
 function stream(eye, dens) {
   const high = alt();
   reach = high > 1100 ? 0 : Math.min(650, 430 + high * 0.5) * (Q.near < 2000 ? 0.7 : 1);
   if (!settled) return 0;
-  // Under way one thing at a time, a square of streets that comes or goes, the crossings that follow from it, or its parked cars: together
-  // they take as long as three pictures do. After a landing all at once, nobody sees it stand still then
+  // Under way one thing at a time, and each of them bit by bit: a square of streets that comes or goes, the crossings that follow from it, what is
+  // closed, its parked cars, who drives where. Together they take as long as three pictures do. After a landing all at once: nobody sees it
+  // stand still then
   const jump = !been || Math.hypot(been.x - eye.x, been.z - eye.z) > 60;
   (been ??= new THREE.Vector3()).copy(eye);
-  if (coming) {
-    const until = jump ? 1e15 : performance.now() + 2;
-    let done;
-    while (!(done = coming.next().done) && performance.now() < until);
-    if (done) coming = null;
-    if (!jump) return 0;
-  }
-  if (shutting && !jump) {
-    knot(false);
+  if (jump) {
+    if (coming) for (; !coming.next().done;);
+    if (coming || tying) loose = true;
+    if (waking) at = null;
+    if (tying) sim.untie();
+    coming = tying = waking = parking = null;
+  } else if (waking) {
+    if (some(waking)) waking = null;
+    return 0;
+  } else if (parking) {
+    if (some(parking)) parking = null;
+    return 0;
+  } else if (coming) {
+    if (some(coming)) coming = null;
+    return 0;
+  } else if (tying) {
+    if (some(tying)) ((tying = null), (shutting = true));
+    return 0;
+  } else if (shutting) {
+    shutter(eye);
     return 0;
   }
   let change = false;
@@ -334,22 +361,33 @@ function stream(eye, dens) {
       }
     }
   // once for all that came and went together
-  if (change || loose || shutting) {
-    knot(jump);
-    if (!jump) return 0;
+  if (jump) {
+    if (change || loose || shutting) {
+      sim.relink();
+      shutter(eye);
+    }
+    loose = false;
+  } else if (loose) {
+    loose = false;
+    tying = sim.relinking();
+    return 0;
   }
   // cars are parked along the kerbs, so those have to be there first
   if (!hero || hero.built !== false || !home())
     for (const k of net.edges.keys())
       if (!parked.has(k)) {
-        park(cells.get(k), unfold(small.get(k)));
+        parking = park(cells.get(k), unfold(small.get(k)));
         if (!jump) return 0;
+        for (; !parking.next().done;);
+        parking = null;
       }
   if (!other && at && Math.hypot(at.x - eye.x, at.z - eye.z, (at.y - eye.y) * 0.8) < 45) return 0;
   leapt = !at || Math.hypot(at.x - eye.x, at.z - eye.z) > 400;
   at = eye.clone();
   other = false;
-  return sim.focus(eye.x, -eye.z, reach, dens);
+  if (jump || leapt) return sim.focus(eye.x, -eye.z, reach, dens);
+  waking = sim.focusing(eye.x, -eye.z, reach, dens);
+  return 0;
 }
 // how far above the plan's level the asphalt lies: a few centimetres in the city, none in the measured district but for its humps
 export const tarmac = (x, y, h) => (h < 0.6 && hero?.built && inDistrict(x, y) ? hero.swell(x, y) + 0.004 : 0.042);

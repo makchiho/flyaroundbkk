@@ -94,7 +94,7 @@ async function boot() {
     const [x, y] = CITY.start.flight?.[0] || CITY.start.still?.at || [START[0], START[1]],
       to = CITY.start.flight?.[5]; // the way the flight looks
     E.Q.early = true; // all hands
-    E.fetchAhead(x, -y, to && [to[0] - x, y - to[1]]);
+    E.fetchAhead(x, -y, to && [to[0] - x, y - to[1]], true);
   });
   C = new Controls(E.camera, cv);
   C.there = () => E.stat.want === 0 && E.idle();
@@ -250,6 +250,12 @@ async function boot() {
     for (let i = 0; i < 3; i++) Tr.update(0.4, E.camera.position);
     C.ground();
     updateMods(0.001, E.camera.position);
+    // animals near by find their places and grow their bodies first, or they would be missing in the picture
+    for (const t = performance.now(); performance.now() - t < 6000 && mods.animals.pending?.();) {
+      E.stream(E.camera.position, C.t);
+      updateMods(0.001, E.camera.position);
+      await wait(10);
+    }
     const n = +(P.get('n') || 10);
     for (let i = 0; i < n; i++) E.frame(i ? 0 : 0.001, C.t, C.d);
     console.log('stat', JSON.stringify(E.stat));

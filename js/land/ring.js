@@ -3,7 +3,7 @@ import { WEST, SOUTH } from './height.js';
 import { O } from './frame.js';
 /**
  * Every square with side s (metres, counted from the corner of land tile 0, 0) that touches the ring from `from` to `to` metres round the eye
- * and may be seen, the nearest first. room(i, j, E, N): [lowest, highest] ground there, or null to leave it out. -> [distance, x, z, i, j]
+ * and may be seen, the nearest first. room(i, j, E, N): [lowest, highest, how far things reach out of the square (else 2)] there, or null to leave it out. -> [distance, x, z, i, j]
  */
 export function ring(eye, high, s, from, to, sees, room) {
   const list = [];
@@ -28,7 +28,8 @@ export function ring(eye, high, s, from, to, sees, room) {
       if (!sees(x - 2, -1e4, z - s - 2, x + s + 2, 1e4, z + 2)) continue;
       const y = room(i, j, E, N);
       if (!y) continue;
-      if (sees(x - 2, y[0], z - s - 2, x + s + 2, y[1], z + 2)) list.push([d, x, z, i, j]);
+      const o = y[2] ?? 2;
+      if (sees(x - o, y[0], z - s - o, x + s + o, y[1], z + o)) list.push([d, x, z, i, j]);
     }
   return list.sort((a, b) => a[0] - b[0]);
 }

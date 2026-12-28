@@ -3004,7 +3004,7 @@ body:has(#go):not(.play, .fly) #hint {
   transform: none;
   animation: go-on 1.4s ease-in-out infinite alternate;
 }
-/* four seconds and still not there: what is being done, in one small line under it; the words make room for that */
+/* what is being done, in one small line under it; the words make room for that */
 #go button {
   min-width: 48px; /* a thumb's width, also under a word of three letters */
   transition:
@@ -3023,7 +3023,7 @@ body:has(#go):not(.play, .fly) #hint {
   font-weight: 400;
   line-height: 20px;
   white-space: nowrap;
-  animation: go-says 0.6s both;
+  animation: go-says 0.15s both;
 }
 @keyframes go-says {
   from {

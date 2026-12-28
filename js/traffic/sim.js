@@ -6,6 +6,8 @@ import {
   at,
   wrap,
   link,
+  linking,
+  untie,
   forget,
   addCell,
   adding,
@@ -1251,11 +1253,21 @@ const clearWay = (w) => {
 // wake the streets within R of a point (metres east and north), put the rest to sleep; gives how many were woken
 let middle = null;
 export function focus(x, y, R, dens) {
+  const all = focusing(x, y, R, dens);
+  let q;
+  while (!(q = all.next()).done);
+  return q.value;
+}
+/** The same a few streets at a time. Whoever breaks off in between has to call focus(). Until the end those that wake stand still, far away */
+export function* focusing(x, y, R, dens) {
   middle = { x, y };
-  live = [];
-  let woke = 0;
-  for (const list of edges.values())
+  const next = [];
+  let woke = 0,
+    n = 0;
+  for (const [key, list] of edges)
     for (const e of list) {
+      if (!(++n & 127)) yield;
+      if (edges.get(key) !== list) break; // let go meanwhile
       const m = e.X.length >> 1,
         d = dist(e.X[m] - x, e.Y[m] - y) - e.len * 0.5,
         on = d < (e.on ? R + 90 : R);
@@ -1267,11 +1279,14 @@ export function focus(x, y, R, dens) {
           on ? fill(w, dens) : clearWay(w);
         }
         if (on) woke++;
+        n |= 127; // enough for one go
       }
       if (!on) continue;
-      live.push(...e.ways);
-      for (const w of e.ways) w.far = d > 200 ? 2 + (live.length & 1) : 0;
+      next.push(...e.ways);
+      for (const w of e.ways) w.far = d > 200 ? 2 + (next.length & 1) : 0;
     }
+  yield;
+  live = next.filter((w) => !w.dead);
   // cars come in from the streets beyond
   gates = live.filter((w) => w.len > 8 && !w.e.shut && !w.e.still && !w.from.in.some((q) => q.on && q.e !== w.e));
   return woke;
@@ -1413,9 +1428,24 @@ export const entering = adding;
 /** A street made by hand has no ways of the traffic, or few (js/th/chiang-khan): the lanes to it end a little before its line. While it is closed
  * those have a barrier as well (mouths.js) and nobody drives there: [street, its end] of each */
 export function loose() {
-  const all = [...edges.values()].flat(),
-    out = [];
+  const out = [];
+  let all = null;
   for (const c of closed.lines()) {
+    // (none of the streets about is anywhere near most of them)
+    let x0 = 1e9,
+      x1 = -1e9,
+      y0 = 1e9,
+      y1 = -1e9;
+    for (let i = 0; i < c.length; i += 2) {
+      x0 = Math.min(x0, c[i] - O.x - 30);
+      x1 = Math.max(x1, c[i] - O.x + 30);
+      y0 = Math.min(y0, c[i + 1] + O.z - 30);
+      y1 = Math.max(y1, c[i + 1] + O.z + 30);
+    }
+    const by = (e, i) => e.X[i] > x0 && e.X[i] < x1 && e.Y[i] > y0 && e.Y[i] < y1;
+    all = [];
+    for (const l of edges.values()) for (const e of l) if (by(e, 0) || by(e, e.X.length - 1)) all.push(e);
+    if (!all.length) continue;
     let long = 0;
     for (let i = 2; i < c.length; i += 2) long += dist(c[i] - c[i - 2], c[i + 1] - c[i - 1]);
     const near = (e, i) => closed.off(c, e.X[i] + O.x, e.Y[i] - O.z);
@@ -1432,10 +1462,15 @@ export function loose() {
 // A side street from which the only way on is the closed one is still as well: cars would drive through the barrier and be gone. So is
 // every street that comes in half-way along it, also where it goes on at the other side: there is a barrier on both, and people between them.
 function still() {
-  const all = [...edges.values()].flat(),
-    was = all.map((e) => !!e.still),
-    shut = all.filter((e) => e.shut);
-  for (const e of all) e.still = false;
+  const was = [],
+    shut = [];
+  for (const l of edges.values())
+    for (const e of l) {
+      if (e.still) was.push(e);
+      if (e.shut) shut.push(e);
+      e.still = false;
+    }
+  let now = 0;
   const within = (n) => new Set([...n.out, ...n.in].map((w) => w.e).filter((e) => e.shut)).size > 1;
   let ends = new Set([...shut.flatMap((e) => [e.a, e.b]), ...loose().map((q) => q[1])]);
   while (ends.size) {
@@ -1445,12 +1480,13 @@ function still() {
       if (open.size !== 1 && !within(n)) continue;
       for (const e of open) {
         e.still = true;
+        now++;
         next.add(e.a === n ? e.b : e.a);
       }
     }
     ends = next;
   }
-  return all.some((e, i) => !!e.still !== was[i]);
+  return now !== was.length || was.some((e) => !e.still);
 }
 /** test(e): is this street closed to traffic now (closed.js)? Who is in it dissolves, who was on the way there takes another.
  * Gives the streets that have changed, or null */
@@ -1487,4 +1523,6 @@ export function exit(k, apart = false) {
   if (!apart) link();
 }
 export const relink = link;
+export const relinking = linking;
+export { untie };
 export const point = (w, p, o) => at(w, p, o, [0, 0, 0, 0]);
