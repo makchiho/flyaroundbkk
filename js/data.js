@@ -23,6 +23,18 @@ export async function grab(url, how) {
     misses += stop.signal.aborted ? 2 : 1;
     if (misses > 2) far = '';
   }
+  if (how?.signal) return fetch(url, how);
+  // A question that gets no answer at all is asked once more: one lost square kept the loading screen up for 45 seconds. What has begun to come
+  // may take as long as it likes, for the line may be slow
+  const stop = new AbortController(),
+    late = setTimeout(() => stop.abort(), 8000);
+  try {
+    return await fetch(url, { ...how, signal: stop.signal });
+  } catch (e) {
+    if (!stop.signal.aborted) throw e;
+  } finally {
+    clearTimeout(late);
+  }
   return fetch(url, how);
 }
 // What does not come, or cannot be unpacked because memory is short for a moment (a telephone), is asked for again, twice.
