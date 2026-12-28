@@ -1,7 +1,7 @@
 // What lies over the world and stops it for a while: the map of the country, the menu, the camera. One at a time.
 import { back as lost } from '../../again.js';
 import { play } from '../index.js';
-import { START } from '../spot.js';
+import { START, LANE } from '../spot.js';
 import { hold, grab, release, onHand, hands } from '../input.js';
 import { toScene, toCountry, geo } from '../../land/frame.js';
 import { FAMOUS } from './thailand.js';
@@ -11,8 +11,8 @@ import { photo } from './photo.js';
 import { start, meanwhile } from './start.js';
 import { want, covered } from './squares.js';
 import { way, stop } from './way.js';
-import { ready, near as gather, load, bare } from '../solid.js';
-import { waiting, unmade, runJobs } from '../../hooks.js';
+import { ready, hurry, load, bare } from '../solid.js';
+import { waiting, unmade, runJobs, awaited } from '../../hooks.js';
 import { land } from '../../land/index.js';
 import { cover } from '../../clouds.js';
 import { desk } from './desk.js';
@@ -171,6 +171,7 @@ export function panels({ me, S, ctx, hud }) {
       over: how.over,
       spot,
       stood: how.stood,
+      soon: how.soon, // set down as soon as the ground carries
       look: how.look, // the paint of the vehicle, if it is one with a story
     };
     if (!play.enter(mode, { ...at, ride: how.ride || kept.garage.at(-1) })) play.enter('foot', at);
@@ -282,9 +283,6 @@ export function panels({ me, S, ctx, hud }) {
   // ground was built. The word stays lit meanwhile
   let chosen = null,
     first = true; // nobody has come down yet
-  // At Siam, where the first flight goes, the nearest lane lies in the shade under the skytrain. Chosen by hand instead: open sky, the sun of
-  // the afternoon on the houses ahead and a free road, past the last side street that keeps the traffic waiting: 250 m to the first corner. East, north, heading
-  const LANE = [505.2, -170, 0.148];
   const away = (mode) => async () => {
     if (chosen) return void (chosen = mode); // changed their mind on the way
     // on foot in one movement, down behind the player (js/play/descent.js); into a seat there is no such way, so that is done in a blink
@@ -309,7 +307,7 @@ export function panels({ me, S, ctx, hud }) {
         ctx.mods.bird.leave();
       }
       const [x, z] = toScene(...above);
-      if (start) return void jump(E1, N1, { mode, yaw: START[2], roam: false, found: true });
+      if (start) return void jump(E1, N1, { mode, yaw: START[2], roam: false, found: true, soon: true });
       return void jump(E1, N1, { mode, yaw: q?.d < 400 ? q.dir : undefined, roam: true, found: true, over: { x, z } });
     }
     chosen = mode;
@@ -325,21 +323,30 @@ export function panels({ me, S, ctx, hud }) {
     const round = [E1 - 130, N1 - 130, E1 + 130, N1 + 130, 1.15],
       drawn = () => (want(...round), covered(...round) || !kept.set.mini);
     let spent = 0,
+      firm = 0, // milliseconds since the road carries and all one could drive into is there
       then = t0;
+    const mine = { x: 0, z: 0 }; // what is to stand there is built before everything else, as on foot
     // eight seconds of a running picture, and never more than twelve by the clock
     while (spent < 8000 && performance.now() - t0 < 12000 && toScene(E1, N1).join() === O0) {
       const [x, z] = toScene(E1, N1),
         now = performance.now();
       spent += Math.min(now - then, 250); // a machine that stands still has not been waited for
+      const map = drawn() || spent > 1500,
+        stands = ready(x, z, 34) && (ctx.mods?.places?.stands?.(x, z) ?? true);
+      if (stands) firm += now - then;
       then = now;
-      const map = drawn() || spent > 3000;
-      if (map && ready(x, z, 30) && !waiting({ x, z }, 60) && (ctx.mods?.places?.stands?.(x, z) ?? true)) break;
+      // What still waits for its turn somewhere in the city does not say where: over Bangkok there is always something. A second for it, no more
+      if (map && stands && (firm > 1000 || !waiting({ x, z }, 60))) break;
       // in the air only what is right below is made firm: this street has to be asked for
-      gather(x, z);
-      runJobs(8, { x, z });
-      await new Promise((r) => setTimeout(r, 60));
-      if (me.out || open || body.contains('fly')) return void (chosen = null); // they have gone elsewhere
+      awaited.at = Object.assign(mine, { x, z });
+      hurry(x, z, 34, awaited.most / 2);
+      await new Promise((r) => setTimeout(r, 30));
+      if (me.out || open || body.contains('fly')) {
+        if (awaited.at === mine) awaited.at = null;
+        return void (chosen = null); // they have gone elsewhere
+      }
     }
+    if (awaited.at === mine) awaited.at = null;
     mode = chosen;
     chosen = null;
     // a blink and one stands there: the flight down would go through whatever is above the street, here a station of the skytrain

@@ -167,3 +167,40 @@ saved, and the third ten seconds have fewer pictures than before.
 **Corrected:** I wrote that a laptop does not hear the tap on Walk for 6 to 9 seconds. That was the tool: Playwright's click() waits for the page before it presses. Pressed as a
 finger does it, the page hears it within 0.01 to 0.24 s. The wait itself is real, it only lies after the tap. When Walk or Drive is tapped as soon as the first
 picture is there, seconds from the tap to the first step: laptop on foot 12.5 to 16.3, by car 20 to 24, phone on foot 3.6 to 4.5. This change does not alter that.
+
+## From the tap to the first metre
+
+Tapped as soon as the first picture is there, packed page, nothing drawn by the card, `minute.cjs --step --ten` (and `--drive`), before and after in turns. Seconds from the tap
+to the first step or metre:
+
+| | before | after |
+| --- | --- | --- |
+| laptop, on foot | 19.0 19.5 19.6 | **4.6 3.6 4.0** |
+| laptop, by car | 28.2 25.6 31.1 | **9.0 9.3 9.5** (aim 8) |
+| phone, on foot | 3.8 3.4 3.8 | **2.1 2.0 2.1** |
+| phone, by car (one run) | 10.2 | **3.5** |
+| slow phone, on foot (one run) | 12.7 | **2.7** |
+
+The first picture comes no later. What the seconds were, laptop by car, one run with marks, from the tap on (it came 1.3 s after the first picture):
+
+| s | what | needed for the first metre? |
+| --- | --- | --- |
+| 0 - 9 | the game is set up. All its files are there after 1 to 2 s; the rest is waiting: a timer of 30 ms took 4.2 s, one `await` 3.2 s | the interface and the car, a second of work |
+| 9 - 21.5 | the loop in panels.js, until its limit. It waited for "no work left anywhere in the city", and the ground there was made firm and cleared again in turns | ground and solid things within 34 m |
+| 21.5 - 23 | a blink of dark, the car | yes |
+
+On foot the same setting up took 9 to 15 s, and coming down 3 to 10 s: for ground 50 m round, trees, poles and the last of Siam's blocks near by.
+
+The cuts, one commit each. Laptop on foot, two runs each: before 15.3 18.1, with the first 10.5 9.7, with the second 5.1 5.5, with all 3.7 5.7.
+
+1. js/main.js: where long pictures follow upon each other the browser lets timers, files and answers of workers wait. After a picture of more than 40 ms they have their turn first.
+2. js/play/index.js, on foot over Siam: down one second after the ground carries 30 m round, whatever trees, poles or blocks are still missing. Jumps to other places wait as before.
+3. js/play/hud/panels.js, js/play/solid.js, by car: a second for work elsewhere, no more; what has been made firm for somebody about to come down is not cleared. 17 -> 12 s.
+4. js/play/hud/start.js: ground and street there are made from the tap on, by car too, while the game is still being set up.
+
+**What it costs.** One comes down into a street that is still filling in: at the first step the laptop has about 70 % of its triangles on foot (2.4 of 3.4 million), by car 3.0 of 4.2, and the
+rest within 13 to 20 s. By the clock that is as early as before. And it does all this while one walks: 57 to 71 pictures in the first ten seconds on foot instead of 129 to 147, by
+car 79 to 112 instead of 97 to 131. The gain of the chapter above is used up by it on a laptop. A phone has as many as before.
+
+Pictures (left before, right after, a minute after the first step): eyes-landing.jpg. With everything drawn this machine takes the tap two minutes late, when nearly all stands. So they show that one arrives
+rightly, not how bare the street is at the first step; for that there are only the numbers above.
