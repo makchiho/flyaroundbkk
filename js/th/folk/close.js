@@ -149,7 +149,8 @@ void main() {
 `;
 
 export class Close {
-  constructor({ big = 4, small = 22 } = {}) {
+  constructor({ big = 4, small = 22, keep = 90 } = {}) {
+    this.keep = keep; // sewn bodies kept for the next who look the same
     const places = [];
     let v = 0,
       i = 0;
@@ -284,7 +285,7 @@ export class Close {
         detail: PLACE[kind].detail,
         d: d + (kind === 'big' ? 3 : 0),
       });
-      if (this.shapes.size > 90) {
+      if (this.shapes.size > this.keep) {
         // forgets the one that has not been worn for longest
         let old = null;
         for (const [k, q] of this.shapes) if (q.state === 'here' && (!old || q.used < old[1].used)) old = [k, q];

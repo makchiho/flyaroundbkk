@@ -12,18 +12,35 @@ const { sin, cos, atan2, hypot, abs, min, max, PI } = Math,
   // seconds to come and to go
   COME = { startle: 0.12, laugh: 0.3, wave: 0.35 },
   // these know by themselves how to sit
-  SEATED = new Set(['sit', 'eat', 'chess', 'give', 'mend', 'weave', 'squat']),
+  SEATED = new Set([
+    'sit',
+    'eat',
+    'chess',
+    'give',
+    'mend',
+    'weave',
+    'squat',
+    'doze',
+    'knead',
+    'recline',
+    'rub',
+    'salo',
+    'sueng',
+    'taphon',
+  ]),
   SMILE = { glad: 0.55, laugh: 0.9, shy: 0.35, plain: 0.3, cross: -0.35, shout: 0.2 };
 
 export class Stir {
-  constructor(p, look, tall) {
+  /** bones: the resting body of somebody whose lengths are not told by the look (model.js) */
+  constructor(p, look, tall, bones = null) {
     this.p = p;
     this.body = { ...(look.sex === 'f' ? WOMAN : MAN), ...look.body };
-    this.poser = new Poser(rest(this.body), tall);
+    this.poser = new Poser(bones ?? rest(this.body), tall);
     this.tall = tall;
     this.fem = look.sex === 'f' ? 1 : 0;
     this.old = this.body.old ?? 0;
     this.on = new Map(); // act -> { k, t }
+    this.lap = bones ? 0.035 : look.legs?.skirt ? 0.04 : 0.012 + 0.03 * (this.body.belly ?? 0); // how thick the cloth over the thighs lies, for hands that rest there
     this.P = fresh();
     this.head = [0, 0]; // turned to the left, down
     this.eye = [0, 0];
@@ -67,7 +84,7 @@ export class Stir {
     const run = clamp((p.speed - 2.3) / 0.8),
       stride = strideOf(pace, size, p.seed);
     p.stride = stride;
-    const w = { t: t + beat * 100, seed: beat, go: p.go, run, phase: p.steps, stride: stride / size, own: p.seed, fem: this.fem, old: this.old, aim: p.point, seat: p.seat ? p.seat / size : 0 }; // prettier-ignore
+    const w = { t: t + beat * 100, seed: beat, go: p.go, run, phase: p.steps, stride: stride / size, own: p.seed, fem: this.fem, old: this.old, aim: p.point, rate: p.rate, seat: p.seat ? p.seat / size : 0, lap: this.lap }; // prettier-ignore
     gait(P, w);
     for (const [a, s] of this.on) {
       // what is soon over comes again and again where it is all they are there for: taking pictures, pointing

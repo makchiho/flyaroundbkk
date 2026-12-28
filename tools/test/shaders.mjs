@@ -370,6 +370,14 @@ async function drive({ city, country, brief, skins, mains }) {
       await hero.look(hero.OUTFITS[0].look); // the player's own body is made only when somebody lands
       for (const f of everyone) f.goods.get('umbrella');
       new (await import('/js/th/folk/close.js')).Close(); // else only when somebody happens to pass close by
+      // the painted crowd close up: 'lite' counts as a phone, which never fetches the finest figures
+      const crowd = (await import('/js/mod/people.js')).painted;
+      for (let k = 0; k < 500 && !crowd.by?.figures[0].ready; k++) {
+        crowd.by?.call(0);
+        await wait(20);
+      }
+      await crowd.by.figures[0].near(true);
+      for (let k = 0; k < 500 && crowd.by.figures[0].fine !== 'here'; k++) (tick(0.05), await wait(20));
       const { lamps } = await import('/js/th/folk/lamps.js');
       lamps.begin();
       lamps.at(at.x, 0, at.z, () => 0);

@@ -18,7 +18,10 @@ import { held } from './hold.js';
 const { sin, cos, hypot, floor, PI, min, max } = Math,
   COME = 42, // metres at which they are there
   GO = 55,
-  SQUARE = 70; // one scene at most in each square of this size
+  SQUARE = 70, // one scene at most in each square of this size,
+  LOTS = 3, // and in open country, where nobody else is about, up to so many,
+  ALONG = [0, 1.5, -1.5, 3, -3, 4.5, -4.5, 6.5, -6.5, 9, -9], // metres to either side in search of room
+  APART = 24; // that far from each other
 const roller = (...n) => {
   let k = 0;
   return () => dice(n[0] | 0, ...n.slice(1), k++);
@@ -39,7 +42,14 @@ const M4 = {
 };
 
 // what one does not walk through: half the length, half the width, height
-const FIRM = { cart: [0.64, 0.32, 0.95], table: [0.3, 0.3, 0.74], moped: [0.2, 0.85, 1] };
+const FIRM = {
+  cart: [0.64, 0.32, 0.95],
+  table: [0.3, 0.3, 0.74],
+  moped: [0.2, 0.85, 1],
+  stove: [0.2, 0.2, 0.5],
+  daybed: [0.98, 0.5, 0.42],
+};
+const FIELD = new Set(['plant', 'reap', 'shovel']); // in the mud of the rice, in the salt pans: barefoot
 export class Company {
   constructor(world) {
     this.w = world;
@@ -101,6 +111,7 @@ export class Company {
     // dress: like another role; wear: changes to it, as redress() of cast.js takes them
     let looks = o.row ?? dressFor(r, o.dress ?? role, kind, o.act?.startsWith?.('mat ') ? (n % 2 ? ACT.chat : ACT.clasp) : null); // at dinner nobody looks at a phone
     if (o.indoors && role !== 'monk') looks = modest(looks);
+    if (FIELD.has(o.act)) looks = redress(looks, { foot: 'bare' });
     if (o.wear) looks = redress(looks, o.wear);
     if (o.hat) looks = redress(looks, { hat: o.hat === 'hardhat' ? 'cap' : o.hat });
     row.set(looks, 12);
@@ -114,7 +125,7 @@ export class Company {
       p = new Person(q.id, row, 0, who, [x, y, z]);
     if (o.hat) who.hat = o.hat;
     if (o.name) who.name = [o.name.th ?? o.name[0], o.name.en ?? o.name[1]];
-    Object.assign(p, { a: null, place: [x, y, z], home: q.yaw, yaw: q.yaw, base: q.act, lines: o.lines ?? null, asks: o.ask ?? null, goods: o.goods ?? null, same: o.same, star: o.star, under: o.dry, seat: o.sit ?? 0, mute: o.mute, indoors: !!o.indoors }); // prettier-ignore
+    Object.assign(p, { a: null, place: [x, y, z], home: q.yaw, yaw: q.yaw, base: q.act, lines: o.lines ?? null, asks: o.ask ?? null, goods: o.goods ?? null, same: o.same, rate: o.rate, star: o.star, under: o.dry, seat: o.sit ?? 0, mute: o.mute, indoors: !!o.indoors }); // prettier-ignore
     p.steps = p.seed;
     q.p = p;
     this.w.minds.guests.set(q.id, p);
@@ -154,15 +165,22 @@ export class Company {
       at = (x, z) => [E + x * c + z * n, N - x * n + z * c],
       s = make(roller(text(key), seed), { half: half ?? undefined, run: [this.free(at, -1, y), this.free(at, 1, y)] }),
       g = { name, E, N, y, yaw, s, at, ids: [], key, t: 0 };
+    // where it is open and people are few they are seen from further away
+    const far = s.field || (this.w.open?.(E, N) ?? false);
     s.people.forEach((p, i) => {
       const [e, nn] = at(p.x, p.z),
         id = `${key}/${i}`;
       // up: they sit that much higher than the ground, on something that stands there
-      this.put({ ...p, id, E: e, N: nn, y: p.up ? (y ?? this.w.height(...toScene(e, nn))) + p.up : y, yaw: yaw + p.yaw });
+      this.put({ ...p, far, id, E: e, N: nn, y: p.up ? (y ?? this.w.height(...toScene(e, nn))) + p.up : y, yaw: yaw + p.yaw });
       this.puts.get(id).home = [e, nn];
       g.ids.push(id);
     });
     this.groups.set(key, g);
+    // passers-by leave room round those who give and pray
+    if (s.apart) {
+      const [x, z] = toScene(E, N);
+      this.w.skirt?.('folk ' + key, [{ x, z, r: s.apart }]);
+    }
     // the height is asked once, or a cart would climb on the block it is itself, and the bowls hover over their table
     const firm = s.things.filter((q) => FIRM[q.name]);
     for (const q of s.things) {
@@ -194,6 +212,7 @@ export class Company {
     if (!g) return;
     for (const id of g.ids) this.puts.get(id)?.api.remove();
     this.w.block?.(key, null);
+    if (g.s.apart) this.w.skirt?.('folk ' + key, []);
     this.groups.delete(key);
   }
   // which scenes the country itself has round here
@@ -207,50 +226,86 @@ export class Company {
     let done = 0;
     for (let i = a - 1; i <= a + 1; i++)
       for (let j = b - 1; j <= b + 1; j++) {
-        const key = `@${i},${j}`;
-        seen.add(key);
-        const r = roller(i, j, 77);
-        let q = this.squares.get(key);
-        if (!q) {
-          if (done) continue; // one square a time
-          done++;
-          const place = this.place(i, j, r);
-          if (place === undefined) continue; // the ground has not arrived
-          this.squares.set(key, (q = { place, name: null }));
+        const taken = [];
+        for (let lot = 0; lot < LOTS; lot++) {
+          const key = `@${i},${j}` + (lot ? ';' + lot : ''),
+            cell = [i + lot * 1e6, j];
+          seen.add(key);
+          let q = this.squares.get(key);
+          if (!q) {
+            if (done) break; // one a time
+            done++;
+            const place = this.place(i, j, roller(cell[0], j, 77), taken);
+            if (place === undefined) break; // the ground has not arrived
+            this.squares.set(key, (q = { place, name: null, i, j }));
+          }
+          if (!q.place) {
+            if (lot) continue;
+            break;
+          }
+          const others = taken.map((o) => o.want);
+          taken.push(q);
+          const not = new Set([...(q.not ?? []), ...others]);
+          // nobody walks a round for alms inside a hall; the hall itself may arrive later than they
+          const next = () => {
+            const s = sceneOf(q.place.spot, now, cell, day, not),
+              here = toScene(q.place.E, q.place.N);
+            // monks do not sit down or stop in the middle of a crowd
+            if (s === 'alms' && this.w.crowded?.(...here)) return null;
+            return s === 'alms' && this.w.roofed?.(...here) ? 'blessing' : s;
+          };
+          let at = q.place,
+            want = next();
+          // what has no room there never has: then the next that would like to come
+          while (want && want !== q.name) {
+            const size = SCENES[want](roller(1));
+            if ((!size.field || q.place.spot.at === 'field') && (at = this.room(q.place, size, want === 'blessing'))) break;
+            (q.not ??= new Set()).add(want);
+            not.add(want);
+            if (want === 'blessing') not.add('alms'); // it came in their place
+            want = next();
+          }
+          q.want = want;
+          if (!lot && want && !(this.w.open?.(q.place.E, q.place.N) ?? false)) lot = LOTS; // among houses and streets the first is enough
+          if (want === q.name) continue;
+          // never in front of somebody's eyes
+          if (q.name && want !== 'blessing' && hypot(q.place.E - E, q.place.N - N) < 30) continue;
+          this.drop(key);
+          q.name = want;
+          if (!want) continue;
+          this.scene(want, { ...at, seed: day, key });
         }
-        if (!q.place) continue;
-        let want = sceneOf(q.place.spot, now, [i, j], day);
-        // nobody walks a round for alms inside a hall; the hall itself may arrive later than they
-        if (want === 'alms' && this.w.roofed?.(...toScene(q.place.E, q.place.N))) want = 'blessing';
-        if (want === q.name) continue;
-        // never in front of somebody's eyes
-        if (q.name && want !== 'blessing' && hypot(q.place.E - E, q.place.N - N) < 30) continue;
-        // monks do not sit down or stop in the middle of a crowd
-        if ((want === 'blessing' || want === 'alms') && this.w.crowded?.(...toScene(q.place.E, q.place.N))) want = null;
-        if (want === q.name) continue;
-        this.drop(key);
-        q.name = want;
-        if (!want) continue;
-        const size = SCENES[want](roller(1));
-        if ((size.field && q.place.spot.at !== 'field') || !this.fits(q.place, size)) continue;
-        this.scene(want, { ...q.place, seed: day, key });
       }
     for (const [key, q] of this.squares)
-      if (!seen.has(key) && hypot((+key.slice(1).split(',')[0] + 0.5) * SQUARE - E, (+key.split(',')[1] + 0.5) * SQUARE - N) > SQUARE * 2.4) {
+      if (!seen.has(key) && hypot((q.i + 0.5) * SQUARE - E, (q.j + 0.5) * SQUARE - N) > SQUARE * 2.4) {
         if (q.name) this.drop(key);
         this.squares.delete(key);
       } // prettier-ignore
   }
   /** a good place in a square: beside the street, facing it; undefined: not known yet, null: none */
-  place(i, j, r) {
+  place(i, j, r, taken = []) {
     for (let k = 0; k < 6; k++) {
       const [x, z] = toScene((i + 0.1 + 0.8 * r()) * SQUARE, (j + 0.1 + 0.8 * r()) * SQUARE),
         q = this.w.site(x, z, r());
       if (q === undefined) return undefined;
       if (!q) continue;
       const [E, N] = toCountry(q.x, q.z);
+      if (taken.some((o) => hypot(o.place.E - E, o.place.N - N) < APART)) continue;
       return { E, N, y: null, yaw: q.yaw, half: q.spot.half ?? null, spot: q.spot };
     }
+    return null;
+  }
+  /** the same place, or where there is room a few steps along the kerb: between columns, parked things and steps; null: nowhere */
+  room(place, size, roof = false) {
+    for (const back of [0, 0.7])
+      for (const d of ALONG) {
+        const [x, z] = toScene(place.E, place.N),
+          c = cos(place.yaw),
+          s = sin(place.yaw),
+          [E, N] = toCountry(x + d * c + back * s, z + d * s - back * c),
+          q = d || back ? { ...place, E, N } : place;
+        if (this.fits(q, size) && (!roof || !this.w.roofed || this.w.roofed(...toScene(q.E, q.N)))) return q;
+      }
     return null;
   }
   fits(place, { wide, deep }) {
@@ -286,8 +341,8 @@ export class Company {
     this.stopped = stop.length;
     for (const q of this.puts.values()) {
       const d = hypot(q.E - E, q.N - N);
-      if (!q.p && d < COME && minds.guests.size < 40) this.come(q);
-      else if (q.p && d > GO) this.leave(q);
+      if (!q.p && d < COME * (q.o.far ? 2.2 : 1) && minds.guests.size < 40) this.come(q);
+      else if (q.p && d > GO * (q.o.far ? 2.2 : 1)) this.leave(q);
       const { p } = q;
       if (q.way) this.walk(q, dt);
       else if (q.o.play !== undefined && p && !p.with) {
@@ -308,6 +363,7 @@ export class Company {
       if (q.o.course) this.follow(q, p, t, dt);
       const [x, z] = toScene(q.E, q.N);
       p.place = [x, q.y ?? this.w.height(x, z, p.place[1]), z];
+      p.told = q.y !== null && !q.way; // a shop's floor, a platform: whoever put them there knows it better than the ground does
     }
   }
   // who has a course goes where it says for this moment, so that all players see the same; whoever was held up hurries after it

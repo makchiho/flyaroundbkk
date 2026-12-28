@@ -277,7 +277,17 @@ export const ACTS = {
   },
   sit(P, k, t, w) {
     seat(P, k, on(w, 0.45), w.seat && w.seat < 0.2 ? { ahead: 0.44, apart: 0.16, lean: -0.12, knee: 0.18 } : {});
-    for (const s of ['L', 'R']) hand(P, s, k * 0.9, [0.15, -0.44, 0.24], [-0.25, -0.35, 0.9], [-0.1, -0.95, -0.2], 'easy', 0.35);
+    for (const s of ['L', 'R'])
+      hand(
+        P,
+        s,
+        k * 0.9,
+        [0.15, -0.415 + (w.lap ?? 0) + 0.45 * max(0, 0.45 - (w.seat || 0.45)), 0.24],
+        [-0.25, -0.12, 0.96],
+        [-0.1, -0.98, -0.12],
+        'open',
+        0.35,
+      );
     (void t, w);
   },
   eat(P, k, t, w) {
@@ -440,9 +450,10 @@ export const ACTS = {
     to(P, 'head', k, 0.25, null, null);
     (void t, w);
   },
+  // rate: strokes a second, for who plays to a song
   drum(P, k, t, w) {
     // a long drum hung in front, both hands on the skin
-    const b = t * 2 * PI * 1.9,
+    const b = t * 2 * PI * (w.rate ?? 1.9),
       l = max(0, sin(b)) ** 2,
       r = max(0, sin(b + PI + 0.7 * sin(b / 4))) ** 2;
     hand(P, 'L', k, [0.17, -0.27 + 0.09 * l, 0.27], [-0.35, -0.2, 0.85], [-0.1, -0.95, 0], 'open', 0.5);
@@ -451,7 +462,6 @@ export const ACTS = {
     plus(P, 'hip', k, 0.02 * sin(b / 2), -0.02 * abs(sin(b / 2)), 0);
     plus(P, 'head', k, 0.06 * sin(b), 0, 0);
     face(P, k, 0.75, 0.2);
-    void w;
   },
   dance(P, k, t, w) {
     // slow hands with the fingers bent back, knees soft, the weight from one leg to the other: everybody in the row does the same
@@ -472,8 +482,8 @@ export const ACTS = {
     face(P, k, 0.45, 0, 0.15, 0);
     void w;
   },
-  strum(P, k, t) {
-    const s = sin(t * 2 * PI * 2.1);
+  strum(P, k, t, w) {
+    const s = sin(t * 2 * PI * (w.rate ?? 2.1));
     hand(P, 'L', k, [0.36, -0.12 + 0.02 * slow(t * 0.9), 0.24], [-0.35, 0.6, 0.5], [-0.3, 0.4, -0.8], 'stick', 0.35);
     hand(P, 'R', k, [0.07, -0.3 + 0.045 * s, 0.24], [-0.75, -0.4, 0.3], [0, 0, -1], 'pinch', 0.6);
     plus(P, 'chest', k, 0.05, 0.03 * sin(t * PI * 1.05), 0);
@@ -535,6 +545,100 @@ export const ACTS = {
     for (const s of ['L', 'R']) to(P, 'foot' + s, k, s === 'L' ? 0.1 : -0.1, 0.05, 0.02, -0.5, 0.35);
     hand(P, 'R', k, [0.13, 0.22, -0.1], [-0.9, 0.2, 0], [0, 0, 1], 'easy', 0.95);
     face(P, k, 0.2, 0, 0, 0.95);
+  },
+  doze(P, k, t, w) {
+    // on the back in a hammock (shapes.js): hips lowest, one hand on the belly, one behind the head
+    const a = 0.012 * sin(t * 1.3 + w.seed * 9);
+    to(P, 'hip', k, 0, 0.55, -0.08);
+    to(P, 'pel', k, -0.95, 0, 0);
+    to(P, 'chest', k, -0.2 + a, 0, null);
+    to(P, 'footL', k, 0.09, 0.8, 0.72, 0.95, 0.2);
+    to(P, 'footR', k, -0.07, 0.83, 0.73, 0.95, 0.15);
+    to(P, 'knee', k, 0.1, 0.1);
+    hand(P, 'L', k, [0.02, -0.33, 0.16 + a], [-0.9, -0.2, 0.1], [0, 0, -1], 'easy', 0.5);
+    hand(P, 'R', k, [0.12, 0.2, -0.08], [-0.9, 0.2, 0], [0, 0, 1], 'easy', 0.95);
+    to(P, 'head', k, 0.35, 0.25, 0.1);
+    face(P, k, 0.1, 0.05, 0, 1);
+  },
+  recline(P, k, t, w) {
+    // back in a deck chair (45 degrees), heels on a stool 0.4 m high, 0.85 m in front of the seat: the feet are being rubbed
+    const a = 0.01 * sin(t * 1.2 + w.seed * 9);
+    to(P, 'hip', k, 0, on(w, 0.5) + 0.01, -0.1);
+    to(P, 'pel', k, -0.8, 0, 0);
+    to(P, 'chest', k, -0.06 + a, 0, null);
+    to(P, 'footL', k, 0.1, 0.475, 0.8, 0.95, 0.15);
+    to(P, 'footR', k, -0.1, 0.475, 0.8, 0.95, 0.15);
+    to(P, 'knee', k, 0.08, 0.08);
+    hand(P, 'L', k, [0.06, -0.36, 0.17 + a], [-0.9, -0.25, 0.15], [0, -0.2, -1], 'easy', 0.45);
+    hand(P, 'R', k, [0.1, -0.31, 0.17 + a], [-0.9, -0.2, 0.15], [0, -0.2, -1], 'easy', 0.45);
+    to(P, 'head', k, 0.38, 0.12 * slow(t * 0.12 + w.seed * 5), 0.04);
+    face(P, k, 0.25, 0, 0, 0.55 + 0.4 * ss(-0.2, 0.3, slow(t * 0.1 + w.seed * 7)));
+  },
+  rub(P, k, t, w) {
+    // on a low stool before somebody's feet: both thumbs up and down one sole, then the other
+    const a = t * 2.1 + w.seed * 5,
+      side = 0.09 * clamp(slow(t * 0.16 + w.seed * 3) * 4, -1, 1);
+    seat(P, k, on(w, 0.36), { apart: 0.33, ahead: 0.2, lean: 0.4, knee: 0.75 });
+    for (const s of ['L', 'R']) {
+      const m = s === 'L' ? 1 : -1;
+      hand(
+        P,
+        s,
+        k,
+        [0.055 + m * side, -0.2 + 0.03 * sin(a + (m > 0 ? 0 : PI)), 0.47],
+        [-0.35, 0.35, 0.86],
+        [-0.9, 0, 0.3],
+        'cup',
+        0.35,
+      );
+    }
+    plus(P, 'chest', k, 0.02 * sin(a), 0, 0);
+    to(P, 'head', k, 0.35, side, 0);
+  },
+  // three who play on a mat. The instruments hang in the space of the chest (hold.js), so the hands stay on them however one sways
+  salo(P, k, t) {
+    // a coconut fiddle stands before the left knee: the left hand on its neck, the right one draws the bow across
+    const b = sin(t * 2.6) * 0.8 + sin(t * 5.2 + 0.6) * 0.2;
+    tailor(P, k);
+    hand(P, 'L', k, [0.1, -0.1 + 0.035 * slow(t * 0.8), 0.27], [-0.8, 0.25, 0.5], [-0.3, 0, -0.95], 'stick', 0.35);
+    hand(P, 'R', k, [0.2 + 0.12 * b, -0.37, 0.3], [-0.45, -0.25, 0.85], [-0.6, -0.75, 0], 'pinch', 0.4);
+    plus(P, 'chest', k, 0.03, 0.03 * b, 0.02 * b);
+    to(P, 'head', k, 0.22, 0.12, 0.08 * slow(t * 0.5));
+  },
+  sueng(P, k, t) {
+    const s = sin(t * TAU * 2.1);
+    tailor(P, k);
+    hand(P, 'L', k, [0.36, -0.2, 0.255 + 0.006 * slow(t * 0.9)], [-0.3, 0.85, 0.2], [-0.2, 0.2, -0.95], 'stick', 0.35);
+    hand(P, 'R', k, [0.07, -0.3 + 0.03 * s, 0.24], [-0.75, -0.4, 0.3], [0, 0, -1], 'pinch', 0.6);
+    plus(P, 'chest', k, 0.03, 0.02 * sin(t * PI * 1.05), 0);
+    to(P, 'head', k, 0.25, 0.1 * slow(t * 0.4), 0.1);
+  },
+  taphon(P, k, t) {
+    // a barrel drum lies across the lap, a skin at either end
+    const b = t * TAU * 1.05,
+      l = max(0, sin(b)) ** 2,
+      r = max(0, sin(2 * b + PI)) ** 2;
+    tailor(P, k);
+    hand(P, 'L', k, [0.268 + 0.07 * l, -0.33, 0.15], [-0.2, -0.1, 0.95], [-1, 0, -0.15], 'open', 0.5);
+    hand(P, 'R', k, [0.268 + 0.07 * r, -0.33, 0.15], [-0.2, -0.1, 0.95], [-1, 0, -0.15], 'open', 0.5);
+    plus(P, 'chest', k, 0.02, 0, 0.02 * sin(b));
+    to(P, 'head', k, 0.12 + 0.05 * sin(b), 0.2 * slow(t * 0.3), 0);
+    face(P, k, 0.45);
+  },
+  angle(P, k, t, w) {
+    // a long rod in both hands, eyes on the line; now and then it is lifted a little
+    const u = 0.05 * ss(0.6, 0.95, slow(t * 0.35 + w.seed * 6));
+    hand(P, 'R', k, [0.1, -0.3 + u, 0.24], [-0.5, 0.1, 0.8], [-0.75, -0.2, -0.3], 'stick', 0.4);
+    hand(P, 'L', k, [0.06, -0.2 + u * 1.6, 0.4], [-0.5, 0.2, 0.8], [-0.7, -0.2, -0.3], 'stick', 0.3);
+    to(P, 'head', k, 0.08, 0.1 * slow(t * 0.2), 0);
+  },
+  knead(P, k, t, w) {
+    // thumbs into the sole of a foot, one after the other
+    seat(P, k, on(w, 0.36), { ahead: 0.34, apart: 0.2, knee: 0.3, lean: 0.3 });
+    const a = sin(t * 3.1);
+    hand(P, 'L', k, [0.07, -0.22 + 0.025 * a, 0.45], [-0.35, 0.2, 0.9], [-0.7, -0.4, 0], 'cup', 0.4);
+    hand(P, 'R', k, [0.07, -0.22 - 0.025 * a, 0.45], [-0.35, 0.2, 0.9], [-0.7, -0.4, 0], 'cup', 0.4);
+    to(P, 'head', k, 0.32, 0.06 * slow(t * 0.3), 0);
   },
   kick(P, k, t) {
     // takraw: the ball comes down on the inside of the foot
@@ -630,9 +734,11 @@ export const PROP = {
   bowl: ['almsbowl', 'L'], give: ['rice', 'L'], eat: ['noodles', 'L', 'sticks', 'R'], drink: ['cup', 'R'], cook: ['wok', 'L'], // the ladle: company.js
  
   chop: ['cleaver', 'R'], halt: ['paddle', 'R'], sweep: ['broom', 'R'], mend: ['net', 'L', 'needle', 'R'], plant: ['seedlings', 'L'], reap: ['bunch', 'L', 'sickle', 'R'],
-  drum: ['longdrum', ''], strum: ['guitar', ''], hammer: ['hammer', 'R'], shovel: ['shovel', 'R'],
+  drum: ['longdrum', ''], strum: ['guitar', ''], angle: ['rod', 'R'], salo: ['salo', 'chest', 'bow', 'R'], sueng: ['sueng', 'chest'], taphon: ['taphon', 'chest'], hammer: ['hammer', 'R'], shovel: ['shovel', 'R'],
 }; // prettier-ignore
 /** acts that hold both feet in place: nobody walks while doing them */
 export const FIXED = new Set(
-  'give lap pray sit steer eat mend weave plant reap chess hammer shovel squat lie kick taichi dance cook chop'.split(' '),
+  'give lap pray sit steer eat mend weave knead recline rub salo sueng taphon angle plant reap chess hammer shovel squat lie doze kick taichi dance cook chop'.split(
+    ' ',
+  ),
 );

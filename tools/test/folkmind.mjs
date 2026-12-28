@@ -218,4 +218,60 @@ test('whoever sits high stays on the seat, whoever stands is on the floor', () =
   assert.ok(all.some((p) => p.mode === 3) && all.some((p) => p.mode === 2));
   for (const p of all) assert.equal(p.y, p.mode === 3 ? 0.5 : 0);
 });
+test('a floor one stands on, half a millimetre above the feet, does not push anybody out of the shop', () => {
+  const w = town(30, 7, 1);
+  w.push = (x, z, r, y, h, out) => ((out[0] = y < 0.0005 && y + h > -0.3 ? 1 : 0), (out[1] = out[2] = 0), out);
+  const M = new Minds(w, 40);
+  run(M, w, 3);
+  assert.ok([...M].length > 5);
+  for (const p of M) assert.ok(Math.hypot(...p.off) < 0.3, `${p.id} was pushed ${p.off}`);
+});
+test('whoever is talked to stays, however few pictures a second the machine makes', () => {
+  // the clock runs on while a step is capped at 0.1 s (js/play): 1, 3 and 8 pictures a second
+  // `own`: the rounds go by a clock of their own, a third faster than the capped steps, as that of the traffic does while it catches up
+  for (const [fps, own] of [[1], [3], [8], [60], [3, true]]) {
+    const w = town(40, 7, 0),
+      M = new Minds(w, 40);
+    let wall = 0;
+    if (own) w.clock = () => w.t;
+    run(M, w, 2);
+    const p = [...M].sort((a, b) => a.d - b.d)[0];
+    p.with = true;
+    M.step(1 / 30, (w.t += 1 / 30));
+    const [x, z] = [p.x, p.z];
+    let far = 0;
+    for (let t = 0; t < 90; t += 1 / fps) {
+      wall += 1 / fps;
+      w.t += own ? 0.133 : 1 / fps;
+      M.step(Math.min(0.1, 1 / fps), own ? wall : w.t);
+      far = Math.max(far, Math.hypot(p.x - x, p.z - z));
+    }
+    assert.ok(far < 1.6, `${far.toFixed(1)} m away at ${fps} pictures a second`);
+    p.with = false;
+    const lag = p.lag;
+    run(M, w, 5);
+    assert.ok(p.lag < lag, 'and hurries after the round when it is over');
+  }
+});
+test('those awake go round a spot that is to be left alone', () => {
+  const w = town(40, 9, 0),
+    M = new Minds(w, 40);
+  w.me.on = '';
+  const spot = [4, 3, 2.3];
+  w.skirted = () => spot;
+  let inside = 0,
+    all = 0,
+    would = 0;
+  run(M, w, 40, null, () => {
+    if (w.t < 4) return;
+    for (const p of M) {
+      const [x, , z] = w.round(p.a, p.i, -p.lag);
+      all++;
+      if (Math.hypot(x - spot[0], z - spot[1]) < 1.6) would++;
+      if (Math.hypot(p.x - spot[0], p.z - spot[1]) < 1.6) inside++;
+    }
+  });
+  assert.ok(would > 200, 'their rounds lead through it: ' + would);
+  assert.ok(inside < would * 0.12, `${inside} of ${would} went through`);
+});
 console.log(n, 'groups of checks passed');

@@ -16,14 +16,15 @@ float unveiled(vec3 P) {
   float L = length(l) + 1e-4, t = dot(q, l) / L, r = abs(q.x * l.y - q.y * l.x) / L;
   return uVeil.w < .01 || abs(P.y + 1.2 - uEye.y) > 2. ? 1. : mix(1., smoothstep(.75, 1.2, length(q)), uVeil.w) * (1. - uVeil.w * (1. - smoothstep(L - .9, L - .5, t)) * smoothstep(-.9, -.5, t) * (1. - smoothstep(.86, 1., r / mix(1.04, .5, clamp(t / 2.6, 0., 1.)))));
 }
-uniform float uClock, uCrowd, uRain, uSunny;
+uniform float uClock, uCrowd, uRain, uSunny, uHour;
 #define TAU 6.2831853
 float h1(float p) { p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float bits(float v, float lo, float n) { return mod(floor(v / lo + .001), n); }
 const float TURN = .28;  // walkers go round in a narrow loop, half a pace wide
 float gH, gS, gGo, gPh, gYaw, gAct;  // size, stride (for a body of 1.70 m), share of the walk, step, heading, what the arms do
 bool gUmb, gSit;
-float gPose;  // for people led by another module: 0 walks, 1 runs, 2 cycles, 3 sits on the ground, 4 aerobics, 5 tai chi, 6 pedals a boat, 7 sits on a bench; 8 kneels, also in the crowd (js/th/folk/temple.js)
+float gSnap;  // how far the phone is raised for a picture
+float gPose;  // for people led by another module: 0 walks, 1 runs, 2 cycles, 3 sits on the ground (3.25: both legs drawn in), 4 aerobics, 5 tai chi, 6 pedals a boat, 7 sits on a bench, 8 kneels, also in the crowd (js/th/folk/temple.js), 9 bent over seedlings or stalks, 10 digs
 ${
   WIN
     ? SLIM_STROLL
@@ -33,8 +34,8 @@ ${
   float L = max(length(d.xz), .01), v = iB.w;
   gH = .55 + .65 * bits(iF.w, 1., 256.) / 255.;
   gYaw = iB.w;
-  gPose = m > 1.5 ? iC.w : 0.;
-  gSit = m > 2.5 && m < 3.5 || gPose > 5.5 && gPose < 7.5;
+  gPose = m > 3.5 || m > 1.5 && iC.w < 999. ? iC.w : 0.;  // from 1000 on it is the hours for a picture
+  gSit = m > 2.5 && m < 3.5 && gPose < 2.5 || gPose > 5.5 && gPose < 7.5;
   gGo = 0.;
   gPh = 0.;
   gS = 1.3;
@@ -81,7 +82,9 @@ ${
   float z = iD.z;
   bool open = m < 2.5 && gPose < .5 || m > 3.5 && gPose < .5 && iC.y < .01;  // hands free and nothing overhead
   gUmb = open && (uRain > .12 && bits(z, 262144., 2.) > .5 || uSunny > .5 && bits(z, 1048576., 2.) > .5);
-  gAct = gUmb ? 5. : bits(z, 64., 16.);
+  // between their hours (tenths of an hour, from * 1000 + to: never under 1000, those numbers are poses) some of them take a picture: the phone goes up and comes down again
+  gSnap = !gUmb && m > 1.5 && m < 3.5 && iC.w > 999. && uHour * 10. >= floor(iC.w / 1000.) && uHour * 10. < mod(iC.w, 1000.) ? smoothstep(-.15, .25, sin(uClock * .21 + iC.x * 60.) * .6 + sin(uClock * .483 + iC.x * 138. + 1.7) * .4) : 0.;
+  gAct = gUmb ? 5. : gSnap > 0. ? 0. : bits(z, 64., 16.);
   return P;
 }
 `
@@ -173,7 +176,7 @@ void pose() {
     } else if (gPose < 3.5) {
       pel = vec3(-.12, .10 - .9, 0.);
       gTilt = vec3(0.);
-      bool up = one < .5;
+      bool up = one < .5 || gPose > 3.1;
       fr = up ? vec3(.36, .08, 0.) : vec3(.74, .09, 1.1);
       fl = up ? vec3(.43, .08, 0.) : one < .8 ? vec3(.72, .09, 1.15) : vec3(.42, .08, 0.);
       gChest = vec3((up ? .30 : -.20) + .04 * slow(t * .3 + sd * 9.), 0., .10 * slow(t * .27 + sd * 7.));
@@ -197,6 +200,14 @@ void pose() {
       float c = -(t * 4. * step(.3, h1(sd * 3.)) + sd * 9.);
       fr = vec3(.50 + .08 * cos(c), .24 + .07 * sin(c), -.15);
       fl = vec3(.50 - .08 * cos(c), .24 - .07 * sin(c), -.15);
+    } else if (gPose > 8.5) {
+      float u = .5 + .5 * sin(t * (gPose < 9.5 ? 1.9 : 2.4) + sd * 40.), lean = gPose < 9.5 ? .98 + .14 * u : .28 + .42 * u;  // the back goes down with the hands
+      pel = vec3(-.2 * lean, -.05 - .07 * lean, 0.);
+      fr = vec3(.14, .08, 0.); fl = vec3(-.10, .08, 0.);
+      wide = .08;
+      gTilt = vec3(0.);
+      gChest = vec3(lean, 0., .10 * (u - .5));
+      gHead = vec2(gHead.x * .2, .12);
     } else if (gPose > 7.5) {
       // on the knees, sitting on the heels, the soles behind
       pel = vec3(-.12, .33 - .9, 0.);
@@ -258,6 +269,11 @@ void reach(float side, out vec4 q, out vec2 r) {
   r = vec2(0.);
   q.x += still * (-.05 + .10 * (own - .5) + .03 * slow(t * .5 + own * 40.));
   q.w += old * .3;
+  if (gPose > 8.5) {
+    float u = .5 + .5 * sin(t * (gPose < 9.5 ? 1.9 : 2.4) + sd * 40.);
+    q = gPose < 9.5 ? vec4(.98 + .22 * u * s, .10, .22, .30 + .25 * u) : vec4(s > 0. ? .55 + .35 * u : .95 + .3 * u, .14, .5, s > 0. ? 1.0 : .55);
+    return;
+  }
   if (gPose > .5 && gPose < 5.5) {
     float b = t * 6.8 + h1(sd * 7.) * .35, act = mod(floor(b / 25.13), 3.), x = sin(b), hop = abs(cos(b));
     if (gPose < 1.5) q = vec4(-.12 + .62 * a, .15, .36, 1.55 + .22 * a);
@@ -271,7 +287,11 @@ void reach(float side, out vec4 q, out vec2 r) {
     }
     if (gPose < 2.5 || gPose > 3.5 || gAct < .5) return;
   }
-  if (gAct < .5) return;
+  if (gAct < .5) {
+    q = mix(q, vec4(1.22, .10, .42, 1.12), gSnap);
+    r = mix(r, vec2(1.2, -.2), gSnap);
+    return;
+  }
   float sway = .10 * a * k;
   if (gAct < 1.5) { if (s > 0.) q = vec4(.31, .07, .43, 1.65), r = vec2(1.43, .45); else if (h1(sd * 61.) < .4) q = vec4(.31, .32, .58, 1.73), r = vec2(1.38, .2); }
   else if (gAct < 2.5) { if (s > 0.) q = vec4(1.5, .13, .30, 2.51), r = vec2(-.13, -.34); }
@@ -571,7 +591,7 @@ uniform float uFine;
 vec3 bump(vec3 N, float h) {
   vec3 x = dFdx(vE), y = dFdy(vE), a = cross(y, N), b = cross(N, x);
   float k = dot(x, a);
-  return normalize(abs(k) * N - sign(k) * (dFdx(h) * a + dFdy(h) * b));
+  return normalize(abs(k) * N - sign(k) * (dFdx(h) * a + dFdy(h) * b) + N * 1e-9);
 }
 float line(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0., 1.)); }
 float ink(float d, float w) { return smoothstep(w, -w, d); }  // inside where d < 0
@@ -668,7 +688,8 @@ void main() {
         if (key > 1.5 && key < 2.5 && vK.w > 6.5 && vK.w < 7.5) q.x = q.x * .9 - q.y * .55;  // a robe is drawn up to the left shoulder
         float much = textureLod(tNoise, q * .45 + sd * vec2(7.1, 3.3), 4.5).g, A = 36. * q.x + 2.2 * sin(q.y * 7. + sd * 40.) + 1.4 * sin(q.y * 13. - q.x * 9. + sd * 17.);
         float h = (.5 + .5 * sin(A)) * smoothstep(.30, .65, much), h2 = (.5 + .5 * sin(A * 1.7 + 3. * sin(q.y * 9. + 2. * much * 6.) + 2.)) * smoothstep(.62, .35, much);
-        float s = pow(.5 + .5 * sin(vL.y * 105. + 2.4 * sin(q.x * 27. + sd * 30.) + sd * 9.), 2.) * min(vO.y, 1.);
+        float s = .5 + .5 * sin(vL.y * 105. + 2.4 * sin(q.x * 27. + sd * 30.) + sd * 9.);
+        s *= s * min(vO.y, 1.);  // no pow(): a sine a hair below -1 would make a black speck of it
         N = bump(N, (h * .0065 + h2 * .0035 + s * .0036) * fine * (gear ? .35 : 1.));
         ao *= 1. - fine * (gear ? .1 : .3) * (.6 * (1. - h) * smoothstep(.3, .6, much) + .6 * min(vO.y, 1.) * (1. - s));
         c *= .94 + .12 * ns(u * 23.).a;
@@ -807,9 +828,9 @@ void main() {
   if (sheen > 0.) col += on * (c + .006) * uSkyCol * .55 * smoothstep(.2, .9, N.y) * ao;
   // nap of the cloth: a little light at the edges
   col += soft * c * (uSkyCol + uGndCol * .5) * .55 * pow(1. - max(dot(N, V), 0.), 3.) * ao;
-  // shop fronts after dark, or the lamps of a hall
+  // shop fronts after dark, where there are any (uHere.x: how much of the night is lamplight here), or the lamps of a hall
   float up = .5 + .5 * N.y;
-  col += c * uNight * vec3(1., .78, .52) * .16 * ao * (1. - li);
+  col += c * uNight * uHere.x * vec3(1., .78, .52) * .16 * ao * (1. - li);
   if (li > 0.) col += c * li * ao * ((uNight * .62 + .16) * vec3(1., .95, .84) * mix(.42, 1.15, up) + (1. - uNight) * dot(uSkyCol + uGndCol, vec3(.33)) * mix(.55, 1., up));
   if (key > 7.5 && key < 8.5) {
     vec2 q = vL.zy * 40.;
