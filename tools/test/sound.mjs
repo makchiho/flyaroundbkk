@@ -21,6 +21,7 @@ import { madeOf, madeRoofs, outside, rainOn, roofsAt } from '../../js/sound/roof
 import { form, seedOf } from '../../js/th/houses/rules.js';
 import { hoots, talk, warned } from '../../js/sound/railmarket.js';
 import { Rota } from '../../js/sound/rota.js';
+import { Crash, READY, voice } from '../../js/sound/crash.js';
 import { Waking } from '../../js/sound/waking.js';
 import { engineOf } from '../../js/sound/underway.js';
 import { starts } from '../../js/sound/hall.js';
@@ -719,5 +720,38 @@ for (const fps of [60, 30, 144]) {
   frames.push([]);
   rota.tick(7);
   assert.equal(frames.at(-1).length, 8, 'after a pause everybody once');
+}
+// ---- what a car runs over ----
+{
+  const STUFF = ['plastic', 'wood', 'metal', 'glass', 'cloth', 'leaves', 'clay', 'water', 'something new'];
+  for (const event of ['knock', 'clatter'])
+    for (const stuff of STUFF) {
+      const at = (mass, speed) => voice(event, { stuff, mass, speed });
+      assert(BANK[at(8, 10).name], `${event} of ${stuff}: ${at(8, 10).name} can be played`);
+      assert(at(8, 20).gain > at(8, 5).gain && at(60, 10).gain > at(3, 10).gain, 'faster and heavier is louder');
+      assert(at(60, 10).pitch < at(3, 10).pitch, 'and heavier is deeper');
+      assert.equal(at(3, 0.05), null, 'who only leans on it makes no noise');
+      for (const v of [at(undefined, 9), at(NaN, 9), at(1e6, 1e6)]) assert(v.gain > 0 && v.gain <= 2.2 && v.pitch >= 0.5);
+    }
+  for (const name of READY) assert(BANK[name], name);
+  // through a market at 60 km/h: six things a frame for two seconds
+  for (const small of [false, true]) {
+    const heard = [],
+      c = new Crash((name, how) => heard.push({ name, ...how }), small);
+    let t = 0;
+    for (; t < 2; t += 1 / 60)
+      for (let i = 0; i < 6; i++) {
+        const before = heard.length;
+        if (c.hear('knock', { stuff: STUFF[((i * 5 + t * 60) % 8) | 0], x: i, y: 1, z: 2, mass: 40 / (i + 1), speed: 16 }, t))
+          heard[before].t = t;
+      }
+    const most = Math.max(...heard.map((q) => heard.filter((o) => o.t <= q.t && q.t - o.t < 0.29).length));
+    assert(most <= (small ? 4 : 7) && most > 2, `${most} at once`);
+    assert(new Set(heard.map((q) => q.name)).size > 4, 'one hears of what it is all made');
+    assert(
+      heard[0].t === 0 && c.hear('knock', { stuff: 'plastic', x: 0, y: 0, z: 0, mass: 3, speed: 9 }, t + 1),
+      'the first at once, and after a pause again',
+    );
+  }
 }
 console.log('sound: ok,', n, 'sounds');
