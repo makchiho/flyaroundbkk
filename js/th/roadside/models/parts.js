@@ -182,7 +182,7 @@ export function umbrella(f, x, z, h, r, a, b, { n = 8, foot = true, seed = 1, le
   f.ink(a, M.plastic).ball(0, h + 0.1, 0, 0.03, 0.045, 0.03, 6);
   return f.pop();
 } // prettier-ignore
-// naked bulbs on a wire from a to b, hanging in a bow; each lights the model
+// naked bulbs on a wire from a to b, hanging in a bow; each lights the model. s = 0: they are off
 export function bulbs(f, a, b, n, sag = 0.12, s = 0.5, col = 0xffc070) {
   const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
   f.ink(0x15171a, M.plastic).tube(
@@ -193,8 +193,8 @@ export function bulbs(f, a, b, n, sag = 0.12, s = 0.5, col = 0xffc070) {
   for (let i = 0; i < n; i++) {
     const [x, y, z] = at((i + 0.5) / n);
     f.ink(0x15171a, M.plastic).rod([x, y, z], [x, y - 0.05, z], 0.016, 0.02, 6);
-    f.ink(col, M.bulb).ball(x, y - 0.095, z, 0.034, 0.045, 0.034, 8);
-    f.lamp(x, y - 0.1, z, s);
+    f.ink(s ? col : 0xa39a86, s ? M.bulb : M.plastic).ball(x, y - 0.095, z, 0.034, 0.045, 0.034, 8);
+    if (s) f.lamp(x, y - 0.1, z, s);
   }
   return f;
 }

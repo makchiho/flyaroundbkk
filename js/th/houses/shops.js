@@ -222,6 +222,8 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
     y0 = Math.max(edge, FLOOR), // the lower end of the shutter
     upright = home || row === S0.WOODROW || u(30) < 0.25,
     rust = 120 + 135 * u(29);
+  // open or not: a shutter that has moved until the next time is seen to roll, by roll.js
+  if (fine && !home && row !== S0.WOODROW) m.ink(shutterInk(hs, jt), M.shutter, u(29) * 255, rust).roll((a + c) / 2, q + 0.09, (c - a) / 2, y0, top);
   if (edge < top - 0.02) {
     if (row === S0.WOODROW) {
       // boards that are lifted out one by one
