@@ -20,9 +20,6 @@ const begun = () => {
   const s = load();
   return !!s.at || Object.keys(s.done).length > 0;
 };
-// a slow machine: whoever has waited four seconds reads under the word what is being done for them
-const PATIENCE = 4000;
-let slow = 0;
 // Where the first walk over Siam begins is known when it is asked for: what is to stand there is built from that moment on, not only once the rest
 // of the game has come. (Whoever goes on foot takes this over, js/play/index.js)
 let ahead = null;
@@ -38,12 +35,12 @@ function prepare(b) {
 }
 function press(b) {
   prepare(b);
-  clearTimeout(slow);
   for (const o of box.querySelectorAll('button')) {
     o.classList.toggle('chosen', o === b);
     delete o.dataset.says;
   }
-  if (b) slow = setTimeout(() => (b.dataset.says = t('wait_' + b.dataset.go)), PATIENCE);
+  // in the very next picture they read under the word that it was heard, and what is being done for them
+  if (b) b.dataset.says = t('wait_' + b.dataset.go);
   far();
 }
 /** How far it is with what was pressed: the bar in the picture. The rest of the game comes in two parts, the interface and the stories */
