@@ -134,46 +134,52 @@ export function build(P) {
   });
 
   // ---- by the street: wall, gate posts, a pavilion for the flower sellers, a long one for resting ----
-  P.part('street wall', { near: far(P, 150), close: 14 }, (g) => {
-    const wall = (line) => precinct(P, g, line, { h: 1.35, t: 0.4, posts: 4.6, coping: 'round', cap: 'bud', ink: { age: 0.25 } });
-    wall([
-      [8.6, 60.6],
-      [38.2, 60.2],
-    ]);
-    wall([
-      [-40, 60.4],
-      [-5.2, 60.6],
-    ]);
-    wall([
-      [38.2, 60.2],
-      [38.2, 50.5],
-    ]);
-    for (const [x, k] of [
-      [-5.2, 1],
-      [8.6, 1],
-      [-8.6, 0.8],
-      [12, 0.8],
-    ])
-      g.at(x, 0, 60.6, 0, k, (g) => {
-        // prettier-ignore
-        g.ink('wash', undefined, { age: 0.2, glow: 0.9 }).courses(indented(1.5, 2, 0.14), waist(4.2, 0.2, { bands: [0.75] }));
-        g.at(0, 4.2, 0, 0, 1, (g) => relic(g, { steps: [[1.5, 0.25]], body: [1.2, 0.7], corners: 1, tiers: [2, 0.55, 0.42, 0.45], bell: [0.36, 0.45], spire: 1.9, parasol: 0.2, o: { age: 0.15 } })); // prettier-ignore
-      });
-    for (const s of [-1, 1]) g.at(1.7 + s * 5.4, 0, 57.6, 0, 1, (g) => (g.ink('wash', undefined, { age: 0.3 }).courses(square(1.6, 2.2), lotus(1, 0.16)), g.at(0, 1, -0.1, 0, 1, (g) => singha(g, 2.4, { o: { age: 0.25, glow: 0.8 } })))); // prettier-ignore
+  // in pieces: together they are as wide as the whole court, and all of it was fine for who stood near one of them
+  const wall = (g, line) =>
+    precinct(P, g, line, { h: 1.35, t: 0.4, posts: 4.6, coping: 'round', cap: 'bud', ink: { age: 0.25 } });
+  P.part('street wall, north', { near: far(P, 150), close: 14 }, (g) => {
+    wall(g, [[8.6, 60.6], [38.2, 60.2]]); // prettier-ignore
+    wall(g, [[38.2, 60.2], [38.2, 50.5]]); // prettier-ignore
   });
+  P.part('street wall, south', { near: far(P, 150), close: 14 }, (g) => wall(g, [[-40, 60.4], [-5.2, 60.6]])); // prettier-ignore
+  for (const [side, posts] of [
+    [
+      'south',
+      [
+        [-5.2, 1],
+        [-8.6, 0.8],
+      ],
+    ],
+    [
+      'north',
+      [
+        [8.6, 1],
+        [12, 0.8],
+      ],
+    ],
+  ])
+    // prettier-ignore
+    P.part('gate posts, ' + side, { near: far(P, 150), close: 14 }, (g) => {
+      for (const [x, k] of posts)
+        g.at(x, 0, 60.6, 0, k, (g) => {
+          g.ink('wash', undefined, { age: 0.2, glow: 0.9 }).courses(indented(1.5, 2, 0.14), waist(4.2, 0.2, { bands: [0.75] }));
+          g.at(0, 4.2, 0, 0, 1, (g) => relic(g, { steps: [[1.5, 0.25]], body: [1.2, 0.7], corners: 1, tiers: [2, 0.55, 0.42, 0.45], bell: [0.36, 0.45], spire: 1.9, parasol: 0.2, o: { age: 0.15 } })); // prettier-ignore
+        });
+      g.at(1.7 + (side === 'south' ? -5.4 : 5.4), 0, 57.6, 0, 1, (g) => (g.ink('wash', undefined, { age: 0.3 }).courses(square(1.6, 2.2), lotus(1, 0.16)), g.at(0, 1, -0.1, 0, 1, (g) => singha(g, 2.4, { o: { age: 0.25, glow: 0.8 } })))); // prettier-ignore
+    });
   P.part('name', { near: far(P, 200) }, (g) =>
     g.at(-14, 0, 60.9, 0, 1, (g) => {
       g.ink('wash', 0xf4ecdc, { age: 0.2, glow: 0.8 }).box(0, 0, -0.2, 8.6, 2.3, 0.4);
       P.sign(g.move(0, 0.55, 0.03), ['วัดพระสิงห์วรมหาวิหาร', 'WAT PHRA SINGH'], 7.6, 1.35, { back: 0x6a1a14, ink: 0xf0cc70, night: 0.5 }); // prettier-ignore
     }),
   );
-  P.part('pavilions', { near: far(P, 120), close: 5 }, (g) => {
+  {
     const plain = { style: 'lanna', floor: 0.35, wall: 2.7, steps: 0, columns: { r: 0.13, mat: 'teak', lotus: false }, floorMat: ['tiles', 0xb0a08a, { age: 0.3 }] }; // prettier-ignore
     const R = { laps: 1, front: 0, back: 0, chofa: null, board: 'teak', comb: 0, field: CLAY, gable: 'teak' };
-    g.at(18.3, 0, 33.7, 0, 1, (g) => (sala(g, { ...plain, w: 3.6, l: 13.2, bays: 5, roof: R }), g.move(0, 0.35, 0), [-4.6, -1.6, 1.6, 4.6].forEach((z) => g.at(1.1, 0, z, -90, 1, (g) => bench(g, 2, 'teak'))))); // prettier-ignore
-    g.at(9.9, 0, 54.6, 0, 1, (g) => (sala(g, { ...plain, w: 5, l: 8, bays: 3, roof: R }), g.move(0, 0.35, 0), [-2.4, 0.6].forEach((z, i) => g.at(-0.9, 0, z, -90, 1, (g) => stall(g, 1.9, { goods: 'flowers', cover: null, seed: i }))))); // prettier-ignore
-    g.at(-32.9, 0, -59.4, 0, 1, (g) => sala(g, { ...plain, w: 3.4, l: 6.4, bays: 2, roof: R }));
-  });
+    P.part('pavilion for resting', { near: far(P, 120), close: 5 }, (g) => g.at(18.3, 0, 33.7, 0, 1, (g) => (sala(g, { ...plain, w: 3.6, l: 13.2, bays: 5, roof: R }), g.move(0, 0.35, 0), [-4.6, -1.6, 1.6, 4.6].forEach((z) => g.at(1.1, 0, z, -90, 1, (g) => bench(g, 2, 'teak')))))); // prettier-ignore
+    P.part('pavilion of the flowers', { near: far(P, 120), close: 5 }, (g) => g.at(9.9, 0, 54.6, 0, 1, (g) => (sala(g, { ...plain, w: 5, l: 8, bays: 3, roof: R }), g.move(0, 0.35, 0), [-2.4, 0.6].forEach((z, i) => g.at(-0.9, 0, z, -90, 1, (g) => stall(g, 1.9, { goods: 'flowers', cover: null, seed: i })))))); // prettier-ignore
+    P.part('pavilion behind', { near: far(P, 120), close: 5 }, (g) => g.at(-32.9, 0, -59.4, 0, 1, (g) => sala(g, { ...plain, w: 3.4, l: 6.4, bays: 2, roof: R }))); // prettier-ignore
+  }
   P.part('hall of the reclining image', { near: far(P, 120), close: 8 }, (g) => {
     // the little hall of the reclining image, behind the chedi
     g.at(-1.7, 0, -99.6, 0, 1, (g) => {
