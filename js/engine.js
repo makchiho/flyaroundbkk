@@ -2038,7 +2038,7 @@ function clipBelow(cam, y) {
 }
 // Does nobody miss this in the river's mirror? Far roads on pillars, stools and small signs are thinner than a ripple, and what rises less
 // than about a degree stands behind the trees of the other bank. Blades of grass and lotus leaves lie level with the water
-const LEVEL = /^(lumphini (turf|lotus|lotus far|ripples|mats|ground|lane)|prop cool)$/; // (and the boxes of air conditioners on a wall)
+const LEVEL = /^(lumphini (turf|lotus|lotus far|ripples|mats|ground|lane))$/; // (and the boxes of air conditioners on a wall)
 // For an eye near the water: what only stands far off, behind the trees and houses of the other bank, or is thin as a wire. Left out one by one at
 // Lumphini's lake and by the river, day and night, none of it changed the picture: docs/thailand/fast/trees.md
 const BEHIND = /^(cell slab|road cables \d|transit far halls|aphiwat far|stadium)$/,
@@ -2127,6 +2127,10 @@ function drawMirror(focus, cut) {
       o.visible = false;
       hid.push(o);
     }
+  const short = []; // lists that hold what is too small for the river as well: only their first part (js/pack.js)
+  if (!pond)
+    for (const o of scene.children)
+      if (o.visible && o.few !== undefined) (short.push([o.geometry, o.geometry.instanceCount]), (o.geometry.instanceCount = o.few));
   posed(mcam, pond || true);
   mirrorTrees(true);
   RV.tRefl.value = null; // nothing may look at the picture while it is being drawn,
@@ -2137,6 +2141,7 @@ function drawMirror(focus, cut) {
   renderer.render(scene, mcam);
   mirrorTrees(false);
   hid.forEach((o) => (o.visible = true));
+  for (const [g, n] of short) g.instanceCount = n;
   RV.tRefl.value = mirror.texture;
   RV.uRefl.value = 1;
 }
