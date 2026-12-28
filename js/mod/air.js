@@ -218,7 +218,7 @@ function choose(eye) {
     birds.geometry.instanceCount = n;
     drawn = key;
   }
-  birds.visible = out.length > 0;
+  // (with none in it the mesh stays visible: so its program is made with the first picture, and not when a flock comes)
 }
 const clock = v(0),
   uPx = v(0.001),
