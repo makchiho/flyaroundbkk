@@ -21,7 +21,8 @@ export function* build(P) {
   const dice = () => (s = (Math.imul(s, 48271) >>> 0) % 2147483647) / 2147483647;
   for (let i = 0; i + 1 < TUNNEL.length; i++) {
     const [a, , b, r] = TUNNEL[i], [c, , d] = TUNNEL[i + 1], l = Math.hypot(c - a, d - b), u = (c - a) / l, v = (d - b) / l; // prettier-ignore
-    for (let t = 0; t < l; t += 0.95) {
+    // (in the page only the worker's answer counts: nothing to search for there)
+    for (let t = 0; t < l && !P.brief; t += P.small ? 1.9 : 0.95) {
       const o = (dice() < 0.5 ? -1 : 1) * (1.1 + (r - 1.4) * dice()), X = a + u * t - v * o, Z = b + v * t + u * o; // prettier-ignore
       let y = 0.6;
       while (y < 9 && rock.f(X, y, Z) < 0) y += 0.15;
