@@ -242,9 +242,14 @@ export function* build(P) {
   const rock = yield* karst(P, 'rock', { plan: ROCK, h: 96, seed: 81, lean: 0.05, shoulder: 0.6, round: 0.42, notch: 3, crags: 0.5, hollow: 1.2, foot: -5, tile: 112, cells: [14, 3.5, 1.75], near: 380, close: 40, trees: 8.5, tall: [6, 12], peaks: [[20, -290, 96, 110], [-82, -165, 84, 90], [68, -375, 72, 80], [-20, -215, 88, 80]] }); // prettier-ignore
   foam(P, 'surf', (x, z) => rock.f(x, 0, z), [-150, -445, 140, -95], { cell: 3, wide: 1.1 });
   // ---- lanes, piers ----
-  P.part('lanes', { near: 220 }, (g) => {
-    for (const [i, L] of LANES.entries()) walkway(g, L.map(([x, z]) => [x, DECK - (i % 5) * 0.011, z]), { w: i ? 1.9 : 2.5, rail: i > 18 ? 'steel' : 0, down: () => -2.8, piles: 3.6, thick: 0.18, age: 0.75, colour: 0xa7a194 }); // prettier-ignore
-  });
+  // by squares of the village: in one piece all of it would be there in its finest model wherever one stands on the planks
+  const cell = (x, z) => floor((x + 160) / 90) * 100 + floor((z + 340) / 90), cells = new Set(); // prettier-ignore
+  for (const L of LANES) L.slice(1).forEach(([x, z], i) => { const [a, b] = L[i], n = Math.ceil(hypot(x - a, z - b)); for (let k = 0; k <= n; k++) cells.add(cell(a + ((x - a) * k) / n, b + ((z - b) * k) / n)); }); // prettier-ignore
+  for (const c of cells)
+    P.part('lanes ' + c, { near: 220 }, (g) => {
+      const only = (x, z) => cell(x, z) === c;
+      for (const [i, L] of LANES.entries()) walkway(g, L.map(([x, z]) => [x, DECK - (i % 5) * 0.011, z]), { w: i ? 1.9 : 2.5, rail: i > 18 ? 'steel' : 0, down: () => -2.8, piles: 3.6, thick: 0.18, age: 0.75, colour: 0xa7a194, only }); // prettier-ignore
+    });
   P.part('piers', { near: 240 }, (g) => {
     walkway(g, [[77, DECK, -76.5], [142, DECK, -94]], { w: 5, down: () => -3.5, piles: 5, pile: 0.4 });
     walkway(g, [[141, DECK, -94], [146, 1.05, -95]], { w: 2.4, down: () => -3.5 });
