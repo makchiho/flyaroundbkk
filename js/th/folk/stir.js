@@ -158,6 +158,10 @@ export class Stir {
       });
       if (abs(this.lift[0]) + abs(this.lift[1]) > 0.006) lift = this.lift;
     }
+    if (p.inside && p.lean) {
+      P[AT.pel + 1] += p.lean;
+      P[AT.chest + 1] += p.lean;
+    }
     this.poser.set(P, p.x, this.high, p.z, p.yaw, lift);
     // what hangs loose lags behind, and the wind plays with it
     p.sway ??= [0, 0, 0, 0];
