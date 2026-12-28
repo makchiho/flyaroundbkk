@@ -96,7 +96,9 @@ const SPOTS = [
         }
         const e = M.elements,
           tab = {};
-        for (const s of L)
+        for (const s of L) {
+          const some = new Uint8Array(Math.ceil(s.n / 128)); // stretches (js/stretch.js) of which anything is seen
+          for (let t = 0; t < s.n; t++) if (seen[s.from + t]) some[t >> 7] = 1;
           for (let t = 0; t < s.n; t++) {
             let x0 = 9, x1 = -9, y0 = 9, y1 = -9, back = 0, d = 1e9; // prettier-ignore
             for (let k = 0; k < 3; k++) {
@@ -111,11 +113,13 @@ const SPOTS = [
             }
             if (back === 3 || (!back && (x1 < -1 || x0 > 1 || y1 < -1 || y0 > 1))) continue;
             const far = d < 60 ? '0-60' : d < 200 ? '60-200' : d < 600 ? '200-600' : '600+',
-              q = (tab[s.kind + ' ' + far] ??= [0, 0, 0]);
+              q = (tab[s.kind + ' ' + far] ??= [0, 0, 0, 0]);
             q[0]++;
             if (seen[s.from + t]) q[1]++;
             if (!back && Math.max((x1 - x0) * W, (y1 - y0) * H) / 2 < 2) q[2]++;
+            if (!some[t >> 7]) q[3]++;
           }
+        }
         out.push([name, tab]);
       }
       return out;
@@ -123,7 +127,13 @@ const SPOTS = [
     [SPOTS, o.viewport.width, o.viewport.height],
   );
   const k = (n) => (n / 1000).toFixed(1).padStart(8);
-  console.log('thousands of triangles'.padEnd(30), 'in view'.padStart(8), 'seen'.padStart(8), '<2 dots');
+  console.log(
+    'thousands of triangles'.padEnd(30),
+    'in view'.padStart(8),
+    'seen'.padStart(8),
+    '<2 dots',
+    'in stretches wholly hidden',
+  );
   for (const [name, tab] of rows)
     for (const q of ['solids', 'walls'])
       for (const far of ['0-60', '60-200', '200-600', '600+']) if (tab[q + ' ' + far]) console.log((name + ', ' + q + ' ' + far).padEnd(30), ...tab[q + ' ' + far].map(k)); // prettier-ignore
