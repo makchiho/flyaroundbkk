@@ -112,7 +112,7 @@ export function together(box, api) {
     box.replaceChildren(
       ...(O.invited ? [text(t('first_room'), 'lead')] : []),
       el('h3', { textContent: t('first_see') }),
-      el('div', { className: 'first' }, doll, words),
+      el('div', { className: 'myself' }, doll, words),
       pick,
     );
   };

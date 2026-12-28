@@ -325,6 +325,7 @@ export class Net {
       off = server + took / 2 - at;
     this.stamps = [...(this.stamps ?? []).filter((s) => at - s.at < 900e3), { at, off, took }].slice(-12);
     const best = this.stamps.reduce((a, s) => (s.took + (at - s.at) / 5000 < a.took + (at - a.at) / 5000 ? s : a));
+    this.took = best.took;
     this.clock.set(steady() + best.off, best.took / 2, 'world');
   }
   unseat() {
@@ -377,11 +378,16 @@ export class Net {
     const t = steady(),
       now = this.clock.now();
     this.me = me;
+    // while the page itself stood still nothing could be heard: that is not the line's fault
+    if (t - (this.stepped ?? t) > 1000) for (const l of this.lines) l.heard += t - this.stepped;
+    this.stepped = t;
     this.shove(t);
     if (!this.lines.size && t > this.retry) this.call();
     if (this.pings.length && t > this.pings[0]) {
       this.pings.shift();
-      this.pings.length || this.pings.push(t + 240e3);
+      // asked while everything was still loading, the time is not worth much: again soon, and then less and less often
+      this.poor = this.took > 250 ? Math.min(240e3, (this.poor || 5000) * 2) : 0;
+      this.pings.length || this.pings.push(t + (this.poor || 240e3));
       const l = [...this.lines].find((x) => x.slot);
       l?.send(new Out().u8(M.TIME).u32(Math.round(t) >>> 0));
     }
@@ -433,7 +439,8 @@ export class Net {
           Object.assign(o.s, { mode: l.mode, bits: l.bits, act: l.act, age: l.act ? l.age + Math.max(0, now - l.t) / 1000 : 0 });
       }
       if (!o.s) continue;
-      const p = o.host === 'me' ? me : o.host ? o.host.s : o.track.place(now);
+      // on a deck or in a train: where it is drawn just now, for what they last said is behind by as much as it has run since (others.js)
+      const p = o.host === 'me' ? me : o.host ? o.host.s : (o.s.on && o.deck) || o.track.place(now);
       if (!p) continue;
       o.d = Math.hypot(p.E - me.E, p.N - me.N, (p.y - me.y) * 0.5);
       // who sits with me sees me from very near, but sees what I see and needs no more than that

@@ -8,6 +8,9 @@ import { hud } from '../hud/index.js';
 import * as world from './world.js';
 import { Lanterns } from './lanterns.js';
 import { Parade } from './parade.js';
+import { Fleet } from './fleet.js';
+import { Pupils } from './pupils.js';
+import { light } from '../../th/bang-bao-light/light.js';
 import { Rocket } from './rocket.js';
 import { Guest, word } from './guest.js';
 import { W, me } from './world.js';
@@ -27,6 +30,8 @@ let ctx = null,
   panel = null, // what the interface draws
   lanterns = null, // the way through the air
   parade = null, // stars along a lane, and whoever drives behind
+  fleet = null, // squid boats in a storm
+  pupils = null, // twenty boats that come when a bell rings
   rocket = null, // the one of the rain festival
   fault = 0;
 const book = new Book(load(), keep);
@@ -136,6 +141,9 @@ function end() {
   world.clear();
   lanterns?.clear();
   parade = void parade?.clear();
+  fleet = void fleet?.clear();
+  pupils = void pupils?.clear();
+  light.out = false;
   rocket = void rocket?.clear();
   W.soars = null;
   if (play.hero?.soil) play.hero.soil.mud = 0;
@@ -292,6 +300,13 @@ function shown(dt) {
   const P = run.mission.parade;
   if (P && !parade && ctx.E.scene) W.path(P.way, null, (line) => (parade = new Parade(ctx.E, W, P, line)));
   parade?.draw(me, dt, world.high, run.i > 2 ? W.vehicle.where(P.car) : null);
+  const F = run.mission.fleet;
+  if (F && !fleet && ctx.E.scene) fleet = new Fleet(ctx.E, F);
+  light.out = !!F && run.i < F.lit;
+  fleet?.draw(me, dt, !light.out);
+  const C = run.mission.pupils;
+  if (C && !pupils && ctx.E.scene && run.i >= C.step - 1) pupils = new Pupils(ctx.E, C, world.people);
+  pupils?.draw(me, dt, run.i, run.talk?.n ?? run.ui.line?.n ?? 0);
   if (run.mission.deck) world.onDeck(run.mission.deck, run.i);
   const R = run.mission.rocket;
   if (R && !rocket && ctx.E.scene) ((rocket = new Rocket(ctx.E, W, R)), (W.soars = () => rocket.up));

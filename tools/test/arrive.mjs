@@ -27,6 +27,16 @@ for (const p of places.filter((p) => p.arrive)) {
   assert.ok(Math.abs(b) < 1e-6);
   n++;
 }
+// a second famous spot of a place
+for (const p of places)
+  for (const v of p.views ?? []) {
+    const f = spots.find((q) => q[0] === v.of);
+    assert.ok(f, `${p.id}: nothing famous is called ${v.of}`);
+    const a = arrival(f[1], f[2], spots),
+      want = site(p).toCountry(v.x, v.z);
+    assert.ok(a?.id === p.id && Math.hypot(a.E - want[0], a.N - want[1]) < 0.01, `${v.of}: arrives elsewhere`);
+    n++;
+  }
 // the sights of the city without a place.js: each is famous, not far from its point on the map, and found
 const { SIGHTS } = await import(root + 'js/th/sights.js');
 for (const [id, { E, N, yaw }] of Object.entries(SIGHTS)) {

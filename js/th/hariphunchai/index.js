@@ -7,7 +7,7 @@ import { bench, gate, lampPost, precinct, tung } from '../kit/parts.js';
 import { lotus, square } from '../kit/outline.js';
 import { stall } from '../kit/houses.js';
 import { COPY } from '../kit/mats.js';
-import { balustrade, hedge, incense, lanternStrings, parasol, rect, relic, stairs, vihara } from '../lanna/index.js';
+import { balustrade, hedge, incense, lanternStrings, parasol, rect, relic, stairs, vihara, far } from '../lanna/index.js';
 import { leaves, relaid, trodden } from '../lanna/wear.js';
 import { gong, tower } from './gong.js';
 import { scripture } from './scripture.js';
@@ -39,7 +39,7 @@ export function build(P) {
 function ground(P) {
   relaid(P, 'slabs laid anew', [-19, -24, 21, -15], 22, { colour: 0xc4b8a2, y: 0.072, seed: 5 });
   trodden(P, 'ways in the grass', [[[-16, 20], [-24, 10], [-33, 6]], [[20, 20], [27, 8], [40, 2], [44, -14]], [[21, -20], [29, -28], [34, -36]], [[-20, -20], [-25, -30], [-25, -42]]], { y: 0.038 }); // prettier-ignore
-  P.part('court', { solid: false, near: 220 }, (g) => {
+  P.part('court', { solid: false, near: far(P, 220) }, (g) => {
     P.paving(g, [[-37, -66], [50.5, -66], [50.5, 27], [48, 29], [48, 80], [-41.2, 80], [-41, 36]], { mat: 'lawn', ink: { p: 0.2 }, lift: 0.03 }); // prettier-ignore
     const slabs = (...q) => P.paving(g, rect(...q), { mat: 'slabs', colour: 0xc4b8a2, ink: { age: 0.35 }, lift: 0.06 });
     slabs(-41, 66, 47.8, 79.8);
@@ -58,26 +58,26 @@ function ground(P) {
 
 // ---- the gate of brick and stucco, two red lions before it ----
 function entrance(P) {
-  P.part('gate', { near: 200, close: 16 }, (g) => {
+  P.part('gate', { near: far(P, 200), close: 16 }, (g) => {
     g.at(AX, 0, 80, 0, 1, (g) =>
       gate(g, 3.4, 9.6, { kind: 'lanna', skin: 'wash', d: 3.6, doors: false, o: { age: 0.35, glow: 0.8 } }),
     );
     for (const s of [-1, 1]) g.at(AX + s * 1.85, 0, 78.1, -s * 100, 1, (g) => g.ink('door', 0x6a1a12, { age: 0.4 }).box(-s * 0.88, 0.05, 0, 1.75, 4, 0.12)); // prettier-ignore
   });
   // they stand taller than a house door, and people of the town know them by their colour
-  P.part('lions', { near: 160, close: 14 }, (g) => {
+  P.part('lions', { near: far(P, 160), close: 14 }, (g) => {
     for (const s of [-1, 1])
       g.at(AX + s * 5.6, 0, 84.4, 0, 1, (g) => {
         g.ink('wash', 0xe6dac2, { age: 0.45, glow: 0.8 }).courses(square(2.5, 3), lotus(1.3, 0.22));
         g.at(0, 1.3, -0.1, 0, 1, (g) => singha(g, 3.6, { skin: 'stucco', colour: 0xa83c2a, o: { age: 0.3, glow: 0.8 } }));
       });
   });
-  P.part('walls', { near: 200 }, (g) => {
+  P.part('walls', { near: far(P, 200) }, (g) => {
     const o = { h: 2, t: 0.5, mat: 'wash', colour: 0xeadfc8, ink: { age: 0.45 }, coping: 'tile', posts: 6, cap: 'bud' };
     precinct(P, g, [[-7.4, 80], [-41.2, 80], [-41, 36], [-37, -66], [-19, -66]], o); // prettier-ignore
     precinct(P, g, [[-13, -66], [50.5, -66], [50.5, 27], [48, 29], [48, 80], [1, 80]], o); // prettier-ignore
   });
-  P.part('name', { near: 200 }, (g) =>
+  P.part('name', { near: far(P, 200) }, (g) =>
     g.at(-24, 0, 80.5, 0, 1, (g) => {
       g.ink('wash', 0xf0e6d0, { age: 0.25, glow: 0.8 }).box(0, 0, -0.1, 9, 2.4, 0.4);
       P.sign(g.move(0, 0.6, 0.12), ['วัดพระธาตุหริภุญชัย', 'WAT PHRA THAT HARIPHUNCHAI'], 8, 1.4, { back: 0x6a1a14, ink: 0xf0cc70, night: 0.5 }); // prettier-ignore
@@ -88,7 +88,7 @@ function entrance(P) {
 // ---- the great hall before the chedi, three roofs over each other, open doors to the river and to the chedi ----
 function greatHall(P) {
   P.roof(AX, HALL, 0, 23, 45, 8.4, 'tile');
-  P.part('great hall', { near: 260, close: 5 }, function* (g) {
+  P.part('great hall', { near: far(P, 260), close: 5 }, function* (g) {
     g.push().move(AX, 0, HALL);
     const H = vihara(g, { w: 19.4, l: 42, floor: 1.3, wall: 6.6, bays: 10, porch: [2, 1], aisles: 4, front: 3, back: 1, steps: 0, altar: false, brow: 1.3, dress: 0x6a1610, walls: WHITE, inner: ['wash', 0xf2e6cc, { age: 0.15 }], columns: { r: 0.36, mat: 'stencil', colour: 0x7a1a12 }, windows: { w: 1.4, h: 2.7, y: 1.3 }, doors: { w: 2.1, h: 3.9 }, frame: { crown: 'flame', skin: 'gold' }, floorMat: ['tiles', 0xa0604a, { age: 0.25 }], roof: { ...ROOF, h: 9.6, front: 2, back: 1, head: 5.8, comb: 0.65, chofaHeight: 2.7, capColour: 0xefe8da } }); // prettier-ignore
     yield;
@@ -116,14 +116,14 @@ function greatHall(P) {
 
 // ---- the relic: gold from its foot to its nine parasols ----
 function chedi(P) {
-  P.part('chedi', { near: 620, close: 18 }, function* (g) {
+  P.part('chedi', { near: far(P, 620), close: 18 }, function* (g) {
     relic(g, { steps: [[25, 0.6], [23.2, 1.2], [21, 3.4, 0.5], [17.8, 1]], body: [15.4, 7.4], corners: 3, tiers: [3, 6.9, 5.4, 6.4], bell: [4.7, 6.2], spire: 19.8, parasol: 1.7, foot: 'gold', o: { age: 0.1, glow: 1 }, footInk: { age: 0.2, glow: 0.95 } }); // prettier-ignore
     yield;
     // a gilded parasol at each corner of its plinth
     for (let i = 0; i < 4; i++) g.at(0, 0, 0, i * 90 + 45, 1, (g) => g.at(0, 1.8, 15.2, 0, 1, (g) => parasol(g, 6.6, 1.05)));
   });
   // round it two rows of gilded lances, open at the four sides for those who bring candles
-  P.part('fence of lances', { near: 90, close: 9 }, (g) => {
+  P.part('fence of lances', { near: far(P, 90), close: 9 }, (g) => {
     for (let i = 0; i < 4; i++)
       g.at(0, 0, 0, i * 90, 1, (g) => {
         g.ink('wash', 0xf0e6d0, { age: 0.35 }).box(0, 0, 14.3, 29, 0.5, 0.42);
@@ -152,7 +152,7 @@ function chedi(P) {
 // ---- in the north-west the stepped chedi of old Hariphunchai ----
 function north(P) {
   const [X, Z] = STEPS;
-  P.part('Suwanna chedi', { near: 260, close: 14 }, (g) => g.at(X, 0, Z, 0, 1, (g) => stepped(g)));
+  P.part('Suwanna chedi', { near: far(P, 260), close: 14 }, (g) => g.at(X, 0, Z, 0, 1, (g) => stepped(g)));
   P.copies('niches of the Suwanna chedi', { near: 20, close: 4 }, (g) => image(g), images(X, Z));
   P.part('candles of the Suwanna chedi', { near: 60 }, (g) => g.at(X, 0.03, Z + 9.4, 0, 1, (g) => incense(g)));
   P.lamp(X, 2.6, Z + 10.4, 0.5, 0xffb870, { spark: false });
@@ -160,13 +160,13 @@ function north(P) {
 
 // ---- scripture hall, gong tower and the lesser halls in the west of the court ----
 function halls(P) {
-  P.part('scripture hall', { near: 110, close: 7 }, (g) => g.at(SOUTH[0], 0.06, SOUTH[1], 0, 1, (g) => scripture(g)));
+  P.part('scripture hall', { near: far(P, 110), close: 7 }, (g) => g.at(SOUTH[0], 0.06, SOUTH[1], 0, 1, (g) => scripture(g)));
   P.lamp(SOUTH[0], 5.6, SOUTH[1] + 5, 0.4, 0xffc070, { spark: false });
-  P.part('gong tower', { near: 200, close: 10 }, (g) => g.at(GONG[0], 0.06, GONG[1], 0, 1, (g) => tower(g)));
+  P.part('gong tower', { near: far(P, 200), close: 10 }, (g) => g.at(GONG[0], 0.06, GONG[1], 0, 1, (g) => tower(g)));
   P.lamp(GONG[0], 3.6, GONG[1] + 1.6, 0.5, 0xffc070, { spark: false });
   gong(P, ...GONG);
   const at = (name, x, z, turn, o, h, attend = true) => {
-    P.part(name, { near: 90, close: 5 }, (g) => g.at(x, 0, z, turn, 1, (g) => vihara(g, { floor: 0.8, porch: [1, 0], front: 1, steps: 2.4, altar: false, dress: 0x64170f, brow: 0.7, walls: WHITE, windows: { w: 0.75, h: 1.5, y: 1 }, ...o, columns: { r: 0.22, mat: 'stencil', colour: 0x6a1610 }, roof: { ...ROOF, front: 1, back: 1, chofaHeight: 1.6, ...o.roof } }))); // prettier-ignore
+    P.part(name, { near: far(P, 90), close: 5 }, (g) => g.at(x, 0, z, turn, 1, (g) => vihara(g, { floor: 0.8, porch: [1, 0], front: 1, steps: 2.4, altar: false, dress: 0x64170f, brow: 0.7, walls: WHITE, windows: { w: 0.75, h: 1.5, y: 1 }, ...o, columns: { r: 0.22, mat: 'stencil', colour: 0x6a1610 }, roof: { ...ROOF, front: 1, back: 1, chofaHeight: 1.6, ...o.roof } }))); // prettier-ignore
     P.part('altar of the ' + name, { near: 34, close: 2.5 }, (g) => g.at(x, 0, z, turn, 1, (g) => g.at(0, 0.8, -o.l / 2 + 2.4, 0, 1, (g) => altar(g, h * 2.2, h, { manner: 'lanna', attend })))); // prettier-ignore
     const a = (turn * Math.PI) / 180;
     P.lamp(x + Math.sin(a) * (o.l / 2 - 1), 3, z + Math.cos(a) * (o.l / 2 - 1), 0.45, 0xffb860, { spark: false });
@@ -175,7 +175,7 @@ function halls(P) {
   at('hall behind the chedi', -1.1, -50.9, 0, { w: 8, l: 16.6, wall: 3.8, bays: 5, aisles: 2, roof: { h: 5.4, front: 2, head: 3.4 } }, 2.3); // prettier-ignore
   at('west hall', -22.6, -53.6, 90, { w: 11, l: 19.6, wall: 4.4, bays: 6, aisles: 2, roof: { h: 6.4, front: 2, head: 3.9 } }, 2.6, [2.9, 0.4]); // prettier-ignore
   // a long open pavilion by the north wall, where pilgrims rest, and a little one across from it
-  P.part('pavilions', { near: 130, close: 6 }, (g) => {
+  P.part('pavilions', { near: far(P, 130), close: 6 }, (g) => {
     const plain = { style: 'lanna', floor: 0.4, wall: 2.7, steps: 0, columns: { r: 0.14, mat: 'teak', lotus: false }, floorMat: ['tiles', 0xb0a08a, { age: 0.3 }] }; // prettier-ignore
     const R = { laps: 2, front: 0, back: 0, chofaHeight: 0.9, board: 'teak', comb: 0, field: CLAY, gable: 'teak' };
     g.at(40.6, 0, 47.9, 0, 1, (g) => (sala(g, { ...plain, w: 5, l: 22, bays: 7, roof: R }), g.move(0, 0.4, 0), [-8, -4.6, -1.4, 1.8, 5, 8.2].forEach((z) => g.at(1.7, 0, z, -90, 1, (g) => bench(g, 2.2, 'teak'))))); // prettier-ignore
@@ -196,7 +196,7 @@ function lanterns(P) {
     for (const x of [x0, (x0 + x1) / 2, x1]) for (const z of [67.4, 72.4, 77.4]) posts.push([x, z]);
   }
   const strings = lanternStrings(P, 'lanterns', lines, { every: 0.92, sag: 0.16, d: 0.46, far: 200, near: 15 });
-  P.part('lantern frames', { near: 80, solid: false }, (g) => {
+  P.part('lantern frames', { near: far(P, 80), solid: false }, (g) => {
     strings(g);
     g.ink('bamboo', undefined, { age: 0.4 });
     for (const [x, z] of posts) g.tube([[x, 0, z, 0.055], [x, HI + 0.1, z, 0.045]], 6); // prettier-ignore
@@ -211,11 +211,11 @@ function around(P) {
   const TREES = [[-34, 14, 'fig', 14], [-35, -20, 'rain', 13], [-31, 38, 'frangipani', 5.4], [-23, 26, 'frangipani', 5], [24, 34, 'frangipani', 5.4], [26, 45, 'mast', 11], [44, 14, 'angsana', 13], [31, -4, 'frangipani', 5.2], [46, -30, 'mango', 9], [17, -34, 'frangipani', 5], [20, -56, 'rain', 14], [10, -61, 'mango', 8], [-34, -42, 'mango', 8], [28, -62, 'mast', 12], [-38, 70, 'trumpet', 8], [44, 70, 'trumpet', 8], [-36, 54, 'mast', 11]]; // prettier-ignore
   for (const [x, z, k, h] of TREES) P.tree(k, x, z, h, { wide: 4 });
   leaves(P, TREES.map(([x, z, k, h]) => [k, x, z, h]), 0.05); // prettier-ignore
-  P.part('beds', { near: 80 }, (g) => {
+  P.part('beds', { near: far(P, 80) }, (g) => {
     for (const s of [-1, 1]) hedge(g, [[AX + s * 12.4, 24, 0.3], [AX + s * 12.4, 60, 0.3]], 0.6, 0.55, 0x4a6a2c, 0.4); // prettier-ignore
     for (const [x, z, a] of [[-27.6, 12, 90], [24, 6, -90], [24, -8, -90], [-23, -10, 90], [20, 74, 180], [-34, 74, 90], [30, 58, 180]]) g.at(x, 0.05, z, a, 1, (g) => bench(g, 1.9, 'granite', 0xb0a698)); // prettier-ignore
   });
-  P.part('stalls', { near: 90 }, (g) => {
+  P.part('stalls', { near: far(P, 90) }, (g) => {
     for (const [x, z, a, k] of [[-14.6, 87.6, 0, 'flowers'], [8.6, 87.6, 0, 'food'], [11.8, 87.6, 0, 'fruit']]) g.at(x, P.ground(x, z), z, a, 1, (g) => stall(g, 2.3, { goods: k, seed: x | 0 })); // prettier-ignore
   });
   const posts = [[-10, 78], [3.6, 78], [-16.4, 48], [10.4, 48], [-16.4, 28], [10.4, 28], [-21.5, 0], [21.5, 0], [-21.5, -21], [21.5, -21], [34, -34], [32, 24], [-30, 46], [36, 62], [-5.6, -38], [-36, 4]]; // prettier-ignore

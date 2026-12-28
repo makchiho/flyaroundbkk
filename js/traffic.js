@@ -121,16 +121,20 @@ function park(cell, small) {
   apart(cell.key);
 }
 // Poles, stalls and signs come on their own (js/th/roadside), before the cars or after them: whoever would stand in one is not there.
-const stuff = new Map(); // key -> [x, z, radius, ...] in country metres
+const stuff = new Map(), // key -> squares of BIN metres -> [x, z, radius, ...] in country metres of what reaches a car whose middle is there
+  BIN = 16,
+  square = (x, z) => Math.floor(x / BIN) * 1048576 + Math.floor(z / BIN);
 function apart(key) {
   const P = parked.get(key),
-    all = stuff.get(key);
-  if (!P || !all) return;
+    bins = stuff.get(key);
+  if (!P || !bins) return;
   for (let i = P.length - 1; i >= 0; i--) {
     const v = P[i],
       c = Math.cos(v.a),
       s = Math.sin(v.a),
-      [hl, hw] = v.k === 'moto' ? [1.1, 0.5] : [2.75, 1.1];
+      [hl, hw] = v.k === 'moto' ? [1.1, 0.5] : [2.75, 1.1],
+      all = bins.get(square(v.x + O.x, v.z + O.z));
+    if (!all) continue;
     for (let k = 0; k < all.length; k += 3) {
       const dx = all[k] - v.x - O.x,
         dz = all[k + 1] - v.z - O.z;
@@ -141,11 +145,19 @@ function apart(key) {
   }
 }
 hooks.stuff.push((key, { posts, boxes }) => {
-  const all = [];
-  for (let k = 0; k < posts.length; k += 5) all.push(posts[k] + O.x, posts[k + 1] + O.z, posts[k + 2]);
+  const bins = new Map(),
+    put = (x, z, r) => {
+      const far = (r + 2.75) * 1.42; // to the corner of a car that stands askew
+      for (let i = Math.floor((x - far) / BIN); i <= (x + far) / BIN; i++)
+        for (let j = Math.floor((z - far) / BIN); j <= (z + far) / BIN; j++) {
+          const k = i * 1048576 + j;
+          bins.has(k) ? bins.get(k).push(x, z, r) : bins.set(k, [x, z, r]);
+        }
+    };
+  for (let k = 0; k < posts.length; k += 5) put(posts[k] + O.x, posts[k + 1] + O.z, posts[k + 2]);
   // a box counts as round, of its middle size: a rail along the road does not clear the whole of it
-  for (let k = 0; k < boxes.length; k += 7) all.push(boxes[k] + O.x, boxes[k + 1] + O.z, (boxes[k + 2] + boxes[k + 3]) / 2);
-  stuff.set(key, all);
+  for (let k = 0; k < boxes.length; k += 7) put(boxes[k] + O.x, boxes[k + 1] + O.z, (boxes[k + 2] + boxes[k + 3]) / 2);
+  stuff.set(key, bins);
   apart(key);
 });
 
@@ -221,6 +233,7 @@ export function init() {
   });
   hooks.hour.push(() => (seen = null));
   // the lamps of the district's signals keep time with the cars
+  heroReady.then(() => sim.stops.push(...(hero?.data?.props?.shelter || []).map(({ x, y }) => ({ x, y })))).catch(() => {});
   heroReady.then(() => hero && import('./hero/furniture.js').then((m) => m.setClock?.(() => sim.clock))).catch(() => {});
 }
 // metres to the nearest of a cell's roads that run far beyond it
@@ -322,7 +335,13 @@ export function update(dt, eye) {
         d = x * x + y * y;
       return d > far2 || (d > 8100 && x * fwd.x + y * fwd.z < 0);
     };
-  if (reach) sim.regulate(dens, hidden, false, Math.min(dt, 1.2));
+  // right behind the back of somebody on foot, who does not stand there
+  const spot = (x, y, h) =>
+    sim.guests.length > 0 &&
+    Math.abs(h - eye.y) < 9 &&
+    (x - eye.x) * fwd.x + (-y - eye.z) * fwd.z < -3 &&
+    sim.guests.every((u) => Math.hypot(u.x - x, u.y - y) > 14);
+  if (reach) sim.regulate(dens, hidden, false, Math.min(dt, 1.2), spot);
   mouths.tick(Math.min(dt, 0.2));
   express.tick(Math.min(dt, 0.2), eye);
 

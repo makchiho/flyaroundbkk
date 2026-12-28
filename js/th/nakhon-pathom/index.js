@@ -7,6 +7,7 @@ import { bell, bench, lampPost, nagaStair, pot } from '../kit/parts.js';
 import { stall } from '../kit/houses.js';
 import { dice } from '../kit/ruins.js';
 import { lotus, square } from '../kit/outline.js';
+import { round as evening } from './round.js';
 import { place } from './place.js';
 export { place };
 const { sin, cos, PI, round } = Math;
@@ -35,7 +36,8 @@ const round4 = (r, every, free) => {
   return L;
 };
 export function build(P) {
-  P.flood(0xffb860, 1.25, 60);
+  P.flood(0xffb860, 1.5, 60, 0, { aloft: [57, 1.3] });
+  evening(P, HIGH);
   // ---- the chedi ----
   P.part('chedi', { near: 520, close: 90 }, (g) => g.at(0, HIGH, 0, 0, 1, chedi));
   // ---- terraces ----
@@ -56,20 +58,15 @@ export function build(P) {
     g.ink('wash', WHITE, { age: 0.5, glow: 0.5 }).box(0, 0, 90, 36, LOW, 16, { no: 'Y' });
     g.ink('slabs', 0xb9b0a0, { age: 0.4 }).flat([[-18, 83], [-18, 98], [18, 98], [18, 83]], LOW + 0.01); // prettier-ignore
   });
-  P.part('stairs', { near: 190, close: 26 }, (g) => {
-    P.steps(g, { x: 0, z: 98, w: 24, y: LOW, rise: 0.165, tread: 0.34, mat: 'granite', cheeks: 0.7 });
-    for (const a of [90, 180, 270]) g.at(0, 0, 0, a, 1, (g) => flight(g, TERRACE + 0.5, LOW, 9)); // prettier-ignore
-    for (const a of SIDES)
-      g.at(
-        0,
-        LOW,
-        0,
-        a,
-        1,
-        (g) =>
-        g.at(0, 0, 76 + 16 * 0.34, 0, 1, (g) => nagaStair(g, 16, a ? 7 : 11, { rise: (HIGH - LOW) / 16, tread: 0.34, r: 0.32, head: 2.3, mat: 'granite', colour: 0x3a7a4c })), // prettier-ignore
-      );
-  });
+  // the great stair in the north, and one on every other side: a part for each, for nobody sees two of them from near
+  for (const a of SIDES)
+    P.part('stair ' + a, { near: 120, close: 26 }, (g) => {
+      if (!a) P.steps(g, { x: 0, z: 98, w: 24, y: LOW, rise: 0.165, tread: 0.34, mat: 'granite', cheeks: 0.7 });
+      g.at(0, 0, 0, a, 1, (g) => {
+        if (a) flight(g, TERRACE + 0.5, LOW, 9);
+        g.at(0, LOW, 76 + 16 * 0.34, 0, 1, (g) => nagaStair(g, 16, a ? 7 : 11, { rise: (HIGH - LOW) / 16, tread: 0.34, r: 0.32, head: 2.3, mat: 'granite', colour: 0x3a7a4c })); // prettier-ignore
+      });
+    });
   // white balustrades along both edges and round the block of the stair
   const rail = [
     ...round4(TERRACE - 0.4, 2.6, 6).filter((a) => sin((a * PI) / 180) * 87 > 19 || sin((a * PI) / 180) * 87 < -19 || cos((a * PI) / 180) < 0).map((a) => [...at(TERRACE - 0.4, a), LOW, a]), // prettier-ignore
@@ -111,13 +108,16 @@ export function build(P) {
   side(90, 'western hall', { w: 15.5, l: 27, bays: 7, aisles: 0, altar: lying });
   for (const a of SIDES) for (const r of [54, 67]) { const [x, z] = at(r, a); P.lamp(x, HIGH + 4, z, 0.9, 0xffd090, { spark: false }); } // prettier-ignore
 
+  // the standing image is seen from far down the avenue after dark
+  for (const s of [-1, 1]) P.lamp(s * 2.6, HIGH + 5.5, 69.4, 1, 0xffd28a, { spark: false });
+
   // ---- bells all round the lower terrace ----
   const bells = SIDES.flatMap((a) => [15, 27, 39, 51, 63, 75].map((b) => a + b));
   P.copies('bell turret', { near: 44, close: 12, far: 700, solid: true }, turret, bells.map((a) => { const [x, z] = at(77.5, a); return [x, LOW, z, a]; })); // prettier-ignore
   // ---- lamps, plants, benches ----
   const posts = [...round4(83.5, 26, 9).map((a) => [...at(83.5, a), LOW]), ...round4(47, 24, 5).map((a) => [...at(47, a), HIGH]), [-14, 96, LOW], [14, 96, LOW], [-20, 108, 0], [20, 108, 0]]; // prettier-ignore
   P.copies('lamp post', { near: 34, far: 420, solid: true }, (g) => lampPost(g, 3.4, { style: 'globe', colour: 0x2c4a36 }), posts.map(([x, z, y]) => [x, y, z])); // prettier-ignore
-  for (const [x, z, y] of posts) P.lamp(x, y + 3.4, z, 0.7, 0xffdca4);
+  for (const [x, z, y] of posts) P.lamp(x, y + 3.4, z, y === HIGH ? 0.3 : 0.7, y === HIGH ? 0xffc27c : 0xffdca4); // dim in the court, for the candles
   const pots = [...round4(FOOT + 2.4, 9, 4).map((a) => [...at(FOOT + 2.4, a), HIGH, a]), ...round4(54.3, 12, 9).map((a) => [...at(54.3, a), HIGH, a])]; // prettier-ignore
   P.copies('pot', { near: 26, far: 160, solid: true }, (g) => pot(g, 0.85, 0x4a7a34), pots.map(([x, z, y, a], i) => [x, y, z, a, 0.9 + 0.25 * ((i * 0.618) % 1)])); // prettier-ignore
   P.copies('bench', { near: 26, far: 120, solid: true }, (g) => bench(g, 1.8, 'granite'), round4(71.5, 20, 13).map((a) => { const [x, z] = at(71.5, a); return [x, LOW, z, a]; })); // prettier-ignore
@@ -156,10 +156,10 @@ export function build(P) {
   P.crowd(20, 110, 6, 3);
   P.crowd(0, 72.6, 6, 2.2, { y: HIGH + 0.36, turn: 180, hall: true });
   P.crowd(0, 91, 6, 5, { y: LOW + 0.02 });
-  P.crowd(...at(46, 40), 4, 2, { y: HIGH, turn: 220 });
-  P.crowd(...at(46, 200), 4, 2, { y: HIGH, turn: 20 });
+  P.crowd(...at(48, 40), 4, 2, { y: HIGH, turn: 220 });
+  P.crowd(...at(48, 200), 4, 2, { y: HIGH, turn: 20 });
   const loop = (r, y) => [...ring(r, 28), ring(r, 28)[0]].map(([x, z]) => [x, y, z]);
-  P.walk(loop(44, HIGH), { width: 3, perMetre: 0.05 });
+  P.walk(loop(44, HIGH), { width: 3, perMetre: 0.05, hours: [5.5, 17.7] }); // then come those with candles (round.js)
   P.walk(loop(80, LOW), { width: 2.5, perMetre: 0.035 });
   P.walk([[-28, 116], [28, 116]], { width: 3, perMetre: 0.14 }); // prettier-ignore
   P.sound('chant', 0, HIGH + 3, 60, { r: 45 });
