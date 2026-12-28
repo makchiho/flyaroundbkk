@@ -18,7 +18,7 @@ const $ = (i) => document.getElementById(i),
   coarse = matchMedia('(pointer: coarse)').matches,
   body = document.body.classList;
 export function ui(C, still = false) {
-  const { bird, weather, lens, sound } = mods;
+  const { bird, weather, lens } = mods;
   const view = (s) => ({
     x: s[3] - O.x,
     z: -s[4] - O.z,
@@ -130,14 +130,21 @@ export function ui(C, still = false) {
     };
   else $('film').hidden = true;
   $('film').setAttribute('aria-pressed', String(film));
-  if (sound?.toggle)
-    $('snd').onclick = async () => {
-      $('snd').setAttribute('aria-pressed', String(!sound.playing)); // it takes a moment to build; answer at once
-      const on = await sound.toggle();
-      $('snd').setAttribute('aria-pressed', String(on));
+  $('snd').onclick = async () => {
+    const say = (on) => $('snd').setAttribute('aria-pressed', String(on));
+    say(!mods.sound.playing); // it takes a moment to build; answer at once
+    try {
+      // nothing may be waited for if it is there already: an iPhone lets a page sound only inside the touch itself
+      const sound = mods.sound.toggle ? mods.sound : await import('./mod/sound.js'),
+        on = await sound.toggle();
+      say(on);
       if (on === false && sound.failed) hint('This browser would not start the sound.', 5);
-    };
-  else $('snd').hidden = true;
+    } catch (e) {
+      console.warn('sound', e);
+      say(false);
+      hint('The sound did not arrive. Loading the page again may help.', 5);
+    }
+  };
   // names of places: on over the map, off in flight, and each remembers what the visitor last chose
   let named = false;
   const tags = () => {

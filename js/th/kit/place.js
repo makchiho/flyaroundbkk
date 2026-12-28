@@ -425,6 +425,8 @@ export class Place {
       let r;
       do r = isGen(o) ? o.next() : { done: true };
       while (!r.done && this.live < enough && !r.value?.then && performance.now() - t < 2.5);
+      // who waits for this looks again now, not over and over in between
+      if (this.onward) (this.later(this.onward), (this.onward = null));
       if (r.done || this.live >= enough) return void (this.passed = true);
       if (r.value?.then) r.value.then(() => this.later(step));
       else this.later(step);
@@ -482,7 +484,7 @@ export class Place {
         const o = await making;
         if (!o || this.state === 'gone' || beyond(o)) return;
         // a skin changes every material: nothing is shown before it is there
-        const show = () => (this.passed || this.live >= told.skins ? this.stand(o) : this.later(show));
+        const show = () => (this.passed || this.live >= told.skins ? this.stand(o) : (this.onward = show));
         this.later(show);
       } catch (e) {
         console.error('place', this.spec.id, e.stack || e);

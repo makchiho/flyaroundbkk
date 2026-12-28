@@ -9,7 +9,7 @@ const BACK = 0x8d8578, // grey with lichen on top; the flanks buff and rusty whe
   BEDS = [[0, 1.6, BACK], [1.6, 4.2, 0xae9c7e], [4.2, 6.1, 0xa68c6a], [6.1, 10.5, 0xb4a388], [10.5, 13, 0x9a8466], [13, 19, 0xae9a7c], [19, 27, 0x8f8270], [27, 40, 0x857a68]]; // prettier-ignore
 export function build(P) {
   for (let k = 0; k < COUNT; k++) {
-    const l = long(k), n = ceil(l / 62); // prettier-ignore
+    const l = long(k), n = ceil(l / 31); // prettier-ignore
     for (let i = 0; i < n; i++)
       P.part(`rock ${k + 1}.${i + 1}`, { near: 170, close: 34 }, function* (g) {
         const m = [0.34, 1, 1.9][g.level]; // points a metre, more or less

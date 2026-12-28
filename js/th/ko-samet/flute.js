@@ -107,7 +107,7 @@ export function spell(P) {
   P.here(async (Q) => {
     if (typeof document === 'undefined' || !document.baseURI) return; // a test without a page
     try {
-      const [{ play }, { body }, hero, acts, maths, rig, limbs, { mods }] = await Promise.all(['../../play/index.js', '../../play/walk.js', '../../play/hero/index.js', '../../play/hero/acts.js', '../../play/hero/maths.js', '../../play/hero/rig.js', '../../play/hero/limbs.js', '../../mods.js'].map((f) => import(f))); // prettier-ignore
+      const [{ play }, { body }, hero, acts, maths, rig, limbs, { mods }] = await Promise.all([import('../../play/index.js'), import('../../play/walk.js'), import('../../play/hero/index.js'), import('../../play/hero/acts.js'), import('../../play/hero/maths.js'), import('../../play/hero/rig.js'), import('../../play/hero/limbs.js'), import('../../mods.js')]); // prettier-ignore
       gesture(acts, maths, rig, limbs);
       frame = Q;
       S.page = { play, body, hero, mods };

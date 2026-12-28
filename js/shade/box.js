@@ -81,7 +81,7 @@ void roofForm(float k, float st, float s, float L, float W, float H, inout vec4 
 // Instanced buildings. Template: position = corner in a unit box, aF = face (0-3 walls, 4-7 roof planes)
 export const BOX_VS = `
 attribute vec4 aA, aB;
-attribute vec2 aK;  // where the boxes of many cells are drawn together: the cell in its square, whose corner uCell is then, and 4 more in y for the smaller houses
+attribute vec2 aK;  // where the boxes of many cells are drawn together: the cell in its square, whose corner uCell is then; and 4 more in y for the ordinary houses, 8 for the smallest
 attribute float aF;
 ${FLOOR}uniform vec3 uCell;
 uniform vec4 uLod;
@@ -100,7 +100,7 @@ void main() {
         base = k > 8.5 ? foot * .25 : 0.;
   bool lowk = k < 2.5 || (k > 4.5 && k < 8.5), typed = lowk && foot > 127.5;
   vec2 c = vec2(uCell.x + (aA.x / 65535. + aK.x) * uCell.z, uCell.y - (aA.y / 65535. + mod(aK.y, 4.)) * uCell.z);
-  float id = float(gl_InstanceID) + step(3.5, aK.y) * 1e6;
+  float id = float(gl_InstanceID) + floor(aK.y / 4.) * 1e6;
   float far = id < uCnt.x ? uLod.x : id < uCnt.y ? uLod.y : uLod.z, ds = length(vec3(c.x, aG.x, c.y) - uEye);
   float g = 1. - smoothstep(far * .82, far, ds);
   vec2 ax = vec2(cos(ang), -sin(ang)), az = vec2(sin(ang), cos(ang));  // length axis, width axis on the map

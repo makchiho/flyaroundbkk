@@ -68,7 +68,30 @@ Tiger Cave (1,440 m2), most of Phimai and Phanom Rung; by hand in the files of N
 | Sukhothai, Mahathat | 788,000 | 282,000 | 124,000 | 24,000 | 27,000 |
 | Mae Klong | 1,480,000 | 274,000 | 333,000 | 118,000 | 105,000 |
 
-## Dearest at the arrivals, all round, on a phone (`census.mjs --phone --arrival`), 160 places, 13.5 M
-Shapes of the kit: images of the Buddha 1,217,000 (30 places), halls 697,000 (23), stalls 573,000 (32), roofs 357,000 (22), houses on stilts 253,000 (10), singhas 194,000 (8), pots 183,000 (38), boats 163,000 (34).
-Shapes of the regions: ayutthaya/worn.js 707,000 (7), karst.js 619,000 (13), erawan-falls/rock.js 373,000 (9), phanom-rung/khmer.js 349,000 (2), andaman.js 315,000 (20), market/goods.js 279,000 (13),
-market/stalls.js 201,000 (21), phu-kradueng/low.js 199,000 (5), pha-sorn-kaew 187,000 (1), hin-sam-wan 186,000 (1), bo-sang/umbrella.js 167,000 (1), sakae-krang/raft.js 166,000 (7).
+## Dearest at the arrivals, all round, on a phone (`census.mjs --phone --arrival`), 160 places, 13.3 M
+Shapes of the kit: images of the Buddha 1,182,000 (30 places), halls 697,000 (23), stalls 540,000 (32), roofs 357,000 (22), houses on stilts 253,000 (10), singhas 194,000 (8), pots 177,000 (38), boats 164,000 (34).
+Shapes of the regions: ayutthaya/worn.js 707,000 (7), karst.js 619,000 (13), erawan-falls/rock.js 373,000 (9), phanom-rung/khmer.js 349,000 (2), andaman.js 314,000 (20), market/goods.js 261,000 (13),
+phu-kradueng/low.js 199,000 (5), pha-sorn-kaew 187,000 (1), hin-sam-wan 186,000 (1).
+
+Limestone (karst.js) looks dear in this list only because it is in 13 places: about 4,000 triangles for 48 m of cliff, 48,000 on average all round a place. Looked at, left alone.
+
+### Heavy single parts, made lighter
+A long part turns fine as a whole as soon as one end of it is near. These are cut now, by `g.nook()` or into several parts, with the same distances as before: what stands before the eye is as fine as it was.
+Triangles of the whole place, all round its first spot, phone (`census.mjs --phone --arrival`, the same tool on both states):
+| | before | after | how |
+| --- | --- | --- | --- |
+| Three Whale Rock | 194,000 | 128,000 | pieces of 31 m instead of 62 |
+| Tiger Cave | 239,000 | 175,000 | the 16 small chedis of the pagoda are copies |
+| Ko Panyee | 176,000 | 122,000 | lanes in squares of 90 m; posts without lids nobody sees |
+| Golden Triangle | 161,000 | 110,000 | each kiosk for itself |
+| Phanom Rung | 187,000 | 145,000 | each serpent's hood of a bridge for itself |
+| Phuket Old Town | 235,000 | 204,000 | each house for itself |
+| Chiang Mai Gate | 63,000 | 44,000 | each stall for itself |
+| Phra Singh | 196,000 | 183,000 | each side of the library for itself |
+| Phu Kradueng | 247,000 | 237,000 | twigs of the pine without lids |
+
+Whole picture, in the same spots, before and after: Three Whale Rock 818,000 -> 702,000, Old Town 1,180,000 -> 1,113,000, Tiger Cave 848,000 -> 784,000, Ko Panyee 896,000 -> 846,000, Golden Triangle 837,000 -> 816,000.
+One run each; people and cars differ from run to run and are in these numbers.
+The Old Town now has 128 parts, as many as a place may have: whoever adds some there takes them from the houses.
+Left alone: the heap of cabbages (57,000; it is 3 m wide, and seen from near it is meant to be fine). Not mine: the gates of Phanan Choeng, Phumin's hall.
+`node tools/dev/kit/who.mjs PLACE 'PART' [LEVEL]` says which lines draw a part.
