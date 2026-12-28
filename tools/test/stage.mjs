@@ -3,7 +3,7 @@
 import { MISSIONS } from '../../js/play/missions/book.js';
 import { flatten, readTime } from '../../js/play/missions/steps.js';
 import { who as cast } from '../../js/play/missions/cast.js';
-import { Stage } from '../../js/play/missions/stage.js';
+import { Stage, spokenTo } from '../../js/play/missions/stage.js';
 import { MODELS } from '../../js/play/missions/models.js';
 import P from '../../js/play/missions/places.js';
 const only = process.argv[2],
@@ -83,6 +83,24 @@ for (const [m, screen] of [1.78, 0.46].flatMap((a) => MISSIONS.map((m) => [m, a]
       }
     }
   });
+}
+// whoever hands something over does it to the player, and a face is seen from the side it looks to, even when somebody else of the cast is nearer
+{
+  const at = { you: [0, 3, Math.PI], a: [0, 0, 0], b: [0.5, -1.5, 0] },
+    w = { who: (id) => at[id] && { E: at[id][0], N: at[id][1], y: 0, yaw: at[id][2], tall: 1.6 }, place: () => null, high: () => 0, clear: () => 1, aspect: () => 1.78 }, // prettier-ignore
+    S = new Stage(w, { cast: { a: 1, b: 1 }, shots: { 0: ['close', 'b'], 1: ['close', 'a'] } });
+  S.line(0, ['b', '', 'Well?']);
+  for (const o of [{ act: 'give' }, {}]) {
+    S.line(1, ['a', '', 'Here.', o]);
+    const f = S.frame(0.1);
+    if (f.eye[1] < 0.3) wrong.push(`a close shot shows the back of the head ${JSON.stringify(o)}`);
+  }
+  if (
+    spokenTo('a', { act: 'give' }, 'b') !== 'you' ||
+    spokenTo('a', {}, 'b') !== 'b' ||
+    spokenTo('a', { look: 'c', act: 'give' }, 'b') !== 'c'
+  )
+    wrong.push('looks at the wrong one');
 }
 console.log(wrong.length ? [...new Set(wrong)].join('\n') : `stage: ${scenes} scenes, ${pictures} pictures, all well`);
 process.exit(wrong.length ? 1 : 0);

@@ -6,7 +6,7 @@ import * as E from '../../engine.js';
 import { play } from '../index.js';
 import * as solid from '../solid.js';
 import { shine } from '../../th/lamplight.js';
-import { view } from '../camera.js';
+import { view, cut } from '../camera.js';
 import { land } from '../../land/index.js';
 import { here as sky } from '../../sky/index.js';
 import { sunTimes } from '../../sky/almanac.js';
@@ -25,7 +25,7 @@ import { KEY } from '../hero/key.js';
 import { BONE } from '../hero/rig.js';
 import { who as cast, whereabouts } from './cast.js';
 import { body, does, sits } from './bodies.js';
-import { Stage } from './stage.js';
+import { Stage, spokenTo } from './stage.js';
 import { eye } from '../../th/fire-boat/state.js';
 import { CLOTH, told as borrowed } from '../../th/nang-talung/play.js';
 import { among } from '../lanes.js';
@@ -659,9 +659,11 @@ function vehicle(name, ride, place, stays = false) {
   }
   if (place === null && old && hypot(old.E - me.E, old.N - me.N) < 40) return;
   const p = place ? W.at(place) : { E: me.E, N: me.N, yaw: undefined };
+  // it stood there in the scene before already: the same one, not another in another colour
+  if (place && old?.stand && old.ride === ride && old.at === place && hypot(old.stand.x - toScene(p.E, p.N)[0], old.stand.z - toScene(p.E, p.N)[1]) < 3) return void (old.stays = stays); // prettier-ignore
   if (place) delete looks[ride]; // another one
   if (old?.stand && old.stand !== play.ride?.stand) gone(old.stand);
-  cars.set(name, { ride, id: RIDES[ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]) ?? 'tuktuk', E: p.E, N: p.N, yaw: p.yaw, stand: null, stays, road: !place || P[place]?.[2] === 'road', wing: ride === 'paramotor' && ctx?.E ? 'story ' + name : null }); // prettier-ignore
+  cars.set(name, { ride, at: place, id: RIDES[ride].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]) ?? 'tuktuk', E: p.E, N: p.N, yaw: p.yaw, stand: null, stays, road: !place || P[place]?.[2] === 'road', wing: ride === 'paramotor' && ctx?.E ? 'story ' + name : null }); // prettier-ignore
 }
 const gone = (s) => {
   if (s.away) return s.away();
@@ -963,6 +965,7 @@ function scene(spec, run) {
       ctx.C.hold?.(0.7);
     }
     before_ = null;
+    fresh = 1.5;
     // who only came for the scene goes about their day again
     for (const [id, a] of actors) if (!a.with && a.extra) ((a.extra = false), leaving.push([id, 30]));
     return;
@@ -1018,7 +1021,7 @@ function scene(spec, run) {
     }
   }
   if (!at && play.mode === 'foot') apart(Object.keys(spec.cast ?? {}));
-  const s = new Stage(eyeOf, { ...spec, cast: spec.cast ?? {} }, lines);
+  const s = new Stage(eyeOf, { ...spec, said: heard, cast: spec.cast ?? {} }, lines);
   W.stage = s;
   if (spec.pass) railway();
   for (const c of Object.values(spec.shots ?? {})) if (c[0] === 'insert') things.ready(c[1]);
@@ -1150,8 +1153,7 @@ function spoken(line, how, n) {
     if (o.act === 'stand' && a?.pose) ((a.sits = p.seat = 0), (a.pose = 'stand'), a.api.act('stand'));
   }
   if (o.walk && how === 'scene') sends(o.walk);
-  // who is looked at: the one named, else whoever spoke before, else the player
-  const to = o.look ?? (heard && heard !== who ? heard : 'you'),
+  const to = spokenTo(who, o, heard),
     look = (from, at) => {
       const q = person(from),
         t = eyeOf.who(at);
@@ -1177,7 +1179,8 @@ function spoken(line, how, n) {
   heard = who;
   W.said?.(line, how);
 }
-let heard = null,
+let fresh = 0, // seconds in which the picture may still turn to the next goal after a scene
+  heard = null,
   blown = null;
 /** walk: [who, [[right, ahead], ...], { v, then, takes, to }]: somebody comes or goes while a line is spoken, along points of the scene (of the
  *  player, where the scene has no place). takes: what is on its nose from the first point on */
@@ -1492,6 +1495,16 @@ W.feast = (id) =>
 /** Steps that change how one gets about: down from the saddle, up into the air */
 export function ease(run, dt) {
   const s = run.step_;
+  // after a scene one looks where the story goes on, not into the canal beside those one talked to
+  if (fresh > 0) {
+    fresh = W.stage || play.mode === 'map' ? 0 : fresh - dt;
+    const m = run.ui.marks[0];
+    if (fresh > 0 && m && play.mode === 'foot' && !run.over) {
+      const to = atan2(m.E - me.E, m.N - me.N);
+      if (hypot(m.E - me.E, m.N - me.N) > 2.5 && abs(turn(to - view.yaw)) > 0.5) cut(to);
+      fresh = 0;
+    }
+  }
   if (!s || run.over) return raise(false);
   walk.manner.soft = s.do === 'sneak' && run.m.ear > 0.02 && !W.stage; // out of earshot one walks as always
   // they lie there before anybody creeps past them

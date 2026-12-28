@@ -3,8 +3,11 @@
 //   node tools/dev/missions/live.cjs js "code"          runs it in the page (async; B, play, solid, T, story in reach), prints what it returns
 //   node tools/dev/missions/live.cjs shot /abs/out.png [n]     a picture of the page with its interface, n frames smoothed
 //   node tools/dev/missions/live.cjs run SECONDS "until"       plays on until the expression holds, in game seconds
-//   node tools/dev/missions/live.cjs story bkk/sit /abs/prefix [--every 4] [--from 3] [--to 9] [--pick 1]
+//   node tools/dev/missions/live.cjs story bkk/sit /abs/prefix [--every 4] [--from 3] [--to 9] [--pick 1] [--keys] [--slow 60]
 //                                              the robot plays it; a picture at every step, every line of a scene and every so many seconds
+//   node tools/dev/missions/live.cjs act /abs/prefix "+KeyW 3 @ +KeyD .4 -KeyD 2 @ .KeyE 1 -KeyW"
+//                                              with real keys: + down, - up, . one press, a number: game seconds, @ a picture, tap:x,y  hold:x,y,X,Y (a thumb
+//                                              that stays, +/-) free  (--phone when it was opened: a touch screen)
 //   node tools/dev/missions/live.cjs stack            where the page is stuck, when it does not answer
 //   node tools/dev/missions/live.cjs close
 const http = require('http'),
@@ -14,7 +17,7 @@ const http = require('http'),
   rest = [];
 while (a.length) {
   const k = a.shift();
-  if (k === '--full' || k === '--ui') o[k.slice(2)] = 1;
+  if (k === '--full' || k === '--ui' || k === '--phone' || k === '--keys') o[k.slice(2)] = 1;
   else if (k.startsWith('--')) o[k.slice(2)] = a.shift();
   else rest.push(k);
 }
@@ -35,7 +38,17 @@ async function open() {
     b = await chromium.launch({
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
     }),
-    p = await b.newPage({ viewport: { width: +o.w, height: +o.h } });
+    p = await b.newPage({
+      viewport: { width: +o.w, height: +o.h },
+      ...(o.phone
+        ? {
+            hasTouch: true,
+            isMobile: true,
+            userAgent:
+              'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+          }
+        : {}),
+    });
   p.setDefaultTimeout(600000);
   p.on('pageerror', (e) => said.push('PAGEERROR ' + (e.stack || e.message).slice(0, 500)));
   p.on('console', (m) => {
@@ -53,7 +66,19 @@ async function open() {
       hand = { move: [0, 0], look: [0, 0] },
       T = { t: 0, hand };
     Object.assign(window, { play, walk, solid, camera, T });
-    play.read = () => {
+    const real = play.read;
+    play.read = (dt) => {
+      if (T.real) return real?.(dt);
+      // the robot at a keyboard: what it wants becomes keys that are down or up, short taps for a little steering
+      if (T.keys) {
+        const st = hand.steer ?? hand.move[0], up = hand.gas ?? Math.max(0, hand.move[1]), down = hand.back ?? Math.max(0, -hand.move[1]); // prettier-ignore
+        T.sum = Math.max(-0.12, Math.min(0.12, (T.sum ?? 0) + dt * (st - (T.on?.KeyD ? 1 : 0) + (T.on?.KeyA ? 1 : 0))));
+        const last = T.on ?? {}, on = { KeyW: up > 0.12, KeyS: down > 0.2, KeyD: T.sum > (last.KeyD ? 0 : 0.05), KeyA: T.sum < (last.KeyA ? 0 : -0.05), KeyE: !!hand.use, ShiftLeft: !!hand.run }; // prettier-ignore
+        for (const k in on)
+          if (!!on[k] !== !!last[k]) dispatchEvent(new KeyboardEvent(on[k] ? 'keydown' : 'keyup', { code: k, key: k.at(-1).toLowerCase(), bubbles: true })); // prettier-ignore
+        T.on = on;
+        return real?.(dt);
+      }
       const i = play.input;
       for (const k of ['run', 'jump', 'use', 'brake', 'horn', 'lights', 'view', 'reset']) i[k] = !!hand[k];
       i.move = [...hand.move];
@@ -118,7 +143,7 @@ async function open() {
         out = [],
         end = Date.now() + 1000 * (q.real ?? 100);
       if (id !== '-') {
-        await p.evaluate(({ id, pick, from }) => { if (id === 'bkk/sit') play.enter('fly', { auto: true, fresh: true }); if (T.plain) T.step = T.plain; T.shown = 0; auto(from ? null : id, { pick }); if (from) { B.mods.bird.steer?.(); story.quit(); story.book.open = () => true; story.book.s.at = { id, i: from, v: {}, a: [], t: 0, r: 0 }; story.start(id); } }, { id, pick: +(q.pick ?? 0), from: +(q.from ?? 0) }); // prettier-ignore
+        await p.evaluate(({ id, pick, from, keys, slow }) => { if (id === 'bkk/sit') play.enter('fly', { auto: true, fresh: true }); if (T.plain) T.step = T.plain; T.shown = 0; T.keys = !!keys; T.real = false; auto(from ? null : id, { pick, slow }); if (from) { B.mods.bird.steer?.(); story.quit(); story.book.open = () => true; story.book.s.at = { id, i: from, v: {}, a: [], t: 0, r: 0 }; story.start(id); } }, { id, pick: +(q.pick ?? 0), from: +(q.from ?? 0), keys: q.keys, slow: +(q.slow ?? 40) }); // prettier-ignore
         DO.k = 0;
       }
       for (;;) {
@@ -140,6 +165,31 @@ async function open() {
         if (!s || s.over || (q.to && s.i > +q.to) || Date.now() > end) break;
       }
       out.push(...(await js('const l = AUTO.log.slice(T.shown); T.shown = AUTO.log.length; return l')));
+      return out.join('\n');
+    },
+    async act([pre, script]) {
+      await js('T.real = true; if (T.plain) T.step = T.plain');
+      const out = [], touch = (type, l) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l }); // prettier-ignore
+      for (const w of script.trim().split(/\s+/)) {
+        if (w === '@') {
+          const f = `${pre}-${String((DO.n = (DO.n ?? 0) + 1)).padStart(3, '0')}.png`;
+          await shot(f, 3);
+          out.push(`${f.split('/').at(-1)} ${JSON.stringify(await say())} ${await js('const m = play.me; return [play.mode, T.t.toFixed(1), m.x.toFixed(1), m.y.toFixed(1), (-m.z).toFixed(1), ((m.v ?? 0) * 3.6).toFixed(0)].join(" ")')}`); // prettier-ignore
+        } else if (/^[\d.]+$/.test(w)) await p.evaluate((s) => T.run(s), +w);
+        else if (w.startsWith('tap:')) {
+          const [x, y] = w.slice(4).split(',').map(Number);
+          await p.touchscreen.tap(x, y);
+        } else if (w.startsWith('hold:')) {
+          const [x, y, X, Y] = w.slice(5).split(',').map(Number);
+          await touch('touchStart', [{ x, y }]);
+          await touch('touchMove', [{ x: X, y: Y }]);
+        } else if (w === 'free') await touch('touchEnd', []);
+        else if (w[0] === '+') await p.keyboard.down(w.slice(1));
+        else if (w[0] === '-') await p.keyboard.up(w.slice(1));
+        else if (w[0] === '.')
+          (await p.keyboard.down(w.slice(1)), await p.evaluate(() => T.run(0.15)), await p.keyboard.up(w.slice(1)));
+        else out.push('? ' + w);
+      }
       return out.join('\n');
     },
     close: () => (setTimeout(() => b.close().then(() => process.exit(0)), 50), 'closed'),

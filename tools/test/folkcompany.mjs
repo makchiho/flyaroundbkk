@@ -204,4 +204,15 @@ test('monks do not sit down in the middle of a crowd, and the search for a scene
     }
   }
 });
+test('whoever plays a part in a story stays known as such, on open ground and on a floor', () => {
+  // the picture leaves out who stands right before the lens, but never one of the cast (js/th/folk/index.js)
+  for (const y of [undefined, 0.4]) {
+    const { C, now } = stage();
+    C.put({ id: 'story/somebody', E: 3, N: 2, y, yaw: 0, row: 0, role: 'local' });
+    C.put({ id: 'stall/7', E: 5, N: 2, y, yaw: 0, row: 0, role: 'local' });
+    for (let i = 0; i < 20; i++) C.step(0.1, now);
+    assert.equal(C.puts.get('story/somebody').p?.starring, true);
+    assert.ok(!C.puts.get('stall/7').p?.starring);
+  }
+});
 console.log(n, 'groups of checks passed');
