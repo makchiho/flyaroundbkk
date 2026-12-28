@@ -61,6 +61,22 @@ const knock = (sr, r, sec, F, noise = 0.3, bright = 3000) =>
     0,
     noise,
   );
+// way: 1 down, -1 up
+const slats = (sr, r, way) => {
+  const d = secs(2.5, sr),
+    long = 1.85,
+    n = 30,
+    ring = [r.to(410, 470), r.to(980, 1120), r.to(2250, 2600)];
+  for (let i = 0; i < n; i++) {
+    const q = (i + r.to(-0.25, 0.25)) / n,
+      t = way > 0 ? 1 - (1 - max(0, q)) ** 1.35 : max(0, q) ** 1.1;
+    add(d, modes(0.12, sr, ring.map((f, k) => [f * r.to(0.96, 1.04), 0.05 - 0.012 * k, [0.6, 0.45, 0.22][k]]), 0.0005), t * long * sr, r.to(0.35, 0.7));
+  }
+  // the sheet as a whole hums along, and the drum under it
+  add(d, shape(filter(pink(long * sr, r), sr, 'band', 1500, 0.6), (t) => ss(0, 0.08, t) * ss(long, long - 0.15, t) * (0.6 + 0.4 * sin(TAU * 15 * t)), sr), 0, 0.5);
+  add(d, shape(filter(brown(long * sr, r), sr, 'band', 190, 0.8), (t) => ss(0, 0.1, t) * ss(long, long - 0.2, t), sr), 0, 0.7);
+  return add(d, knock(sr, r, 0.45, [[r.to(120, 150), 0.14, 1], [ring[0], 0.2, 0.5], [ring[1], 0.16, 0.35]], 0.5), (way > 0 ? long + 0.02 : 0.01) * sr, way > 0 ? 1.5 : 0.7);
+};
 const horn = (sr, F, amps, wob = 0) => {
   // one second; whole hertz, so that it can be held for ever
   const d = secs(1, sr);
@@ -498,6 +514,16 @@ export const town = {
     add(d, shape(filter(brown(0.8 * sr, r), sr, 'band', 260, 0.8), (t) => ss(0, 0.1, t) * ss(0.8, 0.6, t) * (0.55 + 0.45 * sin(TAU * 13 * t)), sr), 0, 0.8);
     add(d, shape(filter(pink(0.5 * sr, r), sr, 'low', r.to(1800, 2800), 0.7), flap, sr), r.to(0.5, 0.7) * sr, 1.3);
     return add(d, knock(sr, r, 0.25, [[r.to(380, 620), 0.07, 1], [r.to(1100, 1700), 0.04, 0.5]], 0.5), r.to(0.95, 1.15) * sr, 0.8);
+  } },
+  // a shutter of steel slats comes down over its drum: each slat knocks on the rail, faster and faster, and the bar strikes the step; and up again
+  'shutter.down': { n: 3, level: -31, ref: 3, reach: 42, make: (sr, r) => slats(sr, r, 1) },
+  'shutter.up': { n: 3, level: -32, ref: 3, reach: 42, make: (sr, r) => slats(sr, r, -1) },
+  // folding leaves of an old front, one pulled out after the other, and the bolt
+  'shutter.boards': { n: 3, level: -33, ref: 3, reach: 38, make(sr, r) {
+    const d = secs(2.4, sr), n = r.int(5, 7);
+    add(d, shape(filter(pink(1.8 * sr, r), sr, 'band', 620, 0.8), (t) => ss(0, 0.15, t) * ss(1.8, 1.5, t) * (0.5 + 0.5 * sin(TAU * 5.5 * t)), sr), 0, 0.35);
+    for (let i = 0; i < n; i++) add(d, knock(sr, r, 0.2, [[r.to(210, 300), 0.08, 1], [r.to(560, 760), 0.05, 0.5], [r.to(1300, 1700), 0.02, 0.2]], 0.3, 2200), ((i + r.to(0.2, 0.7)) / n) * 1.75 * sr, r.to(0.4, 0.8));
+    return add(d, knock(sr, r, 0.3, [[640, 0.05, 0.7], [1900, 0.07, 0.4], [170, 0.1, 0.8]], 0.4), 1.95 * sr, 0.9);
   } },
   // forty bamboo sticks in a tall cup, shaken with both hands until one slides out and falls on the floor
   'sticks.shake': { n: 3, level: -33, ref: 3, reach: 45, make(sr, r) {

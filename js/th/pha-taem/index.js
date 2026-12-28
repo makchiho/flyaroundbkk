@@ -65,6 +65,15 @@ function cliff(P) {
       g.sheet(ends(20, (a, b) => { const s = S(a), o = rim(s), d = o + (-16.5 - o) * b ** 1.4, [x, z] = at(s, d), y = lid(s, d); return [x, y + (edge(s) - y) * smooth(1, 0, (o - d) / 1.3) - 0.5 * smooth(0.9, 1, b), z]; }), cols, rows(20), { U: (a, b) => [S(a) * 0.42, b * 7] }); // prettier-ignore
     });
   }
+  // for the camera alone: the painted wall and the rock that leans out over the path, up to the middle of the grey bed
+  const V = [], SKY = STRIPS.slice(1, 6), n = round(to - from), Q = [4, 3, 3, 2, 2]; // prettier-ignore
+  for (const [i, q] of SKY.entries())
+    for (let a = 0; a < n; a++)
+      for (let b = 0; b < Q[i]; b++) {
+        const [p, r, u, w] = [[a, b], [a + 1, b], [a + 1, b + 1], [a, b + 1]].map(([a, b]) => { const s = from + ((to - from) * a) / n, [d, y] = q.f(s, b / Q[i]), [x, z] = at(s, d); return [x, y, z]; }); // prettier-ignore
+        V.push(...p, ...r, ...u, ...p, ...u, ...w);
+      }
+  P.bump({ lids: [V] });
 }
 // ---- Sao Chaliang: a hard bed over a soft one, and the rain of a very long time ----
 /** round, but not a circle: rings [radius, height], squeezed to `flat`, uneven by seed */

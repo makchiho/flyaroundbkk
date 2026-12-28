@@ -53,8 +53,10 @@ export default [
       meet('yiao', 'dinso-foot', ['พบพี่เหยี่ยวที่เขาดินสอ', 'Meet Yiao at Khao Dinso'], [
         ['yiao', 'ศูนย์ศูนย์เจ็ดเจ็ด! ฉันใส่ห่วงนี้ให้เขาเอง หกปีก่อน', 'Double-oh seven seven! I ringed that one myself, six years ago.', { act: 'take' }],
         ['yiao', 'ห่วงหลุด ไม่ได้แปลว่านกหาย แปลว่านกไม่ต้องใช้แล้ว', 'A lost ring isn’t a lost bird. It means the bird’s done with it.', { mood: 'soft' }],
-        ['yiao', 'ลมดี เขากำลังไต่ลมร้อนขึ้นไป เธอมีของที่บินได้ใช่ไหม', 'Good air. They’re climbing the thermals now. You’ve something that flies?'],
-      ], { scene: { hour: 9.6, sky: 'clear' } }), // prettier-ignore
+        ['yiao', 'ลมดี เขากำลังไต่ลมร้อนขึ้นไป เธอมีของที่บินได้ใช่ไหม', 'Good air. They’re climbing the thermals now. You’ve something that flies?', { act: 'point' }],
+      ], { scene: { at: 'dinso-foot', cast: { yiao: [0.9, 1.5, 200] }, you: [-0.4, 0.2, 20], hour: 9.6, sky: 'clear', shots: {
+        0: ['two', 'yiao', 'you'], 1: ['two', 'you', 'yiao'], 2: ['spot', [-3.4, -3.6, 1.2], [1.5, 20, 9], 52, 0.7],
+      } } }), // prettier-ignore
       ride('flytuk', 'dinso-road', { goal: ['ขึ้นหมายเลขหนึ่ง', 'Into Number One'] }),
       fly('dinso-south', { by: ['flytuk', 'paramotor'], r: 90, goal: ['บินไปกับฝูงเหยี่ยว อย่าตัดหน้า', 'Fly with the hawks. Don’t cut in.'], gates: [['dinso-air-1', 150, 90], ['dinso-air-2', 210, 90], ['dinso-air-3', 180, 90]], music: 'fly', talk: [
         [['yiao', '(วิทยุ) วนขวา ไต่ขึ้น แบบนั้น เขาไม่กระพือปีกเลย', '(radio) Turn right and rise. Like that. See, they don’t even flap.', { at: 0.1 }]],

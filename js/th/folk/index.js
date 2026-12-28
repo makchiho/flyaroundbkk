@@ -295,6 +295,8 @@ function step(dt) {
       has = PROP[wet && p.brolly && !p.dry ? 'brolly' : (p.act ?? p.base)] ?? PROP[p.base] ?? [];
     for (let i = 0; i < has.length; i += 2) things.hold(has[i], p.body, has[i + 1] || 'belly', p.fit.tone);
   }
+  // a boy who plays the khaen stays the simple figure, but one sees what he plays
+  for (const p of list) if (!p.fit && p.base === 'khaen' && p.body) things.hold('khaen', p.body, 'belly');
   outdoors.eye = eye;
   lamps.begin();
   const T = clock.time() % 1000;
@@ -319,7 +321,7 @@ function step(dt) {
       max(p.speed, 0.4),
       (p.lit ?? 0) * E.G.uNight.value, // under the lamps of a carriage
       p.seed,
-      p.look,
+      !p.who.close && p.base === 'khaen' ? hands(p, 12) : p.look,
       // on a mat, on a seat, on their knees
       sit
         ? p.base?.startsWith('mat ')
@@ -337,6 +339,15 @@ function step(dt) {
   }
 }
 // the crowd's figure can only stand, walk, sit and kneel: whoever swims or lies on the sand would stand upright on the water or the towel.
+// the simple figure with its arms as in ACT of js/traffic/wardrobe-acts.js: 12 holds something before the breast with both hands
+function hands(p, act) {
+  if (p.armed?.[0] !== act) {
+    const look = p.look.slice();
+    look[2] += (act - (floor(look[2] / 64) % 16)) * 64;
+    p.armed = [act, look];
+  }
+  return p.armed[1];
+}
 // Until the finer body is there, js/th/beach/crowd.js draws them
 const LIES = new Set(['swim', 'sun', 'perch', 'lounge']);
 // those who ride with the player; and those who have been let out are gone once nobody looks
@@ -426,7 +437,7 @@ function speech_(dt) {
     // a few times a minute somebody nearby calls out, sells, sighs about the heat
     calls = 9 + 12 * dice(floor(clock.time()), 5);
     const n = now(),
-      who = [...minds].filter((p) => p.d < 9 && p.d > 1.4 && !p.act && p.who.role !== 'monk'),
+      who = [...minds].filter((p) => p.d < 9 && p.d > 1.4 && !p.act && !p.mute && p.who.role !== 'monk' && !String(p.id ?? p.key ?? '').startsWith('story')),
       p = who[floor(dice(floor(clock.time()), 6) * who.length)],
       l = p && !quiet && (talk.could('call', p.who, n).length ? talk.say('call', p.who, n, {}, roll(p, 7)) : null);
     if (l) say(p, l);

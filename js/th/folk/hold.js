@@ -8,6 +8,8 @@ const { cos, sin } = Math,
   Z = [0, 0, 0];
 /** where: 'L' or 'R' a hand, 'head', or 'belly': hung from the neck before the body, slanting (a guitar, a long drum) */
 export function held(name, poser, where) {
+  // at the lips, its pipes up past the ear on the left
+  if (name === 'khaen') return fixed(poser, BONE.head, [0, 1.548, 0.155], [[0.966, -0.259, 0], [0.25, 0.933, 0.259], [-0.067, -0.25, 0.966]]); // prettier-ignore
   if (where === 'belly') {
     const guitar = name === 'guitar',
       a = -1.15,
