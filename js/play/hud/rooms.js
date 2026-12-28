@@ -95,7 +95,7 @@ export function together(box, api) {
         if (!alone) O.meet();
         // straight from the link: the first page says who is there and leads to them
         if (!alone && O.room && (play.mode === 'fly' || play.mode === 'map')) return api.close();
-        else {
+        if (alone) {
           if (O.invited) O.leaveRoom();
           O.setAlone(true);
         }
@@ -121,7 +121,8 @@ export function together(box, api) {
   // how it stands; 'alone' though one wants company: the line is only just being opened
   const stand = () => {
     if (O.alone) return t('alone_now');
-    if (O.on) return t('people_out', { n: Math.max(0, (O.many ?? O.near.length + 1) - 1) });
+    const n = Math.max(0, (O.many ?? O.near.length + 1) - 1);
+    if (O.on) return t(n === 1 ? 'person_out' : n ? 'people_out' : 'nobody_out', { n });
     return O.state === 'alone' ? t('on_joining') : STATES.has(O.state) ? t('on_' + O.state) : t('not_there');
   };
   let timer = 0,

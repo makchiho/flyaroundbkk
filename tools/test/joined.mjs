@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 globalThis.self = { name: '', postMessage() {} };
 globalThis.document ??= { baseURI: 'file:///' };
-const { ribbons, join } = await import('../../js/worker.js');
+const { ribbons, join, beneath } = await import('../../js/worker.js');
 const list = () => Object.assign([], { a: null }),
   F = Float32Array.from.bind(Float32Array);
 const up = (x) => x * 0.12, // one in eight
@@ -30,6 +30,13 @@ for (const more of [[line([40, 40], [4, 60])], []]) {
   join([A, B, ...more]);
   assert(!A.meet && !B.meet, 'a crossing stays one');
   assert(Math.max(...lay(A).map((p) => p[0])) > 40.5);
+}
+// a track of earth that meets a paved road goes under it: it was painted right across the asphalt
+{
+  const paved = { f: 0 },
+    earth = { f: 8 },
+    lane = { f: 128 };
+  assert.deepEqual(beneath([[paved], [earth, 1, 2], [lane]]), [[earth, 1, 2], [paved], [lane]]);
 }
 console.log('joined ok');
 process.exit(0);

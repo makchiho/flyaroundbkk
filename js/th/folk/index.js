@@ -150,7 +150,7 @@ const world = {
   },
 };
 // what was sat on or at when a vehicle threw it over: js/th/roadside/loose.js tells of it
-const SAT = new Set(['stool', 'stools', 'tables', 'tableBare', 'bench', 'umbrella']);
+const SAT = new Set(['stool', 'stools', 'tables', 'tableBare', 'bench', 'umbrella', 'parasol']);
 // the player has run into somebody: half of the speed is gone and the body lurches, but nobody is a wall
 function trip() {
   const b = walk.body;
@@ -441,6 +441,7 @@ function carry() {
     [p.x, p.z] = [at(0), at(2)];
     p.y = at(1) - 0.445 * p.who.size;
     p.yaw = p.home = Math.atan2(m[0], -m[2]);
+    p.lean = Math.asin(Math.max(-0.7, Math.min(0.7, m[9]))); // on two wheels everybody lies into the bend
     p.along = true;
     p.place = [p.x, p.y, p.z];
   }

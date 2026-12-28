@@ -166,12 +166,15 @@ export const W = {
       if ((E.stat.drawn ?? 0) < shownAt + 2 && asked - sureAt < 1500) return false;
       veil = 3;
     }
-    if (veil === 3 && since) return true; // asked once more before the curtain goes up
+    // asked once more before the curtain goes up; by now everybody has been moved on to the floor, and the camera finds their eyes there
+    if (veil === 3 && since) return (anew(), true);
     if (veil === 3) veil = 0; // meanwhile one has been taken somewhere else
     if (!veil && !E.Q.blind) ((veil = 1), (E.Q.blind = true));
     if (!there() || (E.unready() && Date.now() - began < 8e3)) return false;
     if (veil !== 1) return true;
     E.Q.blind = false;
+    grounded();
+    anew();
     ((veil = 2), (sureAt = asked), (shownAt = E.stat.drawn ?? 0));
     return false;
   },
@@ -192,12 +195,30 @@ const unveil = () => {
   veil = 0;
 };
 hooks.draw.push(unveil);
+const anew = () => (W.stage?.anew(), (framed = null));
+/** The paving of a terrace may come after the land under it. Whoever was put there in between stood on the bare land, up to the chest in the
+ *  stone, for the whole of the scene: just before the curtain goes up they are lifted on to what lies there now. */
+function grounded() {
+  if (!W.stage?.spec.at) return;
+  const low = (p, y) => high(p.E, p.N) > y + 0.3 && p.kind !== 'water';
+  if (play.mode === 'foot' && goal && goal.y === undefined && hypot(goal.E - me.E, goal.N - me.N) < 2 && low(goal, play.me.y)) {
+    const [x, z] = toScene(goal.E, goal.N);
+    play.enter('foot', { x, z, y: high(goal.E, goal.N), yaw: play.me.yaw, sudden: true, again: true });
+  }
+  for (const id of W.stage.cast) {
+    const a = actors.get(id),
+      p = a?.api?.person;
+    if (p && a.y === null && !a.on && !a.with && low(a, p.place[1])) ((p.place[1] = high(a.E, a.N)), (p.fresh = true));
+  }
+}
 /** does the place one is being taken to stand? */
 function there() {
   const [x, z] = toScene(me.E, me.N);
   if (!since) began = Date.now();
   since += 1;
   if (travels()) return false;
+  // a journey ends on the nearest street, and that may be 300 m off: all is built there, and nobody of the scene has come. First to one's place
+  if (pin && play.mode === 'foot' && Date.now() - began < 25e3) return ((quiet = 0), false);
   // up on a terrace one waits until the terrace is there
   if (goal?.point) point(goal, [goal.E, goal.N]);
   if (pin && (goal?.point || hypot(pin.E - me.E, pin.N - me.N) > 60) && Date.now() - began < 25e3) return false;
@@ -232,6 +253,10 @@ function point(s, p) {
   if (!q || o.rough) return;
   const [E, N] = toCountry(...o.toScene(q.x, q.z));
   if (hypot(E - p[0], N - p[1]) < 700) {
+    // whoever was given a mark beside it while it was only a dot on the map comes along; the camera looks to the place as it is now
+    const [dE, dN] = [E - s.E, N - s.N];
+    if (pin?.of === s) ((pin.E += dE), (pin.N += dN));
+    for (const a of actors.values()) if (a.on === s) ((a.E += dE), (a.N += dN), a.api?.move(a.E, a.N, a.y, a.yaw));
     ((s.E = E), (s.N = N));
     // indoors and on terraces the floor lies above the land, and the roof is no floor
     if (q.y > 0.5 || (q.y > 0 && bare(E, N) < o.y0 + q.y - 0.5)) ((s.y = o.y0 + q.y), (s.floor = true));
@@ -1243,7 +1268,12 @@ function scene(spec, run) {
         (play.ride.put(x, y, z, PI / 2 - q.yaw), ([me.E, me.N, me.yaw] = [q.E, q.N, q.yaw]));
       else if (turned || hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60))
         move(q, { ride: me.ride?.name, yaw: turned ? q.yaw : undefined });
-    } else if (play.mode !== 'foot' || hypot(q.E - me.E, q.N - me.N) > 1 || (q.y !== undefined && abs((me.y ?? q.y) - q.y) > 2.2))
+    } else if (
+      play.mode !== 'foot' ||
+      (travels() && lent) || // on foot still, but on the way to here in a vehicle, as a story that is taken up again begins
+      hypot(q.E - me.E, q.N - me.N) > 1 ||
+      (q.y !== undefined && abs((me.y ?? q.y) - q.y) > 2.2)
+    )
       move(q, { ride: null, yaw: q.yaw });
     if (spec.back) me.yaw = q.yaw;
     if (spec.you[3] === 'mud' && play.hero?.soil) play.hero.soil.mud = 0.8; // until the mission is over
@@ -1567,9 +1597,11 @@ function shoot(dt) {
     d = hypot(dx, dy, dz) || 1;
   // the crew's lamp: beside the camera and above, the stronger the darker it is
   const dark_ = min(1, max(0, 1 - E.sky.uSun.value.y * 6)),
+    sky_ = E.G.uSkyCol.value, // and by day a white board, that gives back some of the sky: under a roof, in a storm, against the light
+    board = 0.6 * (0.3 * sky_.x + 0.59 * sky_.y + 0.11 * sky_.z),
     w = atan2(x - ax, z - az) + 0.75;
   KEY.uKeyAt.value.set(sin(w) * 0.8, 0.6, cos(w) * 0.8).normalize();
-  KEY.uKeyCol.value.set(0.4, 0.29, 0.19).multiplyScalar(dark_);
+  KEY.uKeyCol.value.set(0.4 * dark_ + 1.06 * board, 0.29 * dark_ + board, 0.19 * dark_ + 0.9 * board);
   c.position.set(x, f.eye[2], z);
   c.rotation.order = 'YXZ';
   c.rotation.set(Math.asin(dy / d), atan2(-dx, -dz), 0);

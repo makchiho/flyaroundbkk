@@ -290,10 +290,13 @@ export class Thing {
         this.round = abs(this.want || 0) > 0.2 ? -Math.sign(this.want) * s : abs(off) > 0.1 ? Math.sign(off) * s : side;
       }
       side = this.round;
-      b.w[1] += (side * 1.7 - b.w[1]) * 0.5 * this.assist;
+      b.w[1] += (side * 1.7 * min(1, (5.5 / this.S.size[0]) ** 2) - b.w[1]) * 0.5 * this.assist;
       return;
     }
-    const want = side * min(3.2, (Math.asin(min(1, into)) + 0.02) * 9),
+    // (what is long comes round slowly: no bus turns on the spot because its corner brushed a pillar)
+    const long = this.S.size[0],
+      most = long > 6 ? max(abs(b.v[0] * R[0] + b.v[2] * R[2]), 2) / long : 3.2,
+      want = side * min(most, (Math.asin(min(1, into)) + 0.02) * 9),
       yaw = b.w[1];
     if (yaw * side < want * side) b.w[1] += (want - yaw) * 0.35 * k * this.assist;
   }

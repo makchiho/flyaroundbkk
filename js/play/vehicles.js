@@ -673,7 +673,7 @@ export function walled(x, y, z) {
   }
   return true;
 }
-export function room(id, x, z, yaw = null, me = null) {
+export function room(id, x, z, yaw = null, me = null, way = 0) {
   const S = SPECS[id];
   if (S.water) {
     for (let r = 0; r < 260; r += r < 40 ? 4 : 12)
@@ -692,8 +692,13 @@ export function room(id, x, z, yaw = null, me = null) {
   }
   const q = solid.street(x, z, 60),
     free = (px, pz, a, y) => {
-      for (const u of [-0.35, 0, 0.35]) {
-        const o = solid.push(px + cos(a) * u * S.size[0], pz - sin(a) * u * S.size[0], S.size[1] / 2 + 0.15, y + 0.4, 1.2, D, me);
+      // from the tail to the nose, and `way` metres on: the nose of a bus is six metres from its middle
+      const r = S.size[1] / 2 + 0.15,
+        end = max(0, S.size[0] / 2 - r * 0.8),
+        n = Math.ceil((2 * end + way) / (r * 1.2));
+      for (let i = 0; i <= n; i++) {
+        const u = -end + ((2 * end + way) * i) / (n || 1),
+          o = solid.push(px + cos(a) * u, pz - sin(a) * u, r, y + 0.4, 1.2, D, me);
         if (hypot(o[0], o[1]) > 0.02) return false;
       }
       return !walled(px, y, pz);
@@ -724,13 +729,16 @@ export function room(id, x, z, yaw = null, me = null) {
       ux = q.dx * to,
       uz = q.dz * to,
       left = KEEP * min(max(0, q.half - S.size[1] / 2 - 0.3), q.half < 2.6 ? 0.4 : q.half * 0.5);
-    for (const along of [0, 7, -7, 14, -14, 22, -22, 32, -32, 45, -45]) {
-      const px = q.x + ux * along + uz * left,
-        pz = q.z + uz * along - ux * left,
-        g = solid.ground(px, pz, level(px, pz)),
-        a = atan2(-uz, ux);
-      if (free(px, pz, a, g.y)) return { x: px, z: pz, y: g.y, a };
-    }
+    // (in its lane; where pillars stand in the lane, a little beside it)
+    const beside = q.half > 3 ? [left, left * 0.5, 0, -left] : [left];
+    for (const along of [0, 7, -7, 14, -14, 22, -22, 32, -32, 45, -45])
+      for (const side of beside) {
+        const px = q.x + ux * along + uz * side,
+          pz = q.z + uz * along - ux * side,
+          g = solid.ground(px, pz, level(px, pz)),
+          a = atan2(-uz, ux);
+        if (free(px, pz, a, g.y)) return { x: px, z: pz, y: g.y, a };
+      }
   }
   // no street, and only water here: on the bank then, not at the bottom
   if (solid.wet(x, z) !== null) {
