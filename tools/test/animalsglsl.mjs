@@ -24,7 +24,7 @@ globalThis.made = [];
 const own = fs.readFileSync(new URL(root + 'js/engine.js'), 'utf8');
 const names = [...own.matchAll(/^\s+([ut][A-Z]\w*):/gm)].map((m) => m[1]); // what the engine gives to every material
 const ENGINE = `import * as THREE from '${three}';
-export const G={uSun:{value:new THREE.Vector3(0,1,0)}},Q={near:3000},S=1250,GX=0,GY=0,cells=new Map(),hour=12,stat={},GLSL3=1,
+export const G={uSun:{value:new THREE.Vector3(0,1,0)}},Q={near:3000},S=1250,GX=0,GY=0,cells=new Map(),hour=12,stat={},stages=[],GLSL3=1,
   scene=new THREE.Scene(),shadowScene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),renderer={capabilities:{}},
   mat=(vs,fs,u,o)=>{const m={vertexShader:vs,fragmentShader:fs,uniforms:u};made.push(m);return m},
   post=(fs,u)=>mat('varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fs,u),rt=()=>({}),
