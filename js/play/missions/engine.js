@@ -349,6 +349,8 @@ export class Run {
     this.t += dt;
     const s = this.step_,
       m = this.m;
+    // whoever plays in the next scene stands there before one comes, and what is held up in it is made
+    if ((this.ahead = (this.ahead ?? 0) - dt) < 0) ((this.ahead = 0.4), W.soon?.(this.coming()));
     ui.marks.length = ui.meters.length = 0;
     ui.goal = s.goal ?? null;
     ui.more = null;
@@ -441,6 +443,21 @@ export class Run {
       }
     }
     this.ui.line = this.talk?.show() ?? null;
+  }
+
+  /** The next scene or talk, if nothing is still to be decided before it and no more than two other steps are left: a step or null */
+  coming() {
+    for (let i = this.i + 1, n = 0; i < this.steps.length && n < 3; i++) {
+      const s = this.steps[i];
+      if (['scene', 'meet'].includes(s.do)) return s.if && !holds(s.if, this) ? null : s;
+      if (s.if || s.do === 'choose' || s.do === 'leap' || s.do === 'train') return null;
+      if (s.do === 'jump') {
+        if (s.unless) return null;
+        i = this.where(s.to) - 1;
+        n++;
+      } else if (!['set', 'give', 'put', 'title', 'say'].includes(s.do)) n++;
+    }
+    return null;
   }
 
   // ---- small helpers for the steps ----
@@ -995,9 +1012,11 @@ export const DO = {
       const { at, you, keep } = s.spec;
       // a cut to somewhere else: dark until the place stands
       m.dark = at && you && !keep && gap(run.W.me, run.W.at(at)) > 120 ? 0.3 : 0;
-      if (m.dark) run.W.fade(1, 0);
       run.talk = new Talk(s.lines, run, 'scene');
       run.stage(s.spec);
+      // nor does anybody turn up out of nothing: a short dark until all of them stand there
+      if (at && !keep && !(run.W.ready?.() ?? true)) m.dark ||= 0.15;
+      if (m.dark) run.W.fade(1, 0);
       run.ui.wide = true;
     },
     step(run, s, m, dt) {

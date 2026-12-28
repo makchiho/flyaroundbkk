@@ -1664,6 +1664,8 @@ export function stands({ x, z, y } = camera.position) {
     work = built / (1 + left({ x, z }, 2000) / 30);
   return 0.5 * (street({ x, z, y }) ? 1 : (land.share?.(x, z) ?? 1)) + 0.4 * built + 0.1 * work;
 }
+/** how much waits for its shaders or for its first drawing: nothing of it is in the picture yet, or it will hold up the one it comes in with */
+export const unready = () => wanting.size + queued.size + unused.length;
 export const idle = () =>
   !queued.size &&
   !land.busy?.() &&
@@ -2651,7 +2653,8 @@ class Quarter {
     this.u.uCell.value.x += dx;
     this.u.uCell.value.y += dz;
     // the room is measured when it is built, and that may still be to come
-    for (const { box } of this.room ? [...this.sets, { box: this.room }] : this.sets) for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
+    for (const { box } of this.room ? [...this.sets, { box: this.room }] : this.sets)
+      for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
     const c = this.o?.g.boundingSphere.center;
     if (c) ((c.x += dx), (c.z += dz));
   }

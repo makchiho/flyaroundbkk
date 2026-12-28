@@ -759,6 +759,8 @@ export const folk = {
   /** the same words as for put(): they will be put there soon, so that their bodies are ready by then */
   expect: (all) => (due.splice(0, 99, ...all.map((o) => ({ o }))), due.length),
   scene: (name, o) => company.scene(name, o),
+  /** a camera will come close to this person: asked until it says yes, everything about them is there when it does */
+  closer: (p) => !painted || painted.closer(p),
   /** the keeper of a stall that somebody else has modelled, and a few customers when it is open */
   stall({ id, E, N, yaw = 0, kind = 'grill', goods = null, open = [7, 21] }) {
     const role =

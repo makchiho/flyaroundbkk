@@ -51,7 +51,7 @@ export default {
   'saensaep-win': [1928, 442, 'path', 150],
   'saensaep-mid': [2803.7, 593, 'road', 97],
   'saensaep-end': [3533, 396, 'path', 165],
-  'saensaep-bike': [1919, 462, 'road', 8],
+  'saensaep-bike': [1931.2, 442.6, 'path', 330],
   'saensaep-boat': [1946, 435, 'water', 92],
   'saensaep-moor': [3540, 384.5, 'water', 95],
   'pakkhlong-market': [-3699, -409.6, 'path', 98],
