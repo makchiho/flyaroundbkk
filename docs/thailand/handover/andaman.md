@@ -51,6 +51,7 @@ Never seen: the middle of the night, anything on a real card or on Windows.
 
 ## Known faults, worst first
 - Emerald Cave: in December the sun reaches only a part of the sand; at night the pontoon has no lamp; the player swims in street clothes, as everywhere.
+- Measured again later that day at c699383b0 plus the summit of Phi Phi: 754 to 816 MB at the pier, 727 to 741 on the summit (process of the page), scripts and arrays 242 to 249.
 - Memory on a phone (an iPhone 15's page, software renderer, half a minute after arriving, 28 December; scripts + arrays / process of the page, MB): Phi Phi 354 / 990, Railay 353 / 870 to 960, Maya Bay 375 / 980, Lipe 385 / 980 to 1110, Emerald Cave 401 / 970; Siam before the journey 378 / 670, after it 448 / 920 to 1000.
 1. Time to build: `place.mjs`, which makes every part of a place, takes 4.6 s for railay, 6.0 tiger-cave, 7.6 maya-bay, 5.9 ko-tapu here, above the
    3 s that were asked for. In a browser railay stands after 4.0 s (6.4 before), all near parts after 7.5 (13.6 before). The worker needs about 1 s of
@@ -180,6 +181,8 @@ Postcards still to aim for:
 - Ko Tapu: before each beach lies a sandbank pad (y -0.8, soft 20), or the sand ends in a step of six metres; a third pad buries the toe of the eastern hill. In the first seconds, while finer rock is still arriving, thin gaps with sky in them were seen once at the southern cleft; gone when all had loaded, not looked into.
 
 ## The pictures (docs/thailand/shots, all from the game with the software renderer)
+- `andaman-phi-phi-arrival`, `andaman-panyi-arrival` (9:00): what a visitor sees first there: both bays from the edge of the summit, and the village from the floating pitch. All arrivals of these places were looked at on 28 December, by the way a pin of the map takes one.
+- `andaman-ko-tapu-arrival` (17:36): where a visitor of Ko Tapu arrives. The line from there to the foot of the rock stays free: no board, no crowd.
 - `andaman-morakot-mouth`, `-dark`, `-green` (12:30, swum there), `-night` (19:36): the Emerald Cave.
 Start: lon, lat where the page was opened; the eye is within about 100 m of it. Metres of a place: x east, z south of its middle, before any turn.
 

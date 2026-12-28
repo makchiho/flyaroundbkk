@@ -2,7 +2,7 @@
 // with the same lots, so that nothing changes its place when the built house takes over from the painted one.
 import { TURN, burning } from '../../shade/opening.js';
 import { NINE, WIDES } from '../../mod/boardgrid.js';
-import { M, board, S0, FLOOR, h11, h21, rnd, unitKey, lay, upperStyle, owner, HIGH, pick, mix, dim, housePaint, woodPaint, timber, TRIM, plaster, party, kept, boards, iron, concrete, glass, window, door, bars, shutterInk, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
+import { M, board, S0, FLOOR, h11, h21, rnd, unitKey, lay, upperStyle, owner, HIGH, pick, mix, dim, housePaint, woodPaint, timber, TRIM, plaster, party, kept, boards, leaf, leaves, iron, concrete, glass, window, door, bars, shutterInk, steps, railing, roof, gables, flat, traced, facing, plinth } from './parts.js'; // prettier-ignore
 import { SHEET_INK } from './rules.js';
 import * as T from './things.js';
 import { terrace } from './terrace.js';
@@ -34,7 +34,8 @@ function bay(b, w, i, L, env) {
     // the first of the three boards of a home says that the house is to let: that one is shut
     opn = home || (ty === 8 && o(25) < 1 / 3) ? 0 : Math.max(0, Math.min(1, ((ty === 14 ? env.late : env.shops[TURN[ty]]) - hs) * 9)),
     dirt = u(6) * 0.75 + 0.35,
-    row = b.k === 0 ? st : 0;
+    row = b.k === 0 ? st : 0,
+    folds = row === S0.WOODROW || u(30) < 0.25; // leaves that fold to the sides stand open or are shut, never half way up
   let wall = (m) => plaster(m, b, paint, dirt);
   if (row === S0.WOODROW) {
     const c = dim(timber(same ? h11(s * 23) : u(16)), 0.95);
@@ -58,7 +59,7 @@ function bay(b, w, i, L, env) {
     hs,
     jt,
     ty,
-    opn,
+    opn: folds ? Math.round(opn) : opn,
     wall,
     same,
     row,
@@ -222,12 +223,21 @@ function ground(m, b, B, g, w, env, fine, deep, r) {
     y0 = Math.max(edge, FLOOR), // the lower end of the shutter
     upright = home || row === S0.WOODROW || u(30) < 0.25,
     rust = 120 + 135 * u(29);
+  // open or not: a shutter that has moved until the next time is seen to roll, by roll.js
+  if (fine && !home) {
+    if (row === S0.WOODROW) wall(m);
+    else m.ink(shutterInk(hs, jt), M.shutter, u(29) * 255, rust);
+    m.roll((a + c) / 2, q + 0.09, (c - a) / 2, y0, top, row === S0.WOODROW ? 2 : upright ? 1 : 0);
+  }
   if (edge < top - 0.02) {
     if (row === S0.WOODROW) {
       // boards that are lifted out one by one
       wall(m);
-      m.d3 = 120;
-      m.wall(a, c, y0, top, q);
+      const n = 2 * leaves((c - a) / 2),
+        ink = [m.r, m.g, m.b],
+        seed = m.d0,
+        x = (i) => a + ((c - a) * i) / n;
+      for (let i = 0; i < n; i++) leaf(m, [x(i), q], [x(i + 1), q], y0, top, ink, i, seed);
     } else m.ink(shutterInk(hs, jt), M.shutter, u(29) * 255, rust, upright ? 1 : 0).wall(a, c, y0, top, q);
     if (fine) {
       const s = m.sky;

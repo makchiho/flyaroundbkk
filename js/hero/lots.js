@@ -79,6 +79,7 @@ function wall(S, style, line) {
 // takes away every wall inside a piece of ground; inside(x, y) in plan metres
 const wanted = [];
 export function clear(inside) {
+  if (!inside) return;
   if (!mesh) return wanted.push(inside);
   const p = mesh.geometry.attributes.position.array,
     I = mesh.geometry.index,

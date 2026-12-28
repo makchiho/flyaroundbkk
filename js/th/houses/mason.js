@@ -49,6 +49,7 @@ export class Mason {
     this.keepers = []; // see keeper()
     this.bare = []; // see tread()
     this.lamps = []; // see lamp()
+    this.rolls = []; // see roll()
   }
   room(cap) {
     const g = (T, k, old) => {
@@ -392,6 +393,12 @@ export class Mason {
     this.keepers.push(...this.world(x, z), this.y, this.yaw);
     return this;
   }
+  // a shutter in front of x, z, u to each side, from its lower end y0 up to y1, in the ink of the moment: ROLL numbers for roll.js.
+  // kind: 0 it rolls, 1 leaves of steel that fold to the sides, 2 boards that do
+  roll(x, z, u, y0, y1, kind = 0) {
+    this.rolls.push(...this.world(x, z), this.y, this.yaw, u, y0, y1, this.r, this.g, this.b, this.d0, this.d1, kind);
+    return this;
+  }
   // a lamp y above the origin that lights the ground under x, z: a pool of js/th/roadside/glow.js, five numbers as there
   lamp(x, y, z, strength) {
     const [X, Z] = this.world(x, z);
@@ -432,6 +439,7 @@ export class Mason {
       keepers: this.keepers,
       bare: this.bare,
       lamps: this.lamps,
+      rolls: this.rolls,
     };
   }
 }

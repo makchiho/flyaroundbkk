@@ -6,10 +6,13 @@ import { comp, bass, answer } from '../hands.js';
 import { bed } from '../air.js';
 export const slot = 148;
 export const names = {
-  titles: [['กุญแจบ้านเลขที่เจ็ด', 'The Key to Number Seven'], ['กาแฟดำไม่หวาน', 'Black, No Sugar'], ['หน้าต่างบานเกล็ดเขียว', 'Green Shutters'], ['เรือเมล์เที่ยวบ่าย', 'The Afternoon Steamer'], ['กระเบื้องลายดอก', 'Flowers on the Tiles'], ['รองเท้าปักลูกปัด', 'Beaded Slippers'], ['ตรอกหลังโรงหนัง', 'The Lane Behind the Picture House'], ['ฝนเดือนหกที่ท่าเรือ', 'June Rain on the Pier'], ['เก้าอี้ตัวเดิม', 'The Same Chair as Always'], ['พัดลมเพดาน', 'The Ceiling Fan'], ['จดหมายจากปีนัง', 'A Letter Across the Strait'], ['คุณยายเต้นรำ', 'Grandmother Dances']],
-  bands: [['วงโคมแดง', 'The Red Lantern Orchestra'], ['สี่สหายท่าเรือ', 'Four Friends of the Harbour'], ['วงร้านโกปี๊', 'The Kopi Shop Players']],
+  titles: [['เพลงวอลซ์', 'Waltz'], ['เพลงฟ็อกซ์ทรอต', 'Foxtrot'], ['เพลงบีกิน', 'Beguine']],
+  bands: [['วงดนตรี', 'small band']],
 }; // prettier-ignore
-export const compose = (seed, n = seed) => [waltz, foxtrot, beguine][((n % 3) + 3) % 3](seed);
+export function compose(seed, n = seed) {
+  const k = ((n % 3) + 3) % 3;
+  return Object.assign([waltz, foxtrot, beguine][k](seed), { title: names.titles[k] });
+}
 // an old record: little below and above, a slow breath in the pitch
 const disc = (seed, how) => {
   const s = new Song({ seed, human: 0.013, room: { t60: 0.9, wet: 0.35, dark: 0.45 }, warm: 2, top: 7000, low: -1, mid: 1, high: 1.5, wow: 0.5, wide: 1.1, duck: 0.1, ...how }); // prettier-ignore

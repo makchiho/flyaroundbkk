@@ -25,8 +25,11 @@ export class Over {
   // moves a goal down until it stands neither in the words of the task, the small map or the next turning, nor in another goal
   apart(o, put) {
     const tall = own(o.words) ? 62 : 42; // with a name over the metres
+    // half as wide as its name, and never beyond the edge
+    const half = max(34, min(115, (own(o.words) || '').length * 4.3)),
+      sx = max(half, min(innerWidth - half, o.sx));
     for (const t of this.shut)
-      if (o.sx > t.left - 34 && o.sx < t.right + 34 && o.sy > t.top && o.sy - tall < t.bottom) o.sy = t.bottom + tall + 4;
+      if (sx > t.left - half && sx < t.right + half && o.sy > t.top && o.sy - tall < t.bottom) o.sy = t.bottom + tall + 4;
     for (let k = 0; k < 6; k++) {
       const q = put.find((q) => abs(q.sx - o.sx) < 46 && o.sy - q.sy < tall - 8 && q.sy - o.sy < (q.tall ?? 42) - 8);
       if (!q) break;

@@ -93,7 +93,7 @@ export function build(P) {
   for (const s of [L - 46, L - 5]) { const [a, b, c] = on(s, 0); P.lamp(a, b + 2.7, c, 0.8, 0xffd8a0); } // prettier-ignore
   P.walk([on(4, -0.8), on(L * 0.35, -0.6), on(L * 0.7, -0.8), on(L - 8, -0.4)], { width: 1.6, perMetre: 0.07 });
   P.seat([[L - 6.4, 1], [L - 5.2, 1], [L - 3.6, 1], [L - 5.6, -1], [L - 47, 1], [L - 45.6, 1], [L - 46.4, -1]].map(([s, e]) => [...on(s, e * (s > L - 20 ? 4 : 3.5)).map((v, i) => (i === 1 ? DECK + 0.49 : v)), ang + (e > 0 ? -90 : 90)])); // prettier-ignore
-  anglers(P, on, ang, DECK);
+  anglers(P, on, ang, DECK, L - 46);
   // from the land up to the deck: broad steps between low walls
   P.part('steps to the pier', { near: 150 }, (g) => {
     const foot = on(-9, 0), low = y(foot[0], foot[2]), n = max(2, round((DECK - low) / 0.15)); // prettier-ignore
