@@ -310,6 +310,8 @@ export function update(dt) {
   const marks = hud.story ? board.marks(hud.story) : null;
   line?.draw(way, me, dt, marks?.find((m) => !m.peak) ?? todo.ring(), me.out);
   side = board.draw(hud.story);
+  // a story in the air begins with a tuk-tuk that flies by itself: until somebody steers, how that is done is all there is to say
+  if (side && air && bird.state.auto) side = { ...side, words: t('steer_' + hands.kind) };
   shown(hud.story?.ui?.route);
   if (!hud.story?.ui.line && !hud.story?.ui.ask) {
     const q = hud.talk || crowd.talk();

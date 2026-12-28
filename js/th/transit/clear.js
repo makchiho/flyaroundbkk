@@ -44,7 +44,8 @@ function fill(A, bits) {
     for (let i = 0; i + 1 < X.length; i += 2) for (let x = X[i]; x <= X[i + 1]; x += 3) mark(x, y, bits);
   }
 }
-let known = null;
+let known = null,
+  low = []; // bridges of the map too near the rails, see lift()
 const load = (name) =>
   fetch(new URL(name, files)).then((r) => {
     if (!r.ok) throw new Error(name + ' ' + r.status);
@@ -103,7 +104,7 @@ function field(f) {
   for (const A of f.apron) fill(at(A), HOUSE | PAVED);
 }
 export async function need(E0, N0, E1, N1) {
-  known ??= load('clear.json').then((r) => r.json());
+  known ??= Promise.all(['clear.json', 'low.json'].map((n) => load(n).then((r) => r.json()))).then(([q, l]) => ((low = l), q));
   const { rail, air } = await known,
     E = (E0 + E1) / 2,
     M = (N0 + N1) / 2,
@@ -125,6 +126,28 @@ const at = (E, M) => {
     j = Math.floor(M / SIDE);
   return squares.get(key(i, j))?.[Math.floor((M - j * SIDE) / STEP) * N + Math.floor((E - i * SIDE) / STEP)] ?? 0;
 };
+/** how high a road has to lie over the ground where it crosses the tracks: rails .4, a train 4.1, the deck 1.5, a hand's breadth */
+export const HEAD = 6.2;
+/**
+ * h, the height of a bridge of the map at a place, or higher: it swells to HEAD where it would lie on the roof of a train. By place alone, so that
+ * two pieces of one bridge meet, and nothing at its feet. LOW: js/th/transit/data/low.json, [E, N, how much is missing] of each, found by
+ * tools/test/transit-headroom.mjs --all --write; -1: a ramp that has hardly begun at the rails, the road crosses them level and climbs behind them
+ */
+export function lift(E, M, h) {
+  let up = 0,
+    flat = 1;
+  if (h > 0)
+    for (const [e, m, d] of low) {
+      if (d < 0) {
+        flat = Math.min(flat, smooth((Math.hypot(E - e, M - m) - 12) / 60));
+        continue;
+      }
+      const r = Math.max(80, 55 * d),
+        t = 1 - Math.hypot(E - e, M - m) / r;
+      if (t > 0) up = Math.max(up, d * Math.min(1, 1.12 * t * t * (3 - 2 * t)));
+    }
+  return flat * (h + up * Math.min(1, h / 2.4));
+}
 export const laid = (E, M) => !!(at(E, M) & (TRACK | BORE));
 export const free = (E, M, what) => !(at(E, M) & STOPS[what]);
 // a house l by w metres, its long side in direction a (radians, east to north): does it stand clear of the tracks with all its corners?

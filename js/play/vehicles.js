@@ -16,7 +16,6 @@ import { paintOf } from './garage/index.js';
 import { play } from './index.js';
 import * as solid from './solid.js';
 import { among } from './lanes.js';
-import { each } from '../traffic/about.js';
 import { land } from '../land/index.js';
 import { hooks } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
@@ -103,6 +102,20 @@ const box = (id, k, x, y, z, yaw, v, ride) => {
 const modelIn = (v) => (v.m ??= modelOf(v.k, v.vr, v.tone, v.sd)),
   // the two on the bench of a tuk-tuk (variant 1) get off when you take it
   lookOf = (v) => ({ colour: v.col, variant: v.k === 'tuk' ? 0 : v.vr, tone: v.tone, seed: v.sd });
+// The moving ones round about, gathered once for every step of the traffic, however many ask
+const CLOSE = 90;
+let moving = [],
+  when = { t: -1, n: 0, x: 0, z: 0 };
+function moved(x, z, r) {
+  const { cars, clock } = Tr.sim;
+  if (r > CLOSE - 20) return cars;
+  if (when.t !== clock || when.n !== cars.size || hypot(when.x - x, when.z - z) + r + 8 > CLOSE) {
+    when = { t: clock, n: cars.size, x, z };
+    moving = [];
+    for (const v of cars) if (abs(v.x - x) < CLOSE && abs(v.y + z) < CLOSE) moving.push(v);
+  }
+  return moving;
+}
 // everything within r of a place, as boxes; what you sit in yourself is left out
 export function solids(x, z, r, out = []) {
   if (!Tr) return out;
@@ -110,10 +123,10 @@ export function solids(x, z, r, out = []) {
     if (abs(v.x - x) > r + 6 || abs(v.z - z) > r + 6 || v.taken) continue;
     out.push(box(v, modelIn(v), v.x, v.y || 0, v.z, v.a, 0, { from: 'parked', v, list, id: nameOf(modelIn(v), v.vr) }));
   }
-  each(x, z, r + 8, (v) => {
-    if (v.rx === undefined || v.an === undefined || v.fade > 0.5) return;
+  for (const v of moved(x, z, r)) {
+    if (v.rx === undefined || v.an === undefined || v.fade > 0.5 || abs(v.x - x) > r + 8 || abs(-v.y - z) > r + 8) continue;
     out.push(box(v, modelIn(v), (v.x + v.rx) / 2, (v.h + v.rh) / 2, -(v.y + v.ry) / 2, v.an, v.v, { from: 'traffic', v, id: nameOf(modelIn(v), v.vr) })); // prettier-ignore
-  });
+  }
   for (const s of stands)
     if (!s.driven && abs(s.x - x) < r + 8 && abs(s.z - z) < r + 8)
       out.push(box(s, s.k, s.x, s.y, s.z, s.a, s.vx * cos(s.a) - s.vz * sin(s.a), { from: 'stand', v: s, id: s.id }));
