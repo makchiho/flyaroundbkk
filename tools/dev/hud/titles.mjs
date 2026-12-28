@@ -24,6 +24,7 @@ for (const [w, h] of [
     });
     await p.addStyleTag({ content: '*, *::before { transition: none !important }' });
     await p.waitForTimeout(600);
+    await p.waitForFunction(() => !document.querySelector('#hud').classList.contains('coming')); // on the way down the buttons are hidden
     await p.evaluate(() => (window.requestAnimationFrame = () => 0)); // the page stands still, so that nothing is wiped off again
     await p.waitForTimeout(300);
     const names = await p.evaluate(async () => {
