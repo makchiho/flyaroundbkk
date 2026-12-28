@@ -75,7 +75,7 @@ export function auto(id, o = {}) {
             else if (d > (K.kind === 'who' ? 1.5 : 1)) {
               camera.view.yaw = yaw;
               H.move = [0, 1];
-              H.run = d > 6 && r.step_.do !== 'sneak';
+              H.run = d > 6 && r.step_.do !== 'sneak' && !r.step_.hush;
             }
             if (s.do === 'photo') H.use = true;
           } else if (play.mode === 'drive') {
@@ -132,7 +132,7 @@ export function auto(id, o = {}) {
           }
           // walls: the robot is not clever; after a while it is lifted on
           const q = [me.E, me.N];
-          if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.3 * dt && d > 3) stuck += dt;
+          if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < 0.3 * dt && (d > 3 || (m?.y > me.y + 3 && d < 3))) stuck += r.t > 1 ? dt : 0;
           else stuck = Math.max(0, stuck - dt);
           if (play.mode === 'drive' && clear(me) < 5)
             stuck = (queue += dt) < 20 ? Math.min(stuck, 3) : stuck; // in a queue one waits
@@ -154,14 +154,14 @@ export function auto(id, o = {}) {
               ? on
               : play.mode === 'fly' || play.mode === 'wing' || s.do === 'find'
                 ? { E: K.E, N: K.N }
-                : r.W.at(s.to ?? s.at ?? { E: K.E, N: K.N });
+                : r.W.at(s.to ?? s.from ?? s.at ?? { E: K.E, N: K.N });
             if (AUTO.why) log.push('  ' + JSON.stringify(AUTO.why));
             log.push(
               `  lifted from ${me.E | 0},${me.N | 0} up ${me.up | 0} v ${me.v.toFixed(1)} to ${p.E | 0},${p.N | 0} mark ${K.kind} ${K.r | 0} h ${K.h | 0} mode ${play.mode} ${B.mods.bird.state.mode}`,
             );
             // on wheels one is put into the nearest street, on foot exactly there
             r.W.move(
-              { E: p.E, N: p.N, up: K.h || 40, yaw: p.yaw && on ? p.yaw : yaw },
+              { E: p.E, N: p.N, y: p.floor ? p.y : undefined, up: K.h || 40, yaw: p.yaw && on ? p.yaw : yaw },
               {
                 ride:
                   s.do === 'find' && [s.by].flat().includes('foot')
@@ -195,7 +195,7 @@ function clear(me) {
 // on a narrow way the hands follow the way itself, five metres ahead, not the light further on
 function along(r, me) {
   const race = r.step_.do === 'race' && r.m?.road?.p,
-    w = play.mode === 'drive' && (race || (r.step_.lane && r.m?.lane));
+    w = (play.mode === 'foot' && r.m?.way) || (play.mode === 'drive' && (race || (r.step_.lane && r.m?.lane)));
   if (!w) return play.mode === 'drive' && r.ui.route ? street(r, me) : null;
   let best = 1e9,
     at = null;

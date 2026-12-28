@@ -1,6 +1,7 @@
 // Who drives or waits between the lens and your own vehicle is drawn thin, or the one behind you in a queue would be all you see. Only the
 // picture: it stays as solid as it is. Pure sums, runs in Node.
 /** how much of a box { x, z, yaw, hl, hw, y0, y1 } to take away for a lens at e that looks at p, a point of your own: 0 .. 1 */
+import { len } from './len.js';
 export function thin(b, e, p) {
   const c = Math.cos(b.yaw),
     s = Math.sin(b.yaw),
@@ -36,7 +37,7 @@ export function veil(boxes, e, own, dt) {
   const want = new Map();
   if (own) {
     // the back end of the vehicle, a little over its middle: that is what one looks at
-    const l = Math.hypot(e.x - own.x, e.z - own.z) || 1,
+    const l = len(e.x - own.x, e.z - own.z) || 1,
       k = Math.min(own.half * 0.7, l * 0.5) / l,
       p = { x: own.x + (e.x - own.x) * k, y: own.y + 0.8, z: own.z + (e.z - own.z) * k };
     for (const b of boxes) {

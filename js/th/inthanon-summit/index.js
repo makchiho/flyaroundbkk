@@ -1,6 +1,7 @@
 // The summit of Doi Inthanon and the boardwalk of Ang Ka. The plan comes from the open map: the loop of the boardwalk, its way in, the stairs to the
 // top, the visitor house, the temperature board, the car park along the road. Height: Wikipedia; length of the trail and its plants (sphagnum, ferns,
 // red rhododendron): articles on the trail. The houses, the look of the signs and the small chedi are guessed.
+import { frame, ring as strike } from './bell.js';
 import { cabin } from '../inthanon/cabin.js';
 import { lanna } from '../kit/chedi.js';
 import { bloom, mound } from '../kit/flowers.js';
@@ -12,6 +13,7 @@ import { GIRTH, slotOf } from '../../species.js';
 export { place } from './place.js';
 const { sin, cos, max, min, round, hypot, atan2, PI } = Math;
 const DEG = 180 / PI;
+const BELLS = [84.6, 1.85, -48, 330]; // x, height, z, turn: beside the way in, on the slabs
 const LOOP = [[-88.4, -53.7], [-92.4, -61.8], [-95.5, -79.3], [-97, -88.2], [-97.9, -93.7], [-103.3, -103], [-122, -112.1], [-138.7, -109.3], [-162.2, -104.4], [-183.1, -91.4], [-189, -79.6], [-189.9, -77.9], [-188.1, -69.5], [-177.7, -46.7], [-168.5, -48.5], [-148.9, -47.7], [-124.8, -52], [-104.4, -55.1], [-88.4, -53.7]]; // prettier-ignore
 const WAY_IN = [[-46, -21.2], [-55.6, -20.4], [-67.7, -22.9], [-80.7, -22.7], [-82.1, -40.7], [-88.4, -53.7]]; // prettier-ignore
 const SPUR = [[-97, -88.2], [-109.7, -84.7], [-128, -88]]; // prettier-ignore
@@ -150,6 +152,7 @@ function rhododendron(g) {
 }
 
 export function build(P) {
+  strike(P, ...BELLS); // what moves comes first: js/th/README.md
   const ring = decked(P, walked(LOOP, 1.5), 0.45, true);
   // the boardwalk in four stretches, so that only the nearest is drawn in full
   for (let k = 0; k < 4; k++) {
@@ -190,6 +193,7 @@ export function build(P) {
       P.sign(g, ['สูงสุดแดนสยาม', 'THE HIGHEST SPOT IN THAILAND', '2,565.3341 m'], 3.8, 1.6, { back: 0x4a2e1a, ink: 0xf2e2b0 }),
     );
     g.pop();
+    g.at(BELLS[0], BELLS[1], BELLS[2], BELLS[3], 1, frame);
     // a small old chedi among the trees, with a fence round it
     g.push().move(75, y, -50.4);
     lanna(g, 4.6, { skin: 'wash', foot: 0.5, o: { age: 0.45 } });
@@ -307,6 +311,7 @@ export function build(P) {
   P.walk(TOP, { width: 1.4, perMetre: 0.14 });
   P.walk(WAY_IN, { width: 1, perMetre: 0.12 });
   for (const [x, z] of [[-110, -60], [-150, -100], [-180, -70], [78, -50]]) P.sound('birds', x, P.ground(x, z) + 6, z, { r: 45 }); // prettier-ignore
+  P.point({ id: 'bells', name: 'Three bells', local: 'ระฆัง', x: 84.2, z: -47.2, r: 2, kind: 'shrine', about: { en: 'One stroke, one good wish. Whoever hears it has a share in it.', th: 'ตีหนึ่งครั้ง ตั้งจิตหนึ่งอย่าง ใครได้ยินก็ได้ร่วมบุญด้วย' } }); // prettier-ignore
   P.point({ id: 'top', name: 'The highest spot in Thailand', local: 'สูงสุดแดนสยาม', x: 80.5, z: -54, r: 4, kind: 'view', about: '2565 metres above the sea. Trees stand all round: the view is the sign.' }); // prettier-ignore
   P.point({ id: 'trail', name: 'Ang Ka boardwalk', local: 'เส้นทางศึกษาธรรมชาติอ่างกา', x: -88, z: -53, r: 5, kind: 'view', about: 'About 360 metres of planks round a cold bog. Sphagnum moss holds the water here like a sponge, and lets it go to the streams below all through the dry season.' }); // prettier-ignore
   P.point({ id: 'cold', name: 'The temperature board', local: 'ป้ายอุณหภูมิ', x: 7.6, z: -5.6, r: 3, kind: 'view', about: 'People from the hot plains come to feel the cold. In January it is about 6 degrees here on average, and some nights it freezes.' }); // prettier-ignore

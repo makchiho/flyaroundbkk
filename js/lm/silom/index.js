@@ -60,6 +60,8 @@ export const landmarks = [
   { name: 'Baiyoke Tower II', x: 1042, y: 1114, f: far(baiyoke, rainbow) },
   { name: 'Silom and Sathorn', x: 200, y: -2200, f: far(...TOWERS) },
 ];
+// the towers stand far from each other: whoever is near one of them is near this place (js/hooks.js)
+export const spots = landmarks.map((l) => [l.x, l.y]);
 // fine part, spread over many short steps
 export default function* fine(k) {
   styles(k);

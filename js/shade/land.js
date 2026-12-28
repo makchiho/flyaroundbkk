@@ -524,6 +524,7 @@ void main() {
     N = vec3(0., 1., 0.);
     float lum = dot(uBody[1], vec3(.3, .5, .2)) / (dot(tint, vec3(.3, .5, .2)) + .004);
     a = mix(mix(uBody[1], tint * clamp(lum, .3, 3.), .38), SILT, silted(vP.xz, 1.));
+    a = twins(vP.xz, a);
     rough = .22;
     f0 = .02;
   }

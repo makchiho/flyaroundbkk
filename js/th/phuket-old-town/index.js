@@ -351,8 +351,35 @@ function furnish(P, H, out) {
   }
   shrine(P, [-148.2, 68.5], -94.9);
   // on both pavements, between the kerb and the pillars, and only where there is room for somebody: some fronts stand 2.5 m from the middle of the road
-  // (the long streets thinner on a phone: what the page holds when one arrives is mostly its people; the lane stays as full as it was)
-  for (const [a, b, width] of ways(H)) P.walk([a, b], { width, perMetre: P.small ? 0.12 : 0.3 });
+  // The long streets thinner on a phone: what the page holds when one arrives is mostly its people. Once it has been quiet for a while more come, street
+  // by street, and none near the eye. The lane is as full as it was from the first moment
+  const late = [];
+  for (const [a, b, width] of ways(H)) {
+    P.walk([a, b], { width, perMetre: P.small ? 0.12 : 0.3 });
+    if (!P.small) continue;
+    P.walk([a, b], { width, perMetre: 0.08, hours: [0, 0, 'later'] }); // at no hour, for now
+    late.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, l: hypot(a[0] - b[0], a[1] - b[1]) / 2 });
+  }
+  if (late.length) {
+    let quiet = 0, last = 0, idle = null; // prettier-ignore
+    // the worker has written the rows down: those that count are a copy, in the same order
+    const rows = () => P.rows?.people.filter((q) => q.hours?.[2] === 'later'); // prettier-ignore
+    P.here?.(() => {
+      if (typeof document === 'undefined' || !document.baseURI) return; // a test without a page
+      import('../../engine.js').then((m) => (idle = m.idle));
+    });
+    P.tick?.((_, eye) => {
+      const now = performance.now() / 1000,
+        dt = now - last; // on a slow phone the clock of the game lags behind
+      last = now;
+      // somebody has just come back: begin anew
+      if (dt > 8 || hypot(eye.x, eye.z) > 420) return void ((quiet = 0), rows()?.forEach((q) => (q.hours[1] = 0)));
+      if (!idle || (quiet += idle() || quiet > 40 ? dt : 0) < 40) return;
+      const R = rows(),
+        q = R && late.findIndex((q, i) => R[i] && !R[i].hours[1] && hypot(q.x - eye.x, q.z - eye.z) > q.l + 28);
+      if (q >= 0) ((R[q].hours[1] = 24), (quiet = 38)); // one every two seconds
+    });
+  }
   P.walk(
     [
       [-6.6, 20],

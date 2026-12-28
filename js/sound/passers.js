@@ -39,9 +39,8 @@ export class Passers {
   look(ear, t, passing, mine = null) {
     const near = { train: [], boat: [], plane: [] },
       [E, N] = this.toCountry(ear.x, ear.z);
-    passing(E, N, 6000, t, (what, line, no, way, w) => {
-      // the electric trains of the city are heard in js/sound/metro.js
-      if (!near[what] || w.E === undefined || (what === 'train' && line?.city)) return;
+    const seen = (what, line, no, way, w) => {
+      if (!near[what] || w.E === undefined) return;
       const [x, z] = this.toScene(w.E, w.N),
         y = (w.h ?? 0) + 2,
         d = hypot(x - ear.x, y - ear.y, z - ear.z),
@@ -49,7 +48,9 @@ export class Passers {
         key = `${what}:${line?.id ?? ''}:${no}:${what === 'boat' ? '' : way}${what !== 'boat' && line && mine === `${line.id}:${no}:${way}` ? ':mine' : ''}`;
       if (d < RANGE[what])
         near[what].push({ d: d * (this.here.has(key) ? 0.8 : 1), key, what, line, no, way, x, y, z, w: { ...w } });
-    });
+    };
+    // the electric trains of the city are heard in js/sound/metro.js
+    passing(E, N, 6000, t, seen, false);
     const keep = new Set();
     for (const what in near)
       for (const q of near[what].sort((a, b) => a.d - b.d).slice(0, MOST[what])) {
