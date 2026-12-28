@@ -7,6 +7,12 @@ const FINISH = {
   you: [0, 0, 0],
   stands: [['yot', 'longtail', 'saensaep-moor']],
 };
+// forty squid boats out in the bay of Prachuap: the three one asks, and those that only light the rim of the sky
+const LIGHTS = [[-76800, -214900], [-75900, -214000], [-75300, -215000]]; // prettier-ignore
+for (let i = 0; LIGHTS.length < 40; i++) {
+  const u = (i * 0.618034) % 1, v = (i * 0.754878 + 0.31) % 1, p = [Math.round(-76900 + 4600 * u ** 0.8), Math.round(-216100 + 3500 * v)]; // prettier-ignore
+  if (LIGHTS.every(([e, n]) => Math.hypot(e - p[0], n - p[1]) > 210)) LIGHTS.push(p);
+}
 const side = (m) => ({ line: 'side', after: ['bkk/stool'], online: { n: [1, 4], how: 'together' }, ...m });
 export default [
   side({
@@ -786,24 +792,29 @@ export default [
     ],
     at: 'prachuap-pier',
     who: 'nok',
-    minutes: 8,
+    minutes: 6,
     items: ['prachuap'],
     gives: { baht: 700, stamp: 'squid-lights' },
+    fleet: { calm: true, boats: LIGHTS, crew: { 2: 'khiao' }, blink: { boat: 2, step: 3, line: 2 } },
     steps: [
-      meet('nok', 'prachuap-pier', ['หาคนที่ท่าเรืออ่าวประจวบ', 'Find somebody on the pier at Prachuap'], [
+      meet('nok', 'prachuap-corner', ['หาน้องนกที่ปลายสะพานสราญวิถี', 'Find Nok out on the pier at Prachuap'], [
         ['nok', 'วิทยุมือถือของไต๋เขียวเหรอ มิน่า เรียกไม่เคยตอบ', 'Skipper Khiao’s walkie-talkie? No wonder he never answers.'],
         ['nok', 'เขาออกไปแล้ว นู่น ไฟเขียวนั่น ...หนึ่งในสี่สิบดวง', 'He’s out already. There, the green light. ...One of forty.', { act: 'point' }],
         ['nok', 'น้องหนูโบกมือให้ผิดดวงทุกคืน', 'My little brother waves at the wrong one every night.', { mood: 'soft' }],
-      ], { scene: { hour: 19.3, sky: 'clear' } }), // prettier-ignore
-      ride('speedboat', 'prachuap-water', { as: 'squid' }),
-      find(['squid-1', 'squid-2', 'squid-3'], { by: 'speedboat', r: 34, is: 'squid-3', goal: ['ไล่ถามทีละดวงไฟ', 'From light to light, and ask'], music: 'sea', lines: {
+      ], { hour: 19.2, sky: 'clear', way: 'prachuap-pier', scene: { at: 'prachuap-corner', hour: 19.3, you: [-0.6, -0.5, 55], cast: { nok: [0.7, 0.3, 235] }, shots: {
+        0: ['spot', [2.9, -1.7, 1.6], [-1.2, 2.2, 1.15], 46, 0.35], 1: ['spot', [-1.6, -2.6, 2.1], [1.2, 30, 2.4], 44, 0.6], 2: ['close', 'nok'],
+      } } }), // prettier-ignore
+      ride('speedboat', 'prachuap-water', { as: 'squid', way: 'prachuap-corner' }),
+      find(['squid-1', 'squid-2', 'squid-3'], { by: 'speedboat', r: 24, is: 'squid-3', goal: ['ไล่ถามทีละดวงไฟ', 'From light to light, and ask'], music: 'sea', lines: {
         'squid-1': [['crowd', 'ไต๋เขียวเหรอ ไม่ใช่! นี่ไต๋แดง! แต่ไฟเขียว!', 'Khiao? No! This is Skipper Red! With green lights!']],
         'squid-2': [['crowd', 'ลำนั้น ลำที่ร้องเพลงเพี้ยน ๆ น่ะ', 'That one over there. The one singing flat.']],
       } }), // prettier-ignore
-      say(
+      scene(
+        { at: 'squid-3', shots: { 0: ['close', 'khiao'], 1: ['close', 'khiao'], 2: ['spot', [-26, -34, 7], [0, 6, 3.4], 52, 2], 3: ['spot', [34, -52, 16], [-10, 40, 0], 50, 3] } }, // prettier-ignore
         ['khiao', '(ร้องเพลงเพี้ยน) ...อ้าว วิทยุฉัน!', '(singing flat) ...Oh! My radio!'],
         ['khiao', 'บอกลูกว่าพ่อจะกะพริบไฟสามที', 'Tell the boy I’ll blink the lights three times.'],
-        ['nok', '(วิทยุ) เห็นแล้ว! เห็นแล้ว! ...เขาไม่ยอมนอนแล้วทีนี้', '(radio) We see it! We SEE it! ...He’ll never go to bed now.'],
+        ['nok', '(วิทยุ) เห็นแล้ว! เห็นแล้ว!', '(radio) We see it! We SEE it!'],
+        ['nok', '(วิทยุ) ...เขาไม่ยอมนอนแล้วทีนี้', '(radio) ...He’ll never go to bed now.'],
       ),
     ],
   }),

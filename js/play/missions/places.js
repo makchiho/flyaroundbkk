@@ -99,11 +99,12 @@ export default {
   'tan-grove': [-65883, -72984, 'field'],
   'tan-road': [-65867.5, -72984.5, 'road', 2],
   'tan-pan': [-64567.9, -71456.3, 'road', 255],
-  'prachuap-pier': [-78434, -214542.7, 'path', 268],
-  'prachuap-water': [-78124.4, -214599.1, 'water'],
-  'squid-1': [-76800, -214000, 'water'],
-  'squid-2': [-75900, -215100, 'water'],
-  'squid-3': [-75300, -213600, 'water'],
+  'prachuap-pier': [-78225.5, -214536.2, 'field', 88], // on the pier, js/th/prachuap-pier
+  'prachuap-corner': [-78163.3, -214544.1, 'field', 88],
+  'prachuap-water': [-78165.0, -214553.2, 'water', 88],
+  'squid-1': [-76800, -214900, 'water'],
+  'squid-2': [-75900, -214000, 'water'],
+  'squid-3': [-75300, -215000, 'water'],
   'bat-gate': [72653, -1946, 'field', 350],
   'bat-tree-1': [72646.7, -1913.5, 'field'], // the angsana the colony hangs in: js/th/animals
   'bat-tree-2': [72640, -1893, 'field'],
