@@ -53,10 +53,14 @@ export function tug(P, [ahead, side]) {
       if (play.mode !== 'foot' || b.mode !== 'foot' || i.jump || (since > 0.6 && hypot(...i.move) > 0.3)) return void let_();
       const s = spots[held.i], [x, z] = P.toScene(...lane(s, side)), [x1, z1] = P.toScene(...lane(s + 1, side)); // prettier-ignore
       // the first steps to the rope at a walk, then with it
-      const d = hypot(x - b.x, z - b.z), k = d > 0.05 ? min(1, (1.4 * dt) / d) : 1; // prettier-ignore
+      let d = hypot(x - b.x, z - b.z);
+      // the clock runs on while the page stands still (another tab, a long frame): whoever was at the rope is still at it
+      if (d > 4 && held.x !== undefined && hypot(held.x - b.x, held.z - b.z) < 1) [b.x, b.z, d] = [x, z, 0];
       if (d > 4) return void let_();
+      const k = d > 0.05 ? min(1, (1.4 * dt) / d) : 1;
       b.x += (x - b.x) * k;
       b.z += (z - b.z) * k;
+      if (d < 0.5) [held.x, held.z] = [x, z];
       const yaw = atan2(x1 - x, -(z1 - z)), w = atan2(Math.sin(yaw - b.yaw), Math.cos(yaw - b.yaw)); // prettier-ignore
       b.yaw += w * min(1, dt * 5);
       b.speed = d > 0.3 ? 1.2 : pace;

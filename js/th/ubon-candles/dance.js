@@ -51,16 +51,23 @@ for (const [name, f, prop] of [['candle fon', fon], ['candle drum', drum, PROP.d
   } // prettier-ignore
 
 // what each of the five groups wears: blouse, skirt; and the shirts of those on the rope. The doubles in index.js wear the same
-const CLOTH = [[0xf0e2c0, 0x7a1f4a], [0xd8702a, 0x3a2a5a], [0xe8e4da, 0x1f5f4a], [0xc8a8d0, 0x4a2060], [0xe6c04a, 0x8a2420]]; // prettier-ignore
+const CLOTH = [[0xf0e2c0, 0x7a1f4a], [0xf4e8d0, 0x9a4a1c], [0xece4d0, 0x1f5f4a], [0xeee2d8, 0x4a2060], [0xf0e0b8, 0x8a2420]]; // prettier-ignore
 const SHIRTS = [0x44567c, 0x8a3a3a, 0xc8b890, 0x3f6a5a, 0xb07a3a, 0x5a4a6a];
 /** who walks there: kind, which group, which of them. The dancers wear a blouse with sleeves and a tube skirt to the ankle, those on the rope working clothes */
 export function look(kind, i, j) {
-  let s = (i * 31 + j + 3) * 7919, row; // prettier-ignore
+  // few different bodies: every one is sewn for itself, and until then they stand without their pose
+  const like = kind === 'fon' ? 8 + i * 3 + (j % 3) : j % 4, seed = (like + 0.5) / 24; // prettier-ignore
+  let s = (like + 3) * 7919, row; // prettier-ignore
   const r = () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) >>> 8) / 16777216;
   for (let k = 0; k < 5; k++) r();
-  if (kind === 'drum') return { role: 'drummer', colour: [0.45, 0.05, 0.02] };
-  if (kind === 'rope') return { role: 'farmer', wear: { hat: 0, gear: 0, wear: 0, top: SHIRTS[(i * 3 + j) % 6] } };
+  if (kind === 'drum') return { role: 'drummer', seed, colour: [0.45, 0.05, 0.02] };
+  if (kind === 'rope')
+    return {
+      role: 'farmer',
+      seed,
+      row: redress(dressFor(r, 'farmer', 'stand'), { hat: 0, gear: 0, wear: 0, top: SHIRTS[(i * 3 + j) % 6] }),
+    };
   do row = dressFor(r, 'weaver', 'stand');
   while (read(row).fem < 0.5);
-  return { role: 'dancer', row: redress(row, { hair: 'bun', trunk: 'blouse', arm: 'long', collar: 0, leg: 'bare', skirt: 'sarong', foot: 'bare', gear: 0, hat: 0, wear: 0, top: CLOTH[i][0], low: CLOTH[i][1], trim: 0xe0b850, patTop: 0, patLow: 11 }) }; // prettier-ignore
+  return { role: 'dancer', seed, row: redress(row, { hair: 'bun', trunk: 'blouse', arm: 'long', collar: 0, leg: 'bare', skirt: 'sarong', foot: 'bare', gear: 0, hat: 0, wear: 0, top: CLOTH[i][0], low: CLOTH[i][1], trim: 0xe0b850, patTop: 0, patLow: 11 }) }; // prettier-ignore
 }

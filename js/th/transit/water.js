@@ -104,6 +104,7 @@ export function steer(a, b, r, land = () => false) {
 // to the right of the line there]
 const HANDS = {
   ayutthaya: { land: { 3: 5.5 } },
+  'ayutthaya-round': { narrow: [[4050, 68985, 40, 1, 0]] },
   thewet: { berths: { 0: -0.35 } },
   express: {
     narrow: [
@@ -184,7 +185,7 @@ export class Voyage {
   constructor(d, made = null) {
     Object.assign(this, { id: d.id, th: d.th, en: d.en, kind: d.kind });
     this.trade = TRADES[d.kind];
-    if (d.stay) this.trade = { ...this.trade, stay: d.stay };
+    if (d.stay || d.trade) this.trade = { ...this.trade, ...d.trade, stay: d.stay ?? this.trade.stay }; // a line with manners of its own
     this.boat = BOATS[this.trade.model];
     this.water = true;
     const E = [d.x[0] / 10],
