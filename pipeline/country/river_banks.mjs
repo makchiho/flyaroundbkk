@@ -17,7 +17,7 @@ export const STRETCHES = [
   { id: 'south', lon: 100.568544, lat: 14.346664 },
   { id: 'west', lon: 100.544093, lat: 14.350259 },
   { id: 'north', lon: 100.559095, lat: 14.361098 },
-  { id: 'east', lon: 100.580769, lat: 14.357972 },
+  { id: 'east', lon: 100.581505, lat: 14.357244 },
   { id: 'bend', lon: 100.553210, lat: 14.341251 },
   { id: 'hua-ro', lon: 100.571927, lat: 14.366436 },
 ];
@@ -175,6 +175,8 @@ for (const S of STRETCHES) {
   const lit = (o) => got.filter((g) => g !== o && /house|raft|table/.test(g.kind) && hypot(g.b.E - o.b.E, g.b.N - o.b.N) < 70).length - hypot(o.b.E - at.E, o.b.N - at.N) / 60;
   const first = got.filter((o) => o.kind === 'pier').sort((a, b) => lit(b) - lit(a))[0], [ax, az] = at.toPlace(...spot(first.b, 0, -1.2)), t0 = (atan2(first.b.n, -first.b.m) * 180) / PI; // prettier-ignore
   const arrive = { x: round(ax * 10) / 10, z: round(az * 10) / 10, y: round((still(first.b) - level + max(0.7, min(2.6, first.up)) + 0.1) * 100) / 100, yaw: round(180 - t0 + 40) }; // prettier-ignore
+  // nothing of the map grows through a landing or before its lamp
+  for (const { b, kind } of got) if (kind === 'pier') strips.push([[-4.5, -5.5], [4.5, -5.5], [4.5, 3], [-4.5, 3]].map(([x, z]) => at.toPlace(...spot(b, x, z)).map((v) => round(v * 10) / 10))); // prettier-ignore
   const R = (v, k = 10) => round(v * k) / k;
   out[S.id] = { level: R(level, 100), arrive, clear: strips, own, rows: got.map((o) => { const [x, z] = at.toPlace(o.b.E, o.b.N); return [Object.keys(KINDS).indexOf(o.kind), R(x), R(z), R((atan2(o.b.n, -o.b.m) * 180) / PI), R(o.up, 100), R(o.b.half), R(still(o.b) - level, 100)]; }) }; // prettier-ignore
   const count = {};

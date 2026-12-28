@@ -12,7 +12,7 @@ import { LONG } from '../sakae-krang/lay.js';
 const { sin, cos, max, min, floor, hypot, PI } = Math;
 const DEG = 180 / PI, WARM = 0xffb566, WOODS = [0x7a4a2a, 0x8a6a48, 0x6e5038, 0x94785a, 0x7c6a58, 0x5e4632]; // prettier-ignore
 /** a bulb and its hood, hung at y */
-const bulb = (g, x, y, z, r = 0.07) => g.ink('lamp', 0xffd9a0).ball(x, y, z, r, r * 1.2, r, g.fine ? 8 : 4);
+const bulb = (g, x, y, z, r = 0.07) => g.ink('lamp', 0xffd9a0).ball(x, y, z, r, r, r, g.fine ? 8 : 4);
 /** a string of bulbs from a to b that sags */
 function string(g, a, b, n, sag = 0.35) {
   const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];

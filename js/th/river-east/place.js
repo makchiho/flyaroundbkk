@@ -3,8 +3,8 @@ export const place = {
   id: 'river-east',
   name: 'Pa Sak River',
   local: 'แม่น้ำป่าสัก',
-  lon: 100.580769,
-  lat: 14.357972,
+  lon: 100.581505,
+  lat: 14.357244,
   yaw: 0,
   arrive: BANKS.east.arrive, // on a landing, the look along the water
   reach: 1300,
