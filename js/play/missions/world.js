@@ -29,6 +29,7 @@ import { body, does, sits } from './bodies.js';
 import { Stage } from './stage.js';
 import { mouthTime, readTime } from './steps.js';
 import { eye } from '../../th/fire-boat/state.js';
+import { fetched } from '../../th/salt-pans/state.js';
 import { CLOTH, told as borrowed } from '../../th/nang-talung/play.js';
 import { among } from '../lanes.js';
 const { hypot, sin, cos, atan2, max, min, PI, exp, abs } = Math,
@@ -104,6 +105,11 @@ export const W = {
     things.load(what, r.matrix, harm);
     hauled = 3;
   },
+  // what has been fetched is no longer where it was
+  fetched(ids) {
+    fetched.until = Date.now() + 600e3;
+    fetched.heaps = new Set(ids.map((id) => +id.at(-1)));
+  },
   cue(name, where) {
     if (name === 'fireboat') eye.until = Date.now() + 240e3; // the last lamp of the naga burns
     mods.sound?.cue?.(name, where);
@@ -159,6 +165,11 @@ export const W = {
       return false;
     // and until it bears
     if (goal?.floor && high(goal.E, goal.N, goal.y) < goal.y - 0.3 && Date.now() - began < 25e3) return false;
+    // nor before it is known how high the deck lies on which everybody will stand
+    if (goal?.deck !== undefined && hypot(goal.E - me.E, goal.N - me.N) < 90 && Date.now() - began < 8e3) {
+      deck(goal);
+      if (goal.deck !== undefined) return false;
+    }
     // work comes in waves with nothing to do in between: it has to be quiet for a while
     quiet = solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z) ? quiet + 1 : 0;
     // what does not come at all keeps nobody waiting for ever; but many quick pictures are no proof of that
@@ -392,6 +403,14 @@ function actor(id, place, o = {}) {
   }
   return a;
 }
+/** somebody who waits turns to the player who comes up to them */
+W.turns = (id) => {
+  const a = actors.get(id),
+    p = a?.api?.person;
+  if (!p || a.sits || a.with || a.turns !== undefined) return;
+  const yaw = atan2(me.E - a.E, me.N - a.N);
+  if (abs(turn(yaw - p.yaw)) > 0.5) a.turns = yaw;
+};
 /** the people of a mission are sewn before one meets them */
 W.people = (steps) => {
   const ids = new Set(),
@@ -533,7 +552,7 @@ function walkers(dt) {
     if (her && wades(q_.E + e, q_.N + n)) continue; // he stays on the bank
     if (d > 25) ((a.E = q_.E + e), (a.N = q_.N + n), a.api.move(a.E, a.N, null, q_.yaw));
     else if (d > 1.6) {
-      const v = min(max(1.2, (her ? 1.7 : me.v) * 1.05), 5, d * 1.6);
+      const v = min(max(1.2, (her ? 1.7 : me.v) * 1.05), 6.9, d * 1.6); // whoever runs is not left alone: 6.4 m/s
       a.E += ((q_.E + e - a.E) / d) * v * dt;
       a.N += ((q_.N + n - a.N) / d) * v * dt;
       if ((a.due = (a.due ?? 0) - dt) < 0) ((a.due = 0.25), a.api.walk([[a.E, a.N], [q_.E + e, q_.N + n]], v)); // prettier-ignore

@@ -159,4 +159,5 @@ export const WEIGHTS = {
   bitPole: [3.5, 'metal', { bounce: 0.35 }],
   bitFoam: [0.8, 'plastic', { air: 0.8, bounce: 0.3 }],
   bitShard: [0.8, 'clay', { bounce: 0.2 }],
+  bollard: [14, 'metal', { bounce: 0.3 }],
 };
