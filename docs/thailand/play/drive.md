@@ -29,7 +29,7 @@ Two and a half minutes each with keys, one minute on the phone (saloon). "Carrie
 | scooter | 1 | 0 | 7 | 6 |
 | motorbike | 0 | 3 | 53 | 2 |
 | saloon | 0 | 3 | 23 | |
-| pick-up | 2 | 1 | 6 | |
+| pick-up | 1 | 1 | 6 | |
 | bus | 0 | 6 | 19 | |
 | lorry | 1 | 1 | 10 | |
 | e-tan | 3 | 4 | 4 | |
@@ -37,7 +37,7 @@ Two and a half minutes each with keys, one minute on the phone (saloon). "Carrie
 | frog | 4 | 4 | 0 | |
 | moped | 2 | 5 | 9 | 3 |
 | bicycle | 1 | 0 | 0 | 0 |
-| saloon on the phone | 0 | 11 | 7 | |
+| saloon on the phone (the thumb was let go too often: mostly straight on) | 0 | 11 | 7 | |
 
 ## Not played
 The ten minutes for each vehicle that the order asks for. Hatchback, taxi, songthaew, van, off-roader, SUV, sports car and sound truck with these rules in one long drive.
