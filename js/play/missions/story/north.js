@@ -112,7 +112,7 @@ export default [
         ['yao', 'ใครน่ะ เข้ามาใกล้ ๆ ...ใกล้อีก', 'Who’s there? Come closer. ...Closer.'],
         ['yao', 'แว่นฉันหายบนรถไฟเมื่อหกปีก่อน ฉันก็อยู่ของฉันได้', 'Lost my glasses on the train six years ago. I manage.'],
         ['you', '(ยื่นแว่น)', '(holds out the glasses)', { act: 'give', wait: 1.6, shot: ['insert', 'glasses'] }],
-        ['crowd', '(มือเล็ก ๆ ขนเยอะ ๆ หยิบไปก่อน)', '(a small hairy hand takes them first)', { wait: 3.4, walk: ['monkey', [[-3.2, 1.5], [-0.35, 0.75], [-7, 6]], { v: 4, takes: 'glasses' }], shot: ['wide', 'yao'] }],
+        ['crowd', '(มือเล็ก ๆ ขนเยอะ ๆ หยิบไปก่อน)', '(a small hairy hand takes them first)', { wait: 4, walk: ['monkey', [[-3.2, 1.5], [-0.35, 0.75], [-7, 6]], { v: 4, takes: 'glasses' }], shot: ['spot', [2.5, 0.1, 0.8], [-0.6, 0.95, 0.12], 46] }],
         ['yao', 'ขอบใจนะ ...อ้าว ไหนล่ะ', 'Thank you, dear. ...Well? Where are they?'],
       ], { scene: { hour: 9 } }), // prettier-ignore
       chase('monkey', ['lop-prang', 'lop-lawn-w', 'lop-lawn-n', 'lop-lawn-e', 'lop-lawn-s'], {
@@ -179,13 +179,18 @@ export default [
           you: [-0.5, 0, 15],
           shots: {
             0: ['close', 'yao'],
-            2: ['over', 'yao', 'you'],
+            2: ['spot', [2.5, 0.35, 1.2], [0, 1.0, 0.95], 44],
             4: ['spot', [1.9, -1.5, 0.85], [0.85, 1.9, 0.4], 42],
             5: ['close', 'you'],
-            6: ['spot', [1.6, -0.7, 0.8], [0.85, 1.9, 0.48], 38],
+            6: ['spot', [1.9, -1.1, 0.85], [0.95, 1.85, 0.45], 42],
           },
         },
-        ['yao', '(ใส่แว่น) โอ้โฮ เธอหน้าตาแบบนี้เอง', '(puts them on) Well now. So that’s what you look like.', { act: 'wear' }],
+        [
+          'yao',
+          '(ใส่แว่น) โอ้โฮ เธอหน้าตาแบบนี้เอง',
+          '(puts them on) Well now. So that’s what you look like.',
+          { act: 'wear', wears: 'glasses' },
+        ],
         ['yao', 'ดีแล้ว เสียงไม่ตรงเลย', 'Good. The voice didn’t match at all.'],
         ['yao', 'มานี่ จะแนะนำแมวฉันให้รู้จัก เลี้ยงมาหกปี', 'Come and meet my cat. Six years I’ve had her.', { act: 'beckon' }],
         ['yao', 'เหมียว เหมียว', 'Puss, puss.'],
@@ -432,7 +437,7 @@ export default [
         r: 18,
         goal: ['ขึ้นดอยสุเทพ อย่าให้ข้าวซอยหก', 'Up Doi Suthep. Mind the khao soi.'],
         carry: 'khaosoi',
-        time: 250,
+        time: 340,
         talk: [
           [['crowd', 'โค้งหนึ่ง! ...สอง! ...เบา ๆ น้ำข้าวซอย!', 'Bend one! ...Two! ...Gently! The soup!', { at: 0.15 }]],
           [
@@ -475,12 +480,12 @@ export default [
           hour: 6.95,
           quick: 40,
           shots: {
-            0: ['spot', [0.6, -3.6, 2.5], [0.5, 9, 0.2], 48],
+            0: ['spot', [5, 5.6, 2.4], [9, 12, 1.6], 26], // what they see, over the balustrade
             1: ['spot', [1.5, 5.2, 1.6], [0.3, 2.2, 1.4], 34],
             2: ['spot', [-2.6, 5.6, 1.7], [0.9, 1.9, 1.35], 40],
             3: ['two', 'dao', 'you'],
             4: ['spot', [-2.6, 5.6, 1.7], [0.9, 1.9, 1.35], 40],
-            5: ['spot', [-0.4, -5.2, 2.9], [0.6, 9, 0.7], 50, -0.12],
+            5: ['spot', [-0.6, -2.4, 3.2], [0.9, 4.2, 1.9], 44, -0.06],
           },
           music: 'dawn',
         },

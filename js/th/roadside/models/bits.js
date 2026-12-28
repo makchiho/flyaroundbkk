@@ -15,6 +15,8 @@ export const BITS = {
   bitPole: (f) => f.ink(STEEL, M.steel).rod([-1.05, 0.02, 0], [1.05, 0.02, 0], 0.02, undefined, 6, true),
   // a foam box for fish or for meals
   bitFoam: (f) => f.ink(0xf1f0ea, M.card).box(0, 0, 0, 0.46, 0.24, 0.32, { r: 0.012 }).box(0, 0.245, 0, 0.48, 0.05, 0.34, { r: 0.012 }), // prettier-ignore
+  // a steel post at the edge of a pavement
+  bollard: (f) => f.ink(0x32383a, M.steel).rod([0, 0, 0], [0, 0.86, 0], 0.055, 0.06, 10, true).rod([0, 0, 0], [0, 0.05, 0], 0.09, 0.09, 10, true).ink(0xd8dad6, M.paint).rod([0, 0.64, 0], [0, 0.74, 0], 0.062, 0.062, 10, true), // prettier-ignore
   // a piece of a flower pot or a water jar
   bitShard: (f) => f.ink(TINT, M.concrete).sheet([-0.12, 0.01, 0.09], [0.13, 0.01, 0.07], [0.08, 0.01, -0.11], [-0.09, 0.01, -0.08], 3, 2, (u) => [0, 0.045 * Math.sin(u * Math.PI), 0]), // prettier-ignore
 };

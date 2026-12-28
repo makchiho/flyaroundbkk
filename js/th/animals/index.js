@@ -304,19 +304,52 @@ function meet(dt, eye) {
     asking = true;
     try {
       // nobody there who would mind: the traffic is not asked
-      if (close < 110) for (const f of play.movers) f(walks ? me.x : eye.x, walks ? me.z : eye.z, 70, cars);
+      if (close < 110) for (const f of play.movers) f(walks ? me.x : eye.x, walks ? me.z : eye.z, 105, cars);
     } finally {
       asking = false;
     }
-    // what the player sits in is as good a reason to leap aside
-    if (c.drives && !cars.some((q) => hypot(q.x - me.x, q.z - me.z) < 2))
-      cars.push({ x: me.x, z: me.z, y0: me.y, y1: me.y + 1.5, yaw: PI / 2 - play.me.yaw, hl: 1.6, hw: 0.8, v: me.v });
     c.calm = !c.x.rain && !cars.some((q) => abs(q.v || 0) > 3 && hypot(q.x - me.x, q.z - me.z) < 8);
-    // and nobody is run over by somebody on foot
+    // nobody is run over by somebody on foot
     if (play.mode === 'foot' && me.v > 2)
       cars.push({ x: me.x, z: me.z, y0: me.y, y1: me.y + 1.7, yaw: PI / 2 - Math.atan2(play.me.vx, -play.me.vz), hl: 0.3, hw: 0.3, v: me.v, runner: true }); // prettier-ignore
-    c.fast = cars.filter((q) => !q.beast && abs(q.v || 0) >= 1.2);
-  }
+    // who is on the way, with the bend it is in: from one look to the next (0.12 s) they go on by themselves
+    fast.length = 0;
+    for (const q of cars) {
+      if (q.beast || abs(q.v || 0) < 0.3) continue;
+      const old = bends.get(q.id ?? q),
+        turn = old && c.T > old.T && c.T - old.T < 0.5 ? turnTo(q.yaw - old.yaw) / (c.T - old.T) : 0,
+        now = { T: c.T, yaw: q.yaw, turn: old ? old.turn + (max(-2, min(2, turn)) - old.turn) * 0.5 : 0 };
+      if (q.id && typeof q.id === 'object') bends.set(q.id, now);
+      fast.push({ x: q.x, z: q.z, y0: q.y0, y1: q.y1, yaw: q.yaw, hl: q.hl, hw: q.hw, v: q.v, id: q.id ?? q, turn: now.turn, runner: q.runner, course: q.course }); // prettier-ignore
+    }
+  } else
+    for (const q of fast) {
+      const a = q.course ?? q.yaw,
+        v = q.course === undefined ? q.v : abs(q.v);
+      ((q.x += cos(a) * v * dt),
+        (q.z -= sin(a) * v * dt),
+        (q.yaw += q.turn * dt),
+        q.course !== undefined && (q.course += q.turn * dt));
+    }
+  own(dt);
+}
+const fast = [],
+  bends = new WeakMap(), // vehicle -> how it stood a moment ago
+  mine = { x: 0, z: 0, y0: 0, y1: 0, yaw: 0, hl: 0, hw: 0, v: 0, id: 'mine', turn: 0, course: 0 },
+  turnTo = (a) => a - 2 * PI * Math.round(a / (2 * PI));
+// what the player sits in, exactly and in every frame: where it really goes, however it slides
+function own(dt) {
+  const { ride, me } = play,
+    i = fast.indexOf(mine),
+    v = hypot(me.vx, me.vz);
+  c.fast = fast;
+  if (!c.drives || !ride?.S || v < 0.3 || ride.S.air) return void (i >= 0 && fast.splice(i, 1));
+  const [L, W, H] = ride.S.size,
+    course = atan2(-me.vz, me.vx),
+    turn = v > 1.5 && i >= 0 && dt > 0 ? max(-2, min(2, turnTo(course - mine.course) / dt)) : 0;
+  mine.turn += (turn - mine.turn) * min(1, dt * 8);
+  Object.assign(mine, { x: me.x, z: me.z, y0: me.y - 0.3, y1: me.y + H, yaw: PI / 2 - me.yaw, hl: L / 2, hw: W / 2, v, course });
+  if (i < 0) fast.push(mine);
 }
 
 // ---- drawing ----
@@ -660,6 +693,8 @@ const lazy = (b, h) => {
   const S = h.scare,
     { me } = c;
   if (S && (S.x || S.z || c.T - S.t < 6)) return false;
+  // a vehicle is coming: it lives, and sees it
+  if (fast.length && (h.K.flies ? b.comes(fast, b.x, b.z) || b.low(fast, b.y) : b.danger(fast, c))) return false;
   const near = 34 + KINDS[b.kind].size;
   return (
     abs(b.x - me.x) + abs(b.z - me.z) > near * 1.42 &&
@@ -857,6 +892,7 @@ export function init(ctx) {
         for (const b of h.beasts ?? []) b.move(dx, dz);
       }
     for (const g of placed.values()) if (g.beast.here) g.beast.move(dx, dz);
+    fast.length = 0;
     ((c.me.x += dx), (c.me.z += dz), (was.x += dx), (was.z += dz));
     cars.length = bulbs.length = 0;
     reef.forget();
@@ -1127,5 +1163,21 @@ export const pending = () => {
   for (const h of within) if (h.d < 150 && !h.K.air && h.out && !h.way && !(h.tried > 2)) return true;
   return false;
 };
-export const animals = { near, act, choir, bats, ponies, crow, put, puppet, ready, stat, squares, hold, escort, names: NAMES };
+export const animals = {
+  near,
+  act,
+  choir,
+  bats,
+  ponies,
+  crow,
+  put,
+  puppet,
+  ready,
+  stat,
+  squares,
+  hold,
+  fast,
+  escort,
+  names: NAMES,
+};
 play.animals = animals;
