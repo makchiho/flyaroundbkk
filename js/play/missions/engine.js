@@ -102,6 +102,13 @@ export function sofar(steps, i, W) {
   }
   return o;
 }
+/** Where a story that was left at step i goes on: a question, or a scene that only goes on with other shots, needs the stage of the scene before it */
+export function whence(steps, i) {
+  const on = (s) => s.spec?.keep || s.do === 'choose';
+  let k = i;
+  while (k > 0 && steps[k] && (on(steps[k]) || ['jump', 'set'].includes(steps[k].do))) k--;
+  return steps[i] && on(steps[i]) && ['scene', 'meet'].includes(steps[k].do) ? k : i;
+}
 export const blank = () => ({
   mission: null, // { id, name, line }
   goal: null, // ['ไทย', 'English']: the one thing to do now

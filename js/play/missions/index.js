@@ -15,7 +15,7 @@ import { light } from '../../th/bang-bao-light/light.js';
 import { Rocket } from './rocket.js';
 import { Guest, word } from './guest.js';
 import { W, me } from './world.js';
-import { Run, sofar } from './engine.js';
+import { Run, sofar, whence } from './engine.js';
 import { flatten } from './steps.js';
 import { Book, MISSIONS, mission, LINES } from './book.js';
 import { load, keep } from './save.js';
@@ -60,7 +60,8 @@ export const story = {
     // nothing else is offered while one runs: the word "Begin" goes where it stood
     for (const q of next) (play.spot('story/' + q.id), drop(q));
     ((next = []), (story.giver = null));
-    const left = !again && book.s.at?.id === id ? book.s.at : null;
+    const at = book.s.at,
+      left = !again && at?.id === id ? { ...at, i: whence(flatten(m.steps).steps, at.i) } : null;
     // to its beginning, unless one is there already or it begins in the air
     const p = W.at(m.at);
     if (!m.self && !left && Math.hypot(p.E - me.E, p.N - me.N) > 90) {

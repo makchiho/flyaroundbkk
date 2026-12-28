@@ -1586,6 +1586,8 @@ export function stream(eye, focus) {
   const now = performance.now(),
     low = !Q.early && !Q.blind && high < 40;
   if (!low || awaited.at) landed = now;
+  // The way back from a scene into the game: the view turns, the cars drive on, and what was put aside comes back little by little
+  const soft = plays && now - calm.over < 5000;
   const share = awaited.at
     ? awaited.most
     : Math.min(low && now - landed < 20000 ? 6 : 80, (now - streamed) * (waiting(eye, 3000) ? 0.2 : 0.1));
@@ -1594,11 +1596,16 @@ export function stream(eye, focus) {
   if (!Q.blind) dark = now;
   const spent = () => plays && performance.now() - t;
   if (spent() < 4)
-    runJobs(Math.max(Q.jobs, share, calm.dark || now - dark > 1800 ? 50 : 0), eye, Q.jobs >= 30, low ? 1500 : Infinity); // behind the loading screen the streets come first
+    runJobs(
+      soft ? 2 : Math.max(Q.jobs, share, calm.dark || now - dark > 1800 ? 50 : 0),
+      eye,
+      Q.jobs >= 30,
+      low ? 1500 : Infinity,
+    ); // behind the loading screen the streets come first
   if (spent() < 6 || ++unsentFor > 3) {
     unsentFor = 0;
-    sendAhead(Q.jobs > 5 ? 8e6 : 2e6);
-    warm(Q.jobs > 5 ? 6 : 3);
+    sendAhead(soft ? 5e5 : Q.jobs > 5 ? 8e6 : 2e6);
+    warm(soft ? 1 : Q.jobs > 5 ? 6 : 3);
   }
   for (const c of cells.values()) c.lod(eye);
   plans();

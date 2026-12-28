@@ -10,7 +10,7 @@ import { CAST, GUESTS, who, whereabouts } from '../../js/play/missions/cast.js';
 import { CONDITIONS } from '../../js/play/missions/cond.js';
 import { RIDES } from '../../js/play/missions/rides.js';
 import { flatten, width } from '../../js/play/missions/steps.js';
-import { Run, bends } from '../../js/play/missions/engine.js';
+import { Run, bends, whence } from '../../js/play/missions/engine.js';
 import ITEMS from '../../js/play/missions/items.js';
 import P from '../../js/play/missions/places.js';
 import POINTS from '../../js/play/missions/points.js';
@@ -350,6 +350,17 @@ for (const m of ALL) {
   for (const [, how] of text.matchAll(/look\.mat\(([^)]*)\)/g))
     if (how.split(',').length < 5) bad('things', `look.mat(${how}) names no sort of material`);
 }
+// ---- what is chased has a body, and a story left in the middle finds its stage again ----
+const loose = [...readFileSync('js/play/missions/world.js', 'utf8').match(/const LOOSE = \{[\s\S]*?\n\};/)[0].matchAll(/^  (\w+)\(m/gm)].map((q) => q[1]); // prettier-ignore
+for (const m of ALL) {
+  const S = flatten(m.steps).steps;
+  S.forEach((s, i) => {
+    if (s.kind && !RIDES[s.kind] && !loose.includes(s.kind)) bad(m.id, i, s.do, 'nothing is drawn for', s.kind);
+    if (s.spec?.keep && S[whence(S, i)].spec?.keep)
+      bad(m.id, i, 'goes on with a scene, and whoever left it there finds no stage');
+  });
+}
+
 // ---- down the stairs, not over the railing: the mark follows the way for as long as it is clearly longer than the straight line ----
 {
   const w = [[0, 0], [10, 0], [10, 6], [0, 6]], // prettier-ignore
