@@ -1,4 +1,5 @@
-// The beginning: three stories as pictures and a few words over the living scene. Nothing waits for them; the opening flight goes on until somebody chooses. They stand there
+// The beginning: a few words over the living scene, and with whom: everybody who is online, or nobody. The country is free to roam; the stories are in
+// the menu, and here only for whoever has begun one. Nothing waits for the words; the opening flight goes on until somebody chooses. They stand there
 // as soon as the city does (js/ui.js), long before the last of the game has come: what is pressed by then is done when it can be.
 import { OPENINGS } from '../missions/openings.js';
 import { t, own, dress, onTongue } from './say.js';
@@ -15,8 +16,7 @@ let box = null,
   there = {}, // of those that need more than that: is it there yet? { story, drive } -> () => boolean
   wish = null; // the button that was pressed before
 const LATE = ['story', 'drive'];
-// The stories to begin with, by the id of the mission; the pictures lie in assets/openings/, 3:2, called after it. Whoever has begun one already
-// finds the word "Story" instead, which goes on with it
+// Whoever has begun a story finds the word "Story", which goes on with it
 const begun = () => {
   const s = load();
   return !!s.at || Object.keys(s.done).length > 0;
@@ -44,42 +44,64 @@ function prepare(b) {
 }
 function press(b) {
   prepare(b);
-  for (const o of box.querySelectorAll('button')) {
+  if (b) join();
+  for (const o of box.querySelectorAll('button[data-go]')) {
     o.classList.toggle('chosen', o === b);
     delete o.dataset.says;
   }
   // in the very next picture they read under the word that it was heard, and what is being done for them
   if (b) b.dataset.says = t('wait_' + b.dataset.go);
-  far();
-}
-/** How far it is with what was pressed: the bar in the picture. The rest of the game comes in two parts, the interface and the stories */
-function far() {
-  const b = box.querySelector('.card.chosen');
-  b?.style.setProperty('--of', there.story?.() ? 1 : can ? 0.7 : 0.35);
 }
 const pictureOf = (o) => new URL('../../../' + o.picture, import.meta.url).href,
-  inTongue = ([th, en]) => own([en, th]), // there Thai comes first
-  card = (o) => {
-    const b = document.createElement('button'),
-      i = document.createElement('img'),
-      w = document.createElement('span'),
-      small = document.createElement('small');
-    b.className = 'card';
-    b.dataset.id = o.id;
-    i.src = pictureOf(o);
-    i.alt = '';
-    i.width = 1080;
-    i.height = 720;
-    i.draggable = false;
-    const say = () => {
-      small.textContent = inTongue(o.line);
-      w.replaceChildren(inTongue(o.name), small);
+  inTongue = ([th, en]) => own([en, th]); // there Thai comes first
+
+// ---- with everybody who is online, or alone ----
+// Everybody meets in one Thailand; whoever would rather not presses "Singleplayer", and it is remembered (js/play/online/index.js keeps it under this name)
+let solo = (() => {
+    try {
+      return !!JSON.parse(localStorage.getItem('flyaround.online'))?.alone;
+    } catch {
+      return false; // private windows have no memory
+    }
+  })(),
+  waiting = false; // one of the words was pressed
+const company = () => {
+  if (new URLSearchParams(location.search).get('online') === 'no') return;
+  const e = document.createElement('div'),
+    note = document.createElement('p'),
+    B = ['multi', 'alone'].map((word) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.t = word;
+      b.onclick = () => {
+        solo = word === 'alone';
+        // no line is opened here, only when one goes in; an open one is closed at once
+        const O = can?.friends();
+        if (O && (solo || O.met)) O.setAlone(solo);
+        show();
+      };
+      return b;
+    }),
+    show = () => {
+      for (const b of B) ((b.textContent = t(b.dataset.t)), b.setAttribute('aria-pressed', String((b.dataset.t === 'alone') === solo)));
+      note.textContent = t(solo ? 'single_what' : 'multi_what');
     };
-    say();
-    onTongue(say);
-    b.append(i, w);
-    return b;
-  };
+  e.className = 'company';
+  e.setAttribute('role', 'group');
+  e.append(...B, note);
+  show();
+  onTongue(show);
+  return e;
+};
+/** One goes in: from now on the others see one, unless one wants to be alone. The company may still be on its way here */
+function join() {
+  const O = can?.friends(); // undefined: not here yet; null: there is none in this copy of the game
+  if (O === undefined) return void (waiting || ((waiting = true), wait()));
+  if (!O) return;
+  if (solo) O.setAlone(true);
+  else if (O.alone) O.meet();
+}
+const wait = () => (can?.friends() === undefined ? setTimeout(wait, 300) : join());
 // Come by a friend's link (#room=...): that comes first, and stands where the stories would. It says how it stands until one is with them
 const LINK = /^#(room|meet)=[\w-]{6,}/;
 let invite = null;
@@ -141,31 +163,26 @@ export function early() {
   box.id = 'go';
   box.hidden = back?.mode === 'foot' || back?.mode === 'drive'; // the choice has been made already
   box.setAttribute('role', 'group');
-  const pictures = !begun(),
-    words = [...(pictures ? OPENINGS : ['story']), 'walk', 'drive', 'fly', 'anywhere'];
-  box.classList.toggle('pictures', pictures);
+  const words = ['walk', 'drive', 'fly', 'anywhere'];
   if (kept.last && Math.hypot(kept.last[0], kept.last[1]) > 1000) words.push('go_on'); // (nearer than that Walk leads there)
-  const row = (cls) => box.appendChild(Object.assign(document.createElement('div'), { className: cls })),
-    cards = pictures && row('cards'),
-    ways = pictures ? row('ways') : box;
+  if (begun()) words.push('story');
   for (const word of words) {
-    const b = word.id ? card(word) : document.createElement('button');
+    const b = document.createElement('button');
     b.type = 'button';
-    b.dataset.go = word.id ? 'story' : word;
-    if (!word.id) {
-      b.dataset.t = word;
-      b.textContent = t(word);
-    }
-    if (word === 'go_on') b.className = 'small';
-    if (LATE.includes(b.dataset.go)) b.classList.add('later'); // it can be pressed from the first picture on, and is done when it can be
+    b.dataset.go = b.dataset.t = word;
+    b.textContent = t(word);
+    if (word === 'go_on' || word === 'story') b.className = 'small';
+    if (LATE.includes(word)) b.classList.add('later'); // it can be pressed from the first picture on, and is done when it can be
     b.onclick = () => {
       b.blur();
       press(b);
       wish = can && !b.classList.contains('later') ? null : b;
       if (!wish) go(b);
     };
-    (word.id ? cards : ways).append(b);
+    box.append(b);
   }
+  const w = company();
+  if (w) box.append(w);
   // not in the page's bar, which fades when nobody moves: these stay until somebody has chosen
   document.getElementById('dock')?.after(box);
   onTongue(() => dress(box));
@@ -192,7 +209,6 @@ function look() {
     for (const b of box.querySelectorAll(`[data-go=${word}]`)) b.classList.toggle('later', late);
     open += late;
   }
-  far();
   // what was pressed before it could be had is done now
   if (wish && !wish.classList.contains('later')) {
     const b = wish;

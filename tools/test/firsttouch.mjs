@@ -80,24 +80,17 @@ const drag = async (put, x, y, dx, dy) => {
 };
 const middle = (p, q) => p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, q); // prettier-ignore
 const CASES = {
-  async story({ p, put }) {
-    await p.locator('#go [data-go=story]').first().tap();
-    await until(
-      p,
-      () => PL.story?.run && document.querySelector('.h-task.on')?.innerText.trim(),
-      'the task of the first story',
-      10,
-    );
-    assert(await p.evaluate(() => BIRD.auto), 'the story begins in a tuk-tuk that flies by itself');
-    await drag(put, 120, 420, 90, 0);
-    await until(p, () => !BIRD.auto, 'the story: a finger steers', 1);
-  },
-  // tapped at once, before the crowd has begun: whoever speaks in the first scene stands there all the same
-  async race({ p }) {
-    await p.locator('#go .card').nth(1).tap();
-    await until(p, () => document.body.classList.contains('telling'), 'the first scene of the race', 60);
-    const there = () => ['yot', 'jit'].every((id) => [...PL.folk.minds].some((q) => q.id === 'story/' + id));
-    await until(p, there, 'both who speak in it', 5);
+  // with everybody by default, nobody if one says so; and no line is opened by the choice alone
+  async company({ p }) {
+    const on = () => p.evaluate(() => [...document.querySelectorAll('#go .company button')].map((b) => b.getAttribute('aria-pressed')).join());
+    assert.equal(await on(), 'true,false', 'Multiplayer is what one begins with');
+    await p.locator('#go .company button').nth(1).tap();
+    assert.equal(await on(), 'false,true', 'Singleplayer, one tap');
+    await until(p, () => PL.online, 'the company', 30);
+    await p.locator('#go [data-go=walk]').tap();
+    await until(p, () => PL.mode === 'foot', 'on foot');
+    await wait(2);
+    assert(await p.evaluate(() => PL.online.alone && !PL.online.met && PL.online.state === 'alone'), 'whoever chose Singleplayer is alone');
   },
   async walk({ p, put }) {
     await p.locator('#go [data-go=walk]').tap();

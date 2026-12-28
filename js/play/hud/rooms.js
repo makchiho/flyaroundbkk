@@ -140,7 +140,7 @@ export function together(box, api) {
         t('alone'),
         flip(t('alone'), O.alone, (v) => (v || O.met ? (O.setAlone(v), draw()) : first())),
       ),
-      ...(O.alone ? [] : [row(t('your_name'), name), row(t('hear'), flip(t('hear'), !O.mute, (v) => (O.setMute?.(!v), draw()))), ...riders(), ...room(), ...others()]), // prettier-ignore
+      ...(O.alone ? [] : [...(O.world && !O.room ? [text(t('first_place'), 'note')] : []), row(t('your_name'), name), row(t('hear'), flip(t('hear'), !O.mute, (v) => (O.setMute?.(!v), draw()))), ...riders(), ...room(), ...others()]), // prettier-ignore
     );
     // it changes while one reads; the rest stays as it is, somebody may be typing a code
     clearInterval(timer);

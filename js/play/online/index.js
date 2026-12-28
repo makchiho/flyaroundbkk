@@ -17,7 +17,7 @@ import { Knocks, Answer, turn } from './crash.js';
 import { beds } from '../sleep.js';
 
 // ---- where the server is ----
-// Empty: there is none, everybody plays alone and the menu does not mention it. No line is opened before somebody presses "Play together"
+// Empty: there is none, everybody plays alone and the menu does not mention it. No line is opened before somebody has begun to play with "Multiplayer" chosen (js/play/hud/start.js)
 export const SERVER = 'wss://flyaroundbkk-online.pk-code-pk.workers.dev';
 const query = new URLSearchParams(globalThis.location?.search ?? '').get('online'),
   here = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname ?? ''),
@@ -43,7 +43,7 @@ const STORE = 'flyaround.online',
   tab = () => sessionStorage;
 const S = {
   name: anyName(),
-  met: false, // has pressed "Play together" once. Before that nobody is asked for, told or shown anything, and no line to the server is opened
+  met: false, // has begun with "Multiplayer" chosen, or pressed "Play together" once. Before that nobody is asked for, told or shown anything, and no line to the server is opened
   alone: false,
   riders: 'friends', // who may sit with me, and with whom I may: strangers only for those who choose so
   world: null, // { ok, at }: whether the server has an open world, and when it said so. Until it has, none is offered
@@ -61,8 +61,8 @@ const no = new Set(read(tab, 'flyaround.no') ?? []), // whom I do not want to se
   // the mark is made with a secret of this device, which the server is told and nobody else
   old = read(local, 'flyaround.device'),
   device = Uint8Array.from(old?.length === 8 ? old : crypto.getRandomValues(new Uint8Array(8)));
-// there are only rooms, as far as is known: whoever is in none does not even ask. Heard of once a day at most
-const roomsOnly = () => !room && !!S.world && !S.world.ok && Date.now() - S.world.at < 864e5;
+// there are only rooms, as far as is known: whoever is in none asks again after ten minutes
+const roomsOnly = () => !room && !!S.world && !S.world.ok && Date.now() - S.world.at < 6e5;
 
 let ctx = null,
   net = null,
@@ -473,7 +473,7 @@ export const online = {
   get met() {
     return S.met;
   },
-  /** the button "Play together", under what the others see of me: nothing else may call this */
+  /** the start page, where "Multiplayer" is chosen under a line that says what the others see, and the button "Play together": nothing else may call this */
   meet() {
     S.met = true;
     link = false;
