@@ -91,3 +91,22 @@ assert.equal(b.got.at(-1), 'y');
 await wait(700);
 assert.equal(alive, 0);
 console.log(`turns ok: ${stat.turns} turns, ${born} helpers made, longest wait ${Math.round(stat.waited)} ms`);
+// whoever is let go with questions unanswered hears of it, and only then
+{
+  Object.assign(turns, { on: true, lost: 200, rest: 100, pause: 30 });
+  let told = 0;
+  const h = helper('mute', 1, () => ({ postMessage() {}, terminate() {} }));
+  h.onlost = (n) => (told = n);
+  h.postMessage(1);
+  h.postMessage(2);
+  await wait(700);
+  assert.equal(told, 2, 'both are lost');
+  told = 0;
+  const g = helper('sound', 1, () => new Fake(5));
+  g.onlost = (n) => (told = n);
+  g.onmessage = () => 0;
+  g.postMessage(1);
+  await wait(600);
+  assert.equal(told, 0, 'all answered');
+  (h.terminate(), g.terminate());
+}

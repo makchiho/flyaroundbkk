@@ -241,7 +241,7 @@ play.mode_('foot', {
       descent.end();
       arrive({ x, z, how });
     } else {
-      waiting = { x, z, how, since: 0, there: 0, told: 3 };
+      waiting = { x, z, how, since: 0, there: 0, told: 0.25 }; // told: when they next read that they are landing
       passed(0);
       drawn(0);
       ctx?.C.hold?.(0); // the page's own way over there goes through everything
@@ -263,7 +263,7 @@ play.mode_('foot', {
     awaited.at = waiting;
     if (waiting) {
       const d = passed(dt);
-      solid.hurry(waiting.x, waiting.z, 60, Math.min(60, Math.max(2, d * 60)));
+      solid.hurry(waiting.x, waiting.z, 60, awaited.most / 2);
       mods?.places?.expect?.(waiting.x, waiting.z);
       const come = solid.ready(waiting.x, waiting.z, waiting.since < 6 ? 50 : 30) && !spot.blind(waiting.x, waiting.z);
       waiting.since += d;

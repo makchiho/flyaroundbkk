@@ -8,6 +8,7 @@ import { nagaStair, bells, bench } from '../kit/parts.js';
 import { roof } from '../kit/roof.js';
 import { that } from '../kit/chedi.js';
 import { flames, petals, body, white, gold, WHITE, Y3 } from '../that-phanom/lao.js';
+import { seated } from '../that-phanom/plain.js';
 import { forecourt } from './forecourt.js';
 export { place } from './place.js';
 const { min, max, round, floor } = Math;
@@ -29,9 +30,11 @@ export function build(P) {
     if (i < 8) P.part('stair ' + (i + 1), { near: 60, close: 10, far: 90 }, (g) => (g.level ? flight(g, i) : g));
   }
   P.part('rooms below', { near: 60, close: 7 }, (g) => rooms(g, 0, 2));
-  P.part('rooms above', { near: 60, close: 7 }, (g) => rooms(g, 2, 9));
+  // from afar this one is a lid 40 m up, and the distance counts to that: phones halve it, and whoever comes in below is 38 m away
+  P.part('rooms above', { near: P.small ? 80 : 60, close: 7 }, (g) => rooms(g, 2, 9));
   // an image on every floor, each a part of its own: what stands behind a floor or a wall costs nothing
-  for (let i = 0; i < 9; i++) P.part('image ' + (i + 1), { near: A[i] + 3, close: i ? 3.2 : 5 }, (g) => shrine(g, i));
+  for (let i = 0; i < 9; i++)
+    P.part('image ' + (i + 1), { near: (A[i] + 3) * (P.small ? (i ? 1.25 : 1.6) : 1), close: i ? 3.2 : 5 }, (g) => shrine(g, i));
   P.part('body', { near: 460, close: 30 }, function* (g) { g.push().move(0, Y[9] + 0.5 - Y3, 0); yield* body(g); g.pop(); }); // prettier-ignore
   P.part('court', { near: 180, close: 0 }, (g) => court(P, g));
   P.copies('small towers', { near: 140, close: 14, far: 1500, solid: true }, corner, [[-32.4, 0, -33.3], [32.3, 0, -34], [32.3, 0, 33.4], [-32.5, 0, 33.1]].map((r, i) => [...r, i * 90, 1])); // prettier-ignore
@@ -217,8 +220,9 @@ function* rooms(g, i0, i1) {
   }
 }
 function shrine(g, i) {
-  if (!g.level) return g;
   const w = i ? min(6.4, (A[i] - T) * 1.1) : 9, k = i ? min(H[i] * 0.4, 1.75) : 3.1; // prettier-ignore
+  // the plain one shows as soon as one is in the room: on a phone the full one comes only half way across it
+  if (!g.level) return g.at(0, Y[i], -0.75, 0, 1, (g) => { gold(g).courses(square(k * 1.25, k * 0.85), [[0, 0], [-0.12 * k, 0.2 * k], [0, 0.42 * k], [-0.08 * k, 0.55 * k]], { lid: true }); seated(g.push().move(0, k * 0.55, 0), gold, k * 0.9, i % 3 === 1 ? 'meditation' : 'earth').pop(); }); // prettier-ignore
   return g.at(0, Y[i], -0.75, 0, 1, (g) => altar(g, w * 0.7, k, { manner: 'lanna', pose: i % 3 === 1 ? 'meditation' : 'earth', attend: i < 1, rug: i < 4 })); // prettier-ignore
 }
 // ---------------------------------------------------------------- the court ----

@@ -179,3 +179,13 @@ How the postcards were made: `sky-1.jpg` country.html, Doi Pui, 26 December 7.0,
 
 ## Rules of this part
 No banding, no flicker, no noise that crawls; cost on average no higher than before; shaders must pass Direct3D; weather a pure function of place, date and clock with the manual override; clouds at real heights; changes in js/engine.js small and in commits of their own.
+
+### The favourite picture (surf, 26 December), light of the signs, a street's end
+- `docs/thailand/fast/surf.jpg`: that day, before this repair, after it. Two things had taken its depth. (1) The far towers had been given lumps so strong that holes went through their
+  heart, and light came through a cloud that stands before the sun. Lumps now shape the rim only (`tower()` in js/shade/sky.js, two copies: keep them alike). (2) `uPale` (js/mod/lens.js)
+  turned all bright colours white by day; it is only for a sun near the horizon. From a height of 0.3 (sine) it is off, below 0.17 fully on, or a face in the evening sun turns orange.
+- Siam's map of light (js/hero/glow.js) waited until every block stood. A weak phone does not build those beyond 1500 m, so from the edge of the district it could have none all night.
+  Now it is made from the blocks that stand once no nearer one is to come (`beyond()` in js/hooks.js), and again when more have come. `hero.kits` also holds places that are not Siam's
+  (Silom, Asok): only those with `at` count.
+- On phones only the outline of the hand-made ground keeps the city's streets out (stencil 32), not the ground itself: the underside of a bridge reaches 5 m over the outline.
+- The water's mirror is drawn with left and right exchanged and read so (js/shade/mirror.js, js/shade/water.js); no material changes its side.
