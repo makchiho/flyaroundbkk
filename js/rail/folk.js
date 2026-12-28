@@ -167,7 +167,8 @@ const YAW = 0,
   POSE = 9;
 // T = the route starts again after so many seconds; clock() tells the time on that round, otherwise the station's own clock plus off
 export function add(S, K, { T = span(K), clock = null, off = 0, li = 0.8, seed = 0.5, phone = 0, sit = 0 } = {}) {
-  crowds.has(S) || (crowds.set(S, { x: S.x, y: S.y, half: S.half, who: [], clocks: [], told: null }), rows.push(crowds.get(S)));
+  crowds.has(S) ||
+    (crowds.set(S, { x: S.x, y: S.y, half: S.half, who: [], clocks: [], told: null, stands: false }), rows.push(crowds.get(S)));
   const c = crowds.get(S),
     who = outfitOf(Math.abs((Math.sin(seed * 9187.3) * 43758.5453) % 1), sit ? 'sit' : 'walk', phone ? ACT.phone : null),
     { size, root, sway } = strideParts(seed, who);
@@ -178,9 +179,9 @@ export function add(S, K, { T = span(K), clock = null, off = 0, li = 0.8, seed =
 }
 export const count = () => rows.reduce((n, c) => n + c.who.length, 0);
 
-let built = false;
-export const build = () => (built = true);
-export const fall = () => (crowds.clear(), (rows.length = 0), (built = false));
+// a station's people are not to be seen before it stands
+export const build = (S) => crowds.has(S) && (crowds.get(S).stands = true);
+export const fall = () => (crowds.clear(), (rows.length = 0));
 export const stats = { shown: 0 };
 // what at() is asked and tells: x, y, h, heading, carried, the time
 const P = new Float64Array(6),
@@ -208,14 +209,14 @@ function at(w) {
 }
 export function update(dt, eye, range, share) {
   stats.shown = 0;
-  if (!built) return;
   const now = time(),
     ex = eye.x,
     ey = eye.y,
     ez = eye.z;
   for (let q = 0; q < rows.length; q++) {
-    const c = rows[q],
-      far = c.half + range,
+    const c = rows[q];
+    if (!c.stands) continue;
+    const far = c.half + range,
       cx = c.x - ex,
       cy = ey - 15,
       cz = c.y + ez;

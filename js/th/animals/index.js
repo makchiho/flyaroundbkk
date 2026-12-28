@@ -671,6 +671,11 @@ const lazy = (b, h) => {
 const heard = (b) => (B_HEAVY.has(b.kind) && b.v > 0 && b.d < 25 ? -14 : 0);
 function live(h, dt) {
   if (h.d < close) close = h.d;
+  // a body takes a second or two to grow: it is asked for as soon as they are near, not when somebody turns round to them
+  if (!h.known && h.d < (phone() ? 60 : 150)) {
+    h.known = true;
+    for (const b of h.beasts) if (!SMALL.has(b.kind) || h.d < 40) show.want(b.kind);
+  }
   const slow = h.d > 60 + 30 * h.K.r ? 3 : 1,
     thrifty = phone();
   for (const b of h.beasts) {
@@ -1116,5 +1121,11 @@ function offer(me, far) {
 }
 /** a story will need this kind: its body is made now, in the worker */
 const ready = (kind) => void show.want(kind);
+/** For a still picture: is anybody near the camera still looking for his place, or without a body? Asked between two update() */
+export const pending = () => {
+  if (!on || tick < 30 || queued || show.growing()) return on;
+  for (const h of within) if (h.d < 150 && !h.K.air && h.out && !h.way && !(h.tried > 2)) return true;
+  return false;
+};
 export const animals = { near, act, choir, bats, ponies, crow, put, puppet, ready, stat, squares, hold, escort, names: NAMES };
 play.animals = animals;

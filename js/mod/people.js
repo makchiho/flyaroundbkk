@@ -7,10 +7,12 @@
 //   crowd(key, x, y, h, n, radius, facing, { hall, who }) adds a standing group;   remove(key) takes either away again. hall: they kneel in a temple, barefoot. who: rowsFor()
 //   seat(key, [[x, y, h, facing], ...])                   people on stools
 //   file(key, [x, y, h], [x, y, h], n, { who, gap, pace })  monks and the like, one behind the other
+//   skirt(key, [{ x, z, r, hours }])                       spots the crowd walks round, scene metres: monks at their alms; [] takes them away
 //   lead(...)                                             someone who is moved by another module, told anew every frame (stations)
 //
 // Who stands where follows from the place and the world's clock alone (js/play/online/clock.js), so that all players see the same people.
 // Those close to the player wake up: js/th/folk takes them over (`mind`) and hands them back to their round afterwards.
+import { LOW, SEATS, STOOL } from '../th/folk/seats.js';
 import * as THREE from 'three';
 import * as engine from '../engine.js';
 import { mat, scene, camera, cells, hour, Q, S, GX, GY } from '../engine.js';
@@ -30,10 +32,11 @@ import { dress, under, ACT } from '../traffic/wardrobe.js';
 import { moving, ashore } from '../traffic/moving.js';
 import * as sim from '../traffic/sim.js';
 import { land } from '../land/index.js';
-import { tidy, traffic } from './rounds.js';
+import { tidy, traffic, spotNear } from './rounds.js';
+export { skirt } from './rounds.js';
 traffic({ edges, on: alongside });
 import { locals } from '../th/folk/local.js';
-import { dressFor } from '../th/folk/cast.js';
+import { dressFor, robed } from '../th/folk/cast.js';
 import { apart as decent, KNEELS, places, visitor } from '../th/folk/temple.js';
 
 // ---- the crowd ----
@@ -48,6 +51,7 @@ const uni = {
     uClock: { value: 0 }, // the traffic's own clock, so that walkers and signals agree
     uCrowd: { value: 1 },
     uSunny: { value: 0 }, // time for a parasol
+    uHour: { value: 0 },
     tFolk: { value: null },
     uLane: { value: new THREE.Vector4() },
     uLaneBy: { value: new THREE.Vector2() },
@@ -121,7 +125,11 @@ const outfit = (r, kind, o = null) => {
   const k = (racks[role ? kind + ' ' + role : kind] ??= []),
     i = (r() * POOL) | 0,
     q = dice(i * 6151 + kind.length * 97 + kind.charCodeAt(0) * 7);
-  return (k[i] ??= role ? dressFor(q, role, kind) : dress(q, kind));
+  if (k[i]) return k[i];
+  let row = role ? dressFor(q, role, kind) : dress(q, kind);
+  // where the place says who somebody is, only a monk wears the robe
+  for (let n = 0; role && role !== 'monk' && robed(row) && n < 9; n++) row = dressFor(q, role, kind);
+  return (k[i] = row);
 };
 // an empty list of rows for the people round a place, in the numbers of a key
 export const lay = new Set(); // keys of crowds without monks: a market beside a temple
@@ -221,11 +229,13 @@ function put(key, o) {
   }
   s.room.set(o, n);
   if (o.roles) o.roles.forEach((role, i) => ((s.roles ??= [])[n / W + i] = role));
+  if (o.poses) o.poses.forEach((pose, i) => ((s.poses ??= [])[n / W + i] = pose));
   const up = s.a?.up;
   s.a = s.room.subarray(0, n + o.length);
   const [fx, fz] = frameFor(key);
   s.a.key = key;
   s.a.roles = s.roles ?? null;
+  s.a.poses = s.poses ?? null;
   s.a.up = up ?? null; // the indices of those who are awake
   for (let i = n; i < s.a.length; i += W)
     for (const k of [0, 4]) {
@@ -284,6 +294,17 @@ export function walkway(key, pts, { width = 3, perMetre = 0.3, who } = {}) {
   }
   put(key, o);
 }
+// snap: { share, hours: [from, to] }: between these hours that share of them now and then holds up a phone for a picture of what they look at
+function snapping(o, snap) {
+  if (!snap) return;
+  const code = Math.max(1, Math.round(snap.hours[0] * 10)) * 1000 + Math.round(snap.hours[1] * 10);
+  for (let i = 0; i < o.length; i += W)
+    if (o[i + 10] > 1.5 && !o[i + 11] && h1(F(o[i + 8] * 53)) < (snap.share ?? 0.5)) o[i + 11] = code;
+}
+export const snaps = (a, i) => {
+  const c = a[i + 10] > 1.5 && a[i + 10] < 3.5 ? a[i + 11] : 0;
+  return c > 999 && hour * 10 >= Math.floor(c / 1000) && hour * 10 < c % 1000;
+};
 // people on their knees in a hall of a temple: [[x, y, height of the floor, facing], ...]
 const kneelers = (o, r, rows) => {
   for (const [x, y, h, facing] of rows) {
@@ -292,7 +313,7 @@ const kneelers = (o, r, rows) => {
     o.push(x, h, -y, 0, x, h, -y, facing, r(), 0, 2, KNEELS, ...visitor(r, role));
   }
 };
-export function crowd(key, x, y, h, n, radius, facing, { hall = false, who } = {}) {
+export function crowd(key, x, y, h, n, radius, facing, { snap, hall = false, who } = {}) {
   const r = dice(seedOf(key, x, y)),
     o = rowsFor(key, x, y, who);
   if (hall) {
@@ -311,6 +332,7 @@ export function crowd(key, x, y, h, n, radius, facing, { hall = false, who } = {
     }
     stander(o, r, x + Math.cos(a) * d, y + Math.sin(a) * d, h, facing === undefined ? r() * 6.28 : facing + (r() - 0.5));
   }
+  snapping(o, snap);
   put(key, o);
 }
 // n people of one kind (js/th/folk/cast.js: 'monk') in single file from one point to the other and back, gap metres apart, all at one pace
@@ -342,12 +364,23 @@ export function file(key, a, b, n, { who, gap = 1.8, pace = 0.75, at = 0 } = {})
 }
 // people on stools: rows of [x, y, height of the ground, facing]
 /** hall: they kneel in rows before an image; dry: they sit under a roof and open no umbrella when it rains */
-export function seat(key, rows, { hall = false, dry = false } = {}) {
+// pose: what they do there (SEATS in js/th/folk/seats.js: 'recline', 'salo', ...), who: a kind of people (cast.js); one for all, or one for each row
+export function seat(key, rows, { snap, pose, who, hall = false, dry = false } = {}) {
   const r = dice(seedOf(key, ...rows[0])),
-    o = rowsFor(key, ...rows[0]);
+    o = rowsFor(key, rows[0][0], rows[0][1]);
   if (hall) return (kneelers(o, r, rows), put(key, o));
-  for (const [x, y, h, facing, kind = 'stand'] of rows) stander(o, r, x, y, h, facing, kind, true); // kind: 'child'
+  const of = (v, i) => (Array.isArray(v) ? v[i] : v),
+    usual = o.who;
+  rows.forEach(([x, y, h, facing, kind = 'stand'], i) => {
+    // kind: 'child'
+    o.who = of(who, i) ? () => of(who, i) : usual;
+    if (of(pose, i)) (o.poses ??= [])[i] = of(pose, i);
+    const high = SEATS[of(pose, i)] ?? STOOL;
+    stander(o, r, x, y, h - (high < LOW ? 0 : STOOL - high), facing, kind, true);
+    if (high < LOW) o[o.length - W + 11] = 3.25; // on the ground: a pose of its own (gait.js), not that of a stool set lower
+  });
   if (dry) for (let i = 14; i < o.length; i += W) o[i] = under(o[i]);
+  snapping(o, snap);
   put(key, o);
 }
 /** The people of one key walk off, each from where they are now, as others do: under the key `as`, in their own clothes.
@@ -390,68 +423,105 @@ export const remove = (k) => {
 };
 
 // ---- where the ground is free: one pixel to the metre, red for buildings, green for roads ----
-const N = 1250;
+// Drawn and read in strips, one a job: a canvas puts all its drawing off until it is read, and the whole square at once took 40 ms
+const N = 1250,
+  STRIP = 125;
 let cv = null;
-function plan(cell, D, roads) {
-  cv ??= new OffscreenCanvas(N, N);
-  const c = cv.getContext('2d', { willReadFrequently: true });
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.globalCompositeOperation = 'source-over';
-  c.fillStyle = '#000';
-  c.fillRect(0, 0, N, N);
-  c.globalCompositeOperation = 'lighter';
-  c.fillStyle = '#f00';
+export function* plan(cell, D, roads) {
+  cv ??= new OffscreenCanvas(N, STRIP);
+  const c = cv.getContext('2d', { willReadFrequently: true }),
+    ox = GX + cell.cx * S,
+    oy = GY + cell.cy * S,
+    is = new Uint8Array(N * N), // 1 building, 2 road
+    // which lines of the square each thing touches, so that a strip draws no more than its own
+    houses = [],
+    roofs = [],
+    lots = [],
+    ways = [];
   if (D.a)
     for (let i = 0; i < D.a.length; i += 4) {
       const k = D.b[i + 3] % 16;
       if (k === 8 || k === 10 || k === 9 || ((k === 3 || k === 4) && D.b[i + 3] > 2300)) continue;
-      const a = (D.b[i] / 65535) * PI,
-        q = Math.cos(a),
-        s = Math.sin(a);
-      c.setTransform(q, s, -s, q, (D.a[i] / 65535) * N, (D.a[i + 1] / 65535) * N);
-      c.fillRect(-D.a[i + 2] / 100, -D.a[i + 3] / 100, D.a[i + 2] / 50, D.a[i + 3] / 50);
+      const y = (D.a[i + 1] / 65535) * N,
+        r = Math.hypot(D.a[i + 2], D.a[i + 3]) / 100 + 2;
+      houses.push([y - r, y + r, i]);
     }
   if (D.poly) {
-    // roof triangles, x z about the cell centre
-    c.setTransform(1, 0, 0, -1, N / 2, N / 2);
     const { p, n, i: I } = D.poly;
-    c.beginPath();
     for (let t = 0; t < I.length; t += 3) {
       if (n[I[t] * 3 + 1] < 0.5) continue;
-      for (let j = 0; j < 3; j++) c[j ? 'lineTo' : 'moveTo'](p[I[t + j] * 3], p[I[t + j] * 3 + 2]);
-      c.closePath();
+      const [a, b, d] = [p[I[t] * 3 + 2], p[I[t + 1] * 3 + 2], p[I[t + 2] * 3 + 2]];
+      roofs.push([N / 2 - Math.max(a, b, d) - 2, N / 2 - Math.min(a, b, d) + 2, t]);
     }
-    c.fill();
   }
-  const ox = GX + cell.cx * S,
-    oy = GY + cell.cy * S;
-  if (plots.length && home()) {
-    c.setTransform(1, 0, 0, 1, -ox, -oy);
+  const span = (list, y, r) => {
+    let [lo, hi] = [1e9, -1e9];
+    for (const q of list) ((lo = Math.min(lo, y(q))), (hi = Math.max(hi, y(q))));
+    return [lo - r, hi + r];
+  };
+  if (plots.length && home())
     for (const P of plots) {
       if (P[0][0] < ox - 200 || P[0][0] > ox + S + 200 || P[0][1] < oy - 200 || P[0][1] > oy + S + 200) continue;
+      lots.push([...span(P, (q) => q[1] - oy, 2), P]);
+    }
+  for (const L of roads) if (!(L.f & 4 || L.c > 4.5)) ways.push([...span(L.y, (y) => y + N / 2, L.w + 2), L]);
+  yield;
+  for (let top = 0; top < N; top += STRIP) {
+    const here = ([lo, hi]) => hi > top && lo < top + STRIP;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, N, STRIP);
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = '#f00';
+    for (const h of houses) {
+      if (!here(h)) continue;
+      const i = h[2],
+        a = (D.b[i] / 65535) * PI,
+        q = Math.cos(a),
+        s = Math.sin(a);
+      c.setTransform(q, s, -s, q, (D.a[i] / 65535) * N, (D.a[i + 1] / 65535) * N - top);
+      c.fillRect(-D.a[i + 2] / 100, -D.a[i + 3] / 100, D.a[i + 2] / 50, D.a[i + 3] / 50);
+    }
+    if (D.poly) {
+      // roof triangles, x z about the cell centre
+      c.setTransform(1, 0, 0, -1, N / 2, N / 2 - top);
+      const { p, i: I } = D.poly;
       c.beginPath();
-      P.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q[0], q[1]));
+      for (const r of roofs) {
+        if (!here(r)) continue;
+        for (let j = 0; j < 3; j++) c[j ? 'lineTo' : 'moveTo'](p[I[r[2] + j] * 3], p[I[r[2] + j] * 3 + 2]);
+        c.closePath();
+      }
       c.fill();
     }
+    c.setTransform(1, 0, 0, 1, -ox, -oy - top);
+    for (const l of lots) {
+      if (!here(l)) continue;
+      c.beginPath();
+      l[2].forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q[0], q[1]));
+      c.fill();
+    }
+    c.setTransform(1, 0, 0, 1, N / 2, N / 2 - top);
+    c.strokeStyle = '#0f0';
+    c.lineCap = 'round';
+    for (const w of ways) {
+      if (!here(w)) continue;
+      const L = w[2];
+      c.lineWidth = L.w;
+      c.beginPath();
+      for (let i = 0; i < L.x.length; i++) c[i ? 'lineTo' : 'moveTo'](L.x[i], L.y[i]);
+      c.stroke();
+    }
+    const px = c.getImageData(0, 0, N, STRIP).data;
+    for (let i = 0, o = top * N; i < px.length; i += 4) is[o++] = (px[i] > 90 ? 1 : 0) + (px[i + 1] > 90 ? 2 : 0);
+    yield;
   }
-  c.setTransform(1, 0, 0, 1, N / 2, N / 2);
-  c.strokeStyle = '#0f0';
-  c.lineCap = 'round';
-  for (const L of roads) {
-    if (L.f & 4 || L.c > 4.5) continue;
-    c.lineWidth = L.w;
-    c.beginPath();
-    for (let i = 0; i < L.x.length; i++) c[i ? 'lineTo' : 'moveTo'](L.x[i], L.y[i]);
-    c.stroke();
-  }
-  const px = c.getImageData(0, 0, N, N).data;
   return (x, y) => {
     if (cleared(x, y)) return 1;
     const i = Math.floor(x - ox),
       j = Math.floor(y - oy);
-    if (i < 0 || j < 0 || i >= N || j >= N) return 0;
-    const q = (j * N + i) * 4;
-    return (px[q] > 90 ? 1 : 0) + (px[q + 1] > 90 ? 2 : 0);
+    return i < 0 || j < 0 || i >= N || j >= N ? 0 : is[j * N + i];
   };
 }
 // The street that is busiest after dark (Yaowarat Road in Bangkok): 2 on the street itself, 1 in the lanes around it
@@ -711,9 +781,10 @@ export function init() {
   }); // prettier-ignore
   shade.m.name = 'people shade';
   for (const s of [...sets, shade]) s.m.visible = false;
-  // the shapes are cut in small steps while the city loads
-  for (const j of fig.jobs) later(j);
-  later(() => (ready3 = true));
+  // the shapes are cut in small steps while the city loads, on a phone once the first picture is there: that is from the air, where nobody is seen
+  const cut = Q.slim ? unseen : later;
+  for (const j of fig.jobs) cut(j);
+  cut(() => (ready3 = true));
   hooks.cell.push((cell, D) => {
     pending.set(cell.key, [cell, D]);
     kick();
@@ -772,9 +843,10 @@ function settleIn(what, k) {
 function people(k, cell, D) {
   later(() => {
     if (cells.get(k) !== cell) return;
-    const roads = [...cell.cars.filter((L) => L.c > 0.5 && L.c < 4.5 && !(L.f & 4)), ...minor(D)],
-      used = plan(cell, D, roads);
-    const it = settle(cell, roads, used),
+    const roads = [...(cell.cars ?? []).filter((L) => L.c > 0.5 && L.c < 4.5 && !(L.f & 4)), ...minor(D)],
+      it = (function* () {
+        yield* settle(cell, roads, yield* plan(cell, D, roads));
+      })(),
       step = () => {
         const t = performance.now();
         while (cells.get(k) === cell) {
@@ -852,7 +924,7 @@ const inView = (p, r) => {
 const GUESTS = 1000,
   led = { a: new Float32Array(GUESTS * W), n: 0 };
 // x, h, z: where; walk: share of a walk, 0 stands; step: how many double steps so far; pace in m/s; li: light of the hall; who: from outfitOf();
-// pose: 0 walks or stands, 1 runs, 2 cycles, 3 sits on the ground, 4 aerobics, 5 tai chi, 6 pedals a boat, 7 sits on a bench (see gait.js)
+// pose: 0 walks or stands, 1 runs, 2 cycles, 3 sits on the ground, 4 aerobics, 5 tai chi, 6 pedals a boat, 7 sits on a bench, 8 bent over stalks, 9 digs (see gait.js)
 // gone: 0..1, how much of them somebody else draws already (js/th/folk/close.js); their soft shade on the ground stays
 export function lead(x, h, z, yaw, walk, step, pace, li, seed, who, pose = 0, gone = 0) {
   if (led.n >= GUESTS) return;
@@ -930,7 +1002,7 @@ let nearAt = null,
   midT = 0,
   farT = 0,
   thin = 0;
-const dirty = () => ((nearAt = midAt = farAt = null), (seen.a.length = list.a.length = 0)); // and holds on to nobody who has gone
+const dirty = () => ((nearAt = midAt = farAt = oursAt = null), (seen.a.length = list.a.length = 0)); // and holds on to nobody who has gone
 const add = (s, a, i) => {
   if (s.g.instanceCount >= s.max) return false;
   const o = s.g.instanceCount++ * W,
@@ -960,6 +1032,68 @@ function around(eye, R, f) {
 }
 // js/th/folk sets this: { update(dt, eye) }, called before anybody is drawn. It wakes people up and leads them itself.
 export const mind = { update: null };
+/** js/th/folk/drawn.js, once it is there: it draws whom it has a figure for, at every distance; the layers here keep their soft shade */
+export const painted = { by: null, persons: null };
+const spot = { x: 0, y: 0, z: 0, turn: 0, walk: 0, steps: 0, pace: 1 };
+/** where somebody of the crowd is, which way they face (0 is south, to the left is more) and how their legs go: the sums of the shader */
+function stands(a, i, clock) {
+  const p = where(a, i, clock),
+    m = a[i + 10],
+    q = spot;
+  [q.x, q.y, q.z] = p;
+  q.walk = 0;
+  if (m > 1.5) return ((q.turn = PI / 2 + a[i + 7]), q);
+  const dx = a[i + 4] - a[i],
+    dz = a[i + 6] - a[i + 2],
+    L = Math.max(exact(dx, dz), 0.01),
+    ex = dx / L,
+    ez = dz / L,
+    v = (q.pace = a[i + 7]),
+    S = strideOf(v, a[i + 8], a.subarray(i + 12, i + 24));
+  let hx = ex,
+    hz = ez;
+  if (m < 0.5) {
+    const T = 2 * L + 2 * PI * TURN,
+      t = PI * TURN,
+      s = (clock * v + a[i + 3] * T) % T;
+    let g = 0; // how far round the bend
+    if (s >= L && s < L + t) g = (s - L) / TURN;
+    else if (s >= 2 * L + t) g = PI + (s - 2 * L - t) / TURN;
+    else if (s >= L + t) g = PI;
+    hx = ex * Math.cos(g) + ez * Math.sin(g);
+    hz = ez * Math.cos(g) - ex * Math.sin(g);
+    // in the bend where() only knows the two sides of it
+    if (g > 0 && g !== PI) {
+      const end = g < PI ? 4 : 0,
+        way = g < PI ? 1 : -1;
+      const past = way * Math.sin(g % PI) * TURN;
+      q.x = a[i + end] - hz * a[i + 11] - ez * Math.cos(g) * TURN + ex * past;
+      q.z = a[i + end + 2] + hx * a[i + 11] + ex * Math.cos(g) * TURN + ez * past;
+    }
+    q.walk = 1;
+    q.steps = s / S;
+  } else {
+    const T = a[i + 11],
+      u = clock + 4000 * T - a[i + 3],
+      n = Math.floor(u / T),
+      t = u - n * T,
+      s = Math.min(L, Math.max(0, (t - h1(a[i + 8] * 77) * 3) * v)),
+      ease = (x) => ((x = Math.min(1, Math.max(0, x / 0.45))), x * x * (3 - 2 * x)),
+      back = n % 2 ? -1 : 1,
+      // they have arrived looking the way they went, and turn round before the next light
+      late = PI * (1 - Math.min(1, t / 1.2)) * (s < L ? 1 : 0);
+    hx = (ex * Math.cos(late) + ez * Math.sin(late)) * back;
+    hz = (ez * Math.cos(late) - ex * Math.sin(late)) * back;
+    q.walk = ease(s) * ease(L - s);
+    q.steps = s / S;
+  }
+  q.turn = Math.atan2(hx, hz);
+  return q;
+}
+let ours = [], // whom drawn.js draws, and those it cannot yet: numbers, index, ...
+  oursAt = null,
+  oursT = 0;
+
 /** f(numbers, index, place now, distance) for all who are out within R (up to some 45 m) of the eye; numbers.key and index name somebody */
 export function nearby(eye, R, f) {
   const clock = sim.clock - epoch;
@@ -1014,6 +1148,8 @@ export function spare(lines) {
   spared = lines;
   dirty();
 }
+/** a spot the crowd walks round (skirt) that somebody awake comes near: [x, z, r] or null; monks go there */
+export const skirted = (a, i, x, z) => (a.roles?.[i / W] === 'monk' ? null : spotNear(x, z, 3));
 /** whether somebody is sent home just now */
 export function away(a, i) {
   for (const [ax, az, bx, bz, r] of spared) if (apart(ax, az, bx, bz, a[i], a[i + 2], a[i + 4], a[i + 6]) < r) return true;
@@ -1072,27 +1208,51 @@ export function update(dt, eye) {
     G = engine.G,
     clock = sim.clock - epoch;
   uni.uClock.value = clock;
+  uni.uHour.value = hour;
   if ((laneFor -= dt) < 0) lane.k = 0;
   uni.uLane.value.set(lane.a[0], lane.a[1], lane.b[0], lane.b[1]);
   uni.uLaneBy.value.set(lane.wide, lane.k);
   uni.uCrowd.value = HOURS[i] * (1 - f) + HOURS[(i + 1) % 24] * f;
   uni.uSunny.value = G && G.uSun.value.y > 0.55 && G.uSunCol.value.y > 2 && G.uRain.value < 0.05 ? 1 : 0;
   kick();
-  if (engine.alt() < 60 && tidy(store, eye, dt, epoch, whereNow)) dirty();
+  if (engine.alt() < 60 && tidy(store, eye, dt, epoch, whereNow, hour)) dirty();
   if (mind.update && ready3) mind.update(dt, eye);
   const on = ready3 && engine.alt() < RANGE,
     guests = led.n;
   led.n = 0;
   if (!on) {
     for (const s of [...sets, shade]) s.m.visible = false;
+    if (painted.by) (painted.by.begin(eye), painted.by.end());
     return;
   }
   crossings();
+  const D = painted.by,
+    drawn = D ? (a, i) => a !== led.a && D.has(a, i) : () => false;
   const dir = camera.getWorldDirection(dirWas),
     R2 = LEVELS[2][0],
     R3 = LEVELS[3][0],
     R4 = LEVELS[4][0];
   look(camera);
+  if (D) {
+    oursT += dt;
+    if (!oursAt || oursAt.distanceTo(eye) > 6 || oursT > 1 || !dt) {
+      oursAt = eye.clone();
+      oursT = 0;
+      ours = [];
+      around(eye, R4 + 7, (a, i) => ours.push(a, i));
+    }
+    D.begin(eye);
+    painted.persons?.(D, dt);
+    for (let k = 0; k < ours.length; k += 2) {
+      const a = ours[k],
+        i = ours[k + 1];
+      if (!out(a, i)) continue;
+      const p = where(a, i, clock),
+        d = dist(p, eye);
+      if (d < R4 && inView(p, 1.3) && D.has(a, i)) D.crowd(a, i, stands(a, i, clock), clock);
+    }
+    D.end(dt);
+  }
   // ---- near by, every frame ----
   if (!nearAt || nearAt.distanceTo(eye) > 6) {
     nearAt = eye.clone();
@@ -1116,7 +1276,8 @@ export function update(dt, eye) {
   let from = 0;
   for (let l = 0; l < CLOSE; l++) {
     const s = sets[l],
-      want = Math.min(LEVELS[l][0], within(LEVELS[l][1], R2, from));
+      // whoever is close is a painted figure or has a body of their own: the finest of these is one draw for nobody
+      want = D && !l ? 0 : Math.min(LEVELS[l][0], within(LEVELS[l][1], R2, from));
     s.R = dt && want > s.R * 0.75 ? s.R + (want - s.R) * Math.min(1, dt * (want < s.R ? 4 : 1.2)) : want;
     s.g.instanceCount = 0;
     from = s.R * LAP;
@@ -1129,10 +1290,11 @@ export function update(dt, eye) {
     const a = seen.a[k],
       i = seen.i[k],
       d = seen.d[k];
+    if (d < r2) add(shade, a, i);
+    if (drawn(a, i)) continue;
     if (d < r0) add(sets[0], a, i);
     if (d < r1 && d > r0 * LAP - 0.05) add(sets[1], a, i);
     if (d < r2 && d > r1 * LAP - 0.05) add(sets[2], a, i);
-    if (d < r2) add(shade, a, i);
   }
   // ---- farther off, now and then ----
   midT += dt;
@@ -1149,6 +1311,7 @@ export function update(dt, eye) {
       const p = where(a, i, clock),
         d = dist(p, eye);
       if (d > R3 + 5 || d < r2 * LAP - 5 || !inView(p, 2.5 + d * 0.17)) return;
+      if (drawn(a, i)) return;
       bins[Math.min(BINS - 1, ((d / (R3 + 5)) * BINS) | 0)]++;
       list.put(a, i, d);
     });
@@ -1178,6 +1341,7 @@ export function update(dt, eye) {
       const p = where(a, i, clock),
         d = dist(p, eye);
       if (d > R4 + pad || d < r3 * LAP - pad || !inView(p, 3 + d * 0.17)) return;
+      if (drawn(a, i)) return;
       bins[Math.min(BINS - 1, ((d / (R4 + pad)) * BINS) | 0)]++;
       list.put(a, i, d);
     });
@@ -1221,6 +1385,16 @@ export function update(dt, eye) {
   const S = shade.b.array;
   for (let k = 0, n = sets[3].g.instanceCount; k < n; k++)
     if (add(shade, sets[3].b.array, k * W)) S[(shade.g.instanceCount - 1) * W + 19] = -1;
+  if (D)
+    for (let k = 0; k < ours.length; k += 2) {
+      const a = ours[k],
+        i = ours[k + 1];
+      if (!D.has(a, i) || !out(a, i)) continue;
+      const p = where(a, i, clock),
+        d = dist(p, eye);
+      if (d < r2 || d > RANGE * 0.38 || !inView(p, 1.3)) continue;
+      if (add(shade, a, i)) S[(shade.g.instanceCount - 1) * W + 19] = -1;
+    }
   for (const s of [sets[0], sets[1], sets[2], shade]) send(s);
   sets.forEach((s, l) => {
     s.u.uNear.value = l ? sets[l - 1].R : 0;

@@ -8,7 +8,8 @@ import { UV } from './sheet.js';
 import { stops, footings, shaft, DEEP, CONCRETE, PALE, STEEL } from './viaduct.js';
 import { tracks } from './line.js';
 import { platform, doors, HEAD } from './train.js';
-import { route, add, span } from './folk.js';
+import * as folk from './folk.js';
+const { route, add, span } = folk;
 
 export const FLOOR = 6.62, // concourse; the elevated walkway of the street arrives 2 cm lower
   STEP_UP = 1.05, // platform above the rail
@@ -1419,22 +1420,25 @@ function island(S, B, site) {
     plate(big, F, a, a + 24, -2.6, 2.6, P[1] - 0.5, P[1], [K.floor, TILE, 0.5], [K.panel, PALE, 0.2], [K.panel, PALE, 0.2]);
   }
 }
+// -> [{ name, at: plan points along it, jobs }], one for every station; the last job of each puts it up
 export function build(street) {
-  const jobs = [];
-  for (const S of stops) {
+  return stops.map((S) => {
     const site = SITE[S.id],
       B = { big: new Shape(), fine: new Shape() };
     S.street = street && !!site.street;
-    jobs.push(() => (S.two ? island : side)(S, B, site));
-    jobs.push(() => {
-      const big = show(B.big),
-        fine = show(B.fine, { shadow: false });
-      tris.big += big.tris;
-      tris.fine += fine.tris;
-      parts.push({ S, fine, big });
-    });
-  }
-  return jobs;
+    const jobs = [
+      () => (S.two ? island : side)(S, B, site),
+      () => {
+        const big = show(B.big),
+          fine = show(B.fine, { shadow: false });
+        tris.big += big.tris;
+        tris.fine += fine.tris;
+        parts.push({ S, fine, big });
+        folk.build(S);
+      },
+    ];
+    return { name: S.id, at: [-1, -0.5, 0, 0.5, 1].map((u) => S.F(u * S.half, 0, 0).slice(0, 2)), jobs };
+  });
 }
 // lamps under the halls, for whoever lights the street
 export const glow = () =>

@@ -4,7 +4,7 @@ import { M } from '../kit/mats.js';
 import { shed } from '../kit/houses.js';
 import { lampPost } from '../kit/parts.js';
 import { dice } from '../kit/ruins.js';
-import { lotusPatch } from '../sukhothai-mahathat/forms.js';
+import { afloat, lotusPatch } from '../sukhothai-mahathat/forms.js';
 import { ferry } from '../market/boats.js';
 import { being, carved, plain, PALE, TEAK } from './wood.js';
 const { sin, cos, PI, floor, hypot, round } = Math;
@@ -78,7 +78,7 @@ export function lagoon(P) {
   P.copies('boat of the lagoon', { near: 60, close: 8, far: 260, solid: false }, (g) => ferry(g, 7.2), [[-45.6, WATER, 65.2, 88, 1, 0x9a3a2a], [-36.4, WATER, 65.6, 93, 1, 0x2a6a5a], [-74, WATER, 74, 40, 1, 0xc8983a]]); // prettier-ignore
   const pads = [], posts = [], r = dice(11); // prettier-ignore
   for (const [x, z, n] of [[-104, 63, 5], [-84, 88, 6], [-62, 87, 5], [-24, 77, 5], [-60, 60, 3], [-93, 78, 4]]) for (let i = 0; i < n; i++) { const a = r() * 6.28, q = 1 + 4 * r(); pads.push([x + cos(a) * q, WATER + 0.02, z + sin(a) * q * 0.45, r() * 360, 0.8 + r() * 0.5]); } // prettier-ignore
-  P.copies('lotus', { near: 30, far: 170, solid: false }, (g) => lotusPatch(g, 4), pads);
+  P.copies('lotus', { near: 30, far: 170, solid: false }, (g) => lotusPatch(g, 4, undefined, true), afloat(pads, LAGOON));
   for (let i = 0; i < ring.length - 1; i++) { const [a, b] = ring[i], [c, d] = ring[i + 1], l = hypot(c - a, d - b), n = round(l / 15) || 1; for (let k = 0; k < n; k++) posts.push([a + ((c - a) * k) / n + ((d - b) / l) * 2.4, 0, b + ((d - b) * k) / n - ((c - a) / l) * 2.4]); } // prettier-ignore
   P.copies('lamp post', { near: 50, far: 300 }, (g) => lampPost(g, 3.4, { colour: 0x4a3626 }), posts);
   for (const [x, y, z] of posts) P.lamp(x, y + 3.4, z, 0.55, 0xffdca8);

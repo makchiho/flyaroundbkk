@@ -29,7 +29,10 @@ s = swap(
 uniform vec3 uHome;  // the scene's origin in the country: east, north; and whether the teak is bare
 uniform vec4 uRing;  // distances: nothing, all there, still all there, nothing
 uniform int uRow;    // crowns along a side of the square
-attribute vec4 iP;   // the square: west and south edge, side, a number of its own`,
+attribute vec4 iP;   // the square: west and south edge, side, a number of its own
+#ifdef SURVEY
+attribute vec2 iQ;   // js/land/survey.js
+#endif`,
 );
 s = swap(
   s,
@@ -43,12 +46,19 @@ vec2 rnd(vec2 p) {
 void main() {
   gl_Position = vec4(2., 2., 2., 1.);
   vU = vC = vec2(0.); vP = vX = vY = vZ = vec3(0.); vI = vF = vG = vec4(0.);
+#ifdef SURVEY
+  int id = gl_VertexID;
+#else
   int id = gl_InstanceID - gl_InstanceID / (uRow * uRow) * (uRow * uRow);
+#endif
   float gap = iP.z / float(uRow);
   vec2 ij = vec2(id - id / uRow * uRow, id / uRow), r1 = rnd(ij + iP.w * 911.), r2 = rnd(ij * 3.1 + iP.w * 577. + 40.), g = (ij + .08 + .84 * r1) * gap, spot = iP.xy + vec2(g.x, -g.y);
   vec2 ground = landW(spot);
   float ds0 = length(vec3(spot.x, ground.x + 6., spot.y) - uEye);
   float there = min(smoothstep(uRing.x, uRing.y, ds0), 1. - smoothstep(uRing.z, uRing.w, ds0));
+#ifdef SURVEY
+  there = 1.;
+#endif
   if (r2.x > there || ground.y > ground.x) return;
   float kind = groundKind(spot), dens = 0., tall = 0., n = textureLod(tNoise, spot / 900., 2.).r;
   vec2 place = vec2(uHome.x + spot.x, uHome.y - spot.y);
@@ -119,6 +129,11 @@ void main() {
     dens *= 1. - .6 * wall;
   }
   if (fract(r2.x * 53. + r1.x) > dens) return;
+#ifdef SURVEY
+  gl_Position = vec4(iQ, 0., 1.);
+  gl_PointSize = 1.;
+  return;
+#endif
   if (sl == ${K('teak')} && fract(r1.y * 7.) < uHome.z) sl = ${K('teak2')};
   float aY = ground.x - .3;`,
 );

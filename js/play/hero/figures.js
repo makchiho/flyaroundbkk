@@ -1,6 +1,7 @@
 // Whole people out of files (js/th/humans/) as a body for the player: person and clothes are one. Their corners and bones are brought into
 // the lengths of a resting body and into the places rig.js gives its bones, so shadows, things in the hands and the points others ask for
 // work as with a body made here. No three.js: tools/test/figures.mjs walks them in Node.
+import { PHONE } from '../../shade/common.js';
 import { chinned, elbows, smoothed, wrists } from './mend.js';
 import * as H from '../../th/humans/index.js';
 import { bones, pictures } from '../../th/humans/skeleton.js';
@@ -169,16 +170,29 @@ function recording(h, moves, K, name) {
   return K.clip(all, rate, speed);
 }
 /** h and moves as js/th/humans/index.js reads them -> what Figure.wear() of draw.js and Person of index.js take as a body */
-export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face, lid, shoe, socks, suit, wrist } = {}) {
-  const c = H.corners(h),
-    K = new Skeleton(bones(h), h.tall),
+export function body(...a) {
+  for (const M = making(...a); ;) {
+    const { done, value } = M.next();
+    if (done) return value;
+  }
+}
+/** the same in pieces: a fifth of a second on a phone, for which the picture would stand still */
+function* making(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face, lid, shoe, socks, suit, wrist } = {}) {
+  const c = H.corners(h);
+  yield;
+  const K = new Skeleton(bones(h), h.tall),
     k = K.k,
     slot = h.bones.map((n) => BONE[n]),
     bind = Array.from({ length: COUNT }, () => [0, 0, 0]);
   if (slot.includes(undefined)) throw new Error('a bone without a place: ' + h.bones[slot.indexOf(undefined)]);
   slot.forEach((s, i) => (bind[s] = K.bones[i].at.map((q) => q / k)));
   const idle = recording(h, moves, K, 'stand'),
-    going = ['stroll', 'walk', 'run', 'sprint'].map((n) => recording(h, moves, K, n));
+    going = [];
+  for (const n of ['stroll', 'walk', 'run', 'sprint']) {
+    yield;
+    going.push(recording(h, moves, K, n));
+  }
+  yield;
   const A = {
     whole: {
       K,
@@ -191,6 +205,9 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face
         });
       },
       barefoot: H.barefoot(h, 0), // the triangles without shoes and with feet, of the same corners; undefined: there are none, then socks
+      // fewer triangles on the same corners, [in shoes, barefoot], for phones: `low` 3,000 for the shadow, `mid` 6,500 from some metres away (comes later, see figure())
+      low: [h.get('index1'), H.barefoot(h, 1)],
+      mid: null,
       normal: c.normal.slice(),
       tangent: c.tangent,
       tones: tones(h), // the means of the painted regions
@@ -215,9 +232,13 @@ export function body(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face
     body: { tall: h.tall, fem },
     soft: [],
   };
+  yield;
   if (wrist) elbows(A);
+  yield;
   wrists(A, wrist);
+  yield;
   if (face?.chin) chinned(A, face.chin[0] - 0.011);
+  yield;
   if (face?.jaw) smoothed(A.pos, A.whole.normal, A.index);
   return A;
 }
@@ -226,10 +247,18 @@ const kept = new Map();
 export function figure(name) {
   if (!kept.has(name)) {
     const F = FIGURES[name],
-      p = Promise.all([H.file(F.file), H.file(F.moves)]).then(([h, moves]) => {
-        const A = body(h, moves, F);
+      p = Promise.all([H.file(F.file), H.file(F.moves)]).then(async ([h, moves]) => {
+        const M = making(h, moves, F);
+        let step;
+        while (!(step = M.next()).done) await new Promise((go) => setTimeout(go)); // the picture goes on in between
+        const A = step.value;
         const at = (q) => H.HERE + F.file + q + '.webp';
         A.whole.pictures = { colours: at(''), masks: at('-m'), relief: at('-n') };
+        if (PHONE)
+          H.file(F.file + '-mid').then(
+            (m) => (A.whole.mid = [m.get('index'), H.barefoot(h, 0, m.get('index'), m.shoe)]),
+            () => {}, // then it stays the finest
+          );
         return A;
       });
     kept.set(name, p);

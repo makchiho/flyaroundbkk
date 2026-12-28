@@ -7,7 +7,7 @@ import { COMMON } from '../../shade/common.js';
 import { moving, ashore } from '../../traffic/moving.js';
 import { held } from './hold.js';
 import { LAMP_GLSL, U as LAMPS } from './lamps.js';
-import { SHAPES, names } from './shapes.js';
+import { SHAPES, names as all } from './shapes.js';
 import { fresh } from './more.js';
 
 const VS = `
@@ -52,12 +52,15 @@ const buffer = (s) => {
   return g;
 };
 export class Things {
-  constructor(most = 160) {
-    const parts = names.map((k) => buffer(SHAPES[k]())),
+  /** own: shapes of somebody else's, by name, for a draw of their own */
+  constructor(most = 160, own = null, called = 'folk things') {
+    const names = own ? Object.keys(own) : all,
+      parts = names.map((k) => buffer((own ?? SHAPES)[k]())),
       sum = (f) => parts.reduce((n, g) => n + f(g), 0);
     this.most = most;
+    this.own = !!own;
     this.mesh = new THREE.BatchedMesh(most, sum((g) => g.attributes.position.count), sum((g) => g.index.count), moving(E.mat(VS, FS, LAMPS, { side: THREE.DoubleSide }))); // prettier-ignore
-    Object.assign(this.mesh, { frustumCulled: false, perObjectFrustumCulled: false, sortObjects: false, matrixAutoUpdate: false, name: 'folk things' }); // prettier-ignore
+    Object.assign(this.mesh, { frustumCulled: false, perObjectFrustumCulled: false, sortObjects: false, matrixAutoUpdate: false, name: called }); // prettier-ignore
     this.kind = new Map(names.map((k, i) => [k, this.mesh.addGeometry(parts[i])]));
     const first = this.kind.get(names[0]);
     this.ids = Array.from({ length: most }, () => this.mesh.addInstance(first));
@@ -70,7 +73,7 @@ export class Things {
   }
   begin() {
     this.n = 0;
-    while (fresh.length) this.add(...fresh.shift());
+    while (!this.own && fresh.length) this.add(...fresh.shift());
   }
   /** what a place of its own has brought: more.js */
   add(made, done) {
@@ -84,14 +87,22 @@ export class Things {
   }
   /** m: a matrix of the scene */
   put(name, m, colour = null) {
-    const kind = this.kind.get(name);
-    if (kind === undefined || this.n >= this.most) return;
-    const id = this.ids[this.n++],
-      eye = E.camera.position,
+    const eye = E.camera.position,
       e = M.copy(m).elements;
     e[12] -= eye.x;
     e[13] -= eye.y;
     e[14] -= eye.z;
+    this.lay(name, colour);
+  }
+  /** e: sixteen numbers, measured from the eye */
+  set(name, e, colour) {
+    M.fromArray(e);
+    this.lay(name, colour);
+  }
+  lay(name, colour) {
+    const kind = this.kind.get(name);
+    if (kind === undefined || this.n >= this.most) return;
+    const id = this.ids[this.n++];
     if (this.mesh.getGeometryIdAt(id) !== kind) {
       this.mesh.setGeometryIdAt(id, kind);
       this.mesh._visibilityChanged = true; // three.js forgets this one, and would go on drawing the old shape
