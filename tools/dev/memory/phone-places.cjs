@@ -53,11 +53,33 @@ const want = ids.length ? ids : ["phumin", "si-sanphet", "phuket-old-town"];
       if (process.env.LOUD) console.log(`  ${s()} s: ${done} done, ${more} left`);
     }
     const jobs = [await took(), await left()];
+    // that beginning knows no height, and may have looked for a spot of its own beside the road: once more, the way visitors of a place arrive
+    await p.evaluate(
+      async ([E, N, yaw, id, y]) => {
+        const [{ play }, { toScene }] = await Promise.all(["play/index.js", "land/frame.js"].map((f) => import(new URL("js/" + f, location.href).href)));
+        const [x, z] = toScene(E, N);
+        play.enter("foot", { x, z, yaw, spot: { id, y } });
+      },
+      [E, N, yaw, id, (go.y || 0) + 0.1],
+    );
+    await p.waitForTimeout(3000);
+    // whoever has just arrived stands behind a veil until the houses round them are there: no picture of that
+    await p.waitForFunction(() => ![...document.querySelectorAll("[role=status]")].some((e) => +e.style.opacity > 0), null, { polling: 1000, timeout: 120e3 }).catch(() => wrong.add("still waiting after two minutes more"));
+    await p.waitForTimeout(4000);
+    // and do they stand at the gate, or was that spot taken?
+    const from = await p.evaluate(
+      async ([E, N]) => {
+        const [{ play }, { toCountry }] = await Promise.all(["play/index.js", "land/frame.js"].map((f) => import(new URL("js/" + f, location.href).href)));
+        const [e, n] = toCountry(play.me.x, play.me.z);
+        return Math.hypot(e - E, n - N);
+      },
+      [E, N],
+    );
     await p.screenshot({ path: `${out}-${id}.png`, timeout: 200e3 });
     clearInterval(watch);
     const ok = rest >= 3 && !wrong.size;
     if (!ok) bad++;
-    console.log(ok ? "ok  " : "BAD ", id, `up after ${up} s, made after ${s()} s, ${jobs[0]} pieces of work done, ${jobs[1]} left, page ${Math.round(peak)} MB at most`, [...wrong].join(" | "));
+    console.log(ok ? "ok  " : "BAD ", id, `up after ${up} s, made after ${s()} s, ${jobs[0]} pieces of work done, ${jobs[1]} left, page ${Math.round(peak)} MB at most, stands ${from.toFixed(1)} m from the gate`, [...wrong].join(" | "));
     await c.close();
   }
   await b.close();
