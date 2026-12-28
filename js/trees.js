@@ -27,6 +27,7 @@ import { blob, again } from './data.js';
 import { given, hooks, later } from './hooks.js';
 import { doze, awake } from './doze.js';
 import { O } from './land/frame.js';
+import { hash } from './land/noise.js';
 import { clock } from './play/online/clock.js';
 export { slotOf, SPECIES };
 const { Vector2: V2, Vector3: V3, Vector4: V4 } = THREE;
@@ -581,8 +582,10 @@ export function plant(key, rows, { ground, far } = {}) {
     a = new Uint16Array(rows.length * 4);
   // lamp: how brightly street lamps light the tree, 0 to 15; wide: 0 to 7 for a crown of .6 to 1.3 times its usual width
   rows.forEach(([x, z, h, kind, yaw, lamp = 11, wide = 4], i) => {
-    // the seed doubles as the turn of the tree: ten full turns over its range
-    const s = yaw === undefined ? Math.random() : ((((yaw / 6.2831853) % 1) + 1 + Math.floor(Math.random() * 10)) % 10) / 10;
+    // the seed doubles as the turn of the tree: ten full turns over its range. It comes from the place in the country, so that a tree keeps its
+    // tint and its flowers from one visit to the next
+    const r = hash(Math.floor((x + O.x) * 4 + 0.37), Math.floor((z + O.z) * 4 + 0.37), 151),
+      s = yaw === undefined ? r : ((((yaw / 6.2831853) % 1) + 1 + Math.floor(r * 10)) % 10) / 10;
     a[i * 4] = ((x - x0) / S) * 65535;
     a[i * 4 + 1] = ((z1 - z) / S) * 65535;
     a[i * 4 + 2] = pack(h, typeof kind === 'number' ? kind : (slotOf[kind] ?? 5), Math.min(lamp, 15) / 15);

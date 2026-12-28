@@ -5,6 +5,11 @@ import { registerHooks } from 'node:module';
 const root = new URL('../../', import.meta.url).href,
   three = root + 'lib/three.module.min.js',
   ENGINE = `import * as THREE from '${three}';
+// a card that only remembers what was written into its buffers
+let on=null;const gl={createBuffer:()=>({}),bindVertexArray(){},getParameter:()=>null,bindBuffer:(t,b)=>(on=b),
+  bufferData:(t,n)=>(on.bytes=new Uint8Array(n)),
+  bufferSubData:(t,at,a,from,n)=>on.bytes.set(new Uint8Array(a.buffer,a.byteOffset+from*a.BYTES_PER_ELEMENT,n*a.BYTES_PER_ELEMENT),at)};
+export const renderer={getContext:()=>gl};
 export const G={},Q={near:3000},scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(),mat=(vs,fs)=>({vertexShader:vs,fragmentShader:fs});`;
 registerHooks({
   resolve: (name, c, next) =>
@@ -70,7 +75,9 @@ assert.equal(C.stats.faults, 0);
 assert.ok(people[0].places.big && !people[0].places.small, 'the coarser body should have gone');
 assert.ok(people.slice(1).every((p) => p.places.small && !p.places.big));
 assert.ok(C.data.every(Number.isFinite), 'the table has a hole');
-const I = C.g.index.array,
+const KIND = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5125: Uint32Array, 5126: Float32Array },
+  held = (a) => new KIND[a.type](a.buffer.bytes.buffer), // what the card has
+  I = held(C.g.index),
   rows = C.g.attributes.aRow.array;
 for (const m of C.meshes)
   for (let k = 0; k < m._multiDrawCount; k++) {
@@ -81,7 +88,7 @@ for (const m of C.meshes)
     for (let i = from; i < from + n; i++) assert.equal(rows[I[i]], row, 'a triangle between two people');
     // each with the shader that knows what it is made of
     const kind = C.meshes.indexOf(m),
-      info = C.g.attributes.aInfo.array;
+      info = held(C.g.attributes.aInfo);
     if (kind % 2)
       for (let i = from + 2; i < from + n; i += 3)
         assert.equal(sortOf(info[I[i] * 4], info[I[i] * 4 + 1]), kind === 1 ? 1 : 2, 'cloth drawn as something else');
@@ -91,11 +98,11 @@ const { BONE } = await import('../../js/play/hero/rig.js');
 for (const p of people) {
   const q = p.places.big ?? p.places.small,
     o = (q.row * C.data.length) / C.places.length + BONE.head * 12,
-    a = C.g.attributes.position.array;
+    a = held(C.g.attributes.position);
   // the first corner that hangs on the head alone, brought to its place
   for (let i = q.v; i < q.v + 9000; i++) {
-    const b = C.g.attributes.aBones.array,
-      s = C.g.attributes.aShares.array;
+    const b = held(C.g.attributes.aBones),
+      s = held(C.g.attributes.aShares);
     if (b[i * 4] !== BONE.head || s[i * 4] < 250) continue;
     const at = [0, 1, 2].map((r) => a[i * 3] * C.data[o + r * 4] + a[i * 3 + 1] * C.data[o + r * 4 + 1] + a[i * 3 + 2] * C.data[o + r * 4 + 2] + C.data[o + r * 4 + 3]); // prettier-ignore
     const x = at[0] + eye.x - p.x,
@@ -169,8 +176,11 @@ for (const p of people) {
   for (const q of C.places)
     if (q.who) {
       const { mesh } = C.shapes.get(q.kind + q.key);
-      assert.deepEqual(C.at.pos.array.subarray(q.v * 3, q.v * 3 + mesh.pos.length), mesh.pos, 'a piece is missing');
-      for (let i = 0; i < mesh.index.length; i++) assert.equal(C.g.index.array[q.i + i], mesh.index[i] + q.v);
+      for (const k in C.at) {
+        const w = C.at[k].itemSize;
+        assert.deepEqual(held(C.at[k]).subarray(q.v * w, q.v * w + mesh[k].length), mesh[k], 'a piece is missing: ' + k);
+      }
+      for (let i = 0; i < mesh.index.length; i++) assert.equal(I[q.i + i], mesh.index[i] + q.v);
     }
   delete C.write;
   // at 60 km/h past somebody: the crowd's figure does. Riding along with them, or on foot, they are dressed

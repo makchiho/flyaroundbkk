@@ -234,5 +234,20 @@ export function departures(box, api) {
     }
     if (next.length) box.append(el('h3', { textContent: own(s) }), rows);
   }
+  // the page promises boats: where none leaves round here, the nearest pier and the way there
+  if (!aboard.length || !T.riding?.()) {
+    const pier = near.some((s) => s.q?.line.water) ? null : T.around?.(play.me.x, play.me.z, 40000).find((s) => s.q?.line.water);
+    if (pier) {
+      const go = word(t('take_me'), () => (api.close(), api.goal(pier.q.E, pier.q.N, pier)), 'main');
+      go.setAttribute('aria-label', `${t('take_me')}: ${own(pier)}`);
+      const boat = [
+        el('h3', { textContent: t('next_boat') }),
+        row(el('span', {}, el('b', { textContent: own(pier) }), ' ', el('small', { textContent: metres(pier.d) })), go),
+      ];
+      // after what can be done at once, before the long list of trains
+      const list = box.querySelector('h3');
+      list ? list.before(...boat) : box.append(...boat);
+    }
+  }
   if (!box.children.length) box.append(text(t('no_trains'), 'lead'));
 }

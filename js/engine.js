@@ -14,7 +14,7 @@ import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
-import { atWork, given, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
+import { atWork, awaited, given, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { scrap } from './row.js';
 import { fitted } from './texels.js';
@@ -166,7 +166,17 @@ function noiseTex() {
           return s / 4294967296;
         },
         g = new Float32Array(p * p).map(rnd),
-        k = N / p;
+        k = N / p,
+        // the same for every line
+        X0 = new Uint16Array(N),
+        X1 = new Uint16Array(N),
+        SX = new Float64Array(N);
+      for (let x = 0; x < N; x++) {
+        X0[x] = x / k;
+        const fx = x / k - X0[x];
+        SX[x] = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
+        X1[x] = (X0[x] + 1) % p;
+      }
       for (let y = 0; y < N; y++) {
         const Y = y / k,
           y0 = Y | 0,
@@ -175,11 +185,9 @@ function noiseTex() {
           a = (y0 % p) * p,
           b = ((y0 + 1) % p) * p;
         for (let x = 0; x < N; x++) {
-          const Z = x / k,
-            x0 = Z | 0,
-            fx = Z - x0,
-            sx = fx * fx * fx * (fx * (fx * 6 - 15) + 10),
-            x1 = (x0 + 1) % p;
+          const x0 = X0[x],
+            sx = SX[x],
+            x1 = X1[x];
           f[y * N + x] +=
             amp * ((g[a + x0] * (1 - sx) + g[a + x1] * sx) * (1 - sy) + (g[b + x0] * (1 - sx) + g[b + x1] * sx) * sy);
         }
@@ -187,10 +195,10 @@ function noiseTex() {
       amp *= 0.55;
     }
     let m = 0;
-    for (const q of f) m += q;
+    for (let i = 0; i < f.length; i++) m += f[i];
     m /= f.length;
     let d = 0;
-    for (const q of f) d += (q - m) ** 2;
+    for (let i = 0; i < f.length; i++) d += (f[i] - m) ** 2;
     d = Math.sqrt(d / f.length);
     for (let i = 0; i < f.length; i++) o[i * 4 + c] = Math.max(0, Math.min(255, (0.5 + ((f[i] - m) / d) * 0.155) * 255));
     scrap(f);
@@ -598,6 +606,23 @@ function sendAhead(most = 2e6) {
   }
   renderer.setRenderTarget(was);
 }
+// Five times for every picture copied into a sheet (copyTextureToTexture) three.js asks the card how pictures are laid out in memory, and each
+// time everything waits until the card has done all that lies before it: 4,600 questions and more than a second while the city loads. Nobody but
+// the page sets these, so it can answer itself.
+function layout(gl) {
+  const { pixelStorei, getParameter } = gl,
+    kept = new Map(['ROW_LENGTH', 'IMAGE_HEIGHT', 'SKIP_PIXELS', 'SKIP_ROWS', 'SKIP_IMAGES'].map((k) => [gl['UNPACK_' + k], 0])),
+    fresh = () => kept.forEach((_, k) => kept.set(k, 0));
+  gl.pixelStorei = function (k, v) {
+    if (kept.has(k)) kept.set(k, v);
+    pixelStorei.call(this, k, v);
+  };
+  gl.getParameter = function (k) {
+    return kept.has(k) ? kept.get(k) : getParameter.call(this, k);
+  };
+  // a card that was lost comes back with its own settings
+  gl.canvas.addEventListener('webglcontextrestored', fresh);
+}
 // Large shapes of which only the stretches in sight are drawn: js/stretch.js. Looked at one by one, for their shaders must not move the corners
 const LONG = new Set(
   'hero solids,hero walls,cell poly,cell slab,cell deck,cell road,far deck,far road,landmark,stadium,stadium near,lumphini banks,lumphini far'.split(
@@ -662,12 +687,19 @@ function unbind(gl) {
     if (o === bound) bound = null;
     return remove.call(this, o);
   };
+  let within = false; // a shape may throw away others with itself: the first one binds again what was bound
   T.dispose = function () {
+    if (within) return dispose.call(this);
+    within = true;
     bound = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
     gl.bindVertexArray(null);
-    dispose.call(this);
-    if (bound) gl.bindVertexArray(bound);
-    bound = null;
+    try {
+      dispose.call(this);
+    } finally {
+      if (bound) gl.bindVertexArray(bound);
+      bound = null;
+      within = false;
+    }
   };
 }
 const kill = (o) => {
@@ -867,7 +899,7 @@ class Cell {
       low = mirror && mirror !== true && d > 600 && this.crest - mirror.y < d * 0.02,
       inland = mirror && (low || !(this.bank ??= byRiver(this)));
     if (this.box) {
-      const r = inland ? 0 : mirror ? Math.min(this.rank, d > 2500 ? 0 : d > 700 ? 1 : 2) : this.rank;
+      const r = inland ? 0 : mirror ? Math.min(this.rank, d > (G.uNight.value > 0 ? 2500 : 1200) ? 0 : d > 700 ? 1 : 2) : this.rank;
       // what neither has a photograph for its roofs nor real houses among its own is drawn together with its neighbours
       this.boxes = !on || low ? -1 : this.plain && r < (Q.slim ? 1 : 2) ? r : null;
       if (this.boxes === null) this.tiles.lay(r, cone, this.mid, this.foot - 6, this.space.max.y, camera.position, reach);
@@ -1291,13 +1323,18 @@ export function fetchAhead(x, z, look = null, much = 6) {
   for (; n < Math.min(crew(), first.length); n++) {
     const w = hand();
     if (!w) break;
-    unpack(w, first[n], null, Math.min(crew(), first.length));
+    unpack(w, first[n], null, first.length);
   }
+  // Those come one after the other, the nearest first. All at once they shared the line, a megabyte each, and arrived together when the last of them
+  // did: a phone, which unpacks them one by one, had nothing to do until then. js/static.js has the line when the last is there
+  const line = new BroadcastChannel('squares');
+  let before = Promise.resolve();
   for (const k of first.slice(n)) {
-    const got = grab(tileURL(k)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
-    got.catch(() => 0); // the worker asks again itself
+    const got = before.then(() => grab(tileURL(k))).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)));
+    before = got.catch(() => 0).then(() => line.postMessage(first.length)); // the worker asks again itself
     ahead.set(k, got);
   }
+  before.then(() => line.close());
 }
 // among: how many come at the same time at the start, for js/static.js
 let lastNo = 0;
@@ -1445,9 +1482,10 @@ export function stream(eye, focus) {
     }
   }
   for (const q of quarters.values()) if (q.old) q.build();
-  // Where pictures take long to draw, building gets its share of that time too, or a place would stand half built for minutes
+  // Where pictures take long to draw, building gets its share of that time too, or a place would stand half built for minutes. More of it while
+  // somebody hangs in the air until their street is finished
   const now = performance.now(),
-    share = Math.min(80, (now - streamed) * (waiting(eye, 3000) ? 0.2 : 0.1));
+    share = Math.min(80, (now - streamed) * (awaited.at ? 0.4 : waiting(eye, 3000) ? 0.2 : 0.1));
   streamed = now;
   // beneath a map that covers everything building gets nearly all of it, once the flight on that map is over
   if (!Q.blind) dark = now;
@@ -1944,7 +1982,6 @@ const dry = () => probes.length > 0 && round - wetAt > 12;
 let mirror,
   fresh = false, // it shows this place
   afloat = false, // the eye is lower than the street
-  turned = [],
   mcam = new THREE.PerspectiveCamera();
 export const swims = { on: false }; // the player is in the water: js/play/index.js
 const shores = [], // the outline of all water, by square
@@ -1998,8 +2035,24 @@ function clipBelow(cam, y) {
 // Does nobody miss this in the river's mirror? Far roads on pillars, stools and small signs are thinner than a ripple, and what rises less
 // than about a degree stands behind the trees of the other bank. Blades of grass and lotus leaves lie level with the water
 const LEVEL = /^(lumphini (turf|lotus|lotus far|ripples|mats|ground|lane)|prop cool)$/; // (and the boxes of air conditioners on a wall)
+// For an eye near the water: what only stands far off, behind the trees and houses of the other bank, or is thin as a wire. Left out one by one at
+// Lumphini's lake and by the river, day and night, none of it changed the picture: docs/thailand/fast/trees.md
+const BEHIND = /^(cell slab|road cables \d|transit far halls|aphiwat far|stadium)$/,
+  BLOCKS = /^hero (solids|walls)$/; // the hand-made district: only for water beside it
+// metres over the map from the eye to the box round a shape
+function gap(o, e) {
+  const { boundingBox: b, boundingSphere: s } = o.geometry,
+    x = o.matrix.elements[12] - e.x,
+    z = o.matrix.elements[14] - e.z;
+  if (!b) return s ? Math.hypot(s.center.x + x, s.center.z + z) - s.radius : 0;
+  return Math.hypot(Math.max(b.min.x + x, 0, -b.max.x - x), Math.max(b.min.z + z, 0, -b.max.z - z));
+}
 function lost(o, e, level, pond) {
   if (LEVEL.test(o.name)) return true;
+  if (e.y < 60) {
+    if (BEHIND.test(o.name) || (BLOCKS.test(o.name) && gap(o, e) > (G.uNight.value > 0 ? 2500 : 500))) return true;
+    if (o.name === 'far box' && G.uNight.value <= 0) return true; // at night their windows are the lights on the river
+  }
   if (!pond && (o.name === 'far deck' || o.name === 'roadside' || o.across < 3)) return true; // round a pond they stand at its very edge
   const g = o.geometry,
     b = g?.boundingSphere,
@@ -2061,6 +2114,9 @@ function drawMirror(focus, cut) {
   mcam.matrixWorldInverse.copy(mcam.matrixWorld).invert();
   RV.uRVP.value.multiplyMatrices(mcam.projectionMatrix, mcam.matrixWorldInverse);
   if (pond) clipBelow(mcam, pond.y);
+  // Seen in a mirror every face would turn its back. The picture is drawn with left and right exchanged as well, so that all stays as it is;
+  // materials set to the other side instead had a second program each, made in the middle of play. The shaders of the water know
+  for (const i of [0, 4, 8, 12]) mcam.projectionMatrix.elements[i] *= -1;
   const hid = [];
   for (const o of scene.children)
     if (o.visible && (o.renderOrder < 0 || o.name === 'sea' || lost(o, e, RV.uLevel.value, pond))) {
@@ -2069,26 +2125,16 @@ function drawMirror(focus, cut) {
     }
   posed(mcam, pond || true);
   mirrorTrees(true);
-  // seen from below everything is turned inside out
-  for (const { material: m, visible, renderOrder } of scene.children)
-    if (visible && m && renderOrder >= 0 && m.side === 0) {
-      m.side = 1;
-      turned.push(m);
-    }
   RV.tRefl.value = null; // nothing may look at the picture while it is being drawn,
   RV.uRefl.value = -1; // and the water itself stays out of it
-  RV.uTurned.value = 1;
   renderer.setRenderTarget(mirror);
   renderer.setClearColor(0, 0);
   renderer.clear();
   renderer.render(scene, mcam);
-  for (const m of turned) m.side = 0;
-  turned.length = 0;
   mirrorTrees(false);
   hid.forEach((o) => (o.visible = true));
   RV.tRefl.value = mirror.texture;
   RV.uRefl.value = 1;
-  RV.uTurned.value = 0;
 }
 function posed(cam, mirror) {
   cone.setFromProjectionMatrix(conePV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
@@ -2174,6 +2220,7 @@ export async function init(canvas, small, listed) {
       await new Promise((r) => setTimeout(r, 1500));
     }
   unbind(renderer.getContext());
+  layout(renderer.getContext());
   learn(renderer.getContext());
   turns.on = Q.slim;
   // for a while after a jump the squares and the land round the feet come before the rails, the roadside and the people's clothes
@@ -2254,6 +2301,7 @@ export async function init(canvas, small, listed) {
     uN: v(0),
     uStill: v(0),
   });
+  P.keep = post(X.KEEP_FS, { tH: v(0) });
   P.plain = post(X.PLAIN_FS, { tC: v(0), uEx: v(1) });
   for (const k in P) P[k].name = k;
   P.plain.last = true;
@@ -2543,13 +2591,19 @@ const lanes = [],
 let low = false,
   lowAt = [0, 0];
 function farSheet(L, name, m, ro, x, z) {
-  const all = joined(L.map((q) => q.D));
+  const all = joined(L.map((q) => q.D)),
+    up = name === 'far deck' && L.every((q) => q.D?.up) && L.map((q) => q.D.up); // js/static.js has worked them out already
   // joined they are copies: the pieces themselves go, 29 MB of Bangkok's
   for (const q of L) {
     if (q.D) [q.D.p, q.D.n, q.D.a, q.D.i].forEach(scrap);
     q.D = null;
   }
-  if (name === 'far deck') {
+  if (up) {
+    const n = new Int8Array(up.reduce((k, q) => k + q.length, 0));
+    up.reduce((k, q) => (n.set(q, k), k + q.length), 0);
+    up.forEach(scrap);
+    all.g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true));
+  } else if (name === 'far deck') {
     all.g.computeVertexNormals();
     const n = all.g.attributes.normal.array;
     all.g.setAttribute('normal', new THREE.BufferAttribute(...pack([n, 3, false], 'normal')));
@@ -2741,7 +2795,12 @@ export function water({ top, bank, quay }) {
   big.frustumCulled = false;
   initRiver(tops, quay);
 }
+let shape = 0; // of the page, as it was measured last
+/** w, h: of the page. If only the sharpness changes (js/govern.js), the picture gathered so far goes over into the new size: nobody sees the change,
+ *  and shadows, mirrors and haze need not begin anew */
 export function resize(w, h) {
+  const old = !first && P.keep && Q.taa && Math.abs(w / h - shape) < 1e-4 ? T[hist ? 'a' : 'b'] : null;
+  shape = w / h;
   const W = Math.max(2, Math.round(w * Q.scale)),
     H = Math.max(2, Math.round(h * Q.scale)),
     up = Q.out > Q.scale * 1.05,
@@ -2750,7 +2809,7 @@ export function resize(w, h) {
   renderer.setPixelRatio(1);
   renderer.setSize(OW, OH, false);
   camera.aspect = w / h;
-  for (const k in T) T[k].dispose?.();
+  for (const k in T) if (T[k] !== old) T[k].dispose?.();
   T.w = W;
   T.h = H;
   T.ow = OW;
@@ -2764,6 +2823,11 @@ export function resize(w, h) {
   if (PHONE) T.around = rt(W, H, { count: 3, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   T.a = rt(OW, OH);
   T.b = rt(OW, OH);
+  if (old) {
+    P.keep.uniforms.tH.value = old.texture;
+    pass(P.keep, T[hist ? 'a' : 'b']);
+    old.dispose();
+  }
   const w2 = Math.ceil(W / 2),
     h2 = Math.ceil(H / 2);
   const near = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
@@ -2773,7 +2837,7 @@ export function resize(w, h) {
   mirror?.dispose();
   fresh = false;
   mirror = rt(w2, h2, { depthBuffer: true });
-  first = true;
+  first ||= !old;
 }
 const HAL = (i, b) => {
   let f = 1,

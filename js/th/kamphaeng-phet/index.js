@@ -140,7 +140,7 @@ export function build(P) {
   });
   lions.forEach((l, s) => P.copies(`lion ${s}`, { near: 24, far: 260, close: 7, solid: true }, (g) => K.lion(g, s), l)); // prettier-ignore
   const ring = (R) => Array.from({ length: 16 }, (_, i) => { const a = (i + 0.5) * (PI / 8); return [R * sin(a), K.RING.y, R * cos(a), (i + 0.5) * 22.5]; }); // prettier-ignore
-  P.copies('alcove', { near: 40, far: 600, solid: true }, K.alcove, ring(K.RING.r - 0.12));
+  P.copies('alcove', { ground: 0, near: 40, far: 600, solid: true }, K.alcove, ring(K.RING.r - 0.12));
   ring(K.RING.r - 0.02).forEach(([x, y, z, turn], i) => [1, 4, 5, 9, 12, 14].includes(i) || sit(x, y + 0.12, z, turn, 0.98, [1, 2, 3][i % 3])); // prettier-ignore
 
   // ---- the cell with the worn image that looks at the chedi, and the hall behind it ----

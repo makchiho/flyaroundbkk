@@ -287,6 +287,9 @@ export function ui(C, still = false) {
       $('go')?.checkVisibility({ opacityProperty: true, visibilityProperty: true })
     )
       return; // (in a story they are fading, or in the page unseen)
+    // whoever has just chosen to walk and holds the key for it wants to walk: the flight only goes on until there is a street to step down to
+    // (not in a story: there the flight is the visitor's own from the first touch on)
+    if (!body.contains('story') && $('go')?.querySelector('.chosen')) return;
     // a key or a press on the picture is a wish to steer; a gamepad only once a stick has moved
     bird.steer();
   }
