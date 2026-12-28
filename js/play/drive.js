@@ -19,6 +19,7 @@ import { furnished, wheel } from './spot.js';
 import * as solid from './solid.js';
 import * as roadside from '../th/roadside/loose.js';
 import * as rear from './rear.js';
+import { knock } from './walk.js';
 import { view as eye, cut } from './camera.js';
 import { ahead } from './around.js';
 import { hooks, later, waiting as busy } from '../hooks.js';
@@ -222,6 +223,19 @@ function out() {
     yaw = S.water || abs(side) < 0.5 ? atan2(at[0] - x, -(at[2] - z)) : PI / 2 - s.a - Math.sign(side) * 0.4;
   play.enter('foot', { x: at[0], y: at[1], z: at[2], yaw, from: 'drive' });
 }
+// a bike that runs into something hard stops, and whoever sits on it does not
+function flung(vx, vz) {
+  const { rig, stand: s } = on,
+    { v, w } = rig.body,
+    [bx, , bz] = v,
+    turns = w[1],
+    [x, y, z] = rig.body.p,
+    o = solid.push(x, z, 0.3, y, 1.2, [0, 0, 0], s);
+  settle();
+  Object.assign(s, { vx: bx, vz: bz, va: cl(turns, -3, 3), down: rig.tilt < 0 ? -1 : 1, fall: 1.5 });
+  play.enter('foot', { x: x + o[0], y: s.y + 0.3, z: z + o[1], yaw: atan2(vx, -vz), from: 'drive' });
+  knock(vx * 0.6, vz * 0.6, { from: 'saddle' });
+}
 // the stand gets what has become of the vehicle
 function settle() {
   const { S, rig, stand: s } = on,
@@ -320,9 +334,20 @@ function step(dt) {
   rig.assist = play.assist;
   const h0 = rig.body.heading;
   roadside.strike(rig, S, dt, I);
+  const [wasX, , wasZ] = rig.body.v;
   rig.step(dt, I, world);
   on.turned = -wrap(rig.body.heading - h0);
+  // for the camera: how fast it turns, whether it pulls away or brakes, and what is left of the last knock
+  if (dt > 0) {
+    on.bend = (on.bend || 0) + (on.turned / dt - (on.bend || 0)) * (1 - Math.exp(-dt * 5));
+    const pull = cl((rig.speed - (on.pace ?? rig.speed)) / dt / 60, -0.12, 0.12) * ss(0, 6, abs(rig.speed));
+    on.pull = (on.pull || 0) + (pull - (on.pull || 0)) * (1 - Math.exp(-dt * 3.5));
+    on.pace = rig.speed;
+    on.shake = (on.shake || 0) * Math.exp(-dt * 5);
+  }
   for (const e of rig.events) happened(e);
+  // thrown over the handlebar: the bike slides on by itself, and the rider flies
+  if (on.flung) return flung(wasX, wasZ);
   if (rig.wheels) seams(fast);
   safety(dt, i, v, fast);
   if (!on) return;
@@ -378,39 +403,66 @@ const lit = () => on.lamp ?? (E.G.uNight.value > 0.25 || weather.rain > 0.3 || w
 
 // ---- the last good places, for when it ends in a canal ----
 const good = [];
+let land = null; // the last of them of all, kept when the others are used up: for one that sinks far from any bank
 function safety(dt, i, v, fast) {
   const { rig, S } = on,
     b = rig.body,
     [x, y, z] = b.p;
   on.since = (on.since || 0) + dt;
   const fine = S.water ? rig.afloat > 0.3 && !rig.aground : rig.wheels.every((w) => w.on && w.kind !== 'water') && b.R[4] > 0.9;
-  if (on.since > 0.8 && fine && fast > 2) {
+  if (on.since > 0.8 && fine && fast > 2 && !vehicles.walled(x, y, z)) {
     on.since = 0;
     const [E1, N1] = toCountry(x, z);
     good.push({ E: E1, N: N1, y: y - S.cg[1] + 0.1, a: b.heading, id: on.id });
+    land = S.water ? land : good.at(-1);
     if (good.length > 8) good.shift();
   }
-  // the pedal down for four seconds and not a metre further (a wall is worked round by itself after one, see swing() in wheels-thing.js): on an island, against a wall, over a kerb. Behind another car one waits
+  // the pedal down for two seconds and not a metre further (a wall is worked round by itself before that, see swing() in wheels-thing.js): on
+  // an island, against a wall, over a kerb. Whoever can simply go the other way is left alone longer. Another car is pushed out of the way, and takes a little longer
   const push = I.brake ? 0 : I.gas > 0.5 ? 1 : I.back > 0.5 ? -1 : 0;
   if (!on.hung || hypot(x - on.hung.x, z - on.hung.z) > 1 || on.phase !== 'go') on.hung = { x, z, t: 0 };
-  else if (push) on.hung.t += ahead(x, z, cos(b.heading) * push, -sin(b.heading) * push) ? dt / 5 : dt;
-  if (on.hung.t > 4) {
+  else if (push && fast < 0.7) on.hung.t += ahead(x, z, cos(b.heading) * push, -sin(b.heading) * push) ? dt / 1.4 : dt;
+  if (on.hung.t > 2.2 && (on.hung.t > 6 || !clear(-push))) {
     on.hung = null;
     say('Free again', 'หลุดแล้ว');
     return loose();
   }
+  // squeezed through between two walls into a house: it does not stay there
+  if (!S.water && (on.looked = (on.looked || 0) + dt) > 1) {
+    on.looked = 0;
+    on.shut = vehicles.walled(x, y, z) ? (on.shut || 0) + 1 : 0;
+    if (on.shut > 3) {
+      on.shut = 0;
+      say('Free again', 'หลุดแล้ว');
+      return loose();
+    }
+  }
   on.sunk = !S.water && rig.wading > 0.95 ? (on.sunk || 0) + dt : 0;
   const under = solid.ground(x, z, y + 1).y - y;
-  // set down before the street was there: now it lies above the middle of the vehicle, and that is where it belongs
-  on.buried = !S.water && under > 0.25 && under < 2.2 && fast < 2 ? (on.buried || 0) + dt : 0;
+  // set down before the street was there, or before a place had levelled the land: now the wheels are deep in it, and on top is where it belongs
+  on.buried = !S.water && under + S.cg[1] > 0.3 && under < 2.2 && fast < 2 ? (on.buried || 0) + dt : 0;
   if (on.buried > 0.4) {
     on.buried = 0;
     rig.place(x, y + under + 0.05, z, b.heading);
   }
-  if (on.sunk > 2.2) {
+  if (on.sunk > 1.4) {
     say('That was the water', 'ตกน้ำแล้ว');
     back();
   } else if ((under > 6 && solid.ready(x, z, 6)) || y < -400 || !Number.isFinite(x)) back();
+}
+// all wheels on the ground and nothing in the way for two metres ahead (1) or behind (-1)
+const C = [0, 0, 0];
+function clear(way) {
+  const { rig, S, stand } = on;
+  if (S.water || !way || rig.down || !rig.wheels.every((w) => w.on)) return false;
+  const w = S.size[1] / 2;
+  for (const u of [0.7, 1.4, 2])
+    for (const q of S.two ? [0] : [-w * 0.6, w * 0.6]) {
+      const [x, y, z] = rig.body.at([way * (S.size[0] / 2 + u - w * 0.4), 0, q]),
+        o = solid.push(x, z, w * 0.4, y + 0.3, 1, C, stand);
+      if (abs(o[0]) + abs(o[1]) > 0.02) return false;
+    }
+  return true;
 }
 // hangs fast: onto the street beside it, along the street. With none there, or if that is where it hangs, back to where it last drove well
 function loose() {
@@ -434,21 +486,33 @@ function ashore(x, z) {
     }
   return null;
 }
+// (not where it drove before a jump to another end of the country)
+const close_ = (g, far = 400) => {
+  const [x, z] = toScene(g.E, g.N);
+  return hypot(x - play.me.x, z - play.me.z) < far;
+};
+// where it can stand near by; null: there is only water, and it has been on dry land
+function place() {
+  const { rig, id, S } = on,
+    [x, y, z] = Number.isFinite(rig.body.p[0]) ? rig.body.p : [play.me.x, play.me.y, play.me.z],
+    to = rig.body.heading || 0,
+    dry = S.water ? null : ashore(x, z),
+    p = vehicles.room(id, ...(dry || [x, z]), PI / 2 - to, on.stand) || { x, y, z, a: to };
+  return !S.water && land && close_(land, 3000) && (solid.wet(p.x, p.z) ?? -1e9) - p.y > 1 ? null : p;
+}
 function back() {
   const { rig, id, S } = on;
   let g = null;
   // a little way back, not just before the edge
-  for (let k = max(0, good.length - 3); k >= 0 && !g; k--) if (good[k]?.id === id) g = good[k];
+  for (let k = max(0, good.length - 3); k >= 0 && !g; k--) if (good[k]?.id === id && close_(good[k])) g = good[k];
   good.length = 0;
   on.sunk = 0;
+  const p = g ? null : place();
+  if (!g && !p) g = land;
   if (g) {
     const [x, z] = toScene(g.E, g.N);
     rig.place(x, g.y, z, g.a);
   } else {
-    const [x, y, z] = Number.isFinite(rig.body.p[0]) ? rig.body.p : [play.me.x, play.me.y, play.me.z],
-      to = rig.body.heading || 0,
-      dry = S.water ? null : ashore(x, z),
-      p = vehicles.room(id, ...(dry || [x, z]), PI / 2 - to, on.stand) || { x, y, z, a: to };
     rig.place(p.x, p.y + 0.05, p.z, p.a);
   }
   cut(PI / 2 - rig.body.heading);
@@ -477,8 +541,15 @@ function happened({ kind, power, at, into, who, h }) {
   if (kind === 'person') {
     play.tell('knock', { what: 'person', who, x: h.x, y: h.y, z: h.z, vx: h.vx, vz: h.vz, mass: h.mass, speed: power });
     play.tell('bump', cl(power / 30, 0, 0.35));
+    on.shake = max(on.shake || 0, cl(power / 25, 0, 0.45));
     if (power > 1.5) horn.bump(min(power, 9) * 0.5, at, S, 'person');
   } else if (kind === 'bump') {
+    // along a wall it touches at every step: one knock is told once, and only a harder one before a quarter of a second is over
+    const now = performance.now();
+    if (now - (on.knocked || 0) < 250 && power < (on.hard || 0) * 1.4) return;
+    on.knocked = now;
+    on.hard = power;
+    on.shake = max(on.shake || 0, cl(power / 11));
     play.tell('bump', cl(power / 9));
     horn.bump(power, at, S, into === 'ground' ? undefined : into);
     if (power > 2.2 && !S.two && at) {
@@ -494,6 +565,7 @@ function happened({ kind, power, at, into, who, h }) {
       else L[(l * 1000) & 3] = d;
       fx.glint(at, power);
     }
+    if (at && into && into !== 'ground' && !S.water) fx.crash(at[0], at[1], at[2], rig.body.v[0], rig.body.v[2], power);
   } else if (kind === 'land') {
     play.tell('bump', cl(power / 12));
     horn.land(power, rig.body.p);
@@ -504,6 +576,7 @@ function happened({ kind, power, at, into, who, h }) {
   } else if (kind === 'shift') horn.gear(S, rig.body.p);
   else if (kind === 'fall') {
     play.tell('fall', rig.body);
+    if (power > 6 && on.phase === 'go' && S.seats?.length) on.flung = true;
     play.tell('bump', 0.7);
   }
 }
@@ -779,7 +852,7 @@ function camera() {
       p[2] -= cl(g[2] * 0.006, -0.06, 0.06);
     }
     const off = eye.yaw - heading;
-    return { at: at(P0), yaw: heading, speed: abs(v), eye: at(p), turned: on.turned || 0, roll: tilt * (S.two ? 0.72 : 1) * cos(off) - pitch * sin(off), tip: pitch * cos(off) + tilt * sin(off), fov: inside ? 60 : 62, view, back: 1, up: 0, swing: S.two ? 0.6 : 1, come: on.phase === 'in' ? 5 : 0 }; // prettier-ignore
+    return { at: at(P0), yaw: heading, speed: abs(v), eye: at(p), turned: on.turned || 0, roll: tilt * (S.two ? 0.72 : 1) * cos(off) - pitch * sin(off), tip: pitch * cos(off) + tilt * sin(off), shake: on.shake, fov: inside ? 60 : 62, view, back: 1, up: 0, swing: S.two ? 0.6 : 1, come: on.phase === 'in' ? 5 : 0 }; // prettier-ignore
   }
   // behind: where it goes rather than where it points, looking into the bend, a little lower and further off when it is quick
   const gone = hypot(b.v[0], b.v[2]) > 4 && v > 0 ? wrap(atan2(b.v[0], -b.v[2]) - heading) : 0,
@@ -787,9 +860,10 @@ function camera() {
     p = at([0, 0, 0]);
   return {
     at: [p[0], p[1] + low, p[2]],
-    yaw: heading + cl(gone, -0.5, 0.5) * 0.65 + rig.steer * 0.22 * ss(2, 12, v),
+    yaw: heading + cl(gone, -0.6, 0.6) * 0.7 + rig.steer * 0.12 * ss(2, 12, v) + cl(on.bend || 0, -1.2, 1.2) * 0.26,
     speed: abs(v),
-    back: back1 * (1 + 0.16 * quick),
+    back: back1 * (1 + 0.26 * quick + (on.pull || 0)),
+    shake: on.shake,
     up: (high - low) * 0.35,
     pitch: -Math.atan(((high - low) * 0.65) / back1) + (S.water ? 0 : pitch * 0.55),
     side: 0,
@@ -806,6 +880,9 @@ function camera() {
 hooks.shift.push((dx, dz) => {
   on?.rig?.moveBy(dx, dz);
   fx.shift(dx, dz);
+});
+play.on('crash', (c) => {
+  if (on?.rig && hypot(c.x - play.me.x, c.z - play.me.z) < 70) fx.crash(c.x, c.y, c.z, 0, 0, c.speed);
 });
 // another player ran into us
 play.on('pushed', (ix, iz, id, at) => {

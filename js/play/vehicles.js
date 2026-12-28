@@ -14,10 +14,10 @@ import { SPECS, LIST } from './vehicles-specs.js';
 import { MODELS, modelOf } from '../traffic/models.js';
 import { paintOf } from './garage/index.js';
 import { play } from './index.js';
+import { bank } from './bank.js';
 import * as solid from './solid.js';
 import { among } from './lanes.js';
 import { each } from '../traffic/about.js';
-import { land } from '../land/index.js';
 import { hooks } from '../hooks.js';
 import { toCountry, toScene } from '../land/frame.js';
 import { CITY } from '../city.js';
@@ -84,9 +84,10 @@ export function leave(o) {
     };
   if (s.y === undefined) s.y = S.water ? (solid.wet(s.x, s.z) ?? 0) : solid.ground(s.x, s.z, (play.me.y ?? 0) + 1).y;
   stands.push(s);
-  // the oldest one far away goes
+  // the oldest one far away goes, but never one of the last three that the player drove
   if (stands.length > MOST) {
-    const i = stands.findIndex((q) => q !== s && hypot(q.x - play.me.x, q.z - play.me.z) > 250);
+    const mine = stands.filter((q) => q.drove).sort((a, b) => b.drove - a.drove).slice(0, 3), // prettier-ignore
+      i = stands.findIndex((q) => q !== s && !q.driven && !mine.includes(q) && hypot(q.x - play.me.x, q.z - play.me.z) > 400);
     if (i >= 0) stands.splice(i, 1);
   }
   return s;
@@ -292,7 +293,26 @@ function out(s) {
   const [dx, dz] = spot(...S.door),
     front = spot(S.size[0] / 2 + 0.7, S.door[1] * 0.8),
     across = spot(S.size[0] / 2 + 0.7, -S.door[1] * 0.8);
-  folk.push({ s, seed, who: P.outfitOf(seed, 'walk'), idle: P.outfitOf(seed, 'stand'), x: dx, z: dz, y: s.y, a: s.a, v: 0, step: seed, path: S.two ? [[kx, kz]] : [front, across, [kx, kz]], wait: S.two ? 0.5 : 1 }); // prettier-ignore
+  folk.push({ s, seed, who: P.outfitOf(seed, 'walk'), idle: P.outfitOf(seed, 'stand'), x: dx, z: dz, y: s.y, a: s.a, v: 0, step: seed, path: S.two ? [[kx, kz]] : [front, across, [kx, kz]], wait: S.two ? 0.5 : 1, hurt: S.two && s.vx * s.vx + s.vz * s.vz > 4 ? { p: null, t: 0, down: false } : null }); // prettier-ignore
+}
+// Whoever was on a motorbike that is run into goes down with it: for so long one of the people in the street (js/th/folk), who can fall
+function thrown(f, dt) {
+  const h = f.hurt,
+    all = play.folk;
+  if (!h.p) {
+    if (!all?.put) return void (f.hurt = null);
+    const [E, N] = toCountry(f.x, f.z);
+    h.p = all.put({ id: 'rider ' + f.seed, E, N, y: f.y, yaw: PI / 2 - f.a, row: f.who });
+    h.push = [f.s.vx * 0.85, f.s.vz * 0.85];
+  }
+  const p = h.p.person;
+  h.t += dt;
+  if (p && !h.down) h.down = !!all.knock(p, h.push);
+  // up again, or it never came to that
+  if (h.down ? p?.fall && h.t < 14 : h.t < 0.4) return;
+  if (h.down && p) ((f.x = p.x), (f.y = p.y), (f.z = p.z), (f.a = PI / 2 - p.yaw));
+  h.p.remove();
+  f.hurt = null;
 }
 function people(dt) {
   const P = crowd;
@@ -300,9 +320,11 @@ function people(dt) {
     const f = folk[i],
       far = hypot(f.x - play.me.x, f.z - play.me.z);
     if (far > 160) {
+      f.hurt?.p?.remove();
       folk.splice(i, 1);
       continue;
     }
+    if (f.hurt && (thrown(f, dt), f.hurt)) continue;
     if ((f.wait -= dt) > 0) f.v = 0;
     else if (f.path.length) {
       const [tx, tz] = f.path[0],
@@ -354,7 +376,9 @@ export function shove(b, h) {
   if (!ride) return;
   const m0 = massOf(b);
   // one of the traffic that only gets a push stays in its lane; a real knock takes it out of the row, see js/play/shunt.js
-  if (ride.from === 'traffic' && (h.hard < 2 || hypot(h.jx, h.jz) < m0 * 0.7)) {
+  // (nor does one that is pushed on and on: after half a metre it gives in)
+  if (ride.from === 'traffic' && h.jx * h.jx + h.jz * h.jz > 0) b.id.heaved = (b.id.heaved || 0) * 0.995 + hypot(h.dx, h.dz);
+  if (ride.from === 'traffic' && !(b.id.heaved > 0.5) && (h.hard < 2 || hypot(h.jx, h.jz) < m0 * 0.7)) {
     const k = 0.6 / m0;
     Tr.sim.knock(b.id, h.dx + h.jx * k * 0.2, -(h.dz + h.jz * k * 0.2), h.hard);
     return;
@@ -366,8 +390,8 @@ export function shove(b, h) {
   s.z += h.dz;
   knock(s, h, m0 * (h.light ?? 1));
   s.asked = 0;
-  if (s.car && !s.driven) {
-    // its driver needs a moment, then drives on
+  if (s.car?.lane && !s.driven) {
+    // its driver needs a moment, then drives on (the first tuk-tuk has none: js/play/hud/first.js)
     s.hurt = max(s.hurt || 0, 1.6 + s.look.seed * 2.5);
     s.homing = false;
     s.held = 0;
@@ -441,9 +465,11 @@ function settle(s, dt) {
 const massOf = (b) => b.ride?.v?.S?.mass ?? SPECS[b.ride?.id]?.mass ?? b.m ?? (b.ride && !b.ride.id ? 260 : 1200);
 export { massOf };
 // what a vehicle that slides about needs to know: js/play/shunt.js
+const FIXED = { fixed: true };
 const W = {
   push: solid.push,
-  ground: (x, z, y) => solid.ground(x, z, y),
+  // only what stands still: a bike that lies is so low that it would climb onto its own box, higher with every picture
+  ground: (x, z, y) => solid.ground(x, z, y - 0.3, FIXED), // (a kerb it gets over)
   solids,
   // everybody, the player too
   all(x, z, r, out) {
@@ -492,7 +518,7 @@ function mend(s, dt) {
     }
     const [x, y] = [s.x + (c * v.wb) / 2, -(s.z - (n * v.wb) / 2)],
       [px, py] = Tr.sim.point(way, T.p, v.lane.o + v.j);
-    Object.assign(v, { p: T.p, x, y, h: s.y, ex: x - px, ey: y - py, el: 9, ed: 0, rx: x - c * v.wb, ry: y - n * v.wb, rh: s.y, an: s.a, off: 0, shy: 0, past: null, daze: 0, wait: 0, dents: s.dents }); // prettier-ignore
+    Object.assign(v, { p: T.p, x, y, h: s.y, ex: x - px, ey: y - py, el: 9, ed: 0, rx: x - c * v.wb, ry: y - n * v.wb, rh: s.y, an: s.a, off: 0, shy: 0, past: null, daze: 0, wait: 0, dents: s.dents, heaved: 0 }); // prettier-ignore
     gone(s);
     Tr.sim.join(v);
     v.v = max(0.5, s.go || 0);
@@ -586,7 +612,7 @@ export const piers = []; // more of them, from whoever knows the map: [E, N] in 
 // ---- a new one ----
 // the height to look for a street from: the player's own on a bridge, otherwise the ground's, so that nothing lands on an awning
 const level = (x, z) => {
-  const l = land.at(x, z);
+  const l = solid.bare(x, z);
   if (Number.isFinite(play.me.y) && abs(play.me.y - l) >= 4) return play.me.y;
   // a road on a bank or a low bridge: from the ground beneath it one would be put under the deck
   const q = solid.street(x, z, 8);
@@ -631,6 +657,22 @@ export function berth(id, x, z, far = 40) {
   return null;
 }
 /** A free place for it near x, z: on the street, keeping left, or on the water. -> { x, z, y, a } or null */
+/** Inside a house that has no way out for a vehicle: a roof over it, and wherever one looks a wall, or a gap too narrow for a car. The houses are
+ *  hollow, and a lane of the map may run on under one */
+export function walled(x, y, z) {
+  if (solid.ground(x, z, 1e3, { fixed: true }).y < y + 2.4) return false;
+  for (let i = 0; i < 32; i++) {
+    const c = cos((i / 32) * TAU),
+      s = sin((i / 32) * TAU);
+    if (
+      [0, 0.7, -0.7].every(
+        (w) => solid.ray(x - s * w, y + 0.9, z + c * w, x + c * 45 - s * w, y + 0.9, z + s * 45 + c * w, 0, true) === 1,
+      )
+    )
+      return false;
+  }
+  return true;
+}
 export function room(id, x, z, yaw = null, me = null) {
   const S = SPECS[id];
   if (S.water) {
@@ -654,11 +696,11 @@ export function room(id, x, z, yaw = null, me = null) {
         const o = solid.push(px + cos(a) * u * S.size[0], pz - sin(a) * u * S.size[0], S.size[1] / 2 + 0.15, y + 0.4, 1.2, D, me);
         if (hypot(o[0], o[1]) > 0.02) return false;
       }
-      return true;
+      return !walled(px, y, pz);
     };
   // set right on an elevated road it stays up there, whatever street runs below
   const up = level(x, z);
-  if (yaw !== null && up - land.at(x, z) >= 4) {
+  if (yaw !== null && up - solid.bare(x, z) >= 4) {
     const a = PI / 2 - yaw,
       c = cos(a),
       s = sin(a),
@@ -682,13 +724,18 @@ export function room(id, x, z, yaw = null, me = null) {
       ux = q.dx * to,
       uz = q.dz * to,
       left = KEEP * min(max(0, q.half - S.size[1] / 2 - 0.3), q.half < 2.6 ? 0.4 : q.half * 0.5);
-    for (const along of [0, 7, -7, 14, -14, 22, -22, 32]) {
+    for (const along of [0, 7, -7, 14, -14, 22, -22, 32, -32, 45, -45]) {
       const px = q.x + ux * along + uz * left,
         pz = q.z + uz * along - ux * left,
         g = solid.ground(px, pz, level(px, pz)),
         a = atan2(-uz, ux);
       if (free(px, pz, a, g.y)) return { x: px, z: pz, y: g.y, a };
     }
+  }
+  // no street, and only water here: on the bank then, not at the bottom
+  if (solid.wet(x, z) !== null) {
+    const dry = bank(x, z, S, me);
+    if (dry) return dry;
   }
   const g = solid.ground(x, z, level(x, z));
   return { x, z, y: g.y, a: yaw === null ? 0 : PI / 2 - yaw };
@@ -718,14 +765,17 @@ function draw(show, eye, dt) {
   if (!play.paused) {
     for (const s of stands) {
       settle(s, dt);
-      if (s.car && !s.driven && s.hurt !== undefined) mend(s, dt);
-      else if (s.car && !s.driven && (s.asked -= dt) < 0 && !folk.some((f) => f.s === s && f.back)) goOn(s);
+      if (s.car?.lane && !s.driven && s.hurt !== undefined) mend(s, dt);
+      else if (s.car?.lane && !s.driven && (s.asked -= dt) < 0 && !folk.some((f) => f.s === s && f.back)) goOn(s);
     }
     people(dt);
     if (play.mode !== 'map') moor(dt);
   }
   for (const s of stands) {
-    if (s.driven) continue;
+    if (s.driven) {
+      s.drove = performance.now(); // see leave()
+      continue;
+    }
     const d = (s.x - eye.x) ** 2 + (s.z - eye.z) ** 2;
     if (d > 480 ** 2) continue;
     const { colour, variant, tone, seed } = s.look;

@@ -294,7 +294,7 @@
   opacity: 0;
 }
 /* a passing word may stand before a lit sign or a white wall: a soft dark lies behind it, without an edge, and behind the names of places too */
-:is(.h-line, .h-ask, .h-caption, #hud.air > .h-task)::before {
+:is(.h-line, .h-ask, .h-caption, .h-task.on, #hud.air > .h-task)::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -312,7 +312,7 @@
 .h-line:empty::before {
   content: none;
 }
-:is(.h-line, .h-ask, .h-caption, #hud.air > .h-task) {
+:is(.h-line, .h-ask, .h-caption, .h-task.on, #hud.air > .h-task) {
   isolation: isolate;
 }
 .h-keys {
@@ -418,11 +418,13 @@
   transition-duration: 1.4s;
 }
 /* (on the glass the map is a button, the only one that says where one is: who stands about there is looking for it) */
-#hud.quiet[data-hand='touch']:not(.wide) > .h-mini {
+/* (never over a scene, a title or a tune) */
+#hud.quiet[data-hand='touch']:not(.wide, :has(.h-title.on, .h-beat.on)) > .h-mini {
   opacity: 1;
 }
 /* in the air the page speaks for itself; the small map comes along */
-#hud.air > :not(.h-over, .h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card, .h-photo, .h-ask) {
+#hud.air
+  > :not(.h-over, .h-menu, .h-mini, .h-turn, .h-line, .h-talk, .h-title, .h-task, .h-again, .h-wide, .h-card, .h-photo, .h-ask) {
   display: none !important; /* the thumbs' rules below ask for more: the page has buttons of its own for flying */
 }
 
@@ -524,10 +526,16 @@
   right: 118px;
   bottom: 84px;
 }
+.for-drive .p-hand {
+  width: 64px;
+  height: 64px;
+  right: 84px;
+  bottom: 88px;
+}
 .for-drive .p-horn,
 .for-boat .p-horn {
-  right: 124px;
-  bottom: 88px;
+  right: 160px;
+  bottom: 92px;
 }
 .for-drive .p-view,
 .for-boat .p-view {
@@ -536,8 +544,16 @@
 }
 .for-drive .p-lights,
 .for-boat .p-lights {
-  right: 72px;
-  bottom: 146px;
+  right: 76px;
+  bottom: 166px;
+}
+/* a very narrow screen: the horn above the eye, clear of the stick */
+@media (max-width: 350px) {
+  .for-drive .p-horn,
+  .for-boat .p-horn {
+    right: 10px;
+    bottom: 190px;
+  }
 }
 .for-swim .p-view {
   right: 102px;
@@ -561,7 +577,7 @@
 }
 .for-drive .use,
 .for-boat .use {
-  bottom: 210px;
+  bottom: 232px;
 }
 /* a thumb's width, also under a short word */
 @media (pointer: coarse) {
@@ -584,6 +600,11 @@
   .for-drive .use,
   .for-boat .use {
     right: 48px;
+  }
+  /* a job stands there in words, three or four lines of them: under those, left of the lamps */
+  #hud:has(.h-task.on) :is(.for-drive, .for-boat) .use {
+    right: 138px;
+    bottom: 162px;
   }
 }
 #hud[data-hand='touch'] {
@@ -1543,7 +1564,7 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  padding: calc(var(--t) + 34px) 24px 24px; /* the way out stays free above the picture */
+  padding: calc(var(--t) + 48px) 24px 24px; /* the way out stays free above the picture and its word */
   background: rgba(8, 11, 16, 0.78);
   cursor: default;
 }
@@ -2036,6 +2057,27 @@ body:has(#go):not(.play, .fly) #hud > .h-line {
 .h-wide::after {
   bottom: 0;
 }
+.h-skip {
+  position: absolute;
+  z-index: 1;
+  right: var(--r);
+  bottom: calc((9.5vh - 44px) / 2);
+  min-width: 44px;
+  min-height: 44px;
+  pointer-events: auto;
+}
+.h-skip[hidden] {
+  display: none;
+}
+:is(.h-skip, .h-talk .more) kbd {
+  margin-right: 8px;
+}
+/* where the bar is lower than a thumb it stands on its upper edge */
+@media (max-height: 480px) {
+  .h-skip {
+    bottom: 2px;
+  }
+}
 /* what is said stands in the picture, not on the bar */
 #hud.wide > .h-talk {
   bottom: max(calc(var(--b) + 18px), calc(9.5vh + 16px));
@@ -2200,7 +2242,7 @@ body:has(#go) #fly {
 }
 /* in the air the buttons are fewer, and the machine one flies stands in the middle of the picture */
 #hud.air[data-hand='touch'] .h-talk {
-  bottom: calc(var(--b) + 176px);
+  bottom: calc(var(--b) + 136px);
 }
 #hud[data-hand='touch'] .h-beat {
   bottom: calc(var(--b) + 262px);
@@ -2572,6 +2614,10 @@ body:has(#go) #fly {
 }
 #hud:has(.h-card.on) > :is(.h-caption, .h-turn, .h-line, .h-ask) {
   opacity: 0;
+}
+/* what is at hand waits until the card has been read: its button would shine through from underneath */
+#hud:has(.h-card.on) .pad.use {
+  visibility: hidden;
 }
 
 /* ---- the radio: the glass of an old tuner ---- */
@@ -3053,6 +3099,11 @@ body:has(#go):not(.play, .fly) #hint {
 }
 /* on a phone that room is taken from the foot, or the topmost word would be pushed onto the tuk-tuk */
 @media (max-width: 680px) {
+  /* the last word ends at the edge of the glass, and what stands under it would run over that */
+  #go .ways button[data-go='anywhere'][data-says]::before {
+    left: auto;
+    right: 1px;
+  }
   body:has(#go .chosen) #go:has([data-says]) {
     transform: translateY(calc(max(26px, env(safe-area-inset-bottom) + 14px) - env(safe-area-inset-bottom) - 6px));
     transition-duration: 0.5s, 0.4s, 0.4s;
@@ -3085,6 +3136,8 @@ body:has(#go .chosen) {
 /* a picture from the air: the button stands where it does on a phone, and the words for flying step aside for the camera */
 #hud.air .h-photo {
   display: block;
+}
+#hud.air:not([data-hand='touch']) .h-photo {
   top: calc(var(--t) - 8px);
 }
 .fly.reading :is(#wings, #hint, #names) {
@@ -3192,7 +3245,7 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
   opacity: 0;
   visibility: hidden !important;
 }
-#hud.first .pads :is(.p-run, .p-jump, .p-view, .p-horn, .p-lights) {
+#hud.first .pads :is(.p-run, .p-jump, .p-view, .p-horn, .p-hand, .p-lights) {
   opacity: 0;
   pointer-events: none;
 }
@@ -3334,6 +3387,39 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
   left: 14px;
   top: 12px;
 }
+/* come by a friend's link: that and the ways of going about, nothing else */
+#go.invited {
+  display: block;
+}
+#go.invited .cards {
+  display: none;
+}
+#go .invite {
+  width: min(560px, 100%);
+  margin-bottom: 22px;
+}
+#go .invite p {
+  margin: 0 0 14px;
+  font-size: clamp(24px, 3.4vw, 34px);
+  line-height: 1.25;
+}
+#go .invite button {
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 6px;
+  font-size: 21px;
+  font-weight: 500;
+  color: #10151c;
+  background: #fff;
+  text-shadow: none;
+}
+#go .invite button::after {
+  display: none;
+}
+#go .invite button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
 @media (max-width: 680px) {
   #go.pictures {
     transform: none; /* it stays where it is: words that sink after some seconds put a card under the finger that meant "Walk" */
@@ -3453,6 +3539,7 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
 }
 #hud.bright .p-lights,
 #hud.no-view .p-view,
+#hud.no-hand .p-hand,
 #hud.no-horn .p-horn {
   opacity: 0;
   pointer-events: none;
@@ -3484,4 +3571,49 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
     rgba(5, 8, 12, 0.18) 65%,
     transparent
   );
+}
+
+/* the dark between two places (js/play/missions/world.js): after two seconds it says that it is not the end */
+:is(#curtain, .cloth) p {
+  position: absolute;
+  inset: auto 0 14%;
+  margin: 0;
+  text-align: center;
+  color: #fff;
+  font-size: 17px;
+  opacity: 0;
+}
+:is(#curtain, .cloth).long p {
+  opacity: 0.86;
+  transition: opacity 0.5s 2s;
+}
+
+/* what went wrong is said alone: the task and the goals come back with the next try. In a scene there is no dial and no small map either */
+#hud:has(.h-again.on) > :is(.h-task, .h-over, .h-ask, .h-stamp) {
+  opacity: 0;
+}
+#hud.wide > :is(.h-dial, .h-mini, .h-road, .h-over) {
+  opacity: 0 !important;
+}
+/* upright the figure's head stands where these words did */
+@media (orientation: portrait) {
+  .h-again {
+    top: 23%;
+  }
+}
+.h-again button {
+  min-height: 44px;
+  font-size: 17px;
+}
+/* a phone on its side: a long name stays on its line, clear of the compass */
+@media (max-height: 480px) {
+  #hud[data-hand='touch'] .h-road {
+    max-width: 44vw;
+  }
+  #hud[data-hand='touch'] .h-road b {
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }

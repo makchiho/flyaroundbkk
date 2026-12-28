@@ -35,6 +35,12 @@ export class Thing {
       if (spec.two || z - r < 0.08) this.feelers.push([u, 0, r]);
       else this.feelers.push([u, z - r, r], [u, r - z, r]);
     }
+    // and across nose and tail, so close together that no post slips in between
+    const gaps = spec.two ? 0 : Math.ceil(((z - r) * 2) / 0.42);
+    for (let i = 1; i < gaps; i++) {
+      const q = mix(r - z, z - r, i / gaps);
+      this.feelers.push([x - r, q, r], [r - x, q, r]);
+    }
     this.assist = 1; // 1 keeps you on the road, 0 leaves you alone with it
     this.events = []; // { kind: 'bump' | 'land' | 'fall' | 'up' | 'shift' | 'splash', power, at }
     this.was = this.body.save();
@@ -126,13 +132,13 @@ export class Thing {
           Q = [x, y, z],
           glance = this.glance(nx, nz),
           // along a wall it hardly rubs; straight on it is thrown back a little
-          hard = b.meet(Q, [nx, 0, nz], S.two ? 0.05 : 0.18 * (1 - glance), mix(0.35, 0.03, glance)),
+          hard = b.meet(Q, [nx, 0, nz], S.two ? 0.05 : 0.18 * (1 - glance), this.press > 0.5 ? 0 : mix(0.35, 0.03, glance)),
           k = min(d, 0.3);
         this.crash = 1;
         (this.wall ??= [0, 0, 0])[0] = nx;
         this.wall[1] = nz;
         this.wall[2] = 0.25;
-        if (glance > 0.05) this.swing(nx, nz, glance);
+        if (glance > 0.05 || this.press > 0.5) this.swing(nx, nz, glance, x, z);
         // who holds the handlebar does not let it be knocked round
         if (S.two && glance > 0.3) b.w[1] = cl(b.w[1], -1.5, 1.5);
         b.p[0] += nx * k;
@@ -142,7 +148,9 @@ export class Thing {
         if (S.two && hard * (1 - glance) > S.two.falls) this.fall(hard);
       }
     }
-    this.press = this.wall && this.gas > 0.3 && fast < 1.2 ? min(3, (this.press || 0) + STEP) : max(0, (this.press || 0) - STEP * 2);
+    this.press =
+      this.wall && this.gas > 0.3 && fast < 1.2 ? min(3, (this.press || 0) + STEP) : max(0, (this.press || 0) - STEP * 2);
+    if (!this.press) this.round = 0;
     if (this.wall && (this.wall[2] -= STEP) <= 0) this.wall = null;
     if (!world.others) return;
     const y = b.p[1] - S.cg[1];
@@ -151,7 +159,8 @@ export class Thing {
       const c = boxes(this, o);
       if (!c) continue;
       const Q = [c.x, mix(y, b.p[1], 0.9), c.z],
-        m = o.m || 1e9,
+        // the pedal down against it for a moment: then it is pushed out of the way, whatever it weighs
+        m = (this.press || 0) > 0.5 && o.m < 1e5 ? min(o.m * 0.3, S.mass * 1.2) : o.m || 1e9,
         // the traffic never moves whoever stands: only what one drives into it oneself counts, and otherwise it is the other that gives way
         soft = o.soft,
         mine = -(b.v[0] * c.nx + b.v[2] * c.nz),
@@ -170,6 +179,11 @@ export class Thing {
           [(o.vx || 0) - c.nx * less, 0, (o.vz || 0) - c.nz * less],
           m,
         );
+      if (mine > -0.2) {
+        (this.wall ??= [0, 0, 0])[0] = c.nx;
+        this.wall[1] = c.nz;
+        this.wall[2] = 0.15;
+      }
       const share = idle ? 0 : m / (m + S.mass);
       b.p[0] += c.nx * c.d * share;
       b.p[2] += c.nz * c.d * share;
@@ -183,7 +197,7 @@ export class Thing {
         dx: -c.nx * c.d * (1 - share),
         dz: -c.nz * c.d * (1 - share),
       });
-      if (glance > 0.3 && hard > 0.3 && m > S.mass * 0.5) this.swing(c.nx, c.nz, glance);
+      if (glance > 0.3 && (hard > 0.3 || this.press > 0.5) && m > S.mass * 0.3) this.swing(c.nx, c.nz, glance);
       if (hard > 0.6) this.tell('bump', hard * (m < 100 ? 0.3 : 1), Q, 'car');
       if (S.two && hard * (1 - glance) > S.two.falls && m > 100) this.fall(hard);
     }
@@ -224,8 +238,8 @@ export class Thing {
       if (this.met.size > 60) this.met.clear();
       this.met.set(key, this.clock);
       const m = o.mass ?? 65,
-        // what one of them costs is under five in a hundred, and even a small bike keeps most of what it had
-        cost = min((m / (m + S.mass)) * 0.7, S.two || S.mass < 300 ? 0.14 : 0.045) * min(1, hard / max(speed, 0.1)),
+        // what one of them costs is three in a hundred, so that ten in a row do not stop it, and even a small bike keeps most of what it had
+        cost = min((m / (m + S.mass)) * 0.7, S.two || S.mass < 300 ? 0.14 : 0.03) * min(1, hard / max(speed, 0.1)),
         off = cl(w / wide, -1, 1), // to the right of the middle
         out = front ? off * 0.45 * speed + (off < 0 ? -0.4 : 0.4) : 0,
         k = front ? 0.82 : 0.55,
@@ -257,7 +271,7 @@ export class Thing {
     return cl((0.9 - into) / 0.24, 0, 1) * cl((0.92 - nose) / 0.1, 0, 1); // up to about sixty degrees
   }
   // a wall one brushes turns the vehicle along itself instead of holding it by the corner
-  swing(nx, nz, k) {
+  swing(nx, nz, k, x, z) {
     const b = this.body,
       R = b.R,
       l = hypot(R[0], R[2]) || 1,
@@ -265,13 +279,21 @@ export class Thing {
       s = b.v[0] * R[0] + b.v[2] * R[2] < 0 ? -1 : 1, // backwards it is the tail
       into = -ahead * s;
     // (nose on it stays nose on for a second; whoever keeps the pedal down is worked round it, to the side the hands ask for)
-    const pressed = (this.press || 0) > 0.8;
+    const pressed = (this.press || 0) > 0.5;
     if (into < -0.02 || (into > 0.95 && !pressed)) return;
     // which way round is out: about the upright axis
     let side = (R[2] * nx - R[0] * nz) * s > 0 ? 1 : -1;
-    if (pressed && into > 0.9 && abs(this.want || 0) > 0.2) side = -Math.sign(this.want) * s;
-    const
-      want = side * min(3.2, (Math.asin(min(1, into)) + 0.02) * 9),
+    if (pressed && (into > 0.9 || this.round)) {
+      // and once it has begun it goes on that way: past a pole dead ahead it would else turn to and fro for ever
+      if (!this.round) {
+        const off = x === undefined ? 0 : (x - b.p[0]) * R[6] + (z - b.p[2]) * R[8]; // how far to the right it is touched
+        this.round = abs(this.want || 0) > 0.2 ? -Math.sign(this.want) * s : abs(off) > 0.1 ? Math.sign(off) * s : side;
+      }
+      side = this.round;
+      b.w[1] += (side * 1.7 - b.w[1]) * 0.5 * this.assist;
+      return;
+    }
+    const want = side * min(3.2, (Math.asin(min(1, into)) + 0.02) * 9),
       yaw = b.w[1];
     if (yaw * side < want * side) b.w[1] += (want - yaw) * 0.35 * k * this.assist;
   }
@@ -305,22 +327,38 @@ export class Thing {
       }
       return;
     }
-    const n = Math.ceil(hypot(p[0] - F[0], p[2] - F[2]) / 0.06),
-      y = min(foot, F[1]) + 0.35;
-    for (let i = 1; i <= n; i++) {
-      const x = mix(F[0], p[0], i / n),
-        z = mix(F[2], p[2], i / n);
-      world.push(x, z, 0.08, y, 0.2, OUT);
-      if (hypot(OUT[0], OUT[1]) < 1e-4) continue;
-      const k = (i - 1) / n;
-      p[0] = mix(F[0], p[0], k);
-      p[2] = mix(F[2], p[2], k);
-      // what drives it into the wall is spent there, what runs along it stays
-      const d = hypot(OUT[0], OUT[1]),
-        a = (v[0] * OUT[0] + v[2] * OUT[1]) / d;
-      if (a < 0) ((v[0] -= (OUT[0] / d) * a), (v[2] -= (OUT[1] / d) * a));
-      break;
+    const y = min(foot, F[1]) + 0.35;
+    let [x0, , z0] = F,
+      [x1, , z1] = p;
+    // three goes: straight on, then along what is in the way there, then along the next. It was held where it touched a thin post, at any speed
+    for (let go = 0; go < 3; go++) {
+      const n = Math.ceil(hypot(x1 - x0, z1 - z0) / 0.06);
+      let hit = false;
+      for (let i = 1; i <= n && !hit; i++) {
+        world.push(mix(x0, x1, i / n), mix(z0, z1, i / n), 0.08, y, 0.2, OUT);
+        const d = hypot(OUT[0], OUT[1]);
+        if (d < 1e-4) continue;
+        hit = true;
+        const nx = OUT[0] / d,
+          nz = OUT[1] / d,
+          k = (i - 1) / n,
+          // what drives it into the wall is spent there, what runs along it stays: of the speed as of the way
+          a = min(0, v[0] * nx + v[2] * nz),
+          sx = mix(x0, x1, k),
+          sz = mix(z0, z1, k),
+          c = min(0, (x1 - sx) * nx + (z1 - sz) * nz);
+        v[0] -= nx * a;
+        v[2] -= nz * a;
+        x1 += nx * (0.02 - c);
+        z1 += nz * (0.02 - c);
+        if (go === 2) ((x1 = sx), (z1 = sz));
+        x0 = sx;
+        z0 = sz;
+      }
+      if (!hit) break;
     }
+    p[0] = x1;
+    p[2] = z1;
     F[0] = p[0];
     F[2] = p[2];
     // the ground may fall or climb, but nobody gets over a wall by lying on it

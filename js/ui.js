@@ -9,7 +9,7 @@ import { cover } from './clouds.js';
 import { CITY } from './city.js';
 import { START, DUSK, localTime } from './place.js';
 import { SPOTS, MORE, PASSING, TOUR, places } from './spots.js';
-import { O } from './land/frame.js';
+import { O, home } from './land/frame.js';
 import { t, onTongue } from './play/hud/say.js';
 import { welcome } from './sky/welcome.js';
 import { back } from './again.js';
@@ -201,6 +201,8 @@ export function ui(C, still = false) {
     $('fact').textContent = f || '';
     body.toggle('home', n === CITY.name); // the title need not say it twice
   };
+  // over the rest of the country the name of the city would be wrong
+  const city = () => (home() ? say(CITY.name, CITY.local, '') : say('', '', ''));
   const mark = (s) => {
     cur = s;
     document
@@ -301,13 +303,16 @@ export function ui(C, still = false) {
     zoom: (k) => (bird.settings.zoom = Math.max(0.6, Math.min(2.6, bird.settings.zoom * k))),
   });
   bird.input?.((dt, h) => stick.read(dt, h));
+  let padHand = false, // what was used last is a gamepad
+    held = []; // its buttons in the last picture
   let told = false,
     opening = false;
   function take(how) {
     if (!bird.flying() || !bird.state.auto) return;
-    // beside the words of the start a touch on the picture is no wish: they would be gone, and "Fly" is one of them
+    // beside the words of the start a touch on the picture is no wish, nor is a button of a gamepad, which walks through them: they would be gone,
+    // and "Fly" is one of them
     if (
-      how === 'press' &&
+      (how === 'press' || how === 'pad') &&
       !body.contains('story') &&
       $('go')?.checkVisibility({ opacityProperty: true, visibilityProperty: true })
     )
@@ -380,7 +385,7 @@ export function ui(C, still = false) {
       stick.live = opening = false;
       stick.pad.flap = stick.pad.dive = 0;
       body.remove('fly');
-      say(CITY.name, CITY.local, '');
+      city();
       hint('');
       wake();
     } else if (w === 'perch') hint(bird.ways?.going?.() ? '' : t(coarse ? 'f_off_touch' : 'f_off'), 5);
@@ -389,10 +394,29 @@ export function ui(C, still = false) {
     else if (w === 'down') hint(t('f_down'), 4);
     $('fly').textContent = bird.flying() && !bird.state.auto ? 'Back to the map' : 'Fly the tuk-tuk';
   });
+  // a gamepad outside the street: the cross walks through the words of the start and A takes one; in the air Start is the menu
+  const gamepad = () => {
+    const pads = [...(navigator.getGamepads?.() || [])].filter((g) => g?.connected),
+      was = held;
+    held = pads.length
+      ? Array.from({ length: 16 }, (_, i) => pads.some((g) => g.buttons[i]?.pressed || (g.buttons[i]?.value ?? 0) > 0.4))
+      : [];
+    if (held.includes(true)) padHand = true;
+    if (body.contains('play') || body.contains('reading')) return;
+    const hit = (i) => held[i] && !was[i],
+      go = $('go');
+    if (go?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !go.querySelector('.chosen')) {
+      const L = [...go.querySelectorAll('button')].filter((b) => b.offsetParent),
+        at = L.indexOf(document.activeElement),
+        by = hit(13) || hit(15) ? 1 : hit(12) || hit(14) ? -1 : 0;
+      if (by || ((hit(0) || hit(9)) && at < 0)) L[at < 0 ? 0 : (at + by + L.length) % L.length]?.focus({ focusVisible: true });
+      else if (hit(0) || hit(9)) L[at].click();
+    } else if (hit(9) && !mods.play?.play.menu?.()) fly();
+  };
   const tellHow = () => {
     if (told) return hint('');
     told = true;
-    hint(t(coarse ? 'f_touch' : 'f_keys'), 8);
+    hint(t(padHand ? 'f_pad' : coarse ? 'f_touch' : 'f_keys'), 8);
   };
   // a caption for what is underneath, now and then
   let lastPlace = '',
@@ -452,6 +476,7 @@ export function ui(C, still = false) {
       if (document.activeElement?.closest?.('#dock')) document.activeElement.blur();
     }
   };
+  for (const w of ['keydown', 'pointerdown']) addEventListener(w, () => (padHand = false), true);
   addEventListener('keydown', (e) => {
     if (body.contains('play') || body.contains('reading')) return; // out in the street the keys are js/play/input.js's
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return;
@@ -471,7 +496,10 @@ export function ui(C, still = false) {
   });
 
   // for a browser that marks words all the same (see user-select in style.css)
-  document.addEventListener('selectstart', (e) => (e.target.closest ? e.target : e.target.parentElement)?.closest('input, dialog') || e.preventDefault());
+  document.addEventListener(
+    'selectstart',
+    (e) => (e.target.closest ? e.target : e.target.parentElement)?.closest('input, dialog') || e.preventDefault(),
+  );
   $('credit').onclick = () => $('about').showModal();
   $('about').addEventListener('click', (e) => {
     if (e.target === $('about')) $('about').close();
@@ -643,7 +671,7 @@ export function ui(C, still = false) {
     const { mode, E: e, N: n, up, yaw } = back,
       air = mode === 'fly',
       [x, z] = [e - O.x, -n - O.z];
-    say(CITY.name, CITY.local, '');
+    city();
     if (back.follow) E.followClock(true, back.hour);
     else ((own = true), hour(back.hour));
     if (back.sky) ((ownSky = back.sky !== 'live'), sky(back.sky, 0));
@@ -686,8 +714,7 @@ export function ui(C, still = false) {
     }
   }
   hint('');
-  let begun = false,
-    padded = false;
+  let begun = false;
   const words = still ? null : import('./play/hud/start.js');
   // the loading screen has gone
   const begin = () => {
@@ -697,7 +724,7 @@ export function ui(C, still = false) {
       (m) => m.early(),
       (e) => console.error('first words', e),
     ); // the rest of the game is still on its way
-    if (opening) hint(coarse ? 'Touch and drag to fly.' : 'Click to fly. Esc for the map.', 9);
+    if (opening) hint(coarse ? 'Touch and drag to fly.' : 'Click to fly. Esc opens the menu.', 9);
     else if (!bird.flying?.())
       hint(
         coarse
@@ -729,10 +756,7 @@ export function ui(C, still = false) {
       }
     } else if (run) hour(E.hour + dt * 0.32);
     const up = bird.flying?.();
-    // Start on a gamepad takes off and comes back
-    const start = [...(navigator.getGamepads?.() || [])].some((g) => g?.buttons[9]?.pressed);
-    if (begun && start && !padded && !body.contains('play') && !body.contains('reading')) fly();
-    padded = start;
+    if (begun) gamepad();
     if (begun) {
       rest(now);
       // a page that stands still for a moment has shown nobody anything: only the time that is drawn counts
@@ -741,8 +765,8 @@ export function ui(C, still = false) {
       drawn = now;
       if (up) {
         passing(now);
-        // hands off for a while: it finds its own way again
-        if (!bird.state.auto && bird.state.mode === 'air' && stick.quiet > 25 && !calm) bird.glide();
+        // hands off for three minutes: it finds its own way again. Not sooner: straight on to the next sight nobody touches the mouse for a minute
+        if (!bird.state.auto && bird.state.mode === 'air' && stick.quiet > 180 && !calm) bird.glide();
       }
     }
     if (body.contains('cap') && now - capped > 4200) body.remove('cap');
@@ -750,7 +774,7 @@ export function ui(C, still = false) {
     if (at && !up && !C.fly && Math.hypot(C.t.x + O.x - at[0], C.t.z + O.z + at[1]) > at[2] * 0.9 + 200) {
       mark(null);
       keep = null;
-      say(CITY.name, CITY.local, '');
+      city();
     }
     if ((up ? named : names) && (up || !resting)) labels();
   };

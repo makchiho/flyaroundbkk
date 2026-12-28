@@ -5,7 +5,7 @@ import { drum } from '../../th/kit/parts.js';
 import { boat } from '../../th/kit/town.js';
 import { cabbage } from '../../th/kit/cabbage.js';
 import { bowwave } from '../../th/kolae-yard/boat.js';
-const { sin, cos, PI, max, min, hypot, sqrt } = Math;
+const { sin, cos, PI, max, min, hypot, sqrt, abs } = Math;
 const noise = (i) => (((sin(i * 127.1 + 11.7) * 43758.5453) % 1) + 1) % 1;
 export const FLOOR = 0.72;
 /** where the lamps of a squid boat hang, metres from the middle of its water line */
@@ -28,6 +28,20 @@ function classboat(g, colour) {
   g.ink('metal', 0x5a6064, { age: 0.4 }).box(0, 0.42, -2.75, 0.3, 0.3, 0.44).ink('steel', 0x8a8e90).tube([[0, 0.62, -2.9, 0.026], [0, -0.3, -5.1, 0.02]], 6).tube([[0.02, 0.66, -2.6, 0.016], [0.1, 0.74, -1.5, 0.014]], 5); // prettier-ignore
 }
 export const LOADS = {
+  /** three heaps of it, one over the other, each with as many triangles as the next: a third of them is one heap (find in engine.js) */
+  salt(g) {
+    const N = 26, M = 7; // prettier-ignore
+    for (let k = 0; k < 3; k++) {
+      const [a, b, w, h] = [
+        [-2.45, -1.7, 0.6, 0.34],
+        [-2.5, -1.08, 0.64, 0.42],
+        [-2.52, -0.98, 0.67, 0.72],
+      ][k];
+      const at = (u, v) => { const r = u / M, t = (v / N) * 2 * PI, c = cos(t), s = sin(t), q = 1 / max(abs(c), abs(s)) ** 0.75; return [(a + b) / 2 + ((b - a) / 2) * r * c * q, FLOOR + 0.01 + h * (1 - r) ** 0.85 * (1 + 0.1 * noise(u * 31 + v + k * 7)), w * r * s * q]; }; // prettier-ignore
+      g.ink('sand', 0xf3f3ef);
+      for (let u = 0; u < M; u++) for (let v = 0; v < N; v++) g.quad(at(u, v), at(u, v + 1), at(u + 1, v + 1), at(u + 1, v), { two: true }); // prettier-ignore
+    }
+  },
   bowwave, // the last line on the last boat of Sai Buri
   cabbage(g) {
     heap(0.135, 5, (x, y, z, i) => {
@@ -117,7 +131,7 @@ export const LOADS = {
     g.ink('bamboo', 0xb09a5a).tube([[-1.75, FLOOR, 0, 0.03], [-1.75, FLOOR + 1.0, 0, 0.026]], 7); // prettier-ignore
     for (const s of [-1, 1]) g.tube([[-1.75, FLOOR + 0.75, 0, 0.016], [-1.75 + 0.3 * s, FLOOR, 0.5 * s, 0.018]], 6); // prettier-ignore
     const P = Array.from({ length: 10 }, (_, k) => { const a = (k * PI) / 5, r = k % 2 ? 0.34 : 0.84; return [0, FLOOR + 1.75 + r * cos(a), r * sin(a)]; }); // prettier-ignore
-    for (const s of [-1, 1]) for (let k = 0; k < 10; k++) { const a = P[k], b = P[(k + 1) % 10], c = [-1.75 + 0.2 * s, FLOOR + 1.75, 0]; g.ink('lamp', k % 2 ? 0xff7a4a : 0xffd070); g.tri([-1.75, a[1], a[2]], [-1.75, b[1], b[2]], c, { two: true }); } // prettier-ignore
+    for (const s of [-1, 1]) for (let k = 0; k < 10; k++) { const a = P[k], b = P[(k + 1) % 10], c = [-1.75 + 0.2 * s, FLOOR + 1.75, 0]; g.ink('lamp', k % 2 ? 0xff7a4a : 0xffd070, { p: 1 }); g.tri([-1.75, a[1], a[2]], [-1.75, b[1], b[2]], c, { two: true }); } // prettier-ignore
     g.ink('bamboo', 0x8a5a2c);
     for (let k = 0; k < 10; k++) g.tube([[-1.75, P[k][1], P[k][2], 0.014], [-1.75, P[(k + 1) % 10][1], P[(k + 1) % 10][2], 0.014]], 5); // prettier-ignore
     for (const s of [-1, 1]) for (let k = 0; k < 8; k++) g.ink('cloth', k % 2 ? 0xd8442e : 0xf0e8d0).quad([-1.75, FLOOR + 1.38 + 0.01 * k, s * 0.5], [-1.75, FLOOR + 1.36 + 0.01 * k, s * 0.56], [-1.8 - 0.05 * k, FLOOR + 0.8, s * (0.42 + 0.05 * k)], [-1.8 - 0.05 * k, FLOOR + 0.8, s * (0.38 + 0.05 * k)], { two: true }); // prettier-ignore
@@ -145,7 +159,13 @@ export const LOADS = {
     for (const P of [body, head]) { const m = P.reduce((s, p) => s + p[1], 0) / P.length; g.ink('plain', 0x14161c).plate(P, 0, 0.008).ink('gold', 0xe0ac34).plate(P.map(([x, y]) => [x * 0.78, m + (y - m) * 0.82]), 0, 0.012).ink('plain', 0xb3202a).plate(P.map(([x, y]) => [x * 0.58, m + (y - m) * 0.66]), 0, 0.016); } // prettier-ignore
     for (const [x, y, r, c] of [[0, 0.38, 0.13, 0xf2e8d2], [0.34, 0.38, 0.1, 0xe86a8a], [-0.34, 0.38, 0.1, 0xe86a8a], [0.6, 0.385, 0.066, 0xf2e8d2], [-0.6, 0.385, 0.066, 0xf2e8d2], [0, -1.0, 0.075, 0xf2e8d2], [0.24, -0.945, 0.062, 0xe86a8a], [-0.24, -0.945, 0.062, 0xe86a8a], [0.42, -0.8, 0.045, 0xf2e8d2], [-0.42, -0.8, 0.045, 0xf2e8d2]]) flower(x, y, r, c); // prettier-ignore
     // its bones, on the back
-    g.ink('bamboo', 0xc8a868).tube([[0, -1.13, -0.016, 0.009], [0, 1.02, -0.016, 0.007]], 6);
+    g.ink('bamboo', 0xc8a868).tube(
+      [
+        [0, -1.13, -0.016, 0.009],
+        [0, 1.02, -0.016, 0.007],
+      ],
+      6,
+    );
     for (const [y, k] of [[0.36, 0.3], [0.36, -0.27]]) g.tube(Array.from({ length: 9 }, (_, i) => { const u = -1 + i / 4; return [u * 1.2, y + k * (1 - Math.abs(u) ** 1.7) + 0.05 * u * u, -0.014, 0.006]; }), 5); // prettier-ignore
     // the bow that sings, and tassels at the tips of the wings
     g.tube(Array.from({ length: 9 }, (_, i) => { const u = -1 + i / 4; return [u * 0.62, 0.78 - 0.11 * u * u, -0.05 - 0.07 * (1 - u * u), 0.008]; }), 6).ink('rope', 0xe8dcc0).tube([[-0.62, 0.67, -0.05, 0.004], [0.62, 0.67, -0.05, 0.004]], 4); // prettier-ignore

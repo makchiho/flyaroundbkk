@@ -1,6 +1,7 @@
 // node tools/test/loose.mjs : what a car knocks over beside the road (js/th/roadside/tumble.js, weights.js): it flies the way it is hit, comes down on the
 // ground and not through it, lies still in the end, as it can lie; it is held by walls; and thirty at once cost next to nothing
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { Tumble, corners, packed } from '../../js/th/roadside/tumble.js';
 import { WEIGHTS, COLOURS } from '../../js/th/roadside/weights.js';
 import { KINDS } from '../../js/th/roadside/catalog.js';
@@ -25,6 +26,15 @@ for (const [name, [kg, stuff, more]] of Object.entries(WEIGHTS)) {
 // what holds a street together does not fly
 for (const k of ['pole', 'lamp', 'spirit', 'treeShrine', 'gate', 'signal', 'shelter', 'alms', 'jersey', 'wallBlock', 'hall'])
   assert(!WEIGHTS[k], k + ' holds');
+// what Bangkok's hand-made furniture comes apart into (sets.js needs a page to run in: its text will do)
+{
+  const text = await readFile(new URL('../../js/th/roadside/sets.js', import.meta.url), 'utf8'),
+    into = [...text.matchAll(/\bp\(\s*'(\w+)'|'(\w+)' : i|: '(scooter)'|(?:shaded)\('(\w+)'/g)].map((m) =>
+      m.slice(1).find(Boolean),
+    );
+  assert(into.length > 30, 'the sets are written otherwise now');
+  for (const k of into) assert(WEIGHTS[k] && MODELS[k], 'a set comes apart into ' + k);
+}
 export function make(name, at = [0, 0, 0], yaw = 0) {
   const [kg, , more] = WEIGHTS[name],
     { lo, hi } = of(name),

@@ -6,7 +6,7 @@ import * as solid from '../play/solid.js';
 import { O } from '../land/frame.js';
 const W = 24, // numbers a person, as in people.js
   REACH = 120, // metres round the eye in which rounds are looked at
-  NEAR = 25, // nobody jumps to another round before one's eyes, once they have one
+  NEAR = 25, // nobody jumps to another round before one's eyes (`sees`) nor this near, once they have one
   TURN = 0.28,
   OFF = [0, 0.5, -0.5, 1, -1, 1.7, -1.7, 2.4, -2.4],
   { hypot, PI, max, min, abs, floor } = Math,
@@ -183,7 +183,7 @@ const there = (x, z) => {
 };
 /** Every picture: looks at some more rounds, for `ms` at most. store: as in people.js; place(a, i): where somebody is now. True when anybody
  *  has another round than before. */
-export function tidy(store, eye, dt, epoch, place, hour = 12, ms = 0.6) {
+export function tidy(store, eye, dt, epoch, place, hour = 12, ms = 0.6, sees = null) {
   wait -= dt;
   if (!todo.length) {
     if (wait > 0) return false;
@@ -233,7 +233,7 @@ export function tidy(store, eye, dt, epoch, place, hour = 12, ms = 0.6) {
     if (!there(x0, z0) || !there(x1, z1) || !there((x0 + x1) / 2, (z0 + z1) / 2)) continue;
     if (s.seen[j] >= 0) {
       const p = place(a, i);
-      if (hypot(p[0] - eye.x, p[2] - eye.z) < NEAR) continue;
+      if (hypot(p[0] - eye.x, p[2] - eye.z) < NEAR || sees?.(p)) continue;
     }
     let first = was;
     if (!first) {

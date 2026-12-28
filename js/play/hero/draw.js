@@ -62,6 +62,7 @@ export function painting(url) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = 8;
     t.ready = again(() => new THREE.ImageLoader().loadAsync(url)).then((i) => ((t.image = i), (t.needsUpdate = true)));
+    t.ready.catch(() => paintings.delete(url)); // whoever asks later gets a new try
     paintings.set(url, t);
   }
   return paintings.get(url);
@@ -84,6 +85,7 @@ function reader(url) {
 }
 const FLAT = new THREE.DataTexture(new Uint8Array([128, 128, 64, 255]), 1, 1); // stands in for a relief: no folds, a little shine
 FLAT.needsUpdate = true;
+const NONE = [0, 0, 0];
 /** One person on the screen. A: from make(); paint: see wardrobe.js */
 export class Figure {
   constructor(first = false) {
@@ -225,7 +227,7 @@ export class Figure {
     this.painted?.[2].uSuit.value.set(0, 0, 0, 0);
   }
   /** the materials for a whole figure out of a file; whole: see body() in figures.js */
-  figure({ pictures, tones = [], hair, skin, eyes, iris, face, lid, shoe, socks, suit } = {}) {
+  figure({ pictures, tones = [], hair, skin, eyes, iris, face, lid, shoe, socks, suit, brows = 0.02 } = {}) {
     if (!this.painted) {
       const u = {
         ...this.u,
@@ -255,6 +257,7 @@ export class Figure {
         uIris: v(new V4(0, 0, 1, 0)),
         uTone: v(new V3()),
         uLook: v(new V3()),
+        uSay: v(new V3()),
         uNeck: v(new V3()), // where it is closed without the head
         uSuit: v(new V4()), // swimming clothes, see swim()
         uRash: v(new V3()),
@@ -276,7 +279,7 @@ export class Figure {
     if (hair) u.uHair.value.set(...hair, 1);
     if (skin) u.uSkin.value.set(...skin, 1);
     if (eyes) {
-      (u.uEyes.value.fromArray(eyes), u.uLid.value.set(...lid), u.uShoe.value.set(...shoe, 0));
+      (u.uEyes.value.set(eyes[0], eyes[1], brows, 0), u.uLid.value.set(...lid), u.uShoe.value.set(...shoe, 0));
       (u.uOpen.value.fromArray(iris.open), u.uRim.value.set(...iris.rim, eyes[5]), u.uIris.value.set(...iris.at, 0), u.uTone.value.fromArray(iris.tone)); // prettier-ignore
       this.ball = iris.ball;
       const none = [0, 0, 0, 0],
@@ -305,11 +308,13 @@ export class Figure {
     if (socks) u.uSocks.value.set(...socks, u.uSocks.value.w);
     return this.painted;
   }
-  /** of a whole figure: how far the eyes are shut, where they look (radians to the left, down), and whether the shoes are off: feet, or socks painted over them */
-  paint(shut, [yaw, pitch], unshod) {
+  /** of a whole figure: how far the eyes are shut, where they look (radians to the left, down), whether the shoes are off: feet, or socks
+   *  painted over them, and what the face says, see SAYS in shade-whole.js */
+  paint(shut, [yaw, pitch], unshod, say = NONE) {
     if (!this.painted) return;
     const [, , u] = this.painted;
     u.uLook.value.set((this.ball ?? 0) * Math.sin(yaw), -(this.ball ?? 0) * Math.sin(pitch), shut);
+    u.uSay.value.fromArray(say);
     // folds and pores come once the city has got what it needs, at the latest after some seconds: the first step does not wait for them
     if (u.tRelief.value === FLAT && !this.asked && ++this.worn > (E.idle() ? 60 : 600)) {
       const { relief } = this,
