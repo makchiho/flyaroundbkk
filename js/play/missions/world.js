@@ -164,6 +164,8 @@ export const W = {
     if (goal?.point) point(goal, [goal.E, goal.N]);
     if (goal?.kind === 'roof' && !goal.floor && (goal.point || above(goal) === undefined) && Date.now() - began < 25e3)
       return false;
+    // nor does the curtain rise at the gate, before one has been put out on the bridge
+    if (pin && play.mode === 'foot' && Date.now() - began < 25e3) return false;
     // and until it bears
     if (goal?.floor && high(goal.E, goal.N, goal.y) < goal.y - 0.3 && Date.now() - began < 25e3) return false;
     // work comes in waves with nothing to do in between: it has to be quiet for a while
@@ -356,8 +358,15 @@ function move(to, o = {}) {
   if ((far > 2500 || travels()) && play.jump) {
     const mine = (under = Date.now()),
       there = () => under === mine && (under = 0);
+    // a boat is not looked a street for
     Promise.resolve(
-      play.jump(p.E, p.N, { mode: id ? 'drive' : 'foot', yaw, ride: id, look: how.look, found: !id && p.kind === 'field' }),
+      play.jump(p.E, p.N, {
+        mode: id ? 'drive' : 'foot',
+        yaw,
+        ride: id,
+        look: how.look,
+        found: p.kind === 'water' || (!id && p.kind === 'field'),
+      }),
     ).then(there, there);
   } else play.enter(id ? 'drive' : 'foot', how);
   [me.E, me.N] = [p.E, p.N];
@@ -1435,8 +1444,15 @@ export function read(dt) {
     if (pin.of.floor) pin.y = pin.of.y;
     const [x, z] = toScene(pin.E, pin.N);
     // from the map one is on foot only a moment later; and in a scene nobody walks off, so that it waits for slow ground longer
-    if ((pin.t += dt) > (play.mode === 'foot' ? (W.stage ? 120 : 25) : play.mode === 'map' ? 60 : 6)) pin = null;
+    // in the dark, before its place stands, the time does not count: or one is left at the gate of a bridge that one was in the middle of
+    if (
+      (pin.t += calm.dark && pin.of.point ? 0 : dt) > (play.mode === 'foot' ? (W.stage ? 120 : 25) : play.mode === 'map' ? 60 : 6)
+    )
+      pin = null;
     else if (play.mode !== 'foot');
+    else if (calm.dark && !pin.out && pin.of.deck !== undefined && !solid.ready(x, z))
+      // the floor out there is only known to whoever is near: across to it, on to that height
+      ((pin.out = true), play.enter('foot', { x, z, yaw: pin.yaw, stood: pin.of.deck, sudden: true, again: true }));
     else if (
       solid.ready(x, z) &&
       !((pin.of.point || pin.of.deck !== undefined) && pin.t < 20) &&

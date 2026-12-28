@@ -430,7 +430,7 @@ class Person {
     if (this.A?.whole) this.A.whole.take(frame, f.bones);
     else f.bones.set(frame.m);
     f.helmet(this.helmet);
-    this.change(dt, S);
+    this.change(dt, S, M.elements);
     f.swim(this.bathes);
     f.paint(mover.closed ?? 0, mover.gaze.eye, this.unshod || this.bathes, mover.says);
     // where there are corals to look at: put on with the head under water, and kept on until one is out
@@ -458,8 +458,12 @@ class Person {
     }
   }
   /** whoever swims in the sea wears swimming clothes, and has changed again twenty seconds after coming out; a river takes one as one is */
-  change(dt, S) {
-    const wet = S.mode === 'swim' || S.mode === 'dive';
+  change(dt, S, e) {
+    const wet = S.mode === 'swim' || S.mode === 'dive',
+      at = this.stood;
+    // set down on dry ground, not climbed out: under a pier that had not come yet nobody has bathed
+    this.put = !!at && Math.hypot(e[12] - at[0], e[13] - at[1], e[14] - at[2]) > 1.5 + 30 * dt;
+    this.stood = [e[12], e[13], e[14]];
     if (wet && this.sea) {
       this.dry = 0;
       if (!this.bathes) {
@@ -468,7 +472,7 @@ class Person {
         const made = this.figure.sew();
         if (made && (S.mode === 'dive' || this.duck > 0.55)) this.bathes = true;
       } else if (this.duck) this.duck = this.duck > 1.1 ? 0 : this.duck + dt;
-    } else if (this.bathes && !wet && ((this.dry += dt) > 20 || this.unshod)) this.bathes = false;
+    } else if (this.bathes && !wet && ((this.dry += dt) > 20 || this.unshod || this.put)) this.bathes = false;
     if (!wet) this.duck = 0;
     this.mover.duck =
       S.mode === 'swim' && this.duck && this.figure.A?.whole ? Math.sin(Math.PI * Math.min(1, this.duck / 1.1)) : 0;

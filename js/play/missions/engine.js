@@ -95,6 +95,9 @@ export function sofar(steps, i, W) {
     o.hour = s.arrive ?? s.hour ?? sc.hour ?? o.hour;
     o.sky = s.sky ?? sc.sky ?? o.sky;
   }
+  // a scene out on the water that puts nobody anywhere is where the boat had come to
+  const own = steps[i]?.spec ?? steps[i]?.scene;
+  if (o.ride && own?.at && !own.you && W.at(own.at).kind === 'water') o.at = own.at;
   // out of the boat: ashore, that is where one goes next
   if (!o.ride && o.at && W.at(o.at).kind === 'water') {
     const next = steps.slice(i).map((s) => s.to ?? s.spec?.at ?? s.at); // prettier-ignore

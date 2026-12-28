@@ -10,7 +10,7 @@ import { CAST, GUESTS, who, whereabouts } from '../../js/play/missions/cast.js';
 import { CONDITIONS } from '../../js/play/missions/cond.js';
 import { RIDES } from '../../js/play/missions/rides.js';
 import { flatten, width } from '../../js/play/missions/steps.js';
-import { Run, bends } from '../../js/play/missions/engine.js';
+import { Run, bends, sofar } from '../../js/play/missions/engine.js';
 import ITEMS from '../../js/play/missions/items.js';
 import P from '../../js/play/missions/places.js';
 import POINTS from '../../js/play/missions/points.js';
@@ -307,6 +307,12 @@ for (const m of ALL) {
   if (got.join(' ') !== '10,0 10,0 10,6 0,6 - -') bad('bends', got.join(' '));
 }
 
+// ---- a page opened again in a scene out on the water: the boat lies there, not where it was got into ----
+{
+  const { steps } = flatten(mission['side/prachuap'].steps),
+    o = sofar(steps, steps.findIndex((s) => s.do === 'scene'), { at: (n) => ({ kind: P[n][2] }) }); // prettier-ignore
+  if (o.at !== 'squid-3' || o.ride !== 'speedboat') bad('side/prachuap', 'taken up again at', o.at, 'in', o.ride);
+}
 // ---- what a step wants the button for stands on the button itself, not the word for stories (WORDS in js/play/hud/index.js) ----
 if (!/id: 'story', say:/.test(readFileSync('js/play/missions/index.js', 'utf8'))) bad('the button', 'says "Story"');
 
