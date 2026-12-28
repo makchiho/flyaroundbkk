@@ -229,7 +229,7 @@ the whole country, 28 MB, only where a square of 80 km is lacking. A tile keeps 
 
 28 December, in the browser as a phone (`PLACE=ko-lipe node tools/dev/ground/worker-live.cjs URL 45`: the most there was from arriving on): 133 to 153 MB
 before, 93 to 102 after, three runs each. What did it, and what to keep in mind:
-- Two thirds of the peak was rubbish. js/land/unpack.js reads the packed files piece by piece and gives every piece back; bytes() of js/data.js cannot.
+- Two thirds of the peak was rubbish. bytes() of js/data.js reads the packed files piece by piece now and gives every piece back.
   Of the 48 tiles further out only the heights are unpacked (`files.tile(A, B, ['h'])`).
 - Large tables go by `scrap()` the moment they are given up: tiles in height.js, pictures and tables of houses through js/land/spent.js, which waits until
   every piece of work that was under way is done. Whoever keeps a tile over an `await` holds an empty one: ask `tile()` again.
