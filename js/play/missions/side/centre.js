@@ -481,7 +481,8 @@ export default [
         'paknam-red': [['ping', '(วิทยุ) แดงแล้ว ใจร้อน เหมือนเขาแหละ', '(radio) That’s the red one. Hot-tempered. Like him.']],
       } }), // prettier-ignore
       go('paknam-meet', { by: 'longtail', r: 26, goal: ['ไปตรงที่สองสีบรรจบกัน', 'Go to where the colours meet'], stop: true }),
-      say(
+      scene(
+        { at: 'paknam-meet', you: [0, 0, 0], hour: 9, quick: 7, music: 'river', shots: { 0: ['spot', [-7, -20, 9], [3, 26, 0], 50, 0.8], 1: ['spot', [-6, -70, 62], [-6, 90, 0], 48, 0.8], 2: ['spot', [0, 62, 48], [6, -130, 0], 50, 1.2] } }, // prettier-ignore
         ['ping', 'เห็นเส้นไหม มันไหลเคียงกันไปหลายร้อยเมตร ไม่ยอมผสม', 'See the line? They run side by side for ages and won’t mix.'],
         ['ping', 'แล้วพอถึงสะพาน ก็ลืมไปแล้วว่าใครเป็นใคร', 'And by the bridge they’ve forgotten which was which.'],
         ['ping', 'จากตรงนี้ไป เขาเรียกเจ้าพระยา ชื่อใหม่ของสองคน', 'From here on it’s the Chao Phraya. A new name for the two of them.'],
@@ -673,7 +674,7 @@ export default [
     about: ['รองเท้าเด็กคู่หนึ่ง ข้ามสะพานมอญมาแล้วไม่ได้ข้ามกลับ', 'A child’s shoes that crossed the Mon bridge and never went back.'],
     at: 'sangkhla-town',
     who: 'chan',
-    minutes: 4,
+    minutes: 2,
     items: ['kanchanaburi'],
     gives: { baht: 550, stamp: 'mon-bridge', outfit: 'thanaka' },
     steps: [
@@ -682,17 +683,19 @@ export default [
         'สังขละบุรี ลงรถแล้วเดิน สะพานไม้ยาวที่สุดในประเทศ',
         'Sangkhla Buri. On foot from here. The longest wooden bridge in the country.',
       ]),
-      go('sangkhla-bridge', { by: 'foot', r: 6, hour: 6.1, sky: 'haze', music: 'dawn', goal: ['เดินข้ามสะพานไม้', 'Walk across the wooden bridge'], talk: [
+      go('sangkhla-bridge', { by: 'foot', way: 'sangkhla-town', r: 5, hour: 6.8, sky: 'haze', music: 'dawn', goal: ['เดินข้ามสะพานไม้', 'Walk across the wooden bridge'], talk: [
         ['crowd', 'ทาแป้งไหมคะ ทานาคา เย็นดี', 'Some thanaka on your cheeks? It’s cooling.', { at: 0.4 }],
         ['tonkhao', '(วิทยุ) พี่ทาแล้วเหมือนตั๋วที่โดนปั๊ม', '(radio) You look like a stamped ticket.'],
       ] }), // prettier-ignore
-      meet('chan', 'sangkhla-mon', ['พบมิจันทร์ที่ฝั่งมอญ', 'Meet Mi Chan on the Mon side'], [
+      meet('chan', 'sangkhla-mon', ['เดินต่อไปหามิจันทร์', 'Walk on to Mi Chan'], [
         ['chan', 'ฝั่งโน้นพูดไทย ฝั่งนี้พูดมอญ กลางสะพานพูดอะไรก็ได้', 'They speak Thai over there, Mon over here. On the bridge, anything.'],
         ['chan', 'รองเท้าคู่นี้ของฉัน ตอนห้าขวบ แม่อุ้มข้ามมาตอนน้ำขึ้น', 'These were mine. I was five. My mother carried me over in the flood.', { act: 'take', mood: 'soft' }],
-        ['chan', 'เขาว่าหมู่บ้านเก่าอยู่ใต้น้ำ หน้าแล้งยังเห็นยอดโบสถ์', 'The old village is under the lake. In the dry season the roof comes up.'],
+        ['chan', 'เขาว่าหมู่บ้านเก่าอยู่ใต้น้ำ หน้าแล้งยังเห็นยอดโบสถ์', 'The old village is under the lake. In the dry season the roof comes up.', { act: 'point' }],
         ['chan', 'ลูกสาวฉันห้าขวบพอดี', 'My daughter’s just turned five.', { wait: 2.6 }],
         ['chan', '...คับไป เด็กสมัยนี้เท้าใหญ่', '...Too tight. Children have such big feet nowadays.'],
-      ]), // prettier-ignore
+      ], { way: 'sangkhla-bridge', scene: { at: 'sangkhla-mon', cast: { chan: [0.8, 1.5, 200], mimi: [1.25, 2.2, 250] }, you: [-0.4, 0.2, 20], hour: 7, quick: 8, music: 'dawn', shots: {
+        0: ['spot', [-1.1, -4.8, 2.1], [1.4, 24, 0.4], 50, 0.5], 1: ['spot', [-0.95, 1.0, 1.55], [0.85, 1.5, 1.42], 38, 0.2], 2: ['spot', [1.1, -1.6, 2], [-16, 26, -3], 50, 0.6], 3: ['spot', [-1.05, 0.9, 1.5], [1.05, 1.9, 1.15], 46, 0.2], 4: ['spot', [-1.25, 2, 1.15], [1.1, 1.9, 0.92], 48, 0.2],
+      } } }), // prettier-ignore
     ],
   }),
   side({

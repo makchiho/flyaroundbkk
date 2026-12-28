@@ -132,6 +132,15 @@ for (const name of pages) {
   else if (!(await p.locator('nav button', { hasText: 'Settings' }).first().isVisible())) await menu.tap({ timeout: 4000 }).catch(() => {}); // prettier-ignore
   await wait(1);
 }
+// in the air, with a place to fly to
+await p.goto(url, { waitUntil: 'commit' });
+await p.waitForSelector('#load.done', { state: 'attached' });
+await wait(4);
+await p.locator('#go [data-t=fly]').tap();
+await p.waitForFunction(() => document.querySelector('.h-task.on'), null, { polling: 400 });
+await wait(2);
+await look('air');
+if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.png', '-air.png') });
 await b.close();
 console.log(faults.size ? `thumbs: ${faults.size} of ${all} are wrong` : `thumbs ok, ${all} things to touch`);
 process.exit(faults.size ? 1 : 0);
