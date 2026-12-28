@@ -823,8 +823,21 @@ export const life = {
 const clockAt = new Float64Array(1);
 let turnOf = 0,
   held = null;
-/** the time of this frame, for who moves before the picture does; anew: a frame begins, where nothing is drawn (tests) */
-export const hold = (anew) => (held = (anew ? null : held) ?? transit.time());
+// The clock is asked whenever its turn comes in a picture, some thousandths of a second sooner or later, and at 80 km/h that is a shake of centimetres
+// from picture to picture. So the time goes on by the length of the picture, and is led gently back to the clock.
+let before = 0;
+export function even(real, dt) {
+  const next = before + dt,
+    off = real - next;
+  return (before = dt > 0 && Math.abs(off) < 0.12 ? next + off * 0.04 : real);
+}
+/** the time of this frame, for who moves before the picture does (and says how long it is); anew: a frame begins, where nothing is drawn (tests) */
+export function hold(anew, dt = 0) {
+  if (held !== null && !anew) return held;
+  const real = transit.time();
+  if (!anew && !dt && Math.abs(real - before) < 0.15) return before; // asked between two pictures
+  return (held = even(real, dt));
+}
 // One part that fails must not stop the trains, buses and boats of the whole country with it: it is told once, and left out when it goes on failing
 const faults = new Map(); // part -> how often
 function safely(f, ...a) {
@@ -841,7 +854,7 @@ let lap = null; // f(name) after each part of a frame, for tools/dev/transit/pac
 export const timed = (f) => (lap = f);
 export function update(dt, eye) {
   if (!transit.ready) return;
-  const t = (clockAt[0] = held ?? transit.time()),
+  const t = (clockAt[0] = hold(false, dt)),
     E0 = eye.x + O.x,
     N0 = -(eye.z + O.z);
   lap?.('');

@@ -85,9 +85,10 @@ export function leave(o) {
     };
   if (s.y === undefined) s.y = S.water ? (solid.wet(s.x, s.z) ?? 0) : solid.ground(s.x, s.z, (play.me.y ?? 0) + 1).y;
   stands.push(s);
-  // the oldest one far away goes
+  // the oldest one far away goes, but never one of the last three that the player drove
   if (stands.length > MOST) {
-    const i = stands.findIndex((q) => q !== s && hypot(q.x - play.me.x, q.z - play.me.z) > 250);
+    const mine = stands.filter((q) => q.drove).sort((a, b) => b.drove - a.drove).slice(0, 3), // prettier-ignore
+      i = stands.findIndex((q) => q !== s && !q.driven && !mine.includes(q) && hypot(q.x - play.me.x, q.z - play.me.z) > 400);
     if (i >= 0) stands.splice(i, 1);
   }
   return s;
@@ -251,7 +252,7 @@ export function take(ride) {
     });
   } else {
     const h = (v.h + v.rh) / 2;
-    s = leave({ id, x: (v.x + v.rx) / 2, z: -(v.y + v.ry) / 2, y: h + 0.04, a: v.an, pitch: Math.atan((v.h - v.rh) / v.wb), look: lookOf(v) }); // prettier-ignore
+    s = leave({ id, k: id ? undefined : modelIn(v), x: (v.x + v.rx) / 2, z: -(v.y + v.ry) / 2, y: h + 0.04, a: v.an, pitch: Math.atan((v.h - v.rh) / v.wb), look: lookOf(v) }); // prettier-ignore
     s.car = v; // it can go on as if nothing had happened
     s.lights = true;
     Tr.sim.leave(v);
@@ -293,7 +294,26 @@ function out(s) {
   const [dx, dz] = spot(...S.door),
     front = spot(S.size[0] / 2 + 0.7, S.door[1] * 0.8),
     across = spot(S.size[0] / 2 + 0.7, -S.door[1] * 0.8);
-  folk.push({ s, seed, who: P.outfitOf(seed, 'walk'), idle: P.outfitOf(seed, 'stand'), x: dx, z: dz, y: s.y, a: s.a, v: 0, step: seed, path: S.two ? [[kx, kz]] : [front, across, [kx, kz]], wait: S.two ? 0.5 : 1 }); // prettier-ignore
+  folk.push({ s, seed, who: P.outfitOf(seed, 'walk'), idle: P.outfitOf(seed, 'stand'), x: dx, z: dz, y: s.y, a: s.a, v: 0, step: seed, path: S.two ? [[kx, kz]] : [front, across, [kx, kz]], wait: S.two ? 0.5 : 1, hurt: S.two && s.vx * s.vx + s.vz * s.vz > 4 ? { p: null, t: 0, down: false } : null }); // prettier-ignore
+}
+// Whoever was on a motorbike that is run into goes down with it: for so long one of the people in the street (js/th/folk), who can fall
+function thrown(f, dt) {
+  const h = f.hurt,
+    all = play.folk;
+  if (!h.p) {
+    if (!all?.put) return void (f.hurt = null);
+    const [E, N] = toCountry(f.x, f.z);
+    h.p = all.put({ id: 'rider ' + f.seed, E, N, y: f.y, yaw: PI / 2 - f.a, row: f.who });
+    h.push = [f.s.vx * 0.85, f.s.vz * 0.85];
+  }
+  const p = h.p.person;
+  h.t += dt;
+  if (p && !h.down) h.down = !!all.knock(p, h.push);
+  // up again, or it never came to that
+  if (h.down ? p?.fall && h.t < 14 : h.t < 0.4) return;
+  if (h.down && p) ((f.x = p.x), (f.y = p.y), (f.z = p.z), (f.a = PI / 2 - p.yaw));
+  h.p.remove();
+  f.hurt = null;
 }
 function people(dt) {
   const P = crowd;
@@ -301,9 +321,11 @@ function people(dt) {
     const f = folk[i],
       far = hypot(f.x - play.me.x, f.z - play.me.z);
     if (far > 160) {
+      f.hurt?.p?.remove();
       folk.splice(i, 1);
       continue;
     }
+    if (f.hurt && (thrown(f, dt), f.hurt)) continue;
     if ((f.wait -= dt) > 0) f.v = 0;
     else if (f.path.length) {
       const [tx, tz] = f.path[0],
@@ -735,7 +757,10 @@ function draw(show, eye, dt) {
     if (play.mode !== 'map') moor(dt);
   }
   for (const s of stands) {
-    if (s.driven) continue;
+    if (s.driven) {
+      s.drove = performance.now(); // see leave()
+      continue;
+    }
     const d = (s.x - eye.x) ** 2 + (s.z - eye.z) ** 2;
     if (d > 480 ** 2) continue;
     const { colour, variant, tone, seed } = s.look;

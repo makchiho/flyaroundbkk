@@ -138,6 +138,8 @@ export function panels({ me, S, ctx, hud }) {
   let spots = null; // the famous places: [id, E, N]
   let asked = 0; // of several journeys asked for at once the last one counts, not the one whose street is found last
   async function jump(E1, N1, how = {}) {
+    // without a connection there would be nothing there
+    if (navigator.onLine === false && Math.hypot(E1 - me.E, N1 - me.N) > 400) return S.line(t('offline_go'), 6);
     [E1, N1, how] = better(E1, N1, how);
     const mode = how.mode || 'foot',
       roam = how.roam ?? how.yaw === undefined,
@@ -285,6 +287,8 @@ export function panels({ me, S, ctx, hud }) {
     },
     true,
   );
+  /** Start on a gamepad in the air (js/ui.js): true if there is a menu to open. A moment later, or the same press would shut it again */
+  play.menu = () => air() && (setTimeout(showMenu), true);
   const leave = page('map').onclick;
   page('map').onclick = (e) => {
     if (!air()) return leave?.(e);
@@ -421,6 +425,8 @@ export function panels({ me, S, ctx, hud }) {
       anywhere: () => (([me.E, me.N] = from()), showMap(null, { whole: true })),
       drive: away('drive'),
       fly: () => page('fly')?.click(),
+      friends: () => play.online ?? (ctx.mods?.missions?.init ? null : undefined), // (the stories are set up after the company)
+      together: () => showMenu('together'),
       async go_on() {
         const [E1, N1, yaw, mode, ride] = kept.last,
           w = await desk.where(E1, N1).catch(() => null);

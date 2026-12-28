@@ -90,7 +90,7 @@ ${
   return P;
 }
 `
-}${LANE_GLSL}bool here() { return iC.z > 3.5 || h1(iC.x * 1931.) < uCrowd * (1. - .45 * uRain * step(iC.z, .5)); }
+}${LANE_GLSL}bool here() { return true; }
 
 // ---- the pose, for a body of 1.70 m facing +x ----
 vec3 pel;              // where the hips have moved to
@@ -391,7 +391,7 @@ void shape(inout vec3 p, inout vec3 n, float limb, vec3 w, bool cloth, out float
       gBust = gFem * (.55 + .6 * h1(iC.x * 47.)) * (1. - gChild);
     }
   }
-  if (limb < .5) p = mix(p, vec3(-.012, 1.475, 0.) + (p - vec3(-.012, 1.475, 0.)) * (.98 + .27 * gChild - .025 * gFem), w.x);
+  if (limb < .5) p = mix(p, vec3(-.012, 1.475, 0.) + (p - vec3(-.012, 1.475, 0.)) * (.98 + .42 * sqrt(gChild) - .025 * gFem), w.x);
   n = normalize(n);
 }
 `;
@@ -473,7 +473,7 @@ void main() {
   bool hat = bits(iD.x, 32768., 8.) < 6.5;
   // hair is pressed flat under a hat
   if (si == 1 && hat && p.y > 1.60) { float t = smoothstep(1.60, 1.66, p.y); p.xz = mix(p.xz, vec2(-.008, 0.) + (p.xz + vec2(.008, 0.)) * .90, t); p.y = min(p.y, 1.695); }
-  if (si == 0 && bits(iD.x, 16., 16.) > 12.5) p.z = clamp(p.z, -.074, .074);  // ears under a scarf
+  if (si == 0 && bits(iD.x, 16., 16.) > 12.5) p.z = sign(p.z) * min(abs(p.z), mix(.074, .054 + .15 * max(abs(p.z) - .054, 0.), smoothstep(1.51, 1.55, p.y) * smoothstep(1.64, 1.60, p.y)));  // ears and cheeks under a scarf
   vL = p;
   float broad, crease = 0., ws = smoothstep(.97, 1.30, p.y);
   if (si == 14 && lefty) side = -1.;

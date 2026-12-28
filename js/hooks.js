@@ -113,15 +113,17 @@ export const from = (name, f) => {
 /** The place whose work is being done or queued just now */
 export const owned = () => owner;
 // While a scene of the story is on nothing is built: what still waits is put aside as the curtain rises and comes back in its old order when it is
-// over. What the scene itself asks for meanwhile is done, unless the same place has older work lying there. dark: nobody sees anything just now, and
-// building gets most of every picture. on: since when, or 0. Not for longer than `most`: a scene that hangs must not leave a city unbuilt
-export const calm = { on: 0, dark: false, most: 90000, aside: [] };
+// over. Work of a place that is asked for meanwhile waits too, until it is dark; what belongs to no place, such as clothes, is done.
+// dark: nobody sees anything just now, and building gets most of every picture. on: since when, or 0. Not for longer than `most`: a scene that hangs
+// must not leave a city unbuilt
+export const calm = { on: 0, dark: false, most: 90000, aside: [], over: -1e9 }; // over: when the last one ended
 export function buildLater(on) {
   if (on && !calm.on) {
     calm.on = performance.now();
     calm.aside = jobs.splice(0);
   } else if (!on && calm.on) {
     calm.on = 0;
+    calm.over = performance.now();
     jobs.unshift(...calm.aside.splice(0));
   }
 }
@@ -143,7 +145,8 @@ export const beyond = (of) => apart.reach < Infinity && !of.endsWith('~') && awa
 let handing = null; // what wait() said when the jobs were last looked at
 const rests = (of) =>
   of &&
-  (calm.aside.some((j) => j.of === of) ||
+  ((calm.on && !calm.dark) ||
+    calm.aside.some((j) => j.of === of) ||
     apart.after?.has(of) ||
     (!home() && !of.startsWith('th:')) ||
     (apart.reach < Infinity && !of.endsWith('~') && !(apart.first?.(of) ?? !beyond(of))) ||

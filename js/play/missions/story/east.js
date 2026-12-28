@@ -223,6 +223,7 @@ export default [
     steps: [
       {
         hour: 10.2,
+        sky: 'clear', // whatever the story before left up there
         quick: 0,
         ...say(
           [
@@ -328,6 +329,7 @@ export default [
           cast: { thien: [-0.55, 0.95, -90, 'sit'], thientia: [-2.5, 0.8, 90, 'sit'] },
           you: [0.5, -0.3, -50],
           hour: 12.1,
+          sky: 'clear',
           shots: {
             0: ['spot', [-2.1, -4.6, 1.75], [0.3, 6, 2.3], 50, 0.4],
             1: ['close', 'thientia'],
@@ -399,7 +401,7 @@ export default [
         goal: ['ลำที่สอง', 'The second boat'],
         talk: [
           [
-            ['crowd', '(ตะโกนข้ามคลื่น) ฝั่งอยู่ทางไหน!', '(shouting across the waves) Which way is the shore?', { at: 0.03 }],
+            ['squidman', '(ตะโกนข้ามคลื่น) ฝั่งอยู่ทางไหน!', '(shouting across the waves) Which way is the shore?', { at: 0.03 }],
             ['miu', 'ตามหลังมา! ...หนึ่ง', 'Behind me! ...One.'],
           ],
           [
@@ -445,7 +447,7 @@ export default [
           [['miu', 'สามลำตามมาแล้ว อีกสี่ลำอยู่หน้าแหลม', 'Three behind us. The other four are off the cape.', { at: 0.05 }]],
           [
             [
-              'crowd',
+              'squidman',
               '(วิทยุทะเล) ...เรียกฝั่ง เรียกฝั่ง มองไม่เห็นไฟ',
               '(marine radio) ...Calling shore. Calling shore. We see no light.',
               { at: 0.45 },

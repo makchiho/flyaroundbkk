@@ -93,6 +93,8 @@ export function together(box, api) {
         kept.told.together = 1;
         keep();
         if (!alone) O.meet();
+        // straight from the link: the first page says who is there and leads to them
+        if (!alone && O.room && (play.mode === 'fly' || play.mode === 'map')) return api.close();
         else {
           if (O.invited) O.leaveRoom();
           O.setAlone(true);
@@ -122,7 +124,8 @@ export function together(box, api) {
     if (O.on) return t('people_out', { n: Math.max(0, (O.many ?? O.near.length + 1) - 1) });
     return O.state === 'alone' ? t('on_joining') : STATES.has(O.state) ? t('on_' + O.state) : t('not_there');
   };
-  let timer = 0;
+  let timer = 0,
+    many = 0;
   const draw = () => {
     const lead = text(stand(), 'lead'),
       name = el(
@@ -141,7 +144,12 @@ export function together(box, api) {
     );
     // it changes while one reads; the rest stays as it is, somebody may be typing a code
     clearInterval(timer);
-    timer = setInterval(() => (lead.isConnected ? lead.textContent !== stand() && (lead.textContent = stand()) : clearInterval(timer)), 700); // prettier-ignore
+    many = O.near.length;
+    timer = setInterval(() => {
+      if (!lead.isConnected) return clearInterval(timer);
+      if (many !== O.near.length && !box.contains(document.activeElement)) return draw(); // somebody has come or gone
+      if (lead.textContent !== stand()) lead.textContent = stand();
+    }, 700);
   };
   if (O.invited || (!O.met && !kept.told.together)) first();
   else draw();
@@ -203,9 +211,24 @@ export function stories(box, api) {
     L = play.missions
       .list()
       .map((m, i) => ({ ...m, i }))
-      .sort((a, b) => !!a.done - !!b.done || !!a.locked - !!b.locked || a.i - b.i);
+      .sort((a, b) => !!a.done - !!b.done || !!a.locked - !!b.locked || a.i - b.i),
+    // the one that is being played: what is to be done in it, and the way out. It is kept, and goes on from there
+    run = play.story?.run,
+    left = play.story?.book?.s.at?.id;
+  if (run && !run.over && !run.guest) {
+    // (the stories write Thai first)
+    const say = (w) => own(Array.isArray(w) ? { th: w[0], en: w[1] } : w);
+    box.append(
+      el('div', { className: 'at-hand' }, el('b', { textContent: say(run.mission.name) }), el('p', { textContent: say(run.ui.goal) }), word(t('leave_story'), () => (api.close(), play.story.quit()))), // prettier-ignore
+    );
+  }
   for (const m of L) {
-    const b = word(t(m.done ? 'again_story' : 'begin'), () => (api.close(), m.start()), m.done ? 'word' : 'main');
+    if (run && !run.over && m.id === run.mission.id) continue;
+    const b = word(
+      t(m.done ? 'again_story' : m.id === left ? 'go_on_talk' : 'begin'),
+      () => (api.close(), m.start()),
+      m.done ? 'word' : 'main',
+    );
     b.disabled = !!m.locked;
     const words = el('div', {}, el('b', { textContent: own(m.name) }), el('p', { textContent: own(m.locked || m.line) }));
     words.append(el('small', { textContent: [own(m.part), m.far != null ? metres(m.far) : ''].filter(Boolean).join(', ') }));

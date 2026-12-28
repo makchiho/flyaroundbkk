@@ -29,8 +29,11 @@ import { body, does, sits } from './bodies.js';
 import { Stage, spokenTo } from './stage.js';
 import { mouthTime, readTime } from './steps.js';
 import { eye } from '../../th/fire-boat/state.js';
+import { fetched } from '../../th/salt-pans/state.js';
 import { CLOTH, told as borrowed } from '../../th/nang-talung/play.js';
 import { among } from '../lanes.js';
+import { tread } from '../../th/pads.js';
+for (const [E1, N1, kind] of Object.values(P)) if (!/^(water|road|air|roof)$/.test(kind)) tread(E1, N1);
 const { hypot, sin, cos, atan2, max, min, PI, exp, abs } = Math,
   RAD = PI / 180,
   turn = (a) => a - 2 * PI * Math.round(a / (2 * PI)),
@@ -104,6 +107,11 @@ export const W = {
     things.load(what, r.matrix, harm);
     hauled = 3;
   },
+  // what has been fetched is no longer where it was
+  fetched(ids) {
+    fetched.until = Date.now() + 600e3;
+    fetched.heaps = new Set(ids.map((id) => +id.at(-1)));
+  },
   cue(name, where) {
     if (name === 'fireboat') eye.until = Date.now() + 240e3; // the last lamp of the naga burns
     mods.sound?.cue?.(name, where);
@@ -130,7 +138,9 @@ export const W = {
     const e = m.E - me.E,
       n = m.N - me.N,
       yaw = atan2(e, n);
-    if (play.mode === 'foot' && hypot(e, n) > 4 && cos(yaw - view.yaw) < 0.8) ((me.yaw = yaw), cut(yaw));
+    if (play.mode !== 'foot' || hypot(e, n) < 4) return;
+    walk.body.yaw = play.me.yaw = me.yaw = yaw; // (the other two are copies of the body's)
+    if (cos(yaw - view.yaw) < 0.8) cut(yaw);
   },
   sees(p) {
     const [x, z] = toScene(p.E, p.N),
@@ -190,10 +200,16 @@ function there() {
   if (travels()) return false;
   // up on a terrace one waits until the terrace is there
   if (goal?.point) point(goal, [goal.E, goal.N]);
+  if (pin && (goal?.point || hypot(pin.E - me.E, pin.N - me.N) > 60) && Date.now() - began < 25e3) return false;
   if (goal?.kind === 'roof' && !goal.floor && (goal.point || above(goal) === undefined) && Date.now() - began < 25e3)
     return false;
   // and until it bears
   if (goal?.floor && high(goal.E, goal.N, goal.y) < goal.y - 0.3 && Date.now() - began < 25e3) return false;
+  // nor before it is known how high the deck lies on which everybody will stand
+  if (goal?.deck !== undefined && hypot(goal.E - me.E, goal.N - me.N) < 90 && Date.now() - began < 8e3) {
+    deck(goal);
+    if (goal.deck !== undefined) return false;
+  }
   // work comes in waves with nothing to do in between: it has to be quiet for a while
   quiet =
     (all() || Date.now() - began > 6e3) && solid.ready(x, z, 30) && !waiting({ x, z }, 60) && stands(x, z) && !modelled(x, z)
@@ -412,9 +428,12 @@ function actor(id, place, o = {}) {
   a.on = p.point || p.deck !== undefined ? p : null; // the floor it stands on is not known yet
   a.kind = p.kind ?? o.kind;
   if (was) {
+    // who drove along gets out here, or they would be drawn in the parked car for the whole of the scene
+    if (a.api?.person?.inside) Object.assign(a.api.person, { inside: null, ridden: false });
+    a.inside = false;
     a.api?.move(a.E, a.N, a.y, a.yaw);
     a.api?.act(does(a.pose));
-    if (a.api?.person) ((a.api.person.seat = a.sits), (a.api.person.mud = a.pose === 'mud' ? 0.85 : 0));
+    a.api?.be?.({ sit: a.sits || undefined, mud: a.pose === 'mud' ? 0.85 : 0 }); // they may be far off still: it is kept until they come
   } else {
     actors.set(id, a);
     if (LOOSE[movers.get(id)?.kind]) mover(id, null); // it has stopped running away
@@ -422,11 +441,19 @@ function actor(id, place, o = {}) {
     if (C && !C.animal && folk) {
       const b = body(id, C.look);
       a.tall = b.tall;
-      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits || undefined, mute: !o.own, mud: a.pose === 'mud' ? 0.85 : 0, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
+      a.api = folk.put({ id: 'story/' + id, E: a.E, N: a.N, y: a.y, yaw: a.yaw, row: b.row, seed: b.seed, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(a.pose), sit: a.sits || undefined, mute: !o.own, mud: a.pose === 'mud' ? 0.85 : 0, lines: (C.hum ?? []).map(([th, en]) => ({ th, en })) }); // prettier-ignore
     } else if (C?.animal) ((a.tall = 0.5), (a.yaw = o.yaw ?? a.yaw), (a.api = furry(a, C)));
   }
   return a;
 }
+/** somebody who waits turns to the player who comes up to them */
+W.turns = (id) => {
+  const a = actors.get(id),
+    p = a?.api?.person;
+  if (!p || a.sits || a.with || a.turns !== undefined) return;
+  const yaw = atan2(me.E - a.E, me.N - a.N);
+  if (abs(turn(yaw - p.yaw)) > 0.5) a.turns = yaw;
+};
 /** the people of a mission are sewn before one meets them */
 W.people = (steps) => {
   const ids = new Set(),
@@ -435,7 +462,7 @@ W.people = (steps) => {
       if (v && typeof v === 'object') for (const k in v) (Array.isArray(v) || look(k), look(v[k]));
     };
   look(steps);
-  folk?.expect?.([...ids].filter((id) => !actors.has(id)).slice(0, 9).map((id) => { const b = body(id, cast(id).look); return { id: 'story/' + id, row: b.row, role: b.role }; })); // prettier-ignore
+  folk?.expect?.([...ids].filter((id) => !actors.has(id)).slice(0, 9).map((id) => { const b = body(id, cast(id).look); return { id: 'story/' + id, row: b.row, seed: b.seed, role: b.role }; })); // prettier-ignore
 };
 /** the animals of a mission get their bodies as it begins, not when they are first looked at */
 W.beasts = (steps) => {
@@ -574,7 +601,7 @@ function walkers(dt) {
     if (her && wades(q_.E + e, q_.N + n)) continue; // he stays on the bank
     if (d > 25) ((a.E = q_.E + e), (a.N = q_.N + n), a.api.move(a.E, a.N, null, q_.yaw));
     else if (d > 1.6) {
-      const v = min(max(1.2, (her ? 1.7 : me.v) * 1.05), 5, d * 1.6);
+      const v = min(max(1.2, (her ? 1.7 : me.v) * 1.05), 6.9, d * 1.6); // whoever runs is not left alone: 6.4 m/s
       a.E += ((q_.E + e - a.E) / d) * v * dt;
       a.N += ((q_.N + n - a.N) / d) * v * dt;
       if ((a.due = (a.due ?? 0) - dt) < 0) ((a.due = 0.25), a.api.walk([[a.E, a.N], [q_.E + e, q_.N + n]], v)); // prettier-ignore
@@ -799,7 +826,7 @@ function mover(key, o) {
   }
   // the one that took it is the one that runs
   if (LOOSE[o.kind] && actors.has(key)) actor(key, null);
-  if (!m && LOOSE[o.kind]) return void movers.set(key, { kind: o.kind, stand: null, loose: LOOSE[o.kind], away: () => (things.wear(o.kind, null), things.wear('glasses', null), m_(key).bath ? bathers.push(m_(key).g) : off(m_(key))) }); // prettier-ignore
+  if (!m && LOOSE[o.kind]) return void movers.set(key, { kind: o.kind, stand: null, loose: LOOSE[o.kind], away: () => (things.wear(o.kind, null), things.wear('glasses', null), stays(m_(key)) || off(m_(key))) }); // prettier-ignore
   if (!m) movers.set(key, { id: RIDES[o.kind].ids.map((i) => (i === 'flytuk' ? 'tuktuk' : i)).find((i) => SPECS[i]), kind: o.kind, who: o.who, n: o.n, stand: null }); // prettier-ignore
 }
 function pose(key, e, n, yaw, v) {
@@ -820,7 +847,16 @@ function pose(key, e, n, yaw, v) {
   helm(m, key);
 }
 // the elephant one walks beside: her own pace and her own feet, the bell at her throat; at the end of the way she goes on into the water and bathes
-const bathers = []; // still in the water when the story is over, until nobody is near
+const bathers = []; // still there when the story is over or given up, in the water or grazing, until nobody is near
+function stays(m) {
+  if (m?.kind !== 'elephant' || !m.g) return false;
+  if (!m.bath) {
+    m.g.gone();
+    m.g = play.animals.put({ kind: 'elephant', id: 'story/elephant', scale: 0.98, seed: 5212, E: m.at_.E, N: m.at_.N, y: m.y, yaw: PI / 2 - m.at_.yaw, pose: 'eat' }); // prettier-ignore
+    m.g.gone = m.g.remove;
+  }
+  return bathers.push(m.g);
+}
 function amble(dt) {
   for (let i = bathers.length - 1; i >= 0; i--)
     if (hypot(bathers[i].E - me.E, bathers[i].N - me.N) > 300) bathers.splice(i, 1)[0].gone();
@@ -973,7 +1009,7 @@ function helm(m, key) {
     y = s.y + hy - 0.262 * b.tall,
     [E, N] = toCountry(x, z),
     yaw = PI / 2 - s.a;
-  m.api ??= folk.put({ id: 'story at the wheel ' + key, E, N, y, yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: 'steer', sit: 0.36, mute: true }); // prettier-ignore
+  m.api ??= folk.put({ id: 'story at the wheel ' + key, E, N, y, yaw, row: b.row, seed: b.seed, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: 'steer', sit: 0.36, mute: true }); // prettier-ignore
   m.api.goes?.(E, N, y, yaw);
   const p = m.api.person;
   if (p) Object.assign(p, { ridden: true, x, y, z, yaw, home: yaw, place: [x, y, z], act: null, base: 'steer' });
@@ -1012,7 +1048,7 @@ export function onDeck(D, i) {
       C = cast(id);
     if (!b) {
       b = body(id, C.look);
-      b.api = folk.put({ id: 'story on deck ' + id, E, N, y: at(1), yaw, row: b.row, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(act), mute: true }); // prettier-ignore
+      b.api = folk.put({ id: 'story on deck ' + id, E, N, y: at(1), yaw, row: b.row, seed: b.seed, role: b.role, name: { th: C.name[0], en: C.name[1] }, act: does(act), mute: true }); // prettier-ignore
       band.set(id, b);
     }
     Object.assign(b, { E, N, y: at(1), yaw });
@@ -1237,6 +1273,7 @@ function scene(spec, run) {
   if (spec.pass) railway();
   for (const c of Object.values(spec.shots ?? {})) if (c[0] === 'insert') things.ready(c[1]);
   for (const l of lines) if (l[3]?.shot?.[0] === 'insert') things.ready(l[3].shot[1]);
+  if (spec.ready) things.ready(spec.ready);
   s.line(0, lines[0]);
   if (play.mode !== 'map' || at) {
     if (ctx.C.pilot !== shoot) before_ = ctx.C.pilot;
@@ -1244,14 +1281,28 @@ function scene(spec, run) {
   }
 }
 /** A song or a match on the beat: note k has begun (now: just this moment) and the next one is u away, 0..1.
- *  s.scene as a scene; s.shots { note: shot }, s.acts { note: [who, what] }, s.ball: who has the ball at each note, or [right, ahead, up] */
-function beat(s, k, u, now) {
+ *  s.scene as a scene; s.shots { note: shot }, s.acts { note: [who, what] }, s.ball: who has the ball at each note, or [right, ahead, up];
+ *  s.throws [thing, who]: at every note it lands with the player, flung by that one just before: left, right or high, as the note says */
+function beat(s, k, u, now, t, notes) {
   const st = W.stage;
   if (!st) return;
   if (now) {
     if (s.shots?.[k]) st.cut(s.shots[k], k);
     const [who, what] = s.acts?.[k] ?? [];
     if (who) person(who)?.do(does(what));
+  }
+  if (s.throws) {
+    const n = notes.find((q) => q.at > t),
+      p = eyeOf.who(s.throws[1]),
+      q = eyeOf.who('you'),
+      f = n && 1 - (n.at - t) / min(1.2, n.at - (notes[notes.indexOf(n) - 1]?.at ?? 0));
+    if (!p || !q || !(f > 0)) return void (st.thing = null);
+    const [e, r] = side(q.yaw, n.key === 'left' ? -0.45 : n.key === 'right' ? 0.45 : 0, 0.4),
+      from = [p.E + sin(p.yaw) * 0.6, p.N + cos(p.yaw) * 0.6, p.y + 1.2],
+      to = [q.E + e, q.N + r, q.y + (n.key === 'up' ? 1.75 : 1.25)],
+      up = (n.key === 'up' ? 3.4 : 2) * 4 * f * (1 - f);
+    st.thing = { id: s.throws[0], E: from[0] + (to[0] - from[0]) * f, N: from[1] + (to[1] - from[1]) * f, y: from[2] + (to[2] - from[2]) * f + up, yaw: t * 5, lies: true }; // prettier-ignore
+    return;
   }
   if (!s.ball) return;
   const at = W.at(s.scene.at),
@@ -1538,6 +1589,7 @@ export function read(dt) {
     const k = min(1, sun.t / sun.sec),
       h = (sun.from + sun.d * k * k * (3 - 2 * k) + 24) % 24;
     if (k >= 1 || (sun.due = (sun.due ?? 0) - dt) < 0) ((sun.due = 0.1), E.setHour(h));
+    else E.lightAt(h); // in every picture, or the shadows go in jerks
     if (k >= 1) sun = null;
   }
   if (pin) {
@@ -1546,9 +1598,14 @@ export function read(dt) {
     if (pin.of.floor) pin.y = pin.of.y;
     const [x, z] = toScene(pin.E, pin.N);
     // from the map one is on foot only a moment later; and in a scene nobody walks off, so that it waits for slow ground longer
-    if ((pin.t += dt) > (play.mode === 'foot' ? (W.stage ? 120 : 25) : play.mode === 'map' ? 60 : 6)) pin = null;
+    if ((pin.t += dt) > (play.mode === 'foot' ? (W.stage ? 120 : me.v > 0.5 ? 25 : 90) : play.mode === 'map' ? 60 : 6))
+      pin = null; // (over a slow line a raft or a terrace takes longer than 25 s; whoever has walked off is not fetched back)
     else if (play.mode !== 'foot');
-    else if (
+    // the nearest street was hundreds of metres off, and what one is to stand on is only built where somebody is: there first, on to the land
+    else if (!pin.led && !travels() && hypot(pin.E - me.E, pin.N - me.N) > 60) {
+      pin.led = true;
+      play.enter('foot', { x, z, y: high(pin.E, pin.N), yaw: pin.yaw, sudden: true, again: true });
+    } else if (
       solid.ready(x, z) &&
       !((pin.of.point || pin.of.deck !== undefined) && pin.t < 20) &&
       (pin.y === undefined ? pin.kind !== 'roof' || above(pin) !== undefined : stands(x, z))

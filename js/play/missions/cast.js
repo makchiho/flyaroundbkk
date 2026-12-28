@@ -331,6 +331,7 @@ export const GUESTS = {
   mim: one('คุณมิม', 'Khun Mim', 'woman', 84, { top: ['lace blouse', 'f3efe8'], low: ['sarong', '8a6a2c'] }), // the key
   // side missions
   phra_ek: one('พระเอกโต', 'Leading Man Toh', 'man', 36, { top: ['sequins', 'c9a23a'], wear: ['likay headdress:e8ae30'] }),
+  squidman: one('คนเรือไดหมึก', 'A fisherman', 'man', 45), // heard across the waves, east/light
   dealer: one('แม่ค้าพลอย', 'A dealer', 'woman', 48), // at the other two tables
   thientia: one('เตี่ยของเฮียเทียน', 'Thien’s father', 'man', 96, {
     // (one figure for all old men: cloth and hat tell him from his son)
@@ -379,14 +380,24 @@ export const GUESTS = {
   nual: one('ป้านวล', 'Pa Nual', 'woman', 62, { top: ['blouse', '8fb0a4'] }),
   kluea: one('ลุงเกลือ', 'Uncle Kluea', 'man', 67, { top: ['long shirt', '7fa8cc'] }),
   hatted: one('ลุงเกลือ', 'Uncle Kluea', 'man', 67, { top: ['long shirt', '7fa8cc'], wear: ['straw hat'] }), // the same, with his hat on
-  chan: one('มิจันทร์', 'Mi Chan', 'woman', 52, { top: ['Mon blouse', 'e9c9c4'] }),
+  chan: one('มิจันทร์', 'Mi Chan', 'woman', 34, {
+    top: ['Mon blouse', 'e9c9c4'],
+    low: ['sarong', '8c2a3a'],
+    hair: ['bun', '1c1614'],
+    shoes: ['flats', '5a3a2a'],
+  }),
   ong: one('ช่างโอ่ง', 'Chang Ong', 'man', 58, { top: ['vest', 'f1efe9'] }),
   tan: one('ตาตาล', 'Ta Tan', 'man', 69, { top: ['bare', ''], low: ['shorts', '4a5a6e'], muscle: 0.7 }),
   khiao: one('ไต๋เขียว', 'Skipper Khiao', 'man', 46, { top: ['tee', '27553f'] }),
   khang: one('ป้าค้าง', 'Pa Khang', 'woman', 59, { top: ['raincoat', 'f0b93a'] }), // bats
   pi: one('น้าปี่', 'Na Pi', 'man', 50, { hair: ['short', '2a2422'], top: ['shirt', '3c7f86'] }),
   digger: one('นักขุด', 'The digger', 'man', 47, { top: ['shirt', 'b8a270'], hat: 'straw' }),
-  mimi: one('มะมิ', 'Mami', 'girl', 5, { top: ['Mon blouse', 'e8b84a'] }), // her daughter
+  mimi: one('มะมิ', 'Mami', 'girl', 5, {
+    tall: 1.08,
+    top: ['Mon blouse', 'e8b84a'],
+    low: ['sarong', '8c2a3a'],
+    hair: ['bun', '1c1614'],
+  }), // her daughter
   dino: one('น้องได', 'Dai', 'boy', 8, { top: ['tee', '6fae5e'] }),
   khon: one('พี่โขน', 'Khon', 'man', 37, { top: ['patchwork', 'b8433a'] }),
   khwan: one('พี่ขวัญ', 'Khwan', 'woman', 42, { top: ['patchwork', '3a6ea8'] }), // his sister

@@ -82,6 +82,7 @@ export const WEIGHTS = {
   tent: [38, 'cloth', { heart: 0.75, air: 0.5 }],
   tentOut: [38, 'cloth', { heart: 0.75, air: 0.5 }],
   umbrella: [14, 'cloth', { points: parasol(1.42, 2.1, 0.24), heart: 0.45, air: 0.7, thin: 0.12 }],
+  parasol: [14, 'cloth', { points: parasol(1.42, 2.1, 0.24), heart: 0.45, air: 0.7, thin: 0.12 }],
   stool: [1.4, 'plastic', { bounce: 0.45 }],
   tables: [22, 'metal', { into: [['tableBare', 1, 0, 0, 0, null, 1], ['stool', 1, -0.28, 0, 0.58, 'own', 1, true], ['stool', 1, 0.28, 0, 0.6, 'stool', 1, true], ['stool', 1, -0.26, 0, -0.6, 'own', 1, true], ['stool', 1, 0.3, 0, -0.57, 'stool', 1, true], ['bitBowl', 1, -0.22, 0.73, 0.16, null, 1]] }], // prettier-ignore
   tableBare: [16, 'metal', {}],
@@ -159,4 +160,5 @@ export const WEIGHTS = {
   bitPole: [3.5, 'metal', { bounce: 0.35 }],
   bitFoam: [0.8, 'plastic', { air: 0.8, bounce: 0.3 }],
   bitShard: [0.8, 'clay', { bounce: 0.2 }],
+  bollard: [14, 'metal', { bounce: 0.3 }],
 };

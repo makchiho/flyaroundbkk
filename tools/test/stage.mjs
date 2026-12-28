@@ -5,6 +5,7 @@ import { flatten, readTime } from '../../js/play/missions/steps.js';
 import { who as cast } from '../../js/play/missions/cast.js';
 import { Stage, spokenTo } from '../../js/play/missions/stage.js';
 import { MODELS } from '../../js/play/missions/models.js';
+import { RIDES } from '../../js/play/missions/rides.js';
 import P from '../../js/play/missions/places.js';
 const only = process.argv[2],
   RAD = Math.PI / 180,
@@ -40,6 +41,9 @@ for (const [m, screen] of [1.78, 0.46].flatMap((a) => MISSIONS.map((m) => [m, a]
       );
       before.people = people;
     }
+    for (const c of [...Object.values(spec.shots ?? {}), ...s.lines.map((l) => l[3]?.shot)])
+      if (c?.[0] === 'insert' && !MODELS[c[1]] && !RIDES[c[1]])
+        wrong.push(m.id + ' ' + i + ': a picture of ' + c[1] + ', and nobody has made one');
     scenes++;
     const S = before;
     for (const [n, l] of s.lines.entries()) {

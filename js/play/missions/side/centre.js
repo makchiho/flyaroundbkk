@@ -1,5 +1,5 @@
 // Bangkok's corners and the river plain: small things, taken home.
-import { go, ride, off, fly, leap, race, chase, follow, find, photo, sneak, cook, until, hold, say, meet, scene, choose, label, jump } from '../steps.js'; // prettier-ignore
+import { go, ride, off, fly, leap, race, chase, follow, find, photo, sneak, cook, until, hold, say, meet, scene, choose, label, jump, put } from '../steps.js'; // prettier-ignore
 // both of them on the bank below the bridge, his boat behind them
 const FINISH = {
   at: 'saensaep-end',
@@ -438,14 +438,14 @@ export default [
         ['kluea', 'เกลือสี่เดือน ฝนสิบนาที เดาซิใครชนะ', 'Four months of salt. Ten minutes of rain. Guess who wins.'],
         ['kluea', 'เอากระบะไป ขนกองที่เหลือเข้ายุ้ง', 'Take the pick-up. Get the last heaps into the barn.'],
       ], { scene: { at: 'salt-hut', cast: { kluea: [0.6, 1.2, 200] }, you: [-0.4, 0, 10], hour: 16.2, sky: 'haze', shots: {
-        0: ['spot', [3.2, -4.6, 1.9], [-1.5, 8, 1.2], 56, 0.5], 1: ['close', 'kluea'], 2: ['spot', [-6, 9, 7], [2, 60, 0], 50, 1.4],
+        0: ['spot', [3.4, -3.1, 1.75], [-1.2, 8, 0.75], 50, 0.4], 1: ['close', 'kluea'], 2: ['spot', [-6, 9, 7], [2, 60, 0], 50, 1.4],
       } } }), // prettier-ignore
       ride('pickup', 'salt-road', { as: 'saltcar' }),
-      find(['salt-heap-1', 'salt-heap-2', 'salt-heap-3'], { all: true, by: 'pickup', r: 8, time: 80, sky: 'storm', slow: 80, music: 'storm', goal: ['เก็บเกลือสามกองก่อนฝนลง', 'Three heaps, before the rain'], lines: {
+      find(['salt-heap-1', 'salt-heap-2', 'salt-heap-3'], { all: true, by: 'pickup', r: 8, time: 90, sky: 'storm', slow: 330, fills: 'salt', stop: ['จอดข้างกองเกลือ', 'Stop beside the heap'], music: 'storm', goal: ['เก็บเกลือสามกองก่อนฝนลง', 'Load three heaps before the rain'], lines: {
         'salt-heap-1': [['kluea', 'ตักเร็ว! อย่าเอาดินมาด้วย! ...เอามานิดหน่อยก็ได้!', 'Shovel! Not the mud! ...All right, a bit of mud!']],
         'salt-heap-2': [['kluea', 'เมฆมันเดินเร็วกว่าเมียฉันอีก!', 'That cloud’s moving faster than my wife!']],
       } }), // prettier-ignore
-      go('salt-barn', { by: 'pickup', open: true, r: 7, time: 32, stop: true, goal: ['เข้ายุ้ง!', 'Into the barn!'] }),
+      go('salt-barn', { by: 'pickup', open: true, r: 7, time: 38, stop: true, bed: 'salt', goal: ['เข้ายุ้ง!', 'Into the barn!'] }),
       scene(
         {
           at: 'salt-inside',
@@ -456,7 +456,7 @@ export default [
           shots: {
             0: ['spot', [0.2, -2.2, 1.75], [0, 6, 1.35], 58, 0.2],
             1: ['close', 'kluea'],
-            2: ['two', 'kluea', 'you'],
+            2: ['spot', [-1.7, 3.3, 1.5], [0.15, 0.5, 1.32], 44, 0.2],
             3: ['insert', 'hat'],
           },
         },
@@ -524,16 +524,21 @@ export default [
         ['tonkhao', 'แม่น้ำสะแกกรัง มีบ้านแพเป็นร้อยหลัง ถามเอา', 'There are scores of raft houses on the Sakae Krang. We’ll ask.'],
       ),
       ride('rowboat', 'sakae-water', { as: 'post' }),
+      put({ local3: 'sakae-shop', local1: 'sakae-old' }),
       find(['sakae-raft-1', 'sakae-raft-2', 'sakae-raft-3'], { by: 'rowboat', r: 14, is: 'sakae-raft-3', music: 'river', hour: 6.8, goal: ['พายถามทีละแพ', 'Row from raft to raft and ask'], lines: {
-        'sakae-raft-1': [['crowd', 'ยายแพเหรอ เมื่อหน้าฝนอยู่ข้างบ้านฉัน ตอนนี้ลงไปแล้ว', 'Yai Phae? She was next door in the rains. She’s drifted since.']],
-        'sakae-raft-2': [['crowd', 'แพที่มีเตยหอมสามแถว ปลาแรดสองกระชัง แมวหนึ่งตัว', 'Look for three rows of pandan, two cages of fish and a cat.']],
+        'sakae-raft-1': [['local3', 'ยายแพเหรอ เมื่อหน้าฝนอยู่ข้างบ้านฉัน ตอนนี้ลงไปแล้ว', 'Yai Phae? She was next door in the rains. She’s drifted since.']],
+        'sakae-raft-2': [['local1', 'แพที่มีเตยหอมสามแถว ปลาแรดสองกระชัง แมวหนึ่งตัว', 'Look for three rows of pandan, two cages of fish and a cat.']],
       } }), // prettier-ignore
       scene(
         {
-          at: 'sakae-raft-3',
-          cast: { phae: [0.6, 2.4, 200, 'floor'] },
-          you: [0, 0, 0, 'row'],
-          shots: { 0: ['two', 'phae', 'you'], 2: ['close', 'phae'] },
+          at: 'sakae-phae',
+          cast: { phae: [0.72, -0.2, 272, 'floor'] },
+          you: [-0.72, 0.28, 95, 'floor'],
+          shots: {
+            0: ['spot', [-0.35, 3.7, 1.5], [0.05, 0, 0.62], 38, -0.06],
+            1: ['spot', [-2.1, 1.0, 1.15], [4, -0.2, 0.75], 44, 0.02],
+            2: ['spot', [-0.75, 0.95, 0.92], [0.72, -0.2, 0.74], 32, 0],
+          },
         },
         [
           'phae',
@@ -567,7 +572,7 @@ export default [
         ['klong', 'ไม้มันมีคู่ ใช้ไม้อื่น กลองมันรู้', 'They’re a pair. I tried another. The drum knew.'],
         ['klong', 'เอ้า เธอถือข้างนั้น ฉันถือข้างนี้', 'Come on. You take that one. I’ll take this.', { act: 'give' }],
       ], { scene: { at: 'drum-yard', cast: { klong: [-0.62, 1.62, 20] }, you: [0.9, 0.9, 330], hour: 16.4, sky: 'clear', shots: {
-        0: ['spot', [3.6, -1.2, 1.5], [-0.3, 2.8, 1.05], 46, 0.5], 1: ['close', 'klong'], 2: ['two', 'klong', 'you'], 3: ['over', 'you', 'klong'],
+        0: ['spot', [-3.3, -1.5, 1.5], [0.15, 2.1, 1.05], 46, 0.3], 1: ['close', 'klong'], 2: ['two', 'klong', 'you'], 3: ['over', 'you', 'klong'],
       } } }), // prettier-ignore
       cook('drum', [
         [0, 'left', 'ตุ้ม', 'Boom'], [1, 'right', 'ตุ้ม', 'Boom'], [2, 'left', 'ตุ้ม', 'Boom'], [2.5, 'left', 'ตุ้ม', 'Boom'], [3, 'right', 'ปัง', 'BANG'],
@@ -661,7 +666,7 @@ export default [
     items: ['suphanburi'],
     gives: { baht: 500, stamp: 'sam-chuk', radio: 'i-saew' },
     steps: [
-      meet('euang', 'samchuk-market', ['หาแม่เอื้องที่ตลาดร้อยปี', 'Find Mae Uang in the old wooden market'], [
+      meet('euang', 'samchuk-market', ['หาแม่เอื้องหน้าตลาดร้อยปี', 'Find Mae Uang outside the old market'], [
         ['euang', 'พัดของแม่เรา หายไปเหงาใจ', 'My mother’s fan, gone from my hand.', { act: 'fan' }],
         ['euang', 'ใครเก็บมาให้ ต้องว่ากลอนไหวจึงได้คืน', 'Who’d give it back must rhyme on demand.', { act: 'fan' }],
         ['tonkhao', '...เธอพูดเป็นกลอนตลอดเลยเหรอ', '...Does she ALWAYS talk like that?'],
@@ -675,10 +680,18 @@ export default [
         ['euang', 'เดินไปท่าน้ำด้วยกัน แม่ฉันเคยร้องตรงนั้นทุกคืน', 'Walk me to the landing. My mother sang there every night.'],
       ),
       go('samchuk-landing', { by: 'foot', with: 'euang', r: 6, hour: 17.8, music: 'dusk', goal: ['เดินไปท่าน้ำกับแม่เอื้อง', 'Walk to the landing with Mae Uang'], talk: [
-        [['euang', 'ห้องแถวนี้ร้อยปี ไม้มันลั่นเป็นจังหวะ', 'A hundred years old, these shops. The boards creak in time.', { at: 0.1 }]],
+        [['euang', 'ตลาดนี้ร้อยปี ไม้มันลั่นเป็นจังหวะ', 'A hundred years old, our market. The boards creak in time.', { at: 0.05 }]],
         [['euang', 'คนขายขนมจ่ายแม่ด้วยขนม แม่เลยเสียงหวาน ฟันเลยผุ', 'They paid her in sweets. It did her voice good. Not her teeth.', { at: 0.5 }]],
       ] }), // prettier-ignore
-      say(
+      scene(
+        {
+          at: 'samchuk-landing',
+          cast: { euang: [0.75, 0.5, 285] },
+          you: [-0.65, 0.2, 75],
+          hour: 17.8,
+          music: 'dusk',
+          shots: { 0: ['spot', [0.35, -4.2, 1.75], [0, 8, 1.05], 42, 0.12], 1: ['close', 'euang'] },
+        },
         ['euang', 'แม่ฉันว่ากลอนสู้กับพ่อฉันสามคืน แล้วก็แต่งงานกัน', 'My mother and father duelled for three nights. Then they got married.'],
         ['euang', 'ไม่มีใครรู้ว่าใครชนะ สองคนนั้นก็ไม่รู้', 'Nobody knows who won. Nor did they.'],
       ),
@@ -694,23 +707,25 @@ export default [
     items: ['kanchanaburi'],
     gives: { baht: 550, stamp: 'mon-bridge', outfit: 'thanaka' },
     steps: [
-      say([
-        'tonkhao',
-        'สังขละบุรี ลงรถแล้วเดิน สะพานไม้ยาวที่สุดในประเทศ',
-        'Sangkhla Buri. On foot from here. The longest wooden bridge in the country.',
-      ]),
+      {
+        hour: 6.8,
+        quick: 0,
+        sky: 'haze',
+        slow: 0,
+        ...say(['tonkhao', 'สังขละบุรี ลงรถแล้วเดิน สะพานไม้ยาวที่สุดในประเทศ', 'Sangkhla Buri. On foot from here. The longest wooden bridge in the country.']), // prettier-ignore
+      },
       go('sangkhla-bridge', { by: 'foot', way: 'sangkhla-town', r: 5, hour: 6.8, sky: 'haze', music: 'dawn', goal: ['เดินข้ามสะพานไม้', 'Walk across the wooden bridge'], talk: [
         ['crowd', 'ทาแป้งไหมคะ ทานาคา เย็นดี', 'Some thanaka on your cheeks? It’s cooling.', { at: 0.4 }],
-        ['tonkhao', '(วิทยุ) พี่ทาแล้วเหมือนตั๋วที่โดนปั๊ม', '(radio) You look like a stamped ticket.'],
+        ['tonkhao', '(วิทยุ) ทาเลยพี่ เหมือนตั๋วที่โดนปั๊มแล้ว', '(radio) Go on. You’ll look like a stamped ticket.'],
       ] }), // prettier-ignore
       meet('chan', 'sangkhla-mon', ['เดินต่อไปหามิจันทร์', 'Walk on to Mi Chan'], [
         ['chan', 'ฝั่งโน้นพูดไทย ฝั่งนี้พูดมอญ กลางสะพานพูดอะไรก็ได้', 'They speak Thai over there, Mon over here. On the bridge, anything.'],
-        ['chan', 'รองเท้าคู่นี้ของฉัน ตอนห้าขวบ แม่อุ้มข้ามมาตอนน้ำขึ้น', 'These were mine. I was five. My mother carried me over in the flood.', { act: 'take', mood: 'soft' }],
+        ['chan', 'รองเท้าคู่นี้ของฉัน ตอนห้าขวบ แม่อุ้มข้ามมาตอนน้ำขึ้น', 'These were mine. I was five. My mother carried me over in the flood.', { act: 'take', mood: 'soft', shot: ['insert', 'shoes'] }],
         ['chan', 'เขาว่าหมู่บ้านเก่าอยู่ใต้น้ำ หน้าแล้งยังเห็นยอดโบสถ์', 'The old village is under the lake. In the dry season the roof comes up.', { act: 'point' }],
         ['chan', 'ลูกสาวฉันห้าขวบพอดี', 'My daughter’s just turned five.', { wait: 2.6 }],
         ['chan', '...คับไป เด็กสมัยนี้เท้าใหญ่', '...Too tight. Children have such big feet nowadays.'],
       ], { way: 'sangkhla-bridge', scene: { at: 'sangkhla-mon', cast: { chan: [0.8, 1.5, 200], mimi: [1.25, 2.2, 250] }, you: [-0.4, 0.2, 20], hour: 7, quick: 8, music: 'dawn', shots: {
-        0: ['spot', [-1.1, -4.8, 2.1], [1.4, 24, 0.4], 50, 0.5], 1: ['spot', [-0.95, 1.0, 1.55], [0.85, 1.5, 1.42], 38, 0.2], 2: ['spot', [1.1, -1.6, 2], [-16, 26, -3], 50, 0.6], 3: ['spot', [-1.05, 0.9, 1.5], [1.05, 1.9, 1.15], 46, 0.2], 4: ['spot', [-1.25, 2, 1.15], [1.1, 1.9, 0.92], 48, 0.2],
+        0: ['spot', [-1.1, -4.8, 2.1], [1.4, 24, 0.4], 50, 0.5], 2: ['spot', [1.6, 3.6, 1.9], [-3.4, -30, 0.2], 50, 0.4], 3: ['spot', [-1.3, 0.6, 1.4], [1.05, 1.95, 1.0], 48, 0.2], 4: ['spot', [-1.25, 2, 1.15], [1.1, 1.9, 0.86], 50, 0.2],
       } } }), // prettier-ignore
     ],
   }),
@@ -742,12 +757,12 @@ export default [
           hour: 17.4,
           sky: 'clear',
           shots: {
-            0: ['spot', [-3.6, -3.4, 1.7], [0.2, 2.4, 1], 50, 0.6],
+            0: ['spot', [-2.9, -2.1, 1.6], [0.45, 1.7, 0.72], 48, 0.4],
             1: ['close', 'local1'],
             2: ['insert', 'dragonjar'],
-            3: ['close', 'ong'],
+            3: ['spot', [-0.7, -0.9, 1.55], [0.75, 1.3, 1.2], 38, 0.15],
             4: ['two', 'local1', 'ong'],
-            5: ['spot', [2.2, -5.4, 2.2], [0, 2.4, 1], 54, -0.7],
+            5: ['spot', [1.2, -3.6, 1.9], [0.3, 1.6, 0.55], 50, -0.5],
           },
           music: 'dusk',
         },
@@ -834,7 +849,7 @@ export default [
         ['nok', 'เขาออกไปแล้ว นู่น ไฟเขียวนั่น ...หนึ่งในสี่สิบดวง', 'He’s out already. There, the green light. ...One of forty.', { act: 'point' }],
         ['nok', 'น้องหนูโบกมือให้ผิดดวงทุกคืน', 'My little brother waves at the wrong one every night.', { mood: 'soft' }],
       ], { hour: 19.2, sky: 'clear', way: 'prachuap-pier', scene: { at: 'prachuap-corner', hour: 19.3, you: [-0.6, -0.5, 55], cast: { nok: [0.7, 0.3, 235] }, shots: {
-        0: ['spot', [2.9, -1.7, 1.6], [-1.2, 2.2, 1.15], 46, 0.35], 1: ['spot', [-1.6, -2.6, 2.1], [1.2, 30, 2.4], 44, 0.6], 2: ['close', 'nok'],
+        0: ['spot', [-1.9, 1.7, 1.55], [0.3, -0.25, 0.95], 46, 0.25], 1: ['spot', [-1.6, -2.6, 2.1], [1.2, 30, 2.4], 44, 0.6], 2: ['close', 'nok'],
       } } }), // prettier-ignore
       ride('speedboat', 'prachuap-water', { as: 'squid', way: 'prachuap-corner' }),
       find(['squid-1', 'squid-2', 'squid-3'], { by: 'speedboat', r: 24, is: 'squid-3', goal: ['ไล่ถามทีละดวงไฟ', 'From light to light, and ask'], music: 'sea', lines: {
