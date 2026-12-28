@@ -361,6 +361,9 @@ function actor(id, place, o = {}) {
   a.on = p.point || p.deck !== undefined ? p : null; // the floor it stands on is not known yet
   a.kind = p.kind ?? o.kind;
   if (was) {
+    // who drove along gets out here, or they would be drawn in the parked car for the whole of the scene
+    if (a.api?.person?.inside) Object.assign(a.api.person, { inside: null, ridden: false });
+    a.inside = false;
     a.api?.move(a.E, a.N, a.y, a.yaw);
     a.api?.act(does(a.pose));
     if (a.api?.person) ((a.api.person.seat = a.sits), (a.api.person.mud = a.pose === 'mud' ? 0.85 : 0));
