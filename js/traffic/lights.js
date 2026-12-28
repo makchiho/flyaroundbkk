@@ -398,6 +398,9 @@ export function init() {
     blending: THREE.CustomBlending,
     blendSrc: THREE.ZeroFactor,
     blendDst: THREE.OneMinusSrcAlphaFactor,
+    // the picture's own alpha says how a point moves (js/shade/post.js): hands off
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
     blendEquation: THREE.AddEquation,
     depthWrite: false,
     side: 2,

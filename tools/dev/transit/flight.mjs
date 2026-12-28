@@ -186,8 +186,12 @@ const begun = Date.now(),
   late = () => Date.now() - begun > o.minutes * 60000;
 let page = null;
 const quit = (code) => {
-  page?.kill('SIGTERM');
-  process.exit(code);
+  // the next to be started wants the port: go when the page has gone
+  if (!page || page.exitCode !== null) process.exit(code);
+  page.on('exit', () => process.exit(code));
+  page.kill('SIGTERM');
+  setTimeout(() => process.exit(code), 15000);
+  return new Promise(() => {});
 };
 const answers = () =>
   post('/do', { js: ['return 1'], n: 1 }).then(
@@ -199,7 +203,10 @@ if (todo.length && !(await answers())) {
   let gone = false;
   page.on('exit', () => (gone = true));
   while (!(await answers())) {
-    if (gone || Date.now() - begun > 600000) (console.log('the page did not come up'), quit(2));
+    if (gone || Date.now() - begun > 600000) {
+      console.log('the page did not come up');
+      await quit(2);
+    }
     await new Promise((r) => setTimeout(r, 3000));
   }
 }
