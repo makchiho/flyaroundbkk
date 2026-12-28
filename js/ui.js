@@ -741,8 +741,8 @@ export function ui(C, still = false) {
       drawn = now;
       if (up) {
         passing(now);
-        // hands off for a while: it finds its own way again
-        if (!bird.state.auto && bird.state.mode === 'air' && stick.quiet > 25 && !calm) bird.glide();
+        // hands off for three minutes: it finds its own way again. Not sooner: straight on to the next sight nobody touches the mouse for a minute
+        if (!bird.state.auto && bird.state.mode === 'air' && stick.quiet > 180 && !calm) bird.glide();
       }
     }
     if (body.contains('cap') && now - capped > 4200) body.remove('cap');

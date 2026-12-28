@@ -9,13 +9,29 @@ How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | The same street, any drive | A dozen vehicles and more appeared at once, the nearest 26 m ahead: as the hour goes on the streets were topped up all in one picture (js/traffic.js, `seen`) | 1 | mended, seen before; after: see below |
 | The same street | Cars came and went 20 to 80 m ahead: "nobody looks" asked for the first point of a street only, which may lie behind one while its end lies before one | 1 | mended, js/traffic.js `hidden` |
 | Waiting in a queue | Cars dissolved 75 m ahead | 2 | mended: from 155 m only, js/traffic/sim.js |
-| Taxi at 30 km/h into the tail of a standing car | Stops dead as at a wall, the other does not move, no sound or dust seen in the picture; 5 s of full gas move nothing | 1 | drive, walk |
+| Bumping the first tuk-tuk at the kerb | An error in every picture from then on: the world stands still, only the speed goes up | 1 | mended, js/play/vehicles.js; seen before, not yet after |
+| Racing down Henri Dunant Road through motorbikes | Bikes knocked over climbed into the sky, 15 to 18 m, each on its own box | 1 | mended, js/play/vehicles.js; seen before, not yet after |
+| Blind alleys, at Asok | Two cars came out of nothing 22 and 31 m off | 1 | mended, js/traffic/sim.js; not seen again since |
+| Taxi at 30 km/h into the tail of a standing car | Stopped dead as at a wall | 1 | mended by drive (js/play/shunt.js): they are pushed aside; seen |
+| Beside another car, away from the tuk-tuk | Nothing offered to get in | 2 | mended, js/play/hud/first.js; seen |
+| Getting in | The camera stayed where the walker had it | 2 | mended, js/play/drive.js; not yet seen |
+| Jet-ski, speedboat, long-tail | They turned like barges, 15 to 18 degrees a second | 2 | mended: 24 to 38, js/play/vehicles-specs.js; measured (tools/dev/player/carve.mjs), not yet seen |
 | Reversing into the queue | Two white cars stood half inside each other | 2 | walk |
+| Plaeng Nam Road | In one picture 6 vehicles gone and 3 come, 110 m off | 2 | open, cause not found |
+| Phlapphla Chai Road | A scooter 9 m off jumped 8 m in one picture | 2 | open, cause not found |
+| Bollards on the pavement of Henri Dunant Road | One drives through them and they stay as they are | 2 | roadside |
+| Driving at people | They step aside, but cannot be knocked over: `play.bodies` is empty | 2 | people |
+| People stepping aside | A man and a woman stood inside each other | 2 | people |
+| Squeezed against a wall | The camera comes so close that it cuts the car | 3 | drive |
+| Any crash | The speed shown lags: 42 where it is 8 | 3 | hud |
+| A scooter that fell | Its rider goes on sitting on it like a puppet | 3 | hero |
+| Bus windows | The passengers have a black band over their eyes | 3 | transit |
+| Expressway | Nearly empty | 3 | walk |
 
 ## Good, leave it
 
-Taking a car out of the traffic: the driver gets out, steps aside, one gets in, two seconds and a half. Kerb and median at 30 km/h. The picture while turning.
+Taking a car out of the traffic: the driver gets out, steps aside, one gets in, two seconds and a half. Kerb and median at 30 km/h. The picture while turning. The sports car (88 km/h in 3.2 s). The expressway at 165 km/h, a glance off its barrier, a handbrake turn with its marks. Cars pushed aside with a pickup. Spray of the jet-ski, swimming. A fall with the scooter, up again after two seconds and a half.
 
 ## Not played yet
 
-Expressway, Chinatown, Pattaya, ramps, roof, river, boats, jet-ski, bus, scooter, the edge of the map.
+Stalls, a ramp, rolling over, the bus, long-tail and speedboat, the flying tuk-tuk, roofs, the edge of the map, Pattaya without a break, sounds.
