@@ -57,6 +57,9 @@ Played and good: steering, landing, walking, menu and back.
 | A story, wanting to stop | No way out of it; the page Stories offered "Begin" for the one that was running | 1 | Mended: what is to be done and "Leave this story" at the top, later "Go on". Seen |
 | After a scene | The player stood with their back to the goal, face to the camera | 3 | Mended. Seen |
 | Coach to Ayutthaya from the menu | Black for ten seconds and more without a word | 2 | Mended: "Loading" after two seconds. Seen |
+| Something goes wrong in a story (too late, seen, lost, over the edge) | Nothing was said at all, one was simply put back; only what was spilled, and steps with words of their own, had any | 1 | Mended (js/play/missions/engine.js). Seen, "too late" only. Test: `oops.mjs` |
+| The same, the words | Lay over the task and the goal's mark | 3 | Mended: they stand alone. Seen |
+| Marks of goals | Lay over the task, the small map, the round buttons and the pink one (three players) | 2 | Mended: a mark moves to the nearest free place. Seen on foot, both ways round; test `labels.mjs`. Not seen at the wheel |
 | Another tab for a minute, in a story | - | - | Good |
 | After a scene | The stamp held one picture up for 162 ms (measured by `frames`) | 3 | Changed, not measured again |
 | Reload in the first minute | Leads to the start screen, all works | - | Good |
