@@ -13,7 +13,7 @@ import { Build } from './build.js';
 import { temples, showTemples } from './temples.js';
 import { lookRound } from './sector.js';
 import { wind } from './shade/wind.js';
-import { atWork, given, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
+import { atWork, awaited, given, hooks, left, runJobs, runPlain, jobs, later, waiting } from './hooks.js';
 import { pack } from './coarse.js';
 import { scrap } from './row.js';
 import { fitted } from './texels.js';
@@ -1421,9 +1421,10 @@ export function stream(eye, focus) {
     }
   }
   for (const q of quarters.values()) if (q.old) q.build();
-  // Where pictures take long to draw, building gets its share of that time too, or a place would stand half built for minutes
+  // Where pictures take long to draw, building gets its share of that time too, or a place would stand half built for minutes. More of it while
+  // somebody hangs in the air until their street is finished
   const now = performance.now(),
-    share = Math.min(80, (now - streamed) * (waiting(eye, 3000) ? 0.2 : 0.1));
+    share = Math.min(80, (now - streamed) * (awaited.at ? 0.4 : waiting(eye, 3000) ? 0.2 : 0.1));
   streamed = now;
   // beneath a map that covers everything building gets nearly all of it, once the flight on that map is over
   if (!Q.blind) dark = now;

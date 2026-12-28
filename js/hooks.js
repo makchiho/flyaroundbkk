@@ -85,10 +85,14 @@ export const places = new Map(); // name -> [[E, N], ...], where the work of a p
 let owner = null,
   turn = 0;
 export const later = (f) => jobs.push({ f, of: owner });
+// Where somebody waits to be set down, { x, z } in the scene, or null. What they wait for is queued with sooner() and goes before everything else as
+// long as they do: work in many little steps lined up behind all the others again after each of them, and took ten seconds instead of one
+export const awaited = { at: null };
+export const sooner = (f) => jobs.push({ f, of: owner, soon: true });
 // Work nobody sees, such as what one bumps into: it waits for as long as the loading screen is up. -> the job
 let held = null;
-export const unseen = (f) => {
-  const j = { f, of: owner };
+export const unseen = (f, soon = false) => {
+  const j = { f, of: owner, soon };
   (held || jobs).push(j);
   return j;
 };
@@ -170,7 +174,8 @@ export function runJobs(ms = 3, eye = null, streets = false) {
         if (plain < 0) plain = i;
       } else if ((far.get(of) ?? 0) < best && !rests(of)) [near, best] = [i, far.get(of) ?? 0];
     }
-    const first = streets || ++turn & 1 ? [plain, near] : [near, plain],
+    const now = awaited.at ? jobs.findIndex((j) => j.soon && !rests(j.of)) : -1,
+      first = now >= 0 ? [now] : streets || ++turn & 1 ? [plain, near] : [near, plain],
       [j] = jobs.splice(first[0] < 0 ? first[1] : first[0], 1);
     const s = performance.now();
     try {

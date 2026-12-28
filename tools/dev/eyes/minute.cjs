@@ -1,4 +1,4 @@
-// node tools/dev/eyes/minute.cjs FOLDER OUT.json [--phone] [--mbit 10] [--ms 60] [--slow 4] [--draw] [--list] [--profile] [--more URL] [--step] [--stay 0] [--pic FILE.png [--tap SELECTOR] [--wait 10]] [--then "javascript"]
+// node tools/dev/eyes/minute.cjs FOLDER OUT.json [--phone] [--mbit 10] [--ms 60] [--slow 4] [--draw] [--list] [--profile] [--more URL] [--step [--late: not before one stands]] [--stay 0] [--pic FILE.png [--tap SELECTOR] [--wait 10]] [--then "javascript"]
 // The first minute as a stranger has it: a packed page (or a copy of the live one) over a line of so many megabits, every file with when it is
 // asked for, when it is there and who asks. Without --draw the graphics card draws nothing: here it is a slow one made of software, and its time
 // would hide everything else. What is left is the line and the page's own work, which can be compared between two versions.
@@ -194,7 +194,7 @@ const pace = () => {
     await p.locator('text="Walk"').first().click({ timeout: 60000 }).catch((e) => console.log(e.message.slice(0, 80))); // prettier-ignore
     marks.tapped = now();
     while (!marks.step && Date.now() < until) {
-      await p.keyboard.down('KeyW'); // a key that is held says so again and again
+      if (!has('late') || marks.foot) await p.keyboard.down('KeyW'); // a key that is held says so again and again
       await new Promise((r) => setTimeout(r, 100));
     }
   }

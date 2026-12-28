@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { mat, scene, shadowScene, renderer, Q, shadowsDirty } from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
 import { hooks } from '../../hooks.js';
+import { home } from '../../land/frame.js';
 import { ahead, stale, version, waits } from '../../sector.js';
 import { PILE_VS, PILE_FS, PILE_SHADOW, WIDE } from './shade.js';
 import { KINDS } from './catalog.js';
@@ -92,6 +93,11 @@ export function init(uniforms) {
     list(3500 * less, BIG, u, true),
     list(6000 * less, SMALL, u, true),
   ];
+  wake();
+}
+/** Its worker gets up and reads what it needs for its answers */
+export function wake() {
+  if (worker) return;
   worker = helper(
     'roadside',
     3,
@@ -99,6 +105,7 @@ export function init(uniforms) {
   );
   worker.onerror = (e) => console.error('roadside', e.message);
   worker.onmessage = ({ data }) => (data.model !== undefined ? arrived(data) : ears.get(data.id)?.(data));
+  if (home()) worker.postMessage({ wake: true });
 }
 hooks.shift.push((dx, dz) => {
   for (const c of cells.values()) {
