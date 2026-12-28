@@ -10,7 +10,7 @@ of the air and runs in the whole game without a picture, three side by side; its
 | Sunk soon after a jump: set back to where one drove before the jump | 1 | mended, `js/play/drive.js`; read in the code, not seen |
 | A swimmer square against a drowned trunk, a pile or a raft hangs there | 2 | mended, `js/play/walk.js`; test in `walk.mjs` |
 | 3,900 pieces of road steeper than 3 in 10, nearly all lanes in the hills | 3 | open |
-| 24 points of small lanes under water, by up to 90 cm, six places | 2 | open |
+| Small lanes under water, by up to 74 cm: 23 points in the ten squares that had any | 2 | mended, `js/roadbed.js`: a road without a bridge lies on a low dam; 0 now, same ten squares; not seen in a picture |
 
 ## The robot, 60 of 5,000 places (all of them famous ones)
 
