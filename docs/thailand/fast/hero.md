@@ -83,7 +83,7 @@ Asked for: the blocks and the viaduct as finished numbers in a file. Measured fi
 The railway, 1 700 ms: packed at steps of 2 mm it is 0.57 MB, 0.46 s on that line. It would save the slow phone about 1 s and cost the ordinary one 0.1. So **no file**; instead less work, and none for what is
 not in the picture:
 
-- The railway is 14 pieces and 5 stations, each a place of its own, nearest first. The opening looks west: three stations and most of the viaduct are behind it and come after the
+- The railway is 20 pieces and 5 stations, each a place of its own, nearest first. The opening looks west: three stations and most of the viaduct are behind it and come after the
   first picture. 1 700 -> 950 ms. National Stadium and Siam are in the picture and stay.
 - The map of lamplight and shade of the ground (750 ms) is made by a helper that goes when it is done (js/hero/lamplight-worker.js); by day the shade is needed too, so it cannot
   wait for the lamps. The same to the last of 4 176 000 bytes. The page does it where a helper is not to be had.
