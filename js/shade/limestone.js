@@ -133,7 +133,11 @@ export const LIME_MAIN = `
     float crust = smoothstep(2.3, 1.9, t) * smoothstep(.40, .56, n2.r * .3 + c0.r * .3 + shells.r * .4);
     alb = mix(alb, mix(vec3(.17, .155, .125), vec3(.50, .47, .40), smoothstep(.38, .62, shells.g)), crust * .8);
     alb = mix(alb, vec3(.030, .032, .024) + n4.g * .02, smoothstep(.95, .45, t));
-    ro = mix(.93, .5, smoothstep(.8, .2, t));
+    // under water it does not shine, it is overgrown: turf, sponges and crusts in patches, darker with the depth
+    float sunk = smoothstep(.05, -.5, h);
+    alb = mix(alb, mix(vec3(.030, .036, .022), vec3(.15, .125, .075), smoothstep(.42, .66, n2.b * .5 + shells.r * .5)) * mix(.5, 1., smoothstep(-6., -.5, h)), sunk);
+    ro = mix(mix(.93, .5, smoothstep(.8, .2, t)), .98, sunk);
+    f0 = mix(f0, .002, sunk);
     ao *= mix(mix(.25, 1.08, sky) * (.6 + .5 * deep), .55 + .6 * tuft, leaf);
     age = 0.;
     slope = vec2(0.);

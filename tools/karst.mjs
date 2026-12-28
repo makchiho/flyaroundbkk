@@ -1,6 +1,7 @@
 // Works out the rock of the coasts beforehand, for the far and the near level: node tools/karst.mjs [--check] [folder, else th/karst]
 // Every piece of karst() and rocks() in js/th/karst.js becomes a file (js/th/karst-tiles.js); the page fetches them instead of making them. Run it
 // after every change of the code of the rocks or of a place that has some. --check: nothing is written; fails if anything is missing or left over.
+// --place=NAME: the files of one place only (or how many it wants, with --check); nothing old is taken away and the stamp stays as it is.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -20,6 +21,7 @@ const stamp = createHash('sha256').update(code.join('\n')).digest('hex').slice(0
   slip = `// The state of the code that shapes the rocks when their files were made: written by tools/karst.mjs, not by hand\nexport const STAMP = '${stamp}';\n`,
   slipFile = path.join(th, 'karst-stamp.js');
 if (one) {
+  if (!check) fs.mkdirSync(out, { recursive: true });
   // one place, in a process of its own: -> the folder, name by name
   const [{ Smith }, { Shape }, { finish }, T, m] = await Promise.all(
     ['kit/smith.js', 'kit/mesh.js', 'kit/paper.js', 'karst-tiles.js', one + '/index.js'].map((f) => import(path.join(th, f))),
@@ -48,8 +50,9 @@ if (one) {
             names[level].push(name);
           }
       }
-  process.send(names);
-  process.disconnect();
+  // the run over all places asks for each in a process of its own; called by hand it only says what it has made
+  if (process.send) (process.send(names), process.disconnect());
+  else console.log(one + ':', names[0].length, 'pieces far,', names[1].length, 'near', check ? 'wanted' : 'written to ' + out);
 } else {
   const fresh = fs.readFileSync(slipFile, 'utf8') === slip;
   if (check && !fresh) fail('the code of the rocks has changed since their files were made');
