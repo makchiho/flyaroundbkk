@@ -496,6 +496,7 @@ export const DO = {
       // until: the picture is cut on the way, when that share of it is behind and everything has been said
       m.p = (1 - d / (farther(m, d) || 1)) / (s.until ?? 1);
       if (!run.aboard(s)) return;
+      if (s.bed) W.cargo?.(s.bed, 0); // what was loaded on the way, without a care for knocks
       if (s.until && m.p >= 1 && !run.talk && run.groups.every((g) => g.done)) return true;
       // lane: the place where a way begins that no map of the streets knows: a light goes ahead along it
       if (s.lane) {
@@ -711,20 +712,25 @@ export const DO = {
       m.hit = s.is ?? s.among[(run.vars.luck ?? s.among.length - 1) % s.among.length]; // the right one is known to the story, not to the player
       m.need = s.all ? s.among.length : 1;
       m.got = 0;
+      if (s.fills) run.W.fetched?.([]);
     },
     step(run, s, m) {
       const { W, ui } = run,
         r = s.r ?? (W.me.ride ? 16 : 3.5);
       let near = 1e9;
+      if (s.fills && m.got) W.cargo?.(s.fills, (1 - m.got / m.need) / 0.55); // so much of it is drawn
       for (const n of m.left) {
         const p = W.at(n),
           d = gap(W.me, p);
         if (s.all || n === m.hit) near = min(near, d);
         if (!s.warm) run.mark(p, 'find', r, n);
-        if (d < r && (!s.by || run.aboard(s))) {
+        // where something is loaded one has to stop
+        if (s.stop && d < r + 14) ui.goal = s.stop;
+        if (d < r && (!s.stop || W.me.v < 1.5) && (!s.by || run.aboard(s))) {
           m.left = m.left.filter((q) => q !== n);
           if (s.all) {
             W.cue('found');
+            if (s.fills) W.fetched?.(s.among.filter((q) => !m.left.includes(q)));
             if (++m.got >= m.need) return true;
             const l = s.lines?.[n];
             if (l) run.talk = new Talk(l, run, 'talk');
@@ -912,11 +918,12 @@ export const DO = {
         const p = W.where?.(s.who) ?? W.at(s.at),
           d = gap(W.me, p);
         m.p = 1 - d / (farther(m, d) || 1);
-        run.mark(p, 'who', 2.4, s.at, undefined, s.who);
+        run.mark(p, 'who', 3.2, s.at, undefined, s.who);
+        if (d < 9 && !s.pose) W.turns?.(s.who); // who waits for us sees us come
         if (s.way && !m.way) W.path([s.way, s.at], null, (way) => (m.way = way)); // as in go
         run.ui.route = { E: p.E, N: p.N, by: W.me.ride?.name ?? 'foot', wet: !!RIDES[W.me.ride?.name]?.water, line: m.way };
-        // on foot and beside them; from the saddle a little further off, if the step allows it
-        if (W.me.ride ? !(s.sit && d < 9 && W.me.v < 1.5) : !(d < (W.use ? 3.6 : 2.1) && (W.me.v < 2.6 || W.use))) return;
+        // on foot and near them, with the key from a little further off; also from the saddle, if the step allows it
+        if (W.me.ride ? !(s.sit && d < 9 && W.me.v < 1.5) : !(d < (W.use ? 5 : 3.2) && (W.me.v < 2.6 || W.use))) return;
         m.met = true;
         run.ui.goal = null;
         run.groups = [];
