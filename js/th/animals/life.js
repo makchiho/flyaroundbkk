@@ -98,7 +98,7 @@ export class Beast {
     // herds of cattle look alike, dogs do not
     if (['buffalo', 'elephant', 'gibbon', 'deer'].includes(h.id)) this.set = d(62) < 0.8 ? 0 : this.set;
     this.seed = d(63);
-    this.girth = (d(64) - 0.5) * (h.id === 'dog' ? 0.24 : 0.12);
+    this.girth = (d(64) - 0.5) * (h.id === 'dog' ? 0.24 : 0.12) - (young < 1 && this.B.calf ? 0.2 : 0); // calves are narrow
     this.marks =
       this.kind === 'dog'
         ? [0, 0, 0, 0, 1, 2][this.set]
