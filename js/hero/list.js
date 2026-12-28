@@ -81,6 +81,12 @@ export const EXTRA = [
   [[1846, -113], [1880, -117], [1876, -94], [1847, -90]], // the round showroom at its foot
   [[1641, 12], [1722, -2], [1802, -14], [1812, 48], [1829, 46], [1836, 128], [1776, 143], [1690, 157], [1662, 158], [1658, 90], [1652, 46]], // cleared lot north of Central Embassy
 ]; // prettier-ignore
+// Small houses of the survey whose middle lies on the asphalt, by their number in data/hero.json: nobody builds them, and the generated city leaves
+// them out as well. tools/dev/hero/sheds.mjs finds them
+export const ASTRAY = [
+  1361, // in the yellow box of Rama I and Henri Dunant Road
+  1103, // across a lane of Phaya Thai Road
+];
 // Workers ask this before they make a generic building or tree: true when a modelled building stands there.
 let test = null;
 export const replaced = () => (test ??= makeTest());
