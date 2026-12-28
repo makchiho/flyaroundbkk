@@ -363,7 +363,6 @@ async function drive({ city, country, brief, skins, mains }) {
         { materials } = await import('/js/th/kit/shade.js');
       smoke({ id: 'smoke', look: materials('smoke'), pose() {} }, [[0, 0, 0]]);
       (await import('/js/th/nakhon-pathom/bulbs.js')).bulbs({ id: 'bulbs', look: materials('bulbs'), pose() {} }, [[0, 0, 0]]);
-      (await import('/js/th/thi-lo-su/rainbow.js')).rainbow({ id: 'bow', look: materials('bow'), pose() {} }, [[0, 0, 9, 1], [9, 0, 9, 1]], 0, [1, 0, 0]); // prettier-ignore
       (await import('/js/th/erawan-falls/mist.js')).mist(
         { id: 'mist', look: materials('mist'), pose() {} },
         [[0, 0, 0, 1, 0, 1]],
