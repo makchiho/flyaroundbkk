@@ -148,7 +148,9 @@ Never seen or tried: wipers at rest, hairpins at speed, a phone, Windows itself,
   test allows one, none deeper than 0.15 m.
 - Ayutthaya's tuk-tuk with the nose of a frog: js/traffic/frog.js, after the parked one of js/th/ayutthaya/frog.js; id `frog` in the garage, model
   `frog` in the traffic, where the simulation knows it as `tuk` (`frogs` in js/traffic/region.js: all tuk-tuks of the town). Taken from the traffic and
-  driven in the browser: shots/drive-frog.jpg. Not tried: as a passenger (js/th/transit/street.js has its benches), with other players.
+  driven in the browser: shots/drive-frog.jpg. As a passenger: shots/drive-frog-ride.jpg (KIND.frog in js/th/transit/street.js; `sat`: eyes lower than
+  elsewhere, the helmet is low). The player sits on the bench by the kerb, up to two real people on the other one (FROG in js/th/folk/aboard.js; the painted
+  passengers of the model stay away then, `v.real`). Asking to stop and getting off were tried by script. Not tried: with other players, on a phone.
 - Expressways (js/traffic/express.js, models js/th/roadside/models/express.js, picture shots/drive-tollway.jpg): posts under the lights of js/static.js,
   boards with the real exits, walls against the noise, kilometres, toll gates at the ways up. Where they belong comes from the open map with
   `node tools/express.mjs` into js/next/express.js (run it again when th/net or data/t*.png change); the test is tools/test/express.mjs. 299 of 319 boards,

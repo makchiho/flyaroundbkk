@@ -34,7 +34,7 @@ const RULES = {
   suphan: { H: 1800, order: ['railcar'], phase: 900 },
   east: { H: 900, order: ['ordinary', 'railcar'], phase: 0 },
   pattaya: { H: 900, order: ['railcar', 'freight', 'ordinary'], phase: 450 },
-  mahachai: { H: 900, order: ['local'], phase: 60 },
+  mahachai: { H: 900, order: ['local'], phase: 61 },
   maeklong: { H: 1200, order: ['local'], phase: 0 },
 };
 // Places that others build by hand, and what is left to us there. s in metres of the line.
@@ -91,6 +91,8 @@ const HANDS = {
   buayai: { low: 1.3, halt: [LAKE - 120, LAKE + 120], loops: [15540, 28525, 64100, 74910], gone: ['Pa Sak Lake'] },
   silom: { tail: 220 }, // beyond National Stadium trains turn on the end of the viaduct
   maeklong: { single: true, stop: 33897, slow: [[33400, 34000, 4]], bare: 33560, low: 0.1, gone: ['Mae Klong'] }, // prettier-ignore
+  // the hall at the end is js/th/mahachai
+  mahachai: { single: true, stop: 31013, slow: [[30800, 31035, 4]], bare: 30981, low: 0.1, gone: ['Maha Chai'] },
   // at Hua Hin trains still stop on the ground before the old wooden station, and not on the viaduct beside it
   // over the river at Bang Son, and down again beyond the third big road
   south: {

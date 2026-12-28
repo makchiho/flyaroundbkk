@@ -175,3 +175,7 @@ Three postcards: (1) late afternoon in the station, low sun through the great wi
 - Poses: `lap` for a monk who receives people; the fourth word of `you` (`kneel`) works in the scene of a `meet` too.
 - `side/chachoengsao` walks under the angsana in which `js/th/animals` hangs its colony at Bang Khla (`bat-tree-1` is that tree: the tallest that stands free; if the trees there change, look
   again) and turns round at the river, where they fly over one's head. They leave by the light now, not by the clock.
+- **Is what is told really there?** Three stories spoke of things nobody saw. Now they are: `js/th/wind-ridge`, nine wind turbines over the lane of `side/chaiyaphum` (which chases its hat
+  800 m, not three kilometres); `passage` in `js/th/animals` (sites.js, flocks.js, swarm.js), 4,312 birds of prey that climb over Khao Dinso and glide south from column to column, moved by
+  the graphics card, for `side/chumphon`, whose rings hang in the columns; and `side/chiangrai` ends on the terrace of `js/th/mae-salong`, over the tea.
+- A scene on a floor (`points.js`, `@`) that follows a drive waits for that floor before it sets the player down (`open` in `move()`, world.js).

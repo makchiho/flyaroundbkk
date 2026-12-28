@@ -208,5 +208,14 @@ Needs land squares `-3_22`, `-4_22` and map block `-2_11` in the samples.
 - **The season** (`season.js`): from the rains of `js/land/rains.js` with a memory of four months: January .74, April .29, July .99, October 1, today .83.
 - **The bow** (`rainbow.js`) is computed from the sun: 42 degrees round the shadow of one's head, the fainter one at 51 to 54 with its colours reversed. The wall looks east, so it stands there in the morning and never in the afternoon.
 - Pictures of another month in view.html: put `clock.date` of js/play/online/clock.js over with a function of your own before `hour()`.
-- Not done: the rafts. The Mae Klong flows 7 km east of the falls, in a gorge, 14 m wide in the data (some 98.8186, 15.914).
+- The Mae Klong flows 7 km east of the falls: its rafts are a place of their own, see below.
 - `tools/dev/sukhothai/relief.mjs` draws a map of the land round any point; `phone.cjs` now also counts triangles.
+
+## The rafts of Umphang (28 December)
+
+- `js/th/umphang-rafts`: a camp on the inner side of a bend of the Mae Klong and a sandbank 360 m further down. The river (its line, 13 to 15 m of width, its fall of 0.6 m between the landings) is the land data's; **both landings and the camp are made up**. That people go to Thi Lo Su by raft is known; where they land is not from a source.
+- **The ride is `transit`'s**: route `umphang` in `water.json`, written by `node pipeline/country/transit_raft.mjs` (run it again after `transit_water.py` or `transit_piers.mjs`, and when `river.js` changes). One raft, five minutes down and five back, 70 s at each landing. New there: the kind `raft` in `TRADES`, which has no room to turn, so it comes back stern first; `step`, how finely a course follows its line; the model in `BOATS` comes from `umphang-rafts/raft.js`.
+- `bars.js` is the raft as a list of canes, for the one that runs and for those at the bank.
+- The raft's corners stay at least 0.7 m from the edge of the water all the way. Boarding by key was tried at both landings in the whole game, getting off at both too.
+- Seen: at the last seconds of a stay's first half every boat of `transit` still offers a ride "to" the pier it lies at (ride.js takes the way from the timetable). Not touched.
+

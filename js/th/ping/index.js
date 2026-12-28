@@ -448,6 +448,13 @@ function life(P) {
     crowd.push([x, z, 3 + floor(r() * 3), 1.1 + r() * 0.7, 0.04]);
   }
   for (const z of [-15.6, -9, -3, 3.2, 8.6, 14.6]) crowd.push([16.9, z, 3, 0.7, QUAY]);
+  // the other bank has its guests too: in twos and threes along the brink behind the lamps, and two rings with a lantern between them
+  for (const u of [0.36, 0.68]) { const [x, z] = along(BRINK, u); rings.push([x + LEDGE - 0.2, z, WALK]); } // prettier-ignore
+  for (let u = 0.04; u < 0.97; u += 0.035 + r() * 0.025) {
+    const [x, z] = along(BRINK, u);
+    if (!rings.some((q) => hypot(q[0] - x - LEDGE, q[1] - z) < 2.4))
+      crowd.push([x + LEDGE - 0.75, z, 1 + floor(r() * 3), 0.6, WALK, -90]);
+  }
   // and those who look on from the bridge, shoulder to shoulder in twos and threes
   for (let u = 0.02; u < 0.98; u += r() < 0.6 ? 0.011 : 0.035 + r() * 0.03) {
     const [x, z, y] = along(RAIL, u);

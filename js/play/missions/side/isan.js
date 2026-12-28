@@ -19,19 +19,16 @@ export default [
         ['dino', 'กระดูกผม! ไม่มีใครเชื่อเลย เขาว่าเป็นกระดูกควาย', 'My bone! Nobody believed me. They said it was a buffalo.', { act: 'take' }],
         ['dino', 'ไดโนเสาร์ตัวแรกของไทยเจอที่นี่ ผมก็อยู่ที่นี่ เพราะงั้น', 'The first dinosaur in Thailand was found here. I also live here. So.'],
         ['dino', 'ต้องเทียบกับหลุมจริง มีสามหลุม พี่ขับ ผมเป็นหัวหน้า', 'We’ll try it against the real pits. There are three. You drive. I’m the boss.'],
-      ]), // prettier-ignore
+      ], { scene: { hour: 7.4, quick: 6, sky: 'clear' } }), // prettier-ignore
       ride('pickup', 'phuwiang-gate', { as: 'dig', with: 'dino' }),
       find(['phuwiang-pit-1', 'phuwiang-pit-2', 'phuwiang-pit-3'], { by: 'pickup', r: 16, is: 'phuwiang-pit-3', goal: ['ไปดูหลุมขุดทีละหลุม', 'Try the pits, one by one'], music: 'wonder', lines: {
         'phuwiang-pit-1': [['dino', 'อันนี้คอยาว สิบห้าเมตร กระดูกเราเล็กไป ลูกมันมั้ง', 'Long neck, fifteen metres. Ours is too small. Maybe its baby.']],
         'phuwiang-pit-2': [['dino', 'อันนี้กินเนื้อ ...พี่อย่าดับเครื่องนะ', 'This one ate meat. ...Don’t switch the engine off.']],
       } }), // prettier-ignore
-      say(
+      scene(
+        { at: 'phuwiang-pit', you: [-0.7, 0.1, -20], cast: { dino: [-1.75, 0.25, 0], digger: [0.5, 0.2, -60] }, hour: 7.9, quick: 6, shots: { 0: ['spot', [-0.4, 0.5, 1.35], [-2.1, 2.5, -0.75], 44, 0.25], 1: ['spot', [-2.9, 2.6, 1.0], [-0.3, 0, 1.1], 50, 0.15], 2: ['close', 'dino'] } }, // prettier-ignore
         ['dino', '...พอดี! ดูร่องสิ! มันหักจากตรงนี้!', '...It FITS! Look at the groove! It broke off right here!'],
-        [
-          'local3',
-          '(นักขุด) ...เด็กพูดถูก ชิ้นที่สองร้อยเจ็ด หายมาสี่ปี',
-          '(a digger) ...The boy’s right. Bone 207. We’ve looked for four years.',
-        ],
+        ['digger', '...เด็กพูดถูก ชิ้นที่สองร้อยเจ็ด หายมาสี่ปี', '...The boy’s right. Bone 207. We’ve looked for four years.'],
         ['dino', 'ควายอะไรล่ะ', 'Buffalo. HA.', { wait: 1.8 }],
       ),
     ],
@@ -304,21 +301,21 @@ export default [
     about: ['หมวกฟางหนึ่งใบ คืนเจ้าของแล้ว แล้วลมก็มา', 'One straw hat, safely returned. Then came the wind.'],
     at: 'wind-gate',
     who: 'krajiao',
-    minutes: 1,
+    minutes: 2,
     items: ['chaiyaphum'],
     gives: { baht: 550, stamp: 'siam-tulips' },
     steps: [
       meet('krajiao', 'wind-gate', ['คืนหมวกให้ป้าเจียว', 'Return the hat to Pa Jiao'], [
         ['krajiao', 'หมวกฉัน! ลมพัดไปเมื่อสามปีก่อน คราวนี้จะใส่ให้แน่น', 'My hat! The wind took it three years ago. I’ll hold on this time.', { act: 'take', shot: ['insert', 'hat'] }],
-        ['krajiao', '...', '...', { wait: 2.6, cue: 'gust', walk: ['hat', [[0.2, 0.9], [16, 14]], { v: 4.5 }], shot: ['wide', 'krajiao'] }],
+        ['krajiao', '...', '...', { wait: 2.6, cue: 'gust', walk: ['hat', [[0.6, 1.4], [3, 26]], { v: 5 }], shot: ['spot', [-2.4, -3, 1.5], [2.6, 22, 7], 54, 0.5] }],
         ['krajiao', 'ไปอีกแล้ว', 'There it goes.', { act: 'point' }],
-      ], { scene: { hour: 9.4, sky: 'clear' } }), // prettier-ignore
-      ride('motorbike', 'wind-gate', { as: 'hatbike' }),
-      chase('hat', ['wind-gate', 'wind-1', 'wind-2', 'wind-3'], { kind: 'hat', driver: 'hat', by: 'motorbike', pace: 9.5, start: 22, near: 8, hold: 2.5, goal: ['ไล่หมวก!', 'After that hat!'], music: 'chase', talk: [
+      ], { scene: { at: 'wind-gate', cast: { krajiao: [0.8, 1.3, 205] }, you: [-0.4, 0.1, 25], hour: 9.4, sky: 'clear' } }), // prettier-ignore
+      ride('motorbike', 'wind-bike', { as: 'hatbike' }),
+      chase('hat', ['wind-bike', 'wind-1'], { kind: 'hat', driver: 'hat', by: 'motorbike', pace: 7.5, start: 16, near: 7, hold: 4, goal: ['ไล่หมวก!', 'After that hat!'], music: 'chase', talk: [
         [['krajiao', '(วิทยุ) ลมที่นี่ปั่นไฟฟ้าได้ทั้งจังหวัด หมวกใบเดียวสบายมาก', '(radio) This wind lights half the province. One hat is nothing.', { at: 0.05 }]],
-        [['tonkhao', '(วิทยุ) มันเลี้ยวซ้าย หมวกเลี้ยวเป็นด้วยเหรอ', '(radio) It turned left. Can hats TURN?', { at: 0.5 }]],
+        [['tonkhao', '(วิทยุ) มันเลี้ยวซ้าย หมวกเลี้ยวเป็นด้วยเหรอ', '(radio) It turned left. Can hats TURN?', { at: 0.42 }]],
       ] }), // prettier-ignore
-      go('wind-gate', { by: 'motorbike', r: 12, goal: ['เอาหมวกกลับไป มือหนึ่งจับไว้', 'Back with the hat. Hold it down.'] }),
+      go('wind-bike', { by: 'motorbike', r: 12, goal: ['เอาหมวกกลับไป มือหนึ่งจับไว้', 'Back with the hat. Hold it down.'] }),
       say(
         ['krajiao', 'คราวนี้มีเชือก', 'This time I’ve got string.'],
         [
