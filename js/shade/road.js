@@ -339,6 +339,8 @@ void main() {
     }
     // the lamps stand on the deck: from below their light is seen at its edge alone
     em = a * vec3(1., .62, .3) * uNight * .22 * mix(1., .06 + .5 * rim * rim, under);
+    // those of a railway have none: only what comes up from the street, less the higher they are
+    if (vK.x > 7.5) em *= .5 * exp(-.09 * max(vP.y - 5., 0.));
   }
   if (dot(N, uCam - vP) < 0.) N = -N;
   gStreet = 0.;
