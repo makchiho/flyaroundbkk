@@ -54,13 +54,13 @@ const T = new Uint8Array(512);
 const GX = [1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0, 1, -1, 0, 0],
   GY = [1, 1, -1, -1, 0, 0, 0, 0, 1, -1, 1, -1, 1, 1, -1, -1],
   GZ = [0, 0, 0, 0, 1, 1, -1, -1, 1, 1, -1, -1, 0, 0, 1, -1];
+const slope = (h, x, y, z) => GX[(h &= 15)] * x + GY[h] * y + GZ[h] * z;
 export function noise3(x, y, z) {
   const i = floor(x), j = floor(y), k = floor(z), a = x - i, b = y - j, c = z - k, X = i & 255, Y = j & 255, Z = k & 255,
     u = a * a * a * (a * (a * 6 - 15) + 10), v = b * b * b * (b * (b * 6 - 15) + 10), w = c * c * c * (c * (c * 6 - 15) + 10),
     A = T[X] + Y, B = T[X + 1] + Y, p = T[A] + Z, q = T[A + 1] + Z, r = T[B] + Z, s = T[B + 1] + Z; // prettier-ignore
-  const g = (h, x, y, z) => ((h &= 15), GX[h] * x + GY[h] * y + GZ[h] * z);
-  const l0 = g(T[p], a, b, c), l1 = g(T[r], a - 1, b, c), l2 = g(T[q], a, b - 1, c), l3 = g(T[s], a - 1, b - 1, c),
-    m0 = g(T[p + 1], a, b, c - 1), m1 = g(T[r + 1], a - 1, b, c - 1), m2 = g(T[q + 1], a, b - 1, c - 1), m3 = g(T[s + 1], a - 1, b - 1, c - 1); // prettier-ignore
+  const l0 = slope(T[p], a, b, c), l1 = slope(T[r], a - 1, b, c), l2 = slope(T[q], a, b - 1, c), l3 = slope(T[s], a - 1, b - 1, c),
+    m0 = slope(T[p + 1], a, b, c - 1), m1 = slope(T[r + 1], a - 1, b, c - 1), m2 = slope(T[q + 1], a, b - 1, c - 1), m3 = slope(T[s + 1], a - 1, b - 1, c - 1); // prettier-ignore
   const e0 = l0 + (l1 - l0) * u, e1 = l2 + (l3 - l2) * u, e2 = m0 + (m1 - m0) * u, e3 = m2 + (m3 - m2) * u, f0 = e0 + (e1 - e0) * v, f1 = e2 + (e3 - e2) * v; // prettier-ignore
   return f0 + (f1 - f0) * w;
 }
@@ -390,21 +390,19 @@ export function skin(F, [x0, y0, z0, x1, y1, z1], c) {
   // from one knot of the net to the next: is the skin in between, and where?
   const B = max(2, min(6, Math.round(4 / c)));
   const along_ = (i, j, k, a, n) => {
-    const e = val(i, j, k) > 0, p = [i, j, k]; // prettier-ignore
-    p[a] += n;
-    if (val(p[0], p[1], p[2]) > 0 === e) return;
+    // (one step along: x, y or z)
+    const e = val(i, j, k) > 0, x = a === 0 ? 1 : 0, y = a === 1 ? 1 : 0, z = a === 2 ? 1 : 0; // prettier-ignore
+    if (val(i + x * n, j + y * n, k + z * n) > 0 === e) return;
     let lo = 0, hi = n; // prettier-ignore
     while (hi - lo > 1) {
       const m = (lo + hi) >> 1;
-      p[a] = (a ? (a > 1 ? k : j) : i) + m;
-      if (val(p[0], p[1], p[2]) > 0 === e) lo = m;
+      if (val(i + x * m, j + y * m, k + z * m) > 0 === e) lo = m;
       else hi = m;
     }
-    p[a] = (a ? (a > 1 ? k : j) : i) + lo;
     // the cells round that edge
     for (let u = -1; u < 1; u++)
       for (let w = -1; w < 1; w++)
-        a === 0 ? seed(p[0], j + u, k + w) : a === 1 ? seed(i + u, p[1], k + w) : seed(i + u, j + w, p[2]);
+        a === 0 ? seed(i + lo, j + u, k + w) : a === 1 ? seed(i + u, j + lo, k + w) : seed(i + u, j + w, k + lo);
   };
   const net = (n, b) => {
     const o = [];
@@ -480,11 +478,10 @@ export function skin(F, [x0, y0, z0, x1, y1, z1], c) {
       for (let i = 1; i + 1 < nx; i++) {
         const q = at(i, j, k), a = V[q] > 0; // prettier-ignore
         if (cell[q] < 0) continue;
-        for (const [s, u, w] of [
-          [1, nx, nxy],
-          [nx, nxy, 1],
-          [nxy, 1, nx],
-        ]) {
+        for (let e = 0; e < 3; e++) {
+          const s = e ? (e > 1 ? nxy : nx) : 1,
+            u = e ? (e > 1 ? 1 : nxy) : nx,
+            w = e ? (e > 1 ? nx : 1) : nxy;
           if (V[q + s] > 0 === a) continue;
           const A = cell[q - u - w], B = cell[q - w], C = cell[q], E = cell[q - u]; // prettier-ignore
           if (A < 0 || B < 0 || C < 0 || E < 0) continue;
