@@ -130,3 +130,49 @@ Packed page, nothing drawn, files local, tap in the first seconds, builds in tur
   and stay hidden until they are ready. The 30 to 97 ms seen here come from this browser: it has no KHR_parallel_shader_compile, so three.js takes every program for ready at once.
 - How late a tap is heard: sent straight to the browser (CDP `Input.dispatch...`) 1 to 3 s after the first picture it was heard after 14, 185, 40 ms (laptop) and 399, 426, 289 ms (phone), and answered on the
   screen after 0.5 to 0.7 and 0.4 to 0.7 s. `locator.click()` of the testing tool on the same laptop page: heard after 3.5 s. It waits for the page several times before it presses.
+
+### What the seven seconds are made of, and what holds one up in the air (28 December, night)
+
+Packed page, laptop size, nothing drawn, files local; means of three runs, ms of our own work from the tap until one is put down (6.7 - 8.5 s, 23 to 29 pictures):
+
+| what | ms |
+| --- | --- |
+| drawing the picture (three.js and js/engine.js) | 1111 |
+| js/hero/kit.js: the houses made by hand | 607 |
+| the player's own body | 510 |
+| print of the roadside: painting, and to the card | 695 |
+| clearing memory | 493 |
+| distant heights of the whole country (`far`, js/land/sources.js) | 457 |
+| signs of js/hero | 430 |
+| traffic | 332 |
+
+To the graphics card go some 85 MB: shapes 37 to 46, print of the roadside 20, soil 16 to 19, signs 1. (An earlier count of 125 to 200 was wrong: it took the whole canvas for each small patch.)
+
+Tried on that and **taken back**, seven runs each in shuffled order, put down after (median, s):
+
+| | laptop | phone |
+| --- | --- | --- |
+| as it is | 7.3 | 3.1 |
+| not waiting for the country's woods in the middle of Siam, which came last of all on the laptop | 7.5 | 3.3 |
+| what stands along the road finds its place while its print is still being painted | 7.2 | 3.3 |
+| order of work by where one will stand, not by where the flight is | 8.4 | 3.2 |
+| all three, and pauses inside `far` | **8.2** | 3.2 |
+
+Whatever is no longer waited for only makes room for the next thing: the time is the sum of the work, not one late piece. Fewer than seven runs said the opposite twice (8.6 against 10.6 s at
+50 Mbit/s, three pairs): do not believe three runs here.
+
+**The player was missing.** On the laptop one stood in the street 0.3 to 2.3 s before one's own body was there (7 of 10 runs). The nine pieces it has been made in since the evening waited for each other with
+timers, and from the fifth in a row a timer waits 4 ms at least, misses its turn and with it a whole picture: 3 s for half a second of work. Now they pass a message, and the body's two files are asked for at the tap.
+
+| ten runs each, shuffled | before | after |
+| --- | --- | --- |
+| laptop: body missing after the way down | 7 of 10, up to 1.9 s | 1 of 10, 0.5 s |
+| laptop: in the street and to be seen, mean | 8.5 s | 7.8 s |
+| laptop: put down, median (spread) | 6.6 s (5.3 - 9.0) | 7.3 s (5.7 - 9.3) |
+| phone: put down, median | 2.9 s | 2.9 s |
+| laptop: still, ms, middle / 1 in 10 / worst | 253 / 386 / 547 | 255 / 457 / 583 |
+
+So the way down itself did not get shorter, rather a little longer. Making the body from the tap on, not only fetching it, cost the street 0.8 to 1.1 s and was dropped. Not seen in a picture: where pictures are
+drawn here, one takes more than a second, and the body still comes some ten pictures late.
+
+On the way down the stick and the buttons of a phone are hidden: there is nothing to steer yet (seen, packed page). "Loading the street" and "Landing ..." were seen there too, phone and computer.

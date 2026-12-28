@@ -161,7 +161,7 @@ export const WORDS = {
   haze: ['Haze', 'ฟ้าหลัว'],
   rain: ['Rain', 'ฝนตก'],
   storm: ['Storm', 'พายุ'],
-  live: ['By season', 'ตามฤดูกาล'],
+  live: ['Festivals and seasons', 'เทศกาลและฤดูกาล'],
   mist: ['Mist', 'หมอก'],
   smoke: ['Smoke', 'ควัน'],
   cloudy: ['Cloudy', 'เมฆมาก'],

@@ -242,15 +242,25 @@ function* making(h, moves, { fem = 0, hair, skin, arms = 0, eyes, iris, face, li
   if (face?.jaw) smoothed(A.pos, A.whole.normal, A.index);
   return A;
 }
+// A message, not a timer: after the fifth in a row a timer waits 4 ms at least, misses its turn and with it a whole picture. On a slow laptop the
+// body took three seconds that way instead of half a one, and whoever was set down there was not to be seen yet
+const breath = () =>
+  new Promise((go) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => (port1.close(), go());
+    port2.postMessage(0);
+  });
 const kept = new Map();
+/** its two files, asked for ahead: making the body as early as that would hold up the street */
+export const files = (name) => Promise.all([H.file(FIGURES[name].file), H.file(FIGURES[name].moves)]);
 /** a promise of one of FIGURES */
 export function figure(name) {
   if (!kept.has(name)) {
     const F = FIGURES[name],
-      p = Promise.all([H.file(F.file), H.file(F.moves)]).then(async ([h, moves]) => {
+      p = files(name).then(async ([h, moves]) => {
         const M = making(h, moves, F);
         let step;
-        while (!(step = M.next()).done) await new Promise((go) => setTimeout(go)); // the picture goes on in between
+        while (!(step = M.next()).done) await breath(); // the picture goes on in between
         const A = step.value;
         const at = (q) => H.HERE + F.file + q + '.webp';
         A.whole.pictures = { colours: at(''), masks: at('-m'), relief: at('-n') };
