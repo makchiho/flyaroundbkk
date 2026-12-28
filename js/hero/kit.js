@@ -94,6 +94,9 @@ class Walls {
     return g;
   }
 }
+// Detail left out further off, metres (thin() in js/engine.js): about as much as a dot of the picture is wide there. A wall loses hardly anything below 1.2
+const WALL_STEPS = [1.2, 2.4, 3.6, 6],
+  SOLID_STEPS = [0.4, 1.2, 2.4, 3.6];
 // distances along plan points
 const measure = (P) => {
   const cum = [0];
@@ -768,8 +771,8 @@ export class Kit {
       g.computeBoundingSphere();
       yield;
     }
-    if (walls) this.wallMesh = add(frugal(walls, true), wallM, wallD, 0, 'hero walls');
-    if (g) this.solidMesh = thin(add(frugal(g), solidM, solidD, 0, 'hero solids'));
+    if (walls) this.wallMesh = thin(add(frugal(walls), wallM, wallD, 0, 'hero walls'), WALL_STEPS, true);
+    if (g) this.solidMesh = thin(add(frugal(g), solidM, solidD, 0, 'hero solids'), SOLID_STEPS);
     if (this.screens) this.screenMesh = this.screenGeo();
     if (this.washes) this.washMesh = washMesh(this.washes);
     for (const o of this.sites) this.site(o);
