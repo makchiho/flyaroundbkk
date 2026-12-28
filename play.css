@@ -448,6 +448,13 @@
 #hud > .stick {
   transition-duration: 0.12s;
 }
+.stick,
+.pads {
+  transition: opacity 0.3s;
+}
+#hud[data-hand='touch'].coming > :is(.stick.rest, .pads) {
+  opacity: 0;
+}
 .pads {
   display: none;
   right: var(--r);

@@ -1,4 +1,5 @@
 // Life of the lakes: fountains, swan boats on their rounds, and the mist that lies on the water at dawn. The monitor lizards are those of js/th/animals/.
+import { pace } from '../steps.js';
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { COMMON } from '../../shade/common.js';
@@ -185,11 +186,13 @@ const swanFar = (b) => {
 const TINTS = [[0.82, 0.82, 0.79], [0.80, 0.80, 0.78], [0.82, 0.60, 0.10], [0.74, 0.32, 0.40], [0.80, 0.81, 0.80], [0.25, 0.50, 0.66]]; // prettier-ignore
 export let riders = []; // [x, y, h, yaw] of each boat under way, for the people in it (life.js)
 let boats, ripples, jets, fog;
-const rounds = (n, box, clearOf, size, seed) => {
+function* rounds(n, box, clearOf, size, seed) {
   // closed rounds in open water
   const r = dice(seed),
-    L = [];
+    L = [],
+    due = pace();
   for (let i = 0; i < 2600 && L.length < n; i++) {
+    if (due()) yield;
     const x = box[0] + r() * (box[1] - box[0]),
       y = box[2] + r() * (box[3] - box[2]);
     if (!wet(x, y)) continue;
@@ -204,12 +207,13 @@ const rounds = (n, box, clearOf, size, seed) => {
     L.push({ x, y, r: q, a: r() * 6.28, e: 0.6 + 0.4 * r(), t: r() * 3.1, way: r() < 0.5 ? 1 : -1, v: 0.75 + r() * 0.4 });
   }
   return L;
-};
+}
 export function* lakes(small) {
   jets = fountains(small);
   yield;
   fog = mist();
-  const out = rounds(small ? 7 : 15, [860, 1115, -1480, -1180], 4, [5, 26], 31),
+  yield;
+  const out = yield* rounds(small ? 7 : 15, [860, 1115, -1480, -1180], 4, [5, 26], 31),
     c = cos((LANDING.a * PI) / 180),
     s = sin((LANDING.a * PI) / 180),
     rows = [];
@@ -231,6 +235,7 @@ export function* lakes(small) {
   yield;
   boats = new Copies(model(swan), rows, { reach: 330, shade: false, live: true, name: 'swan boats' });
   boats.out = out;
+  yield;
   // small white dots on the lake, as one sees them from the towers
   new Copies(model(swanFar), rows, { reach: 1500, from: 330, shade: false, live: true, name: 'swan boats far off' }).rows =
     boats.rows;

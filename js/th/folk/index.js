@@ -561,7 +561,9 @@ function openings(p) {
 }
 const WHAT = { guest: ['ลูกค้า', 'customer'], elder: ['นักดนตรีพื้นเมือง', 'folk musician'], walker: ['คนผ่านทาง', 'passer-by'], keeper: ['ชาวบ้าน', 'villager'], office: ['พนักงานออฟฟิศ', 'office worker'], school: ['นักเรียน', 'pupil'], campus: ['นักศึกษา', 'student'], market: ['แม่ค้า', 'market seller'], cook: ['คนขายอาหาร', 'street cook'], monk: ['พระ', 'monk'], win: ['วินมอเตอร์ไซค์', 'motorbike taxi'], warden: ['อาสาจราจร', 'crossing volunteer'], rider: ['ไรเดอร์', 'delivery rider'], tuk: ['คนขับตุ๊กตุ๊ก', 'tuk-tuk driver'], guard: ['รปภ.', 'security guard'], tourist: ['นักท่องเที่ยว', 'visitor'], farmer: ['ชาวนา', 'farmer'], fisher: ['ชาวประมง', 'fisher'], hill: ['ชาวดอย', 'hill farmer'], staff: ['พนักงาน', 'staff'], flower: ['คนขายดอกไม้', 'flower seller'], lottery: ['คนขายลอตเตอรี่', 'lottery seller'], sweeper: ['พนักงานกวาดถนน', 'street sweeper'], builder: ['ช่างก่อสร้าง', 'builder'], police: ['ตำรวจจราจร', 'traffic officer'], runner: ['นักวิ่ง', 'runner'], musician: ['นักดนตรี', 'musician'] }; // prettier-ignore
 
+let risen;
 export const folk = {
+  up: new Promise((r) => (risen = r)), // wait for this before put(), scene() and stall(): the people begin with the player's first steps
   carried: [], // f(dt, eye): moves guests of the Minds who are taken along by something
   with: null,
   /** the nearest one the player could speak to: in front rather than behind */
@@ -794,6 +796,7 @@ export function start() {
   minds = new Minds(world, phone() ? 16 : 30);
   things = new Things(phone() ? 90 : 170);
   company = new Company(Object.assign(outdoors, { minds, now }));
+  risen();
   aboard = new Aboard(outdoors, traffic.sim.cars, phone() ? 1 : 3);
   import('./close.js').then((m) => (Bodies = m.Close)).catch((e) => console.error('folk, close up:', e.stack || e));
   if (!/[?&]folk=old/.test(globalThis.location?.search ?? ''))

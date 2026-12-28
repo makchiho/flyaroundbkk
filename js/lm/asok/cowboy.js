@@ -65,13 +65,18 @@ export default function lane(t) {
       f = frame(...p, a),
       side = row ? -1 : 1, // which way the houses stand from the front line
       m = 13;
-    for (let i = 0; i < m; i++, n++) {
+    // each house as one piece: its walls and its front throw the same dice, one after the other
+    const house = (i, n) => {
       const [u0, u1] = [(i / m) * l, ((i + 1) / m) * l],
         P = U.ccw(f.rect(u0, side * 1.6, u1, side * (row && !i ? 14 : deep))), // the first house backs on the underground's exit
         high = [10.4, 13.6, 7.4, 13.9, 10.8][(i * 3 + row * 2) % 5],
         c = 0.72 + r() * 0.6;
       t.mass(P, 0, high, 'aq-bar', { seed: r(), tint: [c, c * r.in(0.86, 1.05), c * r.in(0.8, 1.1)], roof: { program: 'small', parapet: 0.8, beacons: false } }); // prettier-ignore
       t.fine((k) => bar(k, f, u0, u1, side, high, n, r));
+    };
+    for (let i = 0; i < m; i++, n++) {
+      const no = n;
+      t.on(() => house(i, no));
     }
   }
   t.fine(street);

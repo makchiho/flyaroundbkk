@@ -1,6 +1,6 @@
 // Rolling stock for metre gauge. Every model stands on the rail (y = 0) and is as long as its real like; x along the track.
 // Bodies are drawn by the `body` surface, which knows the liveries by the copy's kind: 0 red commuter train, 1 express coach, 2 old coach, 3 diesel.
-import { M } from './mat.js';
+import { M } from './kit.js';
 const TINT = 0xffffff, // takes the colour of the copy
   IRON = 0x24221f;
 // cross-sections, right half from the skirt to the middle of the roof: [z, y]

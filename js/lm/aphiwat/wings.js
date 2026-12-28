@@ -1,5 +1,5 @@
 // The long colonnades on both sides, their links to the hall, the porch in front of the great arch, courts and gates.
-import { M, box as text } from './mat.js';
+import { M, box as text } from './kit.js';
 import { ARCH } from './plan.js';
 import { floor, wall, block, gable } from './shape.js';
 const TRIM = 0xf6f6f4,

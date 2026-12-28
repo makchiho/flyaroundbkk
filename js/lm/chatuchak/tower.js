@@ -1,5 +1,5 @@
 // The clock tower in the middle of the market: a slim cream shaft of four piers on an open base, a clock on each side, a stepped cap.
-import { S } from './skin.js';
+import { S } from './surfaces.js';
 import { TOWER } from './sheds.js';
 import { W } from './plan.js';
 const CREAM = 0xe9e0c8,

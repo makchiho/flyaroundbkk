@@ -2,6 +2,7 @@
 //   bowl.js the stands; frame.js ribs, concourses, stairs; roof.js roof, masts, board, flags; field.js goals, benches, boards, the video picture;
 //   turf.js + ground.js the ground; around.js + blocks.js the neighbours; site.js lamps, fence, trees, people; close.js seats and people next to the eye; match.js what moves on the field.
 // light.js knows what the hour changes: a match under floodlights every evening, training by day.
+import { geo } from '../shape.js';
 import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { later } from '../../hooks.js';
@@ -95,7 +96,7 @@ export function init(ctx) {
     },
     bowl.site(),
     (m) => {
-      far = parts(m.geo()).map(({ g, of, at }) => {
+      far = parts(geo(m)).map(({ g, of, at }) => {
         const marks = { thin: at(thin), ours: at(ours) };
         return { o: E.stay(g, ...paint({ band: [0, 0, ...FADE], of }), 0, 'stadium'), ...marks };
       });
@@ -111,13 +112,13 @@ export function init(ctx) {
       yield ground();
     },
     null,
-    (m) => E.stay(m.geo(), turf(), null, -4.5, 'stadium ground'),
+    (m) => E.stay(geo(m), turf(), null, -4.5, 'stadium ground'),
   );
 }
 const put =
   (band, needs, shade, wide = 0) =>
   (m) => {
-    for (const { g, of } of parts(m.geo())) {
+    for (const { g, of } of parts(geo(m))) {
       const [a, b] = paint({ band, of }),
         o = E.stay(g, a, shade ? b : null, 0, 'stadium near');
       show(o, false);

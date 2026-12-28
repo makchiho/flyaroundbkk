@@ -1,5 +1,6 @@
 // Ratchadamnoen Klang: the matching blocks of the 1940s along the avenue. Outlines measured from the plan.
 import { inset } from './mk.js';
+import { PAUSE } from '../steps.js';
 // prettier-ignore
 export const BLOCKS = [
   { // south-east of the monument
@@ -97,6 +98,7 @@ export function* avenue(k) {
   k.style({ name: 'deco-back', from: 'block-grid', wall: 0xd6c49c, bay: 3.6, floor: 3.35, ground: 4.1, crown: 1.2, street: 'blank', lit: 0.25, warm: 0.7, dirt: 0.6 }); // prettier-ignore
   k.style({ name: 'deco-tower', from: 'block-grid', wall: pale, trim: cream, bay: 2.2, floor: 3.35, side: 0.5, sill: 0.4, head: 0.3, recess: 0.4, panes: [2, 3], frame: 0.07, ground: 4.1, crown: 2.4, street: 'lobby', lit: 0.4, warm: 0.95, night: 'flat', dirt: 0.3 }); // prettier-ignore
   k.style({ name: 'deco-roof', from: 'roof-sheet-red', wall: 0x7d4a3a, dirt: 0.7 });
+  yield PAUSE;
   for (const B of BLOCKS) {
     const h = H(B),
       [p, q] = B.front,
@@ -107,6 +109,7 @@ export function* avenue(k) {
     k.tower(B.foot, 0, h, 'deco', {
       roof: { program: B.hip || B.solar ? 'none' : 'small', parapet: 1.1, surface: B.hip ? 'roof-screed' : 'roof-white', beacons: false }, // prettier-ignore
     });
+    yield PAUSE;
     if (B.solar)
       for (let i = 0; i < 6; i++)
         for (const d of [-10.3, -15.8]) {
@@ -137,8 +140,10 @@ export function* avenue(k) {
     }
     if (!B.low) {
       // the middle stands forward and higher, with tall fins and a flagpole; lesser ones near the ends
-      for (const [t, wide, up, out] of forward(l))
+      for (const [t, wide, up, out] of forward(l)) {
         k.tower([on(t - wide / 2, out), on(t - wide / 2, -5), on(t + wide / 2, -5), on(t + wide / 2, out)].reverse(), 0, h + up, 'deco-tower', { roof: { program: 'none', parapet: 1.3 } }); // prettier-ignore
+        yield PAUSE;
+      }
       const [x, z] = on(l / 2, -1);
       k.mast(x, z, h + 2.4, 6);
       const c = on(l / 2, 1.1);

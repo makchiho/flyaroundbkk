@@ -1,4 +1,5 @@
 // The shophouses along the road. far(b): plain prisms that stand for them from afar; near(k): the same outlines with the building kit.
+import { PAUSE, pace } from '../steps.js';
 import { Vector3 } from 'three';
 import earcut from '../../../lib/earcut.js';
 import { M } from '../../build.js';
@@ -113,6 +114,7 @@ export function far(b) {
 }
 export function* near(k) {
   styles(k);
+  const due = pace();
   for (const h of houses) {
     const st = {},
       blind = [];
@@ -129,6 +131,7 @@ export function* near(k) {
     });
     if (h.look === 'stucco') crown(k, h);
     if (h.n % 12 === 11) yield;
+    else if (due()) yield PAUSE;
   }
 }
 // what the old builders put on top of a stucco front: string courses, urns on the corners and a gable with a round plate

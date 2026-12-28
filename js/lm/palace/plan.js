@@ -122,3 +122,15 @@ export const GROUPS = [
   [-4124, 735.4, 0.3, 14, 4], [-4087, 708, 0.3, 12, 3.5], [-4100, 749, 2.2, 9, 3], [-4132, 775, 2.2, 9, 3], [-4186, 756, 0.3, 10, 3], [-4272, 603.6, 0.3, 16, 5], [-4290, 636, 0.3, 14, 4],
   [-4352, 624, 0.3, 10, 4], [-4279, 812, 0.3, 14, 3], [-4170, 736, 0.3, 8, 3], [-4274, 776, 0.3, 7, 2],
 ]; // prettier-ignore
+// the giants beside the gates of the cloister
+export const GIANTS = [
+  [2, 1, 0x1f5a33, 0x2a7a47, 0x7c2a20, 0xb8b2a4, 0xd8d3c6, 0x27497c],
+  [3, -1, 0x8c2a1e, 0xa83426, 0x27427c, 0x24407c, 0x2c4a94, 0x8c3024],
+  [4, -1, 0x3c7432, 0x4a8c3c, 0x7c2a20, 0x553070, 0x6a3a86, 0x27683f],
+  [1, 1, 0xa8862a, 0xc09a34, 0x26603c, 0x4c5058, 0x646a74, 0x8c2c24],
+  [6, -1, 0x1c5f74, 0x24788f, 0x883024, 0x9c4c28, 0xb0582e, 0x27507f],
+];
+export const GIANTS_AT = GIANTS.map(([g, side]) => [
+  GATES[g][0] + side * 8.4 * Math.cos(GATES[g][2]),
+  GATES[g][1] + side * 8.4 * Math.sin(GATES[g][2]),
+]);

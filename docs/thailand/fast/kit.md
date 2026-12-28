@@ -44,6 +44,37 @@ Sixty-centimetre slabs were to be looked at in six places; at the Tiger Cave the
 floor laid on it. `tools/dev/kit/coplanar.mjs` finds this from above in all places. Now a lid that a floor covers goes, and a smaller floor lies a centimetre higher (`over()` in mesh.js): the
 Tiger Cave (1,440 m2), most of Phimai and Phanom Rung; by hand in the files of Nakhon Pathom, Nong Waeng, Big Buddha, Chiang Khan, Ko Panyee, Sam Yot and Sakae Krang.
 
+## Bangkok's places made by hand (js/lm/) no longer hold the page up
+Asked for by the table in houses.md, "Every task over 50 ms on three drives". Two means:
+- **The yard** (js/lm/yard.js, yard-worker.js): the shapes of the bridges, the palace, Lumphini, Wat Arun, Wat Pho, the old town, the central station and the weekend market are made in one worker of
+  their own, nearest place first. The page gets finished lists. `?still` pictures and browsers without that worker make them in the page, by the same code.
+- **Steps** (js/lm/steps.js) for what has to stay in the page. `inOrder(k, builder)` runs a site of the building kit: what a piece tells the kit to do (walls, signs, trees, lamps) is noted down
+  and then done for about 4 ms at a time, in the order it always had, because the kit numbers its parts as they come. `pace()` for loops, `board()` for large painted pictures: the browser
+  only notes down what is painted and does all of it at the first read, so each step now reads one point.
+
+All building jobs of js/lm in the page's queue, computer, one browser alone, six spots of 40 to 80 s (Asok, ICONSIAM, weekend market, Yaowarat, Democracy Monument, elephant building), one run each,
+`th/next` at 1ce14de8e against th/kit; both runs stop after the same time, not after the same work:
+
+| | longest | over 50 ms | over 16 ms | over 8 ms |
+| --- | --- | --- | --- | --- |
+| before | 304 ms | 8 | 66 | 191 |
+| after | 66 ms | 1 | 13 | 88 |
+
+The 66 ms were letters of Yaowarat; painted for real step by step since, the longest letter is 25 ms (292 letters, 2.5 ms on average).
+**The aim of 8 ms is not reached everywhere**: single towers, signs and solids of the kit take 10 to 28 ms, and they are one call each.
+
+Same shapes to the last number: `tools/dev/kit/samelm.cjs` notes every shape, lamp, tree, walker and painted picture of js/lm and of the building kit and compares two versions. No difference at the
+river (924 and 924), Silom and Asok (559 and 559), weekend market (550 and 550); at Yaowarat, the old town, Wat Pho and Arun, the central station, Lumphini and the elephant building none in
+what both runs had reached. It found two real faults on the way, both repaired (Soi Cowboy threw its dice in another order, Asok's trees came late).
+
+**What the drives of `houses` say: nothing.** `bench.cjs desk --ways drives.json --only drive --rung 0` on packed pages, Yaowarat: before 30, 32, 22 tasks over 50 ms, after 107, 20, 51 (the first of each 180 s, the
+others 90 s); old town 34 before, 93 after, one run; Hat Yai, where nothing of this is, 17 and 20. The same version differs by more than twice from run to run, so this neither shows a gain nor rules out a
+loss. The tool waits until everything stands before it counts, so building is mostly not in it. A profile of both (`--names`, 90 s, Yaowarat) has nothing of js/lm in the twelve longest tasks of either, and the
+same functions with the same shares: 24.7 and 25.5 ms a frame.
+
+Still over 16 ms, in files of others: the first strip of a large picture (js/strips.js, 37 to 145 ms, once 305: the emulated card makes room for the whole picture there), `finish()` of the building kit
+(js/hero, Asok 82 ms, Silom 33, river 28), js/lightmap.js 20 ms.
+
 ## Slices
 `stand.mjs --profile` names the longest unbroken stretches of the page's work and what they were busy with (one run in the browser of the tools).
 - Wat Mahathat Nakhon: 64 ms in one piece for what one bumps into, 52 of them only to find how far it reaches. The worker says that now: 27 ms, and no step over 11 ms in the middle round (13 before).

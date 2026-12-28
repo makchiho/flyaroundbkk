@@ -1,5 +1,5 @@
 // The old Bang Sue depot beside the station: ground tracks, the long shed, open platforms, a water tower, huts and the wagons that stand about.
-import { M } from './mat.js';
+import { M } from './kit.js';
 import { local, MASTS, SLABS } from './plan.js';
 import { floor, wall, block } from './shape.js';
 import { TRACKS, CONSISTS } from './tracks.js';

@@ -259,8 +259,10 @@ export function geometry(o) {
   A('aF', o.f, 4, true);
   A('aW', o.w, 2);
   if (o.s) A('aS', o.s, 1);
-  g.setIndex(new THREE.BufferAttribute(o.p.length / 3 > 65535 ? o.i : Uint16Array.from(o.i), 1));
-  g.computeBoundingSphere();
+  g.setIndex(new THREE.BufferAttribute(o.p.length / 3 > 65535 || o.i instanceof Uint16Array ? o.i : Uint16Array.from(o.i), 1));
+  // (what comes from the yard brings its reach along, see ../ready.js)
+  if (o.ball) g.boundingSphere = new THREE.Sphere(new THREE.Vector3(...o.ball), o.ball[3]);
+  else g.computeBoundingSphere();
   return g;
 }
 // the detailed model of one site: { a: mesh, b: its shadow caster, u: fade }

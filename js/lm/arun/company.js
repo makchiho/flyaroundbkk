@@ -30,7 +30,8 @@ const inYard = (eye) => {
   const [x, z] = loc(eye.x, -eye.z);
   return eye.y > 7.5 || (Math.abs(x - YARD.c[0]) < YARD.x + 1 && Math.abs(z - YARD.c[1]) < YARD.z + 1);
 };
-export function company(fig) {
+// each kind of figure is a step of its own
+export function* company(fig) {
   const demons = [],
     birds = [],
     all = [];
@@ -57,8 +58,11 @@ export function company(fig) {
       all.push(new Crowd(low, rows, { reach, from: 0.72, max: M * k, band: V(near, 4, 0, 0), sink: true }, fig));
     };
   two(F.demon, F.demonLow, demons.filter((_, i) => i % 2), 62, 210); // prettier-ignore
+  yield;
   two(F.monkey, F.monkeyLow, demons.filter((_, i) => !(i % 2)), 62, 210); // prettier-ignore
+  yield;
   two(F.kinnari, F.kinnariLow, birds, 90, 300);
+  yield;
   // Indra in the four porches, riders in the niches of the satellites
   const gods = [],
     riders = [];
@@ -73,12 +77,15 @@ export function company(fig) {
       }
   }
   all.push(new Crowd(F.indra, gods, { reach: 420 * k, max: 4 }, fig));
+  yield;
   all.push(new Crowd(F.rider, riders, { reach: 210 * k, max: 16 }, fig));
+  yield;
   // seated Buddhas along the gallery
   all.push(new Crowd(F.buddha, seats.map(([s, x, z]) => {
     const [u, w] = spin(s, x, z);
     return { x: YARD.c[0] + u, y: 0.55, z: YARD.c[1] + w, a: (s * PI) / 2 + PI, s: 1.12, c: 0xffffff, foot: 0.6 };
   }), { reach: 60 * k, still: true, when: inYard }, fig)); // prettier-ignore
+  yield;
   // stone from China
   const guards = [],
     clerks = [],
@@ -118,7 +125,9 @@ export function company(fig) {
   for (const e of [6.4, 9.2]) for (const s of [1, -1]) guards.push({ x: gx + 9 + e, y: 0.08, z: gz + s * 5.9, a: PI / 2, s: 1.1, c: 0x9a9b8b }); // prettier-ignore
   const st = { reach: 260 * k, still: true };
   all.push(new Crowd(F.warrior, guards, st, fig), new Crowd(F.scholar, clerks, st, fig), new Crowd(F.pagoda, towers, st, fig));
+  yield;
   all.push(new Crowd(lampPost, LAMPS.map(([x, z]) => ({ x, y: 0.1, z, a: 0 })), { reach: 520 * k, still: true }, fig)); // prettier-ignore
+  yield;
   // clipped trees in jars: along the foot of the platform, round the ordination hall, down the avenue, on the terrace by the river
   const jars = [],
     benches = [];
@@ -132,6 +141,7 @@ export function company(fig) {
   for (const s of [1, -1]) for (const e of [3.6, 6.6]) jars.push({ x: GATE[0] + 11.6, y: 0.08, z: GATE[1] + s * e * 1.75, a: e, s: 1.2 }); // prettier-ignore
   for (const [u, v, a] of [[68.4, 88, 0], [73.4, 77, 0.2], [74.6, 56, 0], [82.6, 33, 0.35], [88.6, 19, 0.3], [92.4, 7, 0.2], [95, -8, 0.1], [22.6, 71, 0], [22.6, 53, 0], [47.6, 86, PI / 2], [30, 41.9, PI / 2], [-30, 57, PI / 2], [-14, 57, PI / 2]]) benches.push({ ...at(u, v), y: 0.1, a: a + PI / 2 }); // prettier-ignore
   all.push(new Crowd(F.jar, jars, { reach: 190 * k, still: true }, fig), new Crowd(F.bench, benches, { reach: 120 * k, still: true }, fig)); // prettier-ignore
+  yield;
   // visitors in small groups, many of them in hired costumes
   const r = rnd(77),
     kinds = [[], [], []],
@@ -163,12 +173,14 @@ export function company(fig) {
   for (const [u, v, n] of [[86.2, 91.5, 2], [86.9, 98.5, 3], [109.8, 1.6, 2], [109, 8, 1], [113.6, -19, 2]]) put(...((q) => [q[0], -0.9, q[1]])(R(u, v)), n); // prettier-ignore
   const monks = [[20, 95.6, 1.7], [21.1, 95.9, 1.6], [-24, 63, 0.2], [-23, 62.4, -0.4], [24, 34, 2.2]].map(([u, v, a]) => ({ ...at(u, v), y: 0.1, a, s: 1 })); // prettier-ignore
   monks.push({ x: YARD.c[0] + 13, y: 0.1, z: YARD.c[1] + 17, a: 1, s: 1 }, { x: YARD.c[0] - 3, y: 0.1, z: YARD.c[1] - 17.4, a: 2, s: 1 }); // prettier-ignore
+  yield;
   all.push(new Crowd(F.monk, monks, { reach: 140 * k, still: true, sway: 0.01 }, fig));
-  [F.lady, F.parasol, F.traveller].forEach((f, i) => {
-    if (!kinds[i].length) return;
+  for (const [i, f] of [F.lady, F.parasol, F.traveller].entries()) {
+    if (!kinds[i].length) continue;
+    yield;
     all.push(new Crowd((b) => f(b, true), kinds[i], { reach: 20 * k, from: 1, max: 12, band: V(0, 0, 15 * k, 4), sway: 0.012 }, fig)); // prettier-ignore
     all.push(new Crowd((b) => F.passer(b, i), kinds[i], { reach: 140 * k, still: true, band: V(15 * k, 4, 0, 0), sway: 0.012 }, fig)); // prettier-ignore
-  });
+  }
   return all;
 }
 const at = (u, v) => (([x, z]) => ({ x, z }))(R(u, v));

@@ -1,4 +1,5 @@
 // What stands along the paths, in many copies: lamps, benches, bins, signposts, the fence, lotus leaves.
+import { pace } from '../steps.js';
 import { Mason } from '../bridges/mason.js';
 import { S, PI, cos, sin, hypot, min } from './make.js';
 import { Copies } from './skin.js';
@@ -150,30 +151,37 @@ export function* furnish(small) {
     tall = [],
     low = [],
     bins = [],
-    signs = [];
+    signs = [],
+    due = pace();
   for (const [x, y, k] of lamps) (k ? low : tall).push(x, y, level(x, y), r() * 6.28, 1, ...W);
   new Copies(model(lampPost), tall, { reach: 230, name: 'lamps' });
+  yield;
   new Copies(model(bollard), low, { reach: 120, name: 'path lights' });
+  yield;
   const S_ = [];
   seats.forEach(([x, y, a], i) => {
     S_.push(x, y, level(x, y), rad(a), 1, ...[[0.16, 0.085, 0.045], [0.10, 0.17, 0.10], [0.2, 0.12, 0.07]][i % 3]); // prettier-ignore
     if (i % 5 === 0) bins.push(x - sin(rad(a)) * 1.7, y + cos(rad(a)) * 1.7, level(x, y), rad(a), 1, ...W);
     if (i % 17 === 3) signs.push(x + sin(rad(a)) * 2.2, y - cos(rad(a)) * 2.2, level(x, y), rad(a), 1, ...W);
   });
+  yield;
   new Copies(model(bench), S_, { reach: 150, name: 'seats' });
+  yield;
   new Copies(model(bin), bins, { reach: 130, name: 'bins' });
+  yield;
   new Copies(model(signpost), signs, { reach: 140, name: 'signs' });
   yield;
   // the fence, open at the gates and where a road runs through
   const gaps = rows(PLAN.GAPS),
     F = [],
     P = read(PLAN.PARK[0]);
-  P.forEach((p, i) => {
+  for (const [i, p] of P.entries()) {
     const q = P[(i + 1) % P.length],
       l = hypot(q[0] - p[0], q[1] - p[1]),
       n = Math.max(1, Math.round(l / PANEL)),
       a = Math.atan2(q[1] - p[1], q[0] - p[0]);
     for (let k = 0; k < n; k++) {
+      if (due()) yield;
       const x = p[0] + ((q[0] - p[0]) * k) / n,
         y = p[1] + ((q[1] - p[1]) * k) / n,
         mx = x + cos(a) * 2,
@@ -187,12 +195,14 @@ export function* furnish(small) {
         continue;
       F.push(x, y, 0, a, l / n / PANEL, ...W);
     }
-  });
+  }
+  yield;
   new Copies(model(fence), F, { reach: 260, name: 'fence' });
   yield;
   // lotus pond, and lilies along the quiet canal
   const L = [];
   for (let i = 0; i < (small ? 120 : 300); i++) {
+    if (due()) yield;
     const a = r() * 6.28,
       d = Math.sqrt(0.2 + 0.8 * r()) * 25,
       x = 1161.7 + cos(a) * d,
@@ -200,7 +210,8 @@ export function* furnish(small) {
     if (wet(x, y) && shore(x, y) > 2.9 && Math.sin(x * 0.31) + cos(y * 0.27) > -0.75)
       L.push(x, y, -1.62, r() * 6.28, 0.8 + r() * 0.7, ...W);
   }
-  for (const R of waters().slice(1, 3))
+  for (const R of waters().slice(1, 3)) {
+    yield;
     along([...R, R[0]], 9, (x, y, a, d) => {
       if (Math.sin(d * 0.013) < 0.72) return;
       const o = 3 + r() * 1.6,
@@ -208,9 +219,11 @@ export function* furnish(small) {
         v = y + cos(a) * o;
       if (wet(u, v)) L.push(u, v, -1.62, r() * 6.28, 0.7 + r() * 0.6, ...W);
     });
+  }
   yield;
   const C = [];
-  for (const R of shoreline())
+  for (const R of shoreline()) {
+    yield;
     along([...R, R[0]], small ? 9 : 4.6, (x, y, a, d) => {
       // in drifts, more of them where the shore turns
       if (Math.sin(d * 0.045) + Math.sin(d * 0.017 + 2) < 0.35) return;
@@ -221,9 +234,12 @@ export function* furnish(small) {
       if (level(u, v) > 0.05) return;
       C.push(u, v, o > 0 ? -0.62 * o : 0, r() * 6.28, 0.75 + r() * 0.6, ...[[0.62, 0.05, 0.02], [0.72, 0.42, 0.03], [0.68, 0.18, 0.02], [0.6, 0.16, 0.28]][k]); // prettier-ignore
     });
+  }
   yield;
   new Copies(model(canna), C, { reach: 130, name: 'cannas' });
+  yield;
   new Copies(model(lotus), L, { reach: 70, shade: false, name: 'lotus' });
+  yield;
   new Copies(model(pads), L, { reach: 560, from: 62, shade: false, name: 'lotus far' });
   return { seats };
 }
