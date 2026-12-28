@@ -319,7 +319,7 @@ export default [
         ['krajiao', 'ไปอีกแล้ว', 'There it goes.', { act: 'point' }],
       ], { scene: { at: 'wind-gate', cast: { krajiao: [0.8, 1.3, 205] }, you: [-0.4, 0.1, 25], hour: 9.4, sky: 'clear' } }), // prettier-ignore
       ride('motorbike', 'wind-bike', { as: 'hatbike' }),
-      chase('hat', ['wind-bike', 'wind-1'], { kind: 'hat', driver: 'hat', by: 'motorbike', pace: 7.5, start: 16, near: 7, hold: 4, goal: ['ไล่หมวก!', 'After that hat!'], music: 'chase', talk: [
+      chase('hat', ['wind-bike', 'wind-1'], { kind: 'hat', driver: 'hat', by: 'motorbike', pace: 6.5, start: 16, near: 9, hold: 3, goal: ['ไล่หมวก!', 'After that hat!'], music: 'chase', talk: [
         [['krajiao', '(วิทยุ) ลมที่นี่ปั่นไฟฟ้าได้ทั้งจังหวัด หมวกใบเดียวสบายมาก', '(radio) This wind lights half the province. One hat is nothing.', { at: 0.05 }]],
         [['tonkhao', '(วิทยุ) มันเลี้ยวซ้าย หมวกเลี้ยวเป็นด้วยเหรอ', '(radio) It turned left. Can hats TURN?', { at: 0.42 }]],
       ] }), // prettier-ignore
