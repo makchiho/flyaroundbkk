@@ -1,4 +1,5 @@
 // node tools/dev/memory/holders.cjs URL NAME [walk] : which arrays hold the page's memory. Takes a heap snapshot and prints, for every array over 200 KB, the way to it, summed by way.
+// PLACE=id in front: on foot at that place's gate from the beginning, 60 s after it is up.
 const { chromium, devices } = require("playwright");
 const fs = require("fs");
 const [url, name, walk] = process.argv.slice(2);
@@ -16,13 +17,26 @@ const [url, name, walk] = process.argv.slice(2);
     deviceScaleFactor: 1,
   });
   const p = await c.newPage();
+  if (process.env.PLACE) {
+    const root = new URL("../../../", require("url").pathToFileURL(__filename)).href;
+    const { list } = await import(root + "js/th/list.js");
+    const { site } = await import(root + "js/th/site.js");
+    const place = list.find((q) => q.id === process.env.PLACE);
+    const go = place.arrive || { x: 0, z: 40, yaw: 0 };
+    const [E, N] = site(place).toCountry(go.x, go.z);
+    const yaw = (((place.yaw || 0) + (go.yaw || 0)) * Math.PI) / 180;
+    await p.addInitScript(
+      (n) => sessionStorage.setItem("city-back", n),
+      JSON.stringify({ mode: "foot", E, N, up: 0, yaw, pit: 0.1, d: 100, v: 0, hour: 10, tries: 0 }),
+    );
+  }
   await p.goto(url);
   await p.waitForFunction(
     () => document.querySelector("#load")?.classList.contains("done") ?? true,
     null,
     { timeout: 500000 },
   );
-  await p.waitForTimeout(30000);
+  await p.waitForTimeout(process.env.PLACE ? 60000 : 30000);
   if (walk) {
     await p.evaluate(() =>
       document.querySelector("#go button[data-t=walk]").click(),
