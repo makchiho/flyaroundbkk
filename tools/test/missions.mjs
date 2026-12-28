@@ -10,7 +10,7 @@ import { CAST, GUESTS, who, whereabouts } from '../../js/play/missions/cast.js';
 import { CONDITIONS } from '../../js/play/missions/cond.js';
 import { RIDES } from '../../js/play/missions/rides.js';
 import { flatten, width } from '../../js/play/missions/steps.js';
-import { Run, bends } from '../../js/play/missions/engine.js';
+import { Run, bends, whence } from '../../js/play/missions/engine.js';
 import ITEMS from '../../js/play/missions/items.js';
 import P from '../../js/play/missions/places.js';
 import POINTS from '../../js/play/missions/points.js';
@@ -233,6 +233,23 @@ for (const m of ALL) {
   } catch (e) {
     bad(m.id, 'after failures', e.stack.split('\n').slice(0, 3).join(' '));
   }
+  // every scene skipped as soon as it can be: the story goes on all the same
+  try {
+    const long = [];
+    play(m, {
+      legs,
+      each(run) {
+        const s = run.step_;
+        if (!s || !run.ui.line || !['meet', 'scene'].includes(s.do)) return;
+        if (long.at(-1)?.[0] !== run.i) long.push([run.i, run.t]);
+        else if (run.t < long.at(-1)[1] + (s.spec?.least ?? 0) && run.t > long.at(-1)[1] + 0.5)
+          bad(m.id, 'step', run.i, 'goes on after Skip');
+        run.skip();
+      },
+    });
+  } catch (e) {
+    bad(m.id, 'skipping', e.stack.split('\n').slice(0, 3).join(' '));
+  }
   // left and taken up again, or somebody joins: at every step, from nothing but what is shared
   try {
     const at = new Set();
@@ -253,6 +270,27 @@ for (const m of ALL) {
   } catch (e) {
     bad(m.id, 'taken up again', e.stack.split('\n').slice(0, 3).join(' '));
   }
+}
+// a picture that is wanted can be taken with the key, with the button on the glass and with the camera of the interface
+for (const m of ALL) {
+  const i = m.steps.findIndex((s) => s.do === 'photo');
+  if (i < 0) continue;
+  const W = new World(),
+    run = new Run(m, W),
+    s = m.steps[i];
+  run.enter(i);
+  Object.assign(W.me, { E: W.at(s.from ?? s.of).E, N: W.at(s.from ?? s.of).N });
+  W.sees = () => 1;
+  run.snapped();
+  run.step(0.05);
+  if (run.m.taken || run.ui.press) bad(m.id, 'takes a picture of something else for it');
+  W.sees = () => 0.1;
+  run.step(0.05);
+  if (!run.ui.press) bad(m.id, 'does not offer the picture');
+  const was = run.step_;
+  run.snapped();
+  run.step(0.05);
+  if (run.step_ === was) bad(m.id, 'does not count the picture the camera has taken');
 }
 // while the day turns to that of a feast behind closed eyes the step has not begun: nobody speaks, no second runs
 for (const m of ALL) {
@@ -304,6 +342,23 @@ for (const m of ALL) {
   });
   if (times)
     console.log(m.id.padEnd(22), min.toFixed(1).padStart(5), 'min', r.run.steps.map((s, i) => (r.spent[i] > 25 ? `${s.do}:${s.to ?? s.whom ?? s.rival ?? s.at ?? ''} ${r.spent[i] | 0}` : null)).filter(Boolean).join(' ')); // prettier-ignore
+}
+
+// phones and Windows have one shader for each sort of material: a thing that asks for the first alone has its lamps, gold and cloth as dull clay
+{
+  const text = readFileSync(new URL('../../js/play/missions/things.js', import.meta.url), 'utf8');
+  for (const [, how] of text.matchAll(/look\.mat\(([^)]*)\)/g))
+    if (how.split(',').length < 5) bad('things', `look.mat(${how}) names no sort of material`);
+}
+// ---- what is chased has a body, and a story left in the middle finds its stage again ----
+const loose = [...readFileSync('js/play/missions/world.js', 'utf8').match(/const LOOSE = \{[\s\S]*?\n\};/)[0].matchAll(/^  (\w+)\(m/gm)].map((q) => q[1]); // prettier-ignore
+for (const m of ALL) {
+  const S = flatten(m.steps).steps;
+  S.forEach((s, i) => {
+    if (s.kind && !RIDES[s.kind] && !loose.includes(s.kind)) bad(m.id, i, s.do, 'nothing is drawn for', s.kind);
+    if (s.spec?.keep && S[whence(S, i)].spec?.keep)
+      bad(m.id, i, 'goes on with a scene, and whoever left it there finds no stage');
+  });
 }
 
 // ---- down the stairs, not over the railing: the mark follows the way for as long as it is clearly longer than the straight line ----

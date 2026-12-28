@@ -23,7 +23,7 @@ import { hoots, talk, warned } from '../../js/sound/railmarket.js';
 import { Rota } from '../../js/sound/rota.js';
 import { Tongue, fitting, lips, voiceOf } from '../../js/sound/tongue.js';
 import { SPANS } from '../../js/sound/bank/pace.js';
-import { Crash, READY, voice } from '../../js/sound/crash.js';
+import { Crash, READY, voice, voices } from '../../js/sound/crash.js';
 import { Waking } from '../../js/sound/waking.js';
 import { engineOf } from '../../js/sound/underway.js';
 import { starts } from '../../js/sound/hall.js';
@@ -723,6 +723,23 @@ for (const fps of [60, 30, 144]) {
   rota.tick(7);
   assert.equal(frames.at(-1).length, 8, 'after a pause everybody once');
 }
+// ---- who chats in the street: passers-by, but nobody of a story, and nobody while the story speaks ----
+{
+  const { Crowd } = await import('../../js/sound/crowd.js'),
+    said = [],
+    desk = { shot: (name, q) => said.push([name, q.x]), Loop: class { set() {} stop() {} } }, // prettier-ignore
+    who = { sex: 'f', age: 'child' },
+    talk = (ids, still) => {
+      const c = new Crowd(desk);
+      said.length = 0;
+      c.look({ x: 0, y: 0, z: 0 }, () => {}, 19, 1, ids.map((id, i) => ({ id, x: i, y: 0, z: 3, seed: 0.3, who }))); // prettier-ignore
+      c.call(0, 200, still);
+      return said.length;
+    };
+  assert(talk(['a', 'b', 'c']) > 5, 'three in the street chat');
+  assert.equal(talk(['story/jaem', 'story/tonkhao', 'story/tok']), 0, 'the people of a story only say what is written');
+  assert.equal(talk(['a', 'b', 'c'], true), 0, 'nobody talks into a line of the story');
+}
 // ---- what a car runs over ----
 {
   const STUFF = ['plastic', 'wood', 'metal', 'glass', 'cloth', 'leaves', 'clay', 'water', 'something new'];
@@ -735,7 +752,11 @@ for (const fps of [60, 30, 144]) {
       assert.equal(at(3, 0.05), null, 'who only leans on it makes no noise');
       for (const v of [at(undefined, 9), at(NaN, 9), at(1e6, 1e6)]) assert(v.gain > 0 && v.gain <= 2.2 && v.pitch >= 0.5);
     }
-  for (const name of READY) assert(BANK[name], name);
+  for (const name in READY) assert(BANK[name], name);
+  // whatever a drive through a market can bring is ready, or the blow comes too late and is dropped
+  for (const stuff of ['plastic', 'metal', 'wood', 'clay', 'cloth', 'leaves', 'glass'])
+    assert(READY[voice('knock', { stuff }).name], stuff);
+  for (const q of [...voices('struck', { who: 'woman' }), ...voices('struck', { who: 'man' })]) assert(READY[q.name], q.name);
   // through a market at 60 km/h: six things a frame for two seconds
   for (const small of [false, true]) {
     const heard = [],
@@ -747,6 +768,9 @@ for (const fps of [60, 30, 144]) {
         if (c.hear('knock', { stuff: STUFF[((i * 5 + t * 60) % 8) | 0], x: i, y: 1, z: 2, mass: 40 / (i + 1), speed: 16 }, t))
           heard[before].t = t;
       }
+    const end = heard.length;
+    c.hear('knock', { what: 'person', who: 'man', x: 0, y: 0, z: 0, speed: 9 }, t);
+    assert.equal(heard.splice(end).map((q) => q.name).join(' '), 'body.fall oh.man', 'a person is heard in any heap'); // prettier-ignore
     const most = Math.max(...heard.map((q) => heard.filter((o) => o.t <= q.t && q.t - o.t < 0.29).length));
     assert(most <= (small ? 4 : 7) && most > 2, `${most} at once`);
     assert(new Set(heard.map((q) => q.name)).size > 4, 'one hears of what it is all made');
@@ -772,6 +796,7 @@ for (const fps of [60, 30, 144]) {
     ['crash', { into: 'fall' }, 'hit.plastic fall.metal'],
     ['knock', { what: 'person', who: 'woman', x: 1, z: 1, speed: 9 }, 'body.fall oh.woman'],
     ['dodge', { who: { sex: 'm' } }, 'yelp.man'],
+    ['knock', { what: 'person', who: { sex: 'f' }, x: 9, z: 9, speed: 9 }, 'body.fall oh.woman'],
   ]) {
     c.hear(event, { x: 0, y: 0, z: 0, ...e }, performance.now() / 1000 + 1e3 * heard.length);
     c.begun = [];

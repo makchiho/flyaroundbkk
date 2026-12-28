@@ -31,6 +31,7 @@ not played. How bad: 1 stops or looks broken, 2 disturbs, 3 small.
 | every tune (nine stories) | phone | arrows only by the stick, and nothing at all to press for the dot, which nobody was told | 1 | mended: four buttons under the thumbs, the one whose turn it is lights up; on a keyboard the dot reads E (`hud/story.js`, `play.css`), seen and struck by touch in side/phitsanulok only |
 | people of a story | both | wiped their brow, hand over the face, in the last tender picture | 2 | mended (`js/th/folk/mind.js`) |
 | side/phitsanulok, market | both | the greens were fetched in the middle of a large crossing; 100 s back were too few for whoever stops at red | 2 | mended: at the shops before the crossing, 165 s; not ridden again yet |
+| north/shoe, up Doi Suthep at night | computer | the bend the guide line used to lead off the road at | 1 | mended (`clear.js`), driven again by the line with keys: 1.8 km through every bend, kept to the road |
 | side/phetchabun, start | computer | Jai stood hidden behind the player | 3 | mended, not seen again yet |
 | side/phetchabun, "Survivor" | computer | a cabbage of hedge leaves with square cards for its outer ones | 2 | mended: leaf over leaf with ribs |
 | side/phetchabun, end after a reload | computer | the goat is not there yet when its line comes; played through it is | 2 | `missions` |

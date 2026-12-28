@@ -333,7 +333,9 @@ export const departures = (P, s, t, count = 6) => calls(P, s, t, count, false);
 /** the same for those that come in: in = seconds until it stands there */
 export const arrivals = (P, s, t, count = 6) => calls(P, s, t, count, true);
 function calls(P, s, t, count, come) {
-  const out = [];
+  const out = [],
+    // a line whose trains are all alike has a turn of one or two: it goes round as often as is asked for
+    more = Math.max(2, Math.ceil(count / P.order.length) + 1);
   P.tables.forEach((T, kind) => {
     const i = T.stops.findIndex((q) => (q.station ? q.station.s === s : Math.abs(q.s - s) < 60));
     if (i < 0) return;
@@ -352,7 +354,7 @@ function calls(P, s, t, count, come) {
       ]) {
         if (last) continue; // nothing leaves from the end of the line, nothing comes to its beginning
         const k = Math.ceil((t - phase - go) / turn);
-        for (let c = 0; c < 2; c++) {
+        for (let c = 0; c < more; c++) {
           const at = phase + (k + c) * turn + go;
           out.push({ no: (k + c) * m + q, way, kind, at, in: at - t });
         }

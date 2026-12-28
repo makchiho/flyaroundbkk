@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import * as E from '../../engine.js';
 import { moving, ashore } from '../../traffic/moving.js';
 import { BONE, COUNT } from '../../play/hero/rig.js';
+import { HEAD } from '../../play/hero/face.js';
 import { KEY } from '../../play/hero/key.js';
 import { LAMP_GLSL, U as LAMPS } from './lamps.js';
 import { SKIN_FS, CLOTH_FS, HAIR_FS, sortOf } from '../../play/hero/shade.js';
@@ -120,6 +121,11 @@ export function shared(src) {
   );
   // bare feet: between the toes and under them it is dark, or a light line parts them from the road
   s = s.replace('vec3 a3 = pow(', 'ao *= mix(.12, 1., smoothstep(-.004, .042, vQ.y));\n  vec3 a3 = pow(');
+  // a face as calm as the painted ones beside it (CALM in the vertex shader): half the shade that lies on every face, hardly any blotches
+  s = s
+    .replace('alb *= 1. - dim *', 'alb *= 1. - .5 * dim *')
+    .replace('alb *= 1. + (mottle *', 'alb *= 1. + (head ? .4 : 1.) * (mottle *')
+    .replace('spot * .6 * old', 'spot * (head ? .15 : .6) * old');
   const main = s.indexOf('void main()'),
     open = s.indexOf('{', main) + 1,
     use = Object.entries(WHO).map(([k, v]) => `#define ${k} ${v}\n`).join(''); // prettier-ignore
@@ -166,6 +172,14 @@ void main() {
   vec3 came = uGo > .5 ? (vec4(p, 1.) * boneWas(most)).xyz - (vec4(p, 1.) * bone(most)).xyz + uWasFrom : vec3(0.);
   p = (vec4(p, 1.) * m).xyz + (sway.xyz + wave * sway.w * .011) * loose * loose;
   mat3 R = mat3(m);
+  float open_ = aN.w;
+  // CALM: with few corners every fold beside nose, mouth and eyes throws a wedge of shade. The front of the face is lit as if it were rounder
+  if (aInfo.x < .5 && abs(aInfo.y - 2.) < .5 && aInfo.w < 1.) {
+    vec3 h = position - vec3(${HEAD.map((q) => q.toFixed(4)).join(', ')});
+    float on = .62 * smoothstep(.0, .05, h.z) * smoothstep(-.125, -.10, h.y);
+    n = mix(n, normalize((h + vec3(0., .01, .03)) * vec3(1.1, .6, 1.)) * length(n), on);
+    open_ = mix(open_, 1., on * .8);
+  }
   vN = n * R;
   p += uFrom - uCam;
   vP = p + uCam;
@@ -175,7 +189,7 @@ void main() {
   vUv = uv;
   vStuff = int(aInfo.x + .5);
   vSlot = int(aInfo.y + .5);
-  vI = vec4(aN.w, aInfo.z / 4000., aInfo.w, loose);
+  vI = vec4(open_, aInfo.z / 4000., aInfo.w, loose);
   vec4 c = WHO(${T.sheet} + vSlot);  // sixteen colours with their patterns, then the second colours
   vCol = c.rgb;
   vPat = c.w;
