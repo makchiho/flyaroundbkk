@@ -66,6 +66,7 @@ const parting = () => {
     shared.end();
     shared = null;
   }, E.Q.slim ? 20e3 : 120e3); // prettier-ignore
+  bye.unref?.(); // in Node: no test has to wait for it
 };
 export const LIST = 1024,
   COPY = 512; // how many go in a row of tList and of tCopy
