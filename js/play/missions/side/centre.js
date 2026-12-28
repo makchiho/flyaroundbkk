@@ -118,10 +118,10 @@ export default [
         waits: 70,
         stops: [
           [0.36, 12],
-          [0.95, 12, 90],
+          [0.9, 12, 90],
         ],
         lost: 'lost',
-        r: 14,
+        r: 24, // the bank lies 19 m beside the road, and nobody at full speed turns off it
         goal: ['ไปถึงสะพานอโศกก่อนเรือ', 'Beat the boat to the Asok bridge'],
         music: 'race',
         talk: [

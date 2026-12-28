@@ -194,6 +194,17 @@ for (const m of ALL) {
     }
   }
   // and once as the slowest of all, where somebody else can win
+  // whoever stays on the road at full speed is through the finish: it lies on the road, or its ring reaches over it
+  for (const s of steps.filter((s) => s.do === 'race' && !RIDES[s.by]?.water)) {
+    const way = WAYS[s.path.slice(-2).join('>')],
+      end = P[s.path.at(-1)];
+    if (!way || way.length < 6 || !end) continue;
+    const [ax, ay, bx, by] = way.slice(-6, -2),
+      l = Math.hypot(bx - ax, by - ay) || 1,
+      off = Math.abs((end[0] - bx) * (by - ay) - (end[1] - by) * (bx - ax)) / l, // from the last stretch of road, thought on
+      r = s.r ?? RIDES[s.by]?.r ?? 14;
+    if (off > r - 4) bad(m.id, `one races past the finish: it lies ${off.toFixed(0)} m beside the road and counts within ${r} m`);
+  }
   if (steps.some((s) => s.do === 'race' && s.lost))
     try {
       const r = play(m, { legs, lose: true });

@@ -264,7 +264,7 @@ async function one(cmd) {
             return L.at(-1);
           },
           off = (m) => { const [x, z] = ahead(m), a = Math.atan2(x - me.x, me.z - z) - me.yaw; return Math.atan2(Math.sin(a), Math.cos(a)); }, // prettier-ignore
-          v = me.speed ?? 0,
+          v = me.speed ?? Math.hypot(me.vx || 0, me.vz || 0),
           far = 5 + v * 1.3,
           y = me.y + 0.8,
           fx = Math.sin(me.yaw),
@@ -284,7 +284,7 @@ async function one(cmd) {
       const s = Math.max(-1, Math.min(1, q.turn * 2.2)),
         fast = Math.abs(q.bend) > 0.4 ? 6 : 11,
         go_ = q.free > q.far * 0.95 && q.v < fast,
-        stop = q.free < q.far * 0.6 && q.v > 1;
+        stop = (q.free < q.far * 0.6 && q.v > 1) || q.v > fast + 2;
       fingers[1] = [X + s * 50, Y];
       if (go_ && held !== 'gas') ((fingers[2] = gas), await touch('touchStart'), (held = 'gas'));
       else if (stop && held !== 'back')
