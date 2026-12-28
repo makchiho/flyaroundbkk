@@ -260,6 +260,11 @@ export class Run {
   }
 
   // ---- what the player says to it ----
+  /** A picture has been taken with the camera of the interface */
+  snapped() {
+    const s = this.step_;
+    if (s && !this.over) DO[s.do].snapped?.(this, s, this.m);
+  }
   /** The next line at once */
   say() {
     this.talk?.next();
@@ -750,6 +755,11 @@ export const DO = {
     },
   },
   photo: {
+    /** the camera of the interface has taken one: is it the picture that was wanted? */
+    snapped(run, s, m) {
+      const { W } = run;
+      if (gap(W.me, W.at(s.from ?? s.of)) <= (s.r ?? (s.from ? 12 : 60)) && W.sees(W.at(s.of)) < 0.35) m.taken = true;
+    },
     step(run, s, m) {
       const { W, ui } = run,
         o = W.at(s.of),
@@ -757,6 +767,7 @@ export const DO = {
         d = gap(W.me, from),
         r = s.r ?? (s.from ? 12 : 60);
       m.p = 1 - d / (farther(m, d) || 1);
+      m.framed = false;
       if (d > r) {
         run.mark(from, 'photo', r, s.from ?? s.of);
         if (s.way && !m.way) W.path([s.way, s.from ?? s.of], null, (way) => (m.way = way)); // as in go
@@ -766,6 +777,8 @@ export const DO = {
       const off = W.sees(o);
       ui.more = off < 0.35 ? ['ได้มุมแล้ว กดถ่าย', 'That’s the one. Take it.'] : ['หันกล้องหาให้เจอ', 'Turn until you see it'];
       run.mark(o, 'photo', 0, s.of);
+      m.framed = off < 0.35; // then the button for it is there, see index.js
+      if (m.taken) return (W.cue('shutter'), true);
       if (!(W.shot || W.use)) return;
       if (off < 0.35) return (W.cue('shutter'), true);
       ui.more = ['ยังไม่เข้าเฟรม', 'Not in the picture yet'];

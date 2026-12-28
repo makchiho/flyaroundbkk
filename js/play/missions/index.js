@@ -237,6 +237,12 @@ export async function init(c) {
   await world.init(c);
   play.missions = { list, start: (id, o) => story.start(id, o) };
   play.story = story;
+  // the picture somebody asks for: a word on the key or a button on the glass, and the interface's own camera counts as well
+  play.use('shoot', () => {
+    const m = run && !run.over && run.step_?.do === 'photo' ? run.m : null;
+    return m?.framed ? { id: 'shoot', en: 'Take the picture', th: 'ถ่ายรูป', d: -1, go: () => (m.taken = true) } : null;
+  });
+  play.on('snapped', () => run?.snapped());
   play.hands = (input) => {
     const s = run?.step_;
     world.hands(input, !!run && !run.over && (run.ui.wide || W.turning() || s?.do === 'cook' || !!run.ui.card));
