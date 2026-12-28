@@ -57,7 +57,7 @@ AUTH="Authorization: Bearer $KEY"
    ```
    { "main_module": "index.js", "compatibility_date": "2026-12-20",
      "bindings": [
-       { "name": "ORIGINS", "type": "plain_text", "text": "https://flyaroundbkk.vercel.app" },
+       { "name": "ORIGINS", "type": "plain_text", "text": "https://flyaroundbkk-test.pk-code-pk.workers.dev https://flyaroundbkk.vercel.app" },
        { "name": "OPEN", "type": "plain_text", "text": "yes" },
        { "name": "WORLD", "type": "plain_text", "text": "no" },
        { "name": "GATE", "type": "durable_object_namespace", "class_name": "Gate" },
