@@ -1322,6 +1322,7 @@ function beat(s, k, u, now, t, notes) {
   st.thing = { id: 'football', E: a[0] + (b[0] - a[0]) * u, N: a[1] + (b[1] - a[1]) * u, y: a[2] + (b[2] - a[2]) * u + up, yaw: (k + u) * 2, lies: true }; // prettier-ignore
 }
 W.beat = beat;
+W.press = (k) => (pressed[k] = true); // struck on the glass while a tune is on
 /** A real train on cue: the timetable of its line is put forward or back so that its nose comes to that place in so many seconds. The noise,
  *  the gates and the awnings go by the same timetable. way: 1 towards growing metres of the line, -1 the other; on: its nose so
  *  many metres past the place; hold: it stands there while the scene is on */
@@ -1560,9 +1561,11 @@ function shoot(dt) {
     d = hypot(dx, dy, dz) || 1;
   // the crew's lamp: beside the camera and above, the stronger the darker it is
   const dark_ = min(1, max(0, 1 - E.sky.uSun.value.y * 6)),
+    sky_ = E.G.uSkyCol.value, // and by day a white board, that gives back some of the sky: under a roof, in a storm, against the light
+    board = 0.6 * (0.3 * sky_.x + 0.59 * sky_.y + 0.11 * sky_.z),
     w = atan2(x - ax, z - az) + 0.75;
   KEY.uKeyAt.value.set(sin(w) * 0.8, 0.6, cos(w) * 0.8).normalize();
-  KEY.uKeyCol.value.set(0.4, 0.29, 0.19).multiplyScalar(dark_);
+  KEY.uKeyCol.value.set(0.4 * dark_ + 1.06 * board, 0.29 * dark_ + board, 0.19 * dark_ + 0.9 * board);
   c.position.set(x, f.eye[2], z);
   c.rotation.order = 'YXZ';
   c.rotation.set(Math.asin(dy / d), atan2(-dx, -dz), 0);
