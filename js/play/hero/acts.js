@@ -3,6 +3,7 @@ import { PI, TAU, clamp, cos, max, min, mix, qmul, sin, spin, ss, turn, unit } f
 import { BONE, SIDES } from './rig.js';
 import { get, set } from './pose.js';
 import { add_, clasp, clasped, grip, tuck } from './limbs.js';
+import { figure, settle } from './tumble.js';
 
 const X = [1, 0, 0],
   Y = [0, 1, 0],
@@ -561,48 +562,6 @@ function hold(m, p, w, c, tap) {
 }
 
 // ---- with the whole body ----
-/** a pose from a few angles: hips [x, y, z] and their turn, back, arms and legs; what falling, lying and getting up are made of */
-export function figure(m, p, F, w = 1) {
-  const at = p.at.slice(),
-    mixQ = (n, q) => set(p, n, w >= 1 ? q : slerp_(get(p, n), q, w)),
-    H = m.rest[0];
-  p.at = at.map((q, i) => mix(q, F.at[i] - H[i], w));
-  mixQ('hips', F.hips);
-  ['spine1', 'spine2', 'chest'].forEach((n) => mixQ(n, euler(F.back[0] / 3, F.back[1] / 3, F.back[2] / 3)));
-  mixQ('neck', euler(F.neck[0] * 0.45, F.neck[1] * 0.45, F.neck[2] * 0.45));
-  mixQ('head', euler(F.neck[0] * 0.55, F.neck[1] * 0.55, F.neck[2] * 0.55));
-  const was = w < 1 ? p.q.slice() : null;
-  for (const s of SIDES) {
-    const q = s === 'L' ? 1 : -1,
-      a = F['arm' + s],
-      l = F['leg' + s];
-    m.c.arm(p, s, { flex: a[0], out: a[1], roll: a[2], elbow: a[3], twist: a[4] ?? 0, hand: [a[5] ?? 0, 0] });
-    set(p, 'clav' + s, spin(Z, 0));
-    grip(p, s, F.grip ?? 0.3);
-    // thigh: forward, outwards, about its length; knee; foot
-    set(p, 'thigh' + s, qmul(spin(X, -l[0]), qmul(spin(Z, q * l[1]), spin(Y, q * (l[2] ?? 0)))));
-    set(p, 'shin' + s, spin(X, l[3]));
-    set(p, 'foot' + s, spin(X, l[4] ?? 0));
-    set(p, 'toe' + s, spin(X, l[5] ?? 0));
-    if (was) for (const n of ['arm', 'fore', 'hand', 'clav', 'thigh', 'shin', 'foot', 'toe']) {
-        const i = BONE[n + s] * 4;
-        p.q.set(slerp_([was[i], was[i + 1], was[i + 2], was[i + 3]], [p.q[i], p.q[i + 1], p.q[i + 2], p.q[i + 3]], w), i);
-      } // prettier-ignore
-  }
-  settle(m, p, (F.touch ?? 0) * w);
-  m.free = true;
-  m.stiff = true;
-}
-const PARTS = [['head', 0.1, [0, 0.07, -0.02]], ['hips', 0.105, [0, -0.02, -0.02]], ['chest', 0.115], ['shinL', 0.05], ['shinR', 0.05], ['footL', 0.045, [0, -0.035, -0.02]], ['footR', 0.045, [0, -0.035, -0.02]], ['toeL', 0.018], ['toeR', 0.018], ['foreL', 0.04], ['foreR', 0.04], ['handL', 0.03], ['handR', 0.03]]; // prettier-ignore
-/** nothing goes through the ground; touch 1: and the lowest part lies on it */
-function settle(m, p, touch) {
-  let low = 9;
-  for (const [n, r, off] of PARTS) {
-    const B = m.c.of(p, n);
-    low = min(low, B.p[1] + (off ? turn(B.r, off)[1] : 0) - r);
-  }
-  p.at[1] -= low < 0 ? low : low * touch;
-}
 const slerp_ = (a, b, t) => {
   let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
   const s = d < 0 ? -1 : 1,

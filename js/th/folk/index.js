@@ -709,6 +709,12 @@ export const folk = {
     return p ? [p.x, (p.stir?.high ?? p.y) + (p.mode > 2.5 && p.mode < 3.5 ? 1.35 : p.who.size * 1.7) + 0.24, p.z] : null;
   },
   gesture: (what, on = true) => minds?.gesture(what, on),
+  /** somebody awake (or their id) is knocked over by what comes with push = [vx, vz], metres a second in the scene. They fly, land, get up, dust
+   * themselves off and go on; p.fall.phase: air, lie, sit, up, brush. how: { kind } as in KINDS of js/play/hero/tumble.js */
+  knock(who, push, how) {
+    const p = typeof who === 'object' ? who : minds?.get(who);
+    return p && !p.ridden ? minds.knock(p, push, how) : null;
+  },
   /** somebody of your own, see SEAMS.md */
   put: (o) => company.put(o),
   /** the same words as for put(): they will be put there soon, so that their bodies are ready by then */
