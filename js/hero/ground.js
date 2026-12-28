@@ -14,6 +14,7 @@ import STAIRS from './stairs.js';
 import { grab } from '../data.js';
 import * as THREE from 'three';
 import { scrap } from '../row.js';
+import { measure, sparing } from '../stretch.js';
 import earcut from '../../lib/earcut.js';
 import { CITY } from '../city.js';
 import { FIRST, G, mat, here, scene, Q, S as SPAN, GX, GY, frugal, thin } from '../engine.js';
@@ -221,6 +222,8 @@ class Sheet {
     g.setIndex(new THREE.BufferAttribute(new Uint32Array(this.i), 1));
     g.boundingSphere = SPHERE;
     const m = new THREE.Mesh(g, mat(vs, COMMON + fs, u, o));
+    measure(g);
+    sparing(m);
     m.matrixAutoUpdate = false;
     m.renderOrder = order;
     scene.add(ashore(here(m))); // flat ground: the river shows the city from below
@@ -441,6 +444,8 @@ class Marks {
         polygonOffsetUnits: -4,
       }),
     );
+    measure(g);
+    sparing(m);
     m.matrixAutoUpdate = false;
     m.renderOrder = -4.4;
     scene.add(ashore(here(m)));
@@ -981,8 +986,11 @@ export async function init({ still }) {
   later(() => {
     const pxl = v(0.001);
     const m = M.mesh({ ...lampUniforms, tMark: v(letters), uPxl: pxl });
-    m.onBeforeRender = (r, sc, cam) =>
-      (pxl.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (r.getRenderTarget()?.height || innerHeight));
+    const cut = m.onBeforeRender;
+    m.onBeforeRender = (r, sc, cam, g, stuff) => {
+      cut.call(m, r, sc, cam, g, stuff);
+      pxl.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (r.getRenderTarget()?.height || innerHeight);
+    };
     meshes.push(m);
     const P = G.uHeroP.value;
     let a = 1e9,

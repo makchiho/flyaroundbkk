@@ -20,11 +20,12 @@ export function lace(g, ink, w, h = 0.42, kind = 0, t = 0.035) {
       if (kind === 0) low.push([c - q, -h * 0.45], [c - q * 0.62, -h * 0.55], [c - q * 0.5, -h * 0.78], [c - q * 0.18, -h * 0.84], [c, -h], [c + q * 0.18, -h * 0.84], [c + q * 0.5, -h * 0.78], [c + q * 0.62, -h * 0.55]); // prettier-ignore
       else if (kind === 1) for (let j = 0; j < 6; j++) low.push([c - q + (j / 6) * b, -h * (0.5 + 0.42 * sin((j / 6) * PI))]);
       else low.push([c - q, -h * 0.5], [c - q * 0.5, -h * 0.5], [c - q * 0.34, -h * 0.72], [c, -h], [c + q * 0.34, -h * 0.72], [c + q * 0.5, -h * 0.5]); // prettier-ignore
-      holes.push(kind === 1 ? ring(c, -h * 0.56, h * 0.17, 8) : drop(c, -h * 0.3, h * 0.3, h * 0.44));
+      holes.push(kind === 1 ? ring(c, -h * 0.56, h * 0.17, g.thrift ? 6 : 8) : drop(c, -h * 0.3, h * 0.3, h * 0.44));
       if (kind !== 1) holes.push(ring(c - q * 0.72, -h * 0.26, h * 0.085, 6), ring(c + q * 0.72, -h * 0.26, h * 0.085, 6));
       else holes.push(drop(c - q * 0.66, -h * 0.14, h * 0.13, h * 0.26), drop(c + q * 0.66, -h * 0.14, h * 0.13, h * 0.26)); // prettier-ignore
     }
-    g.plate([[x0 + m * b, 0], [x0, 0], ...low, [x0 + m * b, -h * (kind ? 0.5 : 0.45)]], 0, t, { holes });
+    // on a phone two thin faces without the sawn edges between them: nobody makes out the thickness of the board there
+    g.plate([[x0 + m * b, 0], [x0, 0], ...low, [x0 + m * b, -h * (kind ? 0.5 : 0.45)]], 0, g.thrift ? 0.012 : t, { holes, rim: !g.thrift }); // prettier-ignore
   }
 }
 /** the arch of boards between two posts, w apart, its foot h below the beam */
@@ -67,11 +68,11 @@ export function rail(g, ink, w, h = 0.86, kind = 0) {
     const x = -w / 2 + ((i + 0.5) * w) / n;
     if (!g.close) g.box(x, 0.13, 0, 0.07, h - 0.2, 0.04, { no: 'yY' });
     else if (kind === 0)
-      g.at(x, 0.13, 0, 0, 1, (g) => g.round([[0.022, 0], [0.034, 0.05], [0.02, 0.1], [0.042, 0.24], [0.036, 0.34], [0.018, 0.48], [0.034, 0.56], [0.022, h - 0.2]], 6)); // prettier-ignore
+      g.at(x, 0.13, 0, 0, 1, (g) => g.round([[0.022, 0], [0.034, 0.05], [0.02, 0.1], [0.042, 0.24], [0.036, 0.34], [0.018, 0.48], [0.034, 0.56], [0.022, h - 0.2]].filter((_, i) => !g.thrift || i !== 4), g.thrift ? 3.5 : 6)); // prettier-ignore
     else {
       // flat boards sawn to a waist, with a hole
       const y = 0.13, k = h - 0.2, q = 0.068; // prettier-ignore
-      g.plate([[x - q, y], [x + q, y], [x + q, y + k * 0.2], [x + q * 0.42, y + k * 0.34], [x + q, y + k * 0.55], [x + q, y + k * 0.75], [x + q * 0.5, y + k], [x - q * 0.5, y + k], [x - q, y + k * 0.75], [x - q, y + k * 0.55], [x - q * 0.42, y + k * 0.34], [x - q, y + k * 0.2]], 0, 0.025, { holes: [ring(x, y + k * 0.65, 0.026, 6)] }); // prettier-ignore
+      g.plate([[x - q, y], [x + q, y], [x + q, y + k * 0.2], [x + q * 0.42, y + k * 0.34], [x + q, y + k * 0.55], [x + q, y + k * 0.75], [x + q * 0.5, y + k], [x - q * 0.5, y + k], [x - q, y + k * 0.75], [x - q, y + k * 0.55], [x - q * 0.42, y + k * 0.34], [x - q, y + k * 0.2]], 0, g.thrift ? 0.012 : 0.025, { holes: [ring(x, y + k * 0.65, 0.026, 6)], rim: !g.thrift }); // prettier-ignore
     }
   }
 }

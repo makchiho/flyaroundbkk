@@ -309,10 +309,9 @@ export function* build(P) {
             g.ink('gold', undefined, { age: 0.25 }).tri([x - a * 0.75, (mid ? 0 : 1.1) + t, 0.1], [x + a * 0.75, (mid ? 0 : 1.1) + t, 0.1], [x, (mid ? 0 : 1.1) + t + a * 0.9, 0.1]); // prettier-ignore
           }
         });
-      // stairs on the four doors, a small chedi on every corner above
+      // stairs on the four doors; the small chedis on every corner above are copies
       g.pop();
       y += h;
-      if (g.level) for (let i = 0; i < 8; i++) g.at(0, y, 0, i * 45 + 22.5, 1, (g) => g.at(0, 0, (body / 2) / cos(PI / 8) - 1.4, 0, 1, (g) => chedi(g, k ? 6.5 : 7.5, { skin: 'wash', foot: 0.34, base: 'octagon', o: white, ringCount: 8 }))); // prettier-ignore
       yield;
     }
     for (let i = 0; i < 4; i++) g.at(0, 0, 0, i * 90, 1, (g) => { g.ink('granite', undefined, { age: 0.3 }); for (let s = 0; s < 7; s++) g.box(0, 0, 28 + (6 - s) * 0.34, 5, 0.157 * (s + 1), 0.36); }); // prettier-ignore
@@ -320,6 +319,11 @@ export function* build(P) {
     chedi(g, 45, { skin: (g, where) => (['spire', 'tip', 'petal', 'neck'].includes(where) ? g.ink(where === 'petal' ? 'petal' : 'gold', undefined, { age: 0.2, glow: 1 }) : g.ink('wash', undefined, { age: 0.2, glow: 1 })), foot: 0.74, base: 'octagon', terraces: 0, ringCount: 20 }); // prettier-ignore
     g.pop();
   });
+  // sixteen small chedis on the corners of its storeys: each comes and goes for itself
+  const corners = [];
+  for (const [y, body, size] of [[9.5, 51, 1], [17, 37, 6.5 / 7.5]])
+    for (let i = 0; i < 8; i++) { const a = 21 + 22.5 + i * 45, r = body / 2 / cos(PI / 8) - 1.4; corners.push([107.5 + r * sin((a * PI) / 180), COURT + y, 245.5 + r * cos((a * PI) / 180), a, size]); } // prettier-ignore
+  P.copies('small chedis', { near: 130, close: 40, solid: true }, (g) => chedi(g, 7.5, { skin: 'wash', foot: 0.34, base: 'octagon', o: { age: 0.2, glow: 0.9 }, ringCount: 8 }), corners); // prettier-ignore
   P.part('court wall', { near: 240 }, (g) => {
     const w = [[143, 266], [128, 303], [43, 268], [78, 182], [164, 217], [148, 254]]; // prettier-ignore
     precinct(P, g, w, {

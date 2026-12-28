@@ -103,6 +103,7 @@ const stone = (g, what) => {
 };
 // a balustrade of marble along points [x, z] at height y: posts with lotus buds, turned balusters between
 function balustrade(g, line, y, { h = 0.95, gap = 2.4 } = {}) {
+  // round balusters only where one leans on them: each stretch comes by itself
   for (let i = 1; i < line.length; i++) {
     const [a, b] = [line[i - 1], line[i]], L = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(L / gap)); // prettier-ignore
     g.push()
@@ -111,15 +112,23 @@ function balustrade(g, line, y, { h = 0.95, gap = 2.4 } = {}) {
     g.ink('marble', 0xefece4, { age: 0.25, glow: 0.7 }).box(L / 2, h - 0.12, 0, L, 0.12, 0.26, { no: 'xX', under: true });
     g.box(L / 2, 0, 0, L, 0.14, 0.3, { no: 'xX' });
     if (g.fine)
-      for (let k = 0; k < n; k++) {
-        const s = L / n;
-        g.box(k * s, 0, 0, 0.3, h + 0.08, 0.34);
-        if (g.close) g.at(k * s, h + 0.08, 0, 0, 1, (g) => g.round([[0.1, 0], [0.16, 0.08], [0.13, 0.2], [0, 0.36]], 8)); // prettier-ignore
-        g.solid(false);
-        const m = round((s - 0.3) / 0.24);
-        for (let j = 0; j < m; j++) { const x = k * s + 0.15 + ((j + 0.5) * (s - 0.3)) / m; g.close ? g.at(x, 0.14, 0, 0, 1, (g) => g.round([[0.06, 0], [0.045, 0.1], [0.08, 0.28], [0.04, 0.56], [0.06, h - 0.26]], 6)) : g.box(x, 0.14, 0, 0.1, h - 0.26, 0.1, { no: 'yY' }); } // prettier-ignore
-        g.solid(true);
-      }
+      // three bays at a time, so that only those one leans on have round balusters
+      for (let k0 = 0; k0 < n; k0 += 3)
+        g.nook(
+          (g) => {
+            g.ink('marble', 0xefece4, { age: 0.25, glow: 0.7 });
+            for (let k = k0; k < min(n, k0 + 3); k++) {
+              const s = L / n;
+              g.box(k * s, 0, 0, 0.3, h + 0.08, 0.34);
+              if (g.close) g.at(k * s, h + 0.08, 0, 0, 1, (g) => g.round([[0.1, 0], [0.16, 0.08], [0.13, 0.2], [0, 0.36]], 8)); // prettier-ignore
+              g.solid(false);
+              const m = round((s - 0.3) / 0.24);
+              for (let j = 0; j < m; j++) { const x = k * s + 0.15 + ((j + 0.5) * (s - 0.3)) / m; g.close ? g.at(x, 0.14, 0, 0, 1, (g) => g.round([[0.06, 0], [0.045, 0.1], [0.08, 0.28], [0.04, 0.56], [0.06, h - 0.26]], 6)) : g.box(x, 0.14, 0, 0.1, h - 0.26, 0.1, { no: 'yY' }); } // prettier-ignore
+              g.solid(true);
+            }
+          },
+          g.thrift ? 12 : 26,
+        );
     else
       g.solid(false)
         .ink('marble', 0xc8c4ba)
@@ -189,7 +198,7 @@ export function build(P) {
   // ---- the round terrace with its balustrade, on a wall over the slope ----
   // left open: the stair to the east, the way south (57 to 70 degrees), the way to the gate (222 to 236)
   P.part('terrace', { near: 220, close: P.small ? 9 : 26 }, (g) => {
-    g.ink('marble', 0xdedad0, { age: 0.25 }).flat([...around(R, 48)], 0.06);
+    g.ink('marble', 0xdedad0, { age: 0.25 }).flat([...around(R, 48)], 0.07);
     g.ink('granite', 0x8a8478).solid(false);
     for (const r of [12.9, 16.9]) g.sweep([[0.18, 0.075], [-0.18, 0.075]], around(r, 48).map(([x, z]) => [x, 0, z]), { closed: true }); // prettier-ignore
     g.solid(true).ink('concrete', 0xb4aea2, { age: 0.5 });
@@ -390,12 +399,12 @@ export function build(P) {
     // glasses to look through, benches, a row of bells to strike, a gong
     for (const [x, z, a] of [[124.5, -6, 112], [131, 10, 112], [138.4, 28, 112]]) g.at(x, Y, z, a, 1, (g) => g.ink('steel', 0x4a5a66).round([[0.24, 0], [0.24, 0.05], [0.06, 0.08], [0.06, 1.05]], 10).box(0, 1.05, 0, 0.36, 0.26, 0.4).ink('glass', 0x203040, { p: 0 }).both((g) => g.box(0.09, 1.13, 0.2, 0.1, 0.1, 0.03))); // prettier-ignore
     for (const [x, z, a] of [[118, -4, 112], [124, 12, 112], [129, 24, 112], [126, 44, 60], [100, -14, 180]]) g.at(x, Y, z, a, 1, (g) => bench(g, 2)); // prettier-ignore
-    g.at(90, Y, -20, 17, 1, (g) => bells(g, 9, { h: 2.1 }));
+    g.nook((g) => g.at(90, Y, -20, 17, 1, (g) => bells(g, 9, { h: 2.1 })), P.small ? 12 : 20);
     g.at(112, Y, 14, 100, 1, (g) => {
       g.ink('teak', 0x7a2a1c, { age: 0.2 }).both((g) => g.box(1.1, 0, 0, 0.2, 2.6, 0.2).box(1.1, 0, 0, 0.3, 0.16, 1)).box(0, 2.5, 0, 3, 0.2, 0.22, { under: true }); // prettier-ignore
       g.push().move(0, 1.35, 0).tilt(90).ink('bronze', 0xb08a40).round([[0.82, -0.16], [0.85, 0], [0.3, 0.05], [0.24, 0.14], [0, 0.16]], 28).round([[0, -0.02], [0.82, -0.16]], 28).pop(); // prettier-ignore
     });
-    for (const [x, z, a, goods] of [[92, -26.6, 17, 'fruit'], [106.5, -21.4, 17, 'food'], [116.6, 53.6, 210, 'food']]) g.at(x, y(x, z) + 0.05, z, a, 1, (g) => stall(g, 3, { goods, cover: 'awning', colour: 0x2f6a5a, seed: x | 0 })); // prettier-ignore
+    for (const [x, z, a, goods] of [[92, -26.6, 17, 'fruit'], [106.5, -21.4, 17, 'food'], [116.6, 53.6, 210, 'food']]) g.nook((g) => g.at(x, y(x, z) + 0.05, z, a, 1, (g) => stall(g, 3, { goods, cover: 'awning', colour: 0x2f6a5a, seed: x | 0 })), P.small ? 12 : 20); // prettier-ignore
   });
   const posts = [[-40, -43], [-20, -45], [2, -43], [28, -38.6], [50, -32], [72, -24.5], [22, 31], [36, 42], [112, -12], [118, 8], [122, 34], [100, -2], [13.6, 24]]; // prettier-ignore
   P.part('flags and lamps', { near: 120, close: 20 }, (g) => {

@@ -85,6 +85,7 @@ for (const ride of ['taxi', 'tuktuk', 'scooter', 'van']) {
     y = play.me.y;
   V.stands.length = 0;
   Tr.sim.cars.clear();
+  V.near(x, y, z, 3.9); // the short list of the cars near by (js/traffic/about.js) hears that the road is empty
   const mine = V.leave({ id: 'taxi', x: x + 3.2, z, y, a: 0, mine: true }),
     other = { k: mine.k, x, rx: x, y: -z - 1.6, ry: -z - 1.6, h: y, rh: y, an: 0, v: 4, vr: 0, tone: 0, sd: 0.4, wb: 2.6 };
   Tr.sim.cars.add(other);

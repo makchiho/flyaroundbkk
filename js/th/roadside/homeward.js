@@ -50,10 +50,14 @@ export function wayAlong(x, z, dir, behind = false, street = solid.street, open 
   }
   return out;
 }
+let leapt = -9999;
+/** another time of day was picked: whoever has gone by then is gone */
+export const leap = () => (leapt = performance.now());
 export function goHome(who, seed = 0) {
   const p = who?.person,
     { me } = play;
-  if (!p || !who.walk || play.mode === 'map' || Math.hypot(p.x - me.x, p.z - me.z) > NEAR) return void who?.remove?.();
+  if (!p || !who.walk || play.mode === 'map' || performance.now() - leapt < 2000 || Math.hypot(p.x - me.x, p.z - me.z) > NEAR)
+    return void who?.remove?.();
   const dir = seed % 2 ? 1 : -1,
     ways = [wayAlong(p.x, p.z, dir, true), wayAlong(p.x, p.z, -dir, true)],
     way = ways[0].length >= 5 || ways[0].length >= ways[1].length ? ways[0] : ways[1];
@@ -73,9 +77,18 @@ function onward(g, p) {
     s = solid.street(p.x, p.z, 30);
   if (!s || !g.way) return false;
   const dir = s.dx * g.way[0] + s.dz * g.way[1] < 0 ? -1 : 1;
-  let way = wayAlong(p.x, p.z, dir);
-  if (!way.length) way = wayAlong(p.x, p.z, -dir);
-  if (!way.length) return false;
+  let way = [];
+  // who stands right before something steps back to get round it
+  for (const back of [0, 1.2, 2.4, 4]) {
+    const from = [p.x - g.way[0] * back, p.z - g.way[1] * back];
+    if (back && !free(...from)) continue;
+    way = wayAlong(...from, dir);
+    if (back) way.unshift(from);
+    if (way.length > 4) break;
+  }
+  // and turns round once, but does not wander to and fro
+  if (way.length < 3 && !g.turned) ((g.turned = true), (way = wayAlong(p.x, p.z, -dir)));
+  if (way.length < 2) return false;
   g.who.goes(E, N, null, p.yaw);
   g.who.walk(way.map(([x, z]) => toCountry(x, z)), 1.15); // prettier-ignore
   return true;
