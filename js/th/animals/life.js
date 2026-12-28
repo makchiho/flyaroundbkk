@@ -1,6 +1,7 @@
 // One animal: follows what habitat.js says it should be doing, step by step on its own feet, and answers to what happens round it: a player who
 // comes near, a scooter, food, noise. Only these answers differ from player to player; left alone it finds back into the common course of things.
 // Pure logic: the ground and what stands on it come in through w (world.js), so it runs in Node as well.
+import { hypot } from './sum.js';
 import { where, KIND, wash, child } from './habitat.js';
 import { posture, newPose, blend, P, LEAN, foot } from './rig.js';
 import { Feet } from './gait.js';
@@ -9,7 +10,7 @@ import { cared, isCalf, throwing, ROUND } from './bath.js';
 import { setOut, onTheWay, stop, shift } from './trips.js';
 import { dish, course, fruit, FAR } from './meal.js';
 import { dice } from '../../play/online/clock.js';
-const { sin, cos, atan2, hypot, abs, min, max, PI, floor, exp } = Math,
+const { sin, cos, atan2, abs, min, max, PI, floor, exp } = Math,
   TAU = 2 * PI,
   cl = (x, a = 0, b = 1) => max(a, min(b, x)),
   ss = (a, b, x) => ((x = cl((x - a) / (b - a))), x * x * (3 - 2 * x)),
