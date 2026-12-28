@@ -1,22 +1,29 @@
 // Reads what one stands on and bumps into off a drawn shape, a heap of triangles: upright faces become lines on the plan with a foot and a
 // top, level ones become floors, the rest is ornament. Plain sums in slices, so that a big shape never holds up a frame.
-//   const s = new Soup(positions, index or null, kinds or null, { soft, wood, metal, grass, sand }); while (!s.run(2000)); s.done()
+//   const s = new Soup(positions, index or null, kinds or null, { soft, wood, metal, grass, sand }); while (!s.run()); s.done()
 //   -> { walls, floors, kinds, box } as add() in solid.js takes them, or null when there is nothing
 const GRID = 10, // lines are rounded to so many parts of a metre: courses of a moulding become one wall, small ornament vanishes
   HIGH = 13; // metres above the zero of the shape beyond which only what is big enough for a roof counts
 export class Soup {
   constructor(p, index, m = null, names = {}, floorsOnly = false) {
     Object.assign(this, { p, index, m, names, floorsOnly, at: 0, n: (index ? index.length : p.length / 3) / 3 });
-    this.lines = new Map();
-    this.F = [];
-    this.K = [];
+    this.lines = []; // [x0, z0, x1, z1, foot, top, foot, top ...]
+    this.first = [new Map(), new Map()]; // where a line begins (fine ones, coarse ones) -> the last one in `lines` that does,
+    this.next = []; // and the one before that, or -1
+    this.F = new Float32Array(900); // grow as they fill
+    this.K = new Uint8Array(100);
+    this.floors = 0;
     this.box = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
   }
-  // so many triangles more; true when all are read
-  run(many) {
-    const { p, index, m, names, lines, F, K, box } = this,
-      end = Math.min(this.n, this.at + many);
-    for (let t = this.at; t < end; t++) {
+  // so many triangles more, or for so many milliseconds; true when all are read
+  run(many = 1e9, ms = 2) {
+    const { p, index, m, names, lines, first, next, box } = this,
+      end = Math.min(this.n, this.at + many),
+      till = performance.now() + ms;
+    let { F, K } = this,
+      t = this.at;
+    for (; t < end; t++) {
+      if (!(t & 63) && performance.now() > till) break;
       const i = index ? index[t * 3] : t * 3,
         j = index ? index[t * 3 + 1] : t * 3 + 1,
         k = index ? index[t * 3 + 2] : t * 3 + 2,
@@ -45,10 +52,25 @@ export class Soup {
       if (up > 0.6) {
         // the underside of something counts too: many shapes are drawn from both sides, and the way round is not always right
         if (l < (lo > HIGH && !names.step?.has(kind) ? 1 : 0.03)) continue; // steps count at any height
-        F.push(p[a], y0, p[a + 2], p[b], y1, p[b + 2], p[c], y2, p[c + 2]);
-        K.push(
-          names.wood?.has(kind) ? 1 : names.metal?.has(kind) ? 2 : names.grass?.has(kind) ? 3 : names.sand?.has(kind) ? 4 : 0,
-        );
+        const o = this.floors++ * 9;
+        if (o === F.length) {
+          F = this.F = longer(F);
+          K = this.K = longer(K);
+        }
+        for (let v = 0; v < 3; v++) {
+          F[o + v] = p[a + v];
+          F[o + 3 + v] = p[b + v];
+          F[o + 6 + v] = p[c + v];
+        }
+        K[o / 9] = names.wood?.has(kind)
+          ? 1
+          : names.metal?.has(kind)
+            ? 2
+            : names.grass?.has(kind)
+              ? 3
+              : names.sand?.has(kind)
+                ? 4
+                : 0;
       } else if (!this.floorsOnly) {
         // the two corners furthest apart on the plan: both halves of a rectangle give the same line
         const ab = ux * ux + uz * uz,
@@ -67,10 +89,18 @@ export class Soup {
           z1 = Math.round(p[f + 2] * g);
         if (x0 === x1 && z0 === z1) continue;
         if (x0 > x1 || (x0 === x1 && z0 > z1)) [x0, z0, x1, z1] = [x1, z1, x0, z0];
-        const key = x0 + ',' + z0 + ',' + x1 + ',' + z1 + (g === GRID ? '' : 'h'),
-          w = lines.get(key);
-        if (!w) lines.set(key, [x0 / g, z0 / g, x1 / g, z1 / g, lo, hi]);
-        else {
+        // (few lines begin at the same point, so they are looked through; a text for each triangle to find it by took longer than all the rest)
+        const at = first[g === GRID ? 0 : 1],
+          key = x0 * 67108864 + z0,
+          head = at.get(key) ?? -1;
+        let l = head;
+        while (l >= 0 && !(lines[l][2] === x1 / g && lines[l][3] === z1 / g)) l = next[l];
+        if (l < 0) {
+          at.set(key, lines.length);
+          next.push(head);
+          lines.push([x0 / g, z0 / g, x1 / g, z1 / g, lo, hi]);
+        } else {
+          const w = lines[l];
           let s = 4;
           // the same line at another height joins on when nobody fits through the gap
           for (; s < w.length; s += 2)
@@ -82,30 +112,38 @@ export class Soup {
           if (s >= w.length) w.push(lo, hi);
         }
       } else continue;
-      for (const q of [a, b, c])
-        for (let v = 0; v < 3; v++) {
-          if (p[q + v] < box[v]) box[v] = p[q + v];
-          if (p[q + v] > box[v + 3]) box[v + 3] = p[q + v];
-        }
+      for (let v = 0; v < 3; v++) {
+        const lo = Math.min(p[a + v], p[b + v], p[c + v]),
+          hi = Math.max(p[a + v], p[b + v], p[c + v]);
+        if (lo < box[v]) box[v] = lo;
+        if (hi > box[v + 3]) box[v + 3] = hi;
+      }
     }
-    this.at = end;
-    return end >= this.n;
+    this.at = t;
+    return t >= this.n;
   }
   done(least = 0.5) {
     const W = [];
-    for (const w of this.lines.values())
+    for (const w of this.lines)
       for (let s = 4; s < w.length; s += 2) {
         const h = w[s + 1] - w[s],
           far = w[s] > HIGH;
         if (h > (far ? 0.8 : least) && (!far || Math.hypot(w[2] - w[0], w[3] - w[1]) > 0.7))
           W.push(w[0], w[1], w[2], w[3], w[s], w[s + 1]);
       }
-    const { F, K, box } = this;
+    const { box } = this,
+      F = this.F.slice(0, this.floors * 9),
+      K = this.K.slice(0, this.floors);
     // whoever still holds the soup holds no copy of the shape any more: together they were 85 MB on a phone (tools/dev/memory/)
-    this.p = this.index = this.m = this.lines = this.F = this.K = null;
+    this.p = this.index = this.m = this.lines = this.first = this.next = this.F = this.K = null;
     if (!W.length && !F.length) return null;
-    return { walls: new Float32Array(W), floors: new Float32Array(F), kinds: new Uint8Array(K), box };
+    return { walls: new Float32Array(W), floors: F, kinds: K, box };
   }
+}
+function longer(a) {
+  const b = new a.constructor(a.length * 2);
+  b.set(a);
+  return b;
 }
 
 /** What done() gives in half the memory: walls and floors counted in steps of a centimetre or less from the middle of the shape, as add() in
@@ -115,7 +153,15 @@ export function pack(s) {
     step = Math.max(...[0, 1, 2].map((k) => box[k + 3] - box[k]), 1) / 65000;
   if (step > 0.01) return s;
   const from = [0, 1, 2].map((k) => (box[k] + box[k + 3]) / 2),
-    whole = (a, axes) => Int16Array.from(a, (v, i) => Math.round((v - from[axes[i % axes.length]]) / step));
+    whole = (a, axes) => {
+      const out = new Int16Array(a.length),
+        n = axes.length;
+      for (let k = 0; k < n; k++) {
+        const mid = from[axes[k]];
+        for (let i = k; i < a.length; i += n) out[i] = Math.round((a[i] - mid) / step);
+      }
+      return out;
+    };
   return { ...s, walls: whole(s.walls, [0, 2, 0, 2, 1, 1]), floors: whole(s.floors, [0, 1, 2]), step, from };
 }
 

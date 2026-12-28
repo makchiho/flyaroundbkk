@@ -273,7 +273,7 @@ float tower(vec3 p, vec4 a, vec4 b, bool fine) {
       float r = (k == 0 ? .98 : .82 - .05 * g) * (1.30 - .62 * z) * sqrt(max(1. - z3, 0.));
       m = max(m, z > 1.1 ? -1. : r - length(q / a.z - o));
     }
-    den = m + ((n - .52) * 1.7 + (lump - .52) * 1.3) * smoothstep(-.55, .1, m) - .55 * smoothstep(.20, .0, h);
+    den = max(m + ((n - .52) * 1.3 + (lump - .52) * .95) * smoothstep(-.55, .1, m), m * 1.3 - .24) - .55 * smoothstep(.20, .0, h);
     // the anvil: ice spread under the ceiling of the weather, its floor sloping up and away downwind
     if (b.x > .01) {
       vec2 w = q - vec2(.92, .37) * a.z * b.x * .75;
@@ -325,7 +325,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, inout float bare) {
           if (D > .004) {
             gap = 0;
             float h = sat(p.y / 11.);
-            vec3 li = glow(o * 1.9 / (1. + .22 * o * smoothstep(.3, .8, mu)), mu, mix(sun2[0], sun2[1], sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
+            vec3 li = glow(o * 1.9, mu, mix(sun2[0], sun2[1], sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
                       uCity * .35 * exp(-p.y * .4);
             float ac = 1. - exp(-D * df * 3.6);
             C += B * ac * li;
@@ -414,7 +414,8 @@ float tower(vec3 p, int i, bool fine) {
     float r = (k == 0 ? .98 : .82 - .05 * g) * (1.30 - .62 * z) * sqrt(max(1. - z * z * z, 0.));
     m = max(m, r - length(q / a.z - o));
   }
-  float den = m + ((n - .52) * 1.7 + (lump - .52) * 1.3) * smoothstep(-.55, .1, m) - .55 * smoothstep(.20, .0, h);
+  // (the lumps shape its rim. Its heart is closed: with holes in it a tower before the sun would be a pale one)
+  float den = max(m + ((n - .52) * 1.3 + (lump - .52) * .95) * smoothstep(-.55, .1, m), m * 1.3 - .24) - .55 * smoothstep(.20, .0, h);
   // the anvil: ice spread under the ceiling of the weather, its floor sloping up and away downwind
   if (b.x > .01) {
     vec2 w = q - vec2(.92, .37) * a.z * b.x * .75;
@@ -463,7 +464,7 @@ void towers(vec3 d, float mu, inout vec3 S, inout float A, inout float bare) {
         float o = tower(p + sd * .22, i, true) * .42 + tower(p + sd * .75, i, false) * .85 + tower(p + sd * 1.8, i, false) * 1.5 +
                   tower(p + sd * 4., i, false) * 2.6;
         float h = sat(p.y / 11.);
-        vec3 li = glow(o * 1.9 / (1. + .22 * o * smoothstep(.3, .8, mu)), mu, mix(sLo, sHi, sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
+        vec3 li = glow(o * 1.9, mu, mix(sLo, sHi, sqrt(h))) * (1. - .4 * exp(-D * 7.)) + uAmb * (.27 + .60 * h) * (1. - .44 * D) +
                   uCity * .35 * exp(-p.y * .4);
         float ac = 1. - exp(-D * df * 3.6);
         C += B * ac * li;
