@@ -410,11 +410,15 @@ async function boot() {
   // A tab opened in the background gets no frames, and many come from a link opened that way: until the city stands a timer
   // stands in for them, so that it is ready, or nearly, when somebody looks.
   let turn = 0,
+    long = false, // the last picture took more than 40 ms
     spent = 0; // milliseconds the loading has really been at work, however long the tab was asleep
   const next = () => {
     const mine = ++turn,
       go = (t) => mine === turn && loop(t);
     if (document.hidden && !shown) setTimeout(() => go(performance.now()), 30);
+    // Where one long picture follows upon the other the browser lets everything else wait for them: a timer of 30 ms took four seconds, and with it
+    // the files that had come, the answers of the workers and the whole game. So what stands in line has its turn first, then the next picture
+    else if (long) setTimeout(() => requestAnimationFrame(go));
     else requestAnimationFrame(go);
   };
   document.addEventListener('visibilitychange', () => !shown && next());
@@ -424,6 +428,7 @@ async function boot() {
     const raw = t - last,
       dt = Math.max(0, Math.min(0.1, raw / 1000)); // never backwards, or the flight turns itself inside out
     last = t;
+    long = raw > 40;
     if (shown && E.Q.jobs > pace && (raised() === 1 || performance.now() - t0 > 240000)) E.Q.jobs = pace;
     if (E.Q.blind)
       gov.pause(1500); // these say nothing about the pace of the machine
