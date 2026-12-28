@@ -148,12 +148,12 @@ function level(x, z, y) {
 // where one stood, exactly, after the page has begun anew: on that floor, or if it is not there (not yet, or the note does not know the height) on what
 // lies there under the open sky. null: water, or something solid, and nothing beside it
 const again = (x, z, y) => level(x, z, y) || level(x, z, solid.ground(x, z, solid.bare(x, z) + 1.5).y);
-const search = (x, z, how) => [x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over, how.roam];
+const wishes = (x, z, how) => [x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over, how.roam];
 // Looks for the best place to stand, a few milliseconds in each picture: true when it is known, or when nobody has to look for one
 function chosen(w) {
   const { x, z, how } = w;
   if (ctx?.still || how.y !== undefined || Number.isFinite(how.stood) || how.spot) return true;
-  w.search ??= spot.choosing(...search(x, z, how));
+  w.search ??= spot.choosing(...wishes(x, z, how));
   for (const t = performance.now(); performance.now() - t < 5;) {
     const { done, value } = w.search.next();
     if (done) return ((w.how = { ...how, found: value }), true);
@@ -172,7 +172,7 @@ function arrive({ x, z, how }) {
     const y = mods.places.zero(how.spot.id) + how.spot.y;
     s = { x, z, y: solid.ground(x, z, y + 0.4).y };
     if (solid.inside(x, z, 0.4, s.y + 0.6, 0.9).length) s = spot.choose(x, z, how.yaw, ctx?.E.sky?.uSun?.value, how.over); // a train is there just now
-  } else s = how.found || spot.choose(...search(x, z, how));
+  } else s = how.found || spot.choose(...wishes(x, z, how));
   walk.put(s.x, s.z, s.sure || s.good !== undefined ? s.yaw : (how.yaw ?? s.yaw), s.y);
   // with the back to a wall there is no room for the camera: look along the street rather than across it
   // and whoever comes from afar looks along it one way or the other, but not at a wall that ends the walk after three steps
