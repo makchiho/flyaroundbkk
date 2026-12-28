@@ -105,6 +105,8 @@ for (const s of SIDES) {
   slot('grip' + s, 5, [0.15, 0.25, 0.3, 0.35, 0.4]); // thumb, index, middle, ring, little: 0 flat .. 1 fist
 }
 slot('face', 6); // smile, open mouth, brows (up plus), lids (0 open .. 1 shut), look aside, look down
+slot('wink', 1); // the left lid alone
+slot('glance', 3); // something looked at for a moment, whatever else they look at: how much, to the left, down
 export const SIZE = NAMES.length,
   AT = at,
   REST = Float32Array.from(NAMES);
@@ -213,6 +215,7 @@ export function gait(P, w) {
   }
   // faces are never quite still
   const blink = (t * (0.21 + 0.1 * h1(sd * 5)) + sd * 17) % 1;
+  P[at.wink] = P[at.glance] = 0;
   const face = at.face;
   set3(P, face, 0.12 * h1(sd * 3), 0, 0.1 * slow(t * 0.3 + sd * 8));
   set3(P, face + 3, blink > 0.972 ? 1 : 0, 0.5 * slow(t * 0.61 + sd * 44) * still, 0);
@@ -276,6 +279,16 @@ const nlerp = (o, oi, a, ai, b, bi, t) => {
   }
   l = 1 / sqrt(l);
   for (let k = 0; k < 4; k++) o[oi + k] *= l;
+};
+// the same at an even pace: half a turn does not happen all at once in the middle
+const slerp = (o, oi, a, ai, b, bi, t) => {
+  const d = min(1, abs(a[ai] * b[bi] + a[ai + 1] * b[bi + 1] + a[ai + 2] * b[bi + 2] + a[ai + 3] * b[bi + 3])),
+    w = acos(d);
+  if (w < 0.02) return nlerp(o, oi, a, ai, b, bi, t);
+  // nlerp's own t that gives the same turn
+  const x = sin((1 - t) * w),
+    y = sin(t * w);
+  nlerp(o, oi, a, ai, b, bi, y / (x + y));
 };
 const norm = (v) => {
   const l = exact3(v[0], v[1], v[2]) || 1;
@@ -525,7 +538,10 @@ export class Poser {
       const j = at['hand' + n],
         o = this.chestPoint(P[j], P[j + 1], P[j + 2]);
       // on an arc round the shoulder rather than straight through the body
+      // (between the back and the breast it passes beside the ribs)
+      const by = 0.6 * clamp(o[2] - W1[2] - 0.16, 0, 0.25) * sin(PI * want) * m;
       for (let e = 0; e < 3; e++) W1[e] = mix(W1[e], o[e], want);
+      W1[0] += by;
       const sw = P[at['out' + n]],
         hx = sin(sw * 1.7) * m,
         hy = -cos(sw * 1.7);
@@ -602,13 +618,15 @@ export class Poser {
       }
       square(PW, DW);
       frames(B, 0, S.ha, S.hc, DW, PW);
-      nlerp(q, hb * 4, q, hb * 4, B, 0, ss(0, 1, want));
+      slerp(q, hb * 4, q, hb * 4, B, 0, want);
     }
     p[hb * 3] = ex + V1[0] * S.lf;
     p[hb * 3 + 1] = ey + V1[1] * S.lf;
     p[hb * 3 + 2] = ez + V1[2] * S.lf;
     // the lower arm shares the turn of the hand along its length
-    const tw = twistOf(q, FORE[s] * 4, hb * 4, V1);
+    // (as far as an arm turns: beyond that the count would leap from one side to the other, and the whole arm with it)
+    let tw = twistOf(q, FORE[s] * 4, hb * 4, V1);
+    tw *= 1 - ss(2.2, 3.1, abs(tw));
     axisTurn(A, 0, V1, tw * 0.72);
     qm(q, FORET[s] * 4, A, 0, q, FORE[s] * 4);
     axisTurn(A, 0, V1, tw * 0.22);
@@ -730,7 +748,7 @@ export class Poser {
       euler(A, 0, clamp(down, -0.5, 0.5) * 0.8, 0, clamp(aside, -1, 1) * 0.45);
       qm(q, EYES[s] * 4, q, head * 4, A, 0);
       this.joint(EYES[s]);
-      axisTurn(A, 0, X1, clamp(shut + smile * 0.12 + max(0, down) * 0.3, 0, 1) * 0.75);
+      axisTurn(A, 0, X1, clamp(shut + smile * 0.12 + max(0, down) * 0.3 + (s ? 0 : P[at.wink]), 0, 1) * 0.75);
       qm(q, LIDS[s] * 4, q, head * 4, A, 0);
       this.joint(LIDS[s]);
       this.copy(BONE['sag' + SIDES[s]], head);
