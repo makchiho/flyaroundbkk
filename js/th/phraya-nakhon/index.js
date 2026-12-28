@@ -2,7 +2,7 @@
 import { karst, stone } from '../karst.js';
 import { fleet, shack, walkway } from '../andaman.js';
 import { litter } from '../andaman-sand.js';
-import { bench } from '../kit/parts.js';
+import { bench, lantern } from '../kit/parts.js';
 import { boulder } from '../erawan-falls/rock.js';
 import { lay } from '../trail.js';
 import { pavilion } from './pavilion.js';
@@ -109,6 +109,17 @@ export function* build(P) {
     ],
     { near: 90 },
   );
+  // lanterns for the night
+  for (const [x, y, z, k] of LAMPS) P.lamp(x, y, z, k, 0xffc27a);
+  P.part('lanterns', { near: 60, close: 12, solid: false }, (g) => {
+    for (const [x, y, z, , post] of LAMPS) {
+      if (post)
+        g.ink('teak', 0x5a4028, { age: 0.6 })
+          .box(x, y - 2.3, z, 0.08, 2.5, 0.08)
+          .box(x + 0.14, y + 0.12, z, 0.36, 0.05, 0.05);
+      g.at(x + (post ? 0.28 : 0), y, z, 0, 1, (g) => lantern(g, 0.26, 0xf0c070));
+    }
+  });
   // ---- who is there: most come for the light ----
   const best = [9.6, 11.7];
   P.crowd(DECK[0] + 1.5, DECK[2] + 0.4, 2, 0.6, { y: DECK[1], turn: -28, hours: [8.5, 15.5], snap: { share: 0.6 } });
@@ -135,6 +146,8 @@ export function* build(P) {
   P.here(() => import('./dark.js').then((m) => (dark = m)).catch((e) => console.error('phraya-nakhon', e)));
   P.tick((dt, eye) => dark?.look(P, eye, [HOLE, MOUTH]));
 }
+/** x, y, z, how bright, on a post? */
+const LAMPS = [[HALL.x, HALL.y + 3.6, HALL.z, 0.55, 0], [30.4, DECK[1] + 2.2, 12.6, 0.35, 1], [-4.2, 119.6, -17.6, 0.35, 1], [-9.6, 131, -52, 0.3, 1]]; // prettier-ignore
 /** from the landing down to the floor */
 const FROM = [[27, DECK[1], DECK[2] + 2.4], [25.2, FLOOR + 2.2, 23], [23.4, FLOOR + 0.7, 27.4]]; // prettier-ignore
 /** slopes to walk on along a line, w wide */

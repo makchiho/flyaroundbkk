@@ -61,6 +61,8 @@ void main() {
   gets += uSpot.w * vec3(1., .84, .6) * deep / (1. + r * r * .012);
   r = length(P - uLamp);
   gets += vec3(1., .84, .62) * uHow.y * (1. + 7. * uHow.x) / (1. + .07 * r * r) * exp(-r * .05);
+  // the lanterns of the night: under the roof of the pavilion, on the landing and at the stair
+  gets += uHow.x * (.12 + 1.3 * exp(-length(p - vec3(16., 103.5, 40.)) / 11.) + 1.1 * exp(-length(p - vec3(26.5, 106., 14.)) / 7.) + 1.1 * exp(-length(p - vec3(-3., 118.5, -18.)) / 7.));
   // what the sun itself strikes keeps all its light
   float sun = uSun.y > .02 ? sunAt(P + uSun * .12) * (1. - uHow.x) : 0.;
   gl_FragColor = vec4(s.rgb * mix(vec3(1.), min(max(gets, vec3(sun)), vec3(1.)), in_), s.a);

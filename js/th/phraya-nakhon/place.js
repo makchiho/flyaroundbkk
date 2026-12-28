@@ -7,7 +7,7 @@ export const TRAIL = [[290,-399],[262,-381],[230.6,-360.3],[197,-326.5],[179.5,-
 export const SEA = [[365,-472],[355.4,-449],[337.2,-436.1],[324.3,-426.2],[290,-399]]; // prettier-ignore
 export const FLOOR = 100; // the floor of the chambers, metres over the sea
 /** the pavilion: its middle, and the bearing its stair looks to */
-export const HALL = { x: 16, z: 40, y: FLOOR + 1.1, turn: 155 };
+export const HALL = { x: 16, z: 40, y: FLOOR + 1.1, turn: 126 };
 /** the stair down: from the rim through the first chamber, under the bridge of rock, into the second */
 export const STAIR = [[-8,129.3,-58],[-7.4,130.6,-51],[-7.6,129.4,-45.5],[-9,124.6,-37],[-9,121.2,-27],[-3,117.4,-17],[5,113.8,-9],[12,110.6,-3],[18,108,4],[26,105,11]]; // prettier-ignore
 export const DECK = [28, 105, 14.5]; // the landing from which one sees it all
