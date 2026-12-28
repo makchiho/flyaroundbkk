@@ -395,15 +395,6 @@ function furry(a, C) {
 }
 const person = (id) => actors.get(id)?.api?.person ?? null;
 // somebody comes along: on foot a step behind, else in the seat
-// the boat one has just been taken out of does not stay beside the one one sits in
-function lonely(id) {
-  const sweep = () => {
-    for (const s of [...(veh?.stands ?? [])])
-      if (s.mine && s.id === id && s !== play.ride?.stand && hypot(s.x - play.me.x, s.z - play.me.z) < 90) gone(s);
-  };
-  sweep();
-  setTimeout(sweep, 400);
-}
 function company(id, on) {
   const a = actors.get(id);
   if (!on) {
@@ -886,7 +877,7 @@ const eyeOf = {
       if (!a.api) return null;
       const [E, N] = p && !p.fresh ? toCountry(p.x, p.z) : [a.E, a.N],
         off = hypot(E - a.E, N - a.N) < 6;
-      return { E: off ? E : a.E, N: off ? N : a.N, y: p?.y ?? a.y ?? high(a.E, a.N), yaw: p && !p.fresh ? p.yaw : a.yaw, tall: a.tall, sits: a.sits, eyes: a.eyes }; // prettier-ignore
+      return { E: off ? E : a.E, N: off ? N : a.N, y: p?.y ?? a.y ?? high(a.E, a.N), yaw: p && !p.fresh ? p.yaw : a.yaw, tall: a.tall, sits: a.sits, eyes: a.eyes, rides: !!(a.with && a.inside) }; // prettier-ignore
     }
     const up = band.get(id);
     if (up) return { E: up.E, N: up.N, y: up.y, yaw: up.yaw, tall: up.tall };
@@ -948,8 +939,13 @@ function scene(spec, run) {
     if (at.kind === 'water') {
       // a place that says which way one looks there turns the boat as well
       const turned = P[spec.at]?.[3] !== undefined && (abs(turn(q.yaw - me.yaw)) > 0.12 || hypot(q.E - me.E, q.N - me.N) > 1.5);
-      if (turned || hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60))
-        (move(q, { ride: me.ride?.name, yaw: turned ? q.yaw : undefined }), lonely(play.ride?.id));
+      const [x, z] = toScene(q.E, q.N),
+        y = solid.wet(x, z);
+      // the boat one sits in is shifted; a second one is only fetched when there is none, or from far away
+      if (turned && play.ride?.put && y !== null)
+        (play.ride.put(x, y, z, PI / 2 - q.yaw), ([me.E, me.N, me.yaw] = [q.E, q.N, q.yaw]));
+      else if (turned || hypot(q.E - me.E, q.N - me.N) > (me.ride?.name === 'rowboat' ? 1 : 60))
+        move(q, { ride: me.ride?.name, yaw: turned ? q.yaw : undefined });
     } else if (play.mode !== 'foot' || hypot(q.E - me.E, q.N - me.N) > 1) move(q, { ride: null, yaw: q.yaw });
     if (spec.back) me.yaw = q.yaw;
     if (spec.you[3] === 'mud' && play.hero?.soil) play.hero.soil.mud = 0.8; // until the mission is over

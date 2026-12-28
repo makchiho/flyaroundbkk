@@ -329,8 +329,10 @@ export default {
   'panyee-pitch': [-220319.9, -598591.4, 'roof'],
   'thalenoi-pier': [-41643.3, -659659.2, 'shore', 97],
   'thalenoi-water': [-41627.6, -659667.5, 'water'],
-  'thalenoi-buffalo': [-40700, -659900, 'water'],
-  'thalenoi-lotus': [-40000, -659300, 'water'],
+  // the herd of js/th/thale-noi swims a round beside the pier: into the middle of it, round the hut at the end, and back into the lilies
+  'thalenoi-buffalo': [-41566.9, -659689.2, 'water'],
+  'thalenoi-end': [-41444.6, -659687.3, 'water'],
+  'thalenoi-lotus': [-41506.1, -659656.9, 'water', 277],
   'phatthalung-stage': [-46312.5, -677742.1, 'field', 270],
   'saiburi-yard': [125357.2, -777356.5, 'shore', 132],
   'saiburi-water': [125451, -777284.2, 'water'],

@@ -140,5 +140,6 @@ Three postcards: (1) late afternoon in the station, low sun through the great wi
 
 - `tune` takes `peaks: [[E, N, height, th, en], [...]]`: two summits to be brought into line instead of a signal to be found. Both are marked, the bar says "In line".
 - `pupils: { step, line, near, from, way, yaw, level }` of a mission (`js/play/missions/pupils.js`): twenty boats with somebody in each come out from behind a rock at that line and draw up before the player at the next. Low mist hides whatever lies flat on the water from about 90 m on: film such boats from nearer.
-- A scene at a place of kind `water`: whoever is in its cast (but `row` and `floor`) sits in the player's boat. They used to stand on the bed of the lake. The boat is put exactly on the place when the place says which way one looks.
+- A scene at a place of kind `water`: whoever is in its cast (but `row` and `floor`) sits in the player's boat. They used to stand on the bed of the lake. When the place says which way one looks, the boat one sits in is shifted there (`play.ride.put(x, y, z, heading)` of `drive.js`), so no second one is left behind. A close-up of somebody who rides is taken from the way they face, not from the side of whoever they talk to.
 - A camera of the stage never goes below the water.
+- south/shadow goes where Thale Noi has something: through the round of the swimming herd, round the hut of the pier, into the lilies, where three buds are picked. It used to lead a kilometre out over empty water.

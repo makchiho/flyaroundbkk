@@ -542,7 +542,7 @@ export default [
     after: ['south/key', 'south/ball'],
     at: 'thalenoi-pier',
     who: 'loet',
-    minutes: 8,
+    minutes: 3,
     online: { n: [1, 4], how: 'together' },
     items: ['phatthalung'],
     gives: { baht: 1600, stamp: 'phatthalung', outfit: 'batik-south', clue: 'south' },
@@ -559,9 +559,9 @@ export default [
       ride('longtail', 'thalenoi-water', { as: 'noiboat', with: 'loet' }),
       go('thalenoi-buffalo', {
         by: 'longtail',
-        r: 30,
-        hush: 7,
-        goal: ['ผ่านฝูงควายน้ำ เบา ๆ', 'Past the water buffalo, gently'],
+        r: 9,
+        hush: 3.4,
+        goal: ['ผ่านกลางฝูงควายน้ำ เบา ๆ', 'Gently, in among the water buffalo'],
         music: 'lake',
         talk: [
           [
@@ -577,13 +577,39 @@ export default [
               'loet',
               'ควายที่นี่ดำน้ำกินหญ้าใต้ทะเลสาบได้ ไม่มีที่ไหนทำ',
               'The buffalo here dive for the grass. You won’t see that anywhere else.',
-              { at: 0.5 },
+              { at: 0.45 },
             ],
           ],
         ],
         oops: { woke: ['ควายแตกฝูง น้าเลิศขอโทษเป็นภาษาควายอยู่', 'The herd’s bolted. Na Loet is apologising in Buffalo.'] },
       }),
-      go('thalenoi-lotus', { by: 'longtail', r: 24, hush: 6, goal: ['เก็บดอกบัว', 'On to the lotus'], stop: true }),
+      go('thalenoi-end', { by: 'longtail', r: 14, goal: ['อ้อมศาลาปลายสะพาน', 'Round the hut at the end of the pier'] }),
+      go('thalenoi-lotus', {
+        by: 'longtail',
+        r: 16,
+        goal: ['เข้าไปในดงบัว ดับเครื่อง', 'In among the lotus. Engine off.'],
+        stop: true,
+      }),
+      scene(
+        {
+          at: 'thalenoi-lotus',
+          cast: { loet: [0, 2.2, 0, 'sit'] },
+          you: [0, 0, 0, 'sit'],
+          shots: {
+            0: ['spot', [5.5, 6.5, 1.1], [-0.2, 1, 0.7], 42, 0.06],
+            1: ['close', 'loet'],
+            2: ['spot', [1.7, 4.6, 0.7], [0.2, 1.4, 0.75], 44, 0.05],
+            3: ['close', 'loet'],
+            4: ['spot', [-5, -8.5, 3.6], [0.5, 8, 0.3], 44, 0.06],
+          },
+          music: 'lake',
+        },
+        ['loet', 'เอาดอกตูม ครูท่านชอบดูมันบานเอง', 'Take the buds. The teachers like to watch them open.'],
+        ['loet', 'ครูที่ตายไปแล้วน่ะ คืนนี้ท่านนั่งแถวหน้า', 'The dead ones, I mean. They get the front row tonight.', { mood: 'soft' }],
+        ['you', '(เด็ดบัวสามดอก)', '(picks three)', { wait: 2.2 }],
+        ['loet', '(เสียงควาย) กินได้ไหม', '(in a buffalo’s voice) Are you going to eat that?'],
+        ['loet', '(เสียงตัวเอง) ...ไปเถอะ เดี๋ยวจุดตะเกียงไม่ทัน', '(own voice) ...Come on. There’s a lamp to light.', { wait: 2.4 }],
+      ),
       leap('phatthalung-stage', { by: 'foot', hour: 20.3, title: ['โรงหนังตะลุง', 'The shadow theatre', 'พัทลุง / Phatthalung'] }),
       scene(
         {
