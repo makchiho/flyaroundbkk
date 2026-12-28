@@ -344,51 +344,80 @@ export function park(x, y, h, a, c, size = [1, 1, 1]) {
   guests.push([x, y, h, a, c, size]);
   settled = false;
 }
+// Only with those that have come since the last time: whatever was in the way of the others has made room already
+const cells = new Map(); // cell -> the rows of the guests in it
+let known = 0;
+const CAR = 2.4; // so close to each other two are in the same place
 function settle() {
   settled = true;
-  const by = new Map(),
-    near = new Map(),
-    spot = (x, y) => Math.floor(x / 3) + '_' + Math.floor(y / 3);
-  guests.forEach(([x, y, h, a, c, z], i) => {
-    const q = cellKey(x, y);
-    by.has(q) || by.set(q, []);
-    by.get(q).push(x, h, -y, a, ...z, i % 7, ...c, (i * 0.618) % 1);
-    near.has(spot(x, y)) || near.set(spot(x, y), []);
-    near.get(spot(x, y)).push([x, y]);
-  });
+  const touched = new Set(),
+    near = new Map(), // square of 3 m -> the new ones in it
+    spot = (i, j) => (i + 32768) * 65536 + j + 32768,
+    box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (; known < guests.length; known++) {
+    const [x, y, h, a, c, z] = guests[known],
+      q = cellKey(x, y),
+      k = spot(Math.floor(x / 3), Math.floor(y / 3));
+    cells.has(q) || cells.set(q, []);
+    cells.get(q).push(x, h, -y, a, ...z, known % 7, ...c, (known * 0.618) % 1);
+    touched.add(q);
+    near.has(k) || near.set(k, []);
+    near.get(k).push(x, y);
+    ((box[0] = Math.min(box[0], x - CAR)), (box[1] = Math.min(box[1], y - CAR)));
+    ((box[2] = Math.max(box[2], x + CAR)), (box[3] = Math.max(box[3], y + CAR)));
+  }
   const blocked = (x, y) => {
-    for (let i = -3; i < 4; i += 3)
-      for (let j = -3; j < 4; j += 3)
-        for (const [p, q] of near.get(spot(x + i, y + j)) || []) if (Math.hypot(p - x, q - y) < 2.4) return true;
+    if (x < box[0] || y < box[1] || x > box[2] || y > box[3]) return false;
+    const u = Math.floor(x / 3),
+      v = Math.floor(y / 3);
+    for (let i = u - 1; i <= u + 1; i++)
+      for (let j = v - 1; j <= v + 1; j++) {
+        const l = near.get(spot(i, j));
+        if (l) for (let n = 0; n < l.length; n += 2) if (Math.hypot(l[n] - x, l[n + 1] - y) < CAR) return true;
+      }
     return false;
   };
   for (const name of ['car', 'carKit', 'carFar', 'pickup', 'pickupKit', 'pickupFar']) {
     if (!kinds[name]) continue;
     for (const [key, a] of kinds[name].cells) {
-      if (key.endsWith(GUEST)) continue;
+      if (key.endsWith(GUEST) || !reaches(box, key)) continue;
       const keep = [];
       for (let i = 0; i < a.length; i += 12) if (!blocked(a[i], -a[i + 2])) keep.push(...a.subarray(i, i + 12));
       if (keep.length < a.length) kinds[name].set(key, new Float32Array(keep));
     }
-    if (name.startsWith('car')) for (const [k, r] of by) kinds[name].set(k + GUEST, new Float32Array(r));
+    if (name.startsWith('car')) for (const k of touched) kinds[name].set(k + GUEST, new Float32Array(cells.get(k)));
   }
 }
 // does a cell, by its key x_y and any tag, touch the box?
+const corner = new Map(); // key -> [x, y] of the cell
 const reaches = (box, key) => {
-  const [i, j] = key.split('_').map(Number),
+  if (!corner.has(key)) corner.set(key, key.split('_').map(Number));
+  const [i, j] = corner.get(key),
     x = GX + i * S,
     y = GY + j * S;
   return box[2] >= x && box[0] <= x + S && box[3] >= y && box[1] <= y + S;
 };
 const cellKey = (x, y) => Math.floor((x - GX) / S) + '_' + Math.floor((y - GY) / S);
 // rows: [x, y, angle, kind, colour, seed, scale or [scale x, y, z]]
+const GREY = [0.5, 0.5, 0.5];
 function place(name, list, base = null, tag = '') {
-  const by = new Map();
+  const by = new Map(),
+    yard = taken.length > 0 && YARD.test(name);
+  let q = '', // most stand in the same cell as the one before
+    u = NaN,
+    v = NaN,
+    to = null;
   for (const [x, y, a, k, c, s, z = 1] of list) {
-    if (taken.length && YARD.test(name) && taken.some((t) => within(t, x, y))) continue;
-    const q = cellKey(x, y);
-    by.has(q) || by.set(q, []);
-    by.get(q).push(x, base ?? groundY(x, -y), -y, a, z[0] || z, z[1] || z, z[2] || z, k, ...(c || [0.5, 0.5, 0.5]), s);
+    if (yard && taken.some((t) => within(t, x, y))) continue;
+    const i = Math.floor((x - GX) / S),
+      j = Math.floor((y - GY) / S);
+    if (i !== u || j !== v) {
+      ((u = i), (v = j), (q = cellKey(x, y)));
+      by.has(q) || by.set(q, []);
+      to = by.get(q);
+    }
+    const [red, green, blue] = c || GREY;
+    to.push(x, base ?? groundY(x, -y), -y, a, z[0] || z, z[1] || z, z[2] || z, k, red, green, blue, s);
   }
   for (const [k, r] of by) kinds[name].set(k + tag, new Float32Array(r));
 }
