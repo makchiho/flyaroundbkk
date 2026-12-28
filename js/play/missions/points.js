@@ -16,6 +16,7 @@ export default {
   'chan-table-2': 'gem-tables/second',
   'chan-table-3': 'gem-tables/thien',
   'hlp-hall': 'hua-lamphong/board',
+  'salong-terrace': 'mae-salong/@0.5',
   'phuthok-4': 'phu-thok/@-10',
   'phuthok-4b': 'phu-thok/@-10',
   'phuthok-5': 'phu-thok/@0',

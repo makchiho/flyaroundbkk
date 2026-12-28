@@ -87,6 +87,19 @@ export const SITES = [
   // flying foxes that sleep by day in the trees of a temple
   S('foxes', 101.20185, 13.72152, 130), // Wat Pho Bang Khla
   S('foxes', 101.1657, 13.50597, 130), // Wat Luang Phrommawat, Phanat Nikhom
+  // hawks, buzzards and bazas on their way from Siberia to the islands, past the hill where they are counted. Those of October pass all year here.
+  // way: country metres and height of the foot of each column of warm air; the first is where they come from, the last where they go
+  S('passage', 99.287281, 10.622861, 3000, {
+    way: [
+      [-133500, -343000, 250],
+      [-134250, -344760, 190],
+      [-133877, -345206, 120],
+      [-134077, -346006, 170],
+      [-134477, -346806, 120],
+      [-134677, -347406, 100],
+      [-135300, -349300, 60],
+    ],
+  }), // Khao Dinso
   // catfish fed from the pier of a temple
   S('catfish', 100.4889, 13.7437, 45), // Tha Tien
   S('catfish', 100.4913, 13.7006, 60),

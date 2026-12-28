@@ -153,7 +153,8 @@ export default {
   'nan-phumin': [21228.1, 556821.6, 'path', 176],
   'salong-truck': [-97725.9, 708246.2, 'road', 11],
   'salong-low': [-97726.1, 708235.6, 'road', 188],
-  'salong-top': [-99903.9, 709850.3, 'road', 154],
+  'salong-yard': [-96354, 709341, 'road', 116], // js/th/mae-salong: before the tea house
+  'salong-terrace': [-96313.6, 709341, 'field', 82],
   'kwan-pier': [-71285.3, 599437, 'shore', 270],
   'kwan-water': [-71900, 599850, 'water'],
   'kwan-1': [-72060, 599970, 'water'],
@@ -248,10 +249,9 @@ export default {
   'surin-village': [317472.1, 174602.6, 'path', 353],
   'surin-path-1': [317215.7, 174898.7, 'path', 185],
   'surin-river': [317119, 174882.2, 'path', 303],
-  'wind-gate': [91022.2, 210059.7, 'road', 295],
+  'wind-gate': [90974.5, 210119, 'field', 340], // js/th/wind-ridge: under its second tower
+  'wind-bike': [90977, 210133, 'road', 338],
   'wind-1': [90662.7, 210676.6, 'road', 327],
-  'wind-2': [90259.8, 211191.4, 'road', 41],
-  'wind-3': [90600, 211798.3, 'road', 178],
   // up the rock of js/th/phu-thok: its foot, the fourth level, the fifth, the chapel over the bridge
   'phuthok-gate': [351418.7, 491716.5, 'path', 8],
   'phuthok-foot': [351487, 491928.4, 'path', 60],
@@ -360,8 +360,8 @@ export default {
   'chumphon-north': [-134500, -363500, 'water'],
   'salt-west': [-46385, -28077, 'road', 56],
   'salt-east': [-44516, -27850, 'road', 104],
-  'dinso-foot': [-134177, -344505.9, 'side', 281],
-  'dinso-road': [-134154.5, -344534.3, 'road', 241],
+  'dinso-foot': [-134149.6, -344540, 'field', 178],
+  'dinso-road': [-134139.4, -344566, 'road', 182],
   'dinso-air-1': [-133877, -345205.9, 'air'],
   'dinso-air-2': [-134077, -346005.9, 'air'],
   'dinso-air-3': [-134477, -346805.9, 'air'],
