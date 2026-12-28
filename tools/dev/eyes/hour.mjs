@@ -267,6 +267,9 @@ await p.evaluate(async () => {
       );
       if (!scrolls && e.closest('#hud')) parts.push([which, own, r, e, top]);
     }
+    // buttons that are a picture only: words may not stand on those either
+    for (const e of document.querySelectorAll('#hud button'))
+      if (!e.textContent.trim() && shown(e) && getComputedStyle(e).visibility === 'visible') parts.push([`button.${e.className.split(' ')[0]}`, e.ariaLabel ?? 'picture', e.getBoundingClientRect(), e, null]); // prettier-ignore
     for (let i = 0; i < parts.length; i++)
       for (let j = i + 1; j < parts.length; j++) {
         const [w1, t1, r, e] = parts[i],
@@ -274,6 +277,7 @@ await p.evaluate(async () => {
         if (e.contains(g) || g.contains(e)) continue;
         const w = Math.min(r.right, q.right) - Math.max(r.left, q.left),
           h = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
+        if (!/[a-z]/i.test(t1 + t2) || (w1.startsWith('button.') && w2.startsWith('button.'))) continue;
         if (w > 6 && h > 5) now.set(`over each other: ${w1} / ${w2}`, `"${t1.slice(0, 40)}" "${t2.slice(0, 40)}"`);
       }
     // twice in a row, a second apart: what only passes by does not count

@@ -681,6 +681,10 @@
 #hud[data-hand='touch'] .h-top {
   top: calc(var(--t) + 44px);
 }
+/* the money stands for a few seconds where the camera button is: that steps aside for it */
+#hud[data-hand='touch']:has(.h-money.on) .h-photo {
+  visibility: hidden;
+}
 #hud[data-hand='touch'] .h-turn {
   left: var(--l);
   top: calc(var(--t) + var(--mini) + 14px);
