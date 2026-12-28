@@ -193,7 +193,9 @@ export class Stage {
     };
   }
   close(A, B, t) {
-    const to = hypot(A[0] - B[0], A[1] - B[1]) > 0.4 ? atan2(B[0] - A[0], B[1] - A[1]) : A[3],
+    // whoever sits in a boat or a car looks ahead, and does not turn round to those behind
+    const rides = this.w.who(this.shot?.[1])?.rides,
+      to = !rides && hypot(A[0] - B[0], A[1] - B[1]) > 0.4 ? atan2(B[0] - A[0], B[1] - A[1]) : A[3],
       s = A === B ? 1 : this.across(A, B),
       w = to + s * 0.55,
       r = 1.75 - 0.03 * min(t, 6);

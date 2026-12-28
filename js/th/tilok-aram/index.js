@@ -53,7 +53,7 @@ export function build(P) {
   row(-a, b, a, b, 10);
   row(-a, -b + 2.4, -a, b - 2.4, 6);
   for (const k of [-1, 1]) row(a, k * 2.6, a, k * (b - 2.3), 2);
-  P.copies('posts', { near: 70, close: 14, far: 500 }, (g) => {
+  P.copies('posts', { near: 70, close: 14, far: 500, solid: true }, (g) => {
     g.ink('sandstone', 0x9a8570, { age: 0.6 }).courses(square(0.19), [[1, 0], [1, 0.62], [1.25, 0.68], [1.25, 0.78], [0.7, 0.86]]);
     g.ink('tile', 0xa8603a).round([[0.05, 0.85], [0.1, 0.89], [0.115, 0.93], [0.1, 0.925]], 12);
     g.ink('lamp', 0xffb450).ball(0, 0.975, 0, 0.026, 0.055, 0.026, 7);

@@ -1,6 +1,7 @@
 // The building kit of the hero district. One Kit per block; all coordinates are plan metres (east, north) and heights in metres.
 // See README.md for the whole API with examples.
 import * as THREE from 'three';
+import { scrap } from '../row.js';
 import earcut from '../../lib/earcut.js';
 import { Build } from '../build.js';
 import { stay as add, mat, G, frugal, thin } from '../engine.js';
@@ -30,7 +31,10 @@ class Walls {
   grow(cap) {
     const g = (T, k, old) => {
       const a = new T(cap * k);
-      if (old) a.set(old);
+      if (old) {
+        a.set(old);
+        scrap(old);
+      }
       return a;
     };
     this.cap = cap;
@@ -67,11 +71,13 @@ class Walls {
       const o = this.ix;
       this.ix = new Uint32Array(o.length * 2);
       this.ix.set(o);
+      scrap(o);
     }
     this.ix[this.i++] = a;
     this.ix[this.i++] = b;
     this.ix[this.i++] = c;
   }
+  /** what has been collected; afterwards there is nothing left in here */
   geo() {
     const g = new THREE.BufferGeometry(),
       n = this.n,
@@ -83,6 +89,7 @@ class Walls {
     g.setAttribute('aS', f(this.s, 4));
     g.setAttribute('aT', f(this.t, 4, true));
     g.setIndex(new THREE.BufferAttribute(this.ix.slice(0, this.i), 1));
+    for (const a of [this.p, this.nr, this.u, this.g, this.s, this.t, this.ix]) scrap(a);
     g.computeBoundingSphere();
     return g;
   }
@@ -743,7 +750,7 @@ export class Kit {
         const n = this.solids.reduce((a, q) => a + q[i].length, 0),
           o = new Float32Array(n);
         let at = 0;
-        for (const q of this.solids) (o.set(q[i], at), (at += q[i].length), q[i].buffer.transfer?.(0)); // (not left to the browser: seventy megabytes)
+        for (const q of this.solids) (o.set(q[i], at), (at += q[i].length), scrap(q[i]));
         g.setAttribute(k, new THREE.BufferAttribute(o, w));
       });
       g.computeBoundingSphere();

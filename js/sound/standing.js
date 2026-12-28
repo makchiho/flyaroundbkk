@@ -57,6 +57,8 @@ export const KINDS = {
   'ghost bells': () => [go('dance.bells', ghosts)],
   // the two giants of bamboo that lead them: a stick with bells and a string of tins
   'giant bells': () => [go('dance.giants', ghosts)],
+  // the candles of Ubon on their evenings: three long drums and small cymbals before every wagon; the place says on which days
+  'candle drums': () => [go('dance.candles', (h) => (h > 17.6 && h < 22.2 ? 1 : 0))],
   school: () => [go('crowd.school', sum(about(7.8, 0.6), about(12.2, 1), about(15.6, 0.8)))],
   station: () => [now('station.speaker', 50, sum(open, evening)), now('station.chime', 100, sum(open, evening))],
   // water

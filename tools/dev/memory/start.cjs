@@ -1,4 +1,5 @@
 // NODE_PATH=$(npm root -g) node tools/dev/memory/start.cjs DIST OUT.json : a phone’s start on a packed page in ~/thai/DIST. Second by second
+// HALF: a folder with what tools/half.py makes, where th/half is missing. Prints
 // what the process, the page and every worker hold (MB: used / taken / arrays), and the highest moment before and after setting foot
 const { chromium, devices } = require('playwright'),
   http = require('http'),
@@ -18,10 +19,12 @@ const T = {
 const srv = http.createServer((q, r) => {
   let u = decodeURIComponent(q.url.split('?')[0]);
   if (u.endsWith('/')) u += 'index.html';
-  fs.readFile(path.join(root, u), (e, d) =>
-    e
-      ? (r.writeHead(404), r.end())
-      : (r.writeHead(200, { 'content-type': T[path.extname(u)] || 'application/octet-stream' }), r.end(d)),
+  fs.readFile(
+    process.env.HALF && u.startsWith('/th/half/') ? path.join(process.env.HALF, u.slice(9)) : path.join(root, u),
+    (e, d) =>
+      e
+        ? (r.writeHead(404), r.end())
+        : (r.writeHead(200, { 'content-type': T[path.extname(u)] || 'application/octet-stream' }), r.end(d)),
   );
 });
 srv.listen(0, async () => {
