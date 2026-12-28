@@ -326,15 +326,17 @@ export default [
         [['krajiao', '(วิทยุ) ลมที่นี่ปั่นไฟฟ้าได้ทั้งจังหวัด หมวกใบเดียวสบายมาก', '(radio) This wind lights half the province. One hat is nothing.', { at: 0.05 }]],
         [['tonkhao', '(วิทยุ) มันเลี้ยวซ้าย หมวกเลี้ยวเป็นด้วยเหรอ', '(radio) It turned left. Can hats TURN?', { at: 0.42 }]],
       ] }), // prettier-ignore
-      go('wind-bike', { by: 'motorbike', r: 12, goal: ['เอาหมวกกลับไป มือหนึ่งจับไว้', 'Back with the hat. Hold it down.'] }),
-      say(
-        ['krajiao', 'คราวนี้มีเชือก', 'This time I’ve got string.'],
-        [
-          'krajiao',
-          'ดอกกระเจียวบานปีละสองเดือน ลมมีทั้งปี มาให้ถูกเดือนนะ',
-          'The tulips bloom two months a year. The wind, twelve. Pick your month.',
-        ],
-      ),
+      go('wind-bike', {
+        by: 'motorbike',
+        r: 14,
+        stop: true,
+        goal: ['เอาหมวกกลับไป มือหนึ่งจับไว้', 'Back with the hat. Hold it down.'],
+      }),
+      scene(
+        { at: 'wind-gate', cast: { krajiao: [0.8, 1.3, 205] }, you: [-0.4, 0.1, 25], shots: { 0: ['two', 'krajiao', 'you'], 1: ['close', 'krajiao'] } }, // prettier-ignore
+        ['krajiao', 'คราวนี้มีเชือก', 'This time I’ve got string.', { act: 'take', wait: 2.4 }],
+        ['krajiao', 'ดอกกระเจียวบานปีละสองเดือน ลมมีทั้งปี มาให้ถูกเดือนนะ', 'The tulips bloom two months a year. The wind, twelve. Pick your month.', { mood: 'soft' }],
+      ), // prettier-ignore
     ],
   }),
   side({

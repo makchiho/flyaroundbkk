@@ -189,6 +189,29 @@ async function open() {
       out.push(...(await js('const l = AUTO.log.slice(T.shown); T.shown = AUTO.log.length; return l')));
       return out.join('\n');
     },
+    async key([keys, sec = 0]) {
+      const l = keys.split('+');
+      await js('play.read = T.eyes; if (T.plain) T.step = T.plain');
+      for (const k of l) await p.keyboard.down(k);
+      await js(`await T.run(${Math.max(+sec, 0.1)})`);
+      for (const k of l.reverse()) await p.keyboard.up(k);
+      await js('await T.run(0.1)');
+      return JSON.stringify(await say());
+    },
+    async touch([way, sec = 0, ...more]) {
+      const v = p.viewportSize(),
+        F = [way, ...more].map((w) => w.split('>').map((q) => q.split(',').map(Number))),
+        at = (k) => F.map((f, id) => ({ id, x: (f[k] ?? f[0])[0] * v.width, y: (f[k] ?? f[0])[1] * v.height })),
+        send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+      await js('play.read = T.eyes; if (T.plain) T.step = T.plain');
+      await send('touchStart', at(0));
+      await js('await T.run(0.07)');
+      if (F.some((f) => f[1])) await send('touchMove', at(1));
+      await js(`await T.run(${Math.max(+sec, 0.07)})`);
+      await send('touchEnd', []);
+      await js('await T.run(0.1)');
+      return JSON.stringify(await say());
+    },
     async act([pre, script]) {
       await js('T.real = true; if (T.plain) T.step = T.plain');
       const out = [], touch = (type, l) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l }); // prettier-ignore
@@ -213,29 +236,6 @@ async function open() {
         else out.push('? ' + w);
       }
       return out.join('\n');
-    },
-    async key([keys, sec = 0]) {
-      const l = keys.split('+');
-      await js('play.read = T.eyes; if (T.plain) T.step = T.plain');
-      for (const k of l) await p.keyboard.down(k);
-      await js(`await T.run(${Math.max(+sec, 0.1)})`);
-      for (const k of l.reverse()) await p.keyboard.up(k);
-      await js('await T.run(0.1)');
-      return JSON.stringify(await say());
-    },
-    async touch([way, sec = 0, ...more]) {
-      const v = p.viewportSize(),
-        F = [way, ...more].map((w) => w.split('>').map((q) => q.split(',').map(Number))),
-        at = (k) => F.map((f, id) => ({ id, x: (f[k] ?? f[0])[0] * v.width, y: (f[k] ?? f[0])[1] * v.height })),
-        send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-      await js('play.read = T.eyes; if (T.plain) T.step = T.plain');
-      await send('touchStart', at(0));
-      await js('await T.run(0.07)');
-      if (F.some((f) => f[1])) await send('touchMove', at(1));
-      await js(`await T.run(${Math.max(+sec, 0.07)})`);
-      await send('touchEnd', []);
-      await js('await T.run(0.1)');
-      return JSON.stringify(await say());
     },
     close: () => (setTimeout(() => b.close().then(() => process.exit(0)), 50), 'closed'),
   };

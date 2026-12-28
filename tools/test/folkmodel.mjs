@@ -76,4 +76,16 @@ for (const m of MODELS) {
   if (process.argv.includes('--say')) console.log(count);
   n++;
 }
+{
+  // a hat somebody of the story talks about is on their head
+  const { extras } = await import('../../js/th/folk/model.js'),
+    { body } = await import('../../js/play/missions/bodies.js'),
+    { CAST, GUESTS, who } = await import('../../js/play/missions/cast.js'),
+    on = (id) => extras(body(id, who(id).look).row, 0, 'keeper')[0];
+  assert.equal(on('lek'), 'backcap');
+  assert.equal(on('bua'), 'sun');
+  const bare = Object.entries({ ...CAST, ...GUESTS }).filter(([id, c]) => c.look?.wear?.some((w) => /^(straw hat|.*\bcap\b)/.test(w)) && !on(id)); // prettier-ignore
+  assert.deepEqual(bare.map(([id]) => id), [], 'their hat is spoken of and not there'); // prettier-ignore
+  n++;
+}
 console.log(n, 'groups of checks passed');

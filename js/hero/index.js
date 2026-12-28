@@ -11,6 +11,7 @@ import { relief, roofs } from './parts.js';
 import { Signs, RES } from './sign.js';
 import { Kit } from './kit.js';
 import * as glow from './glow.js';
+import { theirs } from '../th/roadside/stead.js';
 // written out one by one so that a bundler can follow them
 const LOAD = {
   mbk: () => import('./mbk.js'),
@@ -35,6 +36,7 @@ export async function init(ctx) {
     only = P.get('blocks')?.split(',');
   houses = data;
   sys = { styles: new Styles(), field: new Field(small ? 0.5 : 1), signs: new Signs(), later, small };
+  theirs.field = sys.field;
   presets(sys.styles);
   relief(sys.field);
   roofs(sys.field);

@@ -68,7 +68,7 @@ async function open() {
     let thumb = false;
     const pads = new Map(),
       pad = (name, on) => {
-        const e = document.querySelector('.pad.' + name),
+        const e = document.querySelector('.pad.' + name + ':not(.also)'),
           r = e?.getBoundingClientRect();
         if (on && !pads.has(name) && r?.width) {
           pads.set(name, [r.left + r.width / 2, r.top + r.height / 2, e.parentNode]);

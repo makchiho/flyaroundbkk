@@ -1,4 +1,5 @@
 // drive.js, vehicles.js, the garage and index.js run in Node with a page made of nothing, in the real streets of Yaowarat
+import './hook-game.mjs';
 const D = new URL('../../../js/', import.meta.url).href;
 const noop = new Proxy(function () {}, {
   get: (t, k) =>

@@ -135,7 +135,7 @@ for (let i = me0; i < list.length; i += of) {
       if (low > 0.25) note('under', low, r1(bare - y));
       const wheels = rig1.wheels.some((w) => w.on);
       air = !wheels && abs(me.vy) < 0.3 && rig1.wading < 0.5 ? air + DT : 0;
-      if (air > 0.7) note('hover', air, r1(y - g.y));
+      if (air > 0.7) note('hover', air, r1(y - g.y) + ' m, ' + what(x, y, z, rig1) + ', up ' + r1(rig1.body.R[4]));
       if (wheels) takeoff = y;
       else if (takeoff !== null && y - takeoff > 1.5) note('thrown', y - takeoff, ride + ' ' + (v * 3.6).toFixed(0) + ' km/h');
       side = rig1.body.R[4] < 0.4 && !rig1.down ? side + DT : 0;
@@ -154,7 +154,7 @@ for (let i = me0; i < list.length; i += of) {
             if (!q || q.off > q.half - 0.3) break;
             const n = solid.ground(px, pz, h, { fixed: true });
             if (abs(n.y - h) > 0.4) {
-              note('step', abs(n.y - h), `class ${s.class}, ${n.kind}`);
+              note('step', abs(n.y - h), `${r1(q.y - s.y)}, class ${s.class}, ${n.kind}`);
               break;
             }
             h = n.y;

@@ -275,6 +275,23 @@ for (let k = 0; k < 30 * 220 && !told.includes('up'); k++) {
 console.log('the river:', told.join(' '), `| ${deep.toFixed(1)} m down, out ${(b.x - rx + 45).toFixed(0)} m further east`);
 assert(told[0] === 'splash' && told.filter((n) => n === 'dive').length === 1 && deep > 1.7, 'dives');
 assert(told.at(-1) === 'up' && b.mode === 'foot' && b.x > rx + 180, 'climbs out on the other bank');
+// square against a pile in the middle of the river: a stroke aside and on; then against the side of a raft 9 m long
+solid.add('pile', { x: rx + 60, y: 0, z: -ry, posts: [0, 0, 0.5, -5, 1], boxes: [20, 0, 0, 1, 4.5, -5, 6] });
+solid.load(rx + 60, -ry, 100);
+walk.put(rx + 55, -ry, Math.PI / 2, -2.8);
+for (const [far, most] of [
+  [62, 15],
+  [82, 60],
+]) {
+  // prettier-ignore
+  let s = 0;
+  while (b.x < rx + far && s < most) (walk.step(dt, { move: [0, 1], run: true }, Math.PI / 2), (s += dt));
+  assert(
+    b.x >= rx + far && b.mode === 'swim',
+    `a swimmer gets past what stands in the water: ${(b.x - rx).toFixed(1)} of ${far} m after ${s.toFixed(0)} s, ${b.mode}`,
+  );
+}
+solid.remove('pile');
 // whoever arrives where a raised way lies too low to stand under stands on it, elsewhere on the ground
 solid.add('way', {
   x: X,
