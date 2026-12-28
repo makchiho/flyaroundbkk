@@ -2623,7 +2623,8 @@ class Quarter {
   move(dx, dz) {
     this.u.uCell.value.x += dx;
     this.u.uCell.value.y += dz;
-    for (const { box } of [...this.sets, { box: this.room }]) for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz));
+    // the room is measured when it is built: the scene may move before that
+    for (const box of [...this.sets.map((s) => s.box), this.room]) if (box) for (const p of [box.min, box.max]) ((p.x += dx), (p.z += dz)); // prettier-ignore
     const c = this.o?.g.boundingSphere.center;
     if (c) ((c.x += dx), (c.z += dz));
   }

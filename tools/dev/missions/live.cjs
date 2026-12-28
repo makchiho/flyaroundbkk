@@ -1,4 +1,5 @@
 // The game in a browser that stays open, so that a story can be watched without waiting for the city each time.
+// [CO=chiangrai] says whose checkout, else that of missions
 //   node tools/dev/missions/live.cjs open [--w 768 --h 432] [--full] [--port 8810] ["&w=rain"]    in the background; says "up"
 //   node tools/dev/missions/live.cjs js "code"          runs it in the page (async; B, play, solid, T, story in reach), prints what it returns
 //   node tools/dev/missions/live.cjs shot /abs/out.png [n]     a picture of the page with its interface, n frames smoothed
@@ -42,7 +43,7 @@ async function open() {
     if (['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text())) said.push(m.type() + ' ' + m.text().replace(/[\s\S]*?(ERROR[^\n]*)[\s\S]*/, '$1').slice(0, 500)); // prettier-ignore
   });
   await p.goto(
-    `http://localhost:8800/missions/index.html?still&hud&n=1${o.full ? '' : '&lite'}${rest[0] ?? ''}&at=100.5123,13.7435,160,0,25`,
+    `http://localhost:8800/${process.env.CO || 'missions'}/index.html?still&hud&n=1${o.full ? '' : '&lite'}${rest[0] ?? ''}&at=100.5123,13.7435,160,0,25`,
   );
   await p.waitForFunction(() => document.title === 'ready');
   await p.evaluate(async () => {
@@ -155,7 +156,7 @@ async function open() {
         clearTimeout(late);
         const out = [];
         for (const f of e.callFrames.slice(0, 14))
-          out.push(`${f.functionName || '-'} ${f.url.split('/missions/')[1] ?? ''}:${f.location.lineNumber + 1}`);
+          out.push(`${f.functionName || '-'} ${f.url.split(/\/(?=js\/|tools\/)/)[1] ?? ''}:${f.location.lineNumber + 1}`);
         const v = await cdp.send('Debugger.evaluateOnCallFrame', { callFrameId: e.callFrames[0].callFrameId, expression: 'JSON.stringify([...arguments]).slice(0,300)', silent: true }).catch(() => null); // prettier-ignore
         await cdp.send('Debugger.resume').catch(() => null);
         ok(out.join('\n') + '\n' + (v?.result?.value ?? ''));
