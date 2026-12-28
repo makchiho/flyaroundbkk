@@ -31,7 +31,7 @@ const [url, out, id, without] = process.argv.slice(2),
   if (place) {
     const go = place.arrive || { x: 0, z: 40, yaw: 0 },
       [E, N] = site(place).toCountry(go.x, go.z),
-      yaw = (((place.yaw || 0) + (go.yaw || 0)) * Math.PI) / 180;
+      yaw = (-((place.yaw || 0) + (go.yaw || 0)) * Math.PI) / 180; // whoever walks counts it the other way round than a compass
     await p.addInitScript(
       (n) => sessionStorage.setItem('city-back', n),
       JSON.stringify({ mode: 'foot', E, N, up: 0, yaw, pit: 0.1, d: 100, v: 0, hour: 10, tries: 0 }),
