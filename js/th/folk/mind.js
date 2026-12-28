@@ -13,7 +13,7 @@
 import { clock, dice } from '../../play/online/clock.js';
 import { ACT } from '../../traffic/wardrobe-acts.js';
 import { LAST, FIXED } from './acts.js';
-import { GENTLE, notices, recovers, spared } from './crash.js';
+import { GENTLE, alert, notices, recovers, spared } from './crash.js';
 import { begin, move } from './fallen.js';
 import { LOW, SEATS, STOOL } from './seats.js';
 
@@ -30,6 +30,7 @@ const HURRY = 1.15, // how much faster than usual somebody walks who has fallen 
 const NAME = Object.fromEntries(Object.entries(ACT).map(([k, v]) => [v, k]));
 // what the arms are busy with in the crowd's own words -> acts.js
 const BASE = { phone: 'phone', call: 'call', carry: 'bag', brolly: 'brolly', eat: 'eat', bowl: 'bowl', chat: 'talk' };
+const FAR = 160; // whoever was knocked over or lost their seat stays awake as long as that can be seen, metres
 let serial = 0;
 
 export class Person {
@@ -82,7 +83,7 @@ export class Person {
     this.eyesFor = secs;
   }
 }
-const calm = (p) => p.lag < 0.05 && hypot(p.off[0], p.off[1]) < 0.05 && !p.with && !p.act && !p.ring;
+const calm = (p) => !p.fall && !p.upset && p.lag < 0.05 && hypot(p.off[0], p.off[1]) < 0.05 && !p.with && !p.act && !p.ring;
 export class Minds {
   constructor(world, most = 30) {
     this.world = world;
@@ -184,7 +185,7 @@ export class Minds {
       // something has come up after all
       if (p.leaving && (p.with || p.ring || p.act)) p.leaving = false;
       if (p.leaving && !p.shown && settled) this.sleep(p);
-      else if (off > LEAVE * 1.9 || (off > LEAVE && settled)) this.sleep(p);
+      else if (off > (p.fell || p.upset ? FAR : LEAVE * 1.9) || (off > LEAVE && settled)) this.sleep(p);
     }
     for (const p of this.guests.values()) this.one(p, dt, now, me);
   }
@@ -214,6 +215,7 @@ export class Minds {
       return;
     }
     if (p.fall && this.falls(p, dt, gone)) return;
+    if (p.fell && calm(p)) p.fell = false;
     this.answer(p, dt, me);
     // the sunset, a view: up goes the phone, again and again
     if (p.a && !p.act && !p.with && !p.ring && w.snaps?.(p.a, p.i) && (p.snap = (p.snap ?? 9 * dice(p.dice, 61)) - dt) < 0) {
@@ -318,7 +320,28 @@ export class Minds {
     p.sat = p.seat ?? p.sat;
     if (p.seat) p.seat = 0;
     p.leaving = false;
+    p.fell = true;
+    p.jumped = false;
+    this.stands(p);
     return begin(p, push, how);
+  }
+  // somebody of the crowd whose stool is gone: from now on they stand
+  stands(p) {
+    if (!p.a || p.mode < 2.5 || p.mode > 3.5) return;
+    Object.assign(p, { mode: 2, seat: 0, sat: 0, high: undefined, base: null, rise: 0, upset: true });
+  }
+  /** a table or a stool has been thrown over at x, z: whoever sat there jumps up and steps back */
+  unseat(x, z, r) {
+    for (const p of this) {
+      const d = hypot(p.x - x, p.z - z);
+      if (d > r || p.fall || p.ridden || p.inside || !p.a || p.mode < 2.5 || p.mode > 3.5) continue;
+      this.stands(p);
+      p.back = { x: (p.x - x) / (d || 1), z: (p.z - z) / (d || 1), t: 0.8 };
+      p.held = max(p.held, 6);
+      p.do('startle');
+      p.see(x, p.y + 0.5, z, 4);
+      this.world.dodges?.(p);
+    }
   }
   // false: it is over, and this moment goes on as any other
   falls(p, dt, gone) {
@@ -326,6 +349,16 @@ export class Minds {
     if (rounds) p.lag += gone;
     p.tempo = 0;
     const at = p.a ? this.world.round(p.a, p.i, -p.lag) : p.place;
+    // nobody comes to lie on somebody else: the later one makes room
+    if (p.fall.f.keys && p.fall.phase !== 'air')
+      for (const q of this) {
+        const x = p.x - q.x,
+          z = p.z - q.z,
+          l = hypot(x, z);
+        if (q === p || l > 1.15 || (q.fall && q.n > p.n)) continue;
+        p.x += ((x || 0.1) / (l || 0.1)) * dt * 1.5;
+        p.z += (z / (l || 0.1)) * dt * 1.5;
+      }
     const was = p.fall.phase,
       { me } = this.world,
       on = move(p, dt, at[0], at[1], at[2], this.world);
@@ -339,6 +372,7 @@ export class Minds {
     if (p.fresh) p.fresh = false;
     if (p.eyesFor > 0 && (p.eyesFor -= dt) <= 0) p.eyes = null;
     if (!on && p.sat) ((p.seat = p.sat), (p.sat = 0));
+    if (!on && p.d < 30) p.do(p.mood === 'laugh' ? 'laugh' : 'fist');
     return on;
   }
   // caught by the rain without an umbrella: more than half of them run to the nearest wall with a roof's edge over it and wait there
@@ -469,6 +503,7 @@ export class Minds {
           if (p.calm <= 0 || !p.jumped) {
             p.jumped = true;
             p.calm = 5;
+            this.world.dodges?.(p);
             p.do('startle');
             p.see(me.x, me.y + 1, me.z, 3);
             p.after = 1.1;
@@ -476,7 +511,7 @@ export class Minds {
           return [
             p.off[0] - uz * s * need,
             p.off[1] + ux * s * need,
-            clamp(need / max(0.18, (along - me.size[1]) / mv - 0.1), 2.6, spared(p) ? 5.5 : 3.4),
+            clamp(need / max(0.18, (along - me.size[1]) / mv - 0.1), 2.6, spared(p) || alert(p) ? 5.5 : 3.4),
           ];
         }
       }

@@ -227,4 +227,20 @@ test('nobody of a story thins out in its scenes, on open ground neither', () => 
   for (const id of ['story/jood', 'story/ploy']) (assert.ok(!covers(p(id), true), id), assert.ok(covers(p(id), false), id));
   assert.ok(covers(p('aunt'), true));
 });
+test('the traffic waits for whoever has been knocked over and lies in the road, and they do not vanish', () => {
+  const { C, now } = stage(),
+    held = [];
+  C.w.hold = (l) => (held[0] = l.map((q) => [q.x, q.z, q.care]));
+  C.put({ id: 'aunt', E: 1, N: 2, role: 'market' });
+  C.step(0.1, now);
+  const p = C.w.minds.guests.get('aunt');
+  Object.assign(p, { fell: true, fall: { f: { keys: [] }, phase: 'lie' } });
+  C.w.me.x = 100;
+  C.step(0.1, now);
+  assert.ok(C.w.minds.guests.has('aunt'));
+  assert.deepEqual(held[0], [[p.x, p.z, true]]);
+  p.fall = null;
+  C.step(0.1, now);
+  assert.deepEqual(held[0], []);
+});
 console.log(n, 'groups of checks passed');
