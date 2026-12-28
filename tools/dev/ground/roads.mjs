@@ -77,8 +77,12 @@ for (const [a, b] of mine) {
                     : L.c < 5
                       ? 'street'
                       : 'lane';
-        if (w !== null && !L.h && !(L.f & 16) && top(i) < w + 0.02 && L.g[i] - land.at(E, N) < 0.5)
-          found.wet.push([r1(E), r1(N), r2(w - top(i)), L.c, L.f || 0]);
+        // at both edges too: a road beside a lake and lower than it is wet on one side
+        if (!L.h && !(L.f & 16)) {
+          const [u, v] = [((L.y[i] - L.y[i - 1]) / l) * (L.w / 2), (-(L.x[i] - L.x[i - 1]) / l) * (L.w / 2)],
+            high = Math.max(...[[E, N], [E + u, N + v], [E - u, N - v]].map(([e, n]) => land.water(e, n) ?? -1e9)); // prettier-ignore
+          if (l && top(i) < high + 0.02) found.wet.push([r1(E), r1(N), r2(high - top(i)), L.c, L.f || 0]);
+        }
         const q = (by[kind] ??= { n: 0, at: [] });
         q.n++;
         const yaw = Math.atan2(L.x[i] - L.x[i - 1], L.y[i] - L.y[i - 1]);

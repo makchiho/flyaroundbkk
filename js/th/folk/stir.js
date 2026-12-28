@@ -33,13 +33,30 @@ const { sin, cos, atan2, hypot, abs, min, max, PI } = Math,
   ]),
   SMILE = { glad: 0.55, laugh: 0.9, shy: 0.35, plain: 0.3, cross: -0.35, shout: 0.2 };
 
+// hands low before the body keep clear of a belly, and the elbows with them; those that are held out already do
+function round(P, front) {
+  for (const s of ['L', 'R']) {
+    const h = AT['hand' + s],
+      [x, y, z] = [P[h], P[h + 1], P[h + 2]],
+      k =
+        P[AT['want' + s]] *
+        (1 - ss(0.16, 0.26, abs(x))) *
+        ss(-0.6, -0.5, y) *
+        (1 - ss(-0.16, -0.06, y)) *
+        ss(0.02, 0.1, z) *
+        (1 - ss(0.22, 0.36, z));
+    P[h + 2] += front * k;
+    P[AT['out' + s]] += 5 * front * k;
+  }
+}
 export class Stir {
-  /** bones: the resting body of somebody whose lengths are not told by the look (model.js) */
-  constructor(p, look, tall, bones = null) {
+  /** bones: the resting body of somebody whose lengths are not told by the look, front: how far their front stands out (both model.js) */
+  constructor(p, look, tall, bones = null, front = 0) {
     this.p = p;
     this.body = { ...(look.sex === 'f' ? WOMAN : MAN), ...look.body };
     this.poser = new Poser(bones ?? rest(this.body), tall);
     this.tall = tall;
+    this.front = front;
     this.fem = look.sex === 'f' ? 1 : 0;
     this.old = this.body.old ?? 0;
     this.on = new Map(); // act -> { k, t }
@@ -143,6 +160,8 @@ export class Stir {
       const often = a === p.base && LAST[a] ? LAST[a] + 2 + 6 * beat : 1e9;
       ACTS[a](P, s.k * s.k * (3 - 2 * s.k), s.t % often, w);
     }
+    if (this.front > 0) round(P, this.front);
+    this.fold = 1 - ss(0.3, 0.46, P[AT.hip + 1]); // how far the knees are folded under them: 1 squatting or kneeling, 0 standing or on a chair
     this.look(dt, t);
     this.tread(
       P,
@@ -164,6 +183,10 @@ export class Stir {
         this.lift[i] += (h - this.lift[i]) * ease(16, dt || 1);
       });
       if (abs(this.lift[0]) + abs(this.lift[1]) > 0.006) lift = this.lift;
+    }
+    if (p.inside && p.lean) {
+      P[AT.pel + 1] += p.lean;
+      P[AT.chest + 1] += p.lean;
     }
     this.poser.set(P, p.x, this.high, p.z, p.yaw, lift);
     if (p.fall?.f.keys) (this.fallen ??= new Fallen(this.poser)).pose(P, p.fall);

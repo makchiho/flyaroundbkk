@@ -153,7 +153,9 @@ export function at(f, t, yaw = f.yaw) {
   if (late > 0 && late < 1 && f.kind !== 'sit') {
     fig.at[1] += 0.05 * exp(-late * 7) * abs(sin(late * 13));
     fig.touch = max(0, 1 - 1.4 * exp(-late * 7) * abs(sin(late * 13)));
-    const o = 0.4 * exp(-late * 6) * (f.kind === 'roll' ? 0.2 : 1);
+  }
+  if (late > -0.2 && late < 1 && f.kind !== 'sit') {
+    const o = 0.4 * exp(-max(late, 0) * 6) * ss(-0.2, 0, late) * (f.kind === 'roll' ? 0.2 : 1);
     for (const n of ['armL', 'armR', 'legL', 'legR']) fig[n][0] += o * (n[0] === 'a' ? 1 : 0.6);
   }
   // somebody who lies there breathes, and shakes their head as they sit up

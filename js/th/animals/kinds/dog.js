@@ -8,7 +8,7 @@ const J = [0.27, 0.578],
   r = (...a) => a.map((q) => q * S);
 export const dog = {
   id: 'dog',
-  en: 'Soi dog',
+  en: 'Street dog',
   th: 'หมาซอย',
   size: 0.95,
   height: 0.55,

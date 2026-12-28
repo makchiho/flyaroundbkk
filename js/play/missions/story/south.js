@@ -106,7 +106,7 @@ export default [
     after: ['south/pole'],
     at: 'cheowlan-pier',
     who: 'wichai',
-    minutes: 7,
+    minutes: 3,
     online: { n: [1, 6], how: 'together' },
     items: ['suratthani'],
     gives: { baht: 1200, stamp: 'cheow-lan' },
@@ -114,30 +114,33 @@ export default [
       step: 4,
       line: 3,
       near: 4,
-      from: 300,
+      from: 122,
       way: [
-        [-188630, -526180],
-        [-188712, -526320],
-        [-188712, -526480],
-        [-188690, -526620],
-        [-188590, -526800],
+        [-197448.3, -525435.7],
+        [-197473.3, -525405.7],
+        [-197513.3, -525397.7],
+        [-197563.3, -525410.7],
+        [-197603.3, -525470.7],
+        [-197668.3, -525555.7],
       ],
-      yaw: 6.178,
+      yaw: 0.866,
       level: 85,
     },
     steps: [
-      meet('wichai', 'cheowlan-pier', ['พบผู้ใหญ่ชัยที่ท่าเรือเขื่อน', 'Meet Headman Chai at the lake landing'], [
+      meet('wichai', 'cheowlan-pier', ['พบผู้ใหญ่ชัยที่แพกลางเขื่อน', 'Meet Headman Chai on the raft landing'], [
         ['wichai', 'ระฆังนี้ผมตีเองทุกเช้า จนถึงวันที่น้ำมา', 'I rang this every morning, until the day the water came.', { shot: ['insert', 'bell'] }],
         ['wichai', 'ปี 2529 เขาสร้างเขื่อน พวกเราสามร้อยกว่าบ้านย้ายขึ้นมา', 'They built the dam in 1986. More than three hundred households moved up.'],
         ['wichai', 'ไฟฟ้าทั้งภาคใต้มาจากตรงนี้ ไม่มีใครผิด แต่ก็คิดถึง', 'Half the South has light from here. It’s nobody’s fault. You still miss it.', { mood: 'soft' }],
         ['wichai', 'ไม่มีใครรู้แล้วว่าโรงเรียนอยู่ตรงไหน ใต้น้ำแปดสิบเมตร', 'Nobody knows where the school is any more. It’s eighty metres down.'],
         ['wichai', 'แต่ผมจำได้ว่ายืนตีระฆัง แล้วเห็นเขาสองลูกซ้อนกัน', 'But I remember this: from the bell, those two peaks stood in line.', { act: 'point' }],
-      ], { scene: { hour: 6.9, sky: 'haze' } }), // prettier-ignore
+      ], { scene: { hour: 6.9, sky: 'haze', at: 'cheowlan-pier', you: [0.8, 0, -72], cast: { wichai: [-0.75, 0.3, 78] }, shots: {
+        1: ['spot', [0.25, -3.6, 1.9], [0, 1, 1.5], 50, 0.2], 2: ['close', 'wichai'], 3: ['spot', [1.5, 2.3, 1.55], [-0.55, 0, 1.4], 46, 0.05], 4: ['spot', [0.7, -2.4, 1.85], [-0.4, 4, 1.95], 48, 0.1],
+      } } }), // prettier-ignore
       leap('cheowlan-water', { by: 'longtail', with: 'wichai', title: ['ออกเรือ', 'Out on the lake', 'เชี่ยวหลาน / Cheow Lan'] }),
       go('cheowlan-karst', {
         by: 'longtail',
         r: 40,
-        goal: ['เข้าไปในหมู่เขาหินปูน', 'In among the limestone'],
+        goal: ['ออกไปกลางทะเลสาบ', 'Out to the middle of the lake'],
         music: 'lake',
         talk: [
           [['wichai', 'ตรงนี้เคยเป็นถนน ตรงโน้นร้านขายของป้านา', 'This was the road. Over there, Auntie Na’s shop.', { at: 0.1 }]],
@@ -156,8 +159,8 @@ export default [
         r: 34,
         goal: ['แล่นไปหาเขา จนสองลูกซ้อนกันพอดี', 'Steer for the peaks until one stands behind the other'],
         peaks: [
-          [-188576, -526424, 136, 'ลูกใกล้', 'The near rock'],
-          [-188716, -525164, 366, 'ลูกไกล', 'The far peak'],
+          [-197520.3, -525457.7, 108, 'ลูกใกล้', 'The near rock'],
+          [-197288.3, -525260.7, 300, 'ลูกไกล', 'The far peak'],
         ],
         patience: 110,
         talk: [
@@ -172,10 +175,10 @@ export default [
           you: [0, -0.8, 0, 'sit'],
           hour: 7.9,
           shots: {
-            0: ['spot', [2.2, -11, 3.4], [-0.6, 60, 7], 40, 0.08],
+            0: ['spot', [2.2, -11, 3.4], [-0.6, 60, 10], 44, 0.08],
             1: ['two', 'wichai', 'you'],
             2: ['insert', 'bell'],
-            3: ['spot', [-125, 446, 3.2], [-143, 500, 1.4], 46, 0.02],
+            3: ['spot', [-34, 262, 2], [-57, 345, 5], 42, 0.02],
             4: ['spot', [2.6, -10, 3.6], [-1, 24, 0.4], 50, 0.06],
             5: ['spot', [0.35, 0.3, 1.5], [-0.35, 6, 0.45], 48, 0.04],
             6: ['spot', [2, 7.5, 1.7], [-9, 17, 0.8], 40, 0.06],

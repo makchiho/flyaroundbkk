@@ -16,12 +16,12 @@ const flat = { wet: 0, ground: () => ({ y: 0, nx: 0, ny: 1, nz: 0, kind: 'asphal
 const GROWN = { sex: 'm', age: 'grown', role: 'walker', size: 1, close: true };
 
 // one drive along x at v metres a second through people = [{ x, z, who, base, ... }], who stand there
-function drive(id, v, people, { secs = 14, push = null, horn = false, seed = 1, stop = 60, each } = {}) {
+function drive(id, v, people, { secs = 14, push = null, horn = false, seed = 1, stop = 60, each, round } = {}) {
   const S = SPECS[id],
     said = [],
     me = { x: 0, y: 0, z: 0, vx: v, vz: 0, yaw: Math.PI / 2, on: 'ride', size: [S.size[1] / 2, S.size[0] / 2], high: S.size[2] },
     w = {
-      me, nearby() {}, rows: () => null, height: () => 0, heard: (p, topic) => said.push([p.id, topic]),
+      me, round, nearby() {}, rows: () => null, height: () => 0, heard: (p, topic) => said.push([p.id, topic]),
       push: push ?? ((x, z, r, y, h, o) => ((o[0] = o[1] = o[2] = 0), o)),
     }, // prettier-ignore
     M = new Minds(w),
@@ -208,6 +208,29 @@ test('never more than twelve lie there, and nobody on top of another', () => {
   assert.ok(close < 60, 'in each other: ' + close);
 });
 
+test('those who jump aside do not stand inside each other', () => {
+  let pairs = 0,
+    jumps = 0;
+  for (let k = 0; k < 10; k++) {
+    // at a table, two and two on nearly the same spot after the jump
+    const crowd = Array.from({ length: 12 }, (_, i) => ({ x: 22 + (i % 6) * 0.7, z: 0.5 + 0.35 * (i > 5) }));
+    let since = 0;
+    drive('tuktuk', 9, crowd, {
+      seed: k,
+      secs: 7,
+      each(t, all, me) {
+        if (me.x < 32 || (since += DT) > 1.5 || since < 0.8) return;
+        const up = all.filter((p) => p.jumped || p.held > 0).filter((p) => !p.fall);
+        jumps = max(jumps, up.length);
+        up.forEach((p, i) => up.forEach((o, j) => j > i && hypot(p.x - o.x, p.z - o.z) < 0.3 && pairs++));
+      },
+    });
+  }
+  if (loud) console.log('jumped at once:', jumps, '| pictures with two in one place:', pairs);
+  assert.ok(jumps > 4);
+  assert.ok(pairs < 20, 'in each other: ' + pairs);
+});
+
 test('whoever sat at a table that flew away stands, and does not sit down in the air', () => {
   const { M, all } = drive('tuktuk', 0.01, [{ x: 30, z: 9 }, { x: 34, z: 9 }], { secs: 0.1 }); // prettier-ignore
   for (const p of all) {
@@ -218,5 +241,45 @@ test('whoever sat at a table that flew away stands, and does not sit down in the
   M.unseat(30.5, 9, 1.4);
   for (let t = 0; t < 12; t += DT) M.step(DT, t);
   assert.ok(!all[0].seat && all[0].base === null && all[1].seat === 0.45);
+});
+test('whoever sits in the way stands up to jump, and sits down again when the vehicle has gone', () => {
+  let slid = 0,
+    rose = 0;
+  const ways = [];
+  const { all, met, M } = drive(
+    'tuktuk',
+    9,
+    [
+      { x: 30, z: 1.1 },
+      { x: 34, z: -1.1 },
+      { x: 38, z: 1.2 },
+    ],
+    {
+      secs: 25,
+      stop: 80,
+      each(t, all) {
+        for (const p of all) {
+          if (!p.a) {
+            const at = [...p.place];
+            Object.assign(p, {
+              a: Object.assign(new Float32Array(24), { key: 'x', at }),
+              i: 0,
+              mode: 3,
+              base: 'sit',
+              seat: 0.45,
+              rise: 0,
+            });
+          }
+          const off = hypot(...p.off);
+          if (off > 0.3 && !p.fall) p.seat ? slid++ : rose++;
+        }
+      },
+      round: (a) => a.at,
+    },
+  );
+  assert.equal(slid, 0, 'nobody slides away sitting');
+  assert.ok(rose > 0);
+  for (const p of all) if (!met.has(p.id)) ways.push(p.seat, p.base);
+  assert.ok(ways.length && ways.every((q) => q === 0.45 || q === 'sit'), 'back on their stools: ' + ways);
 });
 console.log(`crash: ${n} ok`);

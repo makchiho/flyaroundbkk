@@ -19,12 +19,12 @@ export default [
     id: 'side/likay',
     name: ['ขี่รถพาพระเอกลิเกไปโรงให้ทัน', 'Drive an Actor to His Show'],
     about: ['สามร้อยคนรอดูลิเก พระเอกติดอยู่บนทางด่วน', 'Three hundred people wait for the opera. The hero is stuck across town.'],
-    at: 'likay-soi',
+    at: 'likay-kerb',
     who: 'phra_ek',
     minutes: 7,
     gives: { baht: 500, outfit: 'likay-sash' },
     steps: [
-      meet('phra_ek', 'likay-soi', ['หาพระเอกลิเก', 'Find the leading man'], [
+      meet('phra_ek', 'likay-kerb', ['หาพระเอกลิเก', 'Find the leading man'], [
         ['phra_ek', 'อย่าเพิ่งหัวเราะ ผมแต่งหน้าเสร็จในแท็กซี่', 'Don’t laugh. I did the make-up in a taxi.'],
         ['phra_ek', 'แท็กซี่ไปส่งผิดวัด วัดชื่อเดียวกันมีสี่วัด', 'It took me to the wrong temple. There are four with that name.'],
         ['phra_ek', 'อีกเจ็ดนาทีผมต้องสู้กับโจรป่า แล้วผมก็คือคนที่ชนะ', 'In seven minutes I fight a bandit. And I’m the one who wins.', { act: 'pose' }],
@@ -103,7 +103,7 @@ export default [
             at: 'saensaep-win',
             cast: { jit: [-0.9, 1.1, 150], yot: [1.1, 1.3, -150] },
             you: [0, -1.1, 0],
-            stands: [['yot', 'longtail', 'saensaep-boat']],
+            stands: [['yot', 'longtail', 'saensaep-boat'], ['win', 'scooter', 'saensaep-bike']],
             shots: { 0: ['spot', [3.6, -4, 1.9], [-0.9, 3, 0.9], 50, 0.4], 1: ['close', 'yot'], 2: ['spot', [2.9, -1.2, 1.6], [-0.1, 1.3, 1.3], 40, 0.2], 3: ['close', 'jit'] },
           },
         },
@@ -246,7 +246,7 @@ export default [
           hour: 17.4,
           shots: {
             0: ['close', 'nuan'],
-            2: ['two', 'nok', 'nuan'],
+            2: ['two', 'nuan', 'nok'],
             4: ['close', 'nok'],
             6: ['spot', [3.4, -3.2, 1.6], [-0.8, 4, 1.3], 50, 0.4],
           },

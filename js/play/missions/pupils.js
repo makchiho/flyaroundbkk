@@ -93,7 +93,7 @@ export class Pupils {
     if (!b.who) {
       const she = b.i % 2 === 1;
       b.who = body('class of 1986, ' + b.i, { body: she ? 'woman' : 'man', age: 50 + (b.i % 9) });
-      b.api = folk.put({ id: 'story class ' + b.i, E, N, y, yaw, row: b.who.row, role: b.who.role, act: does('sit'), sit: 0.36, mute: true }); // prettier-ignore
+      b.api = folk.put({ id: 'story class ' + b.i, E, N, y, yaw, row: b.who.row, seed: b.who.seed, role: b.who.role, act: does('sit'), sit: 0.36, mute: true }); // prettier-ignore
     }
     const p = b.api?.person;
     // the crowd only knows people near the one who plays; on their way these are far off, but the camera is there

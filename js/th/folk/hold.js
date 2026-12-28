@@ -14,6 +14,8 @@ export function held(name, poser, where) {
     const guitar = name === 'guitar',
       a = -1.15,
       axes = guitar ? [[cos(a), sin(a), 0], [-sin(a), cos(a), 0], [0, 0, 1]] : [[1, 0, 0], [0, 0.5, 0.866], [0, -0.866, 0.5]]; // prettier-ignore
+    // a long drum hangs before them, the skin up under the hands, the foot of it down and away from them: never through a stout belly
+    if (name === 'longdrum') return fixed(poser, BONE.spine2, [0, 1.0, 0.33], [[1, 0, 0], [0, 0.906, -0.423], [0, 0.423, 0.906]]); // prettier-ignore
     return fixed(poser, BONE.spine2, guitar ? [-0.02, 1.08, 0.17] : [0.05, 1.08, 0.2], axes);
   }
   if (where === 'chest') {

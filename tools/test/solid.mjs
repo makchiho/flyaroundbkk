@@ -248,4 +248,16 @@ for (const [name, p] of Object.entries(PLACES)) {
   assert.equal(solid.ready(x + 80, z, 12), true, 'the neighbour has come');
   for (const k of [cx, cx + 1]) solid.uncell({ cx: k, cy: c.cy });
 }
+// the bank of a road is where it is seen, however far it reaches: beside a raised road one drove metres under the picture
+{
+  const was = hooks.dug,
+    x = GX - 9 * S,
+    z = 12 * S;
+  hooks.dug = (u) => 40 + (u - x) * 0.5;
+  const g = solid.ground(x + 6, z, 44);
+  assert.equal(g.y, 43);
+  assert(g.nx < -0.4 && Math.abs(Math.hypot(g.nx, g.ny, g.nz) - 1) < 1e-6, 'and leans as it does');
+  assert(Math.abs(solid.ray(x, 45, z, x + 20, 45, z) - 0.5) < 0.01, 'the camera stops at it');
+  hooks.dug = was;
+}
 console.log('solid ok');

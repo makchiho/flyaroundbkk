@@ -266,6 +266,7 @@ export class Minds {
     p.offV[1] += ((dz / l) * v - p.offV[1]) * k;
     p.off[0] += p.offV[0] * dt;
     p.off[1] += p.offV[1] * dt;
+    if (!p.ring && !p.roof && !p.seat && !p.with && !p.told && hypot(p.off[0], p.off[1]) > 0.15) this.room(p, by, dt);
     // not through walls, and whatever happens, not under a vehicle
     const out = w.push(bx + p.off[0], bz + p.off[1], BODY, by + STEP, 1.6 - STEP, PUSH);
     p.off[0] += out[0];
@@ -312,6 +313,7 @@ export class Minds {
     }
     if (p.eyesFor > 0 && (p.eyesFor -= dt) <= 0) p.eyes = null;
     this.idle(p, now);
+    if (p.chair) this.sits(p);
   }
   /** knocked over by something that comes with push = [vx, vz], metres a second; kind: see KINDS of js/play/hero/tumble.js, or left to chance */
   knock(p, push, how) {
@@ -330,9 +332,22 @@ export class Minds {
     if (!p.a || p.mode < 2.5 || p.mode > 3.5) return;
     Object.assign(p, { mode: 2, seat: 0, sat: 0, high: undefined, base: null, rise: 0, upset: true });
   }
+  /** whoever jumps up from a stool that stays where it is: stands, and sits down again once the fright is over and they are back */
+  rises(p) {
+    if (!p.a || p.mode < 2.5 || p.mode > 3.5) return;
+    const { mode, seat, high, base, rise, upset } = p;
+    this.stands(p);
+    p.chair = { x: p.x - p.off[0], z: p.z - p.off[1], was: { mode, seat, high, base, rise, upset } };
+  }
+  sits(p) {
+    if (p.jumped || p.back || p.act || p.held > 0 || p.with || p.ring || hypot(p.off[0], p.off[1]) > 0.12) return;
+    Object.assign(p, p.chair.was);
+    p.chair = null;
+  }
   /** a table or a stool has been thrown over at x, z: whoever sat there jumps up and steps back */
   unseat(x, z, r) {
     for (const p of this) {
+      if (p.chair && hypot(p.chair.x - x, p.chair.z - z) <= r) p.chair = null; // nothing left to sit on
       const d = hypot(p.x - x, p.z - z);
       if (d > r || p.fall || p.ridden || p.inside || !p.a || p.mode < 2.5 || p.mode > 3.5) continue;
       this.stands(p);
@@ -389,7 +404,8 @@ export class Minds {
   }
   // ---- what they do when nothing happens: the same for every player who looks ----
   idle(p, now) {
-    if (p.act || p.with || p.d > 14) return;
+    // (whoever a story has asked here keeps their hands out of their face)
+    if (p.act || p.with || p.d > 14 || String(p.id).startsWith('story')) return;
     const beat = floor(now / 9 + p.seed * 7);
     if (beat === p.beat) return;
     const first = p.beat === undefined;
@@ -476,8 +492,26 @@ export class Minds {
     if (p.who.role !== 'monk' && !(p.act && FIXED.has(p.act))) p.do('bumped');
     this.world.heard(p, 'bump');
   }
+  /** those who have jumped to the same spot do not stay inside each other: both give way, or the one who came if the other stands there anyway */
+  room(p, y, dt) {
+    const WIDE = 0.52;
+    for (const q of this) {
+      if (q === p || q.ridden || q.inside || abs(q.y - y) > 1) continue;
+      let x = p.x - q.x,
+        z = p.z - q.z,
+        l = hypot(x, z);
+      if (l > WIDE) continue;
+      // on the very same spot: any way will do, but not both the same
+      if (l < 0.02) ((x = p.n > q.n ? cos(p.n) : -cos(q.n)), (z = p.n > q.n ? sin(p.n) : -sin(q.n)), (l = 1));
+      const by = dt * (0.4 + 2 * max(0, WIDE - hypot(p.x - q.x, p.z - q.z)));
+      p.off[0] += (x / l) * by;
+      p.off[1] += (z / l) * by;
+    }
+  }
   /** where to go, beside the round: [x, z, how fast (0: at ease)] */
   aside(p, me, dt) {
+    // who sits in a boat or at a table of the story stays there; who stands steps aside, without a fright or a fist: they are waiting for one
+    if (p.told && p.seat) return ZERO;
     if (p.back) {
       // a step or two back from what has happened there
       const { x, z } = p.back;
@@ -500,10 +534,11 @@ export class Minds {
         if (along > -me.size[1] - 0.6 && along < reach && abs(side) < wide) {
           const s = side >= 0 ? 1 : -1,
             need = wide + 0.35 - abs(side);
-          if (p.calm <= 0 || !p.jumped) {
+          if (!p.told && (p.calm <= 0 || !p.jumped)) {
             p.jumped = true;
             p.calm = 5;
             this.world.dodges?.(p);
+            this.rises(p);
             p.do('startle');
             p.see(me.x, me.y + 1, me.z, 3);
             p.after = 1.1;
