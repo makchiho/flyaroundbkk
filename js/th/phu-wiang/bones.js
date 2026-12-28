@@ -14,14 +14,14 @@ export const bed = (x, z) => {
 /** a long bone from a to b with a head at either end */
 export function long(g, a, b, r, colour = BONE, o = {}) {
   const at = (k, m = 1, y = 0) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + y, a[2] + (b[2] - a[2]) * k, r * m];
-  g.ink('sandstone', colour, { age: 0.35 });
+  g.ink('concrete', colour, { age: 0.35 });
   const to = o.to ?? 1;
   g.tube([at(0, 0.9), at(0.05, 1.55), at(0.14, 1.25), at(0.3, 0.86), at(0.5, 0.78), at(0.7, 0.86), ...(to < 1 ? [at(to, 0.95)] : [at(0.86, 1.3), at(0.95, 1.6), at(1, 1)])], g.sides(12, 5), { caps: true }); // prettier-ignore
 }
 /** one of the back: a drum with a spine and two wings */
 function drum(g, x, y, z, turn, s) {
   g.at(x, y, z, turn, s, (g) => {
-    g.ink('sandstone', BONE, { age: 0.35 });
+    g.ink('concrete', BONE, { age: 0.35 });
     g.tube([[-0.17, 0, 0, 0.13], [-0.13, 0, 0, 0.17], [0, 0, 0, 0.135], [0.13, 0, 0, 0.17], [0.17, 0, 0, 0.12]], g.sides(12, 5), { caps: true }); // prettier-ignore
     if (!g.fine) return;
     g.tube(
@@ -53,7 +53,7 @@ export function skeleton(g) {
       l = 1.75 - 0.09 * abs(i - 4) + 0.25 * hash(i, 9),
       a = 0.25 + 0.5 * (hash(i, 5) - 0.5),
       n = g.fine ? 7 : 3;
-    g.ink('sandstone', PALE, { age: 0.35 });
+    g.ink('concrete', PALE, { age: 0.35 });
     g.tube(
       Array.from({ length: n + 1 }, (_, j) => {
         const t = j / n,
@@ -66,7 +66,7 @@ export function skeleton(g) {
     );
   }
   // hip, shoulder blade, thigh, shin; the end of the thigh is missing: that is bone 207
-  g.ink('sandstone', BONE, { age: 0.35 });
+  g.ink('concrete', BONE, { age: 0.35 });
   g.at(-0.9, lie(-0.9, -1.35, 0.08), -1.35, 24, 1, (g) => g.ball(0, 0, 0, 0.62, 0.13, 0.36, g.sides(14, 7)));
   g.at(3.3, lie(3.3, 1.35, 0.07), 1.35, -40, 1, (g) => g.ball(0, 0, 0, 0.8, 0.09, 0.2, g.sides(14, 7)).ball(0.7, 0.02, 0, 0.24, 0.1, 0.33, g.sides(10, 6))); // prettier-ignore
   long(g, [-3.5, lie(-3.5, 1.5, 0.13), 1.5], [-1.95, lie(-1.95, 1.72, 0.14), 1.72], 0.115, BONE, { to: 0.86 });
