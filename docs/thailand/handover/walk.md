@@ -18,6 +18,13 @@ Branch `th/walk` (here `walk`). `S` is `$HOME/thai`. Read the heads of js/play/i
 - `node tools/dev/walk/rough.mjs lon,lat ... [--minutes] [--seed]`: runs, jumps, falls off roofs, gets in and out, turns; every eight seconds: does
   one get away from here? It is blind to what is drawn and not solid, such as the gold shops' counters: for that, pictures (tools/dev/player/roam.mjs).
 
+Open, stopped in the middle (28 December, 23:15):
+- Asked for and not done: vehicles coming or going nearer than 250 m (all numbers so far are for 150 m) in Sukhumvit, Rama IV and Patong; the same car
+  still there after two seconds of looking away; 20 minutes in Siam, on the country road, the expressway and in Chiang Mai (only Yaowarat ran that long:
+  2 cars faded in sight at 80 and 87 m, in a jam). Another branch lets jams dissolve from 155 m on instead of 75 (`JAM` in sim.js): worth taking.
+- Reported and not looked at: no "Get in" at parked cars (Henri Dunant Road, beside the grill cart); a car that turned out of a side street stood across
+  the lane for 150 s with the road before it empty (Chanthaburi, Raksakchamul Road at Soi 2).
+
 ## What is behind the player (28 December)
 
 - `ledge()` in camera.js was made for pits and quays, but took every parked car for a terrace and drew the camera into the hair. What comes down again within 5.5 m is no edge any more.
