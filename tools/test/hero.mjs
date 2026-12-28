@@ -174,7 +174,7 @@ const states = {
   crouch: () => ({ v: [1.2, 0], crouch: 1 }),
   squat: () => ({ v: [0, 0], crouch: 1 }),
   creep: () => ({ v: [0.8, 0], crouch: 1 }),
-  knock: (t) => ({ act: t < 1.4 ? 'knock' : 'up', knock: [2, 1] }),
+  knock: (t) => ({ act: 'knock', knock: [2, 1] }),
 };
 for (const n of Object.keys(ACTS)) states['act ' + n] ??= (t) => ({ act: t % 5 > 0.4 ? n : undefined });
 for (const n of ['wave', 'phone', 'eat', 'drink', 'photo', 'point'])
