@@ -27,13 +27,16 @@ const [url, out, id, without] = process.argv.slice(2),
         cut = t + `\n{ const i = list.findIndex((p) => p.id === ${JSON.stringify(id)}); if (i >= 0) list.splice(i, 1); }\n`;
       await r.fulfill({ response: q, body: cut });
     });
-  const go = place.arrive || { x: 0, z: 40, yaw: 0 },
-    [E, N] = site(place).toCountry(go.x, go.z),
-    yaw = (((place.yaw || 0) + (go.yaw || 0)) * Math.PI) / 180;
-  await p.addInitScript(
-    (n) => sessionStorage.setItem('city-back', n),
-    JSON.stringify({ mode: 'foot', E, N, up: 0, yaw, pit: 0.1, d: 100, v: 0, hour: 10, tries: 0 }),
-  );
+  // START: an ordinary beginning, with its flight over the city
+  if (place) {
+    const go = place.arrive || { x: 0, z: 40, yaw: 0 },
+      [E, N] = site(place).toCountry(go.x, go.z),
+      yaw = (((place.yaw || 0) + (go.yaw || 0)) * Math.PI) / 180;
+    await p.addInitScript(
+      (n) => sessionStorage.setItem('city-back', n),
+      JSON.stringify({ mode: 'foot', E, N, up: 0, yaw, pit: 0.1, d: 100, v: 0, hour: 10, tries: 0 }),
+    );
+  } else if (id !== 'START') throw new Error('no such place: ' + id);
   const d = await c.newCDPSession(p),
     workers = new Map(),
     asked = new Map();
@@ -155,10 +158,16 @@ const [url, out, id, without] = process.argv.slice(2),
   })();
   await p.goto(url);
   await p.waitForFunction(() => document.querySelector('#load')?.classList.contains('done'), null, { polling: 500 });
+  const stood = s();
   console.log(`---- the page stands after ${s().toFixed(0)} s, ${most.toFixed(0)} MB at most so far`);
   while (s() < secs) await p.waitForTimeout(1000);
   await p.screenshot({ path: `${out}-${id}${without ? '-without' : ''}.png`, timeout: 200e3 });
   clearInterval(watch);
+  const up = course.find((c) => c[0] > stood)?.[0] ?? 0,
+    peak = (a) => a.reduce((m, c) => Math.max(m, c[1]), 0) | 0;
+  console.log(
+    `before the page stands ${peak(course.filter((c) => c[0] <= up))}, after it ${peak(course.filter((c) => c[0] > up))}`,
+  );
   // the highest moment of every five seconds
   for (let k = 0; k < secs; k += 5) {
     const q = course.filter((c) => c[0] >= k && c[0] < k + 5).sort((a, z) => z[1] - a[1])[0];
