@@ -1,8 +1,8 @@
 # News for everybody, newest first (read it at every merge of `thailand`)
 
-- **People fall over and get up again** (`people`, js/th/folk/tumble.js): `play.bodies` holds whom a vehicle can run into; `hit({ vx, vz, speed })` throws them. Under 2.2 m/s it is a shove. Children, the
-  old, monks, whoever sits, prays, talks with the player or belongs to a story are never in that list: they get out of the way in time. A pose may now lie: `Poser.set(..., tilt)` with `[forward, about
-  their own length, height of the hips]`. `play.act('stumble')` for the player.
+- **Who is hit, and who jumps clear** (`people`, js/th/folk/crash.js, over the fall of `hero`): `alert(p)`, two in five, see it coming however fast it is. Children, the
+  old, monks, whoever prays, talks with the player, is mute or belongs to a story are spared. Twelve at most lie there, the traffic waits for them, and whoever loses
+  a stool (`play.tell('knock', { what: 'stool' })`) stands up: `minds.unseat(x, z, r)`. `play.act('stumble')` when the player runs into somebody.
 - **js/lm/ is built in a worker and in small steps** (kit, docs/thailand/fast/kit.md): shapes that need no three.js go into js/lm/yard-worker.js and are asked for with `ask()` (js/lm/yard.js). A site of the
   building kit is `export default (k) => inOrder(k, fine(k))` (js/lm/steps.js) and may `yield PAUSE` anywhere. Do not share a counter or dice between what a function does at once and what it hands to
   `t.fine()`; put both into one `t.on()`. A large painted canvas: `board()` there, and `drawn()` after every step. After any change: `tools/dev/kit/samelm.cjs`, before against after.
