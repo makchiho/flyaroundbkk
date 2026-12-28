@@ -1304,12 +1304,13 @@ const drop = (k, f) => {
 };
 // The squares round the opening view come down while the engine starts and while the workers have their hands full with the ones before
 const ahead = new Map();
-export function fetchAhead(x, z, look = null, much = 6) {
+// flight: it is the opening flight, not a link to a place
+export function fetchAhead(x, z, look = null, flight = false, much = 6) {
   if (!home()) return;
   if (look) {
     // what the visit begins with, seen from the height of the roofs: the way it looks, in the scene
     const l = Math.hypot(...look) || 1;
-    opening = { x, z, dx: look[0] / l, dz: look[1] / l };
+    opening = { x, z, dx: look[0] / l, dz: look[1] / l, flight };
   }
   const first = index.files
     .map((k) => [Math.hypot(fileXY(k)[0] - x, fileXY(k)[1] - z), k])
@@ -1825,6 +1826,9 @@ const photoAt = (k) => {
 };
 function photoStream(px, pz, eye) {
   if (!photos.size) return;
+  // The opening flight sees no ground that a photograph would show: its first picture is the same with none of them and with six, which are up to
+  // two and a half megabytes. They come right after it
+  if (opening?.flight && Q.early && !Q.keen) return;
   const near = Math.max(1500, Math.min(2600, high * 1.6));
   const want = [];
   for (const k of photos) {
