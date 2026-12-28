@@ -356,11 +356,11 @@ async function boot() {
         E.Q.slim && kits[n]?.at
           ? !mods.hero.hero.first(n)
           : L?.length
-          ? beside(
-              L.flatMap((b) => b.foot || [b.c]),
-              0,
-            )
-          : beside(at, 500)
+            ? beside(
+                L.flatMap((b) => b.foot || [b.c]),
+                0,
+              )
+            : beside(at, at.wide ?? 500)
       )
         apart.after.add(name);
     }
@@ -449,7 +449,13 @@ async function boot() {
         k = (got / 3) * 0.2 + near * 0.3 + up * 0.3 + ready * 0.2;
       bar((high = Math.max(high, k * 0.95)), 'Building the city'); // never backwards; the rest is the first picture
       const placed =
-          got >= 3 && laid && E.stat.files >= Math.min(6, E.stat.first) && (LQ.length < 16 || !home()) && up === 1 && E.dressed(),
+          got >= 3 &&
+          laid &&
+          E.stat.files >= Math.min(6, E.stat.first) &&
+          (LQ.length < 16 || !home()) &&
+          up === 1 &&
+          E.dressed() &&
+          !mods.streets?.ground?.baking,
         now = spent;
       // a slow machine is given the time it needs for as long as it gets on with the work
       if (k > best + 0.004) ((best = k), (gain = now));

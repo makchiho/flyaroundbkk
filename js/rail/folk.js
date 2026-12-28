@@ -159,9 +159,9 @@ export function add(S, K, { T = span(K), clock = null, off = 0, li = 0.8, seed =
 }
 export const count = () => [...crowds.values()].reduce((n, c) => n + c.who.length, 0);
 
-let built = false;
-export const build = () => (built = true);
-export const fall = () => (crowds.clear(), (built = false));
+const built = new Set(); // the stations that stand: before that nobody is to be seen in them
+export const build = (S) => built.add(S);
+export const fall = () => (crowds.clear(), built.clear());
 export const stats = { shown: 0 };
 const P = [0, 0, 0, 0, 0];
 // where a person is at time t of the round: x, y, h, heading, carried; false while out of sight
@@ -184,10 +184,10 @@ function at(w, t) {
 }
 export function update(dt, eye, range, share) {
   stats.shown = 0;
-  if (!built) return;
+  if (!built.size) return;
   const now = time();
-  for (const c of crowds.values()) {
-    if (Math.hypot(c.x - eye.x, eye.y - 15, c.y + eye.z) > c.half + range) continue;
+  for (const [S, c] of crowds) {
+    if (!built.has(S) || Math.hypot(c.x - eye.x, eye.y - 15, c.y + eye.z) > c.half + range) continue;
     const m = Math.floor(c.who.length * share);
     for (let j = 0; j < m; j++) {
       const w = c.who[j],

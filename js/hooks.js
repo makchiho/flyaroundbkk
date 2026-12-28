@@ -81,7 +81,7 @@ export const guard = (kind, f) => {
 // Work spread over frames: queue small jobs instead of doing a whole cell at once.
 // Work queued inside from(place, f) belongs to that place, and so does whatever its jobs queue in turn.
 export const jobs = [];
-export const places = new Map(); // name -> [[E, N], ...], where the work of a place shows, country metres
+export const places = new Map(); // name -> [[E, N], ...], where the work of a place shows, country metres (wide: how far it reaches beyond them)
 let owner = null,
   turn = 0;
 export const later = (f) => jobs.push({ f, of: owner });
