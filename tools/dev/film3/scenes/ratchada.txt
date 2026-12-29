@@ -1,0 +1,9 @@
+js=document.head.insertAdjacentHTML('beforeend','<style>#hud>*:not(.h-over){visibility:hidden!important}.h-over .go{display:none!important}</style>')
+js=window.D=await import(new URL('js/play/drive.js',document.baseURI).href);let r=road();const m=play.ctx.ll(100.5018,13.7567);if((m[0]-r[0])*Math.sin(r[3]/57.3)-(m[1]-r[2])*Math.cos(r[3]/57.3)<0)r=road(true);const q=play.me;play.enter('drive',{ride:'sports',x:q.x,z:q.z,yaw:r[3]/57.3});await T.settle(60);for(let i=0;i<30;i++)T.step(1/30);window.CRUISE=()=>{T.hand.gas=D.state_().rig.speed<14?0.6:0.05};window.SIM=await import(new URL('js/traffic/sim.js',document.baseURI).href);const st=T.step,ux=Math.sin(r[3]/57.3),uz=-Math.cos(r[3]/57.3);window.SWEEP=()=>{for(const v of [...SIM.cars]){const dx=v.x-play.me.x,dz=-v.y-play.me.z,a=dx*ux+dz*uz,b=-dx*uz+dz*ux;if(a>-40&&a<170&&b>-6&&b<8)SIM.leave(v)}};T.step=(dt)=>{CRUISE();SWEEP();st(dt)};SWEEP();for(let i=0;i<75;i++)T.step(1/30);return [r,m,T.state()]
+js=friend({ahead:9,side:3.1,turn:0,kind:'tuktuk',v:14,colour:0x2f6fb0})
+js=friend({ahead:5.5,side:-2.3,turn:0,kind:'scooter',v:14.4,colour:0xb02f3a})
+js=friend({ahead:18,side:3.3,turn:0,kind:'sports',v:14.6,colour:0xd8a020})
+js=friend({ahead:20,side:0,turn:0,kind:'songthaew',v:14.1,colour:0xc03030})
+js=return together(3)
+js=return names()
+js=const f=freeze();FR.forEach((f,i)=>{const y=f.yaw;let t=i*1.7;f.each=(f,dt)=>{t+=dt;f.yaw=y+0.02*Math.sin(t*1.6)}});return f
