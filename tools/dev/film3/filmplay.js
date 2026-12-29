@@ -238,6 +238,14 @@ process.on('SIGINT', () => process.exit(1));
     // film=60 words: that many pictures, a 30th of a second apart, with all that stands on the screen, straight into OUT.mp4
     const film = /^film=(\d+)\s*(.*)$/.exec(s);
     if (film) {
+      // --grow 1280x720: what is drawn for the first time is made ready in a small picture (that alone takes some GB), and only then it becomes a large one
+      if (o.grow) {
+        for (let k = 0; k < 4; k++) await p.evaluate(() => { B.E.frame(1 / 30, B.C.t, B.C.d); B.E.renderer.domElement.toDataURL('image/jpeg', 0.5); });
+        const [width, height] = o.grow.split('x').map(Number);
+        await p.setViewportSize({ width, height });
+        await p.waitForTimeout(1500);
+        o.grow = 0;
+      }
       const f = out.replace(/\.png$/, '') + (o.reel = (o.reel ?? 0) + 1) + '.mp4', t1 = Date.now(), fs = require('fs'); fs.writeFileSync(f.replace('.mp4', '.names'), '');
       const ff = require('child_process').spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '14', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', f], { stdio: ['pipe', 'inherit', 'inherit'] });
       for (let k = 0; k < +film[1]; k++) {
