@@ -1,0 +1,9 @@
+js=document.head.insertAdjacentHTML('beforeend','<style>#hud>*:not(.h-over){visibility:hidden!important}.h-over .go{display:none!important}</style>')
+js=const q=play.me;play.enter('drive',{ride:'jetski',x:q.x,z:q.z,y:solid.wet(q.x,q.z)??0,yaw:q.yaw,sudden:true});await T.settle(60);for(let i=0;i<30;i++)T.step(1/30);T.hand.gas=0.6;for(let i=0;i<120;i++)T.step(1/30);return [play.ride?.id,play.ride?.speed,T.state()]
+js=friend({ahead:9,side:-3.6,turn:1,kind:'jetski',v:17.9,colour:0xd8a020})
+js=friend({ahead:15,side:4.2,turn:-1,kind:'jetski',v:17.5,colour:0xb02f3a})
+js=friend({ahead:5,side:5,turn:0,kind:'jetski',v:18.2,colour:0x2f6fb0})
+js=friend({ahead:34,side:-8,turn:2,kind:'longtail',v:15.5,colour:0xc03030})
+js=return together(4)
+js=return names()
+js=return freeze()

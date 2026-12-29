@@ -2,6 +2,8 @@
 const net0 = await at0('net.js'), { clock } = await import(new URL('js/play/online/clock.js', document.baseURI).href), step0 = net0.Net.prototype.step;
 let mine = null;
 net0.Net.prototype.step = function (...a) { if (this.clock === clock) mine = this; return step0.apply(this, a); };
+// the height somebody stands or floats at
+const level = (x, z, y) => Math.max(solid.wet(x, z) ?? -1e9, solid.ground(x, z, y).y);
 window.freeze = () => {
   const friends = window.friends.splice(0); window.FR = friends;
   let vt = clock.now();
@@ -10,7 +12,7 @@ window.freeze = () => {
   mine.step = (me, dt) => { mine.me = me; mine.watch(me, vt, dt); };
   const born = vt, me = play.me, sn = Math.sin(me.yaw), cs = Math.cos(me.yaw);
   for (const f of friends) {
-    if ((f.v ?? 0) > 2 || f.wing) { f.x = me.x + sn * f.ahead + cs * f.side; f.z = me.z - cs * f.ahead + sn * f.side; f.y = f.wing ? me.y + (f.up ?? 0) : solid.ground(f.x, f.z, me.y + 0.5).y; f.yaw = me.yaw + ((f.turn ?? 0) * Math.PI) / 180; }
+    if ((f.v ?? 0) > 2 || f.wing) { f.x = me.x + sn * f.ahead + cs * f.side; f.z = me.z - cs * f.ahead + sn * f.side; f.y = f.wing ? me.y + (f.up ?? 0) : level(f.x, f.z, me.y + 0.5); f.yaw = me.yaw + ((f.turn ?? 0) * Math.PI) / 180; }
     const o = mine.others.get(f.net.tag); if (o) o.track = new o.track.constructor();
   }
   const tell = (first) => { for (const f of friends) {
@@ -22,7 +24,7 @@ window.freeze = () => {
   tell(); vt += 34; tell(); vt += 400; tell();
   window.TICK = (dt) => {
     vt += dt * 1000;
-    for (const f of friends) { const v = f.v ?? 0; if (f.ring) f.yaw += v / f.ring * dt; f.x += Math.sin(f.yaw) * v * dt; f.z -= Math.cos(f.yaw) * v * dt; f.y += (f.vy ?? 0) * dt; if (v && !f.wing) f.y = solid.ground(f.x, f.z, f.y + 0.3).y; f.each?.(f, dt); }
+    for (const f of friends) { const v = f.v ?? 0; if (f.ring) f.yaw += v / f.ring * dt; f.x += Math.sin(f.yaw) * v * dt; f.z -= Math.cos(f.yaw) * v * dt; f.y += (f.vy ?? 0) * dt; if (v && !f.wing) f.y = level(f.x, f.z, f.y + 0.3); f.each?.(f, dt); }
     tell();
   };
   const s = T.step; T.step = (dt) => { TICK(dt); s(dt); };
