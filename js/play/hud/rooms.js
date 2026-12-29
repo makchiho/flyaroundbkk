@@ -121,7 +121,8 @@ export function together(box, api) {
   // how it stands; 'alone' though one wants company: the line is only just being opened
   const stand = () => {
     if (O.alone) return t('alone_now');
-    if (O.on) return t('people_out', { n: Math.max(0, (O.many ?? O.near.length + 1) - 1) });
+    const n = Math.max(0, (O.many ?? O.near.length + 1) - 1);
+    if (O.on) return t(n === 1 ? 'person_out' : n ? 'people_out' : 'nobody_out', { n });
     return O.state === 'alone' ? t('on_joining') : STATES.has(O.state) ? t('on_' + O.state) : t('not_there');
   };
   let timer = 0,
@@ -140,7 +141,7 @@ export function together(box, api) {
         t('alone'),
         flip(t('alone'), O.alone, (v) => (v || O.met ? (O.setAlone(v), draw()) : first())),
       ),
-      ...(O.alone ? [] : [row(t('your_name'), name), row(t('hear'), flip(t('hear'), !O.mute, (v) => (O.setMute?.(!v), draw()))), ...riders(), ...room(), ...others()]), // prettier-ignore
+      ...(O.alone ? [] : [...(O.world && !O.room ? [text(t('first_place'), 'note')] : []), row(t('your_name'), name), row(t('hear'), flip(t('hear'), !O.mute, (v) => (O.setMute?.(!v), draw()))), ...riders(), ...room(), ...others()]), // prettier-ignore
     );
     // it changes while one reads; the rest stays as it is, somebody may be typing a code
     clearInterval(timer);

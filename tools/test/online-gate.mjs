@@ -12,7 +12,7 @@ const STORE = 'flyaround.online',
     'pressed Play alone before': { kept: { [STORE]: '{"alone":true}' } },
     'played before this rule': { kept: { [STORE]: '{"alone":false,"riders":"all"}' } },
     'pressed it, and there are only rooms': {
-      kept: { [STORE]: `{"met":true,"alone":false,"world":{"ok":false,"at":${Date.now() - 3600e3}}}` },
+      kept: { [STORE]: `{"met":true,"alone":false,"world":{"ok":false,"at":${Date.now() - 60e3}}}` },
       rooms: true,
     },
     'pressed it last time': { kept: { [STORE]: '{"met":true,"alone":false}' }, in: true },
@@ -55,7 +55,7 @@ const { page } = await import('./online-page.mjs'),
 G.go({ mode: 'foot', E: 0, N: 0, yaw: 0, v: 1.4 });
 run(3);
 if (C.rooms) {
-  // whoever is in no room does not even ask; the next day once, in case that has changed
+  // whoever is in no room does not even ask; later once, in case that has changed
   assert.deepEqual(asked, []);
   assert(online.state === 'rooms' && !online.alone && !online.world);
   const now = Date.now;

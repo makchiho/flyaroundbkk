@@ -1,0 +1,10 @@
+js=document.head.insertAdjacentHTML('beforeend','<style>#hud>*:not(.h-over){visibility:hidden!important}.h-over .go{display:none!important}</style>')
+js=const P=B.E.camera.position.constructor;play.enter('fly',{from:{p:new P(play.me.x,play.me.y+75,play.me.z),yaw:-play.me.yaw-0.14,v:22}});return play.mode
+js=await T.settle(200);for(let i=0;i<30;i++)T.step(1/30);return [play.mode,play.me.x,play.me.y,play.me.z,play.me.yaw]
+js=friend({ahead:12,side:-6.5,up:1,turn:2,kind:'flying',v:22})
+js=friend({ahead:18,side:7,up:2.5,turn:-1,kind:'flying',v:22})
+js=friend({ahead:32,side:-3.5,up:5,turn:0,kind:'flying',v:22})
+js=friend({ahead:120,side:40,up:25,kind:'balloon',v:0.5})
+js=return together(3)
+js=return names()
+js=return freeze()

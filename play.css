@@ -1662,14 +1662,11 @@
 #go button:focus-visible {
   outline: 0;
 }
-/* the story is the way in: it is lit, the others stand a little back. Nothing is dim: what is not there yet is done when it is */
-#go button:not([data-t='story'], .chosen) {
-  color: rgba(255, 255, 255, 0.8);
-}
-#go button[data-t='story'] {
+/* walking is the way in: it is lit. Nothing is dim: what is not there yet is done when it is */
+#go button[data-t='walk'] {
   font-weight: 400;
 }
-#go button[data-t='story']:not(.later)::after {
+#go button[data-t='walk']::after {
   transform: none;
 }
 #go button.small {
@@ -1704,7 +1701,7 @@
     justify-self: start;
     font-size: 38px;
   }
-  #go button:is([data-t='story'], .small) {
+  #go button.small {
     grid-column: 1 / -1;
   }
 }
@@ -3054,7 +3051,7 @@ body:has(#go):not(.play, .fly) #hint {
 #go:has(.chosen) button:not(.chosen) {
   opacity: 0.35;
 }
-#go:has(.chosen) button[data-t='story']:not(.chosen)::after {
+#go:has(.chosen) button[data-t='walk']:not(.chosen)::after {
   transform: scaleX(0);
 }
 #go .chosen::after {
@@ -3099,11 +3096,6 @@ body:has(#go):not(.play, .fly) #hint {
 }
 /* on a phone that room is taken from the foot, or the topmost word would be pushed onto the tuk-tuk */
 @media (max-width: 680px) {
-  /* the last word ends at the edge of the glass, and what stands under it would run over that */
-  #go .ways button[data-go='anywhere'][data-says]::before {
-    left: auto;
-    right: 1px;
-  }
   body:has(#go .chosen) #go:has([data-says]) {
     transform: translateY(calc(max(26px, env(safe-area-inset-bottom) + 14px) - env(safe-area-inset-bottom) - 6px));
     transition-duration: 0.5s, 0.4s, 0.4s;
@@ -3289,110 +3281,47 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
   }
 }
 
-/* ---- the three stories as pictures, the first a little larger; the ways of going about are small below them ---- */
-#go.pictures {
-  display: block;
-}
-#go .cards {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr 1fr;
-  align-items: end;
-  gap: 14px;
-  width: min(860px, 100%, 175vh);
-  margin-bottom: 14px;
-}
-#go .ways {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 34px;
-}
-#go .ways button {
-  min-height: 48px;
-  font-size: 25px;
-  font-weight: 400;
-  color: #fff;
-}
-#go .ways button.small {
-  font-size: 17px;
-}
-#go .card {
-  display: block;
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  border-radius: 6px;
-  overflow: hidden;
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1.25;
-  text-align: left;
-  color: #fff;
-  box-shadow: 0 6px 30px rgba(5, 8, 12, 0.45);
-}
-#go .card img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 1.2s cubic-bezier(0.2, 0, 0.1, 1);
-}
-#go .card:is(:hover, :focus-visible, .chosen) img {
-  transform: scale(1.05);
-}
-#go .card:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
-}
-#go .card span {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 44px 14px 13px;
-  background: linear-gradient(0deg, rgba(5, 8, 12, 0.82), rgba(5, 8, 12, 0.5) 55%, transparent);
-}
-#go .card:first-child span {
-  font-size: 20px;
-}
-#go .card small,
 #go-away small {
   display: block;
   font-size: 0.78em;
   font-weight: 400;
 }
-/* the small ones have their name only: the picture says the rest */
-#go .card:not(:first-child) small {
-  display: none;
+/* ---- with everybody who is online, or alone: small below the ways of going about ---- */
+#go .company {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 26px;
+  margin-top: 14px;
 }
-#go .card:not(:first-child) span {
-  background: linear-gradient(0deg, rgba(5, 8, 12, 0.72), rgba(5, 8, 12, 0.28) 50%, transparent);
-  padding-top: 20px;
+#go .company button {
+  min-height: 48px;
+  font-size: 21px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.72);
 }
-#go .card img {
-  object-position: 40% 75%;
+#go .company button::after {
+  bottom: 6px;
 }
-/* how far it is with the one that was pressed */
-#go .card::after {
-  bottom: 0;
-  height: 4px;
+#go .company button[aria-pressed='true'] {
+  font-weight: 500;
+  color: #fff;
 }
-#go .card.chosen::after {
-  animation: none;
-  transform: scaleX(var(--of, 0.2));
-  transition: transform 2.4s cubic-bezier(0.1, 0.6, 0.2, 1);
+#go .company button[aria-pressed='true']::after {
+  transform: none;
 }
-#go .card[data-says] {
-  margin-bottom: 0;
-}
-#go .card[data-says]::before {
-  z-index: 1;
-  left: 14px;
-  top: 12px;
+#go .company p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
 }
 /* come by a friend's link: that and the ways of going about, nothing else */
 #go.invited {
   display: block;
 }
-#go.invited .cards {
-  display: none;
+#go.invited > button {
+  margin-right: 34px;
 }
 #go .invite {
   width: min(560px, 100%);
@@ -3421,51 +3350,29 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
   outline-offset: 3px;
 }
 @media (max-width: 680px) {
-  #go.pictures {
-    transform: none; /* it stays where it is: words that sink after some seconds put a card under the finger that meant "Walk" */
+  #go {
+    transform: none; /* it stays where it is: words that sink after some seconds put another one under the finger that meant "Walk" */
   }
-  #go .cards {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    width: 100%;
-    margin-bottom: 8px;
-  }
-  #go .card:first-child {
+  #go .company {
     grid-column: 1 / -1;
-    aspect-ratio: 2;
+    margin-top: 10px;
   }
-  #go .card {
-    font-size: 15px;
-  }
-  #go .card span {
-    padding: 34px 11px 10px;
-  }
-  #go .ways {
-    justify-content: space-between;
-    gap: 0 12px;
-  }
-  #go .ways button {
-    font-size: 21px;
+  #go .company p {
+    flex-basis: 100%;
   }
 }
 @media (max-height: 480px) {
-  #go.pictures {
+  #go {
     transform: none;
   }
-  #go .card {
-    font-size: 14px;
-  }
-  #go .card:first-child span {
-    font-size: 16px;
-  }
-  #go .card span {
-    padding: 26px 11px 9px;
+  #go .company {
+    margin-top: 4px;
   }
 }
 
-/* on a phone the pictures and the four words need the whole foot of the page: its own bar does not stand behind them */
+/* on a phone the words need the whole foot of the page: its own bar does not stand behind them */
 @media (max-width: 680px), (max-height: 480px) {
-  body:has(#go.pictures):not(.play, .fly, .story, .reading, .bare, .clean) #dock {
+  body:has(#go):not(.play, .fly, .story, .reading, .bare, .clean) #dock {
     opacity: 0;
     visibility: hidden;
   }
@@ -3662,4 +3569,51 @@ body:has(#hint:not(.gone, :empty)) #hud.air > .h-task {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+}
+/* a window that is not wide: the name of a place stands under the next turning, not in it */
+@media (max-width: 1400px) {
+  #hud:not([data-hand='touch']):has(.h-turn.on) > .h-caption {
+    top: calc(var(--t) + 104px);
+  }
+}
+/* a tablet, and any larger picture with thumbs: the task stands beside the menu and the camera, as on a phone on its side */
+@media (min-width: 600px) and (min-height: 481px) {
+  #hud[data-hand='touch'] .h-task {
+    top: var(--t);
+    right: calc(var(--r) + 56px);
+  }
+}
+@media (min-width: 600px) and (min-height: 481px) and (max-width: 900px) {
+  #hud[data-hand='touch'] .h-task {
+    top: calc(var(--t) + 104px);
+    right: var(--r);
+  }
+}
+/* what a friend asks while the menu or the map is open (js/play/hud/question.js) */
+.asked {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(var(--b) + 6px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px 22px;
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: rgba(12, 16, 22, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 17px;
+}
+.asked[hidden] {
+  display: none;
+}
+.asked p {
+  margin: 0;
+}
+.asked button {
+  min-height: 44px;
+  min-width: 44px;
 }

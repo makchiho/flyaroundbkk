@@ -1,0 +1,9 @@
+js=document.head.insertAdjacentHTML('beforeend','<style>#hud>*:not(.h-over){visibility:hidden!important}.h-over .go{display:none!important}</style>')
+js=const r=road();const q=play.me;play.enter('drive',{x:q.x,z:q.z,yaw:r[3]/57.3});await T.settle(60);for(let i=0;i<30;i++)T.step(1/30);T.hand.gas=1;for(let i=0;i<60;i++)T.step(1/30);return [r,T.state()]
+js=friend({ahead:9,side:-0.2,turn:0,kind:'sports',v:11,colour:0xd8a020})
+js=friend({ahead:4,side:3.2,turn:0,kind:'scooter',v:11.6,colour:0xb02f3a})
+js=friend({ahead:17,side:2.6,turn:0,kind:'tuktuk',v:10.6,colour:0x2f6fb0})
+js=friend({ahead:24,side:-0.6,turn:0,kind:'songthaew',v:11,colour:0xc03030})
+js=return together(3)
+js=return names()
+js=return freeze()

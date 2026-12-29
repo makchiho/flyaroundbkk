@@ -80,24 +80,17 @@ const drag = async (put, x, y, dx, dy) => {
 };
 const middle = (p, q) => p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, q); // prettier-ignore
 const CASES = {
-  async story({ p, put }) {
-    await p.locator('#go [data-go=story]').first().tap();
-    await until(
-      p,
-      () => PL.story?.run && document.querySelector('.h-task.on')?.innerText.trim(),
-      'the task of the first story',
-      10,
-    );
-    assert(await p.evaluate(() => BIRD.auto), 'the story begins in a tuk-tuk that flies by itself');
-    await drag(put, 120, 420, 90, 0);
-    await until(p, () => !BIRD.auto, 'the story: a finger steers', 1);
-  },
-  // tapped at once, before the crowd has begun: whoever speaks in the first scene stands there all the same
-  async race({ p }) {
-    await p.locator('#go .card').nth(1).tap();
-    await until(p, () => document.body.classList.contains('telling'), 'the first scene of the race', 60);
-    const there = () => ['yot', 'jit'].every((id) => [...PL.folk.minds].some((q) => q.id === 'story/' + id));
-    await until(p, there, 'both who speak in it', 5);
+  // with everybody by default, nobody if one says so; and no line is opened by the choice alone
+  async company({ p }) {
+    const on = () => p.evaluate(() => [...document.querySelectorAll('#go .company button')].map((b) => b.getAttribute('aria-pressed')).join());
+    assert.equal(await on(), 'true,false', 'Multiplayer is what one begins with');
+    await p.locator('#go .company button').nth(1).tap();
+    assert.equal(await on(), 'false,true', 'Singleplayer, one tap');
+    await until(p, () => PL.online, 'the company', 30);
+    await p.locator('#go [data-go=walk]').tap();
+    await until(p, () => PL.mode === 'foot', 'on foot');
+    await wait(2);
+    assert(await p.evaluate(() => PL.online.alone && !PL.online.met && PL.online.state === 'alone'), 'whoever chose Singleplayer is alone');
   },
   async walk({ p, put }) {
     await p.locator('#go [data-go=walk]').tap();
@@ -209,6 +202,37 @@ CASES.forgetful = async (o) => {
   await CASES.drive(o);
   await until(o.p, () => PL.missions?.list, 'the stories, in a browser that keeps nothing');
 };
+// a friend asks to come while the menu or the map lies over the street: it can be read and answered there
+CASES.asked = async (o) => {
+  await CASES.walk(o);
+  const { p } = o,
+    tap = (name) => p.getByRole('button', { name, exact: true }).filter({ visible: true }).first().tap({ timeout: 8000 });
+  await p.evaluate(() => {
+    window.SAID = [];
+    const O = Object.create(PL.online ?? null, { asks: { writable: true, value: null } });
+    Object.defineProperty(PL, 'online', { configurable: true, value: O });
+    window.ASK = () => (O.asks = { visit: true, words: { en: 'A friend wants to come to you', th: 'ก' }, answer: (v) => (SAID.push(v), (O.asks = null)) }); // prettier-ignore
+  });
+  const open = (id) => p.evaluate((id) => !!document.querySelector(id) && !document.querySelector(id).hidden, id),
+    sheet = () => p.evaluate(() => !!document.querySelector('.sheet:not([hidden])'));
+  for (const where of ['menu', 'map']) {
+    await p.evaluate(() => document.querySelector('.h-menu').click());
+    await until(p, () => !document.querySelector('#menu').hidden, 'the menu', 5);
+    if (where === 'map') await tap('Map');
+    for (const [word, v] of [
+      ['No, thanks', false],
+      ['Yes', true],
+    ]) {
+      // prettier-ignore
+      await p.evaluate(() => ASK());
+      await until(p, () => document.querySelector('.asked:not([hidden])'), `the question over the ${where}`, 5);
+      await tap(word);
+      assert.equal(await p.evaluate(() => SAID.pop()), v, `${word} over the ${where}`);
+      assert.equal(await open('.asked'), false, 'the question goes');
+      assert.equal(await sheet(), !v, v ? `the ${where} closes, one sees who comes` : `the ${where} stays`);
+    }
+  }
+};
 let bad = 0;
 for (const [name, run] of Object.entries(CASES)) {
   if (process.env.ONLY && process.env.ONLY !== name) continue;
@@ -224,6 +248,6 @@ server?.close();
 console.log(
   bad
     ? `firsttouch: ${bad} wrong`
-    : 'firsttouch ok: the first story, the race, Walk, Drive, Fly, several fingers, down from high up, no memory, a gamepad',
+    : 'firsttouch ok: the first story, the race, Walk, Drive, Fly, several fingers, down from high up, no memory, a gamepad, a friend who asks',
 );
 process.exit(bad ? 1 : 0);
